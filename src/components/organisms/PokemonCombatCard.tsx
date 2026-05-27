@@ -1,0 +1,836 @@
+'use client';
+
+import { X } from 'lucide-react';
+import type React from 'react';
+import { startTransition, useOptimistic, useState, useEffect } from 'react';
+import type { PokemonInstance, StatusCondition } from '../../schema';
+import { Badge } from '../atoms/Badge';
+import { Button } from '../atoms/Button';
+import { Card } from '../atoms/Card';
+import { Sprite } from '../atoms/PokemonSprite';
+import { Typography } from '../atoms/Typography';
+import { NumberInput } from '../atoms/NumberInput';
+import { Slider } from '@mui/material';
+import { ConditionToggle } from '../molecules/ConditionToggle';
+import { fetchMoveData } from '../../utils/pokeApi';
+
+// This is an extended interface specifically for the VTT Combatant
+export interface Combatant extends PokemonInstance {
+	side: 'player' | 'opponent';
+	initiative: number;
+	tabletop_mechanics?: {
+		grid_movement: number;
+		catch_dc_base: number;
+	};
+}
+
+interface PokemonCombatCardProps {
+	combatant: Combatant;
+	allTargets: Combatant[];
+	onUpdate: (id: string, updates: Partial<PokemonInstance>) => Promise<void>;
+	onActionTriggered: (
+		attacker: Combatant,
+		defender: Combatant,
+		moveName: string,
+	) => void;
+	onCatchTriggered?: (combatant: Combatant) => void;
+	isBenched?: boolean;
+	queuedAction?: any;
+	onQueueAction?: (id: string, action: any) => Promise<void>;
+	onCancelAction?: (id: string) => Promise<void>;
+	onDeploy?: (id: string) => Promise<void>;
+	onBench?: (id: string) => Promise<void>;
+	benchedTeammates?: Combatant[];
+	isSelectable?: boolean;
+	isSelected?: boolean;
+	onCardClick?: () => void;
+	onEnterTargetingMode?: (attackerId: string, moveName: string) => Promise<void>;
+}
+
+const STATUSES = [
+	'Burned',
+	'Paralyzed',
+	'Poisoned',
+	'Badly Poisoned',
+	'Asleep',
+	'Frozen',
+	'Confused',
+];
+const STATS = ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'];
+
+const TYPE_COLORS: Record<string, string> = {
+	normal: 'bg-zinc-500/20 text-zinc-400 border-zinc-500/30',
+	fire: 'bg-orange-600/20 text-orange-400 border-orange-600/30',
+	water: 'bg-blue-600/20 text-blue-400 border-blue-600/30',
+	electric: 'bg-yellow-500/25 text-yellow-400 border-yellow-500/30',
+	grass: 'bg-green-600/20 text-green-400 border-green-600/30',
+	ice: 'bg-cyan-500/25 text-cyan-400 border-cyan-500/30',
+	fighting: 'bg-red-600/20 text-red-400 border-red-600/30',
+	poison: 'bg-purple-600/20 text-purple-400 border-purple-600/30',
+	ground: 'bg-amber-600/25 text-amber-400 border-amber-600/30',
+	flying: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30',
+	psychic: 'bg-pink-500/20 text-pink-400 border-pink-500/30',
+	bug: 'bg-lime-600/25 text-lime-400 border-lime-600/30',
+	rock: 'bg-yellow-700/20 text-yellow-500 border-yellow-700/30',
+	ghost: 'bg-violet-700/20 text-violet-400 border-violet-700/30',
+	dragon: 'bg-indigo-700/20 text-indigo-400 border-indigo-700/30',
+	dark: 'bg-stone-700/20 text-stone-400 border-stone-700/30',
+	steel: 'bg-slate-500/20 text-slate-400 border-slate-500/30',
+	fairy: 'bg-pink-400/20 text-pink-300 border-pink-400/30',
+};
+
+export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
+	combatant,
+	allTargets,
+	onUpdate,
+	onActionTriggered,
+	onCatchTriggered,
+	isBenched = false,
+	queuedAction = null,
+	onQueueAction,
+	onCancelAction,
+	onDeploy: _onDeploy,
+	onBench: _onBench,
+	benchedTeammates = [],
+	isSelectable = false,
+	isSelected = false,
+	onCardClick,
+	onEnterTargetingMode,
+}) => {
+	// Use React 19's useOptimistic to prevent UI stutter when the DM rapidly adjusts HP
+	const [optimisticHp, addOptimisticHp] = useOptimistic(
+		combatant.current_hp,
+		(_state: number, newHp: number) => newHp,
+	);
+
+	const isFainted = optimisticHp === 0;
+	const hpPercent = (optimisticHp / combatant.max_hp) * 100;
+
+	const [showStatusMenu, setShowStatusMenu] = useState(false);
+	const [showActionMenu, setShowActionMenu] = useState(false);
+	const [selectedMove, setSelectedMove] = useState<string | null>(null);
+	const [actionTab, setActionTab] = useState<'FIGHT' | 'SWITCH' | 'ITEM'>('FIGHT');
+	
+	const isMenuOpen = showActionMenu || showStatusMenu;
+
+	// Local state to store PokéAPI/Custom moves details
+	const [moveDetails, setMoveDetails] = useState<Record<string, any>>({});
+
+	useEffect(() => {
+		const loadMoveDetails = async () => {
+			const details: Record<string, any> = {};
+			const moves = (combatant.moveset || []).filter(Boolean) as string[];
+			for (const m of moves) {
+				try {
+					const data = await fetchMoveData(m);
+					details[m] = data;
+				} catch (e) {
+					console.warn("Failed to load details for move", m, e);
+					details[m] = { name: m, type: 'normal', category: 'physical', power: null, accuracy: null, pp: 35 };
+				}
+			}
+			setMoveDetails(details);
+		};
+		loadMoveDetails();
+	}, [combatant.moveset]);
+
+	if (isBenched) {
+		return (
+			<Card
+				padding="none"
+				className="opacity-70 border-dashed border-[var(--border-subtle)] bg-[var(--bg-panel)]/40 p-2.5 flex items-center justify-between gap-4 w-full"
+			>
+				<div className="flex items-center gap-3">
+					<div className="w-10 h-10 bg-[var(--bg-surface)] rounded border border-[var(--border-subtle)] flex items-center justify-center grayscale shrink-0">
+						<Sprite
+							url={combatant.sprite_url}
+							name={combatant.name}
+							isShiny={combatant.is_shiny}
+							gender={combatant.gender}
+							sprites={combatant.sprites}
+							size="sm"
+						/>
+					</div>
+					<div>
+						<Typography variant="body" className="capitalize text-xs font-bold leading-tight">
+							{combatant.name || combatant.species_id} <span className="opacity-60 text-[10px] font-normal">Lv. {combatant.level}</span>
+						</Typography>
+						<Typography variant="caption" className="text-[10px] text-[var(--text-subtle)]">
+							HP: {combatant.current_hp}/{combatant.max_hp} • BENCHED
+						</Typography>
+						{combatant.original_trainer && (
+							<Typography variant="caption" className="text-[10px] font-black text-blue-400 block mt-0.5 uppercase tracking-wide">
+								Owner: {combatant.original_trainer}
+							</Typography>
+						)}
+					</div>
+				</div>
+				{/* Removed Deploy Button: deployment should be locked to structured format slots */}
+				<div className="flex gap-2" />
+			</Card>
+		);
+	}
+
+	const potentialTargets = allTargets.filter(
+		(c) => c.side !== combatant.side && c.current_hp > 0,
+	);
+
+	const toggleStatus = async (statusName: string) => {
+		const current = combatant.status_conditions || [];
+		const hasStatus = current.some((s) => s.type === statusName);
+
+		let newConditions: StatusCondition[] = [];
+		if (hasStatus) {
+			newConditions = current.filter((s) => s.type !== statusName);
+		} else {
+			newConditions = [
+				...current,
+				{ type: statusName as StatusCondition['type'], turns_active: 0 },
+			];
+		}
+		await onUpdate(combatant.id, { status_conditions: newConditions });
+	};
+
+	const modifyStatStage = async (stat: string, delta: number) => {
+		const current = combatant.stat_stages || {};
+		const currentVal = current[stat] || 0;
+		const newVal = Math.max(-6, Math.min(6, currentVal + delta));
+		await onUpdate(combatant.id, {
+			stat_stages: { ...current, [stat]: newVal },
+		});
+	};
+
+	const handleHpSliderChange = async (newHp: number) => {
+		const clampedHp = Math.max(0, Math.min(combatant.max_hp, newHp));
+		startTransition(() => {
+			addOptimisticHp(clampedHp);
+		});
+		try {
+			await onUpdate(combatant.id, { current_hp: clampedHp });
+		} catch (e) {
+			console.error("Failed to update HP:", e);
+		}
+	};
+
+	const executeAction = (target: Combatant) => {
+		if (!selectedMove) return;
+		onActionTriggered(combatant, target, selectedMove);
+		setShowActionMenu(false);
+		setSelectedMove(null);
+	};
+
+	return (
+		<Card
+			data-testid={`combatant-card-${combatant.name}`}
+			padding="none"
+			className={`overflow-visible transition-all relative ${isMenuOpen ? 'z-40 shadow-2xl scale-[1.005]' : ''} ${
+				isFainted 
+					? 'opacity-60 grayscale' 
+					: isSelected
+						? 'border-amber-400 ring-4 ring-amber-400/60 shadow-[0_0_30px_rgba(245,158,11,0.6)] scale-[1.02] z-10'
+						: isSelectable
+							? 'border-dashed border-cyan-400/80 shadow-[inset_0_0_15px_rgba(34,211,238,0.25)] animate-pulse cursor-pointer'
+							: combatant.side === 'player' 
+								? 'border-[var(--color-brand)] shadow-[0_0_15px_rgba(59,130,246,0.15)]' 
+								: 'border-[var(--color-hp-low)] shadow-[0_0_15px_rgba(239,68,68,0.15)]'
+			} `}
+			onClick={isSelectable && onCardClick ? onCardClick : undefined}
+		>
+			<div className="p-3 flex items-center gap-4 relative">
+				<div
+					className={`w-16 h-16 shrink-0 bg-[var(--bg-surface)] shadow-inner rounded-lg flex items-center justify-center border-2 relative overflow-hidden ${combatant.side === 'player' ? 'border-[var(--color-brand)]/50' : 'border-[var(--color-hp-low)]/50'}`}
+				>
+					<Sprite
+						url={combatant.sprite_url}
+						name={combatant.name}
+						isShiny={combatant.is_shiny}
+						gender={combatant.gender}
+						sprites={combatant.sprites}
+						size="sm"
+					/>
+					{isSelected && (
+						<div className="absolute inset-0 bg-amber-500/20 backdrop-blur-[0.5px] flex flex-col items-center justify-center animate-pulse">
+							<span className="text-[9px] font-black text-amber-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] tracking-widest leading-none">TARGETED</span>
+							<span className="text-xs mt-0.5 leading-none">🎯</span>
+						</div>
+					)}
+				</div>
+
+				<div className="flex-1">
+					<div className="flex justify-between items-end mb-1">
+						<div className="flex items-center gap-2 flex-wrap">
+							<Typography variant="h4" className="leading-none capitalize">
+								{combatant.name || combatant.species_id}
+							</Typography>
+							{combatant.original_trainer && (
+								<span className="text-[10px] font-black text-blue-400 uppercase bg-blue-950/40 border border-blue-500/20 px-1.5 py-0.5 rounded tracking-wide">
+									Owner: {combatant.original_trainer}
+								</span>
+							)}
+							{queuedAction && (
+								<span className="bg-emerald-950 text-emerald-400 border border-emerald-500/40 text-[9px] font-black tracking-widest px-1.5 py-0.5 rounded uppercase">
+									{queuedAction.type === 'FIGHT' ? `FIGHT (${queuedAction.moveName?.replace(/-/g, ' ')})` : queuedAction.type === 'SWITCH' ? `SWITCH` : queuedAction.type}
+								</span>
+							)}
+						</div>
+						<Typography variant="caption" className="font-mono">
+							Lv. {combatant.level}
+						</Typography>
+					</div>
+
+					<div className="w-full select-none">
+						<div className="flex justify-between items-center mb-1">
+							<Typography variant="label" color="subtle" className="text-[10px]">
+								HP
+							</Typography>
+							<Typography variant="body" className="font-mono text-sm font-bold text-[var(--text-core)] inline-block">
+								{optimisticHp} / {combatant.max_hp}
+							</Typography>
+						</div>
+						<div className="h-3 w-full bg-[var(--bg-surface)] shadow-inner rounded-full overflow-hidden border border-[var(--border-subtle)]">
+							<div
+								className={`h-full transition-all duration-300 w-[var(--hp-percent)] ${hpPercent > 50 ? 'bg-[var(--color-hp-high)]' : hpPercent > 20 ? 'bg-[var(--color-hp-med)]' : 'bg-[var(--color-hp-low)]'}`}
+								style={{ '--hp-percent': `${hpPercent}%` } as React.CSSProperties}
+							/>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			{/* Bottom Drawer Controls */}
+			<div className="bg-[var(--bg-surface)] p-2 flex gap-2 border-t border-[var(--border-subtle)] flex-wrap relative rounded-b-xl">
+				<Button
+					variant="action"
+					size="sm"
+					onClick={() => {
+						setShowStatusMenu(!showStatusMenu);
+						setShowActionMenu(false);
+					}}
+					className={`text-[10px] px-2 py-1 h-auto min-h-0 ${showStatusMenu ? 'bg-[var(--bg-panel)] border-[var(--color-status-slp)] text-[var(--color-status-slp)]' : ''}`}
+				>
+					✏️ Manage
+				</Button>
+
+				<Button
+					variant="action"
+					size="sm"
+					disabled={isFainted}
+					onClick={() => {
+						setShowActionMenu(!showActionMenu);
+						setShowStatusMenu(false);
+					}}
+					data-testid="action-button"
+					className={`text-[10px] px-2 py-1 h-auto min-h-0 ${showActionMenu ? 'bg-[var(--bg-panel)] border-[var(--color-status-slp)] text-[var(--color-status-slp)]' : ''}`}
+				>
+					⚔️ Action
+				</Button>
+
+				{onCatchTriggered && 
+				 combatant.side === 'opponent' && 
+				 !isFainted && 
+				 (!combatant.owner_id || combatant.owner_id === 'wild') && (
+					<Button
+						variant="action"
+						size="sm"
+						onClick={() => onCatchTriggered(combatant)}
+						className="text-[10px] px-2 py-1 h-auto min-h-0 border-red-500/30 hover:border-red-500 hover:text-red-400 text-red-500/80 bg-red-950/10"
+					>
+						🔴 Catch
+					</Button>
+				)}
+
+				{/* Active Condition Badges */}
+				{(combatant.status_conditions || []).map((status) => (
+					<Button
+						key={status.type}
+						variant="ghost"
+						onClick={() => toggleStatus(status.type)}
+						className="hover:opacity-80 transition-opacity min-w-0 p-0 h-auto bg-transparent border-none"
+					>
+						<Badge variant="status">
+							<Typography variant="caption" className="flex items-center gap-1 font-bold">
+								{status.type} <X size={10} />
+							</Typography>
+						</Badge>
+					</Button>
+				))}
+
+				{/* Active Stat Stages */}
+				{Object.entries(combatant.stat_stages || {}).map(([stat, stage]) => {
+					if (stage === 0) return null;
+					const isPos = stage > 0;
+					return (
+						<div
+							key={stat}
+							className={`text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded border-2 flex items-center gap-1 shrink-0 ${isPos ? 'bg-[var(--color-brand)]/20 text-[var(--color-brand)] border-[var(--color-brand)]/50' : 'bg-orange-900/20 text-orange-400 border-orange-900/50'}`}
+						>
+							{stat.substring(0, 3)} {isPos ? `+${stage}` : stage}
+							<Button
+								variant="ghost"
+								onClick={() => modifyStatStage(stat, -stage)}
+								className="ml-1 hover:text-[var(--text-core)] min-w-0 p-0.5 h-4 w-4 flex items-center justify-center bg-transparent border-none text-current"
+							>
+								<X size={10} />
+							</Button>
+						</div>
+					);
+				})}
+
+				{/* Manage Popover (Consolidated HP Slider, Statuses, and Stat Stages) */}
+				{showStatusMenu && (
+					<Card
+						variant="glass"
+						padding="md"
+						className="absolute top-full left-0 mt-2 w-full z-50 grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in slide-in-from-top-2 duration-150 shadow-2xl border border-[var(--border-subtle)]"
+					>
+						{/* Column 1: HP & Vitality Adjustment */}
+						<div className="space-y-4 border-b md:border-b-0 md:border-r border-slate-800/40 pb-4 md:pb-0 md:pr-2">
+							<Typography
+								variant="label"
+								className="border-b border-[var(--border-subtle)] pb-1 block text-xs font-bold text-[var(--text-subtle)]"
+							>
+								❤️ HP Adjustment
+							</Typography>
+							<div className="flex items-center gap-2">
+								<NumberInput
+									min={0}
+									max={combatant.max_hp}
+									value={optimisticHp}
+									onChange={(val) => handleHpSliderChange(val)}
+									compact
+									className={`w-20 font-black text-md ${optimisticHp < combatant.max_hp * 0.2 ? 'text-[var(--color-hp-low)]' : optimisticHp < combatant.max_hp * 0.5 ? 'text-[var(--color-hp-med)]' : 'text-[var(--color-hp-high)]'}`}
+								/>
+								<Typography variant="body" as="span" className="opacity-60 text-sm font-bold">
+									/ {combatant.max_hp}
+								</Typography>
+							</div>
+							<div className="pt-2 px-1">
+								<Slider
+									min={0}
+									max={combatant.max_hp}
+									value={optimisticHp}
+									onChange={(_, val) => handleHpSliderChange(val as number)}
+									sx={{
+										color: optimisticHp < combatant.max_hp * 0.2 ? 'var(--color-hp-low)' : optimisticHp < combatant.max_hp * 0.5 ? 'var(--color-hp-med)' : 'var(--color-hp-high)',
+										height: 8,
+										padding: '8px 0',
+										'& .MuiSlider-track': {
+											border: 'none',
+											borderRadius: 4,
+											height: 8,
+											transition: 'none !important',
+										},
+										'& .MuiSlider-rail': {
+											backgroundColor: 'rgba(0,0,0,0.3)',
+											opacity: 1,
+											borderRadius: 4,
+											height: 8,
+										},
+										'& .MuiSlider-thumb': {
+											width: 14,
+											height: 14,
+											backgroundColor: '#ffffff',
+											border: '2px solid currentColor',
+											'&:hover, &.Mui-focusVisible, &.Mui-active': {
+												boxShadow: 'none',
+											},
+										},
+									}}
+								/>
+							</div>
+						</div>
+
+						{/* Column 2: Status Conditions */}
+						<div className="space-y-4 border-b md:border-b-0 md:border-r border-slate-800/40 pb-4 md:pb-0 md:pr-2">
+							<Typography
+								variant="label"
+								className="border-b border-[var(--border-subtle)] pb-1 block text-xs font-bold text-[var(--text-subtle)]"
+							>
+								💫 Conditions
+							</Typography>
+							<div className="flex flex-wrap gap-1 max-h-40 overflow-y-auto custom-scrollbar">
+								{STATUSES.map((s) => (
+									<ConditionToggle
+										key={s}
+										condition={s}
+										isActive={(combatant.status_conditions || []).some(
+											(cond) => cond.type === s,
+										)}
+										onToggle={() => toggleStatus(s)}
+									/>
+								))}
+							</div>
+						</div>
+
+						{/* Column 3: Stat Stages */}
+						<div className="space-y-4">
+							<Typography
+								variant="label"
+								className="border-b border-[var(--border-subtle)] pb-1 block text-xs font-bold text-[var(--text-subtle)]"
+							>
+								📈 Stat Stages
+							</Typography>
+							<div className="space-y-1 max-h-40 overflow-y-auto pr-1 custom-scrollbar">
+								{STATS.map((stat) => {
+									const stage = combatant.stat_stages?.[stat] || 0;
+									return (
+										<div
+											key={stat}
+											className="flex items-center justify-between text-[10px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded px-1.5 py-0.5"
+										>
+											<Typography
+												variant="caption"
+												color="subtle"
+												className="text-[10px] font-bold"
+											>
+												{stat}
+											</Typography>
+											<div className="flex items-center gap-1.5">
+												<Button
+													variant="ghost"
+													onClick={() => modifyStatStage(stat, -1)}
+													className="text-[var(--color-hp-low)] hover:opacity-80 px-1 font-black text-sm min-w-0 w-5 h-5 p-0 flex items-center justify-center bg-transparent border-none"
+												>
+													-
+												</Button>
+												<Typography
+													variant="body"
+													className={`font-mono font-bold w-4 text-center text-xs ${stage > 0 ? 'text-[var(--color-hp-high)]' : stage < 0 ? 'text-[var(--color-status-brn)]' : 'text-[var(--text-core)] opacity-50'}`}
+												>
+													{stage > 0 ? `+${stage}` : stage}
+												</Typography>
+												<Button
+													variant="ghost"
+													onClick={() => modifyStatStage(stat, 1)}
+													className="text-[var(--color-hp-high)] hover:opacity-80 px-1 font-black text-sm min-w-0 w-5 h-5 p-0 flex items-center justify-center bg-transparent border-none"
+												>
+													+
+												</Button>
+											</div>
+										</div>
+									);
+								})}
+							</div>
+						</div>
+					</Card>
+				)}
+
+				{/* Action Popover Menu */}
+				{showActionMenu && (
+					<Card
+						variant="glass"
+						padding="md"
+						className="absolute top-full left-0 mt-2 w-full z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150"
+					>
+						{queuedAction ? (
+							<div className="text-center py-2 space-y-3">
+								<Typography variant="body" className="text-xs font-bold">
+									Action Confirmed: <span className="text-amber-400 font-black tracking-wider capitalize">
+										{queuedAction.type === 'FIGHT' ? `FIGHT (${queuedAction.moveName?.replace(/-/g, ' ')})` : queuedAction.type === 'SWITCH' ? `SWITCH` : queuedAction.type}
+									</span>
+								</Typography>
+								{onCancelAction && (
+									<Button
+										variant="action"
+										size="sm"
+										onClick={async () => {
+											await onCancelAction(combatant.id);
+											setShowActionMenu(false);
+										}}
+										className="w-full text-xs py-2 bg-red-950/40 hover:bg-red-950/60 border-red-900/50 cursor-pointer text-red-300"
+									>
+										Cancel Action
+									</Button>
+								)}
+							</div>
+						) : (
+							<>
+								<div className="flex gap-2 mb-3 border-b border-[var(--border-subtle)] pb-2 flex-wrap">
+									<button 
+										onClick={() => { setActionTab('FIGHT'); setSelectedMove(null); }} 
+										className={`text-[9px] uppercase font-extrabold tracking-widest px-2 py-1 rounded cursor-pointer transition-colors ${actionTab === 'FIGHT' ? 'bg-red-900/40 text-red-300 border border-red-500/30' : 'opacity-50'}`}
+									>
+										FIGHT
+									</button>
+									<button 
+										onClick={() => setActionTab('SWITCH')} 
+										className={`text-[9px] uppercase font-extrabold tracking-widest px-2 py-1 rounded cursor-pointer transition-colors ${actionTab === 'SWITCH' ? 'bg-blue-900/40 text-blue-300 border border-blue-500/30' : 'opacity-50'}`}
+									>
+										SWITCH
+									</button>
+									<button 
+										onClick={() => setActionTab('ITEM')} 
+										className={`text-[9px] uppercase font-extrabold tracking-widest px-2 py-1 rounded cursor-pointer transition-colors ${actionTab === 'ITEM' ? 'bg-emerald-900/40 text-emerald-300 border border-emerald-500/30' : 'opacity-50'}`}
+									>
+										ITEM
+									</button>
+								</div>
+
+								{actionTab === 'FIGHT' && (
+									<>
+										{!selectedMove ? (
+											<>
+												<Typography
+													variant="label"
+													className="mb-2 border-b border-[var(--border-subtle)] pb-1 block text-xs font-bold text-[var(--text-subtle)] flex justify-between"
+												>
+													<span>Select Move</span>
+													<span className="opacity-65 text-[9px] normal-case tracking-wider">Hover card for full Move Description</span>
+												</Typography>
+												<div className="grid grid-cols-1 gap-2 max-h-56 overflow-y-auto pr-1 custom-scrollbar">
+													{(combatant.moveset || []).length > 0 ? (
+														combatant.moveset.map((m) => {
+															if (!m) return null;
+															const detail = moveDetails[m];
+															if (!detail) {
+																return (
+																	<Button
+																		key={m}
+																		variant="action"
+																		size="sm"
+																		disabled
+																		className="justify-between items-center py-3.5 px-3 text-xs opacity-50 bg-[var(--bg-panel)]/30 rounded-xl"
+																	>
+																		<span className="capitalize animate-pulse">{m.replace(/-/g, ' ')}</span>
+																		<span className="text-[10px] font-mono">Loading Details...</span>
+																	</Button>
+																);
+															}
+
+															const typeColor = TYPE_COLORS[detail.type.toLowerCase()] || TYPE_COLORS.normal;
+															const categoryIcon = detail.category === 'physical' ? '💥 Physical' : detail.category === 'special' ? '🔮 Special' : '🛡️ Status';
+
+															return (
+																<div 
+																	key={m}
+																	title={detail.effect_text || "No custom rules assigned."}
+																	className="relative group/move w-full"
+																>
+																	<Button
+																		variant="action"
+																		size="sm"
+																		onClick={async (e) => {
+																			e.stopPropagation();
+																			if (onEnterTargetingMode) {
+																				await onEnterTargetingMode(combatant.id, m);
+																				setShowActionMenu(false);
+																			} else {
+																				setSelectedMove(m);
+																			}
+																		}}
+																		data-testid={`move-${m}`}
+																		className="w-full flex flex-col items-start gap-1 p-2.5 h-auto text-left cursor-pointer border border-[var(--border-subtle)] hover:border-amber-500/50 bg-[var(--bg-panel)]/40 hover:bg-slate-800/40 transition-all rounded-xl shadow-sm"
+																	>
+																		<div className="flex justify-between items-center w-full">
+																			<Typography variant="body" className="font-bold capitalize text-sm text-[var(--text-core)]">
+																				{detail.name || m.replace(/-/g, ' ')}
+																			</Typography>
+																			<div className="flex gap-1.5 items-center shrink-0">
+																				<span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded border tracking-widest ${typeColor}`}>
+																					{detail.type}
+																				</span>
+																				<span className="text-[9px] font-bold opacity-75 shrink-0">
+																					{categoryIcon}
+																				</span>
+																			</div>
+																		</div>
+																		<div className="flex gap-4 text-[10px] text-[var(--text-subtle)] font-mono mt-0.5">
+																			<span>BP: <span className="text-white font-bold">{detail.power ?? '—'}</span></span>
+																			<span>Acc: <span className="text-white font-bold">{detail.accuracy ? `${detail.accuracy}%` : '—'}</span></span>
+																			<span>PP: <span className="text-white font-bold">{detail.pp ?? '—'}</span></span>
+																		</div>
+																	</Button>
+																</div>
+															);
+														})
+													) : (
+														<Typography
+															variant="caption"
+															color="subtle"
+															className="col-span-2 italic py-2 text-center block"
+														>
+															No moves assigned.
+														</Typography>
+													)}
+												</div>
+											</>
+										) : (
+											<>
+												<div className="flex justify-between items-center mb-2 border-b border-[var(--border-subtle)] pb-1">
+													<Typography
+														variant="caption"
+														color="subtle"
+														className="text-[10px]"
+													>
+														Target for{' '}
+														<span className="text-red-400 capitalize font-bold">
+															{selectedMove.replace(/-/g, ' ')}
+														</span>
+													</Typography>
+													<Button
+														variant="ghost"
+														size="sm"
+														onClick={() => setSelectedMove(null)}
+														className="text-xs py-0 h-auto min-h-0 cursor-pointer"
+													>
+														Back
+													</Button>
+												</div>
+												<div className="space-y-1 max-h-40 overflow-y-auto pr-1 custom-scrollbar">
+													{potentialTargets.map((t) => (
+														<Button
+															key={t.id}
+															variant="action"
+															size="sm"
+															onClick={async () => {
+																if (onQueueAction) {
+																	await onQueueAction(combatant.id, {
+																		type: 'FIGHT',
+																		moveName: selectedMove,
+																		targetIds: [t.id]
+																	});
+																} else {
+																	executeAction(t);
+																}
+																setShowActionMenu(false);
+																setSelectedMove(null);
+															}}
+															data-testid={`target-${t.name}`}
+															className="w-full justify-between items-center h-auto py-2 text-xs cursor-pointer"
+														>
+															<Typography variant="body" className="font-bold truncate max-w-[75%] text-left">
+																{t.name || t.species_id}
+															</Typography>
+															<Typography variant="label" className="text-[10px] opacity-70 font-mono shrink-0">
+																Lv.{t.level}
+															</Typography>
+														</Button>
+													))}
+													{potentialTargets.length === 0 && (
+														<Typography
+															variant="caption"
+															color="subtle"
+															className="italic py-2 text-center block"
+														>
+															No valid targets available.
+														</Typography>
+													)}
+												</div>
+											</>
+										)}
+									</>
+								)}
+
+								{actionTab === 'SWITCH' && (
+									<div className="space-y-2">
+										<Typography
+											variant="label"
+											className="mb-2 border-b border-[var(--border-subtle)] pb-1 block text-xs font-bold text-[var(--text-subtle)]"
+										>
+											Select Teammate to Switch In
+										</Typography>
+										<div className="space-y-1 max-h-40 overflow-y-auto pr-1 custom-scrollbar">
+											{benchedTeammates
+												.filter(b => {
+													if (b.current_hp <= 0) return false;
+													// Bench Channeling: Restrict switch options to benched Pokémon owned by the same trainer
+													const cOwner = combatant.owner_id || '';
+													const bOwner = b.owner_id || '';
+													const cTrainer = (combatant.original_trainer || '').toLowerCase().trim();
+													const bTrainer = (b.original_trainer || '').toLowerCase().trim();
+													
+													if (cOwner && cOwner !== 'wild') {
+														if (bOwner === cOwner) return true;
+													}
+													if (cTrainer && cTrainer !== 'wild' && cTrainer !== 'unknown') {
+														if (bTrainer === cTrainer) return true;
+													}
+													if ((cOwner && cOwner !== 'wild') || (cTrainer && cTrainer !== 'wild' && cTrainer !== 'unknown')) {
+														return false;
+													}
+													return true;
+												})
+												.map((b) => (
+													<Button
+														key={b.id}
+														variant="action"
+														size="sm"
+														onClick={async () => {
+															if (onQueueAction) {
+																await onQueueAction(combatant.id, {
+																	type: 'SWITCH',
+																	newPokemonId: b.id
+																});
+															}
+															setShowActionMenu(false);
+														}}
+														className="w-full justify-between items-center h-auto py-2 text-xs cursor-pointer"
+													>
+														<span className="capitalize font-bold flex items-center gap-2">
+															{b.name || b.species_id}
+															{b.original_trainer && (
+																<span className="text-[9px] text-blue-400 font-black uppercase bg-blue-950/40 px-1 py-0.5 rounded border border-blue-500/20 tracking-wider">
+																	{b.original_trainer}
+																</span>
+															)}
+														</span>
+														<span className="text-[10px] opacity-60 font-mono">HP: {b.current_hp}/{b.max_hp}</span>
+													</Button>
+												))}
+											{benchedTeammates.filter(b => {
+												if (b.current_hp <= 0) return false;
+												
+												const cOwner = combatant.owner_id || '';
+												const bOwner = b.owner_id || '';
+												const cTrainer = (combatant.original_trainer || '').toLowerCase().trim();
+												const bTrainer = (b.original_trainer || '').toLowerCase().trim();
+												
+												if (cOwner && cOwner !== 'wild') {
+													if (bOwner === cOwner) return true;
+												}
+												if (cTrainer && cTrainer !== 'wild' && cTrainer !== 'unknown') {
+													if (bTrainer === cTrainer) return true;
+												}
+												if ((cOwner && cOwner !== 'wild') || (cTrainer && cTrainer !== 'wild' && cTrainer !== 'unknown')) {
+													return false;
+												}
+												return true;
+											}).length === 0 && (
+												<Typography variant="caption" color="subtle" className="italic py-2 text-center block">
+													No benched teammates available.
+												</Typography>
+											)}
+										</div>
+									</div>
+								)}
+
+								{actionTab === 'ITEM' && (
+									<div className="text-center py-4 space-y-3">
+										<Typography variant="body" color="subtle" className="text-xs italic">
+											Ready to use an item? Select to queue.
+										</Typography>
+										<Button
+											variant="primary"
+											size="sm"
+											onClick={async () => {
+												if (onQueueAction) {
+													await onQueueAction(combatant.id, {
+														type: 'ITEM'
+													});
+												}
+												setShowActionMenu(false);
+											}}
+											className="w-full py-2 text-xs cursor-pointer"
+										>
+											Queue Item Use 🎒
+										</Button>
+									</div>
+								)}
+							</>
+						)}
+					</Card>
+				)}
+			</div>
+		</Card>
+	);
+};

@@ -1,0 +1,18 @@
+{
+  "hooks": [
+    {
+      "name": "project_standards_sync",
+      "description": "Automatically triggers a codebase audit when the Project Standards are updated.",
+      "trigger": {
+        "event": "file_modified",
+        "target": "DOCS/PROJECT_STANDARDS.md"
+      },
+      "action": {
+        "type": "spawn_agent",
+        "agent": "auditor",
+        "instruction": "The PROJECT_STANDARDS.md file has just been updated. Please scan the `src/components/` directory. Compare the existing files against the newly updated rules in the standards document. Generate a 'Refactoring Priority List' of any components that are now out of compliance with the new rules.",
+        "output": "notify_user"
+      }
+    }
+  ]
+}

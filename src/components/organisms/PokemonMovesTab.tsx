@@ -1,0 +1,296 @@
+import React from 'react';
+import { ArrowUp, ArrowDown, X, Loader2, Search, Sparkles, Sword, Zap, Info } from 'lucide-react';
+import { TYPE_COLORS, TYPE_HEX_COLORS } from '../../utils/constants';
+import type { InventoryItem } from '../../schema';
+import { Card } from '../atoms/Card';
+import { Typography } from '../atoms/Typography';
+import { Badge } from '../atoms/Badge';
+import { Button } from '../atoms/Button';
+
+interface PokemonMovesTabProps {
+  moveset: string[];
+  setMoveset: (moves: string[]) => void;
+  moveDetails: any[];
+  selectingMoveSlot: number | null;
+  setSelectingMoveSlot: (slot: number | null) => void;
+  learnerTab: 'LEVEL' | 'TMS' | 'EGG' | 'REMEMBER';
+  setLearnerTab: (tab: 'LEVEL' | 'TMS' | 'EGG' | 'REMEMBER') => void;
+  isFetchingLearnset: boolean;
+  learnset: {
+    levelUp: { level: number; name: string }[];
+    machine: string[];
+    egg: string[];
+    tutor: string[];
+  };
+  level: number;
+  handleLearnMove: (moveName: string, consumedItemKey?: string) => void;
+  availableMovesFromTMs: string[];
+  tmMoves: InventoryItem[];
+  isPlayerView: boolean;
+  learnedMoves: string[];
+}
+
+export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
+  moveset,
+  setMoveset,
+  moveDetails,
+  selectingMoveSlot,
+  setSelectingMoveSlot,
+  learnerTab,
+  setLearnerTab,
+  isFetchingLearnset,
+  learnset,
+  level,
+  handleLearnMove,
+  availableMovesFromTMs,
+  tmMoves,
+  isPlayerView,
+  learnedMoves
+}) => {
+
+  const moveMove = (index: number, dir: 'up' | 'down') => {
+    if (dir === 'up' && index > 0) {
+      const newMoves = [...moveset];
+      [newMoves[index - 1], newMoves[index]] = [newMoves[index], newMoves[index - 1]];
+      setMoveset(newMoves);
+    } else if (dir === 'down' && index < 3) {
+      const newMoves = [...moveset];
+      [newMoves[index + 1], newMoves[index]] = [newMoves[index], newMoves[index + 1]];
+      setMoveset(newMoves);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {[0, 1, 2, 3].map((index) => {
+          const mName = moveset[index];
+          const mData = moveDetails[index];
+          const isSelecting = selectingMoveSlot === index;
+
+          const typeKey = mData?.type?.toLowerCase();
+          const typeColor = typeKey && TYPE_HEX_COLORS[typeKey] ? TYPE_HEX_COLORS[typeKey] : null;
+
+          const cardStyle: React.CSSProperties = typeColor
+            ? {
+                border: isSelecting ? `2px solid ${typeColor}` : `1px solid ${typeColor}3a`,
+                background: `linear-gradient(135deg, var(--bg-surface) 60%, ${typeColor}18 100%)`,
+                boxShadow: isSelecting ? `0 0 20px ${typeColor}50` : `0 4px 12px ${typeColor}0a`,
+              }
+            : {};
+
+          return (
+            <Card 
+              key={index} 
+              variant="surface"
+              padding="md"
+              style={cardStyle}
+              className={`flex flex-col gap-2 relative transition-all duration-300 cursor-pointer hover:-translate-y-0.5 hover:shadow-md ${
+                isSelecting && !typeColor 
+                  ? 'border-[var(--color-primary)] shadow-[0_0_15px_rgba(59,130,246,0.3)]' 
+                  : !typeColor 
+                    ? 'hover:border-[var(--border-subtle)]/80' 
+                    : ''
+              }`}
+              onClick={() => setSelectingMoveSlot(isSelecting ? null : index)}
+            >
+              <div className="flex justify-between items-center">
+                <Typography variant="label" color="subtle">SLOT {index + 1}</Typography>
+                <div className="flex gap-1">
+                  <Button variant="ghost" onClick={(e) => { e.stopPropagation(); moveMove(index, 'up'); }} disabled={index === 0} className="relative text-[var(--text-core)] opacity-50 hover:opacity-100 disabled:opacity-20 min-w-0 p-1 w-6 h-6 flex items-center justify-center bg-transparent border-none">
+                    <ArrowUp size={14}/>
+                    <span className="absolute -inset-3 block md:hidden cursor-pointer" />
+                  </Button>
+                  <Button variant="ghost" onClick={(e) => { e.stopPropagation(); moveMove(index, 'down'); }} disabled={index === 3} className="relative text-[var(--text-core)] opacity-50 hover:opacity-100 disabled:opacity-20 min-w-0 p-1 w-6 h-6 flex items-center justify-center bg-transparent border-none">
+                    <ArrowDown size={14}/>
+                    <span className="absolute -inset-3 block md:hidden cursor-pointer" />
+                  </Button>
+                  <Button variant="ghost" onClick={(e) => { e.stopPropagation(); const nm = [...moveset]; nm[index] = ''; setMoveset(nm); }} className="relative text-[var(--text-core)] opacity-50 hover:text-[var(--color-hp-low)] ml-2 min-w-0 p-1 w-6 h-6 flex items-center justify-center bg-transparent border-none">
+                    <X size={14}/>
+                    <span className="absolute -inset-3 block md:hidden cursor-pointer" />
+                  </Button>
+                </div>
+              </div>
+
+              {mData ? (
+                <div className="flex flex-col gap-1.5">
+                  <Typography variant="h4" className="capitalize leading-tight">{mName.replace(/-/g, ' ')}</Typography>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <Badge variant="type" color={TYPE_COLORS[mData.type.toLowerCase()]}>{mData.type}</Badge>
+                    {mData.category === 'physical' && (
+                      <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase bg-gradient-to-r from-red-500 to-orange-600 text-white border border-red-600/30 shadow-[0_1px_4px_rgba(239,68,68,0.2)] tracking-wider">
+                        <Sword size={10} className="text-white" /> Physical
+                      </span>
+                    )}
+                    {mData.category === 'special' && (
+                      <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase bg-gradient-to-r from-blue-600 to-indigo-600 text-white border border-blue-700/30 shadow-[0_1px_4px_rgba(37,99,235,0.2)] tracking-wider">
+                        <Zap size={10} className="text-white" /> Special
+                      </span>
+                    )}
+                    {mData.category === 'status' && (
+                      <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase bg-gradient-to-r from-slate-500 to-stone-500 text-white border border-slate-600/30 shadow-[0_1px_4px_rgba(100,116,139,0.15)] tracking-wider">
+                        <Info size={10} className="text-white" /> Status
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex justify-between text-xs font-mono mt-2 border-t border-[var(--border-subtle)]/60 pt-2 text-[var(--text-subtle)]">
+                    <div className="flex items-center gap-1">
+                      <span>Pwr:</span>
+                      <span className="text-[var(--text-core)] font-black">{mData.power || '—'}</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <span>Acc:</span>
+                      <span className="text-[var(--text-core)] font-black">{mData.accuracy || '—'}</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <span>PP:</span>
+                      <span className="text-[var(--text-core)] font-black">{mData.pp}</span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex-grow flex flex-col items-center justify-center opacity-50 py-4">
+                  {mName ? <><Loader2 size={16} className="animate-spin mb-1" /> Loading...</> : <><Search size={16} className="mb-1" /> Click to Learn Move</>}
+                </div>
+              )}
+            </Card>
+          );
+        })}
+      </div>
+
+      {selectingMoveSlot !== null && (
+        <Card padding="none" className="mt-6 border-blue-900/50 shadow-2xl animate-in fade-in slide-in-from-top-4 overflow-hidden">
+          <div className="bg-blue-900/20 border-b border-blue-900/50 p-3 flex justify-between items-center">
+            <Typography variant="h4" className="text-blue-400 flex items-center gap-2">
+              <Sparkles size={16} className="text-yellow-400" /> Learn Move (Slot {selectingMoveSlot + 1})
+            </Typography>
+            <Button variant="ghost" onClick={() => setSelectingMoveSlot(null)} className="relative text-[var(--text-core)] opacity-50 hover:opacity-100 min-w-0 p-1 w-8 h-8 flex items-center justify-center bg-transparent border-none">
+              <X size={18}/>
+              <span className="absolute -inset-2 block md:hidden cursor-pointer" />
+            </Button>
+          </div>
+          
+          <div className="flex bg-black/20 border-b border-[var(--border-subtle)] shadow-inner">
+            {['LEVEL', 'TMS', 'EGG', 'REMEMBER'].map(t => (
+              <Button 
+                variant="ghost"
+                key={t}
+                onClick={() => setLearnerTab(t as any)}
+                className={`flex-1 py-3 px-2 text-xs font-bold tracking-widest transition-colors border-b-2 rounded-none h-auto bg-transparent border-none ${learnerTab === t ? 'border-[var(--color-brand)] text-[var(--color-brand)] bg-[var(--bg-surface)]' : 'border-transparent opacity-50 hover:opacity-100 hover:bg-[var(--bg-panel)]/50'}`}
+              >
+                {t}
+              </Button>
+            ))}
+          </div>
+
+          <div className="p-4 max-h-64 overflow-y-auto custom-scrollbar bg-black/20 shadow-inner">
+            {isFetchingLearnset ? (
+              <div className="flex justify-center py-8 opacity-50"><Loader2 className="animate-spin" /></div>
+            ) : (
+              <div className="space-y-1">
+                {learnerTab === 'LEVEL' && (
+                  <>
+                    {learnset.levelUp.map((m, i) => {
+                      const canLearn = m.level <= level;
+                      return (
+                        <Button 
+                          variant="ghost"
+                          key={i}
+                          onClick={() => handleLearnMove(m.name)}
+                          className={`w-full flex justify-between items-center p-2 rounded-lg text-sm transition-colors text-left font-normal ${canLearn ? 'hover:bg-blue-900/30 cursor-pointer' : 'opacity-40 hover:bg-[var(--bg-surface)] cursor-pointer'}`}
+                        >
+                          <Typography variant="body" className="capitalize font-semibold">{m.name.replace(/-/g, ' ')}</Typography>
+                          <Typography variant="caption" className="font-mono text-xs opacity-70">Lv {m.level}</Typography>
+                        </Button>
+                      );
+                    })}
+                    {learnset.levelUp.length === 0 && <Typography variant="caption" color="subtle" className="text-center py-4 block">No level-up moves found.</Typography>}
+                  </>
+                )}
+
+                {learnerTab === 'TMS' && (
+                  <>
+                    <div className="mb-4">
+                      <Typography variant="label" className="mb-2 px-2 block">Use Trainer Item</Typography>
+                      {availableMovesFromTMs.filter(m => learnset.machine.includes(m)).length === 0 ? (
+                        <Typography variant="caption" color="subtle" className="px-2 italic block">No compatible TMs in bag.</Typography>
+                      ) : (
+                        availableMovesFromTMs.filter(m => learnset.machine.includes(m)).map(m => {
+                          const itemEntry = tmMoves.find(i => i.id.endsWith(m));
+                          return (
+                            <Button 
+                              variant="ghost"
+                              key={`bag-${m}`}
+                              onClick={() => handleLearnMove(m, itemEntry?.id)}
+                              className="w-full flex justify-between items-center p-2 rounded-lg text-sm transition-colors text-left hover:bg-green-900/30 text-green-400 cursor-pointer font-normal"
+                            >
+                              <Typography variant="body" className="capitalize font-semibold">{m.replace(/-/g, ' ')}</Typography>
+                              <Typography variant="caption" className="font-mono text-xs">In Bag (x{itemEntry?.quantity})</Typography>
+                            </Button>
+                          );
+                        })
+                      )}
+                    </div>
+                    
+                    {!isPlayerView && (
+                      <div>
+                        <Typography variant="label" className="mb-2 px-2 border-t border-[var(--border-subtle)] pt-3 block">Manual Override (All Compatible)</Typography>
+                        {learnset.machine.map(m => (
+                          <Button 
+                            variant="ghost"
+                            key={`all-${m}`}
+                            onClick={() => handleLearnMove(m)}
+                            className={`w-full flex justify-between items-center p-2 rounded-lg text-sm transition-colors text-left hover:bg-blue-900/30 cursor-pointer font-normal`}
+                          >
+                            <Typography variant="body" className="capitalize font-semibold">{m.replace(/-/g, ' ')}</Typography>
+                            <Typography variant="caption" className="font-mono text-xs opacity-70">TM/HM</Typography>
+                          </Button>
+                        ))}
+                        {learnset.machine.length === 0 && <Typography variant="caption" color="subtle" className="text-center py-4 block">No machine moves found.</Typography>}
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {learnerTab === 'EGG' && (
+                  <>
+                    {[...learnset.egg, ...learnset.tutor].map(m => (
+                      <Button 
+                        variant="ghost"
+                        key={m}
+                        onClick={() => !isPlayerView && handleLearnMove(m)}
+                        disabled={isPlayerView}
+                        className={`w-full flex justify-between items-center p-2 rounded-lg text-sm transition-colors text-left font-normal ${!isPlayerView ? 'hover:bg-blue-900/30 cursor-pointer' : 'opacity-40 cursor-not-allowed'}`}
+                      >
+                        <Typography variant="body" className="capitalize font-semibold">{m.replace(/-/g, ' ')}</Typography>
+                        <Typography variant="caption" className="font-mono text-xs opacity-70">Egg/Tutor</Typography>
+                      </Button>
+                    ))}
+                    {learnset.egg.length === 0 && learnset.tutor.length === 0 && <Typography variant="caption" color="subtle" className="text-center py-4 block">No egg/tutor moves found.</Typography>}
+                  </>
+                )}
+
+                {learnerTab === 'REMEMBER' && (
+                  <>
+                    {learnedMoves.map(m => (
+                      <Button 
+                        variant="ghost"
+                        key={m}
+                        onClick={() => handleLearnMove(m)}
+                        className="w-full flex justify-between items-center p-2 rounded-lg text-sm transition-colors text-left hover:bg-blue-900/30 text-blue-400 cursor-pointer font-normal"
+                      >
+                        <Typography variant="body" className="capitalize font-semibold">{m.replace(/-/g, ' ')}</Typography>
+                        <Typography variant="caption" className="font-mono text-xs">Remember</Typography>
+                      </Button>
+                    ))}
+                    {learnedMoves.length === 0 && <Typography variant="caption" color="subtle" className="text-center py-4 block">No previously learned moves.</Typography>}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+};

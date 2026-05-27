@@ -1,0 +1,11 @@
+C:\Users\ninja\OneDrive\Desktop\pokemon dnd\Pokemon Dnd Manager\pokemon-dnd-app\src\components\molecules\AutocompleteInput.tsx:30 react-hooks/set-state-in-effect
+C:\Users\ninja\OneDrive\Desktop\pokemon dnd\Pokemon Dnd Manager\pokemon-dnd-app\src\components\molecules\AutocompleteInput.tsx:39 react-hooks/set-state-in-effect
+C:\Users\ninja\OneDrive\Desktop\pokemon dnd\Pokemon Dnd Manager\pokemon-dnd-app\src\components\organisms\modals\EditPokemonModal\index.tsx:95 react-hooks/set-state-in-effect
+C:\Users\ninja\OneDrive\Desktop\pokemon dnd\Pokemon Dnd Manager\pokemon-dnd-app\src\components\organisms\modals\EditPokemonModal\index.tsx:162 react-hooks/set-state-in-effect
+C:\Users\ninja\OneDrive\Desktop\pokemon dnd\Pokemon Dnd Manager\pokemon-dnd-app\src\components\organisms\modals\EditPokemonModal\index.tsx:184 react-hooks/set-state-in-effect
+C:\Users\ninja\OneDrive\Desktop\pokemon dnd\Pokemon Dnd Manager\pokemon-dnd-app\src\components\organisms\modals\EditPokemonModal\index.tsx:198 react-hooks/set-state-in-effect
+C:\Users\ninja\OneDrive\Desktop\pokemon dnd\Pokemon Dnd Manager\pokemon-dnd-app\src\hooks\useFirebaseCollection.ts:12 react-hooks/set-state-in-effect
+C:\Users\ninja\OneDrive\Desktop\pokemon dnd\Pokemon Dnd Manager\pokemon-dnd-app\src\hooks\useFirebaseSync.ts:11 react-hooks/set-state-in-effect
+C:\Users\ninja\OneDrive\Desktop\pokemon dnd\Pokemon Dnd Manager\pokemon-dnd-app\src\pages\DMBattlePage.tsx:31 react-hooks/immutability
+C:\Users\ninja\OneDrive\Desktop\pokemon dnd\Pokemon Dnd Manager\pokemon-dnd-app\src\pages\Home.tsx:25 react-hooks/set-state-in-effect
+C:\Users\ninja\OneDrive\Desktop\pokemon dnd\Pokemon Dnd Manager\pokemon-dnd-app\src\pages\TrainerBattlePage.tsx:31 react-hooks/set-state-in-effect

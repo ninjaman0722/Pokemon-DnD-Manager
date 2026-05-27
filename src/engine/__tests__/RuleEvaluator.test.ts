@@ -1,0 +1,200 @@
+import { describe, it, expect } from 'vitest';
+import { evaluateFormula, evaluateRuleBlock, broadcastBattleEvent } from '../rules/RuleEvaluator';
+import { BattleEngine } from '../BattleEngine';
+
+describe('RuleEvaluator - Phase 5.4 Rule Engine', () => {
+  const mockUser = {
+    id: 'charizard',
+    name: 'Charizard',
+    level: 50,
+    types: ['fire', 'flying'],
+    current_hp: 100,
+    max_hp: 150,
+    base_stats: { hp: 78, attack: 84, defense: 78, "special-attack": 109, "special-defense": 85, speed: 100 },
+    status_conditions: [{ type: 'burned', turns_active: 1 }],
+    stat_stages: { attack: 0, defense: 0, speed: 0 }
+  };
+
+  const mockTarget = {
+    id: 'bulbasaur',
+    name: 'Bulbasaur',
+    level: 10,
+    types: ['grass', 'poison'],
+    current_hp: 30,
+    max_hp: 30,
+    base_stats: { hp: 45, attack: 49, defense: 49, "special-attack": 65, "special-defense": 65, speed: 45 },
+    status_conditions: [],
+    stat_stages: { attack: 0, defense: 0 }
+  };
+
+  describe('evaluateFormula', () => {
+    it('should correctly parse simple numbers', () => {
+      expect(evaluateFormula('15', mockUser)).toBe(15);
+    });
+
+    it('should substitute user level and max_hp', () => {
+      // Level = 50 -> 50 * 2 = 100
+      expect(evaluateFormula('[user.level] * 2', mockUser)).toBe(100);
+      // Max HP = 150 -> 150 * 1/10 = 15
+      expect(evaluateFormula('[user.max_hp] * 1/10', mockUser)).toBe(15);
+    });
+
+    it('should substitute target stats', () => {
+      // Target Max HP = 30 -> 30 * 0.5 = 15
+      expect(evaluateFormula('[target.max_hp] * 0.5', mockUser, mockTarget)).toBe(15);
+    });
+
+    it('should parse D&D dice notation average bounds', () => {
+      const rolledValue = evaluateFormula('1d20', mockUser);
+      expect(rolledValue).toBeGreaterThanOrEqual(1);
+      expect(rolledValue).toBeLessThanOrEqual(20);
+    });
+  });
+
+  describe('evaluateRuleBlock & Actions', () => {
+    it('should execute deal_damage action on correct target', () => {
+      const ruleBlock = {
+        event: { id: 'on_turn_start' },
+        conditions: [],
+        actions: [
+          {
+            id: 'deal_damage',
+            parameters: {
+              target: 'target',
+              damage_type: 'Flat HP',
+              amount: '10'
+            }
+          }
+        ]
+      };
+
+      const context = {
+        battleEngine: null,
+        target: mockTarget
+      };
+
+      const res = evaluateRuleBlock(ruleBlock, mockUser, context);
+      expect(res.damageDealt.length).toBe(1);
+      expect(res.damageDealt[0].targetId).toBe('bulbasaur');
+      expect(res.damageDealt[0].amount).toBe(10);
+      expect(res.damageDealt[0].isFlat).toBe(true);
+    });
+
+    it('should block actions if conditions are not met', () => {
+      const ruleBlock = {
+        event: { id: 'on_turn_start' },
+        conditions: [
+          {
+            id: 'check_type',
+            parameters: {
+              target: 'self',
+              operator: 'Equal To',
+              type_value: 'Water' // User is Fire/Flying, so this condition fails
+            }
+          }
+        ],
+        actions: [
+          {
+            id: 'deal_damage',
+            parameters: {
+              target: 'target',
+              damage_type: 'Flat HP',
+              amount: '20'
+            }
+          }
+        ]
+      };
+
+      const context = {
+        battleEngine: null,
+        target: mockTarget
+      };
+
+      const res = evaluateRuleBlock(ruleBlock, mockUser, context);
+      expect(res.damageDealt.length).toBe(0); // Condition failed, no actions executed
+    });
+
+    it('should execute restore_hp and modify_stat actions', () => {
+      const ruleBlock = {
+        event: { id: 'on_turn_start' },
+        conditions: [],
+        actions: [
+          {
+            id: 'restore_hp',
+            parameters: {
+              target: 'self',
+              heal_type: 'Percent Max HP',
+              amount: '20' // 20% of 150 = 30 HP
+            }
+          },
+          {
+            id: 'modify_stat',
+            parameters: {
+              target: 'self',
+              stat: 'Attack',
+              stages: 2
+            }
+          }
+        ]
+      };
+
+      const res = evaluateRuleBlock(ruleBlock, mockUser, { battleEngine: null });
+      expect(res.healingApplied.length).toBe(1);
+      expect(res.healingApplied[0].targetId).toBe('charizard');
+      expect(res.healingApplied[0].amount).toBe(30);
+
+      expect(res.statModifications.length).toBe(1);
+      expect(res.statModifications[0].targetId).toBe('charizard');
+      expect(res.statModifications[0].stat).toBe('attack');
+      expect(res.statModifications[0].stages).toBe(2);
+    });
+  });
+
+  describe('broadcastBattleEvent Integration', () => {
+    it('should trigger custom ability rule block and apply mutations', () => {
+      const engine = new BattleEngine();
+      
+      const charizardWithAbility = {
+        ...mockUser,
+        custom_ability: {
+          name: 'Solar Flare',
+          triggers: [
+            {
+              event: { id: 'on_turn_start' },
+              conditions: [],
+              actions: [
+                {
+                  id: 'modify_stat',
+                  parameters: {
+                    target: 'self',
+                    stat: 'Sp. Atk',
+                    stages: 1
+                  }
+                },
+                {
+                  id: 'display_badge',
+                  parameters: {
+                    text: '[Solar Flare Activated for [user.name]!]'
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      };
+
+      engine.combatants = [charizardWithAbility];
+      
+      const results = broadcastBattleEvent(engine, 'on_turn_start', { attacker: charizardWithAbility });
+      
+      expect(results.length).toBe(1);
+      expect(results[0].badges).toContain('[Solar Flare Activated for Charizard!]');
+      expect(results[0].statModifications[0].stat).toBe('special-attack');
+      expect(results[0].statModifications[0].stages).toBe(1);
+
+      // Verify that engine state mutated directly
+      const charizardInEngine = engine.combatants[0];
+      expect(charizardInEngine.stat_stages['special-attack']).toBe(1);
+    });
+  });
+});

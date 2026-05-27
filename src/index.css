@@ -1,0 +1,321 @@
+@import "tailwindcss";
+
+@theme {
+  /* Typography Scale */
+  --font-display: "Inter", system-ui, sans-serif;
+  --font-mono: "Fira Code", monospace;
+
+  /* Brand Colors (Nord Palette - Polar Night & Frost) */
+  --color-nord0: #2e3440; /* Polar Night 1 (Deep Base Background) */
+  --color-nord1: #3b4252; /* Polar Night 2 (Main Panel Background) */
+  --color-nord2: #434c5e; /* Polar Night 3 (Raised Element Hover State) */
+  --color-nord3: #4c566a; /* Polar Night 4 (Borders and Grid Lines) */
+
+  --color-nord4: #d8dee9; /* Snow Storm 1 (Subtle Content / Captions) */
+  --color-nord5: #e5e9f0; /* Snow Storm 2 (Secondary Labels) */
+  --color-nord6: #eceff4; /* Snow Storm 3 (Core Active Text) */
+
+  --color-nord7: #8fbcbb;  /* Frost 1 (Teal Accent) */
+  --color-nord8: #88c0d0;  /* Frost 2 (Primary Electric Cyan) */
+  --color-nord9: #81a1c1;  /* Frost 3 (Ice Blue Accent) */
+  --color-nord10: #5e81ac; /* Frost 4 (Deep Ocean Accent) */
+
+  --color-brand: var(--color-nord8);
+  --color-slate-50: var(--color-nord6);
+  
+  /* The Layers mapped to Polar Night */
+  --color-layer-0: var(--color-nord0);
+  --color-layer-1: var(--color-nord1);
+  --color-layer-2: var(--color-nord2);
+  --color-layer-3: var(--color-nord3);
+  
+  /* Status Color Scale - High Chroma for Neon effect */
+  --color-hp-high: oklch(0.70 0.22 140); /* Neon Green */
+  --color-hp-med: oklch(0.80 0.20 85);  /* Neon Yellow */
+  --color-hp-low: oklch(0.65 0.25 25);  /* Neon Red */
+  
+  --color-status-brn: oklch(0.65 0.25 30);
+  --color-status-par: oklch(0.85 0.20 90);
+  --color-status-slp: oklch(0.75 0.15 260);
+
+  /* Semantic Brand Mappings for Tailwind 4 */
+  --color-primary: var(--color-brand);
+  --color-danger: var(--color-hp-low);
+  --color-success: var(--color-hp-high);
+  --color-warning: var(--color-hp-med);
+
+  /* Mathematical Spacing Primitives */
+  --spacing-1: 0.25rem;
+  --spacing-base: 1rem;
+  --spacing-fluid: clamp(1rem, 2vw, 2rem);
+}
+
+/* Multi-Theme CSS Variable Mapping */
+@layer base {
+  :root {
+    --theme-hue: 220;
+    --accent-hue: 193;
+    --secondary-hue: 311;
+
+    --bg-surface: var(--color-layer-0);
+    --bg-panel: var(--color-layer-1);
+    --bg-raised: var(--color-layer-2);
+    --text-core: var(--color-slate-50);
+    --text-subtle: var(--color-nord4);
+    --border-subtle: var(--color-layer-3);
+
+    /* Direct custom color bindings */
+    --color-primary: var(--color-brand);
+    --color-secondary: #b48ead;
+    --color-danger: var(--color-hp-low);
+    --color-success: var(--color-hp-high);
+    --color-warning: var(--color-hp-med);
+
+    /* Dynamic, theme-aware shadow variables */
+    --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.4), 0 8px 12px -8px rgba(0, 0, 0, 0.4);
+    --shadow-glass: 0 20px 40px -12px rgba(0, 0, 0, 0.5);
+    --pocket-icon-filter: none;
+    --color-gender-male: #60a5fa;
+    --color-gender-female: #f472b6;
+    --bg-gender-male: rgba(30, 58, 138, 0.3);
+    --bg-gender-female: rgba(131, 24, 67, 0.3);
+  }
+
+  /* ------------------- Volcano Theme ------------------- */
+  body[data-theme="volcano"] {
+    --theme-hue: 15;
+    --accent-hue: 20;
+    --secondary-hue: 45;
+    
+    --bg-surface: hsl(var(--theme-hue), 10%, 8%);
+    --bg-panel: hsl(var(--theme-hue), 12%, 14%);
+    --bg-raised: hsl(var(--theme-hue), 12%, 18%);
+    --border-subtle: hsl(var(--theme-hue), 12%, 24%);
+    --text-core: hsl(var(--theme-hue), 15%, 95%);
+    --text-subtle: hsl(var(--theme-hue), 10%, 75%);
+    --color-primary: hsl(var(--accent-hue), 90%, 58%);
+    --color-secondary: hsl(var(--secondary-hue), 95%, 55%);
+    --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.4), 0 8px 12px -8px rgba(0, 0, 0, 0.4);
+    --shadow-glass: 0 20px 40px -12px rgba(0, 0, 0, 0.5);
+  }
+  body[data-theme="volcano"][data-mode="light"] {
+    --bg-surface: hsl(var(--theme-hue), 25%, 97%);
+    --bg-panel: #ffffff;
+    --bg-raised: hsl(var(--theme-hue), 20%, 93%);
+    --border-subtle: hsl(var(--theme-hue), 15%, 88%);
+    --text-core: hsl(var(--theme-hue), 25%, 15%);
+    --text-subtle: hsl(var(--theme-hue), 20%, 35%);
+    --color-primary: hsl(var(--accent-hue), 85%, 45%);
+    --color-secondary: hsl(var(--secondary-hue), 90%, 45%);
+    --shadow-card: 0 6px 20px -4px rgba(0, 0, 0, 0.04), 0 2px 8px -2px rgba(0, 0, 0, 0.02);
+    --shadow-glass: 0 12px 30px -6px rgba(0, 0, 0, 0.05);
+  }
+
+  /* ------------------- Forest Theme ------------------- */
+  body[data-theme="forest"] {
+    --theme-hue: 140;
+    --accent-hue: 150;
+    --secondary-hue: 40;
+    
+    --bg-surface: hsl(var(--theme-hue), 18%, 8%);
+    --bg-panel: hsl(var(--theme-hue), 18%, 13%);
+    --bg-raised: hsl(var(--theme-hue), 18%, 18%);
+    --border-subtle: hsl(var(--theme-hue), 18%, 23%);
+    --text-core: hsl(var(--theme-hue), 15%, 94%);
+    --text-subtle: hsl(var(--theme-hue), 10%, 75%);
+    --color-primary: hsl(var(--accent-hue), 75%, 52%);
+    --color-secondary: hsl(var(--secondary-hue), 90%, 54%);
+    --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.4), 0 8px 12px -8px rgba(0, 0, 0, 0.4);
+    --shadow-glass: 0 20px 40px -12px rgba(0, 0, 0, 0.5);
+  }
+  body[data-theme="forest"][data-mode="light"] {
+    --bg-surface: hsl(var(--theme-hue), 20%, 97%);
+    --bg-panel: #ffffff;
+    --bg-raised: hsl(var(--theme-hue), 15%, 92%);
+    --border-subtle: hsl(var(--theme-hue), 12%, 87%);
+    --text-core: hsl(var(--theme-hue), 30%, 15%);
+    --text-subtle: hsl(var(--theme-hue), 20%, 35%);
+    --color-primary: hsl(var(--accent-hue), 70%, 36%);
+    --color-secondary: hsl(var(--secondary-hue), 80%, 44%);
+    --shadow-card: 0 6px 20px -4px rgba(0, 0, 0, 0.04), 0 2px 8px -2px rgba(0, 0, 0, 0.02);
+    --shadow-glass: 0 12px 30px -6px rgba(0, 0, 0, 0.05);
+  }
+
+  /* ------------------- Lavender Theme ------------------- */
+  body[data-theme="lavender"] {
+    --theme-hue: 260;
+    --accent-hue: 265;
+    --secondary-hue: 175;
+    
+    --bg-surface: hsl(var(--theme-hue), 25%, 8%);
+    --bg-panel: hsl(var(--theme-hue), 25%, 13%);
+    --bg-raised: hsl(var(--theme-hue), 25%, 18%);
+    --border-subtle: hsl(var(--theme-hue), 20%, 25%);
+    --text-core: hsl(var(--theme-hue), 20%, 95%);
+    --text-subtle: hsl(var(--theme-hue), 15%, 75%);
+    --color-primary: hsl(var(--accent-hue), 80%, 66%);
+    --color-secondary: hsl(var(--secondary-hue), 85%, 56%);
+    --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.4), 0 8px 12px -8px rgba(0, 0, 0, 0.4);
+    --shadow-glass: 0 20px 40px -12px rgba(0, 0, 0, 0.5);
+  }
+  body[data-theme="lavender"][data-mode="light"] {
+    --bg-surface: hsl(var(--theme-hue), 25%, 98%);
+    --bg-panel: #ffffff;
+    --bg-raised: hsl(var(--theme-hue), 15%, 93%);
+    --border-subtle: hsl(var(--theme-hue), 12%, 88%);
+    --text-core: hsl(var(--theme-hue), 30%, 15%);
+    --text-subtle: hsl(var(--theme-hue), 20%, 38%);
+    --color-primary: hsl(var(--accent-hue), 75%, 48%);
+    --color-secondary: hsl(var(--secondary-hue), 75%, 38%);
+    --shadow-card: 0 6px 20px -4px rgba(0, 0, 0, 0.04), 0 2px 8px -2px rgba(0, 0, 0, 0.02);
+    --shadow-glass: 0 12px 30px -6px rgba(0, 0, 0, 0.05);
+  }
+
+  /* ------------------- Pokedex Theme ------------------- */
+  body[data-theme="pokedex"] {
+    --theme-hue: 0;
+    --accent-hue: 354;
+    --secondary-hue: 52;
+    
+    --bg-surface: hsl(var(--theme-hue), 15%, 9%);
+    --bg-panel: hsl(var(--theme-hue), 15%, 15%);
+    --bg-raised: hsl(var(--theme-hue), 15%, 20%);
+    --border-subtle: hsl(var(--theme-hue), 15%, 26%);
+    --text-core: hsl(var(--theme-hue), 10%, 95%);
+    --text-subtle: hsl(var(--theme-hue), 10%, 75%);
+    --color-primary: hsl(var(--accent-hue), 85%, 54%);
+    --color-secondary: hsl(var(--secondary-hue), 95%, 52%);
+    --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.4), 0 8px 12px -8px rgba(0, 0, 0, 0.4);
+    --shadow-glass: 0 20px 40px -12px rgba(0, 0, 0, 0.5);
+  }
+  body[data-theme="pokedex"][data-mode="light"] {
+    --bg-surface: #f3f4f6;
+    --bg-panel: #ffffff;
+    --bg-raised: #e5e7eb;
+    --border-subtle: #d1d5db;
+    --text-core: #111827;
+    --text-subtle: #4b5563;
+    --color-primary: hsl(var(--accent-hue), 80%, 50%);
+    --color-secondary: hsl(var(--secondary-hue), 95%, 42%);
+    --shadow-card: 0 6px 20px -4px rgba(0, 0, 0, 0.04), 0 2px 8px -2px rgba(0, 0, 0, 0.02);
+    --shadow-glass: 0 12px 30px -6px rgba(0, 0, 0, 0.05);
+  }
+
+  /* ------------------- Nord Theme (Light Mode Support) ------------------- */
+  body[data-theme="nord"][data-mode="light"] {
+    --bg-surface: hsl(220, 15%, 97%);
+    --bg-panel: #ffffff;
+    --bg-raised: hsl(220, 10%, 93%);
+    --border-subtle: hsl(220, 10%, 88%);
+    --text-core: #2e3440;
+    --text-subtle: #4c566a;
+    --secondary-hue: 311;
+    --color-primary: #5e81ac;
+    --color-secondary: hsl(var(--secondary-hue), 30%, 46%);
+    --shadow-card: 0 6px 20px -4px rgba(0, 0, 0, 0.04), 0 2px 8px -2px rgba(0, 0, 0, 0.02);
+    --shadow-glass: 0 12px 30px -6px rgba(0, 0, 0, 0.05);
+  }
+  
+  body {
+    background-color: var(--bg-surface);
+    color: var(--text-core);
+    font-family: var(--font-display);
+  }
+
+  /* Global Soft Theme Transitions */
+  body, div, span, p, h1, h2, h3, h4, a, svg, header, nav, main, footer, button, input, select, textarea,
+  .MuiPaper-root, .MuiCard-root, .MuiButton-root, .MuiDialog-paper, .MuiSlider-root {
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* Sleek, Theme-Aware Checkboxes */
+  input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 1.5px solid var(--border-subtle);
+    border-radius: 0.25rem;
+    background-color: var(--bg-surface);
+    display: inline-grid;
+    place-content: center;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  input[type="checkbox"]:checked {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+
+  input[type="checkbox"]::before {
+    content: "";
+    width: 0.55em;
+    height: 0.55em;
+    clip-path: polygon(14% 44%, 0 58%, 35% 93%, 100% 28%, 86% 14%, 35% 65%);
+    transform: scale(0);
+    transform-origin: center;
+    transition: 120ms transform ease-in-out;
+    background-color: #ffffff;
+  }
+
+  input[type="checkbox"]:checked::before {
+    transform: scale(1);
+  }
+
+  input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  /* Theme-Aligned Option styling in Dark Mode */
+  select option {
+    background-color: var(--bg-panel);
+    color: var(--text-core);
+  }
+
+  /* Sleek, Theme-Aware Scrollbars */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--border-subtle);
+    border-radius: 4px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: var(--text-subtle);
+  }
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-subtle) transparent;
+  }
+
+  body[data-mode="light"] {
+    --pocket-icon-filter: brightness(0.15);
+    --color-gender-male: #1d4ed8;
+    --color-gender-female: #be185d;
+    --bg-gender-male: rgba(219, 234, 254, 0.7);
+    --bg-gender-female: rgba(252, 231, 243, 0.7);
+  }
+}
+
+@layer utilities {
+  .rendering-pixelated {
+    image-rendering: pixelated;
+  }
+}
