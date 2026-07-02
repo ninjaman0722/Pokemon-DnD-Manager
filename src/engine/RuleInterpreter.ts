@@ -711,7 +711,7 @@ export class RuleInterpreter {
         result.hpUpdates[target.id] = target.current_hp;
         if (p.log_text) {
           const abName = context.attacker?.ability_id ? formatAbilityName(context.attacker.ability?.name || context.attacker.custom_ability?.name || context.attacker.ability_id) : 'Ability';
-          let logMsg = p.log_text
+          const logMsg = p.log_text
             .replace(/\[name\]/g, name)
             .replace(/\[amount\]/g, amt.toString())
             .replace(/\[ability\]/g, abName);

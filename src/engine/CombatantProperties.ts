@@ -1375,7 +1375,7 @@ export function getCombatantWeatherEvasion(combatant: any, weather: string, stat
     return evasionRecord[w];
   }
 
-  let mult = getPassiveStatMultiplier(combatant, state, 'evasion');
+  const mult = getPassiveStatMultiplier(combatant, state, 'evasion');
   const stage = combatant.stat_stages?.evasion || 0;
   let stageMult = 1.0;
   if (stage > 0) {
