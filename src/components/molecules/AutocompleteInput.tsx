@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { Input } from '../atoms/Input';
 
 interface AutocompleteInputProps {
-    value: string;
-    onChange: (val: string) => void;
+    value: string; // The current display value
+    onChange?: (val: string) => void;
     onSelect: (val: string) => void;
     placeholder?: string;
     sourceList: string[];
@@ -17,23 +19,29 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
     sourceList,
     className = "" 
 }) => {
+    const [inputValue, setInputValue] = useState(() => String(value ?? ''));
     const [suggestions, setSuggestions] = useState<string[]>([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
+    const [isFiltering, setIsFiltering] = useState(false);
     const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(0);
     const containerRef = useRef<HTMLDivElement>(null);
 
+    // Sync external value changes to local input state
     useEffect(() => {
-        if (value.length > 0 && sourceList.length > 0) {
-            const filtered = sourceList
-                .filter(p => p.toLowerCase().replace(/-/g, ' ').includes(value.toLowerCase()))
-                .slice(0, 10);
-            setSuggestions(filtered);
-            setShowSuggestions(true);
+        setInputValue(String(value ?? ''));
+        setIsFiltering(false);
+    }, [value]);
+
+    useEffect(() => {
+        if (!isFiltering) {
+            setSuggestions(sourceList);
         } else {
-            setSuggestions([]);
-            setShowSuggestions(false);
+            const strVal = String(inputValue ?? '').toLowerCase();
+            const filtered = sourceList
+                .filter(p => typeof p === 'string' && p.toLowerCase().replace(/-/g, ' ').includes(strVal));
+            setSuggestions(filtered);
         }
-    }, [value, sourceList]);
+    }, [inputValue, sourceList, isFiltering]);
 
     useEffect(() => {
         setActiveSuggestionIndex(0);
@@ -43,6 +51,7 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
         const handleClickOutside = (event: MouseEvent) => {
             if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
                 setShowSuggestions(false);
+                setIsFiltering(false);
             }
         };
         document.addEventListener("mousedown", handleClickOutside);
@@ -52,48 +61,79 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'ArrowDown') {
             e.preventDefault();
-            setActiveSuggestionIndex(prev => Math.min(prev + 1, suggestions.length - 1));
+            if (!showSuggestions) setShowSuggestions(true);
+            else setActiveSuggestionIndex(prev => Math.min(prev + 1, suggestions.length - 1));
         } else if (e.key === 'ArrowUp') {
             e.preventDefault();
             setActiveSuggestionIndex(prev => Math.max(prev - 1, 0));
         } else if (e.key === 'Enter') {
             e.preventDefault();
-            if (suggestions.length > 0) {
-                onSelect(suggestions[activeSuggestionIndex]);
-                setShowSuggestions(false);
-            } else if (value.trim() !== '') {
-                onSelect(value);
-                setShowSuggestions(false);
+            if (showSuggestions && suggestions.length > 0) {
+                handleSelect(suggestions[activeSuggestionIndex]);
+            } else if (inputValue.trim() !== '') {
+                handleSelect(inputValue);
             }
         } else if (e.key === 'Escape') {
             setShowSuggestions(false);
+            setIsFiltering(false);
+            setInputValue(value); // Revert
         }
     };
 
     const handleSelect = (itemName: string) => {
+        setInputValue(itemName);
+        setIsFiltering(false);
         onSelect(itemName);
         setShowSuggestions(false);
     };
 
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setInputValue(e.target.value);
+        setIsFiltering(true);
+        setShowSuggestions(true);
+        if (onChange) onChange(e.target.value);
+    };
+
     return (
         <div className="relative w-full" ref={containerRef}>
-            <input
-                type="text"
-                value={value}
-                onChange={e => onChange(e.target.value)}
-                placeholder={placeholder}
-                className={className || "w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-blue-500"}
-                onKeyDown={handleKeyDown}
-            />
+            <div 
+                className="relative flex items-center cursor-pointer"
+                onClick={() => {
+                    if (!showSuggestions) {
+                        setIsFiltering(false);
+                    }
+                    setShowSuggestions(!showSuggestions);
+                }}
+            >
+                <Input
+                    type="text"
+                    value={inputValue}
+                    onChange={handleInputChange}
+                    onFocus={(e) => {
+                        e.target.select();
+                        setIsFiltering(false);
+                        setShowSuggestions(true);
+                    }}
+                    placeholder={placeholder}
+                    className={className || "w-full pr-8 cursor-pointer"}
+                    onKeyDown={handleKeyDown}
+                />
+                <div className="absolute right-3 text-[var(--text-subtle)] pointer-events-none">
+                    <ChevronDown size={14} />
+                </div>
+            </div>
             {showSuggestions && suggestions.length > 0 && (
-                <ul className="absolute z-50 w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-md mt-1 max-h-48 overflow-y-auto shadow-2xl">
+                <ul className="absolute z-[100] w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-md mt-1 max-h-48 overflow-y-auto shadow-2xl">
                     {suggestions.map((itemName, index) => (
                         <li
                             key={itemName}
-                            onClick={() => handleSelect(itemName)}
+                            onMouseDown={(e) => {
+                                e.preventDefault(); // Prevents input onBlur
+                                handleSelect(itemName);
+                            }}
                             className={`px-3 py-2 cursor-pointer capitalize text-sm transition-colors ${
                                 index === activeSuggestionIndex 
-                                    ? 'bg-blue-600 text-white font-bold' 
+                                    ? 'bg-blue-600/80 text-white font-bold' 
                                     : 'text-[var(--text-core)] hover:bg-[var(--bg-surface)]'
                             }`}
                         >

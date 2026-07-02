@@ -21,7 +21,7 @@ const BattlePokemonCard = ({ pokemon, isPlayerSide, onClick, isSelectable, isSel
         if (!pkmn.isShiny && pkmn.sprite) {
             return pkmn.sprite;
         }
-        
+
         // Add a fallback for the nested sprites object, just in case.
         if (pkmn.isShiny && pkmn.sprites?.shiny) {
             return pkmn.sprites.shiny;
@@ -48,11 +48,11 @@ const BattlePokemonCard = ({ pokemon, isPlayerSide, onClick, isSelectable, isSel
         <div onClick={onClick} className={`relative flex flex-col items-center transition-all duration-300 cursor-pointer ${pokemon.fainted ? 'opacity-50' : 'opacity-100'} ${ringClass} rounded-lg`}>
             {/* The <img> tag now uses our corrected spriteUrl */}
             <img src={spriteUrl} alt={pokemon.name} className="h-32 w-32 drop-shadow-lg" />
-            
+
             <div className="bg-gray-900/70 p-2 rounded-lg w-56 text-center">
                 <div className="flex justify-between items-center mb-1">
                     <h3 className="font-bold text-lg">{pokemon.name}</h3>
-                    <span className="text-md">Lvl {pokemon.level}</span>
+                    <span className="text-base">Lvl {pokemon.level}</span>
                 </div>
                 <HPBar currentHp={pokemon.currentHp} maxHp={pokemon.maxHp} className="h-4 border-2 border-gray-900" />
                 {isPlayerSide && <p className="text-sm mt-1 font-mono">{pokemon.currentHp}/{pokemon.maxHp}</p>}

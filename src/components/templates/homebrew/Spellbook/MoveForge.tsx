@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Search, Save, Copy, Zap, Swords, Map, Activity } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Search, Save, Copy, Zap, Swords, Map, Activity, Trash2, Plus } from 'lucide-react';
 import DynamicRuleBuilder from '../../../organisms/DynamicRuleBuilder';
 import { Card } from '../../../atoms/Card';
 import { Typography } from '../../../atoms/Typography';
@@ -8,17 +8,25 @@ import { Input } from '../../../atoms/Input';
 import { Select } from '../../../atoms/Select';
 import { NumberInput } from '../../../atoms/NumberInput';
 import { Textarea } from '../../../atoms/Textarea';
-import { saveCustomMove } from '../../../../firebase/db';
+import { saveCustomMove, getCustomMovesList, deleteCustomMove } from '../../../../firebase/db';
+import { MoveMechanics } from '../../../../engine/data/MoveMechanics';
 
 const OFFICIAL_TYPES = [
-  'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 
+  'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison',
   'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
 ];
 
 export default function MoveForge({ campaignId }: { campaignId: string }) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isCloning, setIsCloning] = useState(false);
+  const [customMoves, setCustomMoves] = useState<any[]>([]);
+  const [isLoadingList, setIsLoadingList] = useState(false);
+  const [workspaceSearch, setWorkspaceSearch] = useState('');
+  
+  const [sidebarTab, setSidebarTab] = useState<'custom' | 'base'>('custom');
+  const [baseSearch, setBaseSearch] = useState('');
+  const [isFetchingBase, setIsFetchingBase] = useState(false);
   const [cloneError, setCloneError] = useState('');
+
+  const [isEditingExisting, setIsEditingExisting] = useState(false);
 
   const [move, setMove] = useState({
     id: 'new-custom-move',
@@ -59,6 +67,23 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
     { value: 'line', label: 'Line (Beam)' }
   ];
 
+  const fetchCustomMoves = async () => {
+    if (!campaignId) return;
+    setIsLoadingList(true);
+    try {
+      const list = await getCustomMovesList(campaignId);
+      setCustomMoves(list);
+    } catch (err) {
+      console.error("Failed to load custom moves", err);
+    } finally {
+      setIsLoadingList(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchCustomMoves();
+  }, [campaignId]);
+
   const handleMechanicChange = (field: string, value: any) => {
     setMove({
       ...move,
@@ -69,23 +94,86 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
     });
   };
 
-  const handleFetch = async () => {
-    if (!searchQuery.trim()) return;
-    setIsCloning(true);
+  const handleNewMove = () => {
+    setMove({
+      id: 'new-custom-move',
+      name: 'New Custom Move',
+      type: 'Normal',
+      category: 'physical',
+      base_power: 40,
+      accuracy: 100,
+      pp: 35,
+      priority: 0,
+      description: '',
+      tabletop_mechanics: {
+        range_type: 'melee',
+        range_distance: 5,
+        is_aoe: false,
+        aoe_shape: 'none',
+        aoe_size: 0
+      },
+      triggers: [] as any[]
+    });
+    setIsEditingExisting(false);
+  };
+
+  const handleDelete = async (docId: string, name: string) => {
+    if (!campaignId) return;
+    if (!confirm(`Are you sure you want to delete move "${name}"? This cannot be undone.`)) return;
+    try {
+      await deleteCustomMove(campaignId, docId);
+      alert(`Deleted move "${name}" successfully.`);
+      fetchCustomMoves();
+      if (move.id === docId) {
+        handleNewMove();
+      }
+    } catch (error) {
+      console.error(error);
+      alert("Failed to delete move.");
+    }
+  };
+
+  const handleLoadMove = (customMove: any, isExisting = true) => {
+    setMove({
+      id: customMove.id || '',
+      name: customMove.name || '',
+      type: customMove.type || 'Normal',
+      category: customMove.category || 'physical',
+      base_power: customMove.base_power || 0,
+      accuracy: customMove.accuracy || 100,
+      pp: customMove.pp || 20,
+      priority: customMove.priority || 0,
+      description: customMove.description || customMove.effect_text || '',
+      tabletop_mechanics: customMove.tabletop_mechanics || {
+        range_type: 'melee',
+        range_distance: 5,
+        is_aoe: false,
+        aoe_shape: 'none',
+        aoe_size: 0
+      },
+      triggers: customMove.triggers || []
+    });
+    setIsEditingExisting(isExisting);
+  };
+
+  const handleFetchMove = async (slug: string) => {
+    if (!slug.trim()) return;
+    setIsFetchingBase(true);
     setCloneError('');
     try {
-      const cleanQuery = searchQuery.toLowerCase().trim().replace(/\s+/g, '-');
+      const cleanQuery = slug.toLowerCase().trim().replace(/\s+/g, '-');
       const response = await fetch(`https://pokeapi.co/api/v2/move/${cleanQuery}`);
       if (!response.ok) throw new Error('Move not found');
       const data = await response.json();
-      
+
       const niceName = data.name.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
       const typeNice = data.type.name.charAt(0).toUpperCase() + data.type.name.slice(1);
-      const desc = data.effect_entries?.find((e: any) => e.language.name === 'en')?.short_effect || 
-                   data.flavor_text_entries?.find((e: any) => e.language.name === 'en')?.flavor_text || '';
+      const desc = data.effect_entries?.find((e: any) => e.language.name === 'en')?.short_effect ||
+        data.flavor_text_entries?.find((e: any) => e.language.name === 'en')?.flavor_text || '';
 
-      setMove({
-        ...move,
+      const localTriggers = MoveMechanics[data.name] || [];
+
+      const customM: any = {
         id: data.name,
         name: niceName,
         type: OFFICIAL_TYPES.includes(typeNice) ? typeNice : 'Normal',
@@ -94,12 +182,42 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
         accuracy: data.accuracy || 100,
         pp: data.pp || 20,
         priority: data.priority || 0,
-        description: desc
-      });
+        description: desc,
+        tabletop_mechanics: {
+          range_type: 'melee',
+          range_distance: 5,
+          is_aoe: false,
+          aoe_shape: 'none',
+          aoe_size: 0
+        },
+        triggers: localTriggers
+      };
+
+      handleLoadMove(customM, false);
     } catch (err) {
-      setCloneError('Move not found. Check spelling.');
+      const niceName = slug.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+      const customM: any = {
+        id: slug.toLowerCase().trim().replace(/\s+/g, '-'),
+        name: niceName,
+        type: 'Normal',
+        category: 'physical',
+        base_power: 40,
+        accuracy: 100,
+        pp: 35,
+        priority: 0,
+        description: 'Base move loaded offline from predefined engine schemas.',
+        tabletop_mechanics: {
+          range_type: 'melee',
+          range_distance: 5,
+          is_aoe: false,
+          aoe_shape: 'none',
+          aoe_size: 0
+        },
+        triggers: MoveMechanics[slug] || []
+      };
+      handleLoadMove(customM, false);
     } finally {
-      setIsCloning(false);
+      setIsFetchingBase(false);
     }
   };
 
@@ -111,6 +229,7 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
     try {
       await saveCustomMove(campaignId, move);
       alert(`Successfully saved move ${move.name} to campaign spellbook!`);
+      fetchCustomMoves();
     } catch (error) {
       console.error(error);
       alert("Failed to save move. See console.");
@@ -128,45 +247,220 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
             </Typography>
             <Typography variant="body" color="subtle" className="mt-1">Forge custom attacks with raw Pokémon math and tabletop grid mechanics.</Typography>
           </div>
-          <Button variant="success" onClick={handleSave}>
-            <Save size={18} />
-            Save to Campaign
-          </Button>
+          <div className="flex gap-2">
+            {isEditingExisting && (
+              <Button
+                variant="primary"
+                onClick={() => {
+                  const copyName = `${move.name} (Copy)`;
+                  setMove({
+                    ...move,
+                    name: copyName,
+                    id: `${move.id}-copy`
+                  });
+                  setIsEditingExisting(false);
+                  alert(`Duplicated as draft copy: "${copyName}". Change details, then click Save to save it to your campaign.`);
+                }}
+                className="gap-1.5"
+              >
+                <Copy size={18} />
+                Duplicate as Copy
+              </Button>
+            )}
+            <Button variant="success" onClick={handleSave} className="gap-1.5">
+              <Save size={18} />
+              {isEditingExisting ? 'Save Changes' : 'Save to Campaign'}
+            </Button>
+          </div>
         </header>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          
-          {/* Left Column: Search & Clone */}
+          {/* Left Column: Workspace Sidebar & Tabs */}
           <div className="lg:col-span-1 space-y-6">
-            <Card variant="panel" padding="lg">
-              <Typography variant="h3" className="mb-4 flex items-center gap-2">
-                <Copy size={20} className="text-[var(--color-brand)]" />
-                Clone Official Base
-              </Typography>
-              <div className="relative mb-2 flex">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 opacity-50" size={18} />
-                <Input 
-                  type="text" 
-                  placeholder="Search PokéAPI (e.g., Flamethrower)..."
-                  className="pl-10 pr-24"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                <Button 
-                  variant="primary"
-                  size="sm"
-                  className="absolute right-1 top-1 bottom-1 px-3"
-                  onClick={handleFetch}
-                  disabled={isCloning}
-                >
-                  {isCloning ? '...' : 'Fetch'}
-                </Button>
-              </div>
-              {cloneError && <Typography variant="caption" className="text-red-400 block mt-1">{cloneError}</Typography>}
-              <Typography variant="caption" color="subtle" className="mt-3 block">
-                Fetching an official move will populate its power, accuracy, PP, and basic description.
-              </Typography>
-            </Card>
+            <div className="flex flex-col gap-3">
+              <Button
+                variant="primary"
+                className="w-full justify-center gap-2 py-3 text-sm font-bold shadow-md hover:shadow-lg transition-all"
+                onClick={handleNewMove}
+              >
+                <Plus size={18} />
+                Create Custom Move
+              </Button>
+
+              <Card variant="panel" padding="md" className="p-3">
+                {/* Tabs */}
+                <div className="flex bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-1 mb-4">
+                  <button
+                    type="button"
+                    onClick={() => setSidebarTab('custom')}
+                    className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${
+                      sidebarTab === 'custom'
+                        ? 'bg-[var(--color-brand)] text-white shadow-sm'
+                        : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'
+                    }`}
+                  >
+                    Campaign Custom ({customMoves.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSidebarTab('base')}
+                    className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${
+                      sidebarTab === 'base'
+                        ? 'bg-[var(--color-brand)] text-white shadow-sm'
+                        : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'
+                    }`}
+                  >
+                    Official Base ({Object.keys(MoveMechanics).length})
+                  </button>
+                </div>
+
+                {sidebarTab === 'custom' ? (
+                  <>
+                    {/* Search bar for custom */}
+                    <div className="relative mb-3 w-full">
+                      <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 opacity-50 z-10" size={14} />
+                      <Input
+                        type="text"
+                        placeholder="Filter saved custom moves..."
+                        className="text-xs w-full"
+                        slotProps={{
+                          htmlInput: {
+                            className: 'pl-7'
+                          }
+                        }}
+                        value={workspaceSearch}
+                        onChange={(e) => setWorkspaceSearch(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="space-y-1.5 max-h-[350px] overflow-y-auto pr-1">
+                      {isLoadingList ? (
+                        <Typography variant="caption" color="subtle" className="block text-center py-4">
+                          Loading custom moves...
+                        </Typography>
+                      ) : customMoves.filter(m =>
+                        m.name?.toLowerCase().includes(workspaceSearch.toLowerCase()) ||
+                        m.description?.toLowerCase().includes(workspaceSearch.toLowerCase())
+                      ).length === 0 ? (
+                        <Typography variant="caption" color="subtle" className="block text-center py-4 italic">
+                          {workspaceSearch ? 'No matching custom moves.' : 'No custom moves yet.'}
+                        </Typography>
+                      ) : (
+                        customMoves
+                          .filter(m =>
+                            m.name?.toLowerCase().includes(workspaceSearch.toLowerCase()) ||
+                            m.description?.toLowerCase().includes(workspaceSearch.toLowerCase())
+                          )
+                          .map((m) => {
+                            const isActive = move.id === m.id && isEditingExisting;
+                            return (
+                              <div
+                                key={m.id}
+                                onClick={() => handleLoadMove(m)}
+                                className={`flex justify-between items-center px-3 py-2 rounded-md cursor-pointer transition-all border ${
+                                  isActive
+                                    ? 'bg-[var(--color-brand)]/10 border-[var(--color-brand)] text-[var(--color-brand)] font-semibold'
+                                    : 'bg-[var(--bg-panel)] border-transparent hover:bg-[var(--bg-hover)]'
+                                }`}
+                              >
+                                <div className="truncate flex-1">
+                                  <span className="text-sm block truncate capitalize">{m.name}</span>
+                                  <span className="text-[10px] text-[var(--text-subtle)] truncate block">
+                                    {m.type} • {m.category}
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDelete(m.id, m.name);
+                                  }}
+                                  className="text-[var(--text-subtle)] hover:text-red-400 p-1 transition-colors ml-2"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+                            );
+                          })
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    {/* Search bar for base */}
+                    <div className="relative mb-3 w-full">
+                      <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 opacity-50 z-10" size={14} />
+                      <Input
+                        type="text"
+                        placeholder="Search official base moves..."
+                        className="text-xs w-full"
+                        slotProps={{
+                          htmlInput: {
+                            className: 'pl-7'
+                          }
+                        }}
+                        value={baseSearch}
+                        onChange={(e) => setBaseSearch(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="space-y-1.5 max-h-[350px] overflow-y-auto pr-1">
+                      {Object.keys(MoveMechanics)
+                        .filter((slug) =>
+                          slug.replace(/-/g, ' ').toLowerCase().includes(baseSearch.toLowerCase())
+                        )
+                        .sort()
+                        .map((slug) => {
+                          const isActive = move.id === slug && !isEditingExisting;
+                          const niceName = slug.replace(/-/g, ' ');
+                          return (
+                            <div
+                              key={slug}
+                              onClick={() => handleFetchMove(slug)}
+                              className={`flex justify-between items-center px-3 py-2 rounded-md cursor-pointer transition-all border ${
+                                isActive
+                                  ? 'bg-[var(--color-brand)]/10 border-[var(--color-brand)] text-[var(--color-brand)] font-semibold'
+                                  : 'bg-[var(--bg-panel)] border-transparent hover:bg-[var(--bg-hover)]'
+                              }`}
+                            >
+                              <div className="truncate flex-1">
+                                <span className="text-sm block truncate capitalize">{niceName}</span>
+                                <span className="text-[10px] text-[var(--text-subtle)] truncate block">
+                                  Predefined rule configuration
+                                </span>
+                              </div>
+                              <Copy size={12} className="opacity-40" />
+                            </div>
+                          );
+                        })}
+                      {Object.keys(MoveMechanics).filter((slug) =>
+                        slug.replace(/-/g, ' ').toLowerCase().includes(baseSearch.toLowerCase())
+                      ).length === 0 && baseSearch && (
+                        <div className="text-center py-4">
+                          <Typography variant="caption" color="subtle" className="block mb-2 italic">
+                            No predefined rules for "{baseSearch}"
+                          </Typography>
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            className="mx-auto animate-pulse"
+                            onClick={() => handleFetchMove(baseSearch.toLowerCase().trim().replace(/\s+/g, '-'))}
+                            disabled={isFetchingBase}
+                          >
+                            {isFetchingBase ? 'Fetching...' : 'Fetch from PokeAPI'}
+                          </Button>
+                          {cloneError && (
+                            <Typography variant="caption" className="text-red-400 block mt-2">
+                              {cloneError}
+                            </Typography>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+              </Card>
+            </div>
 
             <Card variant="surface" padding="md">
               <Typography variant="h4" className="text-[var(--color-hp-med)] flex items-center gap-2 mb-4">
@@ -180,7 +474,7 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
                     "No raw damage calculation. Uses Effect Triggers only."
                   ) : (
                     <>
-                      Raw Damage = <br/>
+                      Raw Damage = <br />
                       ((LevelFactor × {move.base_power || 0} × (A/D)) / 50) + 2
                     </>
                   )}
@@ -194,24 +488,50 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
 
           {/* Right Column: The Editor */}
           <div className="lg:col-span-2 space-y-6">
-            <Card variant="panel" padding="lg">
-              
+            <Card variant="panel" padding="lg" className="relative">
+              {isFetchingBase && (
+                <div className="absolute inset-0 bg-black/50 z-50 flex flex-col items-center justify-center rounded-xl">
+                  <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[var(--color-brand)] mb-3"></div>
+                  <Typography variant="body" className="font-semibold text-white">Fetching base move data...</Typography>
+                </div>
+              )}
+
+              {/* Mode Banner */}
+              <div className={`mb-6 px-3.5 py-2.5 rounded-xl flex items-center justify-between text-xs font-semibold border ${
+                isEditingExisting 
+                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-200' 
+                  : move.id !== 'new-custom-move' && MoveMechanics[move.id]
+                    ? 'bg-blue-500/10 border-blue-500/30 text-blue-200'
+                    : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
+              }`}>
+                <span>
+                  {isEditingExisting 
+                    ? `✏️ Editing Campaign Custom Move: "${move.name}"` 
+                    : move.id !== 'new-custom-move' && MoveMechanics[move.id]
+                      ? `✨ Customizing Predefined Base Move: "${move.name}" (Draft Override)`
+                      : `✨ Creating New Custom Move Draft`}
+                </span>
+                <span className="opacity-80 font-mono text-[10px]">
+                  ID: {move.id}
+                </span>
+              </div>
+
               {/* Core Identity */}
               <div className="flex gap-4 mb-6">
                 <div className="flex-1">
                   <Typography variant="label" className="mb-1 block">Move Name</Typography>
-                  <Input 
-                    type="text" 
+                  <Input
+                    type="text"
                     value={move.name}
-                    onChange={(e) => setMove({...move, name: e.target.value, id: e.target.value.toLowerCase().replace(/\s+/g, '-')})}
+                    onChange={(e) => setMove({ ...move, name: e.target.value, id: e.target.value.toLowerCase().replace(/\s+/g, '-') })}
                     className="text-lg font-bold"
                   />
                 </div>
                 <div className="w-1/3">
                   <Typography variant="label" className="mb-1 block">Type</Typography>
-                  <Select 
+                  <Select
                     value={move.type}
-                    onChange={(e) => setMove({...move, type: e.target.value})}
+                    onChange={(e) => setMove({ ...move, type: e.target.value })}
                     className="font-bold h-11"
                   >
                     {OFFICIAL_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
@@ -225,9 +545,9 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
               {/* Description */}
               <div className="mb-8">
                 <Typography variant="label" className="mb-1 block">Effect Description (Player Facing)</Typography>
-                <Textarea 
+                <Textarea
                   value={move.description}
-                  onChange={(e) => setMove({...move, description: e.target.value})}
+                  onChange={(e) => setMove({ ...move, description: e.target.value })}
                   rows={2}
                   placeholder="e.g., A powerful physical attack that may leave the target burned."
                 />
@@ -236,59 +556,59 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
               {/* Core Combat Math */}
               <div className="mb-8 border-t border-[var(--border-subtle)] pt-6">
                 <Typography variant="h3" className="mb-4 flex items-center gap-2">
-                  <Swords size={18} className="text-[var(--color-hp-low)]"/>
+                  <Swords size={18} className="text-[var(--color-hp-low)]" />
                   Core Combat Math
                 </Typography>
-                
+
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
                   <div className="col-span-2">
                     <Typography variant="label" className="mb-1 block">Category</Typography>
-                    <Select 
+                    <Select
                       value={move.category}
-                      onChange={(e) => setMove({...move, category: e.target.value})}
+                      onChange={(e) => setMove({ ...move, category: e.target.value })}
                     >
                       {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                     </Select>
                   </div>
-                  
+
                   <div>
                     <Typography variant="label" className="mb-1 block">Power</Typography>
-                    <NumberInput 
+                    <NumberInput
                       value={move.base_power}
-                      onChange={(val) => setMove({...move, base_power: val || 0})}
+                      onChange={(val) => setMove({ ...move, base_power: val || 0 })}
                       disabled={move.category === 'status'}
                       className="font-mono text-center disabled:opacity-50"
                     />
                   </div>
-                  
+
                   <div>
                     <Typography variant="label" className="mb-1 block">Acc. (%)</Typography>
-                    <NumberInput 
+                    <NumberInput
                       value={move.accuracy}
-                      onChange={(val) => setMove({...move, accuracy: val || 0})}
+                      onChange={(val) => setMove({ ...move, accuracy: val || 0 })}
                       className="font-mono text-center"
                     />
                   </div>
-                  
+
                   <div>
                     <Typography variant="label" className="mb-1 block">PP</Typography>
-                    <NumberInput 
+                    <NumberInput
                       value={move.pp}
-                      onChange={(val) => setMove({...move, pp: val || 0})}
+                      onChange={(val) => setMove({ ...move, pp: val || 0 })}
                       className="font-mono text-center"
                     />
                   </div>
                 </div>
-                
+
                 <Card variant="surface" padding="sm" className="mt-4 flex items-center gap-4">
                   <div className="flex-1">
                     <Typography variant="h4" className="mb-1">Initiative Priority</Typography>
                     <Typography variant="caption" color="subtle" className="block">Normal moves are 0. Quick Attack is +1. Roar is -6.</Typography>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Button variant="ghost" size="sm" onClick={() => setMove({...move, priority: move.priority - 1})} className="border border-[var(--border-subtle)]">-</Button>
+                    <Button variant="ghost" size="sm" onClick={() => setMove({ ...move, priority: move.priority - 1 })} className="border border-[var(--border-subtle)]">-</Button>
                     <span className="w-8 text-center font-mono font-bold text-lg">{move.priority > 0 ? `+${move.priority}` : move.priority}</span>
-                    <Button variant="ghost" size="sm" onClick={() => setMove({...move, priority: move.priority + 1})} className="border border-[var(--border-subtle)]">+</Button>
+                    <Button variant="ghost" size="sm" onClick={() => setMove({ ...move, priority: move.priority + 1 })} className="border border-[var(--border-subtle)]">+</Button>
                   </div>
                 </Card>
               </div>
@@ -296,10 +616,10 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
               {/* Tabletop & Grid Mechanics */}
               <div className="mb-8 border-t border-[var(--border-subtle)] pt-6">
                 <Typography variant="h3" className="mb-4 flex items-center gap-2">
-                  <Map size={18} className="text-[var(--color-hp-high)]"/>
+                  <Map size={18} className="text-[var(--color-hp-high)]" />
                   Tabletop Grid Mechanics
                 </Typography>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-black/20 p-4 rounded-xl border border-[var(--border-subtle)] shadow-inner">
                   {/* Range */}
                   <div className="space-y-3">
@@ -322,7 +642,7 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
                     {move.tabletop_mechanics.range_type === 'ranged' && (
                       <div className="flex items-center gap-3">
                         <Typography variant="body" color="subtle">Distance (ft):</Typography>
-                        <NumberInput 
+                        <NumberInput
                           min={0}
                           step={5}
                           value={move.tabletop_mechanics.range_distance}
@@ -333,7 +653,7 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
                       </div>
                     )}
                   </div>
-                  
+
                   {/* AoE */}
                   <div className="space-y-3 pl-0 md:pl-6 md:border-l border-[var(--border-subtle)]">
                     <label className="flex items-center gap-2 cursor-pointer group">
@@ -342,12 +662,12 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
                       </div>
                       <Typography variant="body" className={`group-hover:text-[var(--color-hp-high)] transition-colors ${move.tabletop_mechanics.is_aoe ? 'text-[var(--color-hp-high)] font-bold' : 'opacity-70'}`}>Area of Effect (AoE)</Typography>
                     </label>
-                    
+
                     {move.tabletop_mechanics.is_aoe && (
                       <div className="space-y-3 mt-2 animate-in fade-in slide-in-from-top-2">
                         <div>
                           <Typography variant="label" className="mb-1 block">Shape</Typography>
-                          <Select 
+                          <Select
                             value={move.tabletop_mechanics.aoe_shape}
                             onChange={(e) => handleMechanicChange('aoe_shape', e.target.value)}
                           >
@@ -356,7 +676,7 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
                         </div>
                         <div className="flex items-center gap-3">
                           <Typography variant="body" color="subtle">Size (ft):</Typography>
-                          <NumberInput 
+                          <NumberInput
                             min={0}
                             step={5}
                             value={move.tabletop_mechanics.aoe_size}
@@ -375,16 +695,16 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
                 <div className="flex justify-between items-end mb-4">
                   <div>
                     <Typography variant="h3" className="flex items-center gap-2 mb-1">
-                      <Zap size={18} className="text-[var(--color-hp-med)]"/>
+                      <Zap size={18} className="text-[var(--color-hp-med)]" />
                       Secondary Effects & Triggers
                     </Typography>
                     <Typography variant="caption" color="subtle" className="block">Advanced Node Builder: Apply status conditions, heal, or alter stats when this move connects.</Typography>
                   </div>
                 </div>
-                
-                <DynamicRuleBuilder 
-                  rules={move.triggers} 
-                  onChange={(newRules: any[]) => setMove({...move, triggers: newRules})} 
+
+                <DynamicRuleBuilder
+                  rules={move.triggers}
+                  onChange={(newRules: any[]) => setMove({ ...move, triggers: newRules })}
                 />
 
               </div>

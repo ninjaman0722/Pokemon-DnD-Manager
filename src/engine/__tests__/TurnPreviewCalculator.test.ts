@@ -114,4 +114,110 @@ describe('TurnPreviewCalculator Engine', () => {
     const eeveePreview = previewActions.find(p => p.pokemonId === 'eevee');
     expect(eeveePreview?.resolutionText).toBe('🍓 Ate held chesto berry!');
   });
+
+  it('should generate previews for multi-target / AoE moves hitting multiple targets', () => {
+    const targetA = { ...pika, id: 'targetA', name: 'Pikachu A' };
+    const targetB = { ...eevee, id: 'targetB', name: 'Eevee B' };
+    const attacker = {
+      ...pika,
+      id: 'attacker',
+      name: 'Surf Attacker',
+      moves_details: {
+        surf: {
+          name: 'surf',
+          power: 90,
+          accuracy: 100,
+          type: 'water',
+          category: 'special'
+        }
+      }
+    };
+
+    const actions = {
+      attacker: {
+        pokemonId: 'attacker',
+        type: 'FIGHT' as const,
+        moveName: 'surf',
+        targetIds: ['targetA', 'targetB']
+      }
+    };
+
+    const { previewActions } = calculateTurnPreview([attacker, targetA, targetB], actions, false, {});
+    const surfPreview = previewActions.find(p => p.pokemonId === 'attacker');
+    expect(surfPreview).toBeDefined();
+    expect(surfPreview?.targetResolutions.length).toBe(2);
+    expect(surfPreview?.targetResolutions[0].targetId).toBe('targetA');
+    expect(surfPreview?.targetResolutions[1].targetId).toBe('targetB');
+    expect(surfPreview?.targetResolutions[0].expectedDamage).toBeGreaterThan(0);
+    expect(surfPreview?.targetResolutions[1].expectedDamage).toBeGreaterThan(0);
+  });
+
+  it('should resolve and preview moves targeting an ally on the same side', () => {
+    const ally = { ...pika, id: 'ally', name: 'Ally Pikachu', side: 'player' };
+    const attacker = {
+      ...eevee,
+      id: 'attacker',
+      name: 'Tackle Attacker',
+      side: 'player',
+      moves_details: {
+        tackle: {
+          name: 'tackle',
+          power: 40,
+          accuracy: 100,
+          type: 'normal',
+          category: 'physical'
+        }
+      }
+    };
+
+    const actions = {
+      attacker: {
+        pokemonId: 'attacker',
+        type: 'FIGHT' as const,
+        moveName: 'tackle',
+        targetIds: ['ally']
+      }
+    };
+
+    const { previewActions } = calculateTurnPreview([attacker, ally], actions, false, {});
+    const tacklePreview = previewActions.find(p => p.pokemonId === 'attacker');
+    expect(tacklePreview).toBeDefined();
+    expect(tacklePreview?.targetResolutions.length).toBe(1);
+    expect(tacklePreview?.targetResolutions[0].targetId).toBe('ally');
+    expect(tacklePreview?.targetResolutions[0].expectedDamage).toBeGreaterThan(0);
+  });
+
+  it('should calculate confusion self-injury damage dynamically using calculateBaseRawDamage', () => {
+    const confusedEevee = {
+      ...eevee,
+      status_conditions: [{ type: 'Confused', turns_active: 0 }]
+    };
+
+    const actions = {
+      eevee: {
+        pokemonId: 'eevee',
+        type: 'FIGHT' as const,
+        moveName: 'tackle',
+        targetIds: ['pika']
+      }
+    };
+
+    // Case 1: snaps out of confusion -> acts normally
+    const { previewActions: snapPreview } = calculateTurnPreview([pika, confusedEevee], actions, false, { willSnapOutOfConfusion_eevee: true });
+    const eeveeSnapPreview = snapPreview.find(p => p.pokemonId === 'eevee');
+    expect(eeveeSnapPreview?.resolutionText).toBeUndefined();
+
+    // Case 2: hurts itself in confusion
+    // Formula for confusion self-damage is 40 BP physical typeless move targeting itself
+    // Let's compute what base raw damage for Eevee should be:
+    // Eevee Level 50, Attack 55 (effective 75), Defense 50 (effective 70).
+    // Base Raw Damage = (((2 * Level / 5 + 2) * Power * (A / D)) / 50 + 2)
+    // Level = 50, Power = 40, A = 75, D = 70.
+    // (((2 * 50 / 5 + 2) * 40 * (75 / 70)) / 50 + 2) = ((22 * 40 * 1.0714) / 50 + 2) = (942.85 / 50 + 2) = 18.85 + 2 = 20.85.
+    // Typeless (typeMultiplier = 1, STAB = 1).
+    // So expected self damage is 20 HP.
+    const { previewActions: hurtPreview } = calculateTurnPreview([pika, confusedEevee], actions, false, { willHurtSelfInConfusion_eevee: true });
+    const eeveeHurtPreview = hurtPreview.find(p => p.pokemonId === 'eevee');
+    expect(eeveeHurtPreview?.resolutionText).toBe('💫 Hurt itself in confusion! (-20 HP)');
+  });
 });

@@ -1,7 +1,7 @@
 import { createTheme } from '@mui/material/styles';
 
 export type ThemePreset = 'nord' | 'volcano' | 'forest' | 'lavender' | 'pokedex';
-export type ThemeMode = 'light' | 'dark';
+export type ThemeMode = 'light' | 'dim' | 'deep';
 
 interface PaletteColors {
   primary: string;
@@ -15,112 +15,158 @@ interface PaletteColors {
 
 const themeColorMap: Record<ThemePreset, Record<ThemeMode, PaletteColors>> = {
   nord: {
-    dark: {
-      primary: 'hsl(193, 43%, 67%)',       // Frost Teal
-      secondary: 'hsl(311, 20%, 63%)',     // Aurora Berry Pink
-      backgroundDefault: 'hsl(220, 16%, 22%)', // Polar Night 1 (#2e3440)
-      backgroundPaper: 'hsl(220, 16%, 28%)',   // Polar Night 2 (#3b4252)
-      textPrimary: 'hsl(218, 27%, 94%)',       // Snow Storm 3 (#eceff4)
-      textSecondary: 'hsl(218, 17%, 88%)',     // Snow Storm 1 (#d8dee9)
-      divider: 'hsl(220, 17%, 35%)',           // Polar Night 4 (#4c566a)
-    },
     light: {
-      primary: 'hsl(213, 32%, 52%)',       // Frost Deep Blue (#5e81ac)
-      secondary: 'hsl(311, 30%, 46%)',     // Polar Night Aurora Berry Light
-      backgroundDefault: 'hsl(220, 15%, 97%)', // Diluted Nord Gray-Blue canvas
-      backgroundPaper: '#ffffff',              // Crisp Pure White panel
-      textPrimary: 'hsl(220, 16%, 22%)',       // Polar Night 1 (#2e3440)
-      textSecondary: 'hsl(220, 16%, 35%)',     // Polar Night 4 (#4c566a)
+      primary: 'hsl(213, 32%, 52%)',
+      secondary: 'hsl(311, 30%, 46%)',
+      backgroundDefault: 'hsl(220, 15%, 97%)',
+      backgroundPaper: '#ffffff',
+      textPrimary: '#2e3440',
+      textSecondary: '#4c566a',
       divider: 'hsl(220, 10%, 88%)',
+    },
+    dim: { // Original Nord Dark
+      primary: 'hsl(193, 43%, 67%)',
+      secondary: 'hsl(311, 20%, 63%)',
+      backgroundDefault: 'hsl(220, 16%, 22%)',
+      backgroundPaper: 'hsl(220, 16%, 28%)',
+      textPrimary: '#eceff4',
+      textSecondary: '#d8dee9',
+      divider: 'hsl(220, 17%, 35%)',
+    },
+    deep: { // New Midnight Nord
+      primary: 'hsl(193, 43%, 67%)',
+      secondary: 'hsl(311, 20%, 63%)',
+      backgroundDefault: 'hsl(220, 16%, 8%)',
+      backgroundPaper: 'hsl(220, 16%, 13%)',
+      textPrimary: '#eceff4',
+      textSecondary: '#8fbcbb',
+      divider: 'hsl(220, 17%, 24%)',
     }
   },
   volcano: {
-    dark: {
+    light: {
+      primary: 'hsl(15, 85%, 45%)',
+      secondary: 'hsl(38, 90%, 45%)',
+      backgroundDefault: 'hsl(15, 25%, 97%)',
+      backgroundPaper: '#ffffff',
+      textPrimary: 'hsl(15, 25%, 15%)',
+      textSecondary: 'hsl(15, 20%, 35%)',
+      divider: 'hsl(15, 15%, 88%)',
+    },
+    dim: { // New Soft Volcano
       primary: 'hsl(20, 90%, 58%)',
-      secondary: 'hsl(45, 95%, 55%)',       // Magma Yellow
+      secondary: 'hsl(45, 95%, 55%)',
+      backgroundDefault: 'hsl(15, 12%, 22%)',
+      backgroundPaper: 'hsl(15, 12%, 28%)',
+      textPrimary: 'hsl(15, 15%, 95%)',
+      textSecondary: 'hsl(15, 10%, 75%)',
+      divider: 'hsl(15, 12%, 35%)',
+    },
+    deep: { // Original Volcano Dark
+      primary: 'hsl(20, 90%, 58%)',
+      secondary: 'hsl(45, 95%, 55%)',
       backgroundDefault: 'hsl(15, 10%, 8%)',
       backgroundPaper: 'hsl(15, 12%, 14%)',
       textPrimary: 'hsl(15, 15%, 95%)',
       textSecondary: 'hsl(15, 10%, 75%)',
       divider: 'hsl(15, 12%, 24%)',
-    },
-    light: {
-      primary: 'hsl(15, 85%, 45%)',
-      secondary: 'hsl(38, 90%, 45%)',
-      backgroundDefault: 'hsl(15, 25%, 97%)', // Warm cream canvas
-      backgroundPaper: '#ffffff',             // Crisp Pure White panel
-      textPrimary: 'hsl(15, 25%, 15%)',
-      textSecondary: 'hsl(15, 20%, 35%)',
-      divider: 'hsl(15, 15%, 89%)',
     }
   },
   forest: {
-    dark: {
+    light: {
+      primary: 'hsl(150, 70%, 36%)',
+      secondary: 'hsl(35, 80%, 44%)',
+      backgroundDefault: 'hsl(140, 20%, 97%)',
+      backgroundPaper: '#ffffff',
+      textPrimary: 'hsl(140, 30%, 15%)',
+      textSecondary: 'hsl(140, 20%, 35%)',
+      divider: 'hsl(140, 12%, 87%)',
+    },
+    dim: { // New Soft Forest
       primary: 'hsl(150, 75%, 52%)',
-      secondary: 'hsl(40, 90%, 54%)',       // Autumn Gold
+      secondary: 'hsl(40, 90%, 54%)',
+      backgroundDefault: 'hsl(140, 18%, 22%)',
+      backgroundPaper: 'hsl(140, 18%, 28%)',
+      textPrimary: 'hsl(140, 15%, 94%)',
+      textSecondary: 'hsl(140, 10%, 75%)',
+      divider: 'hsl(140, 18%, 35%)',
+    },
+    deep: { // Original Forest Dark
+      primary: 'hsl(150, 75%, 52%)',
+      secondary: 'hsl(40, 90%, 54%)',
       backgroundDefault: 'hsl(140, 18%, 8%)',
       backgroundPaper: 'hsl(140, 18%, 13%)',
       textPrimary: 'hsl(140, 15%, 94%)',
       textSecondary: 'hsl(140, 10%, 75%)',
       divider: 'hsl(140, 18%, 23%)',
-    },
-    light: {
-      primary: 'hsl(150, 70%, 36%)',
-      secondary: 'hsl(35, 80%, 44%)',
-      backgroundDefault: 'hsl(140, 20%, 97%)', // Mint forest canvas
-      backgroundPaper: '#ffffff',              // Crisp Pure White panel
-      textPrimary: 'hsl(140, 30%, 15%)',
-      textSecondary: 'hsl(140, 20%, 35%)',
-      divider: 'hsl(140, 12%, 87%)',
     }
   },
   lavender: {
-    dark: {
+    light: {
+      primary: 'hsl(265, 75%, 48%)',
+      secondary: 'hsl(175, 75%, 38%)',
+      backgroundDefault: 'hsl(260, 25%, 98%)',
+      backgroundPaper: '#ffffff',
+      textPrimary: 'hsl(260, 30%, 15%)',
+      textSecondary: 'hsl(260, 20%, 38%)',
+      divider: 'hsl(260, 12%, 88%)',
+    },
+    dim: { // New Soft Lavender
       primary: 'hsl(265, 80%, 66%)',
-      secondary: 'hsl(175, 85%, 56%)',      // Spectral Turquoise Cyan
+      secondary: 'hsl(175, 85%, 56%)',
+      backgroundDefault: 'hsl(260, 25%, 22%)',
+      backgroundPaper: 'hsl(260, 25%, 28%)',
+      textPrimary: 'hsl(260, 20%, 95%)',
+      textSecondary: 'hsl(260, 15%, 75%)',
+      divider: 'hsl(260, 25%, 35%)',
+    },
+    deep: { // Original Lavender Dark
+      primary: 'hsl(265, 80%, 66%)',
+      secondary: 'hsl(175, 85%, 56%)',
       backgroundDefault: 'hsl(260, 25%, 8%)',
       backgroundPaper: 'hsl(260, 25%, 13%)',
       textPrimary: 'hsl(260, 20%, 95%)',
       textSecondary: 'hsl(260, 15%, 75%)',
       divider: 'hsl(260, 20%, 25%)',
-    },
-    light: {
-      primary: 'hsl(265, 75%, 48%)',
-      secondary: 'hsl(175, 75%, 38%)',
-      backgroundDefault: 'hsl(260, 25%, 98%)', // Graveyard mist canvas
-      backgroundPaper: '#ffffff',              // Crisp Pure White panel
-      textPrimary: 'hsl(260, 30%, 15%)',
-      textSecondary: 'hsl(260, 20%, 38%)',
-      divider: 'hsl(260, 12%, 88%)',
     }
   },
   pokedex: {
-    dark: {
-      primary: 'hsl(354, 85%, 54%)',
-      secondary: 'hsl(52, 95%, 52%)',       // Thunderbolt Yellow
-      backgroundDefault: 'hsl(0, 15%, 9%)',
-      backgroundPaper: 'hsl(0, 15%, 15%)',
-      textPrimary: 'hsl(0, 10%, 95%)',
-      textSecondary: 'hsl(0, 10%, 75%)',
-      divider: 'hsl(0, 15%, 26%)',
-    },
     light: {
       primary: 'hsl(354, 80%, 50%)',
       secondary: 'hsl(45, 95%, 42%)',
       backgroundDefault: 'hsl(220, 14%, 96%)',
       backgroundPaper: '#ffffff',
-      textPrimary: 'hsl(221, 39%, 11%)',
-      textSecondary: 'hsl(215, 14%, 34%)',
-      divider: 'hsl(215, 14%, 82%)',
+      textPrimary: '#111827',
+      textSecondary: '#4b5563',
+      divider: '#d1d5db',
+    },
+    dim: { // New Soft Pokedex
+      primary: 'hsl(354, 85%, 54%)',
+      secondary: 'hsl(52, 95%, 52%)',
+      backgroundDefault: 'hsl(0, 15%, 22%)',
+      backgroundPaper: 'hsl(0, 15%, 28%)',
+      textPrimary: 'hsl(0, 10%, 95%)',
+      textSecondary: 'hsl(0, 10%, 75%)',
+      divider: 'hsl(0, 15%, 35%)',
+    },
+    deep: { // Original Pokedex Dark
+      primary: 'hsl(354, 85%, 54%)',
+      secondary: 'hsl(52, 95%, 52%)',
+      backgroundDefault: 'hsl(0, 15%, 9%)',
+      backgroundPaper: 'hsl(0, 15%, 15%)',
+      textPrimary: 'hsl(0, 10%, 95%)',
+      textSecondary: 'hsl(0, 10%, 75%)',
+      divider: 'hsl(0, 15%, 26%)',
     }
   }
 };
 
 export const getDynamicTheme = (mode: ThemeMode, preset: ThemePreset) => {
   const colors = themeColorMap[preset]?.[mode] || themeColorMap.nord[mode];
+  const muiMode = mode === 'light' ? 'light' : 'dark';
 
   return createTheme({
-    // 1. Breakpoints
+    // 1. Breakpoints (Keep this right at the top)
     breakpoints: {
       values: {
         xs: 0,
@@ -131,24 +177,11 @@ export const getDynamicTheme = (mode: ThemeMode, preset: ThemePreset) => {
       },
     },
 
-    // 2. Dynamic Palette mapping
+    // 2. Dynamic Palette mapping (Paste the new block here)
     palette: {
-      mode: mode,
-      primary: {
-        main: colors.primary,
-      },
-      secondary: {
-        main: colors.secondary,
-      },
-      error: {
-        main: mode === 'dark' ? 'hsl(0, 85%, 60%)' : 'hsl(0, 75%, 45%)',
-      },
-      success: {
-        main: mode === 'dark' ? 'hsl(140, 75%, 55%)' : 'hsl(140, 70%, 40%)',
-      },
-      warning: {
-        main: mode === 'dark' ? 'hsl(60, 80%, 55%)' : 'hsl(60, 75%, 45%)',
-      },
+      mode: muiMode,
+      primary: { main: colors.primary },
+      secondary: { main: colors.secondary },
       background: {
         default: colors.backgroundDefault,
         paper: colors.backgroundPaper,
@@ -158,6 +191,15 @@ export const getDynamicTheme = (mode: ThemeMode, preset: ThemePreset) => {
         secondary: colors.textSecondary,
       },
       divider: colors.divider,
+      error: {
+        main: muiMode === 'dark' ? 'hsl(0, 85%, 60%)' : 'hsl(0, 75%, 45%)',
+      },
+      success: {
+        main: muiMode === 'dark' ? 'hsl(140, 75%, 55%)' : 'hsl(140, 70%, 40%)',
+      },
+      warning: {
+        main: muiMode === 'dark' ? 'hsl(60, 80%, 55%)' : 'hsl(60, 75%, 45%)',
+      },
     },
 
     // 3. Typography System
@@ -360,4 +402,4 @@ export const getDynamicTheme = (mode: ThemeMode, preset: ThemePreset) => {
 };
 
 // Backwards compatibility export just in case
-export const theme = getDynamicTheme('dark', 'nord');
+export const theme = getDynamicTheme('dim', 'nord');

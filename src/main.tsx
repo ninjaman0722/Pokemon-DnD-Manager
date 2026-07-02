@@ -1,9 +1,12 @@
+/* eslint-disable react-refresh/only-export-components */
 import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ThemeProvider, StyledEngineProvider } from '@mui/material/styles';
 import { CssBaseline } from '@mui/material';
+import { Provider } from 'react-redux';
+import { store } from './store/redux/store.ts';
 import { getDynamicTheme } from './theme.ts';
-import { useThemeStore } from './stores/useThemeStore.ts';
+import { useThemeStore } from './store/zustand/useThemeStore.ts';
 import './index.css';
 import App from './App.tsx';
 
@@ -28,8 +31,11 @@ const AppWrapper = () => {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <StyledEngineProvider injectFirst>
-      <AppWrapper />
-    </StyledEngineProvider>
+    <Provider store={store}>
+      <StyledEngineProvider injectFirst>
+        <AppWrapper />
+      </StyledEngineProvider>
+    </Provider>
   </StrictMode>,
 );
+

@@ -22,6 +22,9 @@ export interface Combatant extends PokemonInstance {
 		grid_movement: number;
 		catch_dc_base: number;
 	};
+	moves_details?: Record<string, any>;
+	active_perks?: any[];
+	custom_ability?: any;
 }
 
 interface PokemonCombatCardProps {
@@ -45,6 +48,7 @@ interface PokemonCombatCardProps {
 	isSelected?: boolean;
 	onCardClick?: () => void;
 	onEnterTargetingMode?: (attackerId: string, moveName: string) => Promise<void>;
+	selectedLabel?: string;
 }
 
 const STATUSES = [
@@ -96,6 +100,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 	isSelected = false,
 	onCardClick,
 	onEnterTargetingMode,
+	selectedLabel,
 }) => {
 	// Use React 19's useOptimistic to prevent UI stutter when the DM rapidly adjusts HP
 	const [optimisticHp, addOptimisticHp] = useOptimistic(
@@ -117,21 +122,30 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 	const [moveDetails, setMoveDetails] = useState<Record<string, any>>({});
 
 	useEffect(() => {
+		let isMounted = true;
 		const loadMoveDetails = async () => {
 			const details: Record<string, any> = {};
 			const moves = (combatant.moveset || []).filter(Boolean) as string[];
 			for (const m of moves) {
+				if (!isMounted) return;
 				try {
 					const data = await fetchMoveData(m);
+					if (!isMounted) return;
 					details[m] = data;
 				} catch (e) {
+					if (!isMounted) return;
 					console.warn("Failed to load details for move", m, e);
 					details[m] = { name: m, type: 'normal', category: 'physical', power: null, accuracy: null, pp: 35 };
 				}
 			}
-			setMoveDetails(details);
+			if (isMounted) {
+				setMoveDetails(details);
+			}
 		};
 		loadMoveDetails();
+		return () => {
+			isMounted = false;
+		};
 	}, [combatant.moveset]);
 
 	if (isBenched) {
@@ -250,7 +264,9 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 					/>
 					{isSelected && (
 						<div className="absolute inset-0 bg-amber-500/20 backdrop-blur-[0.5px] flex flex-col items-center justify-center animate-pulse">
-							<span className="text-[9px] font-black text-amber-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] tracking-widest leading-none">TARGETED</span>
+							<span className="text-[9px] font-black text-amber-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] tracking-widest leading-none">
+								{selectedLabel || 'TARGETED'}
+							</span>
 							<span className="text-xs mt-0.5 leading-none">🎯</span>
 						</div>
 					)}
@@ -306,7 +322,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 						setShowStatusMenu(!showStatusMenu);
 						setShowActionMenu(false);
 					}}
-					className={`text-[10px] px-2 py-1 h-auto min-h-0 ${showStatusMenu ? 'bg-[var(--bg-panel)] border-[var(--color-status-slp)] text-[var(--color-status-slp)]' : ''}`}
+					className={`text-[11px] px-3.5 py-2.5 h-auto min-h-[44px] flex items-center justify-center font-bold uppercase tracking-wider ${showStatusMenu ? 'bg-[var(--bg-panel)] border-[var(--color-status-slp)] text-[var(--color-status-slp)]' : ''}`}
 				>
 					✏️ Manage
 				</Button>
@@ -320,7 +336,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 						setShowStatusMenu(false);
 					}}
 					data-testid="action-button"
-					className={`text-[10px] px-2 py-1 h-auto min-h-0 ${showActionMenu ? 'bg-[var(--bg-panel)] border-[var(--color-status-slp)] text-[var(--color-status-slp)]' : ''}`}
+					className={`text-[11px] px-3.5 py-2.5 h-auto min-h-[44px] flex items-center justify-center font-bold uppercase tracking-wider ${showActionMenu ? 'bg-[var(--bg-panel)] border-[var(--color-status-slp)] text-[var(--color-status-slp)]' : ''}`}
 				>
 					⚔️ Action
 				</Button>
@@ -333,7 +349,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 						variant="action"
 						size="sm"
 						onClick={() => onCatchTriggered(combatant)}
-						className="text-[10px] px-2 py-1 h-auto min-h-0 border-red-500/30 hover:border-red-500 hover:text-red-400 text-red-500/80 bg-red-950/10"
+						className="text-[11px] px-3.5 py-2.5 h-auto min-h-[44px] flex items-center justify-center font-bold uppercase tracking-wider border-red-500/30 hover:border-red-500 hover:text-red-400 text-red-500/80 bg-red-950/10"
 					>
 						🔴 Catch
 					</Button>
@@ -368,7 +384,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 							<Button
 								variant="ghost"
 								onClick={() => modifyStatStage(stat, -stage)}
-								className="ml-1 hover:text-[var(--text-core)] min-w-0 p-0.5 h-4 w-4 flex items-center justify-center bg-transparent border-none text-current"
+								className="ml-1 hover:text-[var(--text-core)] min-w-0 p-3 h-11 w-11 flex items-center justify-center bg-transparent border-none text-current relative -my-3.5 -mr-3.5"
 							>
 								<X size={10} />
 							</Button>
@@ -427,8 +443,8 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 											height: 8,
 										},
 										'& .MuiSlider-thumb': {
-											width: 14,
-											height: 14,
+											width: 20,
+											height: 20,
 											backgroundColor: '#ffffff',
 											border: '2px solid currentColor',
 											'&:hover, &.Mui-focusVisible, &.Mui-active': {
@@ -476,7 +492,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 									return (
 										<div
 											key={stat}
-											className="flex items-center justify-between text-[10px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded px-1.5 py-0.5"
+											className="flex items-center justify-between text-[10px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded px-1.5 py-1"
 										>
 											<Typography
 												variant="caption"
@@ -489,7 +505,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 												<Button
 													variant="ghost"
 													onClick={() => modifyStatStage(stat, -1)}
-													className="text-[var(--color-hp-low)] hover:opacity-80 px-1 font-black text-sm min-w-0 w-5 h-5 p-0 flex items-center justify-center bg-transparent border-none"
+													className="text-[var(--color-hp-low)] hover:opacity-80 font-black text-base w-11 h-11 p-0 flex items-center justify-center bg-transparent border-none cursor-pointer"
 												>
 													-
 												</Button>
@@ -502,7 +518,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 												<Button
 													variant="ghost"
 													onClick={() => modifyStatStage(stat, 1)}
-													className="text-[var(--color-hp-high)] hover:opacity-80 px-1 font-black text-sm min-w-0 w-5 h-5 p-0 flex items-center justify-center bg-transparent border-none"
+													className="text-[var(--color-hp-high)] hover:opacity-80 font-black text-base w-11 h-11 p-0 flex items-center justify-center bg-transparent border-none cursor-pointer"
 												>
 													+
 												</Button>
@@ -548,19 +564,19 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 								<div className="flex gap-2 mb-3 border-b border-[var(--border-subtle)] pb-2 flex-wrap">
 									<button 
 										onClick={() => { setActionTab('FIGHT'); setSelectedMove(null); }} 
-										className={`text-[9px] uppercase font-extrabold tracking-widest px-2 py-1 rounded cursor-pointer transition-colors ${actionTab === 'FIGHT' ? 'bg-red-900/40 text-red-300 border border-red-500/30' : 'opacity-50'}`}
+										className={`text-[10px] uppercase font-extrabold tracking-widest px-4 py-2.5 min-h-[44px] flex items-center justify-center rounded cursor-pointer transition-colors ${actionTab === 'FIGHT' ? 'bg-red-900/40 text-red-300 border border-red-500/30' : 'opacity-50'}`}
 									>
 										FIGHT
 									</button>
 									<button 
 										onClick={() => setActionTab('SWITCH')} 
-										className={`text-[9px] uppercase font-extrabold tracking-widest px-2 py-1 rounded cursor-pointer transition-colors ${actionTab === 'SWITCH' ? 'bg-blue-900/40 text-blue-300 border border-blue-500/30' : 'opacity-50'}`}
+										className={`text-[10px] uppercase font-extrabold tracking-widest px-4 py-2.5 min-h-[44px] flex items-center justify-center rounded cursor-pointer transition-colors ${actionTab === 'SWITCH' ? 'bg-blue-900/40 text-blue-300 border border-blue-500/30' : 'opacity-50'}`}
 									>
 										SWITCH
 									</button>
 									<button 
 										onClick={() => setActionTab('ITEM')} 
-										className={`text-[9px] uppercase font-extrabold tracking-widest px-2 py-1 rounded cursor-pointer transition-colors ${actionTab === 'ITEM' ? 'bg-emerald-900/40 text-emerald-300 border border-emerald-500/30' : 'opacity-50'}`}
+										className={`text-[10px] uppercase font-extrabold tracking-widest px-4 py-2.5 min-h-[44px] flex items-center justify-center rounded cursor-pointer transition-colors ${actionTab === 'ITEM' ? 'bg-emerald-900/40 text-emerald-300 border border-emerald-500/30' : 'opacity-50'}`}
 									>
 										ITEM
 									</button>

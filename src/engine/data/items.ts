@@ -1,0 +1,1142 @@
+import type { Rule } from '../RuleInterpreter';
+
+// Helper to create type-boosting plate/item passive damage rules
+const typeBooster = (type: string, multiplier: number = 1.2): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [
+      { id: "check_move_type", parameters: { operator: "Equal To", value: type } }
+    ],
+    actions: [
+      { id: "multiply_damage", parameters: { multiplier } }
+    ]
+  }
+];
+
+// Helper to create type-reduction berry rules (halves super-effective damage and consumes berry)
+const typeReductionBerry = (type: string): Rule[] => [
+  // 1. Passive damage halving (Wonder Guard / damage resolution phase check)
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [
+      { id: "check_move_type", parameters: { operator: "Equal To", value: type } },
+      { id: "check_type_effectiveness", parameters: { operator: "Super Effective" } }
+    ],
+    actions: [
+      { id: "multiply_damage", parameters: { multiplier: 0.5 } }
+    ]
+  },
+  // 2. Consume item on damage taken
+  {
+    event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+    conditions: [
+      { id: "check_move_type", parameters: { operator: "Equal To", value: type } },
+      { id: "check_type_effectiveness", parameters: { operator: "Super Effective" } }
+    ],
+    actions: [
+      { id: "consume_held_item", parameters: { target: "self" } }
+    ]
+  }
+];
+
+// Helper to create pinch HP healing berries (restores 1/3 HP, or 2/3 HP if Ripen is active)
+const pinchHpBerry = (): Rule[] => [
+  // Group 0: No Ripen (heals 1/3)
+  {
+    event: { id: "on_hp_drops_below", parameters: { threshold: 25 } },
+    conditions: [
+      { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 }, group: 0 },
+      { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
+    ],
+    actions: [
+      { id: "restore_hp", parameters: { target: "self", heal_type: "Percent Max HP", amount: "1/3" } },
+      { id: "consume_held_item", parameters: { target: "self" } }
+    ]
+  },
+  // Group 1: Ripen (heals 2/3)
+  {
+    event: { id: "on_hp_drops_below", parameters: { threshold: 25 } },
+    conditions: [
+      { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 }, group: 1 },
+      { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
+    ],
+    actions: [
+      { id: "restore_hp", parameters: { target: "self", heal_type: "Percent Max HP", amount: "2/3" } },
+      { id: "consume_held_item", parameters: { target: "self" } }
+    ]
+  }
+];
+
+// Helper to create pinch stat-boosting berries (+1 stage, or +2 stages if Ripen is active)
+const pinchStatBerry = (stat: string): Rule[] => [
+  // Group 0: No Ripen (+1 stage)
+  {
+    event: { id: "on_hp_drops_below", parameters: { threshold: 25 } },
+    conditions: [
+      { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 }, group: 0 },
+      { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
+    ],
+    actions: [
+      { id: "modify_stat", parameters: { target: "self", stat, stages: 1 } },
+      { id: "consume_held_item", parameters: { target: "self" } }
+    ]
+  },
+  // Group 1: Ripen (+2 stages)
+  {
+    event: { id: "on_hp_drops_below", parameters: { threshold: 25 } },
+    conditions: [
+      { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 }, group: 1 },
+      { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
+    ],
+    actions: [
+      { id: "modify_stat", parameters: { target: "self", stat, stages: 2 } },
+      { id: "consume_held_item", parameters: { target: "self" } }
+    ]
+  }
+];
+
+// Helper to create status-curing berries (consumed)
+const statusCuringBerry = (status: string): Rule[] => [
+  {
+    event: { id: "on_turn_start", parameters: {} },
+    conditions: [
+      { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: status } }
+    ],
+    actions: [
+      { id: "cure_status", parameters: { target: "self", status_name: status } },
+      { id: "consume_held_item", parameters: { target: "self" } }
+    ]
+  }
+];
+
+// Helper to create Speed-halving EV training items
+const speedHalver = (): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [],
+    actions: [
+      { id: "multiply_stat", parameters: { stat: "Speed", multiplier: 0.5 } }
+    ]
+  }
+];
+
+export const ItemMechanics: Record<string, Rule[]> = {
+  // --- TYPE BOOSTERS & PLATES ---
+  "adamant-orb": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "dialga" } },
+        { id: "check_move_type", parameters: { operator: "Equal To", value: "steel" }, group: 0 },
+        { id: "check_move_type", parameters: { operator: "Equal To", value: "dragon" }, group: 1 }
+      ],
+      actions: [
+        { id: "multiply_damage", parameters: { multiplier: 1.2 } }
+      ]
+    }
+  ],
+  "lustrous-orb": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "palkia" } },
+        { id: "check_move_type", parameters: { operator: "Equal To", value: "water" }, group: 0 },
+        { id: "check_move_type", parameters: { operator: "Equal To", value: "dragon" }, group: 1 }
+      ],
+      actions: [
+        { id: "multiply_damage", parameters: { multiplier: 1.2 } }
+      ]
+    }
+  ],
+  "soul-dew": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "latios" }, group: 0 },
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "latias" }, group: 1 },
+        { id: "check_move_type", parameters: { operator: "Equal To", value: "psychic" }, group: 0 },
+        { id: "check_move_type", parameters: { operator: "Equal To", value: "dragon" }, group: 1 }
+      ],
+      actions: [
+        { id: "multiply_damage", parameters: { multiplier: 1.2 } }
+      ]
+    }
+  ],
+
+  // Plates
+  "draco-plate": typeBooster("dragon"),
+  "dread-plate": typeBooster("dark"),
+  "earth-plate": typeBooster("ground"),
+  "fist-plate": typeBooster("fighting"),
+  "flame-plate": typeBooster("fire"),
+  "icicle-plate": typeBooster("ice"),
+  "insect-plate": typeBooster("bug"),
+  "iron-plate": typeBooster("steel"),
+  "meadow-plate": typeBooster("grass"),
+  "mind-plate": typeBooster("psychic"),
+  "sky-plate": typeBooster("flying"),
+  "splash-plate": typeBooster("water"),
+  "spooky-plate": typeBooster("ghost"),
+  "stone-plate": typeBooster("rock"),
+  "toxic-plate": typeBooster("poison"),
+  "zap-plate": typeBooster("electric"),
+
+  // Regular Type Boosters
+  "black-belt": typeBooster("fighting"),
+  "black-glasses": typeBooster("dark"),
+  "charcoal": typeBooster("fire"),
+  "dragon-fang": typeBooster("dragon"),
+  "hard-stone": typeBooster("rock"),
+  "magnet": typeBooster("electric"),
+  "metal-coat": typeBooster("steel"),
+  "miracle-seed": typeBooster("grass"),
+  "mystic-water": typeBooster("water"),
+  "never-melt-ice": typeBooster("ice"),
+  "poison-barb": typeBooster("poison"),
+  "sharp-beak": typeBooster("flying"),
+  "silk-scarf": typeBooster("normal"),
+  "silver-powder": typeBooster("bug"),
+  "soft-sand": typeBooster("ground"),
+  "spell-tag": typeBooster("ghost"),
+  "twisted-spoon": typeBooster("psychic"),
+
+  // Incenses
+  "wave-incense": typeBooster("water"),
+  "sea-incense": typeBooster("water"),
+  "rose-incense": typeBooster("grass"),
+  "rock-incense": typeBooster("rock"),
+  "odd-incense": typeBooster("psychic"),
+
+  // --- STAT MULTIPLIERS (CHOICE & OTHERS) ---
+  "choice-specs": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "multiply_stat", parameters: { stat: "Sp. Atk", multiplier: 1.5 } }
+      ]
+    }
+  ],
+  "choice-scarf": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "multiply_stat", parameters: { stat: "Speed", multiplier: 1.5 } }
+      ]
+    }
+  ],
+  "choice-band": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "multiply_stat", parameters: { stat: "Attack", multiplier: 1.5 } }
+      ]
+    }
+  ],
+  "light-ball": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "pikachu" } }
+      ],
+      actions: [
+        { id: "multiply_stat", parameters: { stat: "Attack", multiplier: 2.0 } },
+        { id: "multiply_stat", parameters: { stat: "Sp. Atk", multiplier: 2.0 } }
+      ]
+    }
+  ],
+  "thick-club": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "cubone" }, group: 0 },
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "marowak" }, group: 1 }
+      ],
+      actions: [
+        { id: "multiply_stat", parameters: { stat: "Attack", multiplier: 2.0 } }
+      ]
+    }
+  ],
+  "metal-powder": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "ditto" } }
+      ],
+      actions: [
+        { id: "multiply_stat", parameters: { stat: "Defense", multiplier: 2.0 } }
+      ]
+    }
+  ],
+  "quick-powder": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "ditto" } }
+      ],
+      actions: [
+        { id: "multiply_stat", parameters: { stat: "Speed", multiplier: 2.0 } }
+      ]
+    }
+  ],
+
+  // --- PINCH HP & STAT BERRIES ---
+  "aguav-berry": pinchHpBerry(),
+  "figy-berry": pinchHpBerry(),
+  "iapapa-berry": pinchHpBerry(),
+  "mago-berry": pinchHpBerry(),
+  "wiki-berry": pinchHpBerry(),
+
+  "liechi-berry": pinchStatBerry("Attack"),
+  "ganlon-berry": pinchStatBerry("Defense"),
+  "petaya-berry": pinchStatBerry("Sp. Atk"),
+  "apicot-berry": pinchStatBerry("Sp. Def"),
+  "salac-berry": pinchStatBerry("Speed"),
+  "lansat-berry": [
+    {
+      event: { id: "on_hp_drops_below", parameters: { threshold: 25 } },
+      conditions: [
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } }
+      ],
+      actions: [
+        { id: "focus_critical_rate", parameters: { target: "self" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "starf-berry": [
+    {
+      event: { id: "on_hp_drops_below", parameters: { threshold: 25 } },
+      conditions: [
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } }
+      ],
+      actions: [
+        // Starf raises a random stat sharply. We can model it by boosting all stats or raising Attack/Sp.Atk sharply.
+        { id: "modify_stat", parameters: { target: "self", stat: "Attack", stages: 2 } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    }
+  ],
+
+  // --- STATUS BERRIES ---
+  "chesto-berry": statusCuringBerry("sleep"),
+  "cheri-berry": statusCuringBerry("paralysis"),
+  "pecha-berry": statusCuringBerry("poison"),
+  "rawst-berry": statusCuringBerry("burn"),
+  "aspear-berry": statusCuringBerry("freeze"),
+  "persim-berry": statusCuringBerry("confusion"),
+  "lum-berry": [
+    {
+      event: { id: "on_turn_start", parameters: {} },
+      conditions: [
+        { id: "check_status", parameters: { target: "self", operator: "Any Status" } }
+      ],
+      actions: [
+        { id: "cure_status", parameters: { target: "self", status_name: "any" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "leppa-berry": [
+    {
+      event: { id: "on_turn_start", parameters: {} },
+      conditions: [],
+      actions: [] // PP restoration berry, passive catch-all or empty triggers in battle
+    }
+  ],
+
+  // --- TYPE-REDUCTION BERRIES ---
+  "occa-berry": typeReductionBerry("fire"),
+  "passho-berry": typeReductionBerry("water"),
+  "wacan-berry": typeReductionBerry("electric"),
+  "rindo-berry": typeReductionBerry("grass"),
+  "yache-berry": typeReductionBerry("ice"),
+  "chople-berry": typeReductionBerry("fighting"),
+  "kebia-berry": typeReductionBerry("poison"),
+  "shuca-berry": typeReductionBerry("ground"),
+  "coba-berry": typeReductionBerry("flying"),
+  "payapa-berry": typeReductionBerry("psychic"),
+  "tanga-berry": typeReductionBerry("bug"),
+  "charti-berry": typeReductionBerry("rock"),
+  "kasib-berry": typeReductionBerry("ghost"),
+  "haban-berry": typeReductionBerry("dragon"),
+  "colbur-berry": typeReductionBerry("dark"),
+  "babiri-berry": typeReductionBerry("steel"),
+  "roseli-berry": typeReductionBerry("fairy"),
+  "chilan-berry": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_move_type", parameters: { operator: "Equal To", value: "normal" } }
+      ],
+      actions: [
+        { id: "multiply_damage", parameters: { multiplier: 0.5 } }
+      ]
+    },
+    {
+      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+      conditions: [
+        { id: "check_move_type", parameters: { operator: "Equal To", value: "normal" } }
+      ],
+      actions: [
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    }
+  ],
+
+  // --- SPEED-HALVING EV ITEMS ---
+  "macho-brace": speedHalver(),
+  "power-anklet": speedHalver(),
+  "power-band": speedHalver(),
+  "power-belt": speedHalver(),
+  "power-bracer": speedHalver(),
+  "power-lens": speedHalver(),
+  "power-weight": speedHalver(),
+
+  // --- DEFENSE & ORB ITEMS ---
+  "focus-sash": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Equal To", threshold: 100 } }
+      ],
+      actions: [
+        { id: "survive_fatal_hit", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "focus-band": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_chance", parameters: { chance: 10 } }
+      ],
+      actions: [
+        { id: "survive_fatal_hit", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "safety-goggles": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "powder_immunity", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "flame-orb": [
+    {
+      event: { id: "on_turn_end", parameters: {} },
+      conditions: [
+        { id: "check_status", parameters: { target: "self", operator: "No Status" } }
+      ],
+      actions: [
+        { id: "apply_status", parameters: { target: "self", status_name: "burn" } }
+      ]
+    }
+  ],
+  "toxic-orb": [
+    {
+      event: { id: "on_turn_end", parameters: {} },
+      conditions: [
+        { id: "check_status", parameters: { target: "self", operator: "No Status" } }
+      ],
+      actions: [
+        { id: "apply_status", parameters: { target: "self", status_name: "badly poisoned" } }
+      ]
+    }
+  ],
+
+  // --- CLASSIC HELD ITEMS ---
+  "leftovers": [
+    {
+      event: { id: "on_turn_end", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "restore_hp", parameters: { target: "self", heal_type: "Percent Max HP", amount: "1/16" } },
+        { id: "display_badge", parameters: { target: "self", text: "[name]'s Leftovers restored HP!" } }
+      ]
+    }
+  ],
+  "life-orb": [
+    {
+      event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+      conditions: [],
+      actions: [
+        { id: "deal_damage", parameters: { target: "self", damage_type: "Percent Max HP", amount: "10" } }
+      ]
+    }
+  ],
+  "berry-juice": [
+    {
+      event: { id: "on_hp_drops_below", parameters: { threshold: 50 } },
+      conditions: [
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 50 } }
+      ],
+      actions: [
+        { id: "restore_hp", parameters: { target: "self", heal_type: "Flat HP", amount: "20" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "black-sludge": [
+    {
+      event: { id: "on_turn_end", parameters: {} },
+      conditions: [
+        { id: "check_type", parameters: { target: "self", operator: "Equal To", type_value: "Poison" } }
+      ],
+      actions: [
+        { id: "restore_hp", parameters: { target: "self", heal_type: "Percent Max HP", amount: "1/16" } },
+        { id: "display_badge", parameters: { target: "self", text: "[name]'s Black Sludge restored HP!" } }
+      ]
+    },
+    {
+      event: { id: "on_turn_end", parameters: {} },
+      conditions: [
+        { id: "check_type", parameters: { target: "self", operator: "Not Equal To", type_value: "Poison" } }
+      ],
+      actions: [
+        { id: "deal_damage", parameters: { target: "self", damage_type: "Percent Max HP", amount: "1/8" } },
+        { id: "display_badge", parameters: { target: "self", text: "[name] took damage from its Black Sludge!" } }
+      ]
+    }
+  ],
+  "bright-powder": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "multiply_stat", parameters: { stat: "evasion", multiplier: 1.11 } }
+      ]
+    }
+  ],
+  "lax-incense": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "multiply_stat", parameters: { stat: "evasion", multiplier: 1.11 } }
+      ]
+    }
+  ],
+  "expert-belt": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_type_effectiveness", parameters: { operator: "Super Effective" } }
+      ],
+      actions: [
+        { id: "multiply_damage", parameters: { multiplier: 1.2 } }
+      ]
+    }
+  ],
+  "muscle-band": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_move_category", parameters: { operator: "Equal To", value: "Physical" } }
+      ],
+      actions: [
+        { id: "multiply_damage", parameters: { multiplier: 1.1 } }
+      ]
+    }
+  ],
+  "wise-glasses": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_move_category", parameters: { operator: "Equal To", value: "Special" } }
+      ],
+      actions: [
+        { id: "multiply_damage", parameters: { multiplier: 1.1 } }
+      ]
+    }
+  ],
+  "metronome": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [] // Requires move sequence tracking, passive placeholder rule
+    }
+  ],
+  "quick-claw": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "quick_claw_priority", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "wide-lens": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "multiply_stat", parameters: { stat: "accuracy", multiplier: 1.1 } }
+      ]
+    }
+  ],
+  "zoom-lens": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_is_last", parameters: { operator: "Equal To" } }
+      ],
+      actions: [
+        { id: "multiply_stat", parameters: { stat: "accuracy", multiplier: 1.2 } }
+      ]
+    }
+  ],
+  "sticky-barb": [
+    {
+      event: { id: "on_turn_end", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "deal_damage", parameters: { target: "self", damage_type: "Percent Max HP", amount: "1/8" } }
+      ]
+    }
+  ],
+  "oran-berry": [
+    {
+      event: { id: "on_hp_drops_below", parameters: { threshold: 50 } },
+      conditions: [
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than", threshold: 50 }, group: 0 },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
+      ],
+      actions: [
+        { id: "restore_hp", parameters: { target: "self", heal_type: "Flat HP", amount: "10" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    },
+    {
+      event: { id: "on_hp_drops_below", parameters: { threshold: 50 } },
+      conditions: [
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than", threshold: 50 }, group: 1 },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
+      ],
+      actions: [
+        { id: "restore_hp", parameters: { target: "self", heal_type: "Flat HP", amount: "20" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "sitrus-berry": [
+    {
+      event: { id: "on_hp_drops_below", parameters: { threshold: 50 } },
+      conditions: [
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than", threshold: 50 }, group: 0 },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
+      ],
+      actions: [
+        { id: "restore_hp", parameters: { target: "self", heal_type: "Percent Max HP", amount: "25" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    },
+    {
+      event: { id: "on_hp_drops_below", parameters: { threshold: 50 } },
+      conditions: [
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than", threshold: 50 }, group: 1 },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
+      ],
+      actions: [
+        { id: "restore_hp", parameters: { target: "self", heal_type: "Percent Max HP", amount: "50" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    }
+  ],
+
+  // --- CATCH ITEMS (POKE BALLS) ---
+  // Registered with empty lists since they don't have battle/turn rules
+  "poke-ball": [],
+  "great-ball": [],
+  "ultra-ball": [],
+  "master-ball": [],
+  "safari-ball": [],
+  "net-ball": [],
+  "dive-ball": [],
+  "nest-ball": [],
+  "repeat-ball": [],
+  "timer-ball": [],
+  "luxury-ball": [],
+  "premier-ball": [],
+  "dusk-ball": [],
+  "heal-ball": [],
+  "quick-ball": [],
+  "fast-ball": [],
+  "level-ball": [],
+  "lure-ball": [],
+  "heavy-ball": [],
+  "love-ball": [],
+  "friend-ball": [],
+  "moon-ball": [],
+  "sport-ball": [],
+  "dream-ball": [],
+  "beast-ball": [],
+  "cherish-ball": [],
+  "park-ball": [],
+
+  // --- OTHER UTILITY / DECORATIVE ITEMS (EMPTY TRIGGERS) ---
+  "belue-berry": [],
+  "bluk-berry": [],
+  "cornn-berry": [],
+  "durin-berry": [],
+  "grepa-berry": [],
+  "hondew-berry": [],
+  "magost-berry": [],
+  "nanab-berry": [],
+  "nomel-berry": [],
+  "pamtre-berry": [],
+  "pinap-berry": [],
+  "pomeg-berry": [],
+  "qualot-berry": [],
+  "rabuta-berry": [],
+  "razz-berry": [],
+  "rowap-berry": [
+    // Group 0: No Ripen (1/8 max HP)
+    {
+      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+      conditions: [
+        { id: "check_move_type", parameters: { move_property: "Category", value: "special" }, group: 0 },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
+      ],
+      actions: [
+        { id: "deal_damage", parameters: { target: "target", damage_type: "Flat HP", amount: "[target.max_hp] / 8" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    },
+    // Group 1: Ripen (1/4 max HP)
+    {
+      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+      conditions: [
+        { id: "check_move_type", parameters: { move_property: "Category", value: "special" }, group: 1 },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
+      ],
+      actions: [
+        { id: "deal_damage", parameters: { target: "target", damage_type: "Flat HP", amount: "[target.max_hp] / 4" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "spelon-berry": [],
+  "tamato-berry": [],
+  "watmel-berry": [],
+  "wepear-berry": [],
+  "damp-rock": [],
+  "heat-rock": [],
+  "smooth-rock": [],
+  "icy-rock": [],
+  "light-clay": [],
+  "destiny-knot": [],
+  "grip-claw": [],
+  "sticky-barb-holder": [],
+  "deep-sea-scale": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "clamperl" } }
+      ],
+      actions: [
+        { id: "multiply_stat", parameters: { stat: "Sp. Def", multiplier: 2.0 } }
+      ]
+    }
+  ],
+  "deep-sea-tooth": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "clamperl" } }
+      ],
+      actions: [
+        { id: "multiply_stat", parameters: { stat: "Sp. Atk", multiplier: 2.0 } }
+      ]
+    }
+  ],
+  "enigma-berry": [
+    // Group 0: No Ripen (heals 25% max HP)
+    {
+      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+      conditions: [
+        { id: "check_type_effectiveness", parameters: { operator: "Super Effective" }, group: 0 },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
+      ],
+      actions: [
+        { id: "restore_hp", parameters: { target: "self", heal_type: "Percent Max HP", amount: "25" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    },
+    // Group 1: Ripen (heals 50% max HP)
+    {
+      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+      conditions: [
+        { id: "check_type_effectiveness", parameters: { operator: "Super Effective" }, group: 1 },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
+      ],
+      actions: [
+        { id: "restore_hp", parameters: { target: "self", heal_type: "Percent Max HP", amount: "50" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "micle-berry": [
+    // 1. Passive Accuracy boost
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 }, group: 0 },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
+      ],
+      actions: [
+        { id: "multiply_stat", parameters: { stat: "Accuracy", multiplier: 1.2 } }
+      ]
+    },
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 }, group: 1 },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
+      ],
+      actions: [
+        { id: "multiply_stat", parameters: { stat: "Accuracy", multiplier: 1.4 } }
+      ]
+    },
+    // 2. Consume item on turn end if HP is low
+    {
+      event: { id: "on_turn_end", parameters: {} },
+      conditions: [
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } }
+      ],
+      actions: [
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "custap-berry": [
+    // 1. Passive priority boost
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } }
+      ],
+      actions: [
+        { id: "moves_first_in_bracket", parameters: { target: "self" } }
+      ]
+    },
+    // 2. Consume item on turn end if HP is low
+    {
+      event: { id: "on_turn_end", parameters: {} },
+      conditions: [
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } }
+      ],
+      actions: [
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "kee-berry": [
+    // Group 0: No Ripen (+1 Defense)
+    {
+      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+      conditions: [
+        { id: "check_move_type", parameters: { move_property: "Category", value: "physical" }, group: 0 },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
+      ],
+      actions: [
+        { id: "modify_stat", parameters: { target: "self", stat: "Defense", stages: 1 } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    },
+    // Group 1: Ripen (+2 Defense)
+    {
+      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+      conditions: [
+        { id: "check_move_type", parameters: { move_property: "Category", value: "physical" }, group: 1 },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
+      ],
+      actions: [
+        { id: "modify_stat", parameters: { target: "self", stat: "Defense", stages: 2 } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "maranga-berry": [
+    // Group 0: No Ripen (+1 Sp. Def)
+    {
+      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+      conditions: [
+        { id: "check_move_type", parameters: { move_property: "Category", value: "special" }, group: 0 },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
+      ],
+      actions: [
+        { id: "modify_stat", parameters: { target: "self", stat: "Sp. Def", stages: 1 } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    },
+    // Group 1: Ripen (+2 Sp. Def)
+    {
+      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+      conditions: [
+        { id: "check_move_type", parameters: { move_property: "Category", value: "special" }, group: 1 },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
+      ],
+      actions: [
+        { id: "modify_stat", parameters: { target: "self", stat: "Sp. Def", stages: 2 } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "jaboca-berry": [
+    // Group 0: No Ripen (1/8 max HP)
+    {
+      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+      conditions: [
+        { id: "check_move_type", parameters: { move_property: "Category", value: "physical" }, group: 0 },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
+      ],
+      actions: [
+        { id: "deal_damage", parameters: { target: "target", damage_type: "Flat HP", amount: "[target.max_hp] / 8" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    },
+    // Group 1: Ripen (1/4 max HP)
+    {
+      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+      conditions: [
+        { id: "check_move_type", parameters: { move_property: "Category", value: "physical" }, group: 1 },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
+      ],
+      actions: [
+        { id: "deal_damage", parameters: { target: "target", damage_type: "Flat HP", amount: "[target.max_hp] / 4" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "rowap-berry-extra": [
+    // Group 0: No Ripen (1/8 max HP)
+    {
+      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+      conditions: [
+        { id: "check_move_type", parameters: { move_property: "Category", value: "special" }, group: 0 },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
+      ],
+      actions: [
+        { id: "deal_damage", parameters: { target: "target", damage_type: "Flat HP", amount: "[target.max_hp] / 8" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    },
+    // Group 1: Ripen (1/4 max HP)
+    {
+      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+      conditions: [
+        { id: "check_move_type", parameters: { move_property: "Category", value: "special" }, group: 1 },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
+      ],
+      actions: [
+        { id: "deal_damage", parameters: { target: "target", damage_type: "Flat HP", amount: "[target.max_hp] / 4" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "power-herb": [],
+  "white-herb": [
+    {
+      event: { id: "on_enter_field", parameters: {} },
+      conditions: [
+        { id: "check_stat_stage", parameters: { target: "self", stat: "any", operator: "Less Than", stage: 0 } }
+      ],
+      actions: [
+        { id: "restore_lowered_stats", parameters: { target: "self" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    },
+    {
+      event: { id: "on_stat_drop", parameters: {} },
+      conditions: [
+        { id: "check_stat_stage", parameters: { target: "self", stat: "any", operator: "Less Than", stage: 0 } }
+      ],
+      actions: [
+        { id: "restore_lowered_stats", parameters: { target: "self" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "mental-herb": [
+    {
+      event: { id: "on_turn_start", parameters: {} },
+      conditions: [
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "taunt" }, group: 0 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "taunted" }, group: 1 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "confused" }, group: 2 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "confusion" }, group: 3 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "attract" }, group: 4 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "disable" }, group: 5 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "encore" }, group: 6 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "torment" }, group: 7 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "heal-block" }, group: 8 }
+      ],
+      actions: [
+        { id: "cure_status", parameters: { target: "self", status_name: "taunt" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "taunted" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "confused" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "confusion" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "attract" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "disable" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "encore" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "torment" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "heal-block" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    },
+    {
+      event: { id: "on_turn_end", parameters: {} },
+      conditions: [
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "taunt" }, group: 0 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "taunted" }, group: 1 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "confused" }, group: 2 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "confusion" }, group: 3 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "attract" }, group: 4 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "disable" }, group: 5 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "encore" }, group: 6 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "torment" }, group: 7 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "heal-block" }, group: 8 }
+      ],
+      actions: [
+        { id: "cure_status", parameters: { target: "self", status_name: "taunt" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "taunted" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "confused" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "confusion" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "attract" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "disable" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "encore" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "torment" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "heal-block" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "shed-shell": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "can_bypass_trapping", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "shell-bell": [
+    {
+      event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+      conditions: [
+        { id: "check_move_bp", parameters: { operator: "Greater Than", value: 0 } }
+      ],
+      actions: [
+        { id: "restore_hp", parameters: { target: "self", heal_type: "Percent of Damage Dealt", amount: "12.5" } }
+      ]
+    }
+  ],
+  "lucky-punch": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "chansey" } }
+      ],
+      actions: [
+        { id: "focus_critical_rate", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "stick": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "farfetchd" }, group: 0 },
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "farfetch-d" }, group: 1 }
+      ],
+      actions: [
+        { id: "focus_critical_rate", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "kings-rock": [
+    {
+      event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+      conditions: [
+        { id: "check_move_bp", parameters: { operator: "Greater Than", value: 0 } }
+      ],
+      actions: [
+        { id: "apply_status", parameters: { target: "target", status_name: "Flinched", chance: 10 } }
+      ]
+    }
+  ],
+  "razor-claw": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "boost_critical_stage", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "razor-fang": [
+    {
+      event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+      conditions: [
+        { id: "check_move_bp", parameters: { operator: "Greater Than", value: 0 } }
+      ],
+      actions: [
+        { id: "apply_status", parameters: { target: "target", status_name: "Flinched", chance: 10 } }
+      ]
+    }
+  ],
+  "lagging-tail": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "moves_last", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "big-root": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "draining_boost", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "full-incense": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "moves_last", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  "iron-ball": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "is_grounded", parameters: { target: "self" } },
+        { id: "multiply_stat", parameters: { stat: "Speed", multiplier: 0.5 } }
+      ]
+    }
+  ],
+  "kelpsy-berry": [],
+  "scope-lens": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "boost_critical_stage", parameters: { target: "self" } }
+      ]
+    }
+  ]
+};
+

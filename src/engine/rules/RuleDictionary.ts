@@ -1,3 +1,6 @@
+import { ENGINE_PROPERTY_ACTIONS } from '../CombatantProperties';
+import { ENGINE_EVENTS, ENGINE_CONDITIONS } from './RuleEvaluator';
+
 export interface OptionDef {
   id: string;
   label: string;
@@ -6,8 +9,9 @@ export interface OptionDef {
 export interface ParameterDef {
   id: string;
   label: string;
-  type: 'select' | 'target_selector' | 'number' | 'string' | 'dynamic_string' | 'type_selector';
+  type: 'select' | 'target_selector' | 'number' | 'string' | 'dynamic_string' | 'type_selector' | 'dynamic_list';
   options?: string[];
+  list_source?: 'weather' | 'status' | 'type' | 'item' | 'hazard' | 'move_category' | 'terrain';
   min?: number;
   max?: number;
   default?: any;
@@ -43,6 +47,7 @@ export const TARGETS: OptionDef[] = [
   { id: 'attacker', label: 'The Attacker' },
   { id: 'all_allies', label: 'All Allies' },
   { id: 'all_enemies', label: 'All Enemies' },
+  { id: 'everyone_except_self', label: 'Everyone Else' },
   { id: 'everyone', label: 'Everyone on Field' }
 ];
 
@@ -50,77 +55,37 @@ export const TARGETS: OptionDef[] = [
 export const VARIABLES: OptionDef[] = [
   { id: 'user.level', label: 'User Level' },
   { id: 'user.max_hp', label: 'User Max HP' },
+  { id: 'user.current_hp', label: 'User Current HP' },
   { id: 'target.max_hp', label: 'Target Max HP' },
+  { id: 'target.current_hp', label: 'Target Current HP' },
+  { id: 'user.attack', label: 'User Attack (Effective)' },
+  { id: 'user.defense', label: 'User Defense (Effective)' },
+  { id: 'user.special-attack', label: 'User Sp. Atk (Effective)' },
+  { id: 'user.special-defense', label: 'User Sp. Def (Effective)' },
+  { id: 'user.speed', label: 'User Speed (Effective)' },
+  { id: 'target.attack', label: 'Target Attack (Effective)' },
+  { id: 'target.defense', label: 'Target Defense (Effective)' },
+  { id: 'target.special-attack', label: 'Target Sp. Atk (Effective)' },
+  { id: 'target.special-defense', label: 'Target Sp. Def (Effective)' },
+  { id: 'target.speed', label: 'Target Speed (Effective)' },
+  { id: 'user.stat_stage.attack', label: 'User Attack Stat Stage' },
+  { id: 'user.stat_stage.defense', label: 'User Defense Stat Stage' },
+  { id: 'user.stat_stage.speed', label: 'User Speed Stat Stage' },
+  { id: 'target.stat_stage.attack', label: 'Target Attack Stat Stage' },
+  { id: 'target.stat_stage.defense', label: 'Target Defense Stat Stage' },
+  { id: 'target.stat_stage.speed', label: 'Target Speed Stat Stage' },
+  { id: 'turns_on_field', label: 'Turns User has been on Field' },
+  { id: 'move.base_power', label: 'Move Base Power' },
+  { id: 'move.accuracy', label: 'Move Accuracy' },
   { id: 'damage_dealt', label: 'Damage Dealt' },
   { id: 'damage_taken', label: 'Damage Taken' }
 ];
 
 // 1. TRIGGER EVENTS (When does this happen?)
-export const EVENTS: RuleEventDef[] = [
-  { 
-    id: 'on_turn_start', 
-    label: 'On Turn Start' 
-  },
-  { 
-    id: 'on_turn_end', 
-    label: 'On Turn End' 
-  },
-  { 
-    id: 'on_enter_field', 
-    label: 'On Enter Field' 
-  },
-  { 
-    id: 'on_attack_hit', 
-    label: 'On Attack Hit',
-    parameters: [
-      { id: 'move_type', label: 'Move Category', type: 'select', options: ['Any', 'Physical', 'Special', 'Status'] }
-    ]
-  },
-  { 
-    id: 'on_damage_taken', 
-    label: 'On Taking Damage',
-    parameters: [
-      { id: 'damage_type', label: 'From Source', type: 'select', options: ['Any', 'Physical Attack', 'Special Attack', 'Weather/Hazard'] }
-    ]
-  },
-  { 
-    id: 'on_hp_drops_below', 
-    label: 'On HP Dropping Below %',
-    parameters: [
-      { id: 'threshold', label: 'Threshold (%)', type: 'number', min: 1, max: 99 }
-    ]
-  }
-];
+export const EVENTS: RuleEventDef[] = [...ENGINE_EVENTS] as any[];
 
 // 2. CONDITIONS (If this is true...)
-export const CONDITIONS: RuleConditionDef[] = [
-  {
-    id: 'check_type',
-    label: 'Entity Type Is',
-    parameters: [
-      { id: 'target', label: 'Entity', type: 'target_selector' },
-      { id: 'operator', label: 'Is', type: 'select', options: ['Equal To', 'Not Equal To'] },
-      { id: 'type_value', label: 'Type', type: 'type_selector' } // Handled by autocomplete/list in UI
-    ]
-  },
-  {
-    id: 'check_weather',
-    label: 'Current Weather Is',
-    parameters: [
-      { id: 'operator', label: 'Is', type: 'select', options: ['Equal To', 'Not Equal To'] },
-      { id: 'weather_value', label: 'Weather', type: 'select', options: ['Clear', 'Rain', 'Harsh Sunlight', 'Sandstorm', 'Hail', 'Snow'] }
-    ]
-  },
-  {
-    id: 'check_status',
-    label: 'Entity Has Status',
-    parameters: [
-      { id: 'target', label: 'Entity', type: 'target_selector' },
-      { id: 'operator', label: 'Has', type: 'select', options: ['Any Status', 'No Status', 'Specific Status'] },
-      { id: 'status_value', label: 'Status', type: 'string', depends_on: { field: 'operator', value: 'Specific Status' } }
-    ]
-  }
-];
+export const CONDITIONS: RuleConditionDef[] = [...ENGINE_CONDITIONS] as any[];
 
 // 3. ACTIONS (Do this...)
 export const ACTIONS: RuleActionDef[] = [
@@ -130,7 +95,9 @@ export const ACTIONS: RuleActionDef[] = [
     parameters: [
       { id: 'target', label: 'To', type: 'target_selector' },
       { id: 'damage_type', label: 'Damage Type', type: 'select', options: ['Flat HP', 'Percent Max HP', 'D&D Dice (e.g. 1d6)'] },
-      { id: 'amount', label: 'Amount', type: 'dynamic_string' } // Allows typing '1/16', '1d6', or '[user.level]'
+      { id: 'amount', label: 'Amount', type: 'dynamic_string' }, // Allows typing '1/16', '1d6', or '[user.level]'
+      { id: 'only_if_status', label: 'Only if Target Status is', type: 'string', placeholder: 'e.g. sleep (optional)' },
+      { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name] took damage!' }
     ]
   },
   {
@@ -152,6 +119,15 @@ export const ACTIONS: RuleActionDef[] = [
     ]
   },
   {
+    id: 'multiply_stat',
+    label: 'Multiply Raw Stat',
+    parameters: [
+      { id: 'target', label: 'Target', type: 'target_selector' },
+      { id: 'stat', label: 'Stat', type: 'select', options: ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed', 'Accuracy', 'Evasion'] },
+      { id: 'multiplier', label: 'Multiplier', type: 'number', min: 0, max: 10, default: 1 }
+    ]
+  },
+  {
     id: 'apply_status',
     label: 'Apply Status Condition',
     parameters: [
@@ -161,10 +137,199 @@ export const ACTIONS: RuleActionDef[] = [
     ]
   },
   {
-    id: 'display_badge',
-    label: 'Pin DM Narrative Badge',
+    id: 'set_weather',
+    label: 'Set Field Weather',
     parameters: [
-      { id: 'text', label: 'Badge Text', type: 'string', placeholder: '[ABILITY ACTIVATED]' }
+      { id: 'weather_name', label: 'Weather', type: 'dynamic_list', list_source: 'weather' }
     ]
-  }
+  },
+  {
+    id: 'set_terrain',
+    label: 'Set Field Terrain',
+    parameters: [
+      { id: 'terrain_name', label: 'Terrain', type: 'select', options: ['Electric', 'Grassy', 'Misty', 'Psychic', 'None'] }
+    ]
+  },
+  {
+    id: 'consume_held_item',
+    label: 'Consume Held Item',
+    parameters: [
+      { id: 'target', label: 'Target', type: 'target_selector' }
+    ]
+  },
+  {
+    id: 'cure_status',
+    label: 'Cure Status Condition',
+    parameters: [
+      { id: 'target', label: 'Target', type: 'target_selector' },
+      { id: 'status_name', label: 'Status (or "all" / "any")', type: 'string', placeholder: 'e.g. Burn, Paralysis, all, any' },
+      { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name] cured status!' }
+    ]
+  },
+  {
+    id: 'restore_lowered_stats',
+    label: 'Restore Lowered Stats (White Herb)',
+    parameters: [
+      { id: 'target', label: 'Target', type: 'target_selector' }
+    ]
+  },
+  {
+    id: 'change_form',
+    label: 'Change Form',
+    parameters: [
+      { id: 'target', label: 'Target', type: 'target_selector' },
+      { id: 'species_id', label: 'Species ID', type: 'string', placeholder: 'e.g. rotom-heat' },
+      { id: 'hp_change', label: 'HP Change Formula', type: 'dynamic_string', placeholder: 'e.g. 0' },
+      { id: 'types', label: 'Types (comma-separated)', type: 'string', placeholder: 'e.g. Fire, Electric' },
+      { id: 'sprite_url', label: 'Sprite URL', type: 'string', placeholder: '/sprites/...' },
+      { id: 'log_text', label: 'Log Text Override', type: 'string', placeholder: '[name] transformed!' }
+    ]
+  },
+  {
+    id: 'copy_ability',
+    label: 'Copy Ability',
+    parameters: [
+      { id: 'target_selector', label: 'Copy From', type: 'select', options: ['opponent', 'ally', 'fainted_ally'] }
+    ]
+  },
+
+  {
+    id: 'damage_on_ko',
+    label: 'Innards Out Recoil (HP Lost on KO)',
+    parameters: []
+  },
+  {
+    id: 'display_badge',
+    label: 'Display Log Badge',
+    parameters: [
+      { id: 'text', label: 'Badge Text', type: 'string', placeholder: 'e.g. [name] activated!' },
+      { id: 'amount', label: 'Embed Amount', type: 'dynamic_string', placeholder: 'Formula...' }
+    ]
+  },
+  {
+    id: 'download_boost',
+    label: 'Download Stat Boost',
+    parameters: []
+  },
+  {
+    id: 'frisk_opponents',
+    label: 'Frisk Opponents',
+    parameters: []
+  },
+  {
+    id: 'pickpocket_steal',
+    label: 'Pickpocket Steal Item',
+    parameters: []
+  },
+  {
+    id: 'copy_ally_stat_stages',
+    label: 'Copy Ally Stat Stages (Costar)',
+    parameters: []
+  },
+  {
+    id: 'imposter_transform',
+    label: 'Imposter Transform',
+    parameters: []
+  },
+  {
+    id: 'contact_recoil',
+    label: 'Contact Recoil Damage',
+    parameters: [
+      { id: 'percent', label: 'Percent Recoil (%)', type: 'number', min: 1, max: 100, default: 12 }
+    ]
+  },
+  {
+    id: 'anticipation_shudder',
+    label: 'Anticipation Shudder',
+    parameters: [
+      { id: 'log_text', label: 'Log/Badge Text', type: 'string', placeholder: 'e.g. 😰 [name] shuddered with Anticipation!' },
+      { id: 'check_super_effective', label: 'Check Super Effective Moves', type: 'select', options: ['True', 'False'], default: 'True' },
+      { id: 'check_ohko', label: 'Check OHKO Moves', type: 'select', options: ['True', 'False'], default: 'True' },
+      { id: 'check_self_destruct', label: 'Check Self-Destruct/Explosion Moves', type: 'select', options: ['True', 'False'], default: 'True' },
+      { id: 'custom_move_names', label: 'Custom Move Names (comma separated)', type: 'string', placeholder: 'e.g. earthquake, surf' },
+      { id: 'custom_move_types', label: 'Custom Move Types (comma separated)', type: 'string', placeholder: 'e.g. fire, water' }
+    ]
+  },
+  {
+    id: 'disable_move',
+    label: 'Disable Move',
+    parameters: [
+      { id: 'target', label: 'Target', type: 'target_selector' }
+    ]
+  },
+  {
+    id: 'heal_percent',
+    label: 'Heal Percent of Max HP',
+    parameters: [
+      { id: 'target', label: 'Target', type: 'target_selector' },
+      { id: 'percent', label: 'Percent (%)', type: 'number', min: 0, max: 100, default: 33 },
+      { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name] restored health!' }
+    ]
+  },
+  {
+    id: 'truant_alternate',
+    label: 'Truant Turn Alternation',
+    parameters: []
+  },
+  {
+    id: 'block_move',
+    label: 'Block Move Execution',
+    parameters: [
+      { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name] is loafing around!' }
+    ]
+  },
+  {
+    id: 'reset_stat_stages',
+    label: 'Reset Stat Stages',
+    parameters: [
+      { id: 'target', label: 'Target', type: 'target_selector' },
+      { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name]\'s stats were reset!' }
+    ]
+  },
+  {
+    id: 'boost_highest_stat',
+    label: 'Boost Highest Effective Stat',
+    parameters: [
+      { id: 'target', label: 'Target', type: 'target_selector' },
+      { id: 'stages', label: 'Stages', type: 'number', min: -6, max: 6, default: 1 }
+    ]
+  },
+  {
+    id: 'block_item_effect',
+    label: 'Block Item Effect',
+    parameters: [
+      { id: 'item_tag', label: 'Item Tag', type: 'string', placeholder: 'e.g. berry' },
+      { id: 'item', label: 'Specific Item ID', type: 'string', placeholder: 'e.g. sitrus-berry' }
+    ]
+  },
+  {
+    id: 'bypass_status_immunity',
+    label: 'Bypass Status Immunity',
+    parameters: [
+      { id: 'status', label: 'Status Name', type: 'string', placeholder: 'e.g. poison' },
+      { id: 'bypass_type', label: 'Bypassed Types', type: 'string', placeholder: 'e.g. steel, poison' }
+    ]
+  },
+  {
+    id: 'copy_move_by_flag',
+    label: 'Copy Move By Flag',
+    parameters: [
+      { id: 'move_flag', label: 'Move Flag', type: 'string', placeholder: 'e.g. dance' }
+    ]
+  },
+  {
+    id: 'damage_shield',
+    label: 'Damage Shield',
+    parameters: [
+      { id: 'state_field', label: 'State Field', type: 'string', placeholder: 'e.g. disguise_busted' },
+      { id: 'recoil_percent', label: 'Recoil Percent (%)', type: 'number', min: 0, max: 100, default: 12 },
+      { id: 'blocked_categories', label: 'Blocked Categories', type: 'string', placeholder: 'e.g. physical, special' }
+    ]
+  },
+  {
+    id: 'trap_opponents',
+    label: 'Trap Opponents',
+    parameters: []
+  },
+  ...ENGINE_PROPERTY_ACTIONS
 ];

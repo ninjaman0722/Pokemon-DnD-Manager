@@ -7,6 +7,7 @@ import { Typography } from '../../../atoms/Typography';
 import { Button } from '../../../atoms/Button';
 import { Badge } from '../../../atoms/Badge';
 import { ConfirmModal } from '../../../atoms/ConfirmModal';
+import { Input } from '../../../atoms/Input';
 import { TYPE_COLORS } from '../../../../utils/constants';
 
 export default function BestiaryDashboard({ campaignId }: { campaignId: string }) {
@@ -109,12 +110,12 @@ export default function BestiaryDashboard({ campaignId }: { campaignId: string }
         <div className="flex gap-4 mb-6">
           <div className="flex-1 relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-subtle)]" size={18} />
-            <input
+            <Input
               type="text"
               placeholder="Search custom species by name or type..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-11 pr-4 py-3 bg-[var(--bg-panel)] shadow-inner border border-[var(--border-subtle)] rounded-xl text-[var(--text-core)] focus:outline-none focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/20 transition-all placeholder-[var(--text-subtle)]/60 font-medium"
+              className="w-full pl-11"
             />
           </div>
         </div>

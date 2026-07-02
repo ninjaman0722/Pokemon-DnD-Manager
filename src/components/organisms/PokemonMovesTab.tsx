@@ -97,17 +97,14 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
               <div className="flex justify-between items-center">
                 <Typography variant="label" color="subtle">SLOT {index + 1}</Typography>
                 <div className="flex gap-1">
-                  <Button variant="ghost" onClick={(e) => { e.stopPropagation(); moveMove(index, 'up'); }} disabled={index === 0} className="relative text-[var(--text-core)] opacity-50 hover:opacity-100 disabled:opacity-20 min-w-0 p-1 w-6 h-6 flex items-center justify-center bg-transparent border-none">
-                    <ArrowUp size={14}/>
-                    <span className="absolute -inset-3 block md:hidden cursor-pointer" />
+                  <Button variant="ghost" onClick={(e) => { e.stopPropagation(); moveMove(index, 'up'); }} disabled={index === 0} className="relative text-[var(--text-core)] opacity-50 hover:opacity-100 disabled:opacity-20 min-w-0 p-0 w-11 h-11 flex items-center justify-center bg-transparent border-none">
+                    <ArrowUp size={18}/>
                   </Button>
-                  <Button variant="ghost" onClick={(e) => { e.stopPropagation(); moveMove(index, 'down'); }} disabled={index === 3} className="relative text-[var(--text-core)] opacity-50 hover:opacity-100 disabled:opacity-20 min-w-0 p-1 w-6 h-6 flex items-center justify-center bg-transparent border-none">
-                    <ArrowDown size={14}/>
-                    <span className="absolute -inset-3 block md:hidden cursor-pointer" />
+                  <Button variant="ghost" onClick={(e) => { e.stopPropagation(); moveMove(index, 'down'); }} disabled={index === 3} className="relative text-[var(--text-core)] opacity-50 hover:opacity-100 disabled:opacity-20 min-w-0 p-0 w-11 h-11 flex items-center justify-center bg-transparent border-none">
+                    <ArrowDown size={18}/>
                   </Button>
-                  <Button variant="ghost" onClick={(e) => { e.stopPropagation(); const nm = [...moveset]; nm[index] = ''; setMoveset(nm); }} className="relative text-[var(--text-core)] opacity-50 hover:text-[var(--color-hp-low)] ml-2 min-w-0 p-1 w-6 h-6 flex items-center justify-center bg-transparent border-none">
-                    <X size={14}/>
-                    <span className="absolute -inset-3 block md:hidden cursor-pointer" />
+                  <Button variant="ghost" onClick={(e) => { e.stopPropagation(); const nm = [...moveset]; nm[index] = ''; setMoveset(nm); }} className="relative text-[var(--text-core)] opacity-50 hover:text-[var(--color-hp-low)] ml-2 min-w-0 p-0 w-11 h-11 flex items-center justify-center bg-transparent border-none">
+                    <X size={18}/>
                   </Button>
                 </div>
               </div>
@@ -161,12 +158,11 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
       {selectingMoveSlot !== null && (
         <Card padding="none" className="mt-6 border-blue-900/50 shadow-2xl animate-in fade-in slide-in-from-top-4 overflow-hidden">
           <div className="bg-blue-900/20 border-b border-blue-900/50 p-3 flex justify-between items-center">
-            <Typography variant="h4" className="text-blue-400 flex items-center gap-2">
+            <Typography variant="h3" className="flex items-center gap-2 text-sm font-black uppercase tracking-wider text-[var(--text-core)]">
               <Sparkles size={16} className="text-yellow-400" /> Learn Move (Slot {selectingMoveSlot + 1})
             </Typography>
-            <Button variant="ghost" onClick={() => setSelectingMoveSlot(null)} className="relative text-[var(--text-core)] opacity-50 hover:opacity-100 min-w-0 p-1 w-8 h-8 flex items-center justify-center bg-transparent border-none">
+            <Button variant="ghost" onClick={() => setSelectingMoveSlot(null)} className="relative text-[var(--text-core)] opacity-50 hover:opacity-100 min-w-0 p-0 w-11 h-11 flex items-center justify-center bg-transparent border-none">
               <X size={18}/>
-              <span className="absolute -inset-2 block md:hidden cursor-pointer" />
             </Button>
           </div>
           
@@ -176,7 +172,7 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
                 variant="ghost"
                 key={t}
                 onClick={() => setLearnerTab(t as any)}
-                className={`flex-1 py-3 px-2 text-xs font-bold tracking-widest transition-colors border-b-2 rounded-none h-auto bg-transparent border-none ${learnerTab === t ? 'border-[var(--color-brand)] text-[var(--color-brand)] bg-[var(--bg-surface)]' : 'border-transparent opacity-50 hover:opacity-100 hover:bg-[var(--bg-panel)]/50'}`}
+                className={`flex-1 py-2.5 px-2 min-h-[44px] flex items-center justify-center text-xs font-bold tracking-widest transition-colors border-b-2 rounded-none bg-transparent border-none ${learnerTab === t ? 'border-[var(--color-brand)] text-[var(--color-brand)] bg-[var(--bg-surface)]' : 'border-transparent opacity-50 hover:opacity-100 hover:bg-[var(--bg-panel)]/50'}`}
               >
                 {t}
               </Button>

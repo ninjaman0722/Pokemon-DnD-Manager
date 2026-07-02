@@ -197,4 +197,71 @@ describe('RuleEvaluator - Phase 5.4 Rule Engine', () => {
       expect(charizardInEngine.stat_stages['special-attack']).toBe(1);
     });
   });
+
+  describe('Extended Rules Customizability', () => {
+    it('should support min, max, abs, floor, ceil, round in evaluateFormula', () => {
+      expect(evaluateFormula('min(10, [user.level])', mockUser)).toBe(10);
+      expect(evaluateFormula('max(50, [user.level] * 2)', mockUser)).toBe(100);
+      expect(evaluateFormula('abs(-15)', mockUser)).toBe(15);
+      expect(evaluateFormula('floor(5.9)', mockUser)).toBe(5);
+      expect(evaluateFormula('ceil(5.1)', mockUser)).toBe(6);
+      expect(evaluateFormula('round(5.5)', mockUser)).toBe(6);
+    });
+
+    it('should support inline dice notation within formulas', () => {
+      const val = evaluateFormula('1d1 + [user.level]', mockUser);
+      expect(val).toBe(51);
+    });
+
+    it('should evaluate formulas as float when specified', () => {
+      expect(evaluateFormula('[user.level] * 0.25', mockUser, undefined, undefined, true)).toBe(12.5);
+    });
+
+    it('should evaluate modify_stat stages dynamically', () => {
+      const ruleBlock = {
+        event: { id: 'on_turn_start' },
+        conditions: [],
+        actions: [
+          {
+            id: 'modify_stat',
+            parameters: {
+              target: 'self',
+              stat: 'Attack',
+              stages: '[user.level] / 25', // 50 / 25 = 2 stages
+              chance: '50 + 50' // 100% chance
+            }
+          }
+        ]
+      };
+      const res = evaluateRuleBlock(ruleBlock, mockUser, { battleEngine: null });
+      expect(res.statModifications[0].stages).toBe(2);
+    });
+
+    it('should handle check_chance condition dynamically', () => {
+      const ruleBlock = {
+        event: { id: 'on_turn_start' },
+        conditions: [
+          {
+            id: 'check_chance',
+            parameters: {
+              chance: '50 + 50', // 100% chance
+              operator: 'Normal'
+            }
+          }
+        ],
+        actions: [
+          {
+            id: 'deal_damage',
+            parameters: {
+              target: 'target',
+              damage_type: 'Flat HP',
+              amount: '10'
+            }
+          }
+        ]
+      };
+      const res = evaluateRuleBlock(ruleBlock, mockUser, { battleEngine: null, target: mockTarget });
+      expect(res.damageDealt.length).toBe(1);
+    });
+  });
 });

@@ -1,4 +1,5 @@
 import { getEffectiveStat } from './DamageCalculator';
+import { checkDynamicProperty } from './CombatantProperties';
 
 export interface CombatantSpeedData {
   status_conditions?: Array<{ type: string; [key: string]: any }>;
@@ -61,7 +62,14 @@ export function calculateInitiative(
 
   // 5. Final Score
   // If diceRoll is active, it adds tabletop variance. Otherwise it is 100% strict speed math.
-  const initiativeScore = priorityBracket + speedContribution + diceRoll;
+  let initiativeScore = priorityBracket + speedContribution + diceRoll;
+
+  // Check for Stall / moves_last modifiers
+  if (checkDynamicProperty(pokemon as any, null, 'moves_last') || 
+      ['stall'].includes((pokemon as any).ability_id?.toLowerCase() || '') ||
+      ['lagging-tail', 'full-incense'].includes((pokemon as any).held_item_id?.toLowerCase() || '')) {
+    initiativeScore -= 20000;
+  }
 
   return initiativeScore;
 }

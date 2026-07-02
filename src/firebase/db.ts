@@ -59,34 +59,51 @@ export const deleteCampaign = async (campaignId: string) => {
 export const subscribeToDocument = (
   collectionName: string, 
   documentId: string, 
-  callback: (data: any) => void
+  callback: (data: any) => void,
+  onError?: (err: any) => void
 ) => {
   if (!db) return () => {};
   const docRef = doc(db, collectionName, documentId);
-  return onSnapshot(docRef, (docSnap) => {
-    if (docSnap.exists()) {
-      callback({ id: docSnap.id, ...docSnap.data() });
-    } else {
-      console.log('No such document!');
+  return onSnapshot(
+    docRef, 
+    (docSnap) => {
+      if (docSnap.exists()) {
+        callback({ id: docSnap.id, ...docSnap.data() });
+      } else {
+        console.log('No such document!');
+        if (onError) onError(new Error('No such document'));
+      }
+    },
+    (err) => {
+      console.error(`Error subscribing to document ${collectionName}/${documentId}:`, err);
+      if (onError) onError(err);
     }
-  });
+  );
 };
 
 // Generic real-time listener for a collection
 export const subscribeToCollection = (
   collectionName: string,
   callback: (data: any[]) => void,
-  q?: any
+  q?: any,
+  onError?: (err: any) => void
 ) => {
   if (!db) return () => {};
   const colRef = q ? q : collection(db, collectionName);
-  return onSnapshot(colRef, (snapshot: any) => {
-    const data = snapshot.docs.map((doc: any) => ({
-      id: doc.id,
-      ...doc.data()
-    }));
-    callback(data);
-  });
+  return onSnapshot(
+    colRef,
+    (snapshot: any) => {
+      const data = snapshot.docs.map((doc: any) => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+      callback(data);
+    },
+    (err: any) => {
+      console.error(`Error subscribing to collection ${collectionName}:`, err);
+      if (onError) onError(err);
+    }
+  );
 };
 
 // --- Trainer Categories ---
@@ -155,6 +172,9 @@ export const createSession = async (roomId: string, dmId: string) => {
     combat_active: false,
     turn_order: [],
     current_turn_index: 0,
+    combat_mode: 'simultaneous',
+    execution_phase: 'planning',
+    playback_history: [],
     field_effects: {
       weather: null,
       terrain: null,
@@ -256,6 +276,22 @@ export const getCustomAbilitiesList = async (campaignId: string) => {
   return snap.docs.map(doc => doc.data());
 };
 
+export const deleteCustomAbility = async (campaignId: string, docId: string) => {
+  if (!db) return;
+  await deleteDoc(doc(db, 'campaigns', campaignId, 'custom_abilities', docId));
+};
+
+export const deleteCustomMove = async (campaignId: string, docId: string) => {
+  if (!db) return;
+  await deleteDoc(doc(db, 'campaigns', campaignId, 'custom_moves', docId));
+};
+
+export const deleteCustomItem = async (campaignId: string, docId: string) => {
+  if (!db) return;
+  await deleteDoc(doc(db, 'campaigns', campaignId, 'custom_items', docId));
+};
+
+
 export const deleteCustomPokemon = async (campaignId: string, docId: string) => {
   if (!db) return;
   await deleteDoc(doc(db, 'campaigns', campaignId, 'custom_pokemon', docId));
@@ -272,3 +308,85 @@ export const updateCampaignBlacklist = async (
     [`blacklist.${entityName}`]: rules
   });
 };
+
+export const saveCustomType = async (campaignId: string, typeData: any) => {
+  if (!db) return;
+  const colRef = collection(db, 'campaigns', campaignId, 'custom_types');
+  const docId = typeData.name.toLowerCase().replace(/\s+/g, '-');
+  const docRef = doc(colRef, docId);
+  await setDoc(docRef, { ...typeData, id: docId });
+  return docId;
+};
+
+export const getCustomTypesList = async (campaignId: string) => {
+  if (!db || !campaignId) return [];
+  const colRef = collection(db, 'campaigns', campaignId, 'custom_types');
+  const snap = await getDocs(colRef);
+  return snap.docs.map(doc => doc.data());
+};
+
+export const saveCustomCondition = async (campaignId: string, conditionData: any) => {
+  if (!db) return;
+  const colRef = collection(db, 'campaigns', campaignId, 'custom_conditions');
+  const docId = conditionData.name.toLowerCase().replace(/\s+/g, '-');
+  const docRef = doc(colRef, docId);
+  await setDoc(docRef, { ...conditionData, id: docId });
+  return docId;
+};
+
+export const getCustomConditionsList = async (campaignId: string) => {
+  if (!db || !campaignId) return [];
+  const colRef = collection(db, 'campaigns', campaignId, 'custom_conditions');
+  const snap = await getDocs(colRef);
+  return snap.docs.map(doc => doc.data());
+};
+
+export const saveCustomEnvironment = async (campaignId: string, environmentData: any) => {
+  if (!db) return;
+  const colRef = collection(db, 'campaigns', campaignId, 'custom_environments');
+  const docId = environmentData.name.toLowerCase().replace(/\s+/g, '-');
+  const docRef = doc(colRef, docId);
+  await setDoc(docRef, { ...environmentData, id: docId });
+  return docId;
+};
+
+export const getCustomEnvironmentsList = async (campaignId: string) => {
+  if (!db || !campaignId) return [];
+  const colRef = collection(db, 'campaigns', campaignId, 'custom_environments');
+  const snap = await getDocs(colRef);
+  return snap.docs.map(doc => doc.data());
+};
+
+export const saveCustomHazard = async (campaignId: string, hazardData: any) => {
+  if (!db) return;
+  const colRef = collection(db, 'campaigns', campaignId, 'custom_hazards');
+  const docId = hazardData.name.toLowerCase().replace(/\s+/g, '-');
+  const docRef = doc(colRef, docId);
+  await setDoc(docRef, { ...hazardData, id: docId });
+  return docId;
+};
+
+export const getCustomHazardsList = async (campaignId: string) => {
+  if (!db || !campaignId) return [];
+  const colRef = collection(db, 'campaigns', campaignId, 'custom_hazards');
+  const snap = await getDocs(colRef);
+  return snap.docs.map(doc => doc.data());
+};
+
+export const saveCustomSkill = async (campaignId: string, skillData: any) => {
+  if (!db) return;
+  const colRef = collection(db, 'campaigns', campaignId, 'custom_skills');
+  const docId = skillData.name.toLowerCase().replace(/\s+/g, '-');
+  const docRef = doc(colRef, docId);
+  await setDoc(docRef, { ...skillData, id: docId });
+  return docId;
+};
+
+export const getCustomSkillsList = async (campaignId: string) => {
+  if (!db || !campaignId) return [];
+  const colRef = collection(db, 'campaigns', campaignId, 'custom_skills');
+  const snap = await getDocs(colRef);
+  return snap.docs.map(doc => doc.data());
+};
+
+

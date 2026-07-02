@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Save, Syringe, Zap, AlertTriangle } from 'lucide-react';
 import DynamicRuleBuilder from '../../../organisms/DynamicRuleBuilder';
 import { Card } from '../../../atoms/Card';
@@ -6,8 +7,13 @@ import { Typography } from '../../../atoms/Typography';
 import { Button } from '../../../atoms/Button';
 import { Input } from '../../../atoms/Input';
 import { Textarea } from '../../../atoms/Textarea';
+import { saveCustomCondition } from '../../../../firebase/db';
 
 export default function ConditionClinic() {
+  const [searchParams] = useSearchParams();
+  const campaignId = searchParams.get('campaignId') || '';
+  const [isSaving, setIsSaving] = useState(false);
+
   const [condition, setCondition] = useState({
     id: 'new-custom-condition',
     name: 'New Custom Condition',
@@ -20,6 +26,27 @@ export default function ConditionClinic() {
     triggers: [] as any[]
   });
 
+  const handleSave = async () => {
+    if (!campaignId) {
+      alert('Error: No active campaign detected.');
+      return;
+    }
+    if (!condition.name.trim()) {
+      alert('Error: Condition name cannot be empty.');
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await saveCustomCondition(campaignId, condition);
+      alert(`Condition "${condition.name}" saved successfully!`);
+    } catch (e) {
+      console.error(e);
+      alert('Failed to save custom condition.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
     <div className="mt-4 relative">
       <div className="max-w-5xl mx-auto pb-12">
@@ -31,11 +58,12 @@ export default function ConditionClinic() {
             </Typography>
             <Typography variant="body" color="subtle" className="mt-1">Invent custom status afflictions, D&D exhaustion mechanics, and narrative ailments.</Typography>
           </div>
-          <Button variant="success">
+          <Button variant="success" onClick={handleSave} disabled={isSaving}>
             <Save size={18} />
-            Save Condition
+            {isSaving ? 'Saving...' : 'Save Condition'}
           </Button>
         </header>
+
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import ConditionClinic from './ConditionClinic';
 import TrainerSkillTree from './TrainerSkillTree';
+import EnvironmentForge from '../WorldMap/EnvironmentForge';
 import { Button } from '../../../atoms/Button';
 
 export default function RulebookDashboard() {
-  const [activeSubTab, setActiveSubTab] = useState<'conditions' | 'skills'>('conditions');
+  const [activeSubTab, setActiveSubTab] = useState<'conditions' | 'skills' | 'environment'>('conditions');
 
   return (
     <div className="flex flex-col">
@@ -13,25 +14,34 @@ export default function RulebookDashboard() {
         <div className="flex bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-1 shadow-inner">
           <Button 
             variant={activeSubTab === 'conditions' ? 'primary' : 'ghost'}
-            size="sm"
+            size="md"
             onClick={() => setActiveSubTab('conditions')}
-            className={`px-6 py-2 ${activeSubTab === 'conditions' ? '!bg-[var(--color-hp-low)] !shadow-[0_0_15px_var(--color-hp-low)] !border-[var(--color-hp-low)]' : ''}`}
+            className={`px-6 py-2.5 ${activeSubTab === 'conditions' ? '!bg-[var(--color-hp-low)] !shadow-[0_0_15px_var(--color-hp-low)] !border-[var(--color-hp-low)]' : ''}`}
           >
             Condition Clinic
           </Button>
           <Button 
             variant={activeSubTab === 'skills' ? 'primary' : 'ghost'}
-            size="sm"
+            size="md"
             onClick={() => setActiveSubTab('skills')}
-            className="px-6 py-2"
+            className="px-6 py-2.5"
           >
             Trainer Skill Tree
+          </Button>
+          <Button 
+            variant={activeSubTab === 'environment' ? 'primary' : 'ghost'}
+            size="md"
+            onClick={() => setActiveSubTab('environment')}
+            className={`px-6 py-2.5 ${activeSubTab === 'environment' ? '!bg-emerald-900/50 !shadow-[0_0_15px_rgba(16,185,129,0.5)] !border-emerald-500' : ''}`}
+          >
+            Environment Forge
           </Button>
         </div>
       </div>
 
       {activeSubTab === 'conditions' && <ConditionClinic />}
       {activeSubTab === 'skills' && <TrainerSkillTree />}
+      {activeSubTab === 'environment' && <EnvironmentForge />}
     </div>
   );
 }

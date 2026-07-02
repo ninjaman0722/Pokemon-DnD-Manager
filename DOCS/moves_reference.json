@@ -1,0 +1,1167 @@
+{
+  "double-slap": {
+    "name": "Double Slap",
+    "desc": "Hits two to five times. Has a 35% chance to hit two or three times and a 15% chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits. If the user has the Skill Link Ability, this move will always hit five times.",
+    "shortDesc": "Hits 2-5 times in one turn."
+  },
+  "comet-punch": {
+    "name": "Comet Punch",
+    "desc": "Hits two to five times. Has a 35% chance to hit two or three times and a 15% chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits. If the user has the Skill Link Ability, this move will always hit five times.",
+    "shortDesc": "Hits 2-5 times in one turn."
+  },
+  "guillotine": {
+    "name": "Guillotine",
+    "desc": "Deals damage to the target equal to the target's maximum HP. Ignores accuracy and evasiveness modifiers. This attack's accuracy is equal to (user's level - target's level + 30)%, and fails if the target is at a higher level. Pokemon with the Sturdy Ability are immune.",
+    "shortDesc": "OHKOs the target. Fails if user is a lower level."
+  },
+  "razor-wind": {
+    "name": "Razor Wind",
+    "desc": "Has a higher chance for a critical hit. This attack charges on the first turn and executes on the second. If the user is holding a Power Herb, the move completes in one turn.",
+    "shortDesc": "Charges, then hits foe(s) turn 2. High crit ratio."
+  },
+  "whirlwind": {
+    "name": "Whirlwind",
+    "desc": "The target is forced to switch out and be replaced with a random unfainted ally. Fails if the target is the last unfainted Pokemon in its party, or if the target used Ingrain previously or has the Suction Cups Ability.",
+    "shortDesc": "Forces the target to switch to a random ally."
+  },
+  "fly": {
+    "name": "Fly",
+    "desc": "This attack charges on the first turn and executes on the second. On the first turn, the user avoids all attacks other than Gust, Hurricane, Sky Uppercut, Smack Down, Thousand Arrows, Thunder, and Twister, and Gust and Twister have doubled power when used against it. If the user is holding a Power Herb, the move completes in one turn.",
+    "shortDesc": "Flies up on first turn, then strikes the next turn."
+  },
+  "bind": {
+    "name": "Bind",
+    "desc": "Prevents the target from switching for four or five turns (seven turns if the user is holding Grip Claw). Causes damage to the target equal to 1/8 of its maximum HP (1/6 if the user is holding Binding Band), rounded down, at the end of each turn during effect. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Shed Tail, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field, or if the target uses Mortal Spin, Rapid Spin, or Substitute successfully. This effect is not stackable or reset by using this or another binding move.",
+    "shortDesc": "Traps and damages the target for 4-5 turns."
+  },
+  "double-kick": {
+    "name": "Double Kick",
+    "desc": "Hits twice. If the first hit breaks the target's substitute, it will take damage for the second hit.",
+    "shortDesc": "Hits 2 times in one turn."
+  },
+  "fury-attack": {
+    "name": "Fury Attack",
+    "desc": "Hits two to five times. Has a 35% chance to hit two or three times and a 15% chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits. If the user has the Skill Link Ability, this move will always hit five times. If the user is holding Loaded Dice, this move will hit 4-5 times.",
+    "shortDesc": "Hits 2-5 times in one turn."
+  },
+  "horn-drill": {
+    "name": "Horn Drill",
+    "desc": "Deals damage to the target equal to the target's maximum HP. Ignores accuracy and evasiveness modifiers. This attack's accuracy is equal to (user's level - target's level + 30)%, and fails if the target is at a higher level. Pokemon with the Sturdy Ability are immune.",
+    "shortDesc": "OHKOs the target. Fails if user is a lower level."
+  },
+  "wrap": {
+    "name": "Wrap",
+    "desc": "Prevents the target from switching for four or five turns (seven turns if the user is holding Grip Claw). Causes damage to the target equal to 1/8 of its maximum HP (1/6 if the user is holding Binding Band), rounded down, at the end of each turn during effect. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Shed Tail, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field, or if the target uses Mortal Spin, Rapid Spin, or Substitute successfully. This effect is not stackable or reset by using this or another binding move.",
+    "shortDesc": "Traps and damages the target for 4-5 turns."
+  },
+  "twineedle": {
+    "name": "Twineedle",
+    "desc": "Hits twice, with each hit having a 20% chance to poison the target. If the first hit breaks the target's substitute, it will take damage for the second hit.",
+    "shortDesc": "Hits 2 times. Each hit has 20% chance to poison."
+  },
+  "pin-missile": {
+    "name": "Pin Missile",
+    "desc": "Hits two to five times. Has a 35% chance to hit two or three times and a 15% chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits. If the user has the Skill Link Ability, this move will always hit five times. If the user is holding Loaded Dice, this move will hit 4-5 times.",
+    "shortDesc": "Hits 2-5 times in one turn."
+  },
+  "roar": {
+    "name": "Roar",
+    "desc": "The target is forced to switch out and be replaced with a random unfainted ally. Fails if the target is the last unfainted Pokemon in its party, or if the target used Ingrain previously or has the Suction Cups Ability.",
+    "shortDesc": "Forces the target to switch to a random ally."
+  },
+  "mist": {
+    "name": "Mist",
+    "desc": "For 5 turns, the user and its party members are protected from having their stat stages lowered by other Pokemon. Fails if the effect is already active on the user's side.",
+    "shortDesc": "For 5 turns, protects user's party from stat drops."
+  },
+  "hyper-beam": {
+    "name": "Hyper Beam",
+    "desc": "If this move is successful, the user must recharge on the following turn and cannot select a move.",
+    "shortDesc": "User cannot move next turn."
+  },
+  "counter": {
+    "name": "Counter",
+    "desc": "Deals damage to the last opposing Pokemon to hit the user with a physical attack this turn equal to twice the HP lost by the user from that attack. If the user did not lose HP from the attack, this move deals 1 HP of damage instead. If that opposing Pokemon's position is no longer in use and there is another opposing Pokemon on the field, the damage is done to it instead. Only the last hit of a multi-hit attack is counted. Fails if the user was not hit by an opposing Pokemon's physical attack this turn.",
+    "shortDesc": "If hit by physical attack, returns double damage."
+  },
+  "seismic-toss": {
+    "name": "Seismic Toss",
+    "desc": "Deals damage to the target equal to the user's level.",
+    "shortDesc": "Does damage equal to the user's level."
+  },
+  "leech-seed": {
+    "name": "Leech Seed",
+    "desc": "The Pokemon at the user's position steals 1/8 of the target's maximum HP, rounded down, at the end of each turn. If Big Root is held by the recipient, the HP recovered is 1.3x normal, rounded half down. If the target uses Baton Pass, the replacement will continue being leeched. If the target switches out or uses Mortal Spin or Rapid Spin successfully, the effect ends. Grass-type Pokemon are immune to this move on use, but not its effect.",
+    "shortDesc": "1/8 of target's HP is restored to user every turn."
+  },
+  "solar-beam": {
+    "name": "Solar Beam",
+    "desc": "This attack charges on the first turn and executes on the second. Power is halved if the weather is Primordial Sea, Rain Dance, Sandstorm, or Snow and the user is not holding Utility Umbrella. If the user is holding a Power Herb or the weather is Desolate Land or Sunny Day, the move completes in one turn. If the user is holding Utility Umbrella and the weather is Desolate Land or Sunny Day, the move still requires a turn to charge.",
+    "shortDesc": "Charges turn 1. Hits turn 2. No charge in sunlight."
+  },
+  "fire-spin": {
+    "name": "Fire Spin",
+    "desc": "Prevents the target from switching for four or five turns (seven turns if the user is holding Grip Claw). Causes damage to the target equal to 1/8 of its maximum HP (1/6 if the user is holding Binding Band), rounded down, at the end of each turn during effect. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Shed Tail, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field, or if the target uses Mortal Spin, Rapid Spin, or Substitute successfully. This effect is not stackable or reset by using this or another binding move.",
+    "shortDesc": "Traps and damages the target for 4-5 turns."
+  },
+  "fissure": {
+    "name": "Fissure",
+    "desc": "Deals damage to the target equal to the target's maximum HP. Ignores accuracy and evasiveness modifiers. This attack's accuracy is equal to (user's level - target's level + 30)%, and fails if the target is at a higher level. Pokemon with the Sturdy Ability are immune.",
+    "shortDesc": "OHKOs the target. Fails if user is a lower level."
+  },
+  "dig": {
+    "name": "Dig",
+    "desc": "This attack charges on the first turn and executes on the second. On the first turn, the user avoids all attacks other than Earthquake and Magnitude but takes double damage from them, and is also unaffected by weather. If the user is holding a Power Herb, the move completes in one turn.",
+    "shortDesc": "Digs underground turn 1, strikes turn 2."
+  },
+  "teleport": {
+    "name": "Teleport",
+    "desc": "If this move is successful and the user has not fainted, the user switches out even if it is trapped and is replaced immediately by a selected party member. The user does not switch out if there are no unfainted party members.",
+    "shortDesc": "User switches out."
+  },
+  "night-shade": {
+    "name": "Night Shade",
+    "desc": "Deals damage to the target equal to the user's level.",
+    "shortDesc": "Does damage equal to the user's level."
+  },
+  "focus-energy": {
+    "name": "Focus Energy",
+    "desc": "Raises the user's chance for a critical hit by 2 stages. Fails if the user already has the effect. Baton Pass can be used to transfer this effect to an ally.",
+    "shortDesc": "Raises the user's critical hit ratio by 2."
+  },
+  "bide": {
+    "name": "Bide",
+    "desc": "The user spends two turns locked into this move and then, on the second turn after using this move, the user attacks the last Pokemon that hit it, inflicting double the damage in HP it lost to attacks during the two turns. If the last Pokemon that hit it is no longer active, the user attacks a random opposing Pokemon instead. If the user is prevented from moving during this move's use, the effect ends. This move does not check accuracy and does not ignore type immunity.",
+    "shortDesc": "Waits 2 turns; deals double the damage taken."
+  },
+  "metronome": {
+    "name": "Metronome",
+    "desc": "A random move is selected for use, other than After You, Apple Acid, Armor Cannon, Assist, Astral Barrage, Aura Wheel, Baneful Bunker, Beak Blast, Behemoth Bash, Behemoth Blade, Belch, Bestow, Blazing Torque, Body Press, Branch Poke, Breaking Swipe, Celebrate, Chatter, Chilling Water, Chilly Reception, Clangorous Soul, Collision Course, Combat Torque, Comeuppance, Copycat, Counter, Covet, Crafty Shield, Decorate, Destiny Bond, Detect, Diamond Storm, Doodle, Double Iron Bash, Double Shock, Dragon Ascent, Dragon Energy, Drum Beating, Dynamax Cannon, Electro Drift, Endure, Eternabeam, False Surrender, Feint, Fiery Wrath, Fillet Away, Fleur Cannon, Focus Punch, Follow Me, Freeze Shock, Freezing Glare, Glacial Lance, Grav Apple, Helping Hand, Hold Hands, Hyper Drill, Hyperspace Fury, Hyperspace Hole, Ice Burn, Instruct, Jet Punch, Jungle Healing, King's Shield, Life Dew, Light of Ruin, Magical Torque, Make It Rain, Mat Block, Me First, Meteor Assault, Metronome, Mimic, Mind Blown, Mirror Coat, Mirror Move, Moongeist Beam, Nature Power, Nature's Madness, Noxious Torque, Obstruct, Order Up, Origin Pulse, Overdrive, Photon Geyser, Plasma Fists, Population Bomb, Pounce, Power Shift, Precipice Blades, Protect, Pyro Ball, Quash, Quick Guard, Rage Fist, Rage Powder, Raging Bull, Raging Fury, Relic Song, Revival Blessing, Ruination, Salt Cure, Secret Sword, Shed Tail, Shell Trap, Silk Trap, Sketch, Sleep Talk, Snap Trap, Snarl, Snatch, Snore, Snowscape, Spectral Thief, Spicy Extract, Spiky Shield, Spirit Break, Spotlight, Springtide Storm, Steam Eruption, Steel Beam, Strange Steam, Struggle, Sunsteel Strike, Surging Strikes, Switcheroo, Techno Blast, Tera Starstorm, Thief, Thousand Arrows, Thousand Waves, Thunder Cage, Thunderous Kick, Tidy Up, Trailblaze, Transform, Trick, Twin Beam, V-create, Wicked Blow, Wicked Torque, or Wide Guard.",
+    "shortDesc": "Picks a random move."
+  },
+  "self-destruct": {
+    "name": "Self-Destruct",
+    "desc": "The user faints after using this move, even if this move fails for having no target. This move is prevented from executing if any active Pokemon has the Damp Ability.",
+    "shortDesc": "Hits adjacent Pokemon. The user faints."
+  },
+  "clamp": {
+    "name": "Clamp",
+    "desc": "Prevents the target from switching for four or five turns (seven turns if the user is holding Grip Claw). Causes damage to the target equal to 1/8 of its maximum HP (1/6 if the user is holding Binding Band), rounded down, at the end of each turn during effect. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Shed Tail, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field, or if the target uses Mortal Spin, Rapid Spin, or Substitute successfully. This effect is not stackable or reset by using this or another binding move.",
+    "shortDesc": "Traps and damages the target for 4-5 turns."
+  },
+  "skull-bash": {
+    "name": "Skull Bash",
+    "desc": "This attack charges on the first turn and executes on the second. Raises the user's Defense by 1 stage on the first turn. If the user is holding a Power Herb, the move completes in one turn.",
+    "shortDesc": "Raises user's Defense by 1 on turn 1. Hits turn 2."
+  },
+  "spike-cannon": {
+    "name": "Spike Cannon",
+    "desc": "Hits two to five times. Has a 35% chance to hit two or three times and a 15% chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits. If the user has the Skill Link Ability, this move will always hit five times.",
+    "shortDesc": "Hits 2-5 times in one turn."
+  },
+  "barrage": {
+    "name": "Barrage",
+    "desc": "Hits two to five times. Has a 35% chance to hit two or three times and a 15% chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits. If the user has the Skill Link Ability, this move will always hit five times.",
+    "shortDesc": "Hits 2-5 times in one turn."
+  },
+  "sky-attack": {
+    "name": "Sky Attack",
+    "desc": "Has a 30% chance to make the target flinch and a higher chance for a critical hit. This attack charges on the first turn and executes on the second. If the user is holding a Power Herb, the move completes in one turn.",
+    "shortDesc": "Charges, then hits turn 2. 30% flinch. High crit."
+  },
+  "transform": {
+    "name": "Transform",
+    "desc": "The user transforms into the target. The target's current stats, stat stages, types, moves, Ability, weight, gender, and sprite are copied. The user's level and HP remain the same and each copied move receives only 5 PP, with a maximum of 5 PP each. The user can no longer change formes if it would have the ability to do so. This move fails if it hits a substitute, if either the user or the target is already transformed, or if either is behind an Illusion.",
+    "shortDesc": "Copies target's stats, moves, types, and Ability."
+  },
+  "psywave": {
+    "name": "Psywave",
+    "desc": "Deals damage to the target equal to (user's level) * (X + 50) / 100, where X is a random number from 0 to 100, rounded down, but not less than 1 HP.",
+    "shortDesc": "Random damage equal to 0.5x-1.5x user's level."
+  },
+  "explosion": {
+    "name": "Explosion",
+    "desc": "The user faints after using this move, even if this move fails for having no target. This move is prevented from executing if any active Pokemon has the Damp Ability.",
+    "shortDesc": "Hits adjacent Pokemon. The user faints."
+  },
+  "fury-swipes": {
+    "name": "Fury Swipes",
+    "desc": "Hits two to five times. Has a 35% chance to hit two or three times and a 15% chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits. If the user has the Skill Link Ability, this move will always hit five times. If the user is holding Loaded Dice, this move will hit 4-5 times.",
+    "shortDesc": "Hits 2-5 times in one turn."
+  },
+  "bonemerang": {
+    "name": "Bonemerang",
+    "desc": "Hits twice. If the first hit breaks the target's substitute, it will take damage for the second hit.",
+    "shortDesc": "Hits 2 times in one turn."
+  },
+  "super-fang": {
+    "name": "Super Fang",
+    "desc": "Deals damage to the target equal to half of its current HP, rounded down, but not less than 1 HP.",
+    "shortDesc": "Does damage equal to 1/2 target's current HP."
+  },
+  "substitute": {
+    "name": "Substitute",
+    "desc": "The user takes 1/4 of its maximum HP, rounded down, and puts it into a substitute to take its place in battle. The substitute is removed once enough damage is inflicted on it, if the user switches out or faints, or if any Pokemon uses Tidy Up. Baton Pass can be used to transfer the substitute to an ally, and the substitute will keep its remaining HP. Until the substitute is broken, it receives damage from all attacks made by other Pokemon and shields the user from status effects and stat stage changes caused by other Pokemon. Sound-based moves and Pokemon with the Infiltrator Ability ignore substitutes. The user still takes normal damage from weather and status effects while behind its substitute. If the substitute breaks during a multi-hit attack, the user will take damage from any remaining hits. If a substitute is created while the user is trapped by a binding move, the binding effect ends immediately. Fails if the user does not have enough HP remaining to create a substitute without fainting, or if it already has a substitute.",
+    "shortDesc": "User takes 1/4 its max HP to put in a substitute."
+  },
+  "triple-kick": {
+    "name": "Triple Kick",
+    "desc": "Hits three times. Power increases to 20 for the second hit and 30 for the third. This move checks accuracy for each hit, and the attack ends if the target avoids a hit. If one of the hits breaks the target's substitute, it will take damage for the remaining hits. If the user has the Skill Link Ability, this move will always hit three times.",
+    "shortDesc": "Hits 3 times. Each hit can miss, but power rises."
+  },
+  "spider-web": {
+    "name": "Spider Web",
+    "desc": "Prevents the target from switching out. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field.",
+    "shortDesc": "Prevents the target from switching out."
+  },
+  "curse": {
+    "name": "Curse",
+    "desc": "If the user is not a Ghost type, lowers the user's Speed by 1 stage and raises the user's Attack and Defense by 1 stage. If the user is a Ghost type, the user loses 1/2 of its maximum HP, rounded down and even if it would cause fainting, in exchange for the target losing 1/4 of its maximum HP, rounded down, at the end of each turn while it is active. If the target uses Baton Pass, the replacement will continue to be affected. Fails if there is no target or if the target is already affected.",
+    "shortDesc": "Curses if Ghost, else -1 Spe, +1 Atk, +1 Def."
+  },
+  "spite": {
+    "name": "Spite",
+    "desc": "Causes the target's last move used to lose 4 PP. Fails if the target has not made a move, if the move has 0 PP, or if it no longer knows the move.",
+    "shortDesc": "Lowers the PP of the target's last move by 4."
+  },
+  "protect": {
+    "name": "Protect",
+    "desc": "The user is protected from most attacks made by other Pokemon during this turn. This move has a 1/X chance of being successful, where X starts at 1 and triples each time this move is successfully used. X resets to 1 if this move fails, if the user's last move used is not Baneful Bunker, Burning Bulwark, Detect, Endure, King's Shield, Max Guard, Obstruct, Protect, Quick Guard, Silk Trap, Spiky Shield, or Wide Guard, or if it was one of those moves and the user's protection was broken. Fails if the user moves last this turn.",
+    "shortDesc": "Prevents moves from affecting the user this turn."
+  },
+  "spikes": {
+    "name": "Spikes",
+    "desc": "Sets up a hazard on the opposing side of the field, damaging each opposing Pokemon that switches in, unless it is a Flying-type Pokemon or has the Levitate Ability. Can be used up to three times before failing. Opponents lose 1/8 of their maximum HP with one layer, 1/6 of their maximum HP with two layers, and 1/4 of their maximum HP with three layers, all rounded down. Can be removed from the opposing side if any Pokemon uses Tidy Up, or if any opposing Pokemon uses Mortal Spin, Rapid Spin, or Defog successfully, or is hit by Defog.",
+    "shortDesc": "Hurts grounded foes on switch-in. Max 3 layers."
+  },
+  "perish-song": {
+    "name": "Perish Song",
+    "desc": "Each active Pokemon receives a perish count of 4 if it doesn't already have a perish count. At the end of each turn including the turn used, the perish count of all active Pokemon lowers by 1 and Pokemon faint if the number reaches 0. The perish count is removed from Pokemon that switch out. If a Pokemon uses Baton Pass while it has a perish count, the replacement will gain the perish count and continue to count down.",
+    "shortDesc": "All active Pokemon will faint in 3 turns."
+  },
+  "detect": {
+    "name": "Detect",
+    "desc": "The user is protected from most attacks made by other Pokemon during this turn. This move has a 1/X chance of being successful, where X starts at 1 and triples each time this move is successfully used. X resets to 1 if this move fails, if the user's last move used is not Baneful Bunker, Burning Bulwark, Detect, Endure, King's Shield, Max Guard, Obstruct, Protect, Quick Guard, Silk Trap, Spiky Shield, or Wide Guard, or if it was one of those moves and the user's protection was broken. Fails if the user moves last this turn.",
+    "shortDesc": "Prevents moves from affecting the user this turn."
+  },
+  "bone-rush": {
+    "name": "Bone Rush",
+    "desc": "Hits two to five times. Has a 35% chance to hit two or three times and a 15% chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits. If the user has the Skill Link Ability, this move will always hit five times. If the user is holding Loaded Dice, this move will hit 4-5 times.",
+    "shortDesc": "Hits 2-5 times in one turn."
+  },
+  "endure": {
+    "name": "Endure",
+    "desc": "The user will survive attacks made by other Pokemon during this turn with at least 1 HP. This move has a 1/X chance of being successful, where X starts at 1 and triples each time this move is successfully used. X resets to 1 if this move fails, if the user's last move used is not Baneful Bunker, Burning Bulwark, Detect, Endure, King's Shield, Max Guard, Obstruct, Protect, Quick Guard, Silk Trap, Spiky Shield, or Wide Guard, or if it was one of those moves and the user's protection was broken. Fails if the user moves last this turn.",
+    "shortDesc": "User survives attacks this turn with at least 1 HP."
+  },
+  "mean-look": {
+    "name": "Mean Look",
+    "desc": "Prevents the target from switching out. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field.",
+    "shortDesc": "Prevents the target from switching out."
+  },
+  "attract": {
+    "name": "Attract",
+    "desc": "Causes the target to become infatuated, making it unable to attack 50% of the time. Fails if both the user and the target are the same gender, if either is genderless, or if the target is already infatuated. The effect ends when either the user or the target is no longer active. Pokemon with the Oblivious Ability or protected by the Aroma Veil Ability are immune.",
+    "shortDesc": "A target of the opposite gender gets infatuated."
+  },
+  "sleep-talk": {
+    "name": "Sleep Talk",
+    "desc": "One of the user's known moves, besides this move, is selected for use at random. Fails if the user is not asleep. The selected move does not have PP deducted from it, and can currently have 0 PP. This move cannot select Assist, Beak Blast, Belch, Bide, Blazing Torque, Celebrate, Chatter, Combat Torque, Copycat, Dynamax Cannon, Focus Punch, Hold Hands, Magical Torque, Me First, Metronome, Mimic, Mirror Move, Nature Power, Noxious Torque, Shell Trap, Sketch, Sleep Talk, Struggle, Uproar, Wicked Torque, or any two-turn move.",
+    "shortDesc": "User must be asleep. Uses another known move."
+  },
+  "safeguard": {
+    "name": "Safeguard",
+    "desc": "For 5 turns, the user and its party members cannot have non-volatile status conditions or confusion inflicted on them by other Pokemon. Pokemon on the user's side cannot become affected by Yawn but can fall asleep from its effect. It is removed from the user's side if the user or an ally is successfully hit by Defog. Fails if the effect is already active on the user's side.",
+    "shortDesc": "For 5 turns, protects user's party from status."
+  },
+  "baton-pass": {
+    "name": "Baton Pass",
+    "desc": "The user is replaced with another Pokemon in its party. The selected Pokemon has the user's stat stage changes transferred to it, as well as the effects of confusion, Aqua Ring, Curse, Dragon Cheer, Embargo, Focus Energy, Gastro Acid, Heal Block, Ingrain, Leech Seed, Lock-On (Mind Reader), Magnet Rise, Perish Song, Power Trick, Telekinesis, and a substitute with its remaining HP. The effect of Gastro Acid is not transferred if the recipient has an Ability that cannot be affected.",
+    "shortDesc": "User switches, passing stat changes and more."
+  },
+  "pursuit": {
+    "name": "Pursuit",
+    "desc": "If an opposing Pokemon switches out this turn, this move hits that Pokemon before it leaves the field, even if it was not the original target. If the user moves after an opponent using Flip Turn, Parting Shot, Teleport, U-turn, or Volt Switch, but not Baton Pass, it will hit that opponent before it leaves the field. Power doubles and no accuracy check is done if the user hits an opponent switching out, and the user's turn is over; if an opponent faints from this, the replacement Pokemon does not become active until the end of the turn.",
+    "shortDesc": "If a foe is switching out, hits it at 2x power."
+  },
+  "rapid-spin": {
+    "name": "Rapid Spin",
+    "desc": "If this move is successful and the user has not fainted, the effects of Leech Seed and binding moves end for the user, and all hazards are removed from the user's side of the field. Has a 100% chance to raise the user's Speed by 1 stage.",
+    "shortDesc": "Free user from hazards/bind/Leech Seed; +1 Spe."
+  },
+  "mirror-coat": {
+    "name": "Mirror Coat",
+    "desc": "Deals damage to the last opposing Pokemon to hit the user with a special attack this turn equal to twice the HP lost by the user from that attack. If the user did not lose HP from the attack, this move deals 1 HP of damage instead. If that opposing Pokemon's position is no longer in use and there is another opposing Pokemon on the field, the damage is done to it instead. Only the last hit of a multi-hit attack is counted. Fails if the user was not hit by an opposing Pokemon's special attack this turn.",
+    "shortDesc": "If hit by special attack, returns double damage."
+  },
+  "whirlpool": {
+    "name": "Whirlpool",
+    "desc": "Prevents the target from switching for four or five turns (seven turns if the user is holding Grip Claw). Causes damage to the target equal to 1/8 of its maximum HP (1/6 if the user is holding Binding Band), rounded down, at the end of each turn during effect. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Shed Tail, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field, or if the target uses Mortal Spin, Rapid Spin, or Substitute successfully. This effect is not stackable or reset by using this or another binding move.",
+    "shortDesc": "Traps and damages the target for 4-5 turns."
+  },
+  "uproar": {
+    "name": "Uproar",
+    "desc": "The user spends three turns locked into this move. This move targets an opponent at random on each turn. On the first of the three turns, all sleeping active Pokemon wake up. During the three turns, no active Pokemon can fall asleep by any means, and Pokemon switched in during the effect do not wake up. If the user is prevented from moving or the attack is not successful against the target during one of the turns, the effect ends.",
+    "shortDesc": "Lasts 3 turns. Active Pokemon cannot fall asleep."
+  },
+  "stockpile": {
+    "name": "Stockpile",
+    "desc": "Raises the user's Defense and Special Defense by 1 stage. The user's Stockpile count increases by 1. Fails if the user's Stockpile count is 3. The user's Stockpile count is reset to 0 when it is no longer active.",
+    "shortDesc": "Raises user's Defense, Sp. Def by 1. Max 3 uses."
+  },
+  "spit-up": {
+    "name": "Spit Up",
+    "desc": "Power is equal to 100 times the user's Stockpile count. Fails if the user's Stockpile count is 0. Whether or not this move is successful, the user's Defense and Special Defense decrease by as many stages as Stockpile had increased them, and the user's Stockpile count resets to 0.",
+    "shortDesc": "More power with more uses of Stockpile."
+  },
+  "swallow": {
+    "name": "Swallow",
+    "desc": "The user restores its HP based on its Stockpile count. Restores 1/4 of its maximum HP if it's 1, 1/2 of its maximum HP if it's 2, both rounded half down, and all of its HP if it's 3. Fails if the user's Stockpile count is 0. The user's Defense and Special Defense decrease by as many stages as Stockpile had increased them, and the user's Stockpile count resets to 0.",
+    "shortDesc": "Heals the user based on uses of Stockpile."
+  },
+  "torment": {
+    "name": "Torment",
+    "desc": "Prevents the target from selecting the same move for use two turns in a row. This effect ends when the target is no longer active.",
+    "shortDesc": "Target can't select the same move twice in a row."
+  },
+  "memento": {
+    "name": "Memento",
+    "desc": "Lowers the target's Attack and Special Attack by 2 stages. The user faints unless this move misses or there is no target. Fails entirely if this move hits a substitute, but does not fail if the target's stats cannot be changed.",
+    "shortDesc": "Lowers target's Attack, Sp. Atk by 2. User faints."
+  },
+  "charge": {
+    "name": "Charge",
+    "desc": "Raises the user's Special Defense by 1 stage. The user's next Electric-type attack will have its power doubled; the effect ends when the user is no longer active, or after the user attempts to use any Electric-type move besides Charge, even if it is not successful.",
+    "shortDesc": "+1 SpD, user's next Electric move 2x power."
+  },
+  "taunt": {
+    "name": "Taunt",
+    "desc": "Prevents the target from using non-damaging moves for its next three turns. Pokemon with the Oblivious Ability or protected by the Aroma Veil Ability are immune.",
+    "shortDesc": "Target can't use status moves its next 3 turns."
+  },
+  "trick": {
+    "name": "Trick",
+    "desc": "The user swaps its held item with the target's held item. Fails if either the user or the target is holding a Mail or Z-Crystal, if neither is holding an item, if the user is trying to give or take a Mega Stone to or from the species that can Mega Evolve with it, or if the user is trying to give or take a Blue Orb, a Red Orb, a Griseous Orb, a Plate, a Drive, or a Memory to or from a Kyogre, a Groudon, a Giratina, an Arceus, a Genesect, or a Silvally, respectively. The target is immune to this move if it has the Sticky Hold Ability.",
+    "shortDesc": "User switches its held item with the target's."
+  },
+  "role-play": {
+    "name": "Role Play",
+    "desc": "The user's Ability changes to match the target's Ability. Fails if the user's Ability is As One, Battle Bond, Comatose, Disguise, Gulp Missile, Ice Face, Multitype, Power Construct, RKS System, Schooling, Shields Down, Stance Change, Tera Shift, Zen Mode, Zero to Hero, or already matches the target, or if the target's Ability is As One, Battle Bond, Comatose, Commander, Disguise, Embody Aspect, Flower Gift, Forecast, Hunger Switch, Ice Face, Illusion, Imposter, Multitype, Neutralizing Gas, Poison Puppeteer, Power Construct, Power of Alchemy, Protosynthesis, Quark Drive, Receiver, RKS System, Schooling, Shields Down, Stance Change, Tera Shell, Tera Shift, Teraform Zero, Trace, Wonder Guard, Zen Mode, or Zero to Hero.",
+    "shortDesc": "User replaces its Ability with the target's."
+  },
+  "wish": {
+    "name": "Wish",
+    "desc": "At the end of the next turn, the Pokemon at the user's position has 1/2 of the user's maximum HP restored to it, rounded down. Fails if this move is already in effect for the user's position.",
+    "shortDesc": "Next turn, 50% of the user's max HP is restored."
+  },
+  "assist": {
+    "name": "Assist",
+    "desc": "A random move among those known by the user's party members is selected for use. Does not select Assist, Baneful Bunker, Beak Blast, Belch, Bestow, Blazing Torque, Bounce, Celebrate, Chatter, Circle Throw, Combat Torque, Copycat, Counter, Covet, Destiny Bond, Detect, Dig, Dive, Dragon Tail, Endure, Feint, Fly, Focus Punch, Follow Me, Helping Hand, Hold Hands, King's Shield, Magical Torque, Mat Block, Me First, Metronome, Mimic, Mirror Coat, Mirror Move, Nature Power, Noxious Torque, Phantom Force, Protect, Rage Powder, Roar, Shadow Force, Shell Trap, Sketch, Sky Drop, Sleep Talk, Snatch, Spiky Shield, Spotlight, Struggle, Switcheroo, Tera Starstorm, Thief, Transform, Trick, Whirlwind, or Wicked Torque.",
+    "shortDesc": "Uses a random move known by a team member."
+  },
+  "ingrain": {
+    "name": "Ingrain",
+    "desc": "The user has 1/16 of its maximum HP restored at the end of each turn, but it is prevented from switching out and other Pokemon cannot force the user to switch out. The user can still switch out if it uses Baton Pass, Flip Turn, Parting Shot, Teleport, U-turn, or Volt Switch. If the user leaves the field using Baton Pass, the replacement will remain trapped and still receive the healing effect. During the effect, the user can be hit normally by Ground-type attacks and be affected by Spikes, Toxic Spikes, and Sticky Web, even if the user is a Flying type or has the Levitate Ability.",
+    "shortDesc": "Traps/grounds user; heals 1/16 max HP per turn."
+  },
+  "magic-coat": {
+    "name": "Magic Coat",
+    "desc": "Until the end of the turn, the user is unaffected by certain non-damaging moves directed at it and will instead use such moves against the original user. Moves reflected in this way are unable to be reflected again by this or the Magic Bounce Ability's effect. Spikes, Stealth Rock, Sticky Web, and Toxic Spikes can only be reflected once per side, by the leftmost Pokemon under this or the Magic Bounce Ability's effect. The Lightning Rod and Storm Drain Abilities redirect their respective moves before this move takes effect.",
+    "shortDesc": "Bounces back certain non-damaging moves."
+  },
+  "yawn": {
+    "name": "Yawn",
+    "desc": "Causes the target to fall asleep at the end of the next turn. Fails when used if the target cannot fall asleep or if it already has a non-volatile status condition. At the end of the next turn, if the target is still active, does not have a non-volatile status condition, and can fall asleep, it falls asleep. If the target becomes affected, this effect cannot be prevented by Safeguard or a substitute, or by falling asleep and waking up during the effect.",
+    "shortDesc": "Puts the target to sleep after 1 turn."
+  },
+  "endeavor": {
+    "name": "Endeavor",
+    "desc": "Deals damage to the target equal to (target's current HP - user's current HP). The target is unaffected if its current HP is less than or equal to the user's current HP.",
+    "shortDesc": "Lowers the target's HP to the user's HP."
+  },
+  "skill-swap": {
+    "name": "Skill Swap",
+    "desc": "The user swaps its Ability with the target's Ability. Fails if either the user or the target's Ability is As One, Battle Bond, Comatose, Commander, Disguise, Embody Aspect, Hunger Switch, Ice Face, Illusion, Multitype, Neutralizing Gas, Poison Puppeteer, Power Construct, Protosynthesis, Quark Drive, RKS System, Schooling, Shields Down, Stance Change, Tera Shell, Tera Shift, Teraform Zero, Wonder Guard, Zen Mode, or Zero to Hero.",
+    "shortDesc": "The user and the target trade Abilities."
+  },
+  "grudge": {
+    "name": "Grudge",
+    "desc": "Until the user's next turn, if an opposing Pokemon's attack knocks the user out, that move loses all its remaining PP.",
+    "shortDesc": "If the user faints, the attack used loses all its PP."
+  },
+  "dive": {
+    "name": "Dive",
+    "desc": "This attack charges on the first turn and executes on the second. On the first turn, the user avoids all attacks other than Surf and Whirlpool but takes double damage from them, and is also unaffected by weather. If the user is holding a Power Herb, the move completes in one turn.",
+    "shortDesc": "Dives underwater turn 1, strikes turn 2."
+  },
+  "arm-thrust": {
+    "name": "Arm Thrust",
+    "desc": "Hits two to five times. Has a 35% chance to hit two or three times and a 15% chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits. If the user has the Skill Link Ability, this move will always hit five times. If the user is holding Loaded Dice, this move will hit 4-5 times.",
+    "shortDesc": "Hits 2-5 times in one turn."
+  },
+  "blast-burn": {
+    "name": "Blast Burn",
+    "desc": "If this move is successful, the user must recharge on the following turn and cannot select a move.",
+    "shortDesc": "User cannot move next turn."
+  },
+  "hydro-cannon": {
+    "name": "Hydro Cannon",
+    "desc": "If this move is successful, the user must recharge on the following turn and cannot select a move.",
+    "shortDesc": "User cannot move next turn."
+  },
+  "sand-tomb": {
+    "name": "Sand Tomb",
+    "desc": "Prevents the target from switching for four or five turns (seven turns if the user is holding Grip Claw). Causes damage to the target equal to 1/8 of its maximum HP (1/6 if the user is holding Binding Band), rounded down, at the end of each turn during effect. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Shed Tail, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field, or if the target uses Mortal Spin, Rapid Spin, or Substitute successfully. This effect is not stackable or reset by using this or another binding move.",
+    "shortDesc": "Traps and damages the target for 4-5 turns."
+  },
+  "sheer-cold": {
+    "name": "Sheer Cold",
+    "desc": "Deals damage to the target equal to the target's maximum HP. Ignores accuracy and evasiveness modifiers. This attack's accuracy is equal to (user's level - target's level + X)%, where X is 30 if the user is an Ice type and 20 otherwise, and fails if the target is at a higher level. Ice-type Pokemon and Pokemon with the Sturdy Ability are immune.",
+    "shortDesc": "OHKOs non-Ice targets. Fails if user's lower level."
+  },
+  "bullet-seed": {
+    "name": "Bullet Seed",
+    "desc": "Hits two to five times. Has a 35% chance to hit two or three times and a 15% chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits. If the user has the Skill Link Ability, this move will always hit five times. If the user is holding Loaded Dice, this move will hit 4-5 times.",
+    "shortDesc": "Hits 2-5 times in one turn."
+  },
+  "icicle-spear": {
+    "name": "Icicle Spear",
+    "desc": "Hits two to five times. Has a 35% chance to hit two or three times and a 15% chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits. If the user has the Skill Link Ability, this move will always hit five times. If the user is holding Loaded Dice, this move will hit 4-5 times.",
+    "shortDesc": "Hits 2-5 times in one turn."
+  },
+  "block": {
+    "name": "Block",
+    "desc": "Prevents the target from switching out. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field.",
+    "shortDesc": "Prevents the target from switching out."
+  },
+  "frenzy-plant": {
+    "name": "Frenzy Plant",
+    "desc": "If this move is successful, the user must recharge on the following turn and cannot select a move.",
+    "shortDesc": "User cannot move next turn."
+  },
+  "bounce": {
+    "name": "Bounce",
+    "desc": "Has a 30% chance to paralyze the target. This attack charges on the first turn and executes on the second. On the first turn, the user avoids all attacks other than Gust, Hurricane, Sky Uppercut, Smack Down, Thousand Arrows, Thunder, and Twister, and Gust and Twister have doubled power when used against it. If the user is holding a Power Herb, the move completes in one turn.",
+    "shortDesc": "Bounces turn 1. Hits turn 2. 30% paralyze."
+  },
+  "rock-blast": {
+    "name": "Rock Blast",
+    "desc": "Hits two to five times. Has a 35% chance to hit two or three times and a 15% chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits. If the user has the Skill Link Ability, this move will always hit five times. If the user is holding Loaded Dice, this move will hit 4-5 times.",
+    "shortDesc": "Hits 2-5 times in one turn."
+  },
+  "roost": {
+    "name": "Roost",
+    "desc": "The user restores 1/2 of its maximum HP, rounded half up. If the user is not Terastallized, until the end of the turn Flying-type users lose their Flying type and pure Flying-type users become Normal type. Does nothing if the user's HP is full.",
+    "shortDesc": "Heals 50% HP. Flying-type removed 'til turn ends."
+  },
+  "gravity": {
+    "name": "Gravity",
+    "desc": "For 5 turns, the evasiveness of all active Pokemon is multiplied by 0.6. At the time of use, Bounce, Fly, Magnet Rise, Sky Drop, and Telekinesis end immediately for all active Pokemon. During the effect, Bounce, Fly, Flying Press, High Jump Kick, Jump Kick, Magnet Rise, Sky Drop, Splash, and Telekinesis are prevented from being used by all active Pokemon. Ground-type attacks, Spikes, Toxic Spikes, Sticky Web, and the Arena Trap Ability can affect Flying types or Pokemon with the Levitate Ability. Fails if this move is already in effect.",
+    "shortDesc": "5 turns: no Ground immunities, 1.67x accuracy."
+  },
+  "healing-wish": {
+    "name": "Healing Wish",
+    "desc": "The user faints, and if the Pokemon brought out to replace it does not have full HP or has a non-volatile status condition, its HP is fully restored along with having any non-volatile status condition cured. The replacement is sent out at the end of the turn, and the healing happens before hazards take effect. This effect continues until a Pokemon that meets either of these conditions switches in at the user's position or gets swapped into the position with Ally Switch. Fails if the user is the last unfainted Pokemon in its party.",
+    "shortDesc": "User faints. Next hurt Pokemon is fully healed."
+  },
+  "natural-gift": {
+    "name": "Natural Gift",
+    "desc": "The type and power of this move depend on the user's held Berry, and the Berry is lost. Fails if the user is not holding a Berry, if the user has the Klutz Ability, or if Embargo or Magic Room is in effect for the user.",
+    "shortDesc": "Power and type depends on the user's Berry."
+  },
+  "feint": {
+    "name": "Feint",
+    "desc": "If this move is successful, it breaks through the target's Baneful Bunker, Detect, King's Shield, Protect, or Spiky Shield for this turn, allowing other Pokemon to attack the target normally. If the target's side is protected by Crafty Shield, Mat Block, Quick Guard, or Wide Guard, that protection is also broken for this turn and other Pokemon may attack the target's side normally.",
+    "shortDesc": "Nullifies Detect, Protect, and Quick/Wide Guard."
+  },
+  "acupressure": {
+    "name": "Acupressure",
+    "desc": "Raises a random stat by 2 stages as long as the stat is not already at stage 6. The user can choose to use this move on itself or an adjacent ally. Fails if no stat stage can be raised or if used on an ally with a substitute.",
+    "shortDesc": "Raises a random stat of the user or an ally by 2."
+  },
+  "u-turn": {
+    "name": "U-turn",
+    "desc": "If this move is successful and the user has not fainted, the user switches out even if it is trapped and is replaced immediately by a selected party member. The user does not switch out if there are no unfainted party members, or if the target switched out using an Eject Button or through the effect of the Emergency Exit or Wimp Out Abilities.",
+    "shortDesc": "User switches out after damaging the target."
+  },
+  "assurance": {
+    "name": "Assurance",
+    "desc": "Power doubles if the target has already taken damage this turn, other than direct damage from Belly Drum, confusion, Curse, or Pain Split.",
+    "shortDesc": "Power doubles if target was damaged this turn."
+  },
+  "embargo": {
+    "name": "Embargo",
+    "desc": "For 5 turns, the target's held item has no effect. An item's effect of causing forme changes is unaffected, but any other effects from such items are negated. During the effect, Fling and Natural Gift are prevented from being used by the target. Items thrown at the target with Fling will still activate for it. If the target uses Baton Pass, the replacement will remain unable to use items.",
+    "shortDesc": "For 5 turns, the target's item has no effect."
+  },
+  "fling": {
+    "name": "Fling",
+    "desc": "The power of this move is based on the user's held item. The held item is lost and it activates for the target if applicable. If there is no target or the target avoids this move by protecting itself, the user's held item is still lost. The user can regain a thrown item with Recycle or the Harvest Ability. Fails if the user has no held item, if the held item cannot be thrown, if the user is under the effect of Embargo or Magic Room, or if the user has the Klutz Ability.",
+    "shortDesc": "Flings the user's item at the target. Power varies."
+  },
+  "heal-block": {
+    "name": "Heal Block",
+    "desc": "For 5 turns, the target is prevented from restoring any HP as long as it remains active. During the effect, healing and draining moves are unusable, and Abilities and items that grant healing will not heal the user. If an affected Pokemon uses Baton Pass, the replacement will remain unable to restore its HP. Pain Split and the Regenerator Ability are unaffected.",
+    "shortDesc": "For 5 turns, the foe(s) is prevented from healing."
+  },
+  "power-trick": {
+    "name": "Power Trick",
+    "desc": "The user swaps its Attack and Defense stats, and stat stage changes remain on their respective stats. This move can be used again to swap the stats back. If the user uses Baton Pass, the replacement will have its Attack and Defense stats swapped if the effect is active. If the user has its stats recalculated by changing forme while its stats are swapped, this effect is ignored but is still active for the purposes of Baton Pass.",
+    "shortDesc": "Switches user's Attack and Defense stats."
+  },
+  "gastro-acid": {
+    "name": "Gastro Acid",
+    "desc": "Causes the target's Ability to be rendered ineffective as long as it remains active. If the target uses Baton Pass, the replacement will remain under this effect. If the target's Ability is As One, Battle Bond, Comatose, Disguise, Gulp Missile, Ice Face, Multitype, Power Construct, RKS System, Schooling, Shields Down, Stance Change, Tera Shift, Zen Mode, or Zero to Hero, this move fails, and receiving the effect through Baton Pass ends the effect immediately.",
+    "shortDesc": "Nullifies the target's Ability."
+  },
+  "me-first": {
+    "name": "Me First",
+    "desc": "The user uses the move the target chose for use this turn against it, if possible, with its power multiplied by 1.5. The move must be a damaging move other than Beak Blast, Belch, Blazing Torque, Combat Torque, Comeuppance, Counter, Covet, Focus Punch, Magical Torque, Me First, Metal Burst, Mirror Coat, Noxious Torque, Shell Trap, Struggle, Thief, or Wicked Torque. Fails if the target moves before the user. Ignores the target's substitute for the purpose of copying the move.",
+    "shortDesc": "Copies a foe at 1.5x power. User must be faster."
+  },
+  "copycat": {
+    "name": "Copycat",
+    "desc": "The user uses the last move used by any Pokemon, including itself. Fails if no move has been used, or if the last move used was Assist, Baneful Bunker, Beak Blast, Behemoth Bash, Behemoth Blade, Belch, Bestow, Blazing Torque, Celebrate, Chatter, Circle Throw, Combat Torque, Copycat, Counter, Covet, Destiny Bond, Detect, Dragon Tail, Dynamax Cannon, Endure, Feint, Focus Punch, Follow Me, Helping Hand, Hold Hands, King's Shield, Magical Torque, Mat Block, Me First, Metronome, Mimic, Mirror Move, Nature Power, Noxious Torque, Protect, Rage Powder, Roar, Shell Trap, Sketch, Sleep Talk, Snatch, Spiky Shield, Spotlight, Struggle, Switcheroo, Tera Starstorm, Thief, Transform, Trick, Whirlwind, or Wicked Torque.",
+    "shortDesc": "Uses the last move used in the battle."
+  },
+  "power-swap": {
+    "name": "Power Swap",
+    "desc": "The user swaps its Attack and Special Attack stat stage changes with the target.",
+    "shortDesc": "Swaps Attack and Sp. Atk stat stages with target."
+  },
+  "guard-swap": {
+    "name": "Guard Swap",
+    "desc": "The user swaps its Defense and Special Defense stat stage changes with the target.",
+    "shortDesc": "Swaps Defense and Sp. Def changes with target."
+  },
+  "worry-seed": {
+    "name": "Worry Seed",
+    "desc": "Causes the target's Ability to become Insomnia. Fails if the target's Ability is As One, Battle Bond, Comatose, Disguise, Gulp Missile, Ice Face, Insomnia, Multitype, Power Construct, RKS System, Schooling, Shields Down, Stance Change, Tera Shift, Truant, Zen Mode, or Zero to Hero.",
+    "shortDesc": "The target's Ability becomes Insomnia."
+  },
+  "toxic-spikes": {
+    "name": "Toxic Spikes",
+    "desc": "Sets up a hazard on the opposing side of the field, poisoning each opposing Pokemon that switches in, unless it is a Flying-type Pokemon or has the Levitate Ability. Can be used up to two times before failing. Opposing Pokemon become poisoned with one layer and badly poisoned with two layers. Can be removed from the opposing side if any Pokemon uses Tidy Up, or if any opposing Pokemon uses Mortal Spin, Rapid Spin, or Defog successfully, is hit by Defog, or a grounded Poison-type Pokemon switches in. Safeguard prevents the opposing party from being poisoned on switch-in, but a substitute does not.",
+    "shortDesc": "Poisons grounded foes on switch-in. Max 2 layers."
+  },
+  "heart-swap": {
+    "name": "Heart Swap",
+    "desc": "The user swaps all its stat stage changes with the target.",
+    "shortDesc": "Swaps all stat changes with target."
+  },
+  "aqua-ring": {
+    "name": "Aqua Ring",
+    "desc": "The user has 1/16 of its maximum HP, rounded down, restored at the end of each turn while it remains active. If Big Root is held by the user, the HP recovered is 1.3x normal, rounded half down. If the user uses Baton Pass, the replacement will receive the healing effect.",
+    "shortDesc": "User recovers 1/16 max HP per turn."
+  },
+  "magnet-rise": {
+    "name": "Magnet Rise",
+    "desc": "For 5 turns, the user is immune to Ground-type attacks and the effects of Spikes, Toxic Spikes, Sticky Web, and the Arena Trap Ability as long as it remains active. If the user uses Baton Pass, the replacement will gain the effect. Ingrain, Smack Down, Thousand Arrows, and Iron Ball override this move if the user is under any of their effects. Fails if the user is already under this effect or the effects of Ingrain, Smack Down, or Thousand Arrows.",
+    "shortDesc": "For 5 turns, the user has immunity to Ground."
+  },
+  "switcheroo": {
+    "name": "Switcheroo",
+    "desc": "The user swaps its held item with the target's held item. Fails if either the user or the target is holding a Mail or Z-Crystal, if neither is holding an item, if the user is trying to give or take a Mega Stone to or from the species that can Mega Evolve with it, or if the user is trying to give or take a Blue Orb, a Red Orb, a Griseous Orb, a Plate, a Drive, or a Memory to or from a Kyogre, a Groudon, a Giratina, an Arceus, a Genesect, or a Silvally, respectively. The target is immune to this move if it has the Sticky Hold Ability.",
+    "shortDesc": "User switches its held item with the target's."
+  },
+  "giga-impact": {
+    "name": "Giga Impact",
+    "desc": "If this move is successful, the user must recharge on the following turn and cannot select a move.",
+    "shortDesc": "User cannot move next turn."
+  },
+  "defog": {
+    "name": "Defog",
+    "desc": "Lowers the target's evasiveness by 1 stage. If this move is successful and whether or not the target's evasiveness was affected, the effects of Reflect, Light Screen, Aurora Veil, Safeguard, Mist, Spikes, Toxic Spikes, Stealth Rock, and Sticky Web end for the target's side, and the effects of Spikes, Toxic Spikes, Stealth Rock, and Sticky Web end for the user's side. Ignores a target's substitute, although a substitute will still block the lowering of evasiveness. If there is a terrain active and this move is successful, the terrain will be cleared.",
+    "shortDesc": "-1 evasion; ends user and target hazards/terrain."
+  },
+  "discharge": {
+    "name": "Discharge",
+    "desc": "Has a 30% chance to paralyze the target.",
+    "shortDesc": "30% chance to paralyze adjacent Pokemon."
+  },
+  "rock-wrecker": {
+    "name": "Rock Wrecker",
+    "desc": "If this move is successful, the user must recharge on the following turn and cannot select a move.",
+    "shortDesc": "User cannot move next turn."
+  },
+  "stealth-rock": {
+    "name": "Stealth Rock",
+    "desc": "Sets up a hazard on the opposing side of the field, damaging each opposing Pokemon that switches in. Fails if the effect is already active on the opposing side. Foes lose 1/32, 1/16, 1/8, 1/4, or 1/2 of their maximum HP, rounded down, based on their weakness to the Rock type; 0.25x, 0.5x, neutral, 2x, or 4x, respectively. Can be removed from the opposing side if any Pokemon uses Tidy Up, or if any opposing Pokemon uses Mortal Spin, Rapid Spin, or Defog successfully, or is hit by Defog.",
+    "shortDesc": "Hurts foes on switch-in. Factors Rock weakness."
+  },
+  "charge-beam": {
+    "name": "Charge Beam",
+    "desc": "Has a 70% chance to raise the user's Special Attack by 1 stage.",
+    "shortDesc": "70% chance to raise the user's Sp. Atk by 1."
+  },
+  "double-hit": {
+    "name": "Double Hit",
+    "desc": "Hits twice. If the first hit breaks the target's substitute, it will take damage for the second hit.",
+    "shortDesc": "Hits 2 times in one turn."
+  },
+  "roar-of-time": {
+    "name": "Roar of Time",
+    "desc": "If this move is successful, the user must recharge on the following turn and cannot select a move.",
+    "shortDesc": "User cannot move next turn."
+  },
+  "lunar-dance": {
+    "name": "Lunar Dance",
+    "desc": "The user faints, and if the Pokemon brought out to replace it does not have full HP or PP, or has a non-volatile status condition, its HP and PP are fully restored along with having any non-volatile status condition cured. The replacement is sent out at the end of the turn, and the healing happens before hazards take effect. This effect continues until a Pokemon that meets any of these conditions switches in at the user's position or gets swapped into the position with Ally Switch. Fails if the user is the last unfainted Pokemon in its party.",
+    "shortDesc": "User faints. Next hurt Pkmn is cured, max HP/PP."
+  },
+  "magma-storm": {
+    "name": "Magma Storm",
+    "desc": "Prevents the target from switching for four or five turns (seven turns if the user is holding Grip Claw). Causes damage to the target equal to 1/8 of its maximum HP (1/6 if the user is holding Binding Band), rounded down, at the end of each turn during effect. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Shed Tail, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field, or if the target uses Mortal Spin, Rapid Spin, or Substitute successfully. This effect is not stackable or reset by using this or another binding move.",
+    "shortDesc": "Traps and damages the target for 4-5 turns."
+  },
+  "shadow-force": {
+    "name": "Shadow Force",
+    "desc": "If this move is successful, it breaks through the target's Baneful Bunker, Detect, King's Shield, Protect, or Spiky Shield for this turn, allowing other Pokemon to attack the target normally. If the target's side is protected by Crafty Shield, Mat Block, Quick Guard, or Wide Guard, that protection is also broken for this turn and other Pokemon may attack the target's side normally. This attack charges on the first turn and executes on the second. On the first turn, the user avoids all attacks. If the user is holding a Power Herb, the move completes in one turn.",
+    "shortDesc": "Disappears turn 1. Hits turn 2. Breaks protection."
+  },
+  "wide-guard": {
+    "name": "Wide Guard",
+    "desc": "The user and its party members are protected from moves made by other Pokemon, including allies, during this turn that target all adjacent foes or all adjacent Pokemon. This move modifies the same 1/X chance of being successful used by other protection moves, where X starts at 1 and triples each time this move is successfully used, but does not use the chance to check for failure. X resets to 1 if this move fails, if the user's last move used is not Baneful Bunker, Burning Bulwark, Detect, Endure, King's Shield, Max Guard, Obstruct, Protect, Quick Guard, Silk Trap, Spiky Shield, or Wide Guard, or if it was one of those moves and the user's protection was broken. Fails if the user moves last this turn or if this move is already in effect for the user's side.",
+    "shortDesc": "Protects allies from multi-target moves this turn."
+  },
+  "telekinesis": {
+    "name": "Telekinesis",
+    "desc": "For 3 turns, the target cannot avoid any attacks made against it, other than OHKO moves, as long as it remains active. During the effect, the target is immune to Ground-type attacks and the effects of Spikes, Toxic Spikes, Sticky Web, and the Arena Trap Ability as long as it remains active. If the target uses Baton Pass, the replacement will gain the effect. Ingrain, Smack Down, Thousand Arrows, and Iron Ball override this move if the target is under any of their effects. Fails if the target is already under this effect or the effects of Ingrain, Smack Down, or Thousand Arrows. The target is immune to this move on use if its species is Diglett, Dugtrio, Alolan Diglett, Alolan Dugtrio, Sandygast, Palossand, or Gengar while Mega-Evolved. Mega Gengar cannot be under this effect by any means.",
+    "shortDesc": "For 3 turns, target floats but moves can't miss it."
+  },
+  "smack-down": {
+    "name": "Smack Down",
+    "desc": "This move can hit a target using Bounce, Fly, or Sky Drop, or is under the effect of Sky Drop. If this move hits a target under the effect of Bounce, Fly, Magnet Rise, or Telekinesis, the effect ends. If the target is a Flying type that has not used Roost this turn or a Pokemon with the Levitate Ability, it loses its immunity to Ground-type attacks and the Arena Trap Ability as long as it remains active. During the effect, Magnet Rise fails for the target and Telekinesis fails against the target.",
+    "shortDesc": "Removes the target's Ground immunity."
+  },
+  "soak": {
+    "name": "Soak",
+    "desc": "Causes the target to become a Water type. Fails if the target is an Arceus or a Silvally, if the target is already purely Water type, or if the target is Terastallized.",
+    "shortDesc": "Changes the target's type to Water."
+  },
+  "flame-charge": {
+    "name": "Flame Charge",
+    "desc": "Has a 100% chance to raise the user's Speed by 1 stage.",
+    "shortDesc": "100% chance to raise the user's Speed by 1."
+  },
+  "simple-beam": {
+    "name": "Simple Beam",
+    "desc": "Causes the target's Ability to become Simple. Fails if the target's Ability is As One, Battle Bond, Comatose, Disguise, Gulp Missile, Ice Face, Multitype, Power Construct, RKS System, Schooling, Shields Down, Simple, Stance Change, Tera Shift, Truant, Zen Mode, or Zero to Hero.",
+    "shortDesc": "The target's Ability becomes Simple."
+  },
+  "entrainment": {
+    "name": "Entrainment",
+    "desc": "Causes the target's Ability to become the same as the user's. Fails if the target's Ability is As One, Battle Bond, Comatose, Disguise, Gulp Missile, Ice Face, Multitype, Power Construct, RKS System, Schooling, Shields Down, Stance Change, Tera Shift, Truant, Zen Mode, or Zero to Hero, or the same Ability as the user, or if the user's Ability is As One, Battle Bond, Comatose, Commander, Disguise, Embody Aspect, Flower Gift, Forecast, Hunger Switch, Ice Face, Illusion, Imposter, Multitype, Neutralizing Gas, Poison Puppeteer, Power Construct, Power of Alchemy, Protosynthesis, Quark Drive, Receiver, RKS System, Schooling, Shields Down, Stance Change, Tera Shell, Tera Shift, Teraform Zero, Trace, Wonder Guard, Zen Mode, or Zero to Hero.",
+    "shortDesc": "The target's Ability changes to match the user's."
+  },
+  "quick-guard": {
+    "name": "Quick Guard",
+    "desc": "The user and its party members are protected from attacks with original or altered priority greater than 0 made by other Pokemon, including allies, during this turn. This move modifies the same 1/X chance of being successful used by other protection moves, where X starts at 1 and triples each time this move is successfully used, but does not use the chance to check for failure. X resets to 1 if this move fails, if the user's last move used is not Baneful Bunker, Burning Bulwark, Detect, Endure, King's Shield, Max Guard, Obstruct, Protect, Quick Guard, Silk Trap, Spiky Shield, or Wide Guard, or if it was one of those moves and the user's protection was broken. Fails if the user moves last this turn or if this move is already in effect for the user's side.",
+    "shortDesc": "Protects allies from priority attacks this turn."
+  },
+  "ally-switch": {
+    "name": "Ally Switch",
+    "desc": "The user swaps positions with its ally. Fails if the user is the only Pokemon on its side. This move has a 1/X chance of being successful, where X starts at 1 and triples each time this move is successfully used. X resets to 1 if this move fails or if the user's last move used is not Ally Switch.",
+    "shortDesc": "User and ally swap positions; using again can fail."
+  },
+  "sky-drop": {
+    "name": "Sky Drop",
+    "desc": "This attack takes the target into the air with the user on the first turn and executes on the second. Pokemon weighing 200 kg or more cannot be lifted. On the first turn, the user and the target avoid all attacks other than Gust, Hurricane, Sky Uppercut, Smack Down, Thousand Arrows, Thunder, and Twister. The user and the target cannot make a move between turns, but the target can select a move to use. This move cannot damage Flying-type Pokemon. Fails on the first turn if the target is an ally, if the target has a substitute, or if the target is using Bounce, Dig, Dive, Fly, Phantom Force, Shadow Force, or Sky Drop.",
+    "shortDesc": "User and foe fly up turn 1. Damages on turn 2."
+  },
+  "circle-throw": {
+    "name": "Circle Throw",
+    "desc": "If both the user and the target have not fainted, the target is forced to switch out and be replaced with a random unfainted ally. This effect fails if the target is under the effect of Ingrain, has the Suction Cups Ability, or this move hit a substitute.",
+    "shortDesc": "Forces the target to switch to a random ally."
+  },
+  "reflect-type": {
+    "name": "Reflect Type",
+    "desc": "Causes the user's types to become the same as the current types of the target. If the target's current types include typeless and a non-added type, typeless is ignored. If the target's current types include typeless and an added type from Forest's Curse or Trick-or-Treat, typeless is copied as the Normal type instead. Fails if the user is an Arceus or a Silvally, if the user is Terastallized, or if the target's current type is typeless alone.",
+    "shortDesc": "User becomes the same type as the target."
+  },
+  "final-gambit": {
+    "name": "Final Gambit",
+    "desc": "Deals damage to the target equal to the user's current HP. If this move is successful, the user faints.",
+    "shortDesc": "Does damage equal to the user's HP. User faints."
+  },
+  "volt-switch": {
+    "name": "Volt Switch",
+    "desc": "If this move is successful and the user has not fainted, the user switches out even if it is trapped and is replaced immediately by a selected party member. The user does not switch out if there are no unfainted party members, or if the target switched out using an Eject Button or through the effect of the Emergency Exit or Wimp Out Abilities.",
+    "shortDesc": "User switches out after damaging the target."
+  },
+  "dragon-tail": {
+    "name": "Dragon Tail",
+    "desc": "If both the user and the target have not fainted, the target is forced to switch out and be replaced with a random unfainted ally. This effect fails if the target used Ingrain previously, has the Suction Cups Ability, or this move hit a substitute.",
+    "shortDesc": "Forces the target to switch to a random ally."
+  },
+  "wild-charge": {
+    "name": "Wild Charge",
+    "desc": "If the target lost HP, the user takes recoil damage equal to 1/4 the HP lost by the target, rounded half up, but not less than 1 HP.",
+    "shortDesc": "Has 1/4 recoil."
+  },
+  "dual-chop": {
+    "name": "Dual Chop",
+    "desc": "Hits twice. If the first hit breaks the target's substitute, it will take damage for the second hit.",
+    "shortDesc": "Hits 2 times in one turn."
+  },
+  "tail-slap": {
+    "name": "Tail Slap",
+    "desc": "Hits two to five times. Has a 35% chance to hit two or three times and a 15% chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits. If the user has the Skill Link Ability, this move will always hit five times. If the user is holding Loaded Dice, this move will hit 4-5 times.",
+    "shortDesc": "Hits 2-5 times in one turn."
+  },
+  "head-charge": {
+    "name": "Head Charge",
+    "desc": "If the target lost HP, the user takes recoil damage equal to 1/4 the HP lost by the target, rounded half up, but not less than 1 HP.",
+    "shortDesc": "Has 1/4 recoil."
+  },
+  "gear-grind": {
+    "name": "Gear Grind",
+    "desc": "Hits twice. If the first hit breaks the target's substitute, it will take damage for the second hit.",
+    "shortDesc": "Hits 2 times in one turn."
+  },
+  "freeze-shock": {
+    "name": "Freeze Shock",
+    "desc": "Has a 30% chance to paralyze the target. This attack charges on the first turn and executes on the second. If the user is holding a Power Herb, the move completes in one turn.",
+    "shortDesc": "Charges turn 1. Hits turn 2. 30% paralyze."
+  },
+  "ice-burn": {
+    "name": "Ice Burn",
+    "desc": "Has a 30% chance to burn the target. This attack charges on the first turn and executes on the second. If the user is holding a Power Herb, the move completes in one turn.",
+    "shortDesc": "Charges turn 1. Hits turn 2. 30% burn."
+  },
+  "mat-block": {
+    "name": "Mat Block",
+    "desc": "The user and its party members are protected from damaging attacks made by other Pokemon, including allies, during this turn. Fails unless it is the user's first turn on the field, if the user moves last this turn, or if this move is already in effect for the user's side.",
+    "shortDesc": "Protects allies from damaging attacks. Turn 1 only."
+  },
+  "belch": {
+    "name": "Belch",
+    "desc": "This move cannot be selected until the user eats a Berry, either by eating one that was held, stealing and eating one off another Pokemon with Bug Bite or Pluck, or eating one that was thrown at it with Fling. Once the condition is met, this move can be selected and used for the rest of the battle even if the user gains or uses another item or switches out. Consuming a Berry with Natural Gift does not count for the purposes of eating one.",
+    "shortDesc": "Cannot be selected until the user eats a Berry."
+  },
+  "sticky-web": {
+    "name": "Sticky Web",
+    "desc": "Sets up a hazard on the opposing side of the field, lowering the Speed by 1 stage of each opposing Pokemon that switches in, unless it is a Flying-type Pokemon or has the Levitate Ability. Fails if the effect is already active on the opposing side. Can be removed from the opposing side if any Pokemon uses Tidy Up, or if any opposing Pokemon uses Mortal Spin, Rapid Spin, or Defog successfully, or is hit by Defog.",
+    "shortDesc": "Lowers Speed of grounded foes by 1 on switch-in."
+  },
+  "phantom-force": {
+    "name": "Phantom Force",
+    "desc": "If this move is successful, it breaks through the target's Baneful Bunker, Detect, King's Shield, Protect, or Spiky Shield for this turn, allowing other Pokemon to attack the target normally. If the target's side is protected by Crafty Shield, Mat Block, Quick Guard, or Wide Guard, that protection is also broken for this turn and other Pokemon may attack the target's side normally. This attack charges on the first turn and executes on the second. On the first turn, the user avoids all attacks. If the user is holding a Power Herb, the move completes in one turn.",
+    "shortDesc": "Disappears turn 1. Hits turn 2. Breaks protection."
+  },
+  "noble-roar": {
+    "name": "Noble Roar",
+    "desc": "Lowers the target's Attack and Special Attack by 1 stage.",
+    "shortDesc": "Lowers the target's Attack and Sp. Atk by 1."
+  },
+  "parabolic-charge": {
+    "name": "Parabolic Charge",
+    "desc": "The user recovers 1/2 the HP lost by the target, rounded half up. If Big Root is held by the user, the HP recovered is 1.3x normal, rounded half down.",
+    "shortDesc": "User recovers 50% of the damage dealt."
+  },
+  "parting-shot": {
+    "name": "Parting Shot",
+    "desc": "Lowers the target's Attack and Special Attack by 1 stage. If this move is successful, the user switches out even if it is trapped and is replaced immediately by a selected party member. The user does not switch out if the target's Attack and Special Attack stat stages were both unchanged, or if there are no unfainted party members.",
+    "shortDesc": "Lowers target's Atk, Sp. Atk by 1. User switches."
+  },
+  "crafty-shield": {
+    "name": "Crafty Shield",
+    "desc": "The user and its party members are protected from non-damaging attacks made by other Pokemon, including allies, during this turn. Fails if the user moves last this turn or if this move is already in effect for the user's side.",
+    "shortDesc": "Protects allies from Status moves this turn."
+  },
+  "fairy-lock": {
+    "name": "Fairy Lock",
+    "desc": "Prevents all active Pokemon from switching next turn. A Pokemon can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Teleport, U-turn, or Volt Switch. Fails if the effect is already active.",
+    "shortDesc": "Prevents all Pokemon from switching next turn."
+  },
+  "kings-shield": {
+    "name": "King's Shield",
+    "desc": "The user is protected from most attacks made by other Pokemon during this turn, and Pokemon trying to make contact with the user have their Attack lowered by 1 stage. Non-damaging moves go through this protection. This move has a 1/X chance of being successful, where X starts at 1 and triples each time this move is successfully used. X resets to 1 if this move fails, if the user's last move used is not Baneful Bunker, Burning Bulwark, Detect, Endure, King's Shield, Max Guard, Obstruct, Protect, Quick Guard, Silk Trap, Spiky Shield, or Wide Guard, or if it was one of those moves and the user's protection was broken. Fails if the user moves last this turn.",
+    "shortDesc": "Protects from damaging attacks. Contact: -1 Atk."
+  },
+  "hyperspace-hole": {
+    "name": "Hyperspace Hole",
+    "desc": "If this move is successful, it breaks through the target's Baneful Bunker, Detect, King's Shield, Protect, or Spiky Shield for this turn, allowing other Pokemon to attack the target normally. If the target's side is protected by Crafty Shield, Mat Block, Quick Guard, or Wide Guard, that protection is also broken for this turn and other Pokemon may attack the target's side normally.",
+    "shortDesc": "Breaks the target's protection for this turn."
+  },
+  "water-shuriken": {
+    "name": "Water Shuriken",
+    "desc": "Hits two to five times. Has a 35% chance to hit two or three times and a 15% chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits. If the user has the Skill Link Ability, this move will always hit five times. If the user is an Ash-Greninja with the Battle Bond Ability, this move has a power of 20 and always hits three times. If the user is holding Loaded Dice, this move will hit 4-5 times.",
+    "shortDesc": "Usually goes first. Hits 2-5 times in one turn."
+  },
+  "spiky-shield": {
+    "name": "Spiky Shield",
+    "desc": "The user is protected from most attacks made by other Pokemon during this turn, and Pokemon making contact with the user lose 1/8 of their maximum HP, rounded down. This move has a 1/X chance of being successful, where X starts at 1 and triples each time this move is successfully used. X resets to 1 if this move fails, if the user's last move used is not Baneful Bunker, Burning Bulwark, Detect, Endure, King's Shield, Max Guard, Obstruct, Protect, Quick Guard, Silk Trap, Spiky Shield, or Wide Guard, or if it was one of those moves and the user's protection was broken. Fails if the user moves last this turn.",
+    "shortDesc": "Protects from moves. Contact: loses 1/8 max HP."
+  },
+  "powder": {
+    "name": "Powder",
+    "desc": "If the target uses a Fire-type move this turn, it is prevented from executing and the target loses 1/4 of its maximum HP, rounded half up. This effect does not happen if the Fire-type move is prevented by Primordial Sea.",
+    "shortDesc": "If using a Fire move, target loses 1/4 max HP."
+  },
+  "geomancy": {
+    "name": "Geomancy",
+    "desc": "Raises the user's Special Attack, Special Defense, and Speed by 2 stages. This attack charges on the first turn and executes on the second. If the user is holding a Power Herb, the move completes in one turn.",
+    "shortDesc": "Charges, then raises SpA, SpD, Spe by 2 turn 2."
+  },
+  "infestation": {
+    "name": "Infestation",
+    "desc": "Prevents the target from switching for four or five turns (seven turns if the user is holding Grip Claw). Causes damage to the target equal to 1/8 of its maximum HP (1/6 if the user is holding Binding Band), rounded down, at the end of each turn during effect. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Shed Tail, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field, or if the target uses Mortal Spin, Rapid Spin, or Substitute successfully. This effect is not stackable or reset by using this or another binding move.",
+    "shortDesc": "Traps and damages the target for 4-5 turns."
+  },
+  "thousand-arrows": {
+    "name": "Thousand Arrows",
+    "desc": "This move can hit airborne Pokemon, which includes Flying-type Pokemon, Pokemon with the Levitate Ability, Pokemon holding an Air Balloon, and Pokemon under the effect of Magnet Rise or Telekinesis. If the target is a Flying type and is not already grounded, this move deals neutral damage regardless of its other type(s). This move can hit a target using Bounce, Fly, or Sky Drop. If this move hits a target under the effect of Bounce, Fly, Magnet Rise, or Telekinesis, the effect ends. If the target is a Flying type that has not used Roost this turn or a Pokemon with the Levitate Ability, it loses its immunity to Ground-type attacks and the Arena Trap Ability as long as it remains active. During the effect, Magnet Rise fails for the target and Telekinesis fails against the target.",
+    "shortDesc": "Grounds adjacent foes. First hit neutral on Flying."
+  },
+  "thousand-waves": {
+    "name": "Thousand Waves",
+    "desc": "Prevents the target from switching out. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field.",
+    "shortDesc": "Hits adjacent foes. Prevents them from switching."
+  },
+  "hyperspace-fury": {
+    "name": "Hyperspace Fury",
+    "desc": "Lowers the user's Defense by 1 stage. This move cannot be used successfully unless the user's current form, while considering Transform, is Hoopa Unbound. If this move is successful, it breaks through the target's Baneful Bunker, Detect, King's Shield, Protect, or Spiky Shield for this turn, allowing other Pokemon to attack the target normally. If the target's side is protected by Crafty Shield, Mat Block, Quick Guard, or Wide Guard, that protection is also broken for this turn and other Pokemon may attack the target's side normally.",
+    "shortDesc": "Hoopa-U: Lowers user's Def by 1; breaks protect."
+  },
+  "baneful-bunker": {
+    "name": "Baneful Bunker",
+    "desc": "The user is protected from most attacks made by other Pokemon during this turn, and Pokemon making contact with the user become poisoned. This move has a 1/X chance of being successful, where X starts at 1 and triples each time this move is successfully used. X resets to 1 if this move fails, if the user's last move used is not Baneful Bunker, Burning Bulwark, Detect, Endure, King's Shield, Max Guard, Obstruct, Protect, Quick Guard, Silk Trap, Spiky Shield, or Wide Guard, or if it was one of those moves and the user's protection was broken. Fails if the user moves last this turn.",
+    "shortDesc": "Protects from moves. Contact: poison."
+  },
+  "spirit-shackle": {
+    "name": "Spirit Shackle",
+    "desc": "Prevents the target from switching out. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field.",
+    "shortDesc": "Prevents the target from switching out."
+  },
+  "solar-blade": {
+    "name": "Solar Blade",
+    "desc": "This attack charges on the first turn and executes on the second. Power is halved if the weather is Hail, Primordial Sea, Rain Dance, or Sandstorm and the user is not holding Utility Umbrella. If the user is holding a Power Herb or the weather is Desolate Land or Sunny Day, the move completes in one turn. If the user is holding Utility Umbrella and the weather is Desolate Land or Sunny Day, the move still requires a turn to charge.",
+    "shortDesc": "Charges turn 1. Hits turn 2. No charge in sunlight."
+  },
+  "anchor-shot": {
+    "name": "Anchor Shot",
+    "desc": "Prevents the target from switching out. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field.",
+    "shortDesc": "Prevents the target from switching out."
+  },
+  "speed-swap": {
+    "name": "Speed Swap",
+    "desc": "The user swaps its Speed stat with the target. Stat stage changes are unaffected.",
+    "shortDesc": "Swaps Speed stat with target."
+  },
+  "core-enforcer": {
+    "name": "Core Enforcer",
+    "desc": "If the user moves after the target, the target's Ability is rendered ineffective as long as it remains active. If the target uses Baton Pass, the replacement will remain under this effect. If the target's Ability is As One, Battle Bond, Comatose, Disguise, Gulp Missile, Ice Face, Multitype, Power Construct, RKS System, Schooling, Shields Down, Stance Change, Tera Shift, Zen Mode, or Zero to Hero, this effect does not happen, and receiving the effect through Baton Pass ends the effect immediately.",
+    "shortDesc": "Nullifies the foe(s) Ability if the foe(s) move first."
+  },
+  "instruct": {
+    "name": "Instruct",
+    "desc": "The target immediately uses its last used move. Fails if the target has not made a move, if the move has 0 PP, if the target is preparing to use Beak Blast, Focus Punch, or Shell Trap, or if the move is Assist, Beak Blast, Belch, Bide, Blazing Torque, Celebrate, Chatter, Combat Torque, Copycat, Dynamax Cannon, Focus Punch, Hold Hands, Ice Ball, Instruct, King's Shield, Magical Torque, Me First, Metronome, Mimic, Mirror Move, Nature Power, Noxious Torque, Obstruct, Outrage, Petal Dance, Rollout, Shell Trap, Sketch, Sleep Talk, Struggle, Thrash, Transform, Uproar, Wicked Torque, any two-turn move, or any recharge move.",
+    "shortDesc": "The target immediately uses its last used move."
+  },
+  "aurora-veil": {
+    "name": "Aurora Veil",
+    "desc": "For 5 turns, the user and its party members take 0.5x damage from physical and special attacks, or 0.66x damage if in a Double Battle; does not reduce damage further with Reflect or Light Screen. Critical hits ignore this protection. It is removed from the user's side if the user or an ally is successfully hit by Brick Break, Psychic Fangs, or Defog. Brick Break and Psychic Fangs remove the effect before damage is calculated. Lasts for 8 turns if the user is holding Light Clay. Fails unless the weather is Snow.",
+    "shortDesc": "For 5 turns, damage to allies halved. Snow only."
+  },
+  "stomping-tantrum": {
+    "name": "Stomping Tantrum",
+    "desc": "Power doubles if the user's last move on the previous turn, including moves called by other moves or those used through Instruct, Magic Coat, Snatch, or the Dancer or Magic Bounce Abilities, failed to do any of its normal effects, not including damage from an unsuccessful High Jump Kick, Jump Kick, or Mind Blown, or if the user was prevented from moving by any effect other than recharging or Sky Drop. A move that was blocked by Baneful Bunker, Detect, King's Shield, Protect, Spiky Shield, Crafty Shield, Mat Block, Quick Guard, or Wide Guard will not double this move's power, nor will Bounce or Fly ending early due to the effect of Gravity, Smack Down, or Thousand Arrows.",
+    "shortDesc": "Power doubles if the user's last move failed."
+  },
+  "prismatic-laser": {
+    "name": "Prismatic Laser",
+    "desc": "If this move is successful, the user must recharge on the following turn and cannot select a move.",
+    "shortDesc": "User cannot move next turn."
+  },
+  "natures-madness": {
+    "name": "Nature's Madness",
+    "desc": "Deals damage to the target equal to half of its current HP, rounded down, but not less than 1 HP.",
+    "shortDesc": "Does damage equal to 1/2 target's current HP."
+  },
+  "mind-blown": {
+    "name": "Mind Blown",
+    "desc": "Whether or not this move is successful and even if it would cause fainting, the user loses 1/2 of its maximum HP, rounded up, unless the user has the Magic Guard Ability. This move is prevented from executing and the user does not lose HP if any active Pokemon has the Damp Ability, or if this move is Fire type and the user is affected by Powder or the weather is Primordial Sea.",
+    "shortDesc": "User loses 50% max HP. Hits adjacent Pokemon."
+  },
+  "sappy-seed": {
+    "name": "Sappy Seed",
+    "desc": "This move summons Leech Seed on the foe.",
+    "shortDesc": "Summons Leech Seed."
+  },
+  "double-iron-bash": {
+    "name": "Double Iron Bash",
+    "desc": "Hits twice. If the first hit breaks the target's substitute, it will take damage for the second hit. Has a 30% chance to make the target flinch.",
+    "shortDesc": "Hits twice. 30% chance to make the target flinch."
+  },
+  "max-guard": {
+    "name": "Max Guard",
+    "desc": "The user is protected from nearly all attacks made by other Pokemon during this turn, including Max and G-Max Moves. This move has a 1/X chance of being successful, where X starts at 1 and triples each time this move is successfully used. X resets to 1 if this move fails, if the user's last move used is not Baneful Bunker, Detect, Endure, King's Shield, Max Guard, Obstruct, Protect, Quick Guard, Spiky Shield, or Wide Guard, or if it was one of those moves and the user's protection was broken. Fails if the user moves last this turn.",
+    "shortDesc": "Protects user from moves & Max Moves this turn."
+  },
+  "jaw-lock": {
+    "name": "Jaw Lock",
+    "desc": "Prevents the user and the target from switching out. The user and the target can still switch out if either of them is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field.",
+    "shortDesc": "Prevents both user and target from switching out."
+  },
+  "stuff-cheeks": {
+    "name": "Stuff Cheeks",
+    "desc": "This move cannot be selected unless the user is holding a Berry. The user eats its Berry and raises its Defense by 2 stages. This effect is not prevented by the Klutz or Unnerve Abilities, or the effects of Embargo or Magic Room. Fails if the user is not holding a Berry.",
+    "shortDesc": "Must hold Berry to use. User eats Berry, Def +2."
+  },
+  "no-retreat": {
+    "name": "No Retreat",
+    "desc": "Raises the user's Attack, Defense, Special Attack, Special Defense, and Speed by 1 stage, but it becomes prevented from switching out. The user can still switch out if it uses Baton Pass, Flip Turn, Parting Shot, Teleport, U-turn, or Volt Switch. Fails if the user has already been prevented from switching by this effect.",
+    "shortDesc": "Raises all stats by 1 (not acc/eva). Traps user."
+  },
+  "tar-shot": {
+    "name": "Tar Shot",
+    "desc": "Lowers the target's Speed by 1 stage. Until the target switches out, the effectiveness of Fire-type moves is doubled against it.",
+    "shortDesc": "Target gets -1 Spe and becomes weaker to Fire."
+  },
+  "magic-powder": {
+    "name": "Magic Powder",
+    "desc": "Causes the target to become a Psychic type. Fails if the target is an Arceus or a Silvally, if the target is already purely Psychic type, or if the target is Terastallized.",
+    "shortDesc": "Changes the target's type to Psychic."
+  },
+  "dragon-darts": {
+    "name": "Dragon Darts",
+    "desc": "Hits twice. If the first hit breaks the target's substitute, it will take damage for the second hit. In Double Battles, this move attempts to hit the targeted Pokemon and its ally once each. If hitting one of these Pokemon would be prevented by immunity, protection, semi-invulnerability, an Ability, or accuracy, it attempts to hit the other Pokemon twice instead. If this move is redirected, it hits that target twice.",
+    "shortDesc": "Hits twice. Doubles: Tries to hit each foe once."
+  },
+  "teatime": {
+    "name": "Teatime",
+    "desc": "All active Pokemon consume their held Berries. This effect is not prevented by substitutes, the Klutz or Unnerve Abilities, or the effects of Embargo or Magic Room. Fails if no active Pokemon is holding a Berry.",
+    "shortDesc": "All active Pokemon consume held Berries."
+  },
+  "octolock": {
+    "name": "Octolock",
+    "desc": "Prevents the target from switching out. At the end of each turn during effect, the target's Defense and Special Defense are lowered by 1 stage. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field.",
+    "shortDesc": "Traps target, lowers Def and SpD by 1 each turn."
+  },
+  "court-change": {
+    "name": "Court Change",
+    "desc": "Switches the Mist, Light Screen, Reflect, Spikes, Safeguard, Tailwind, Toxic Spikes, Stealth Rock, Water Pledge, Fire Pledge, Grass Pledge, Sticky Web, Aurora Veil, G-Max Steelsurge, G-Max Cannonade, G-Max Vine Lash, and G-Max Wildfire effects from the user's side to the opposing side and vice versa.",
+    "shortDesc": "Swaps user's field effects with the opposing side."
+  },
+  "max-flutterby": {
+    "name": "Max Flutterby",
+    "desc": "Power is equal to the base move's Max Move power. If this move is successful, the Special Attack of each Pokemon on the opposing side is lowered by 1 stage, even if they have a substitute. This effect does not happen if the user is not Dynamaxed. If this move is used as a base move, it deals damage with a power of 0.",
+    "shortDesc": "Base move affects power. Foes: -1 Sp. Atk."
+  },
+  "max-strike": {
+    "name": "Max Strike",
+    "desc": "Power is equal to the base move's Max Move power. If this move is successful, the Speed of each Pokemon on the opposing side is lowered by 1 stage, even if they have a substitute. This effect does not happen if the user is not Dynamaxed. If this move is used as a base move, it deals damage with a power of 0.",
+    "shortDesc": "Base move affects power. Foes: -1 Speed."
+  },
+  "max-phantasm": {
+    "name": "Max Phantasm",
+    "desc": "Power is equal to the base move's Max Move power. If this move is successful, the Defense of each Pokemon on the opposing side is lowered by 1 stage, even if they have a substitute. This effect does not happen if the user is not Dynamaxed. If this move is used as a base move, it deals damage with a power of 0.",
+    "shortDesc": "Base move affects power. Foes: -1 Defense."
+  },
+  "max-ooze": {
+    "name": "Max Ooze",
+    "desc": "Power is equal to the base move's Max Move power. If this move is successful, the Special Attack of each Pokemon on the user's side is raised by 1 stage, even if they have a substitute. This effect does not happen if the user is not Dynamaxed. If this move is used as a base move, it deals damage with a power of 0.",
+    "shortDesc": "Base move affects power. Allies: +1 Sp. Atk."
+  },
+  "max-airstream": {
+    "name": "Max Airstream",
+    "desc": "Power is equal to the base move's Max Move power. If this move is successful, the Speed of each Pokemon on the user's side is raised by 1 stage, even if they have a substitute. This effect does not happen if the user is not Dynamaxed. If this move is used as a base move, it deals damage with a power of 0.",
+    "shortDesc": "Base move affects power. Allies: +1 Speed."
+  },
+  "max-wyrmwind": {
+    "name": "Max Wyrmwind",
+    "desc": "Power is equal to the base move's Max Move power. If this move is successful, the Attack of each Pokemon on the opposing side is lowered by 1 stage, even if they have a substitute. This effect does not happen if the user is not Dynamaxed. If this move is used as a base move, it deals damage with a power of 0.",
+    "shortDesc": "Base move affects power. Foes: -1 Attack."
+  },
+  "max-quake": {
+    "name": "Max Quake",
+    "desc": "Power is equal to the base move's Max Move power. If this move is successful, the Special Defense of each Pokemon on the user's side is raised by 1 stage, even if they have a substitute. This effect does not happen if the user is not Dynamaxed. If this move is used as a base move, it deals damage with a power of 0.",
+    "shortDesc": "Base move affects power. Allies: +1 Sp. Def."
+  },
+  "max-darkness": {
+    "name": "Max Darkness",
+    "desc": "Power is equal to the base move's Max Move power. If this move is successful, the Special Defense of each Pokemon on the opposing side is lowered by 1 stage, even if they have a substitute. This effect does not happen if the user is not Dynamaxed. If this move is used as a base move, it deals damage with a power of 0.",
+    "shortDesc": "Base move affects power. Foes: -1 Sp. Def."
+  },
+  "max-steelspike": {
+    "name": "Max Steelspike",
+    "desc": "Power is equal to the base move's Max Move power. If this move is successful, the Defense of each Pokemon on the user's side is raised by 1 stage, even if they have a substitute. This effect does not happen if the user is not Dynamaxed. If this move is used as a base move, it deals damage with a power of 0.",
+    "shortDesc": "Base move affects power. Allies: +1 Defense."
+  },
+  "body-press": {
+    "name": "Body Press",
+    "desc": "Damage is calculated using the user's Defense stat as its Attack, including stat stage changes. Other effects that modify the Attack stat are used as normal.",
+    "shortDesc": "Uses user's Def stat as Atk in damage calculation."
+  },
+  "snap-trap": {
+    "name": "Snap Trap",
+    "desc": "Prevents the target from switching for four or five turns (seven turns if the user is holding Grip Claw). Causes damage to the target equal to 1/8 of its maximum HP (1/6 if the user is holding Binding Band), rounded down, at the end of each turn during effect. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Shed Tail, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field, or if the target uses Mortal Spin, Rapid Spin, or Substitute successfully. This effect is not stackable or reset by using this or another binding move.",
+    "shortDesc": "Traps and damages the target for 4-5 turns."
+  },
+  "obstruct": {
+    "name": "Obstruct",
+    "desc": "The user is protected from most attacks made by other Pokemon during this turn, and Pokemon trying to make contact with the user have their Defense lowered by 2 stages. Non-damaging moves go through this protection. This move has a 1/X chance of being successful, where X starts at 1 and triples each time this move is successfully used. X resets to 1 if this move fails, if the user's last move used is not Baneful Bunker, Burning Bulwark, Detect, Endure, King's Shield, Max Guard, Obstruct, Protect, Quick Guard, Silk Trap, Spiky Shield, or Wide Guard, or if it was one of those moves and the user's protection was broken. Fails if the user moves last this turn.",
+    "shortDesc": "Protects from damaging attacks. Contact: -2 Def."
+  },
+  "meteor-assault": {
+    "name": "Meteor Assault",
+    "desc": "If this move is successful, the user must recharge on the following turn and cannot select a move.",
+    "shortDesc": "User cannot move next turn."
+  },
+  "eternabeam": {
+    "name": "Eternabeam",
+    "desc": "If this move is successful, the user must recharge on the following turn and cannot select a move.",
+    "shortDesc": "User cannot move next turn."
+  },
+  "scale-shot": {
+    "name": "Scale Shot",
+    "desc": "Hits two to five times. Lowers the user's Defense by 1 stage and raises the user's Speed by 1 stage after the last hit. Has a 35% chance to hit two or three times and a 15% chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits. If the user has the Skill Link Ability, this move will always hit five times. If the user is holding Loaded Dice, this move will hit 4-5 times.",
+    "shortDesc": "Hits 2-5 times. User: -1 Def, +1 Spe after last hit."
+  },
+  "meteor-beam": {
+    "name": "Meteor Beam",
+    "desc": "This attack charges on the first turn and executes on the second. Raises the user's Special Attack by 1 stage on the first turn. If the user is holding a Power Herb, the move completes in one turn.",
+    "shortDesc": "Raises user's Sp. Atk by 1 on turn 1. Hits turn 2."
+  },
+  "misty-explosion": {
+    "name": "Misty Explosion",
+    "desc": "If the current terrain is Misty Terrain and the user is grounded, this move's power is multiplied by 1.5. The user faints after using this move, even if this move fails for having no target. This move is prevented from executing if any active Pokemon has the Damp Ability.",
+    "shortDesc": "User faints. User on Misty Terrain: 1.5x power."
+  },
+  "flip-turn": {
+    "name": "Flip Turn",
+    "desc": "If this move is successful and the user has not fainted, the user switches out even if it is trapped and is replaced immediately by a selected party member. The user does not switch out if there are no unfainted party members, or if the target switched out using an Eject Button or through the effect of the Emergency Exit or Wimp Out Abilities.",
+    "shortDesc": "User switches out after damaging the target."
+  },
+  "triple-axel": {
+    "name": "Triple Axel",
+    "desc": "Hits three times. Power increases to 40 for the second hit and 60 for the third. This move checks accuracy for each hit, and the attack ends if the target avoids a hit. If one of the hits breaks the target's substitute, it will take damage for the remaining hits. If the user has the Skill Link Ability, this move will always hit three times.",
+    "shortDesc": "Hits 3 times. Each hit can miss, but power rises."
+  },
+  "dual-wingbeat": {
+    "name": "Dual Wingbeat",
+    "desc": "Hits twice. If the first hit breaks the target's substitute, it will take damage for the second hit.",
+    "shortDesc": "Hits 2 times in one turn."
+  },
+  "surging-strikes": {
+    "name": "Surging Strikes",
+    "desc": "Hits three times. This move is always a critical hit unless the target is under the effect of Lucky Chant or has the Battle Armor or Shell Armor Abilities.",
+    "shortDesc": "Always results in a critical hit. Hits 3 times."
+  },
+  "thunder-cage": {
+    "name": "Thunder Cage",
+    "desc": "Prevents the target from switching for four or five turns (seven turns if the user is holding Grip Claw). Causes damage to the target equal to 1/8 of its maximum HP (1/6 if the user is holding Binding Band), rounded down, at the end of each turn during effect. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Shed Tail, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field, or if the target uses Mortal Spin, Rapid Spin, or Substitute successfully. This effect is not stackable or reset by using this or another binding move.",
+    "shortDesc": "Traps and damages the target for 4-5 turns."
+  },
+  "power-shift": {
+    "name": "Power Shift",
+    "desc": "The user swaps its Attack and Defense stats, and stat stage changes remain on their respective stats. This move can be used again to swap the stats back. If the user uses Baton Pass, the replacement will have its Attack and Defense stats swapped if the effect is active. If the user has its stats recalculated by changing forme while its stats are swapped, this effect is ignored but is still active for the purposes of Baton Pass.",
+    "shortDesc": "Switches user's Attack and Defense stats."
+  },
+  "stone-axe": {
+    "name": "Stone Axe",
+    "desc": "If this move is successful, it sets up a hazard on the opposing side of the field, damaging each opposing Pokemon that switches in. Foes lose 1/32, 1/16, 1/8, 1/4, or 1/2 of their maximum HP, rounded down, based on their weakness to the Rock type; 0.25x, 0.5x, neutral, 2x, or 4x, respectively. Can be removed from the opposing side if any Pokemon uses Tidy Up, or if any opposing Pokemon uses Mortal Spin, Rapid Spin, or Defog successfully, or is hit by Defog.",
+    "shortDesc": "Sets Stealth Rock on the target's side."
+  },
+  "ceaseless-edge": {
+    "name": "Ceaseless Edge",
+    "desc": "If this move is successful, it sets up a hazard on the opposing side of the field, damaging each opposing Pokemon that switches in, unless it is a Flying-type Pokemon or has the Levitate Ability. A maximum of three layers may be set, and opponents lose 1/8 of their maximum HP with one layer, 1/6 of their maximum HP with two layers, and 1/4 of their maximum HP with three layers, all rounded down. Can be removed from the opposing side if any Pokemon uses Tidy Up, or if any opposing Pokemon uses Mortal Spin, Rapid Spin, or Defog successfully, or is hit by Defog.",
+    "shortDesc": "Sets a layer of Spikes on the opposing side."
+  },
+  "tera-blast": {
+    "name": "Tera Blast",
+    "desc": "If the user is Terastallized, this move becomes a physical attack if the user's Attack is greater than its Special Attack, including stat stage changes, and this move's type becomes the same as the user's Tera Type. In addition, if the user's Tera Type is Stellar, this move has 100 power, is super effective against Terastallized targets and neutral against other targets, and lowers the user's Attack and Special Attack by 1 stage.",
+    "shortDesc": "If Terastallized: Phys. if Atk > SpA, type = Tera."
+  },
+  "silk-trap": {
+    "name": "Silk Trap",
+    "desc": "The user is protected from most attacks made by other Pokemon during this turn, and Pokemon trying to make contact with the user have their Speed lowered by 1 stage. Non-damaging moves go through this protection. This move has a 1/X chance of being successful, where X starts at 1 and triples each time this move is successfully used. X resets to 1 if this move fails, if the user's last move used is not Baneful Bunker, Burning Bulwark, Detect, Endure, King's Shield, Max Guard, Obstruct, Protect, Quick Guard, Silk Trap, Spiky Shield, or Wide Guard, or if it was one of those moves and the user's protection was broken. Fails if the user moves last this turn.",
+    "shortDesc": "Protects from damaging attacks. Contact: -1 Spe."
+  },
+  "population-bomb": {
+    "name": "Population Bomb",
+    "desc": "Hits ten times. This move checks accuracy for each hit, and the attack ends if the target avoids a hit. If one of the hits breaks the target's substitute, it will take damage for the remaining hits. If the user has the Skill Link Ability, this move will always hit ten times. If the user is holding Loaded Dice, this move hits four to ten times at random without checking accuracy between hits.",
+    "shortDesc": "Hits 10 times. Each hit can miss."
+  },
+  "revival-blessing": {
+    "name": "Revival Blessing",
+    "desc": "A fainted party member is selected and revived with 1/2 its max HP, rounded down. Fails if there are no fainted party members.",
+    "shortDesc": "Revives a fainted Pokemon to 50% HP."
+  },
+  "triple-dive": {
+    "name": "Triple Dive",
+    "desc": "Hits three times.",
+    "shortDesc": "Hits 3 times."
+  },
+  "mortal-spin": {
+    "name": "Mortal Spin",
+    "desc": "If this move is successful and the user has not fainted, the effects of Leech Seed and binding moves end for the user, and all hazards are removed from the user's side of the field. Has a 100% chance to poison the target.",
+    "shortDesc": "Poisons foes, frees user from hazards/bind/leech."
+  },
+  "ruination": {
+    "name": "Ruination",
+    "desc": "Deals damage to the target equal to half of its current HP, rounded down, but not less than 1 HP.",
+    "shortDesc": "Does damage equal to 1/2 target's current HP."
+  },
+  "shed-tail": {
+    "name": "Shed Tail",
+    "desc": "The user takes 1/2 of its maximum HP, rounded up, and creates a substitute that has 1/4 of the user's maximum HP, rounded down. The user is replaced with another Pokemon in its party and the selected Pokemon has the substitute transferred to it. Fails if the user would faint, or if there are no unfainted party members.",
+    "shortDesc": "User takes 1/2 its max HP to pass a substitute."
+  },
+  "chilly-reception": {
+    "name": "Chilly Reception",
+    "desc": "For 5 turns, the weather becomes Snow. The user switches out even if it is trapped and is replaced immediately by a selected party member. The user does not switch out if there are no unfainted party members.",
+    "shortDesc": "Starts Snow. User switches out."
+  },
+  "tidy-up": {
+    "name": "Tidy Up",
+    "desc": "Raises the user's Attack and Speed by 1 stage. Removes substitutes from all active Pokemon and ends the effects of Spikes, Stealth Rock, Sticky Web, and Toxic Spikes for both sides.",
+    "shortDesc": "User +1 Atk, Spe. Clears all substitutes/hazards."
+  },
+  "hyper-drill": {
+    "name": "Hyper Drill",
+    "desc": "Bypasses protection without breaking it.",
+    "shortDesc": "Bypasses protection without breaking it."
+  },
+  "twin-beam": {
+    "name": "Twin Beam",
+    "desc": "Hits twice. If the first hit breaks the target's substitute, it will take damage for the second hit.",
+    "shortDesc": "Hits 2 times in one turn."
+  },
+  "electro-shot": {
+    "name": "Electro Shot",
+    "desc": "This attack charges on the first turn and executes on the second. Raises the user's Special Attack by 1 stage on the first turn. If the user is holding a Power Herb or the weather is Primordial Sea or Rain Dance, the move completes in one turn. If the user is holding Utility Umbrella and the weather is Primordial Sea or Rain Dance, the move still requires a turn to charge.",
+    "shortDesc": "Raises Sp. Atk by 1, hits turn 2. Rain: no charge."
+  },
+  "burning-bulwark": {
+    "name": "Burning Bulwark",
+    "desc": "The user is protected from most attacks made by other Pokemon during this turn, and Pokemon trying to make contact with the user become burned. Non-damaging moves go through this protection. This move has a 1/X chance of being successful, where X starts at 1 and triples each time this move is successfully used. X resets to 1 if this move fails, if the user's last move used is not Baneful Bunker, Burning Bulwark, Detect, Endure, King's Shield, Max Guard, Obstruct, Protect, Quick Guard, Silk Trap, Spiky Shield, or Wide Guard, or if it was one of those moves and the user's protection was broken. Fails if the user moves last this turn.",
+    "shortDesc": "Protects from damaging attacks. Contact: burn."
+  },
+  "mighty-cleave": {
+    "name": "Mighty Cleave",
+    "desc": "Bypasses protection without breaking it.",
+    "shortDesc": "Bypasses protection without breaking it."
+  },
+  "tachyon-cutter": {
+    "name": "Tachyon Cutter",
+    "desc": "Hits twice. If the first hit breaks the target's substitute, it will take damage for the second hit. This move does not check accuracy.",
+    "shortDesc": "Hits twice. This move does not check accuracy."
+  },
+  "dragon-cheer": {
+    "name": "Dragon Cheer",
+    "desc": "Raises the target's chance for a critical hit by 1 stage, or by 2 stages if the target is Dragon type. Fails if there is no ally adjacent to the user, or if the target already has this effect or the Focus Energy effect. Baton Pass can be used to transfer this effect to an ally.",
+    "shortDesc": "Ally: Crit ratio +1, or +2 if ally is Dragon type."
+  },
+  "temper-flare": {
+    "name": "Temper Flare",
+    "desc": "Power doubles if the user's last move on the previous turn, including moves called by other moves or those used through Instruct, Magic Coat, Snatch, or the Dancer or Magic Bounce Abilities, failed to do any of its normal effects, not including damage from an unsuccessful High Jump Kick, Jump Kick, or Mind Blown, or if the user was prevented from moving by any effect other than recharging or Sky Drop. A move that was blocked by Baneful Bunker, Detect, King's Shield, Protect, Spiky Shield, Crafty Shield, Mat Block, Quick Guard, or Wide Guard will not double this move's power, nor will Bounce or Fly ending early due to the effect of Gravity, Smack Down, or Thousand Arrows.",
+    "shortDesc": "Power doubles if the user's last move failed."
+  },
+  "psychic-noise": {
+    "name": "Psychic Noise",
+    "desc": "For 2 turns, the target is prevented from restoring any HP as long as it remains active. During the effect, healing and draining moves are unusable, and Abilities and items that grant healing will not heal the user. If an affected Pokemon uses Baton Pass, the replacement will remain unable to restore its HP. Pain Split and the Regenerator Ability are unaffected.",
+    "shortDesc": "For 2 turns, the target is prevented from healing."
+  }
+}

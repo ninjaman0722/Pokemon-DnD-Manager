@@ -1,4 +1,4 @@
-import { getCustomPokemonList, getCustomItemsList, getCustomMovesList, getCustomAbilitiesList } from '../firebase/db';
+import { getCustomPokemonList, getCustomItemsList, getCustomMovesList, getCustomAbilitiesList, getCustomTypesList } from '../firebase/db';
 
 export const fetchMoveList = async (limit = 1000, campaignId?: string) => {
   try {
@@ -35,7 +35,8 @@ export const fetchMoveData = async (name: string, campaignId?: string) => {
           accuracy: customMove.accuracy,
           pp: customMove.pp,
           effect_text: customMove.effect_text,
-          target: customMove.target || 'selected-pokemon'
+          target: customMove.target || 'selected-pokemon',
+          triggers: customMove.triggers || []
         };
       }
     }
@@ -61,7 +62,10 @@ export const fetchMoveData = async (name: string, campaignId?: string) => {
       accuracy: data.accuracy,
       pp: data.pp,
       effect_text: effectText,
-      target: data.target?.name || 'selected-pokemon'
+      target: data.target?.name || 'selected-pokemon',
+      meta: data.meta,
+      stat_changes: data.stat_changes,
+      flags: data.flags?.map((f: any) => f.name) || []
     };
   } catch (error) {
     console.error("Error fetching move data:", error);
@@ -217,14 +221,22 @@ export const fetchItemCategories = async () => {
   }
 };
 
-export const fetchTypes = async () => {
+export const fetchTypes = async (campaignId?: string) => {
   try {
     const response = await fetch(`https://pokeapi.co/api/v2/type?limit=20`);
     if (!response.ok) throw new Error("Types not found");
     const data = await response.json();
-    return data.results
+    const officialTypes = data.results
       .map((t: { name: string, url: string }) => t.name)
       .filter((name: string) => name !== 'unknown' && name !== 'shadow');
+
+    let list = officialTypes;
+    if (campaignId) {
+      const customTypes = await getCustomTypesList(campaignId);
+      const customNames = customTypes.map((t: any) => t.name.toLowerCase());
+      list = [...new Set([...customNames, ...officialTypes])];
+    }
+    return list.sort((a: string, b: string) => a.localeCompare(b));
   } catch (error) {
     console.error("Error fetching types:", error);
     return [];

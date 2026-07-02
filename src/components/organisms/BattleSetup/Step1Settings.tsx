@@ -1,9 +1,12 @@
-import React from 'react';
-import { WEATHER_TYPES, TERRAIN_TYPES, ENTRY_HAZARDS } from '../../../utils/battleConstants';
+import React, { useState, useEffect } from 'react';
+import { WEATHER_TYPES, TERRAIN_TYPES, ENTRY_HAZARDS, ROOM_TYPES } from '../../../utils/battleConstants';
 import { Card } from '../../atoms/Card';
 import { Typography } from '../../atoms/Typography';
 import { Button } from '../../atoms/Button';
 import type { Trainer } from '../../../schema';
+import { getCustomEnvironmentsList, getCustomHazardsList } from '../../../firebase/db';
+import { Select } from '../../atoms/Select';
+import { NumberInput } from '../../atoms/NumberInput';
 
 interface Step1SettingsProps {
   battleType: string;
@@ -13,6 +16,7 @@ interface Step1SettingsProps {
   fieldSettings: {
     weather: string;
     terrain: string;
+    room?: string;
     trickRoom: boolean;
     playerHazards: Record<string, boolean>;
     opponentHazards: Record<string, boolean>;
@@ -23,12 +27,36 @@ interface Step1SettingsProps {
   opponentTrainerIds: string[];
   setOpponentTrainerIds: React.Dispatch<React.SetStateAction<string[]>>;
   trainers: Trainer[];
+  campaignId: string;
 }
 
 const Step1Settings: React.FC<Step1SettingsProps> = ({ 
   battleType, setBattleType, raidMultiplier, setRaidMultiplier, fieldSettings, setFieldSettings,
-  playerTrainerIds, setPlayerTrainerIds, opponentTrainerIds, setOpponentTrainerIds, trainers
+  playerTrainerIds, setPlayerTrainerIds, opponentTrainerIds, setOpponentTrainerIds, trainers, campaignId
 }) => {
+  const [customWeathers, setCustomWeathers] = useState<string[]>([]);
+  const [customTerrains, setCustomTerrains] = useState<string[]>([]);
+  const [customRooms, setCustomRooms] = useState<string[]>([]);
+  const [customHazards, setCustomHazards] = useState<string[]>([]);
+
+  useEffect(() => {
+    const fetchCustomData = async () => {
+      if (!campaignId) return;
+      const envs = await getCustomEnvironmentsList(campaignId);
+      const haz = await getCustomHazardsList(campaignId);
+      
+      setCustomWeathers(envs.filter(e => e.type === 'weather').map(e => e.name));
+      setCustomTerrains(envs.filter(e => e.type === 'terrain').map(e => e.name));
+      setCustomRooms(envs.filter(e => e.type === 'room').map(e => e.name));
+      setCustomHazards(haz.map(h => h.name));
+    };
+    fetchCustomData();
+  }, [campaignId]);
+
+  const allWeather = [...WEATHER_TYPES, ...customWeathers];
+  const allTerrain = [...TERRAIN_TYPES, ...customTerrains];
+  const allRooms = [...ROOM_TYPES, ...customRooms];
+  const allHazards = [...ENTRY_HAZARDS, ...customHazards];
 
   const partyMembers = trainers.filter(t => t.categoryId === 'default' || t.role.toLowerCase().includes('player'));
   const npcTrainers = trainers.filter(t => t.categoryId !== 'default' && !t.role.toLowerCase().includes('player'));
@@ -102,15 +130,15 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
                 </button>
               ))}
               <div className="flex items-center gap-2 ml-auto">
-                <span className="text-sm font-bold opacity-70">Custom:</span>
-                <input 
-                  type="number" 
-                  min="1"
+                <Typography variant="body" as="span" className="text-sm font-bold opacity-70">Custom:</Typography>
+                <NumberInput 
+                  min={1}
                   value={raidMultiplier}
-                  onChange={(e) => setRaidMultiplier(Math.max(1, parseInt(e.target.value) || 1))}
-                  className="w-20 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 focus:border-red-500 focus:outline-none text-center"
+                  onChange={(val) => setRaidMultiplier(Math.max(1, val))}
+                  className="w-20 text-center"
+                  compact
                 />
-                <span className="text-sm font-bold opacity-70">x</span>
+                <Typography variant="body" as="span" className="text-sm font-bold opacity-70">x</Typography>
               </div>
             </div>
             <Typography variant="caption" className="mt-3 italic block">
@@ -185,42 +213,42 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
           
           <div>
             <Typography variant="label" className="mb-2 block">Weather</Typography>
-            <select 
+            <Select 
               name="weather" 
               value={fieldSettings.weather} 
-              onChange={handleFieldSettingChange}
-              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-3 focus:outline-none focus:border-blue-500"
+              onChange={(e) => handleFieldSettingChange(e as any)}
             >
-              {WEATHER_TYPES.map(w => <option key={w} value={w}>{w}</option>)}
-            </select>
+              {allWeather.map(w => <option key={w} value={w}>{w}</option>)}
+            </Select>
           </div>
           
           <div>
             <Typography variant="label" className="mb-2 block">Terrain</Typography>
-            <select 
+            <Select 
               name="terrain" 
               value={fieldSettings.terrain} 
-              onChange={handleFieldSettingChange}
-              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-3 focus:outline-none focus:border-blue-500"
+              onChange={(e) => handleFieldSettingChange(e as any)}
             >
-              {TERRAIN_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
+              {allTerrain.map(t => <option key={t} value={t}>{t}</option>)}
+            </Select>
           </div>
 
           <div className="md:col-span-2">
-            <label className="flex items-center gap-3 bg-purple-100 dark:bg-purple-950/20 border border-purple-300 dark:border-purple-800/50 p-4 rounded-lg cursor-pointer hover:bg-purple-200 dark:hover:bg-purple-950/30 transition-colors">
-              <input
-                name="trickRoom"
-                type="checkbox"
-                checked={fieldSettings.trickRoom}
-                onChange={handleFieldSettingChange}
-                className="w-5 h-5 rounded border-purple-300 bg-white dark:border-slate-600 dark:bg-slate-800 text-purple-500 focus:ring-purple-500"
-              />
-              <div>
-                <span className="font-bold text-purple-800 dark:text-purple-400">Trick Room Active</span>
-                <p className="text-xs text-purple-700/80 dark:text-purple-300/70">Slower Pokémon move first.</p>
-              </div>
-            </label>
+            <Typography variant="label" className="mb-2 block">Active Room Effect</Typography>
+            <Select 
+              name="room" 
+              value={fieldSettings.room || 'None'} 
+              onChange={(e) => {
+                const val = e.target.value;
+                setFieldSettings((prev: any) => ({
+                  ...prev,
+                  room: val,
+                  trickRoom: val === 'Trick Room'
+                }));
+              }}
+            >
+              {allRooms.map(r => <option key={r} value={r}>{r === 'None' ? 'No Room' : r}</option>)}
+            </Select>
           </div>
 
         </div>
@@ -232,9 +260,9 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           
           <div>
-            <h4 className="text-sm font-bold text-blue-400 uppercase tracking-widest mb-3 border-b border-[var(--border-subtle)] pb-2">Player Side</h4>
+            <Typography variant="h4" as="h4" className="text-sm font-bold text-blue-400 uppercase tracking-widest mb-3 border-b border-[var(--border-subtle)] pb-2">Player Side</Typography>
             <div className="space-y-3">
-              {ENTRY_HAZARDS.map(hazard => (
+              {allHazards.map(hazard => (
                 <label key={`p-${hazard}`} className="flex items-center gap-3 cursor-pointer group">
                   <input 
                     type="checkbox" 
@@ -242,16 +270,16 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
                     onChange={(e) => onHazardChange('player', hazard, e.target.checked)} 
                     className="w-4 h-4 rounded border-[var(--border-subtle)] bg-[var(--bg-surface)] text-blue-500 focus:ring-blue-500" 
                   />
-                  <span className="text-[var(--text-core)] opacity-70 group-hover:opacity-100 transition-colors">{hazard}</span>
+                  <Typography variant="body" as="span" className="text-[var(--text-core)] opacity-70 group-hover:opacity-100 transition-colors">{hazard}</Typography>
                 </label>
               ))}
             </div>
           </div>
           
           <div>
-            <h4 className="text-sm font-bold text-red-400 uppercase tracking-widest mb-3 border-b border-[var(--border-subtle)] pb-2">Opponent Side</h4>
+            <Typography variant="h4" as="h4" className="text-sm font-bold text-red-400 uppercase tracking-widest mb-3 border-b border-[var(--border-subtle)] pb-2">Opponent Side</Typography>
             <div className="space-y-3">
-              {ENTRY_HAZARDS.map(hazard => (
+              {allHazards.map(hazard => (
                 <label key={`o-${hazard}`} className="flex items-center gap-3 cursor-pointer group">
                   <input 
                     type="checkbox" 
@@ -259,7 +287,7 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
                     onChange={(e) => onHazardChange('opponent', hazard, e.target.checked)} 
                     className="w-4 h-4 rounded border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--color-hp-low)] focus:ring-[var(--color-hp-low)]" 
                   />
-                  <span className="text-[var(--text-core)] opacity-70 group-hover:opacity-100 transition-colors">{hazard}</span>
+                  <Typography variant="body" as="span" className="text-[var(--text-core)] opacity-70 group-hover:opacity-100 transition-colors">{hazard}</Typography>
                 </label>
               ))}
             </div>

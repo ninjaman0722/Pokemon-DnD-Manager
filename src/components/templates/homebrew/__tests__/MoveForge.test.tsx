@@ -1,0 +1,59 @@
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import MoveForge from '../Spellbook/MoveForge';
+
+// Mock Firebase db save action
+vi.mock('../../../../firebase/db', () => ({
+  saveCustomMove: vi.fn(async () => {}),
+  getCustomMovesList: vi.fn(async () => []),
+  deleteCustomMove: vi.fn(async () => {})
+}));
+
+// Mock DynamicRuleBuilder
+vi.mock('../../../organisms/DynamicRuleBuilder', () => ({
+  default: () => <div data-testid="dynamic-rule-builder">Move Trigger Rules Mock</div>
+}));
+
+describe('MoveForge Template', () => {
+  it('renders MoveForge form fields and handles changes to core stats', () => {
+    const { container } = render(<MoveForge campaignId="camp123" />);
+
+    // Name input by default value
+    const nameInput = screen.getByDisplayValue('New Custom Move');
+    expect(nameInput).toBeDefined();
+    fireEvent.change(nameInput, { target: { value: 'Hyper Beam' } });
+    expect((nameInput as HTMLInputElement).value).toBe('Hyper Beam');
+
+    // Type Select & Category Select
+    const selects = container.querySelectorAll('select');
+    const typeSelect = selects[0];
+    const categorySelect = selects[1];
+    
+    expect(typeSelect).toBeDefined();
+    fireEvent.change(typeSelect, { target: { value: 'Normal' } });
+    expect(typeSelect.value).toBe('Normal');
+
+    expect(categorySelect).toBeDefined();
+    fireEvent.change(categorySelect, { target: { value: 'special' } });
+    expect(categorySelect.value).toBe('special');
+
+    // Description
+    const descTextarea = container.querySelector('textarea');
+    expect(descTextarea).toBeDefined();
+    fireEvent.change(descTextarea!, { target: { value: 'A powerful blast that requires recharge.' } });
+    expect(descTextarea!.value).toBe('A powerful blast that requires recharge.');
+  });
+
+  it('triggers save callback successfully', async () => {
+    const alertMock = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    render(<MoveForge campaignId="camp123" />);
+
+    const saveBtn = screen.getByRole('button', { name: /Save to Campaign/i });
+    fireEvent.click(saveBtn);
+
+    await waitFor(() => {
+      expect(alertMock).toHaveBeenCalled();
+    });
+    alertMock.mockRestore();
+  });
+});

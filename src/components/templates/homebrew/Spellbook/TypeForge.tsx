@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Save, Shield, Zap, AlertTriangle } from 'lucide-react';
 import { Card } from '../../../atoms/Card';
 import { Typography } from '../../../atoms/Typography';
 import { Button } from '../../../atoms/Button';
 import { Input } from '../../../atoms/Input';
+import { saveCustomType } from '../../../../firebase/db';
 
 const OFFICIAL_TYPES = [
   'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 
@@ -11,6 +13,10 @@ const OFFICIAL_TYPES = [
 ];
 
 export default function TypeForge() {
+  const [searchParams] = useSearchParams();
+  const campaignId = searchParams.get('campaignId') || '';
+  const [isSaving, setIsSaving] = useState(false);
+
   const [typeName, setTypeName] = useState('New Type');
   const [colorHex, setColorHex] = useState('#ffffff');
   
@@ -30,6 +36,36 @@ export default function TypeForge() {
     }
   };
 
+  const handleSave = async () => {
+    if (!campaignId) {
+      alert('Error: No active campaign detected.');
+      return;
+    }
+    if (!typeName.trim()) {
+      alert('Error: Type name cannot be empty.');
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await saveCustomType(campaignId, {
+        name: typeName,
+        color_hex: colorHex,
+        weak_to: weaknesses,
+        resistant_to: resistances,
+        immune_to: immunities,
+        strong_against: superEffective,
+        weak_against: notVeryEffective,
+        no_effect_against: noEffect
+      });
+      alert(`Type "${typeName}" saved successfully!`);
+    } catch (e) {
+      console.error(e);
+      alert('Failed to save custom type.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
     <div className="mt-4 relative">
       <div className="max-w-5xl mx-auto pb-12">
@@ -41,11 +77,12 @@ export default function TypeForge() {
             </Typography>
             <Typography variant="body" color="subtle" className="mt-1">Invent new Pokémon Typings and define their combat matchups.</Typography>
           </div>
-          <Button variant="success">
+          <Button variant="success" onClick={handleSave} disabled={isSaving}>
             <Save size={18} />
-            Save Type
+            {isSaving ? 'Saving...' : 'Save Type'}
           </Button>
         </header>
+
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           

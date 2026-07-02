@@ -9,7 +9,7 @@ import { getCustomMovesList, getCustomAbilitiesList } from '../../../../../fireb
 
 export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) {
   const [newAbility, setNewAbility] = useState('');
-  
+
   // Learnset inputs
   const [newLevelMove, setNewLevelMove] = useState('');
   const [newLevelLevel, setNewLevelLevel] = useState(1);
@@ -29,7 +29,7 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
         const movesData = await movesRes.json();
         const abilitiesData = await abilitiesRes.json();
 
-        const formatName = (str: string) => 
+        const formatName = (str: string) =>
           str.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 
         const officialMoves = movesData.results.map((m: any) => formatName(m.name));
@@ -48,10 +48,10 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
         }
 
         // Merge and sort alphabetically
-        const mergedMoves = [...officialMoves, ...homebrewMoves].sort((a, b) => 
+        const mergedMoves = [...officialMoves, ...homebrewMoves].sort((a, b) =>
           a.replace(/\s*\[Homebrew\]$/i, '').localeCompare(b.replace(/\s*\[Homebrew\]$/i, ''))
         );
-        const mergedAbilities = [...officialAbilities, ...homebrewAbilities].sort((a, b) => 
+        const mergedAbilities = [...officialAbilities, ...homebrewAbilities].sort((a, b) =>
           a.replace(/\s*\[Homebrew\]$/i, '').localeCompare(b.replace(/\s*\[Homebrew\]$/i, ''))
         );
 
@@ -67,13 +67,13 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
   const handleAddAbility = () => {
     const cleanAbility = newAbility.replace(/\s*\[Homebrew\]$/i, '').trim();
     if (cleanAbility && !pokemon.abilities.includes(cleanAbility)) {
-      setPokemon({...pokemon, abilities: [...pokemon.abilities, cleanAbility]});
+      setPokemon({ ...pokemon, abilities: [...pokemon.abilities, cleanAbility] });
       setNewAbility('');
     }
   };
 
   const handleRemoveAbility = (ability: string) => {
-    setPokemon({...pokemon, abilities: pokemon.abilities.filter((a: string) => a !== ability)});
+    setPokemon({ ...pokemon, abilities: pokemon.abilities.filter((a: string) => a !== ability) });
   };
 
   const handleAddLevelMove = () => {
@@ -81,9 +81,9 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
     if (cleanMove) {
       const newList = [...pokemon.learnset.levelUp, { level: newLevelLevel, name: cleanMove }]
         .sort((a, b) => a.level - b.level);
-      
+
       setPokemon({
-        ...pokemon, 
+        ...pokemon,
         learnset: { ...pokemon.learnset, levelUp: newList }
       });
       setNewLevelMove('');
@@ -94,10 +94,10 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
     const cleanMove = value.replace(/\s*\[Homebrew\]$/i, '').trim();
     if (cleanMove && !pokemon.learnset[category].includes(cleanMove)) {
       setPokemon({
-        ...pokemon, 
-        learnset: { 
-          ...pokemon.learnset, 
-          [category]: [...pokemon.learnset[category], cleanMove].sort() 
+        ...pokemon,
+        learnset: {
+          ...pokemon.learnset,
+          [category]: [...pokemon.learnset[category], cleanMove].sort()
         }
       });
       setter('');
@@ -116,10 +116,10 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-right-8 duration-300">
-      
+
       <div className="border-b border-[var(--border-subtle)] pb-4">
         <Typography variant="h2" className="flex items-center gap-2">
-          <BookOpen size={24} className="text-[var(--color-brand)]"/>
+          <BookOpen size={24} className="text-[var(--color-brand)]" />
           The Spellbook
         </Typography>
         <Typography variant="body" color="subtle" className="text-sm">Define what passive perks this species has, and what moves it can learn.</Typography>
@@ -128,16 +128,16 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
       {/* ABILITIES */}
       <Card variant="panel" padding="md">
         <Typography variant="h4" className="mb-4 block">Possible Abilities</Typography>
-        
+
         <div className="flex gap-2 mb-4">
           <div className="flex-1">
-            <AutocompleteInput 
+            <AutocompleteInput
               value={newAbility}
               onChange={setNewAbility}
               onSelect={(val) => {
                 const cleanAbility = val.replace(/\s*\[Homebrew\]$/i, '').trim();
                 if (cleanAbility && !pokemon.abilities.includes(cleanAbility)) {
-                  setPokemon({...pokemon, abilities: [...pokemon.abilities, cleanAbility]});
+                  setPokemon({ ...pokemon, abilities: [...pokemon.abilities, cleanAbility] });
                   setNewAbility('');
                 }
               }}
@@ -155,9 +155,9 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
           {pokemon.abilities.map((ability: string, idx: number) => (
             <div key={idx} className="bg-[var(--bg-surface)] shadow-inner border border-[var(--border-subtle)] pl-4 pr-2 py-2 rounded-full flex items-center gap-2">
               <Typography variant="body" className="capitalize font-semibold">{ability.replace(/-/g, ' ')}</Typography>
-              <Button 
+              <Button
                 variant="ghost"
-                onClick={() => handleRemoveAbility(ability)} 
+                onClick={() => handleRemoveAbility(ability)}
                 className="opacity-50 hover:text-[var(--color-hp-low)] hover:opacity-100 hover:bg-[var(--bg-panel)] !p-1 rounded-full transition-colors !min-w-0 !h-auto !bg-transparent"
               >
                 <X size={16} />
@@ -172,24 +172,25 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
 
       {/* LEARNSETS */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
+
         {/* Level Up Moves */}
         <Card variant="panel" padding="md" className="lg:col-span-2 flex flex-col h-[60dvh]">
           <Typography variant="h4" className="mb-1 block">Level-Up Learnset</Typography>
           <Typography variant="caption" color="subtle" className="mb-4 block">Moves unlocked automatically as the Pokémon gains experience.</Typography>
-          
+
           <div className="flex gap-2 mb-4">
             <div className="w-24 relative flex items-center bg-[var(--bg-surface)] shadow-inner border-2 border-[var(--border-subtle)] rounded-xl px-2 focus-within:border-[var(--color-brand)]">
               <Typography variant="caption" className="opacity-50 text-xs font-bold mr-1 !text-[var(--text-core)]">Lv.</Typography>
-              <NumberInput 
+              <NumberInput
                 min={1} max={100}
                 value={newLevelLevel}
                 onChange={val => setNewLevelLevel(val || 1)}
+                compact
                 className="!bg-transparent !border-none !shadow-none !p-1 focus:!ring-0 font-mono text-center"
               />
             </div>
             <div className="flex-1">
-              <AutocompleteInput 
+              <AutocompleteInput
                 value={newLevelMove}
                 onChange={setNewLevelMove}
                 onSelect={(val) => {
@@ -217,9 +218,9 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
                   <Typography variant="caption" className="w-12 text-xs font-mono font-bold text-[var(--color-brand)] bg-[var(--color-brand)]/20 px-1 py-1 rounded text-center block">L.{m.level}</Typography>
                   <Typography variant="body" className="capitalize font-bold">{m.name.replace(/-/g, ' ')}</Typography>
                 </div>
-                <Button 
+                <Button
                   variant="ghost"
-                  onClick={() => handleRemoveLearnsetMove('levelUp', idx)} 
+                  onClick={() => handleRemoveLearnsetMove('levelUp', idx)}
                   className="opacity-0 group-hover:opacity-50 hover:!opacity-100 hover:text-[var(--color-hp-low)] transition-all !p-0 !min-w-0 !h-auto !bg-transparent"
                 >
                   <Trash2 size={18} />
@@ -228,7 +229,7 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
             ))}
             {pokemon.learnset.levelUp.length === 0 && (
               <div className="h-full flex flex-col items-center justify-center opacity-50 italic space-y-2">
-                <ShieldAlert size={24} className="opacity-50"/>
+                <ShieldAlert size={24} className="opacity-50" />
                 <Typography variant="body" className="block text-center">No level-up moves. Did you clone a base species?</Typography>
               </div>
             )}
@@ -237,7 +238,7 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
 
         {/* TMs and Egg Moves */}
         <div className="flex flex-col gap-6 h-[60dvh]">
-          
+
           <Card variant="panel" padding="md" className="flex-1 flex flex-col">
             <Typography variant="label" className="mb-3 flex justify-between items-center block">
               Compatible TMs
@@ -245,7 +246,7 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
             </Typography>
             <div className="flex gap-2 mb-3">
               <div className="flex-1">
-                <AutocompleteInput 
+                <AutocompleteInput
                   value={newTmMove} onChange={setNewTmMove}
                   onSelect={(val) => handleAddCategoryMove('machine', val, setNewTmMove)}
                   placeholder="Add TM..." sourceList={allOfficialMoves}
@@ -257,12 +258,12 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
               {pokemon.learnset.machine.map((m: string, idx: number) => (
                 <div key={idx} className="flex justify-between items-center text-xs bg-[var(--bg-surface)] px-2 py-1.5 rounded group">
                   <Typography variant="body" className="capitalize text-xs !mb-0">{m.replace(/-/g, ' ')}</Typography>
-                  <Button 
+                  <Button
                     variant="ghost"
-                    onClick={() => handleRemoveLearnsetMove('machine', idx)} 
+                    onClick={() => handleRemoveLearnsetMove('machine', idx)}
                     className="opacity-50 hover:opacity-100 hover:text-[var(--color-hp-low)] !p-0 !min-w-0 !h-auto !bg-transparent"
                   >
-                    <X size={12}/>
+                    <X size={12} />
                   </Button>
                 </div>
               ))}
@@ -276,7 +277,7 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
             </Typography>
             <div className="flex gap-2 mb-3">
               <div className="flex-1">
-                <AutocompleteInput 
+                <AutocompleteInput
                   value={newEggMove} onChange={setNewEggMove}
                   onSelect={(val) => handleAddCategoryMove('egg', val, setNewEggMove)}
                   placeholder="Add Egg Move..." sourceList={allOfficialMoves}
@@ -288,12 +289,12 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
               {pokemon.learnset.egg.map((m: string, idx: number) => (
                 <div key={idx} className="flex justify-between items-center text-xs bg-[var(--bg-surface)] px-2 py-1.5 rounded group">
                   <Typography variant="body" className="capitalize text-xs !mb-0">{m.replace(/-/g, ' ')}</Typography>
-                  <Button 
+                  <Button
                     variant="ghost"
-                    onClick={() => handleRemoveLearnsetMove('egg', idx)} 
+                    onClick={() => handleRemoveLearnsetMove('egg', idx)}
                     className="opacity-50 hover:opacity-100 hover:text-[var(--color-hp-low)] !p-0 !min-w-0 !h-auto !bg-transparent"
                   >
-                    <X size={12}/>
+                    <X size={12} />
                   </Button>
                 </div>
               ))}

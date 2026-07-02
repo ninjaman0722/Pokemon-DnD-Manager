@@ -63,7 +63,11 @@ export const Modal: React.FC<ModalProps> = ({
       <Card variant="glass" padding="none" className="flex flex-col h-full overflow-hidden border border-[var(--border-subtle)] shadow-2xl shadow-black/60">
         {title && (
           <div className="p-5 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[var(--bg-surface)]/50">
-            <Typography variant="h3">{title}</Typography>
+            {typeof title === 'string' ? (
+              <Typography variant="h3">{title}</Typography>
+            ) : (
+              title
+            )}
             {!hideCloseButton && (
               <IconButton 
                 onClick={onClose} 
@@ -75,7 +79,7 @@ export const Modal: React.FC<ModalProps> = ({
             )}
           </div>
         )}
-        <DialogContent className="p-6 overflow-y-auto bg-transparent">
+        <DialogContent className="p-4 sm:p-6 overflow-y-auto bg-transparent">
           {children}
         </DialogContent>
       </Card>

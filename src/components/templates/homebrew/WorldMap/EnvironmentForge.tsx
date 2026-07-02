@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Save, CloudRain, Mountain, Scissors, Zap } from 'lucide-react';
 import DynamicRuleBuilder from '../../../organisms/DynamicRuleBuilder';
 import { Card } from '../../../atoms/Card';
@@ -7,8 +8,13 @@ import { Button } from '../../../atoms/Button';
 import { Input } from '../../../atoms/Input';
 import { NumberInput } from '../../../atoms/NumberInput';
 import { Textarea } from '../../../atoms/Textarea';
+import { saveCustomEnvironment, saveCustomHazard } from '../../../../firebase/db';
 
 export default function EnvironmentForge() {
+  const [searchParams] = useSearchParams();
+  const campaignId = searchParams.get('campaignId') || '';
+  const [isSaving, setIsSaving] = useState(false);
+
   const [environment, setEnvironment] = useState({
     id: 'new-environment-effect',
     name: 'New Environment Effect',
@@ -25,6 +31,41 @@ export default function EnvironmentForge() {
     { value: 'lair_action', label: 'Lair Action (Initiative 20)', icon: Zap }
   ];
 
+  const handleSave = async () => {
+    if (!campaignId) {
+      alert('Error: No active campaign detected.');
+      return;
+    }
+    if (!environment.name.trim()) {
+      alert('Error: Environment name cannot be empty.');
+      return;
+    }
+    setIsSaving(true);
+    try {
+      if (environment.category === 'hazard') {
+        await saveCustomHazard(campaignId, {
+          name: environment.name,
+          description: environment.description,
+          triggers: environment.triggers
+        });
+      } else {
+        await saveCustomEnvironment(campaignId, {
+          name: environment.name,
+          description: environment.description,
+          triggers: environment.triggers,
+          duration: environment.duration,
+          type: environment.category
+        });
+      }
+      alert(`Environment effect "${environment.name}" saved successfully!`);
+    } catch (e) {
+      console.error(e);
+      alert('Failed to save environment effect.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
     <div className="mt-4 relative">
       <div className="max-w-5xl mx-auto pb-12">
@@ -36,11 +77,12 @@ export default function EnvironmentForge() {
             </Typography>
             <Typography variant="body" color="subtle" className="mt-1">Shape the battlefield with custom Weather, Terrain, Entry Hazards, and Lair Actions.</Typography>
           </div>
-          <Button variant="success">
+          <Button variant="success" onClick={handleSave} disabled={isSaving}>
             <Save size={18} />
-            Save to Campaign
+            {isSaving ? 'Saving...' : 'Save to Campaign'}
           </Button>
         </header>
+
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           

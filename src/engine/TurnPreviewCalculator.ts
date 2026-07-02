@@ -1,5 +1,8 @@
 import { getEffectiveStat, calculateBaseRawDamage } from './DamageCalculator';
 import { getTypeMultiplier } from './TypeDictionary';
+import { getCombatantAccuracyMultiplier, getCombatantWeatherEvasion, checkDynamicProperty, getModifiedMovePriority, isCombatantImmuneToCrits } from './CombatantProperties';
+import { AbilityMechanics } from './data/abilities';
+import { ItemMechanics } from './data/items';
 
 export interface SimulatedAction {
   pokemonId: string;
@@ -51,7 +54,9 @@ export function calculateTurnPreview(
   combatants: any[],
   queuedActions: Record<string, SimulatedAction>,
   isTrickRoom: boolean = false,
-  dmOverrides: Record<string, any> = {}
+  dmOverrides: Record<string, any> = {},
+  session?: any,
+  party?: any[]
 ): { previewActions: PreviewAction[]; chanceEvents: ChanceEvent[]; turnOrder: any[] } {
   const chanceEvents: ChanceEvent[] = [];
   const previewActions: PreviewAction[] = [];
@@ -60,16 +65,20 @@ export function calculateTurnPreview(
   const actingCombatants = combatants.filter(c => queuedActions[c.id]);
 
   // 2. Sort the turn order based on action type priority and calculated speed
-  const turnOrderData = actingCombatants.map(c => {
-    const action = queuedActions[c.id];
+     const turnOrderData = actingCombatants.map(c => {
+       let action = queuedActions[c.id];
+       if (action && (action as any).actionDetails) {
+         action = { ...action, ...(action as any).actionDetails };
+       }
     
-    // Switch, Item, and Run are extremely high priority (+10)
     let priority = 0;
     if (action.type === 'SWITCH' || action.type === 'ITEM' || action.type === 'RUN') {
       priority = 10;
     } else {
-      // FIGHT move priority - look up custom actions if set, default to 0
-      priority = (action as any).priority ?? 0;
+      const moveName = action.moveName || 'Tackle';
+      const move = c.moves_details?.[moveName] || { name: moveName, priority: 0 };
+      const engineContext = { session, battleEngine: { weather: session?.field_effects?.weather || 'Clear', combatants } };
+      priority = getModifiedMovePriority(c, move, engineContext);
     }
 
     const baseSpeed = getEffectiveStat(c, 'speed');
@@ -98,10 +107,12 @@ export function calculateTurnPreview(
   });
 
   // 3. Deep-clone combatants to simulate their status throughout the turn
-  const simulatedCombatants = JSON.parse(JSON.stringify(combatants));
+    const simulatedCombatants = JSON.parse(JSON.stringify(party || combatants));
 
   // Helper to find a simulated combatant by ID
   const findSimulated = (id: string) => simulatedCombatants.find((c: any) => c.id === id);
+
+  const redirectMap: Record<string, string> = {};
 
   // 4. Main Simulation Loop
   for (let idx = 0; idx < sortedTurnOrder.length; idx++) {
@@ -129,37 +140,51 @@ export function calculateTurnPreview(
       targetResolutions: []
     };
 
-    // A. GUARANTEED HELD BERRY INSTANT CURES
-    if (actor.held_item_id && actor.status_conditions?.length > 0) {
-      const heldItem = actor.held_item_id.toLowerCase();
-      let cured = false;
-      const conditions = actor.status_conditions || [];
+        // A. GUARANTEED HELD BERRY INSTANT CURES
+        if (actor.held_item_id && actor.status_conditions?.length > 0) {
+          const heldItem = actor.held_item_id.toLowerCase();
 
-      if (heldItem === 'chesto-berry' && conditions.some((s: any) => ['asleep', 'sleep'].includes(s.type.toLowerCase()))) {
-        actor.status_conditions = conditions.filter((s: any) => !['asleep', 'sleep'].includes(s.type.toLowerCase()));
-        cured = true;
-      } else if (heldItem === 'cheri-berry' && conditions.some((s: any) => ['paralyzed', 'paralysis'].includes(s.type.toLowerCase()))) {
-        actor.status_conditions = conditions.filter((s: any) => !['paralyzed', 'paralysis'].includes(s.type.toLowerCase()));
-        cured = true;
-      } else if (heldItem === 'pecha-berry' && conditions.some((s: any) => ['poisoned', 'poison', 'badly poisoned', 'bad_poison'].includes(s.type.toLowerCase()))) {
-        actor.status_conditions = conditions.filter((s: any) => !['poisoned', 'poison', 'badly poisoned', 'bad_poison'].includes(s.type.toLowerCase()));
-        cured = true;
-      } else if (heldItem === 'rawst-berry' && conditions.some((s: any) => ['burned', 'burn'].includes(s.type.toLowerCase()))) {
-        actor.status_conditions = conditions.filter((s: any) => !['burned', 'burn'].includes(s.type.toLowerCase()));
-        cured = true;
-      } else if (heldItem === 'aspear-berry' && conditions.some((s: any) => ['frozen', 'freeze'].includes(s.type.toLowerCase()))) {
-        actor.status_conditions = conditions.filter((s: any) => !['frozen', 'freeze'].includes(s.type.toLowerCase()));
-        cured = true;
-      } else if (heldItem === 'lum-berry') {
-        actor.status_conditions = [];
-        cured = true;
-      }
+                const opponent = combatants.find((c: any) => c.side !== actor.side && c.current_hp > 0);
+                const hasWeatherSuppression = combatants.some(
+                  (c: any) => c.current_hp > 0 && checkDynamicProperty(c, { session, battleEngine: { weather: session?.field_effects?.weather || 'clear', combatants } }, 'suppress_weather')
+                );
+                const effectiveWeather = hasWeatherSuppression ? 'clear' : (session?.field_effects?.weather || 'clear').toLowerCase();
+                const isBerryBlocked = opponent && (
+                  checkDynamicProperty(opponent, { session, battleEngine: { weather: effectiveWeather, combatants } }, 'block_berry_consumption') ||
+                  checkDynamicProperty(opponent, { session, battleEngine: { weather: effectiveWeather, combatants } }, 'block_item_effect', { item_tag: 'berry' }) ||
+                  checkDynamicProperty(opponent, { session, battleEngine: { weather: effectiveWeather, combatants } }, 'block_item_effect', { item: heldItem })
+                );
 
-      if (cured) {
-        actor.held_item_id = null; // Berry is consumed!
-        actionPreview.resolutionText = `🍓 Ate held ${heldItem.replace(/-/g, ' ')}!`;
-      }
-    }
+          if (!isBerryBlocked) {
+            let cured = false;
+            const conditions = actor.status_conditions || [];
+
+            if (heldItem === 'chesto-berry' && conditions.some((s: any) => ['asleep', 'sleep'].includes(s.type.toLowerCase()))) {
+              actor.status_conditions = conditions.filter((s: any) => !['asleep', 'sleep'].includes(s.type.toLowerCase()));
+              cured = true;
+            } else if (heldItem === 'cheri-berry' && conditions.some((s: any) => ['paralyzed', 'paralysis'].includes(s.type.toLowerCase()))) {
+              actor.status_conditions = conditions.filter((s: any) => !['paralyzed', 'paralysis'].includes(s.type.toLowerCase()));
+              cured = true;
+            } else if (heldItem === 'pecha-berry' && conditions.some((s: any) => ['poisoned', 'poison', 'badly poisoned', 'bad_poison'].includes(s.type.toLowerCase()))) {
+              actor.status_conditions = conditions.filter((s: any) => !['poisoned', 'poison', 'badly poisoned', 'bad_poison'].includes(s.type.toLowerCase()));
+              cured = true;
+            } else if (heldItem === 'rawst-berry' && conditions.some((s: any) => ['burned', 'burn'].includes(s.type.toLowerCase()))) {
+              actor.status_conditions = conditions.filter((s: any) => !['burned', 'burn'].includes(s.type.toLowerCase()));
+              cured = true;
+            } else if (heldItem === 'aspear-berry' && conditions.some((s: any) => ['frozen', 'freeze'].includes(s.type.toLowerCase()))) {
+              actor.status_conditions = conditions.filter((s: any) => !['frozen', 'freeze'].includes(s.type.toLowerCase()));
+              cured = true;
+            } else if (heldItem === 'lum-berry') {
+              actor.status_conditions = [];
+              cured = true;
+            }
+
+            if (cured) {
+              actor.held_item_id = null; // Berry is consumed!
+              actionPreview.resolutionText = `🍓 Ate held ${heldItem.replace(/-/g, ' ')}!`;
+            }
+          }
+        }
 
     // B. PRE-MOVE STATUS CHECKS (Sleep, Paralysis, Confusion, Freeze, Infatuation)
     let isImmobilized = false;
@@ -263,12 +288,14 @@ export function calculateTurnPreview(
           actor.status_conditions = actor.status_conditions.filter(
             (s: any) => !['confused', 'confusion'].includes(s.type.toLowerCase())
           );
-        } else if (hurtOverride === true) {
-          isImmobilized = true;
-          const selfDmg = Math.max(1, Math.floor(actor.max_hp * 0.1));
-          actor.current_hp = Math.max(0, actor.current_hp - selfDmg);
-          actionPreview.resolutionText = `💫 Hurt itself in confusion! (-${selfDmg} HP)`;
-        }
+                } else if (hurtOverride === true) {
+                  isImmobilized = true;
+                  const selfMove = { name: 'Confusion Self-Damage', category: 'physical', type: 'none', base_power: 40 };
+                  const weather = session?.field_effects?.weather || session?.weather || '';
+                  const selfDmg = calculateBaseRawDamage(actor, actor, selfMove, 1, 1, weather, false, session);
+                  actor.current_hp = Math.max(0, actor.current_hp - selfDmg);
+                  actionPreview.resolutionText = `💫 Hurt itself in confusion! (-${selfDmg} HP)`;
+                }
         break;
       }
 
@@ -312,40 +339,67 @@ export function calculateTurnPreview(
 
       const targetIds = action.targetIds || [];
 
-      for (const targetId of targetIds) {
-        const target = findSimulated(targetId);
+      for (const originalTargetId of targetIds) {
+        let resolvedTargetId = originalTargetId;
+        while (redirectMap[resolvedTargetId]) {
+          resolvedTargetId = redirectMap[resolvedTargetId];
+        }
+
+        let target = findSimulated(resolvedTargetId);
+        if (target && target.current_hp === 0) {
+          const activeAlly = simulatedCombatants.find(
+            (c: any) => c.side === target.side && c.id !== target.id && c.current_hp > 0
+          );
+          if (activeAlly) {
+            target = activeAlly;
+            resolvedTargetId = activeAlly.id;
+          }
+        }
+
         if (!target || target.current_hp === 0) continue;
+
+        const targetId = resolvedTargetId;
 
         const hitKey = `willHit_${id}_with_${moveName.replace(/ /g, '_')}_on_${targetId}`;
         const critKey = `isCrit_${id}_with_${moveName.replace(/ /g, '_')}_on_${targetId}`;
 
-        const baseAccuracy = move.accuracy ?? 100;
-        const targetAccuracyDc = Math.max(1, 21 - Math.round(baseAccuracy / 5));
+                const baseAccuracy = move.accuracy ?? 100;
+                const accMult = getCombatantAccuracyMultiplier(actor, session);
+                const weather = session?.field_effects?.weather || session?.weather || '';
+                const evaMult = getCombatantWeatherEvasion(target, weather, session);
+                const finalAccuracy = Math.round(baseAccuracy * accMult * evaMult);
+                const targetAccuracyDc = Math.max(1, 21 - Math.round(finalAccuracy / 5));
 
-        const hitChances: ChanceEvent[] = [];
+                const hitChances: ChanceEvent[] = [];
 
-        // Accuracy Check
-        if (baseAccuracy < 100 && baseAccuracy > 0) {
-          const hitEvent: ChanceEvent = {
-            key: hitKey,
-            label: `Hit target? (${baseAccuracy}% [Roll ${targetAccuracyDc}+ on d20])`,
-            chance: baseAccuracy,
-            type: 'Accuracy Check',
-            sourceId: id,
-            targetId
-          };
-          chanceEvents.push(hitEvent);
-          hitChances.push(hitEvent);
-        }
+                // Accuracy Check
+                if (finalAccuracy < 100 && finalAccuracy > 0) {
+                  const hitEvent: ChanceEvent = {
+                    key: hitKey,
+                    label: `Hit target? (${finalAccuracy}% [Roll ${targetAccuracyDc}+ on d20])`,
+                    chance: finalAccuracy,
+                    type: 'Accuracy Check',
+                    sourceId: id,
+                    targetId
+                  };
+                  chanceEvents.push(hitEvent);
+                  hitChances.push(hitEvent);
+                }
 
         const willHit = dmOverrides[hitKey] ?? true;
 
         if (willHit) {
           // Critical Check
-          const baseCritPercent = 6.25;
+          const engineContext = { session, battleEngine: { weather: session?.field_effects?.weather || 'Clear', combatants } };
+          const isImmune = isCombatantImmuneToCrits(target, engineContext);
+          const baseCritPercent = isImmune ? 0 : 6.25;
+          const abName = target.custom_ability?.name || target.ability?.name || 'ability';
+          const label = isImmune 
+            ? `Critical Hit? (Blocked by ${abName})` 
+            : `Critical Hit? (${baseCritPercent}% [Roll 20 on d20])`;
           const critEvent: ChanceEvent = {
             key: critKey,
-            label: `Critical Hit? (${baseCritPercent}% [Roll 20 on d20])`,
+            label,
             chance: baseCritPercent,
             type: 'Critical Check',
             sourceId: id,
@@ -361,16 +415,22 @@ export function calculateTurnPreview(
         // Damage calculation
         const typeMultiplier = getTypeMultiplier(move.type, target.types || []);
         
-        let damage = calculateBaseRawDamage(
-          actor,
-          target,
-          {
-            category: move.category,
-            type: move.type,
-            power: move.power || move.base_power || 0
-          },
-          typeMultiplier
-        );
+        const damageKey = `expectedDamage_${id}_${moveName.replace(/ /g, '_')}_${targetId}`;
+        let damage = dmOverrides[damageKey];
+        if (damage === undefined) {
+          damage = calculateBaseRawDamage(
+            actor,
+            target,
+            {
+              id: move.id || moveName,
+              name: move.name || moveName,
+              category: move.category,
+              type: move.type,
+              power: move.power || move.base_power || 0
+            },
+            typeMultiplier
+          );
+        }
 
         if (isCrit) {
           damage = Math.floor(damage * 1.5);
@@ -446,26 +506,55 @@ export function calculateTurnPreview(
               'effectspore': { chance: 30, label: `Trigger Effect Spore? (30% [Roll 15+ on d20])`, key: `willTriggerEffectSpore_${targetId}_on_${id}`, status: 'Poisoned' }
             };
 
-            const config = contactAbilities[targetAbility];
-            if (config) {
-              const contactDc = Math.max(1, 21 - Math.round(config.chance / 5));
-              const contactEvent: ChanceEvent = {
-                key: config.key,
-                label: `Trigger ${target.name}'s ${targetAbility.replace(/-/g, ' ')}? (${config.chance}% [Roll ${contactDc}+ on d20])`,
-                chance: config.chance,
-                type: 'Ability Check',
-                sourceId: targetId,
-                targetId: id,
-                dependsOn: hitKey
-              };
-              chanceEvents.push(contactEvent);
-              hitChances.push(contactEvent);
+            if (targetAbility === 'effect-spore' || targetAbility === 'effectspore') {
+              const types = ['poison', 'paralysis', 'sleep'];
+              const statuses = ['Poisoned', 'Paralyzed', 'Asleep'];
+              const labels = ['Poison', 'Paralysis', 'Sleep'];
+              for (let i = 0; i < 3; i++) {
+                const type = types[i];
+                const key = `willTriggerEffectSpore_${type}_${targetId}_on_${id}`;
+                const contactEvent: ChanceEvent = {
+                  key,
+                  label: `Trigger ${target.name}'s Effect Spore (${labels[i]})? (10% [Roll 19+ on d20])`,
+                  chance: 10,
+                  type: 'Ability Check',
+                  sourceId: targetId,
+                  targetId: id,
+                  dependsOn: hitKey
+                };
+                chanceEvents.push(contactEvent);
+                hitChances.push(contactEvent);
 
-              // Apply simulated contact status condition to actor
-              if (dmOverrides[config.key] === true) {
-                actor.status_conditions = actor.status_conditions || [];
-                if (!actor.status_conditions.some((s: any) => s.type.toLowerCase() === config.status.toLowerCase())) {
-                  actor.status_conditions.push({ type: config.status, turns_active: 0 });
+                if (dmOverrides[key] === true) {
+                  actor.status_conditions = actor.status_conditions || [];
+                  const status = statuses[i];
+                  if (!actor.status_conditions.some((s: any) => s.type.toLowerCase() === status.toLowerCase())) {
+                    actor.status_conditions.push({ type: status, turns_active: 0 });
+                  }
+                }
+              }
+            } else {
+              const config = contactAbilities[targetAbility];
+              if (config) {
+                const contactDc = Math.max(1, 21 - Math.round(config.chance / 5));
+                const contactEvent: ChanceEvent = {
+                  key: config.key,
+                  label: `Trigger ${target.name}'s ${targetAbility.replace(/-/g, ' ')}? (${config.chance}% [Roll ${contactDc}+ on d20])`,
+                  chance: config.chance,
+                  type: 'Ability Check',
+                  sourceId: targetId,
+                  targetId: id,
+                  dependsOn: hitKey
+                };
+                chanceEvents.push(contactEvent);
+                hitChances.push(contactEvent);
+
+                // Apply simulated contact status condition to actor
+                if (dmOverrides[config.key] === true) {
+                  actor.status_conditions = actor.status_conditions || [];
+                  if (!actor.status_conditions.some((s: any) => s.type.toLowerCase() === config.status.toLowerCase())) {
+                    actor.status_conditions.push({ type: config.status, turns_active: 0 });
+                  }
                 }
               }
             }
@@ -489,6 +578,7 @@ export function calculateTurnPreview(
       if (action.type === 'SWITCH' && action.newPokemonId) {
         const newPokemon = findSimulated(action.newPokemonId);
         actionPreview.resolutionText = `🏃 Switching in ${newPokemon?.name || 'teammate'}`;
+        redirectMap[id] = action.newPokemonId;
       } else if (action.type === 'ITEM') {
         actionPreview.resolutionText = '🎒 Using an item';
       } else if (action.type === 'RUN') {
@@ -520,6 +610,120 @@ export function calculateTurnPreview(
       });
 
       sortedTurnOrder.splice(remainingIndex, remaining.length, ...remaining);
+    }
+  }
+
+  // Scan all combatants for generic ability/item chance overrides (Turn-End, Passive, etc.)
+  for (const c of simulatedCombatants) {
+    const abId = c.ability_id?.toLowerCase() || '';
+    const fallbackTriggers = abId ? (AbilityMechanics[abId] || []) : [];
+    const abTriggers = c.custom_ability?.triggers || c.ability?.triggers || fallbackTriggers;
+    if (abTriggers && abTriggers.length > 0) {
+      for (let ruleIndex = 0; ruleIndex < abTriggers.length; ruleIndex++) {
+        const rule = abTriggers[ruleIndex];
+        const abName = c.custom_ability?.name || c.ability?.name || abId || 'Ability';
+        const cleanAbId = abId.replace(/[^a-z0-9]/g, '');
+
+        // 1. Check conditions for check_chance
+        if (rule.conditions) {
+          for (let condIndex = 0; condIndex < rule.conditions.length; condIndex++) {
+            const cond = rule.conditions[condIndex];
+            if (cond.id === 'check_chance') {
+              const p = cond.parameters || {};
+              const chance = p.chance !== undefined ? Number(p.chance) : 100;
+              if (chance < 100) {
+                const overrideKey = p.override_key;
+                const finalKey = overrideKey 
+                  ? `${overrideKey}_${c.id}` 
+                  : `willTriggerAbilityChance_${cleanAbId}_r${ruleIndex}_c${condIndex}_${c.id}`;
+                const label = p.label || `Trigger ${c.name}'s ${abName} chance effect? (${chance}% chance)`;
+                if (!chanceEvents.some(e => e.key === finalKey)) {
+                  chanceEvents.push({
+                    key: finalKey,
+                    label,
+                    chance,
+                    type: 'Ability Check',
+                    sourceId: c.id,
+                    targetId: c.id
+                  });
+                }
+              }
+            }
+          }
+        }
+
+        // 2. Check actions for apply_status/heal/damage/etc with chance
+        if (rule.actions) {
+          for (let actionIndex = 0; actionIndex < rule.actions.length; actionIndex++) {
+            const act = rule.actions[actionIndex];
+            const p = act.parameters || {};
+            if (p.chance !== undefined && Number(p.chance) < 100) {
+              const actionChance = Number(p.chance);
+              let finalKey = `willTriggerAbilityActionChance_${cleanAbId}_r${ruleIndex}_a${actionIndex}_${c.id}`;
+              let label = `Trigger ${c.name}'s ${abName} ${act.id} effect? (${actionChance}% chance)`;
+
+              if (act.id === 'apply_status' && p.status_name) {
+                const cleanStatus = p.status_name.toLowerCase().replace(/[^a-z0-9]/g, '');
+                // Avoid duplicating standard contact status keys
+                if (['static', 'flamebody', 'flame-body', 'poisonpoint', 'poison-point', 'cutecharm', 'cute-charm', 'effectspore', 'effect-spore'].includes(abId)) {
+                  continue; // These are already handled by the move-hit contact abilities block
+                }
+                finalKey = `willTriggerAbilityStatus_${cleanAbId}_${cleanStatus}_${c.id}`;
+                label = `Trigger ${c.name}'s ${abName} to apply ${p.status_name}? (${actionChance}% chance)`;
+              }
+
+              if (!chanceEvents.some(e => e.key === finalKey)) {
+                chanceEvents.push({
+                  key: finalKey,
+                  label,
+                  chance: actionChance,
+                  type: 'Ability Check',
+                  sourceId: c.id,
+                  targetId: c.id
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Scan held items
+    const itemId = c.held_item_id?.toLowerCase() || '';
+    const itemTriggers = (!c.held_item_consumed) ? (c.custom_held_item?.triggers || c.held_item?.triggers || ItemMechanics[itemId] || []) : [];
+    if (itemTriggers && itemTriggers.length > 0) {
+      for (let ruleIndex = 0; ruleIndex < itemTriggers.length; ruleIndex++) {
+        const rule = itemTriggers[ruleIndex];
+        const itemName = c.custom_held_item?.name || c.held_item?.name || itemId || 'Item';
+        const cleanItemId = itemId.replace(/[^a-z0-9]/g, '');
+
+        if (rule.conditions) {
+          for (let condIndex = 0; condIndex < rule.conditions.length; condIndex++) {
+            const cond = rule.conditions[condIndex];
+            if (cond.id === 'check_chance') {
+              const p = cond.parameters || {};
+              const chance = p.chance !== undefined ? Number(p.chance) : 100;
+              if (chance < 100) {
+                const overrideKey = p.override_key;
+                const finalKey = overrideKey 
+                  ? `${overrideKey}_${c.id}` 
+                  : `willTriggerItemChance_${cleanItemId}_r${ruleIndex}_c${condIndex}_${c.id}`;
+                const label = p.label || `Trigger ${c.name}'s ${itemName} chance effect? (${chance}% chance)`;
+                if (!chanceEvents.some(e => e.key === finalKey)) {
+                  chanceEvents.push({
+                    key: finalKey,
+                    label,
+                    chance,
+                    type: 'Ability Check',
+                    sourceId: c.id,
+                    targetId: c.id
+                  });
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 

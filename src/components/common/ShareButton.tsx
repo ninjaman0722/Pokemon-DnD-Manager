@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Snackbar, Alert, IconButton } from '@mui/material';
 import { Share2 } from 'lucide-react';
 import { Button } from '../atoms/Button';
+import { Typography } from '../atoms/Typography';
 
 interface ShareButtonProps {
   sharePath?: string; // Optional specific relative path (e.g. "/share/pokemon-123")
@@ -100,7 +101,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
         className={`flex items-center gap-2 group transition-all duration-300 hover:-translate-y-0.5 ${className}`}
       >
         <Share2 className="w-4 h-4 text-[var(--color-brand)] group-hover:scale-110 transition-transform duration-300" />
-        <span>Share</span>
+        <Typography variant="body" as="span">Share</Typography>
       </Button>
 
       <Snackbar

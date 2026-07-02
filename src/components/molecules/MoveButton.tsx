@@ -71,8 +71,8 @@ export const MoveButton: React.FC<MoveButtonProps> = ({ moveId, onClick, classNa
         </Badge>
       </div>
       <div className="flex justify-between items-center w-full text-[10px] font-mono opacity-70">
-        <span>PP {moveData.pp}</span>
-        <span>{moveData.category === 'status' ? '— PWR' : `${moveData.power || 0} PWR`}</span>
+        <Typography variant="caption" as="span" className="font-mono">PP {moveData.pp}</Typography>
+        <Typography variant="caption" as="span" className="font-mono">{moveData.category === 'status' ? '— PWR' : `${moveData.power || 0} PWR`}</Typography>
       </div>
     </Button>
   );

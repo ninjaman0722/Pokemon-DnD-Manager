@@ -1,0 +1,7692 @@
+import type { Rule } from '../RuleInterpreter';
+
+export const AbilityMechanics: Record<string, Rule[]> = {
+  "adaptability": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "modify_stab_multiplier",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "aerilate": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "convert_move_type",
+          "parameters": {
+            "from_type": "normal",
+            "to_type": "flying"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_original_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "normal"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": "1.2"
+          }
+        }
+      ]
+    }
+  ],
+  "aftermath": [
+    {
+      "event": {
+        "id": "on_fainting",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "contact"
+          }
+        },
+        {
+          "id": "check_ability",
+          "parameters": {
+            "target": "everyone",
+            "operator": "Not Equal To",
+            "value": "damp"
+          }
+        },
+        {
+          "id": "check_move_is_direct_damage",
+          "parameters": {
+            "operator": "Not Equal To"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "deal_damage",
+          "parameters": {
+            "target": "attacker",
+            "damage_type": "Percent Max HP",
+            "amount": "25"
+          }
+        }
+      ]
+    }
+  ],
+  "air-lock": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "suppress_weather",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "analytic": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        },
+        {
+          "id": "check_moving_last",
+          "parameters": {}
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.3
+          }
+        }
+      ]
+    }
+  ],
+  "anger-point": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        },
+        {
+          "id": "check_critical",
+          "parameters": {}
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "stages": 12
+          }
+        }
+      ]
+    }
+  ],
+  "anger-shell": [
+    {
+      "event": {
+        "id": "on_hp_drops_below",
+        "parameters": {
+          "threshold": 50,
+          "defer_until_move_ends": "True"
+        }
+      },
+      "conditions": [
+        {
+          "id": "check_damage_category",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "Attack Move"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "stages": 1
+          }
+        },
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Special Attack",
+            "stages": 1
+          }
+        },
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Speed",
+            "stages": 1
+          }
+        },
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Defense",
+            "stages": -1
+          }
+        },
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Special Defense",
+            "stages": -1
+          }
+        }
+      ]
+    }
+  ],
+  "anticipation": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "anticipation_shudder",
+          "parameters": {
+            "log_text": "😰 [name] shuddered with Anticipation!",
+            "check_super_effective": "True",
+            "check_ohko": "True",
+            "check_self_destruct": "True"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "anticipation_shudder",
+          "parameters": {
+            "log_text": "😰 [name] shuddered with Anticipation!",
+            "check_super_effective": "True",
+            "check_ohko": "True",
+            "check_self_destruct": "True"
+          }
+        }
+      ]
+    }
+  ],
+  "arena-trap": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_grounded",
+          "parameters": {
+            "target": "target"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "trap_opponents",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "armor-tail": [
+    {
+      "event": {
+        "id": "on_before_move_execution",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_attacker_is_enemy",
+          "parameters": {
+            "operator": "Equal To"
+          }
+        },
+        {
+          "id": "check_move_priority",
+          "parameters": {
+            "operator": "Greater Than",
+            "value": 0
+          }
+        },
+        {
+          "id": "check_target_relationship",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "Self or Ally"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "block_move",
+          "parameters": {
+            "log_text": "[attacker]'s [move] was blocked by [name]'s [ability]!"
+          }
+        }
+      ]
+    }
+  ],
+  "aroma-veil": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "taunt"
+
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "torment"
+
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "encore"
+
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "disable"
+
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "heal_block"
+
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "infatuation"
+
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "cursed_body"
+
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "psychic_noise"
+
+          }
+        }
+      ]
+    }
+  ],
+  "as-one-glastrier": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "block_item_effect",
+          "parameters": {
+            "item_tag": "berry"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_fainting",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "stages": 1
+          }
+        }
+      ]
+    }
+  ],
+  "as-one-spectrier": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "block_item_effect",
+          "parameters": {
+            "item_tag": "berry"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_fainting",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Special Attack",
+            "stages": 1
+          }
+        }
+      ]
+    }
+  ],
+  "aura-break": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "aura_break",
+          "parameters": {
+            "target_aura_type": "all",
+            "effect": "Invert"
+          }
+        }
+      ]
+    }
+  ],
+  "bad-dreams": [
+    {
+      "event": {
+        "id": "on_turn_end",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "deal_damage",
+          "parameters": {
+            "target": "all_enemies",
+            "damage_type": "Percent Max HP",
+            "amount": "12.5",
+            "only_if_status": "sleep"
+          }
+        }
+      ]
+    }
+  ],
+  "ball-fetch": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Ball Fetch is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "battery": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_attacker_is_ally",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_category",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "Any"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.3
+          }
+        }
+      ]
+    }
+  ],
+  "battle-armor": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+          "parameters": {
+            "immunity_type": "Critical Hits"
+          }
+        }
+      ]
+    }
+  ],
+  "battle-bond": [
+    {
+      "event": {
+        "id": "on_fainting",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "species_id": "greninja-ash"
+          }
+        }
+      ]
+    }
+  ],
+  "beads-of-ruin": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "stat_aura",
+          "parameters": {
+            "stat": "special-defense",
+            "multiplier": 0.75,
+            "target": "all-other-combatants",
+            "exclude_same_ability": true,
+            "wonder_room_swap": true
+          }
+        }
+      ]
+    }
+  ],
+  "beast-boost": [
+    {
+      "event": {
+        "id": "on_fainting",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        }
+      ],
+      "actions": [
+        {
+          "id": "boost_highest_stat",
+          "parameters": {
+            "target": "self"
+          }
+        }
+      ]
+    }
+  ],
+  "berserk": [
+    {
+      "event": {
+        "id": "on_hp_drops_below",
+        "parameters": {
+          "threshold": 50,
+          "defer_until_move_ends": "True"
+        }
+      },
+      "conditions": [
+        {
+          "id": "check_damage_category",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "Attack Move"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Special Attack",
+            "stages": 1
+          }
+        }
+      ]
+    }
+  ],
+  "big-pecks": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "target": "self",
+
+            "immunity_type": "Stat Changes",
+
+            "stat": "Defense"
+
+          }
+        }
+      ]
+    }
+  ],
+  "blaze": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Less Than or Equal To",
+            "value": 33
+          }
+        },
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "fire"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "bulletproof": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+            "immunity_type": "Move Attribute",
+            "attribute": "Bullet Moves"
+          }
+        },
+        {
+          "id": "immunity",
+
+          "parameters": {
+            "immunity_type": "Move Attribute",
+            "attribute": "Ball Moves"
+          }
+        },
+        {
+          "id": "immunity",
+
+          "parameters": {
+            "immunity_type": "Move Attribute",
+            "attribute": "Bomb Moves"
+          }
+        }
+      ]
+    }
+  ],
+  "cheek-pouch": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Cheek Pouch heals HP when eating held berries!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "cheek_pouch_active",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "chilling-neigh": [
+    {
+      "event": {
+        "id": "on_fainting",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "stages": 1
+          }
+        }
+      ]
+    }
+  ],
+  "chlorophyll": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "Sunshine"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "stat": "Speed",
+            "multiplier": 2
+          }
+        }
+      ]
+    }
+  ],
+  "clear-body": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Stat Changes",
+
+            "stat": "all"
+
+          }
+        }
+      ]
+    }
+  ],
+  "cloud-nine": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "suppress_weather",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "color-change": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "color_change_on_hit",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "comatose": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "comatose_status_treatment",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "commander": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_species",
+          "parameters": {
+            "target": "all_allies",
+            "species_id": "dondozo"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "all_allies",
+            "stat": "Attack",
+            "stages": 2
+          }
+        },
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "all_allies",
+            "stat": "Defense",
+            "stages": 2
+          }
+        },
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "all_allies",
+            "stat": "Sp. Atk",
+            "stages": 2
+          }
+        },
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "all_allies",
+            "stat": "Sp. Def",
+            "stages": 2
+          }
+        },
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "all_allies",
+            "stat": "Speed",
+            "stages": 2
+          }
+        }
+      ]
+    }
+  ],
+  "competitive": [
+    {
+      "event": {
+        "id": "on_stat_drop",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Special Attack",
+            "stages": 2
+          }
+        }
+      ]
+    }
+  ],
+  "compound-eyes": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "stat": "accuracy",
+            "multiplier": 1.3
+          }
+        }
+      ]
+    }
+  ],
+  "contrary": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multiply_stat_stages",
+          "parameters": {
+            "target": "self",
+            "multiplier": -1
+          }
+        }
+      ]
+    }
+  ],
+  "corrosion": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_status_immunity",
+          "parameters": {
+            "status": "poison",
+            "bypass_type": "steel, poison"
+          }
+        }
+      ]
+    }
+  ],
+  "costar": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "copy_ally_stat_stages",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "cotton-down": [
+    {
+      "event": {
+        "id": "on_damage_taken",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "everyone_except_self",
+            "stat": "Speed",
+            "stages": -1
+          }
+        }
+      ]
+    }
+  ],
+  "cud-chew": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "cud_chew_active",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "curious-medicine": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "reset_stat_stages",
+          "parameters": {
+            "target": "all_allies",
+            "log_text": "💊 [name]'s Curious Medicine reset the stat changes of its allies!"
+          }
+        }
+      ]
+    }
+  ],
+  "cursed-body": [
+    {
+      "event": {
+        "id": "on_damage_taken",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_chance",
+          "parameters": {
+            "chance": 30
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "disable_move",
+          "parameters": {
+            "target": "attacker"
+          }
+        }
+      ]
+    }
+  ],
+  "cute-charm": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "contact"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "attacker",
+            "status_name": "infatuated",
+            "chance": 30,
+            "is_secondary": true
+          }
+        }
+      ]
+    }
+  ],
+  "damp": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+            "immunity_type": "Move Attribute",
+            "attribute": "Explosions"
+          }
+        }
+      ]
+    }
+  ],
+  "dancer": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "copy_move_by_flag",
+          "parameters": {
+            "move_flag": "dance"
+          }
+        }
+      ]
+    }
+  ],
+  "dark-aura": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "apply_aura",
+          "parameters": {
+            "move_type": "dark",
+            "multiplier": 1.33
+          }
+        }
+      ]
+    }
+  ],
+  "dauntless-shield": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Defense rose via Dauntless Shield!"
+          }
+        },
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Defense",
+            "stages": 1
+          }
+        }
+      ]
+    }
+  ],
+  "dazzling": [
+    {
+      "event": {
+        "id": "on_before_move_execution",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_attacker_is_enemy",
+          "parameters": {
+            "operator": "Equal To"
+          }
+        },
+        {
+          "id": "check_move_priority",
+          "parameters": {
+            "operator": "Greater Than",
+            "value": 0
+          }
+        },
+        {
+          "id": "check_target_relationship",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "Self or Ally"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "block_move",
+          "parameters": {
+            "log_text": "[attacker]'s [move] was blocked by [name]'s [ability]!"
+          }
+        }
+      ]
+    }
+  ],
+  "defeatist": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Less Than or Equal To",
+            "value": 50
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "multiplier": 0.5
+          }
+        },
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Special Attack",
+            "multiplier": 0.5
+          }
+        }
+      ]
+    }
+  ],
+  "defiant": [
+    {
+      "event": {
+        "id": "on_stat_drop",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "stages": 2
+          }
+        }
+      ]
+    }
+  ],
+  "delta-stream": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_weather",
+          "parameters": {
+            "weather_name": "Strong Winds"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_weather",
+          "parameters": {
+            "weather_name": "Strong Winds"
+          }
+        }
+      ]
+    }
+  ],
+  "desolate-land": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_weather",
+          "parameters": {
+            "weather_name": "Harsh Sunshine"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_weather",
+          "parameters": {
+            "weather_name": "Harsh Sunshine"
+          }
+        }
+      ]
+    }
+  ],
+  "disguise": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_combatant_field",
+          "parameters": {
+            "target": "self",
+            "field": "disguise_busted",
+            "operator": "False"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "damage_shield",
+          "parameters": {
+            "state_field": "disguise_busted",
+            "recoil_percent": 12.5,
+            "blocked_categories": "physical, special"
+          }
+        }
+      ]
+    }
+  ],
+  "download": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Download is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "dragonize": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "convert_move_type",
+          "parameters": {
+            "from_type": "normal",
+            "to_type": "dragon"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_original_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "normal"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": "1.2"
+          }
+        }
+      ]
+    }
+  ],
+  "dragons-maw": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "dragon"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "drizzle": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_weather",
+          "parameters": {
+            "weather_name": "Rain"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_weather",
+          "parameters": {
+            "weather_name": "Rain"
+          }
+        }
+      ]
+    }
+  ],
+  "drought": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_weather",
+          "parameters": {
+            "weather_name": "Sunshine"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_weather",
+          "parameters": {
+            "weather_name": "Sunshine"
+          }
+        }
+      ]
+    }
+  ],
+  "dry-skin": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "absorb_damage",
+          "parameters": {
+            "type": "Water",
+            "effect": "Heal 25%"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "fire"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.25
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_turn_end",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "sun"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "deal_damage",
+          "parameters": {
+            "target": "self",
+            "damage_type": "Percent Max HP",
+            "amount": "12.5",
+            "log_text": "☀️ [name] took damage from its [ability] in the sunlight! (-[amount] HP)"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_turn_end",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "rain"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "heal_percent",
+          "parameters": {
+            "target": "self",
+            "percent": 12.5,
+            "log_text": "🌧️ [name] was healed by its [ability] in the rain! (+[amount] HP)"
+          }
+        }
+      ]
+    }
+  ],
+  "early-bird": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Early Bird is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "earth-eater": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "absorb_damage",
+          "parameters": {
+            "type": "Ground",
+            "effect": "Heal 25%"
+          }
+        }
+      ]
+    }
+  ],
+  "effect-spore": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "contact"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "attacker",
+            "status_name": "Poisoned",
+            "chance": 10,
+            "is_secondary": true
+          }
+        },
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "attacker",
+            "status_name": "Paralyzed",
+            "chance": 10,
+            "is_secondary": true
+          }
+        },
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "attacker",
+            "status_name": "Asleep",
+            "chance": 10,
+            "is_secondary": true
+          }
+        }
+      ]
+    }
+  ],
+  "electric-surge": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_terrain",
+          "parameters": {
+            "terrain_name": "Electric"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_terrain",
+          "parameters": {
+            "terrain_name": "Electric"
+          }
+        }
+      ]
+    }
+  ],
+  "electromorphosis": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "electromorphosis_active",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "emergency-exit": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "emergency_exit_active",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "fairy-aura": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "apply_aura",
+          "parameters": {
+            "move_type": "fairy",
+            "multiplier": 1.33
+          }
+        }
+      ]
+    }
+  ],
+  "filter": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_type_effectiveness",
+          "parameters": {
+            "operator": "Super Effective"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 0.75
+          }
+        }
+      ]
+    }
+  ],
+  "flame-body": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "contact"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "attacker",
+            "status_name": "burned",
+            "chance": 30,
+            "is_secondary": true
+          }
+        }
+      ]
+    }
+  ],
+  "flare-boost": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_status",
+          "parameters": {
+            "target": "self",
+            "operator": "Specific Status",
+            "status_value": "Burn"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Sp. Atk",
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "flash-fire": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "absorb_damage",
+          "parameters": {
+            "type": "Fire",
+            "effect": "Power Up Offense"
+          }
+        }
+      ]
+    }
+  ],
+  "flower-gift": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "flower_gift_active",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "flower-veil": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "flower_veil_active",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "fluffy": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "contact"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "fire"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 2
+          }
+        }
+      ]
+    }
+  ],
+  "forecast": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name] shifts its type and Forme in Sun, Rain, or Snow!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "forecast_active",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "forewarn": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Forewarn is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "friend-guard": [
+    {
+      "event": {
+        "id": "on_damage_calculation",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_target_is_ally",
+          "parameters": {
+            "operator": "Equal To"
+          },
+          "group": 0
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 0.75
+          }
+        }
+      ]
+    }
+  ],
+  "frisk": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Frisk is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "full-metal-body": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Stat Changes",
+
+            "stat": "all"
+
+          }
+        }
+      ]
+    }
+  ],
+  "fur-coat": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_category",
+          "parameters": {
+            "operator": "Equal To",
+            "category_value": "Physical"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 0.5
+          }
+        }
+      ]
+    }
+  ],
+  "gale-wings": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "gale_wings_active",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "galvanize": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "convert_move_type",
+          "parameters": {
+            "from_type": "normal",
+            "to_type": "electric"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_original_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "normal"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": "1.2"
+          }
+        }
+      ]
+    }
+  ],
+  "gluttony": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name] consumes low-HP berries early at 50% HP!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "gluttony_active",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "good-as-gold": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "good_as_gold_active",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "gooey": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "contact"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "attacker",
+            "stat": "Speed",
+            "stages": -1
+          }
+        }
+      ]
+    }
+  ],
+  "gorilla-tactics": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "multiplier": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "choice_lock",
+          "parameters": {
+            "target": "self"
+          }
+        }
+      ]
+    }
+  ],
+  "grass-pelt": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_terrain",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "Grassy"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Defense",
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "grassy-surge": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_terrain",
+          "parameters": {
+            "terrain_name": "Grassy"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_terrain",
+          "parameters": {
+            "terrain_name": "Grassy"
+          }
+        }
+      ]
+    }
+  ],
+  "grim-neigh": [
+    {
+      "event": {
+        "id": "on_fainting",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Special Attack",
+            "stages": 1
+          }
+        }
+      ]
+    }
+  ],
+  "guard-dog": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "intimidate_boost",
+          "parameters": {
+            "stat": "Attack"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "block_forced_switch",
+          "parameters": {
+            "target": "self"
+          }
+        }
+      ]
+    }
+  ],
+  "gulp-missile": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name] swallows prey upon using Surf/Dive and spits it back when hit!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "gulp_missile_active",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "guts": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_status",
+          "parameters": {
+            "target": "self",
+            "operator": "Any Status"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "multiplier": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "ignore_status_effect",
+          "parameters": {
+            "target": "self",
+            "status": "burn",
+            "effect": "attack_penalty"
+          }
+        }
+      ]
+    }
+  ],
+  "hadron-engine": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_terrain",
+          "parameters": {
+            "terrain_name": "Electric"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_terrain",
+          "parameters": {
+            "terrain_name": "Electric"
+          }
+        }
+      ]
+    }
+  ],
+  "harvest": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "harvest_active",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "healer": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "healer_active",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "heatproof": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "Fire"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "modify_status_damage",
+          "parameters": {
+            "status_name": "burn",
+            "multiplier": 0.5
+          }
+        }
+      ]
+    }
+  ],
+  "heavy-metal": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Heavy Metal is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "honey-gather": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Honey Gather is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "hospitality": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Hospitality is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "huge-power": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "multiplier": 2
+          }
+        }
+      ]
+    }
+  ],
+  "hunger-switch": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Hunger Switch is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "hustle": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_category",
+          "parameters": {
+            "operator": "Equal To",
+            "category_value": "Physical"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "multiplier": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_category",
+          "parameters": {
+            "operator": "Equal To",
+            "category_value": "Physical"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "accuracy",
+            "multiplier": 0.8
+          }
+        }
+      ]
+    }
+  ],
+  "hydration": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Hydration is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "hyper-cutter": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Stat Changes",
+
+            "stat": "Attack"
+
+          }
+        }
+      ]
+    }
+  ],
+  "ice-body": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Ice Body is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "ice-face": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Ice Face blocks physical hits!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "ice_face_active",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "ice-scales": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Sp. Def",
+            "multiplier": 2
+          }
+        }
+      ]
+    }
+  ],
+  "illuminate": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Illuminate is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "illusion": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Illusion is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "immunity": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "poison"
+
+          }
+        }
+      ]
+    }
+  ],
+  "imposter": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "imposter_transform",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "infiltrator": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Infiltrator is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "innards-out": [
+    {
+      "event": {
+        "id": "on_fainting",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        }
+      ],
+      "actions": [
+        {
+          "id": "damage_on_ko",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "inner-focus": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+          "parameters": {
+            "immunity_type": "Status Conditions",
+            "status": "flinch"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+            "immunity_type": "Ability Effects",
+            "ability_name": "Intimidate"
+          }
+        }
+      ]
+    }
+  ],
+  "insomnia": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+          "parameters": {
+            "immunity_type": "Status Conditions",
+            "status": "sleep"
+          }
+        }
+      ]
+    }
+  ],
+  "intimidate": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s presence is intimidating!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "all_enemies",
+            "stat": "Attack",
+            "stages": -1
+          }
+        }
+      ]
+    }
+  ],
+  "intrepid-sword": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Attack rose via Intrepid Sword!"
+          }
+        },
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "stages": 1
+          }
+        }
+      ]
+    }
+  ],
+  "iron-barbs": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s skin is rough, threatening anyone making contact!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "contact_recoil",
+          "parameters": {
+            "percent": 12.5
+          }
+        }
+      ]
+    }
+  ],
+  "iron-fist": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "punch"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.2
+          }
+        }
+      ]
+    }
+  ],
+  "justified": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "Dark"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "stages": 1
+          }
+        }
+      ]
+    }
+  ],
+  "keen-eye": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "target": "self",
+
+            "immunity_type": "Stat Changes",
+
+            "stat": "Accuracy"
+
+          }
+        }
+      ]
+    }
+  ],
+  "klutz": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Klutz is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "leaf-guard": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Leaf Guard is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "levitate": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+            "immunity_type": "Move Type",
+            "element_type": "Ground"
+          }
+        }
+      ]
+    }
+  ],
+  "libero": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Libero is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "light-metal": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Light Metal is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "lightning-rod": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "absorb_damage",
+          "parameters": {
+            "type": "Electric",
+            "effect": "Nullify Only"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "electric"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Sp. Atk",
+            "stages": 1
+          }
+        }
+      ]
+    }
+  ],
+  "limber": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "paralysis"
+
+          }
+        }
+      ]
+    }
+  ],
+  "lingering-aroma": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Lingering Aroma is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "liquid-ooze": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Liquid Ooze is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "liquid-voice": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Liquid Voice is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "long-reach": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Long Reach is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "magic-bounce": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Magic Bounce is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "magic-guard": [
+    {
+      "event": {
+        "id": "on_damage_calculation",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_damage_category",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "Non-Attack (Indirect)"
+          },
+          "group": 0
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 0
+          }
+        }
+      ]
+    }
+  ],
+  "magician": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Magician is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "magma-armor": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "freeze"
+
+          }
+        }
+      ]
+    }
+  ],
+  "magnet-pull": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Magnet Pull is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "marvel-scale": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_status",
+          "parameters": {
+            "target": "self",
+            "operator": "Not Equal To",
+            "status_value": "No Status"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Defense",
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "mega-launcher": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "pulse"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "mega-sol": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Mega Sol is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "merciless": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        },
+        {
+          "id": "check_target_status",
+          "parameters": {
+            "status_value": "Poisoned"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "always_critical",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "mimicry": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Mimicry is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "minds-eye": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Mind's Eye is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "minus": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "multiplier": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Sp. Atk",
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "mirror-armor": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Mirror Armor is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "misty-surge": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_terrain",
+          "parameters": {
+            "terrain_name": "Misty"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_terrain",
+          "parameters": {
+            "terrain_name": "Misty"
+          }
+        }
+      ]
+    }
+  ],
+  "mold-breaker": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Mold Breaker is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "moody": [
+    {
+      "event": {
+        "id": "on_turn_end",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "moody_trigger",
+          "parameters": {
+            "target": "self"
+          }
+        }
+      ]
+    }
+  ],
+  "motor-drive": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "absorb_damage",
+          "parameters": {
+            "type": "Electric",
+            "effect": "Nullify Only"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "electric"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Speed",
+            "stages": 1
+          }
+        }
+      ]
+    }
+  ],
+  "mountaineer": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_hazard",
+          "parameters": {
+            "hazard": "spikes"
+          }
+        },
+        {
+          "id": "bypass_hazard",
+          "parameters": {
+            "hazard": "stealth_rock"
+          }
+        }
+      ]
+    }
+  ],
+  "moxie": [
+    {
+      "event": {
+        "id": "on_fainting",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "stages": 1
+          }
+        }
+      ]
+    }
+  ],
+  "multiscale": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        },
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "operator": "Equal To",
+            "value": 100
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 0.5
+          }
+        }
+      ]
+    }
+  ],
+  "multitype": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Multitype is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "mummy": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Mummy is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "mycelium-might": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Mycelium Might is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "natural-cure": [
+    {
+      "event": {
+        "id": "on_switch_out",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "cure_status",
+          "parameters": {
+            "target": "self",
+            "status_name": "all",
+            "log_text": "✨ [name]'s Natural Cure cured its status!"
+          }
+        }
+      ]
+    }
+  ],
+  "neuroforce": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        },
+        {
+          "id": "check_type_multiplier",
+          "parameters": {
+            "operator": "Greater Than",
+            "value": 1
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.25
+          }
+        }
+      ]
+    }
+  ],
+  "neutralizing-gas": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Neutralizing Gas is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "no-guard": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "no_guard_active",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "normalize": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Normalize is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "oblivious": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "taunt"
+
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "infatuation"
+
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Ability Effects",
+            "ability_name": "Intimidate"
+
+          }
+        }
+      ]
+    }
+  ],
+  "opportunist": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Opportunist is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "orichalcum-pulse": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_weather",
+          "parameters": {
+            "weather_name": "Sunshine"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_weather",
+          "parameters": {
+            "weather_name": "Sunshine"
+          }
+        }
+      ]
+    }
+  ],
+  "overcoat": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Overcoat is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "overgrow": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Less Than or Equal To",
+            "value": 33
+          }
+        },
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "grass"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "own-tempo": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "confusion"
+
+          }
+        }
+      ]
+    }
+  ],
+  "parental-bond": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Parental Bond is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "pastel-veil": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "poison"
+
+          }
+        }
+      ]
+    }
+  ],
+  "perish-body": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Perish Body is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "pickpocket": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Pickpocket is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "pickup": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Pickup is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "piercing-drill": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Piercing Drill is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "pixilate": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "convert_move_type",
+          "parameters": {
+            "from_type": "normal",
+            "to_type": "fairy"
+          }
+        }
+      ]
+    }
+  ],
+  "plus": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "multiplier": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Sp. Atk",
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "poison-heal": [
+    {
+      "event": {
+        "id": "on_turn_end",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_status",
+          "parameters": {
+            "target": "self",
+            "operator": "Specific Status",
+            "status_value": "Poison"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name] is healed by Poison Heal!"
+          }
+        },
+        {
+          "id": "restore_hp",
+          "parameters": {
+            "target": "self",
+            "heal_type": "Percent Max HP",
+            "amount": "1/8"
+          }
+        }
+      ]
+    }
+  ],
+  "poison-point": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "contact"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "attacker",
+            "status_name": "poisoned",
+            "chance": 30,
+            "is_secondary": true
+          }
+        }
+      ]
+    }
+  ],
+  "poison-puppeteer": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Poison Puppeteer is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "poison-touch": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "contact"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "target",
+            "status_name": "Poisoned",
+            "chance": 30,
+            "is_secondary": true
+          }
+        }
+      ]
+    }
+  ],
+  "power-construct": [
+    {
+      "event": {
+        "id": "on_form_shift",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Less Than or Equal To",
+            "value": 50
+          }
+        },
+        {
+          "id": "check_species",
+          "parameters": {
+            "target": "self",
+            "operator": "Not Equal To",
+            "species_id": "zygarde-complete"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "species_id": "zygarde-complete",
+            "hp_change": 100,
+            "log_text": "✨ Zygarde transformed into Complete Forme!"
+          }
+        }
+      ]
+    }
+  ],
+  "power-of-alchemy": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Power of Alchemy is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "power-spot": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Power Spot is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "prankster": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Prankster is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "pressure": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Pressure is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "primordial-sea": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_weather",
+          "parameters": {
+            "weather_name": "Heavy Rain"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_weather",
+          "parameters": {
+            "weather_name": "Heavy Rain"
+          }
+        }
+      ]
+    }
+  ],
+  "prism-armor": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_type_effectiveness",
+          "parameters": {
+            "operator": "Super Effective"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 0.75
+          }
+        }
+      ]
+    }
+  ],
+  "propeller-tail": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Propeller Tail is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "protean": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Protean is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "protosynthesis": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Protosynthesis is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "psychic-surge": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_terrain",
+          "parameters": {
+            "terrain_name": "Psychic"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_terrain",
+          "parameters": {
+            "terrain_name": "Psychic"
+          }
+        }
+      ]
+    }
+  ],
+  "punk-rock": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "sound"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.3
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "sound"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 0.5
+          }
+        }
+      ]
+    }
+  ],
+  "pure-power": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "multiplier": 2
+          }
+        }
+      ]
+    }
+  ],
+  "purifying-salt": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "status_immunity_all",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "Ghost"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 0.5
+          }
+        }
+      ]
+    }
+  ],
+  "quark-drive": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Quark Drive is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "queenly-majesty": [
+    {
+      "event": {
+        "id": "on_before_move_execution",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_attacker_is_enemy",
+          "parameters": {
+            "operator": "Equal To"
+          }
+        },
+        {
+          "id": "check_move_priority",
+          "parameters": {
+            "operator": "Greater Than",
+            "value": 0
+          }
+        },
+        {
+          "id": "check_target_relationship",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "Self or Ally"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "block_move",
+          "parameters": {
+            "log_text": "[attacker]'s [move] was blocked by [name]'s [ability]!"
+          }
+        }
+      ]
+    }
+  ],
+  "quick-draw": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Quick Draw is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "quick-feet": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_status",
+          "parameters": {
+            "target": "self",
+            "operator": "Not Equal To",
+            "status_value": "No Status"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Speed",
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "rain-dish": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Rain Dish is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "rattled": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_type_group",
+          "parameters": {
+            "types": "Bug,Ghost,Dark"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Speed",
+            "stages": 1
+          }
+        }
+      ]
+    }
+  ],
+  "receiver": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Receiver is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "reckless": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "recoil"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.2
+          }
+        }
+      ]
+    }
+  ],
+  "refrigerate": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "convert_move_type",
+          "parameters": {
+            "from_type": "normal",
+            "to_type": "ice"
+          }
+        }
+      ]
+    }
+  ],
+  "regenerator": [
+    {
+      "event": {
+        "id": "on_switch_out",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "heal_percent",
+          "parameters": {
+            "target": "self",
+            "percent": 33.33,
+            "log_text": "💚 [name] restored health via Regenerator!"
+          }
+        }
+      ]
+    }
+  ],
+  "ripen": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Ripen ripens eaten held berries to double their effect!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "ripen_active",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "rivalry": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Rivalry is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "rks-system": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s RKS System is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "rock-head": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Rock Head is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "rocky-payload": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "rock"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "rough-skin": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s skin is rough, threatening anyone making contact!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "contact_recoil",
+          "parameters": {
+            "percent": 12.5
+          }
+        }
+      ]
+    }
+  ],
+  "run-away": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Run Away is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "sand-force": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Sand Force is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "sand-rush": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "Sandstorm"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "stat": "Speed",
+            "multiplier": 2
+          }
+        }
+      ]
+    }
+  ],
+  "sand-spit": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Sand Spit is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "sand-stream": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_weather",
+          "parameters": {
+            "weather_name": "Sandstorm"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_weather",
+          "parameters": {
+            "weather_name": "Sandstorm"
+          }
+        }
+      ]
+    }
+  ],
+  "sand-veil": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "Sandstorm"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "evasion",
+            "multiplier": 1.25
+          }
+        }
+      ]
+    }
+  ],
+  "sap-sipper": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "absorb_damage",
+          "parameters": {
+            "type": "Grass",
+            "effect": "Nullify Only"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "grass"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "stages": 1
+          }
+        }
+      ]
+    }
+  ],
+  "schooling": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name] forms a school at level 20 and > 25% HP!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "schooling_active",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "scrappy": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "flinch"
+
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Ability Effects",
+            "ability_name": "Intimidate"
+
+          }
+        }
+      ]
+    }
+  ],
+  "screen-cleaner": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Screen Cleaner is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "seed-sower": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Seed Sower is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "serene-grace": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "shadow-shield": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        },
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "operator": "Equal To",
+            "value": 100
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 0.5
+          }
+        }
+      ]
+    }
+  ],
+  "shadow-tag": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "shadow_tag_trap",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "sharpness": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "slice"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "shed-skin": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Shed Skin is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "sheer-force": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "secondary"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.3
+          }
+        }
+      ]
+    }
+  ],
+  "shell-armor": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+          "parameters": {
+            "immunity_type": "Critical Hits"
+          }
+        }
+      ]
+    }
+  ],
+  "shield-dust": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "shield_dust_effect",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "shields-down": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s shell breaks to reveal its core at <= 50% HP!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "shields_down_active",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "simple": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multiply_stat_stages",
+          "parameters": {
+            "target": "self",
+            "multiplier": 2
+          }
+        }
+      ]
+    }
+  ],
+  "skill-link": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Skill Link is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "slow-start": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Slow Start is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "slush-rush": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "Snow"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "stat": "Speed",
+            "multiplier": 2
+          }
+        }
+      ]
+    }
+  ],
+  "sniper": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        },
+        {
+          "id": "check_critical",
+          "parameters": {}
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "snow-cloak": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "Snow"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "evasion",
+            "multiplier": 1.25
+          }
+        }
+      ]
+    }
+  ],
+  "snow-warning": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_weather",
+          "parameters": {
+            "weather_name": "Snow"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "set_weather",
+          "parameters": {
+            "weather_name": "Snow"
+          }
+        }
+      ]
+    }
+  ],
+  "solar-power": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "Sunshine"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Sp. Atk",
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "solid-rock": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_type_effectiveness",
+          "parameters": {
+            "operator": "Super Effective"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 0.75
+          }
+        }
+      ]
+    }
+  ],
+  "soul-heart": [
+    {
+      "event": {
+        "id": "on_fainting",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Special Attack",
+            "stages": 1
+          }
+        }
+      ]
+    }
+  ],
+  "soundproof": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "soundproof_immunity",
+          "parameters": {
+            "target": "self"
+          }
+        }
+      ]
+    }
+  ],
+  "speed-boost": [
+    {
+      "event": {
+        "id": "on_turn_end",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s speed rose due to Speed Boost!"
+          }
+        },
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Speed",
+            "stages": 1
+          }
+        }
+      ]
+    }
+  ],
+  "spicy-spray": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Spicy Spray is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "stakeout": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Stakeout is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "stall": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Stall is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "stalwart": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Stalwart is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "stamina": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Defense",
+            "stages": 1
+          }
+        }
+      ]
+    }
+  ],
+  "stance-change": [
+    {
+      "event": {
+        "id": "on_using_move",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_category",
+          "parameters": {
+            "operator": "Not Equal To",
+            "category_value": "Status"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "species_id": "aegislash-blade",
+            "stats": {
+              "attack": 140,
+              "defense": 50,
+              "special_attack": 140,
+              "special_defense": 50
+            },
+            "log_text": "[name] changed to Blade Forme!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_using_move",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_name",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "King's Shield"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "species_id": "aegislash-shield",
+            "stats": {
+              "attack": 50,
+              "defense": 140,
+              "special_attack": 50,
+              "special_defense": 140
+            },
+            "log_text": "[name] changed to Shield Forme!"
+          }
+        }
+      ]
+    }
+  ],
+  "static": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "contact"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "attacker",
+            "status_name": "paralyzed",
+            "chance": 30,
+            "is_secondary": true
+          }
+        }
+      ]
+    }
+  ],
+  "steadfast": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Steadfast is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "steam-engine": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Steam Engine is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "steelworker": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "steel"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "steely-spirit": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "steel"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "stench": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Stench is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "sticky-hold": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Sticky Hold is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "storm-drain": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "absorb_damage",
+          "parameters": {
+            "type": "Water",
+            "effect": "Nullify Only"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "water"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Sp. Atk",
+            "stages": 1
+          }
+        }
+      ]
+    }
+  ],
+  "strong-jaw": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "bite"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "sturdy": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "survive_fatal_hit",
+          "parameters": {
+            "target": "self"
+          }
+        }
+      ]
+    }
+  ],
+  "suction-cups": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Suction Cups is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "super-luck": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Super Luck is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "supersweet-syrup": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Supersweet Syrup is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "supreme-overlord": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Supreme Overlord is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "surge-surfer": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_terrain",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "Electric"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "stat": "Speed",
+            "multiplier": 2
+          }
+        }
+      ]
+    }
+  ],
+  "swarm": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Less Than or Equal To",
+            "value": 33
+          }
+        },
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "bug"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "sweet-veil": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "sleep"
+
+          }
+        }
+      ]
+    }
+  ],
+  "swift-swim": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "Rain"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "stat": "Speed",
+            "multiplier": 2
+          }
+        }
+      ]
+    }
+  ],
+  "sword-of-ruin": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "stat_aura",
+          "parameters": {
+            "stat": "defense",
+            "multiplier": 0.75,
+            "target": "all-other-combatants",
+            "exclude_same_ability": true,
+            "wonder_room_swap": true
+          }
+        }
+      ]
+    }
+  ],
+  "symbiosis": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Symbiosis is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "synchronize": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Synchronize is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "tablets-of-ruin": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "stat_aura",
+          "parameters": {
+            "stat": "attack",
+            "multiplier": 0.75,
+            "target": "all-other-combatants",
+            "exclude_same_ability": true,
+            "wonder_room_swap": false
+          }
+        }
+      ]
+    }
+  ],
+  "tangled-feet": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Tangled Feet is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "tangling-hair": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "contact"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "attacker",
+            "stat": "Speed",
+            "stages": -1
+          }
+        }
+      ]
+    }
+  ],
+  "technician": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_base_power",
+          "parameters": {
+            "operator": "Less Than or Equal To",
+            "value": 60
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "telepathy": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Telepathy is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "tera-shell": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Tera Shell is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "tera-shift": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Tera Shift is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "teraform-zero": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Teraform Zero is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "teravolt": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Teravolt is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "thermal-exchange": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "burn"
+
+          }
+        }
+      ]
+    }
+  ],
+  "thick-fat": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "fire"
+          },
+          "group": 0
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "ice"
+          },
+          "group": 1
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 0.5
+          }
+        }
+      ]
+    }
+  ],
+  "tinted-lens": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        },
+        {
+          "id": "check_type_multiplier",
+          "parameters": {
+            "operator": "Less Than",
+            "value": 1
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 2
+          }
+        }
+      ]
+    }
+  ],
+  "torrent": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Less Than or Equal To",
+            "value": 33
+          }
+        },
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "water"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "tough-claws": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "contact"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.3
+          }
+        }
+      ]
+    }
+  ],
+  "toxic-boost": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_status",
+          "parameters": {
+            "target": "self",
+            "operator": "Specific Status",
+            "status_value": "Poison"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "multiplier": 1.5
+          }
+        }
+      ]
+    }
+  ],
+  "toxic-chain": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Toxic Chain is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "toxic-debris": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Toxic Debris is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "trace": [
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "trace_opponent_ability",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "transistor": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "electric"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 1.3
+          }
+        }
+      ]
+    }
+  ],
+  "triage": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Triage is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "truant": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {
+            "operator": "Equal To"
+          },
+          "group": 0
+        }
+      ],
+      "actions": [
+        {
+          "id": "truant_alternate",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_before_move_execution",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_status",
+          "parameters": {
+            "target": "self",
+            "operator": "Specific Status",
+            "status_value": "loafing"
+          },
+          "group": 0
+        }
+      ],
+      "actions": [
+        {
+          "id": "block_move",
+          "parameters": {
+            "log_text": "[name] is loafing around!"
+          }
+        },
+        {
+          "id": "cure_status",
+          "parameters": {
+            "target": "self",
+            "status_name": "loafing"
+          }
+        }
+      ]
+    }
+  ],
+  "turboblaze": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Turboblaze is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "unaware": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "ignore_stat_stages",
+          "parameters": {
+            "target": "opponent"
+          }
+        }
+      ]
+    }
+  ],
+  "unburden": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Unburden is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "unnerve": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "block_item_effect",
+          "parameters": {
+            "item_tag": "berry"
+          }
+        }
+      ]
+    }
+  ],
+  "unseen-fist": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Unseen Fist is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "vessel-of-ruin": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "stat_aura",
+          "parameters": {
+            "stat": "special-attack",
+            "multiplier": 0.75,
+            "target": "all-other-combatants",
+            "exclude_same_ability": true,
+            "wonder_room_swap": false
+          }
+        }
+      ]
+    }
+  ],
+  "victory-star": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Victory Star is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "vital-spirit": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "sleep"
+
+          }
+        }
+      ]
+    }
+  ],
+  "volt-absorb": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "absorb_damage",
+          "parameters": {
+            "type": "Electric",
+            "effect": "Heal 25%"
+          }
+        }
+      ]
+    }
+  ],
+  "wandering-spirit": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Wandering Spirit is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "water-absorb": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "absorb_damage",
+          "parameters": {
+            "type": "Water",
+            "effect": "Heal 25%"
+          }
+        }
+      ]
+    }
+  ],
+  "water-bubble": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "burn"
+
+          }
+        }
+      ]
+    }
+  ],
+  "water-compaction": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "Water"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Defense",
+            "stages": 2
+          }
+        }
+      ]
+    }
+  ],
+  "water-veil": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Status Conditions",
+
+            "status": "burn"
+
+          }
+        }
+      ]
+    }
+  ],
+  "weak-armor": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_category",
+          "parameters": {
+            "operator": "Equal To",
+            "category_value": "Physical"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Defense",
+            "stages": -1
+          }
+        },
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Speed",
+            "stages": 2
+          }
+        }
+      ]
+    }
+  ],
+  "well-baked-body": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Well-Baked Body is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "white-smoke": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+
+          "parameters": {
+
+            "immunity_type": "Stat Changes",
+
+            "stat": "all"
+
+          }
+        }
+      ]
+    }
+  ],
+  "wimp-out": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Wimp Out is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "wind-power": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Wind Power is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "wind-rider": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "wind"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 0
+          }
+        }
+      ]
+    }
+  ],
+  "wonder-guard": [
+    {
+      "event": {
+        "id": "on_damage_calculation",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_effectiveness",
+          "parameters": {
+            "operator": "Less Than or Equal To",
+            "value": 1
+          },
+          "group": 0
+        },
+        {
+          "id": "check_move_category",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "status"
+          },
+          "group": 0
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 0
+          }
+        }
+      ]
+    }
+  ],
+  "wonder-skin": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Wonder Skin is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "zen-mode": [
+    {
+      "event": {
+        "id": "on_turn_start",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Zen Mode is active!"
+          }
+        }
+      ]
+    }
+  ],
+  "zero-to-hero": [
+    {
+      "event": {
+        "id": "on_switch_out",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "species_id": "palafin-hero"
+          }
+        }
+      ]
+    }
+  ]
+};

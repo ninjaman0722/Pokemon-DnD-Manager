@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Search, Save, Copy, Shield, Sword, Zap } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Search, Save, Copy, Shield, Sword, Zap, Trash2, Plus } from 'lucide-react';
 import DynamicRuleBuilder from '../../../organisms/DynamicRuleBuilder';
 import { Button } from '../../../atoms/Button';
 import { Card } from '../../../atoms/Card';
@@ -8,12 +8,20 @@ import { Input } from '../../../atoms/Input';
 import { Select } from '../../../atoms/Select';
 import { Textarea } from '../../../atoms/Textarea';
 import { ItemSprite } from '../../../atoms/ItemSprite';
-import { saveCustomItem } from '../../../../firebase/db';
+import { saveCustomItem, getCustomItemsList, deleteCustomItem } from '../../../../firebase/db';
+import { ItemMechanics } from '../../../../engine/data/items';
 
 export default function ItemForge({ campaignId }: { campaignId: string }) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isCloning, setIsCloning] = useState(false);
+  const [customItems, setCustomItems] = useState<any[]>([]);
+  const [isLoadingList, setIsLoadingList] = useState(false);
+  const [workspaceSearch, setWorkspaceSearch] = useState('');
+  
+  const [sidebarTab, setSidebarTab] = useState<'custom' | 'base'>('custom');
+  const [baseSearch, setBaseSearch] = useState('');
+  const [isFetchingBase, setIsFetchingBase] = useState(false);
   const [cloneError, setCloneError] = useState('');
+
+  const [isEditingExisting, setIsEditingExisting] = useState(false);
 
   const [item, setItem] = useState({
     id: 'new-custom-item',
@@ -47,28 +55,113 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
     { value: 'catch_rate', label: 'Catch Rate (DC Modifier)' }
   ];
 
-  const handleFetch = async () => {
-    if (!searchQuery.trim()) return;
-    setIsCloning(true);
+  const fetchCustomItems = async () => {
+    if (!campaignId) return;
+    setIsLoadingList(true);
+    try {
+      const list = await getCustomItemsList(campaignId);
+      setCustomItems(list);
+    } catch (err) {
+      console.error("Failed to load custom items", err);
+    } finally {
+      setIsLoadingList(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchCustomItems();
+  }, [campaignId]);
+
+  const handleNewItem = () => {
+    setItem({
+      id: 'new-custom-item',
+      name: 'New Custom Item',
+      category: 'held_item',
+      sprite_url: '',
+      effect_text: '',
+      modifiers: {
+        stat_target: 'none',
+        multiplier: 1
+      },
+      triggers: [] as any[]
+    });
+    setIsEditingExisting(false);
+  };
+
+  const handleDelete = async (docId: string, name: string) => {
+    if (!campaignId) return;
+    if (!confirm(`Are you sure you want to delete item "${name}"? This cannot be undone.`)) return;
+    try {
+      await deleteCustomItem(campaignId, docId);
+      alert(`Deleted item "${name}" successfully.`);
+      fetchCustomItems();
+      if (item.id === docId) {
+        handleNewItem();
+      }
+    } catch (error) {
+      console.error(error);
+      alert("Failed to delete item.");
+    }
+  };
+
+  const handleLoadItem = (customItem: any, isExisting = true) => {
+    setItem({
+      id: customItem.id || '',
+      name: customItem.name || '',
+      category: customItem.category || 'held_item',
+      sprite_url: customItem.sprite_url || '',
+      effect_text: customItem.effect_text || '',
+      modifiers: customItem.modifiers || {
+        stat_target: 'none',
+        multiplier: 1
+      },
+      triggers: customItem.triggers || []
+    });
+    setIsEditingExisting(isExisting);
+  };
+
+  const handleFetchItem = async (slug: string) => {
+    if (!slug.trim()) return;
+    setIsFetchingBase(true);
     setCloneError('');
     try {
-      const cleanQuery = searchQuery.toLowerCase().trim().replace(/\s+/g, '-');
+      const cleanQuery = slug.toLowerCase().trim().replace(/\s+/g, '-');
       const response = await fetch(`https://pokeapi.co/api/v2/item/${cleanQuery}`);
       if (!response.ok) throw new Error('Item not found');
       const data = await response.json();
-      
-      setItem({
-        ...item,
+
+      const localTriggers = ItemMechanics[cleanQuery] || ItemMechanics[data.name] || [];
+      const customIt: any = {
         id: data.name,
         name: data.name.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
-        category: data.category.name,
+        category: data.category?.name || 'held_item',
         sprite_url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${data.name}.png`,
-        effect_text: data.effect_entries.find((e: any) => e.language.name === 'en')?.short_effect || ""
-      });
+        effect_text: data.effect_entries?.find((e: any) => e.language.name === 'en')?.short_effect || "",
+        modifiers: {
+          stat_target: 'none',
+          multiplier: 1
+        },
+        triggers: localTriggers
+      };
+
+      handleLoadItem(customIt, false);
     } catch (err) {
-      setCloneError('Item not found. Check spelling.');
+      const niceName = slug.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+      const customIt: any = {
+        id: slug.toLowerCase().trim().replace(/\s+/g, '-'),
+        name: niceName,
+        category: 'held_item',
+        sprite_url: '',
+        effect_text: 'Base item loaded offline from predefined database.',
+        modifiers: {
+          stat_target: 'none',
+          multiplier: 1
+        },
+        triggers: ItemMechanics[slug] || []
+      };
+      handleLoadItem(customIt, false);
     } finally {
-      setIsCloning(false);
+      setIsFetchingBase(false);
     }
   };
 
@@ -80,6 +173,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
     try {
       await saveCustomItem(campaignId, item);
       alert(`Successfully saved item ${item.name} to campaign armory!`);
+      fetchCustomItems();
     } catch (error) {
       console.error(error);
       alert("Failed to save item. See console.");
@@ -99,45 +193,221 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
               Design Custom Items, Consumables, and VTT Mechanical Triggers.
             </Typography>
           </div>
-          <Button variant="success" onClick={handleSave}>
-            <Save size={18} />
-            Save to Campaign
-          </Button>
+          <div className="flex gap-2">
+            {isEditingExisting && (
+              <Button
+                variant="primary"
+                onClick={() => {
+                  const copyName = `${item.name} (Copy)`;
+                  setItem({
+                    ...item,
+                    name: copyName,
+                    id: `${item.id}-copy`
+                  });
+                  setIsEditingExisting(false);
+                  alert(`Duplicated as draft copy: "${copyName}". Change details, then click Save to save it to your campaign.`);
+                }}
+                className="gap-1.5"
+              >
+                <Copy size={18} />
+                Duplicate as Copy
+              </Button>
+            )}
+            <Button variant="success" onClick={handleSave} className="gap-1.5">
+              <Save size={18} />
+              {isEditingExisting ? 'Save Changes' : 'Save to Campaign'}
+            </Button>
+          </div>
         </header>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          
-          {/* Left Column: Search & Clone */}
+
+          {/* Left Column: Workspace Sidebar & Tabs */}
           <div className="lg:col-span-1 space-y-6">
-            <Card variant="panel">
-              <Typography variant="h3" className="mb-4 flex items-center gap-2">
-                <Copy size={20} className="text-blue-400" />
-                Clone Official Base
-              </Typography>
-              <div className="relative mb-2">
-                <Search className="absolute left-3 top-3 opacity-50" size={18} />
-                <Input 
-                  type="text" 
-                  placeholder="Search PokéAPI (e.g., Leftovers)..."
-                  className="pl-10 pr-24"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                <Button 
-                  variant="primary"
-                  size="sm"
-                  className="absolute right-1 top-1 bottom-1 px-3"
-                  onClick={handleFetch}
-                  disabled={isCloning}
-                >
-                  {isCloning ? '...' : 'Fetch'}
-                </Button>
-              </div>
-              {cloneError && <Typography variant="caption" className="text-red-400 block mt-1">{cloneError}</Typography>}
-              <Typography variant="caption" className="mt-3 block text-[var(--text-subtle)]">
-                Fetching an official item will populate its sprite, basic description, and category. You must add the VTT custom math manually.
-              </Typography>
-            </Card>
+            <div className="flex flex-col gap-3">
+              <Button
+                variant="primary"
+                className="w-full justify-center gap-2 py-3 text-sm font-bold shadow-md hover:shadow-lg transition-all"
+                onClick={handleNewItem}
+              >
+                <Plus size={18} />
+                Create Custom Item
+              </Button>
+
+              <Card variant="panel" padding="md" className="p-3">
+                {/* Tabs */}
+                <div className="flex bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-1 mb-4">
+                  <button
+                    type="button"
+                    onClick={() => setSidebarTab('custom')}
+                    className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${
+                      sidebarTab === 'custom'
+                        ? 'bg-[var(--color-brand)] text-white shadow-sm'
+                        : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'
+                    }`}
+                  >
+                    Campaign Custom ({customItems.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSidebarTab('base')}
+                    className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${
+                      sidebarTab === 'base'
+                        ? 'bg-[var(--color-brand)] text-white shadow-sm'
+                        : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'
+                    }`}
+                  >
+                    Official Base ({Object.keys(ItemMechanics).length})
+                  </button>
+                </div>
+
+                {sidebarTab === 'custom' ? (
+                  <>
+                    {/* Search bar for custom */}
+                    <div className="relative mb-3 w-full">
+                      <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 opacity-50 z-10" size={14} />
+                      <Input
+                        type="text"
+                        placeholder="Filter saved custom items..."
+                        className="text-xs w-full"
+                        slotProps={{
+                          htmlInput: {
+                            className: 'pl-7'
+                          }
+                        }}
+                        value={workspaceSearch}
+                        onChange={(e) => setWorkspaceSearch(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="space-y-1.5 max-h-[350px] overflow-y-auto pr-1">
+                      {isLoadingList ? (
+                        <Typography variant="caption" color="subtle" className="block text-center py-4">
+                          Loading custom items...
+                        </Typography>
+                      ) : customItems.filter(i =>
+                        i.name?.toLowerCase().includes(workspaceSearch.toLowerCase()) ||
+                        i.effect_text?.toLowerCase().includes(workspaceSearch.toLowerCase())
+                      ).length === 0 ? (
+                        <Typography variant="caption" color="subtle" className="block text-center py-4 italic">
+                          {workspaceSearch ? 'No matching custom items.' : 'No custom items yet.'}
+                        </Typography>
+                      ) : (
+                        customItems
+                          .filter(i =>
+                            i.name?.toLowerCase().includes(workspaceSearch.toLowerCase()) ||
+                            i.effect_text?.toLowerCase().includes(workspaceSearch.toLowerCase())
+                          )
+                          .map((i) => {
+                            const isActive = item.id === i.id && isEditingExisting;
+                            return (
+                              <div
+                                key={i.id}
+                                onClick={() => handleLoadItem(i)}
+                                className={`flex justify-between items-center px-3 py-2 rounded-md cursor-pointer transition-all border ${
+                                  isActive
+                                    ? 'bg-[var(--color-brand)]/10 border-[var(--color-brand)] text-[var(--color-brand)] font-semibold'
+                                    : 'bg-[var(--bg-panel)] border-transparent hover:bg-[var(--bg-hover)]'
+                                }`}
+                              >
+                                <div className="truncate flex-1">
+                                  <span className="text-sm block truncate capitalize">{i.name}</span>
+                                  <span className="text-[10px] text-[var(--text-subtle)] truncate block">
+                                    {i.category}
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDelete(i.id, i.name);
+                                  }}
+                                  className="text-[var(--text-subtle)] hover:text-red-400 p-1 transition-colors ml-2"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+                            );
+                          })
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    {/* Search bar for base */}
+                    <div className="relative mb-3 w-full">
+                      <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 opacity-50 z-10" size={14} />
+                      <Input
+                        type="text"
+                        placeholder="Search official base items..."
+                        className="text-xs w-full"
+                        slotProps={{
+                          htmlInput: {
+                            className: 'pl-7'
+                          }
+                        }}
+                        value={baseSearch}
+                        onChange={(e) => setBaseSearch(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="space-y-1.5 max-h-[350px] overflow-y-auto pr-1">
+                      {Object.keys(ItemMechanics)
+                        .filter((slug) =>
+                          slug.replace(/-/g, ' ').toLowerCase().includes(baseSearch.toLowerCase())
+                        )
+                        .sort()
+                        .map((slug) => {
+                          const isActive = item.id === slug && !isEditingExisting;
+                          const niceName = slug.replace(/-/g, ' ');
+                          return (
+                            <div
+                              key={slug}
+                              onClick={() => handleFetchItem(slug)}
+                              className={`flex justify-between items-center px-3 py-2 rounded-md cursor-pointer transition-all border ${
+                                isActive
+                                  ? 'bg-[var(--color-brand)]/10 border-[var(--color-brand)] text-[var(--color-brand)] font-semibold'
+                                  : 'bg-[var(--bg-panel)] border-transparent hover:bg-[var(--bg-hover)]'
+                              }`}
+                            >
+                              <div className="truncate flex-1">
+                                <span className="text-sm block truncate capitalize">{niceName}</span>
+                                <span className="text-[10px] text-[var(--text-subtle)] truncate block">
+                                  Predefined rule configuration
+                                </span>
+                              </div>
+                              <Copy size={12} className="opacity-40" />
+                            </div>
+                          );
+                        })}
+                      {Object.keys(ItemMechanics).filter((slug) =>
+                        slug.replace(/-/g, ' ').toLowerCase().includes(baseSearch.toLowerCase())
+                      ).length === 0 && baseSearch && (
+                        <div className="text-center py-4">
+                          <Typography variant="caption" color="subtle" className="block mb-2 italic">
+                            No predefined rules for "{baseSearch}"
+                          </Typography>
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            className="mx-auto animate-pulse"
+                            onClick={() => handleFetchItem(baseSearch.toLowerCase().trim().replace(/\s+/g, '-'))}
+                            disabled={isFetchingBase}
+                          >
+                            {isFetchingBase ? 'Fetching...' : 'Fetch from PokeAPI'}
+                          </Button>
+                          {cloneError && (
+                            <Typography variant="caption" className="text-red-400 block mt-2">
+                              {cloneError}
+                            </Typography>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+              </Card>
+            </div>
 
             <Card variant="panel">
               <Typography variant="h3" className="mb-4 text-purple-400 flex items-center gap-2">
@@ -146,7 +416,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
               </Typography>
               <Typography variant="body" color="subtle" className="text-sm">
                 Items created here will instantly appear in the <strong>DM's Master Database</strong> and the <strong>Trainer Inventory Search</strong>.
-                <br/><br/>
+                <br /><br />
                 Setting the category properly ensures the item sorts into the correct "Pocket" (e.g., Medicine, Pokéballs) on the player's screen!
               </Typography>
             </Card>
@@ -154,8 +424,34 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
 
           {/* Right Column: The Editor */}
           <div className="lg:col-span-2 space-y-6">
-            <Card variant="panel" padding="lg" className="shadow-xl">
-              
+            <Card variant="panel" padding="lg" className="shadow-xl relative">
+              {isFetchingBase && (
+                <div className="absolute inset-0 bg-black/50 z-50 flex flex-col items-center justify-center rounded-xl">
+                  <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[var(--color-brand)] mb-3"></div>
+                  <Typography variant="body" className="font-semibold text-white">Fetching base item data...</Typography>
+                </div>
+              )}
+
+              {/* Mode Banner */}
+              <div className={`mb-6 px-3.5 py-2.5 rounded-xl flex items-center justify-between text-xs font-semibold border ${
+                isEditingExisting 
+                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-200' 
+                  : item.id !== 'new-custom-item' && ItemMechanics[item.id]
+                    ? 'bg-blue-500/10 border-blue-500/30 text-blue-200'
+                    : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
+              }`}>
+                <span>
+                  {isEditingExisting 
+                    ? `✏️ Editing Campaign Custom Item: "${item.name}"` 
+                    : item.id !== 'new-custom-item' && ItemMechanics[item.id]
+                      ? `✨ Customizing Predefined Base Item: "${item.name}" (Draft Override)`
+                      : `✨ Creating New Custom Item Draft`}
+                </span>
+                <span className="opacity-80 font-mono text-[10px]">
+                  ID: {item.id}
+                </span>
+              </div>
+
               {/* Top Row: Sprite and Basic Info */}
               <div className="flex flex-col sm:flex-row gap-6 mb-8">
                 {/* Sprite Preview */}
@@ -166,25 +462,25 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
                     <Typography variant="caption" className="opacity-50 text-xs text-center px-1 block">Item Sprite (Drop URL)</Typography>
                   )}
                 </div>
-                
+
                 {/* Core Identity */}
                 <div className="flex-1 space-y-4">
                   <div>
                     <Typography variant="label" className="mb-1 block">Item Name</Typography>
-                    <Input 
-                      type="text" 
+                    <Input
+                      type="text"
                       value={item.name}
-                      onChange={(e) => setItem({...item, name: e.target.value, id: e.target.value.toLowerCase().replace(/\s+/g, '-')})}
+                      onChange={(e) => setItem({ ...item, name: e.target.value, id: e.target.value.toLowerCase().replace(/\s+/g, '-') })}
                       className="text-lg font-bold"
                     />
                   </div>
-                  
+
                   <div className="flex gap-4">
                     <div className="flex-1">
                       <Typography variant="label" className="mb-1 block">Category / Bag Pocket</Typography>
-                      <Select 
+                      <Select
                         value={item.category}
-                        onChange={(e) => setItem({...item, category: e.target.value})}
+                        onChange={(e) => setItem({ ...item, category: e.target.value })}
                       >
                         {CATEGORIES.map(cat => (
                           <option key={cat.value} value={cat.value}>{cat.label}</option>
@@ -192,12 +488,12 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
                       </Select>
                     </div>
                     <div className="flex-1">
-                       <Typography variant="label" className="mb-1 block">Sprite URL</Typography>
-                      <Input 
-                        type="text" 
+                      <Typography variant="label" className="mb-1 block">Sprite URL</Typography>
+                      <Input
+                        type="text"
                         placeholder="https://raw.github..."
                         value={item.sprite_url}
-                        onChange={(e) => setItem({...item, sprite_url: e.target.value})}
+                        onChange={(e) => setItem({ ...item, sprite_url: e.target.value })}
                       />
                     </div>
                   </div>
@@ -207,9 +503,9 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
               {/* Description */}
               <div className="mb-8">
                 <Typography variant="label" className="mb-1 block">Effect Description (Player Facing)</Typography>
-                <Textarea 
+                <Textarea
                   value={item.effect_text}
-                  onChange={(e) => setItem({...item, effect_text: e.target.value})}
+                  onChange={(e) => setItem({ ...item, effect_text: e.target.value })}
                   rows={3}
                   placeholder="e.g., An item to be held by a Pokémon. It boosts Attack but only allows the use of one move."
                 />
@@ -218,31 +514,31 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
               {/* VTT Math Modifiers */}
               <div className="mb-8 border-t border-[var(--border-subtle)] pt-6">
                 <Typography variant="h3" className="mb-1 flex items-center gap-2">
-                  <Sword size={18} className="text-[var(--color-hp-low)]"/>
+                  <Sword size={18} className="text-[var(--color-hp-low)]" />
                   Static Math Modifiers
                 </Typography>
                 <Typography variant="caption" className="mb-4 block">Passively applied by the VTT math engine when held.</Typography>
-                
+
                 <Card variant="surface" padding="md" className="flex gap-4 items-end">
                   <div className="flex-1">
                     <Typography variant="label" className="mb-1 block">Stat Target</Typography>
-                    <Select 
+                    <Select
                       value={item.modifiers.stat_target}
-                      onChange={(e) => setItem({...item, modifiers: {...item.modifiers, stat_target: e.target.value}})}
+                      onChange={(e) => setItem({ ...item, modifiers: { ...item.modifiers, stat_target: e.target.value } })}
                     >
                       {STAT_TARGETS.map(t => (
                         <option key={t.value} value={t.value}>{t.label}</option>
                       ))}
                     </Select>
                   </div>
-                  
+
                   <div className="w-32">
                     <Typography variant="label" className="mb-1 block">Multiplier</Typography>
-                    <Input 
-                      type="number" 
+                    <Input
+                      type="number"
                       step="0.1"
                       value={item.modifiers.multiplier}
-                      onChange={(e) => setItem({...item, modifiers: {...item.modifiers, multiplier: parseFloat(e.target.value) || 1}})}
+                      onChange={(e) => setItem({ ...item, modifiers: { ...item.modifiers, multiplier: parseFloat(e.target.value) || 1 } })}
                       disabled={item.modifiers.stat_target === 'none'}
                       className="w-full"
                     />
@@ -253,14 +549,15 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
               {/* Trigger Engine */}
               <div className="border-t border-[var(--border-subtle)] pt-6">
                 <Typography variant="h3" className="mb-1 flex items-center gap-2">
-                  <Zap size={18} className="text-[var(--color-hp-med)]"/>
+                  <Zap size={18} className="text-[var(--color-hp-med)]" />
                   Event Triggers
                 </Typography>
                 <Typography variant="caption" className="mb-4 block">Visual Scripting: Tell the VTT when this item activates and what it does.</Typography>
-                
-                <DynamicRuleBuilder 
-                  rules={item.triggers} 
-                  onChange={(newRules: any[]) => setItem({...item, triggers: newRules})} 
+
+                <DynamicRuleBuilder
+                  rules={item.triggers}
+                  onChange={(newRules: any[]) => setItem({ ...item, triggers: newRules })}
+                  campaignId={campaignId}
                 />
               </div>
 

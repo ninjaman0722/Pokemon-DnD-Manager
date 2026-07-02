@@ -24,6 +24,7 @@ This document outlines the current developmental status of the Pokémon D&D Virt
     *   **Spellbook:** Move Forge, Custom Ability Forge, and Type Forge (new types). `(COMPLETE)`
     *   **World Map:** Environment Forge (weather, terrain, hazards). `(COMPLETE)`
     *   **Rulebook:** Condition Clinic (custom statuses) and Trainer Skill Tree. `(COMPLETE)`
+*   **Dynamic Parameter & Redux Caching System:** Decoupled parameters from the rules engine code. Created PokéAPI caching slice (`pokeApiSlice`), pre-seeded native battle state slice (`homebrewSlice`), and a shared, reference-counted, real-time subscriber hook (`useDynamicList`) for live scripting dropdown updates. `(COMPLETE)`
 *   **Upcoming Feature: The Cartridge System (Import/Export)**
     *   **Status:** `PLANNED`
     *   **Engineering Standards Protocol:** 
@@ -56,7 +57,7 @@ This document outlines the current developmental status of the Pokémon D&D Virt
 *   **Damage Calculator (`DamageCalculator.ts`):** Official Pokémon RPG formulas, unified to support both official `.power` and custom `.base_power` move attributes, and fixed to enforce lowercase STAB matching. `(COMPLETE)`
 *   **Initiative System (`InitiativeTracker.ts`):** Turns initiative scores calculated using Speed stats, stage changes, priority, and dice rolls. `(COMPLETE)`
 *   **Catching Mechanics (`CatchMechanics.ts`):** Base DC calculators mapping HP levels and status conditions lowercased to align with production Zod schemas. `(COMPLETE)`
-*   **Visual Rule Execution Engine (`RuleEvaluator.ts`):** Complete parsed triggers (`on_turn_start`, `on_turn_end`, `on_enter_field`, `on_attack_hit`, `on_damage_taken`) supporting fractional arithmetic, custom status applications, and d20 dice checks. `(COMPLETE)`
+*   **Visual Rule Execution Engine (`RuleEvaluator.ts`):** Complete parsed triggers (`on_turn_start`, `on_turn_end`, `on_enter_field`, `on_attack_hit`, `on_damage_taken`) supporting fractional arithmetic, custom status applications, and d20 dice checks. Expanded to support 5 new triggers (fainting, stat drop, using move, weather change, healing), 4 new conditions (holds item, affected by hazard, compare stats, move details), and explicit OR grouping (Condition Groups) in a 100% backward-compatible architecture. `(COMPLETE)`
 *   **Type-Safety Migration:** Ported 100% of calculation files to typed TypeScript supported by comprehensive vitest suites. `(COMPLETE)`
 
 ---

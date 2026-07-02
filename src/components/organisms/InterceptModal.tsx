@@ -9,6 +9,7 @@ import { Sprite } from '../atoms/PokemonSprite';
 import type { Combatant } from './PokemonCombatCard';
 import { getTypeMultiplier } from '../../engine/TypeDictionary';
 import { calculateBaseRawDamage } from '../../engine/DamageCalculator';
+import { getModifiedMoveType } from '../../engine/CombatantProperties';
 
 export interface InterceptAction {
   attacker: Combatant;
@@ -31,8 +32,6 @@ interface InterceptModalProps {
 }
 
 export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCombatants, onResolve }) => {
-  if (!intercept) return null;
-
   const [selectedTargetIds, setSelectedTargetIds] = useState<string[]>([]);
   const [targetResolutions, setTargetResolutions] = useState<Record<string, 'miss' | 'hit' | 'crit'>>({});
 
@@ -43,23 +42,13 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
     }
   }, [intercept]);
 
+  if (!intercept) return null;
+
   const isStab = intercept.attacker.types
     ? intercept.attacker.types.map(t => t.toLowerCase()).includes(intercept.move.type.toLowerCase())
     : false;
 
-  const getAccuracyTarget = (accuracy: number): number => {
-    if (accuracy >= 100) return 2; // Hits on 2+ (1 always misses in tabletop)
-    if (accuracy >= 95) return 3;
-    if (accuracy >= 90) return 4;
-    if (accuracy >= 85) return 5;
-    if (accuracy >= 80) return 6;
-    if (accuracy >= 75) return 7;
-    if (accuracy >= 70) return 8;
-    if (accuracy >= 50) return 12;
-    return Math.max(2, Math.min(20, Math.round(21 - (accuracy / 5))));
-  };
 
-  const accTarget = getAccuracyTarget(intercept.move.accuracy ?? 100);
 
   const getMatchupDescription = (multiplier: number): string => {
     if (multiplier >= 4) return "4.0x Extremely Effective! 🔥🔥";
@@ -88,7 +77,7 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
     >
       <div className="space-y-6">
         {/* Attacker Block */}
-        <div className="flex gap-4 items-center bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)]">
+        <div className="flex gap-4 items-center bg-gradient-to-r from-[var(--bg-surface)] to-[var(--bg-panel)] p-4 rounded-xl border border-[var(--border-subtle)] shadow-[0_4px_20px_rgba(0,0,0,0.5)]">
           <Sprite 
             url={intercept.attacker.sprite_url} 
             name={intercept.attacker.name} 
@@ -98,16 +87,16 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
             size="lg" 
           />
           <div className="flex-grow">
-            <Typography variant="h4" className="font-bold capitalize text-xl">{intercept.attacker.name} (Lv. {intercept.attacker.level})</Typography>
+            <Typography variant="h4" className="font-black capitalize text-2xl drop-shadow-md text-[var(--color-brand)]">{intercept.attacker.name} <span className="text-sm font-normal text-slate-400 font-mono">(Lv. {intercept.attacker.level})</span></Typography>
             <div className="flex gap-4 text-xs font-mono opacity-80 mt-1">
-              <span>Types: {intercept.attacker.types?.join('/')}</span>
-              {isStab && <span className="text-green-400 font-bold">STAB active (1.5x)</span>}
+              <span className="bg-slate-900 px-2 py-0.5 rounded border border-slate-700 shadow-inner">Types: {intercept.attacker.types?.join('/')}</span>
+              {isStab && <span className="text-green-400 font-bold bg-green-950/50 px-2 py-0.5 rounded border border-green-900/50">STAB active (1.5x)</span>}
             </div>
           </div>
           <div className="text-right font-sans border-l border-[var(--border-subtle)] pl-4">
-            <Typography variant="caption" color="subtle">Move Specs</Typography>
-            <Typography variant="body" className="font-bold text-sm uppercase text-[var(--color-brand)]">{intercept.move.type} • {intercept.move.category}</Typography>
-            <Typography variant="caption" color="subtle" className="mt-1 block">Power: {intercept.move.power || '—'}</Typography>
+            <Typography variant="caption" color="subtle" className="tracking-widest uppercase font-black text-[10px]">Move Specs</Typography>
+            <Typography variant="body" className="font-black text-sm uppercase text-[var(--color-brand)] bg-[var(--color-brand)]/10 px-2 py-1 rounded mt-1 border border-[var(--color-brand)]/20">{intercept.move.type} • {intercept.move.category}</Typography>
+            <Typography variant="caption" color="subtle" className="mt-1 block font-mono">Power: {intercept.move.power || '—'}</Typography>
           </div>
         </div>
 
@@ -155,19 +144,32 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
               const target = allCombatants.find(c => c.id === targetId);
               if (!target) return null;
 
-              const typeMult = getTypeMultiplier(intercept.move.type, target.types || []);
+              const activeRes = targetResolutions[targetId] || 'hit';
+              const isCrit = activeRes === 'crit';
+              
+              const calcState = {
+                battleEngine: {
+                  combatants: allCombatants
+                }
+              };
+              const moveType = getModifiedMoveType(intercept.attacker, intercept.move.type, calcState);
+              const typeMult = getTypeMultiplier(moveType, target.types || []);
+
               const rawDmg = calculateBaseRawDamage(
                 intercept.attacker,
                 target,
                 {
                   category: intercept.move.category,
-                  type: intercept.move.type,
+                  type: moveType,
+                  originalType: intercept.move.type,
                   power: intercept.move.power
                 },
-                typeMult
+                typeMult,
+                1,
+                undefined,
+                isCrit,
+                calcState
               );
-
-              const activeRes = targetResolutions[targetId] || 'hit';
 
               return (
                 <div key={targetId} className="bg-[var(--bg-panel)] rounded-xl border border-[var(--border-subtle)] p-3 flex justify-between items-center gap-4">
@@ -224,18 +226,18 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
         </div>
 
         {/* Footer actions */}
-        <div className="border-t border-[var(--border-subtle)] pt-6">
-          <Typography variant="label" color="warning" className="text-center mb-4 flex flex-col items-center justify-center gap-1 font-sans">
-            <span className="flex items-center gap-2 text-orange-400 font-black tracking-wider text-base uppercase">
-              <Shield size={18}/> Awaiting DM Dice Roll Resolution
-            </span>
-            <span className="text-xl text-cyan-400 font-extrabold mt-1">
-              🎲 ROLL TARGET: Roll a {accTarget}+ on d20 to Hit!
-            </span>
-            <span className="text-xs text-[var(--text-subtle)] opacity-80 mt-0.5">
-              🎯 CRITICAL RANGE: Crits on a natural 20
-            </span>
-          </Typography>
+        <div className="border-t border-[var(--border-subtle)] pt-6 mt-4">
+          <div className="bg-slate-950/80 rounded-xl border border-amber-500/30 p-4 mb-6 shadow-[inset_0_0_30px_rgba(245,158,11,0.05)] relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-1 h-full bg-amber-500 shadow-[0_0_15px_rgba(245,158,11,0.8)]"></div>
+            <Typography variant="label" color="warning" className="text-center flex flex-col items-center justify-center gap-1 font-sans relative z-10">
+              <span className="flex items-center gap-2 text-orange-400 font-black tracking-widest text-sm uppercase mb-1">
+                <Shield size={16}/> Action Resolution Required
+              </span>
+              <span className="text-2xl text-amber-400 font-black drop-shadow-[0_2px_4px_rgba(0,0,0,1)]">
+                🎯 Move Accuracy: {intercept.move.accuracy ?? 100}%
+              </span>
+            </Typography>
+          </div>
           
           <div className="flex gap-4">
             <Button variant="action" onClick={() => onResolve([])} className="flex-1 py-4 text-lg">
@@ -246,20 +248,35 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
               onClick={() => {
                 const results = selectedTargetIds.map(targetId => {
                   const target = allCombatants.find(c => c.id === targetId)!;
-                  const typeMult = getTypeMultiplier(intercept.move.type, target.types || []);
+                  const resolution = targetResolutions[targetId] || 'hit';
+                  const isCrit = resolution === 'crit';
+                  
+                  const calcState = {
+                    battleEngine: {
+                      combatants: allCombatants
+                    }
+                  };
+                  const moveType = getModifiedMoveType(intercept.attacker, intercept.move.type, calcState);
+                  const typeMult = getTypeMultiplier(moveType, target.types || []);
+
                   const rawDmg = calculateBaseRawDamage(
                     intercept.attacker,
                     target,
                     {
                       category: intercept.move.category,
-                      type: intercept.move.type,
+                      type: moveType,
+                      originalType: intercept.move.type,
                       power: intercept.move.power
                     },
-                    typeMult
+                    typeMult,
+                    1,
+                    undefined,
+                    isCrit,
+                    calcState
                   );
                   return {
                     targetId,
-                    resolution: targetResolutions[targetId] || 'hit',
+                    resolution,
                     calculatedDamage: rawDmg,
                     multiplier: typeMult
                   };

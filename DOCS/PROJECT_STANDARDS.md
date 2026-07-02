@@ -20,9 +20,9 @@ Every Dialog, Modal, Drawer, or overlay must provide exactly three independent, 
 * **Directional Focus:** Upon opening, focus must immediately shift to the first logical interactive element (e.g., primary form field or "Cancel" action), not the "Submit" or destructive buttons.
 * **Focus Restoration:** Upon closure, active focus must immediately return to the precise trigger element that initiated the modal. Avoid leaving focus in a dead state or on the body element.
 
-### Button & Icon Affordance
+### Button & Icon Affordance (Prevention of Bugs #49-#54)
 * **No Naked Icons:** Every icon-only button must be an MUI `<IconButton>` equipped with a clear, descriptive `aria-label` for screen reader accessibility.
-* **Tactile Targets:** Standard touch targets must be at least `44 × 44px` on mobile viewports. Use MUI’s `size="large"` or custom padding classes (`p-3`) to expand click bounds without expanding visual boundaries.
+* **Tactile Targets:** Standard touch targets must be at least `44 × 44px` on mobile viewports. This is particularly critical for VTT sheet buttons, including **HP increment/decrement selectors**, status condition checkboxes, stat stage reset toggles, and navigation preset switches. Use MUI’s `size="large"` or explicit padding classes (`p-3` or custom minimum heights) to expand click bounds.
 
 ---
 
@@ -41,9 +41,11 @@ Every Dialog, Modal, Drawer, or overlay must provide exactly three independent, 
 
 ## 3. Visual Consistency & Design Tokens
 
-### The "No-Raw-HTML" Rule
+### The "No-Raw-HTML" & Input Wrapper Rule (Prevention of Bugs #3, #42, #43)
 * **Text Controls:** Raw HTML tags like `<h1>`, `<p>`, `<span>`, and `<div>` containing orphan text strings are **strictly banned** for rendering copy.
 * **Component-First:** All text rendering must use the MUI `<Typography>` component (or a custom theme wrapper applying Tailwind tokens) to enforce strict typography hierarchy, color scales, and system-wide style overrides.
+* **Nesting Limitations:** Sibling or parent-child nesting of heading/typography components is prohibited (e.g. rendering a `<Typography variant="h3">` inside another `<Typography variant="h2">` or having `<h2>` nested inside `<h3>`). This triggers React hydration failures. If a component accepts a React node as a title, inspect its type and render it directly without wrapping it in an outer `<Typography>` tag.
+* **Form Inputs:** Direct usage of raw HTML `<select>`, `<input>`, or `<textarea>` elements is **strictly banned** in component files. Developers must always use custom atomic wrapper components (`<Select>`, `<Input>`, `<NumberInput>`, `<Textarea>`) to ensure access to focus indicators, layout boundaries, and standardized styling.
 
 ### Semantic Color Usage
 Avoid using arbitrary HSL or HEX codes in components. Leverage the semantic theme properties bound in `src/index.css` and `src/theme.ts`:
@@ -104,6 +106,10 @@ Zustand serves as our local runtime state engine. To avoid component re-renderin
 * **Zustand:** Ideal for active, fast-changing session data (e.g., active active battle state, selected filters, open panels).
 * **Firestore Sync:** Ensure permanent records (e.g., character sheets, campaign logs, user inventory) write through to Firestore. Keep Zustand stores as local read mirrors, populated by real-time sync listeners.
 
+### Queue/Array Design for Multi-Event States (Prevention of Bug #1)
+* **Avoid Single-Value Overwrites:** When designing state models that track events occurring in parallel or inside loops (such as multiple Pokémon fainting in a single turn, multiple triggers, or concurrent player input phases), do not store state as a single scalar value or object (e.g. `replacement_info`). Instead, always structure these fields as lists or queue arrays (e.g. `replacement_queue`). 
+* **State Processing:** Update state by appending new occurrences to the array and process them sequentially (e.g., shifting the front element off the queue once resolved), guaranteeing that no concurrent event is overwritten or lost during database write operations.
+
 ---
 
 ## 7. Firebase Real-Time Listeners & Data Safety
@@ -120,6 +126,27 @@ Zustand serves as our local runtime state engine. To avoid component re-renderin
   }, [docRef]);
   ```
 * **Offline Resiliency:** Ensure Firebase offline persistence is enabled. Write UI state with optimistic defaults so the application remains functional under spotty, basement-table network environments.
+
+### Asynchronous State Updates & Cache Pollution (Prevention of Bugs #62, #63)
+* **Mount Status Tracking:** Any asynchronous operation (Firestore document query, network call, API dispatch) initiated inside a component's lifecycle must track its active mount status. Use an `isMounted` boolean inside the `useEffect` to abort `setState` calls if the component unmounts before the asynchronous Promise resolves:
+  ```typescript
+  useEffect(() => {
+    let isMounted = true;
+    const fetchData = async () => {
+      const result = await fetchFromDB();
+      if (!isMounted) return; // Prevent setting state on unmounted components
+      setState(result);
+    };
+    fetchData();
+    return () => {
+      isMounted = false;
+    };
+  }, [id]);
+  ```
+* **Global Registry Cleanups:** Hooks that dynamically register keys to shared global structures or singleton objects (such as `AbilityMechanics` or type effectiveness maps) **must** track all keys added during their active lifespan and explicitly delete them inside the cleanup handler on component unmount or campaign room switch.
+
+### Complete Dependency Arrays for Data Hooks (Prevention of Bug #35)
+* **No Missing Dependencies:** All dynamic parameters, filter properties (including field name, value, and comparison operator like `==` or `!=`), and paging configurations passed to custom synchronization hooks (such as `useFirebaseCollection` or `useDynamicList`) must be included in the hook's `useEffect` dependency array. This guarantees that the hook correctly tears down the old snapshot connection and re-subscribes to the new query whenever any parameter changes.
 
 ---
 
@@ -170,12 +197,125 @@ Pokemon DND campaigns feature a lot of retro sprite art.
 
 ## 12. Component Architecture & Code Hygiene
 
-* **Structural Division:**
-  * `src/components/ui/`: Contains wrapped, branded MUI primitives and micro-interaction components. These must be reusable and isolated from domain state.
-  * `src/components/features/`: Contains feature-specific domain components (e.g., `ActiveBattleSheet`, `CharacterStatsCard`) that hook directly into Zustand stores.
+* **Structural Division (Atomic Design):**
+  * `src/components/atoms/`: Contains wrapped, single-purpose primitives (e.g. `Button`, `Input`, `Typography`, `Modal`, `Sprite`). These must be highly reusable, modular, and isolated from domain state.
+  * `src/components/molecules/`: Combines multiple atoms into a functional group (e.g. `MoveButton`, `ItemCard`, `StatAdjustmentRow`). These should represent simple interactions.
+  * `src/components/organisms/`: Complex, domain-specific, state-aware structures composing atoms and molecules (e.g. `PCBoxGrid`, `InventoryGrid`, `PokemonCombatCard`, `CampaignNavigation`, `AddPokemonModal`). These hook directly into stores or Firebase.
+  * `src/components/templates/`: Page-level layouts structuring organisms (e.g. `BestiaryDashboard`, `ArmoryDashboard`, `SpellbookDashboard`).
+  * `src/components/common/`: Contextual application-level wrappers (e.g. `ProtectedRoute`).
 * **Linting & Formatting Standard:** Always verify changes by running the project build, lint, or type-checks:
   ```bash
   npm run build
   npm run lint
   ```
   Strictly resolve all compiler warnings. Bypassing type-checking via `// @ts-ignore` or using `any` is unacceptable. Make type declarations descriptive and type-safe.
+
+---
+
+## 13. Routing & Data Loaders (Modern Loader Protocols)
+
+* **Route-Driven Data:** Use modern routing (e.g., React Router v7 or TanStack Router) where data is fetched using loader functions. Do not fire side-effect data fetches in `useEffect` on component mount for route-level data.
+* **Suspense Integration:** Pair routes with `<Suspense>` boundaries. Components should resolve loaded data using the React 19 `use` hook, eliminating standard boilerplate like loading spinner states in leaf components.
+
+---
+
+## 14. Error Boundaries & Fallback Protocols
+
+* **Zero White-Screens:** Banish application-wide crashes. Every major feature dashboard (e.g., Bestiary, Armory, Campaign Dashboard) and route template must be wrapped in a React Error Boundary (`react-error-boundary`).
+* **Visual Fallbacks:** Define custom, non-disruptive, theme-aware error card fallbacks. These should clearly show that a sub-feature has crashed, log the error to telemetry, and provide a "Try Again" button that resets the boundary state.
+
+---
+
+## 15. Accessibility & Motion Controls (Reduced Motion)
+
+* **Respect User Preferences:** Dynamic UI transitions and animations (whether pure CSS transitions or Framer Motion) must respect the user's OS preference for reduced motion.
+* **Implement Media Queries:** Always wrap layout scaling animations or extensive translation/rotational effects in Tailwind's `motion-safe:` modifier or check the user's motion preference using Framer Motion's `useReducedMotion` hooks:
+  ```css
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation-delay: -1ms !important;
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      background-attachment: scroll !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0s !important;
+      transition-delay: 0s !important;
+    }
+  }
+  ```
+
+---
+
+## 16. Expanded Quality Control & Test Coverage
+
+* **Automated Component Verification:** In addition to mathematical isolation tests in `src/engine/__tests__/`, standard custom hooks and complex interactive components (such as form workflows and modal gates) must be validated with component tests (Vitest + React Testing Library).
+* **E2E Validation:** Major end-to-end flows (e.g., creating custom homebrew abilities, setting up a battle lobby, performing initiative loops) must be validated using Playwright integration flows under multiple responsive viewport simulations.
+
+---
+
+## 17. Tooling: Biome & ESLint Flat Config
+
+* **Code Formatting:** The project relies on Biome for swift, uniform formatting and linting. Every code contribution must conform to `biome.json` rules.
+* **Lint Enforcements:** Flat configuration format (`eslint.config.js`) manages deep structural static analysis. All warnings and errors must be resolved in local environments before checking in code. Bypassing compilation checks is prohibited.
+
+---
+
+## 18. Commit & Repository Hygiene
+
+* **Conventional Commits:** All git commits must adhere to the Conventional Commits specification:
+  * `feat: ...` for a new feature.
+  * `fix: ...` for a bug fix.
+  * `docs: ...` for documentation changes.
+  * `style: ...` for changes that do not affect the meaning of the code (formatting, white-space, etc.).
+  * `refactor: ...` for a code change that neither fixes a bug nor adds a feature.
+  * `test: ...` for adding missing tests or correcting existing tests.
+  * `chore: ...` for updates to build scripts, dependencies, or configuration.
+* **Branching Strategy:** Keep branch names semantic and descriptive, prefixed by context (e.g. `feature/character-sheet`, `bugfix/initiative-rounding`).
+
+---
+
+## 19. Repository Settings & Publishing Safety
+
+### Official Repositories
+* **Main Repository:** [ninjaman0722/Pokemon-DnD-Manager](https://github.com/ninjaman0722/Pokemon-DnD-Manager)
+
+### Pre-Push Verification Protocol
+To ensure the integrity of the main branch on GitHub, **never push unverified code**. 
+1. **Command Execution Safety:** Antigravity operates on a secure standard requiring manual user confirmation for terminal commands (including `git push`).
+2. **Mandatory Local Testing:** Before proposing or performing any git push, the agent or developer **must** verify the codebase compiles and passes linting checks:
+   ```bash
+   npm run build
+   npm run lint
+   ```
+3. **Automated Enforcement (Git Pre-Push Hook):** An automated pre-push hook is installed at `.git/hooks/pre-push`. Any attempt to run `git push` will automatically trigger `npm run build && npm run lint`. If either fails, the push is immediately blocked. Never bypass this hook.
+
+---
+
+## 20. Homebrew Extensibility & Engine Property Abstraction
+
+To ensure that homebrew abilities and items are 100% supported and never break, all developers and agents must adhere to the **Principle of Co-Equal Engine Properties**.
+
+### The Rule of Property Abstraction:
+Never hardcode static list checks of Pokémon ability/item IDs directly inside formula layers, action resolutions, status calculations, or damage rules. Instead, write centralized, co-equal utility helper functions that inspect **both** classic main-series IDs (for backwards compatibility) **and** generic property variables in the `ability` and `held_item` JSON objects.
+
+### Verification and Test-Driven Enforcement:
+When implementing or modifying combat rules, you must write co-equal test suites in `src/engine/__tests__/`. For every official ability test, you must include a corresponding test case verifying that a **custom homebrew ability** utilizing the dynamic schema property behaves identically to the official one.
+
+---
+
+## 10. The Three-Pillar Accountability & Validation Framework (SSoT)
+
+To ensure absolute engineering accountability, eliminate hallucinations, and prevent code regressions as we scale the battle engine, all development must strictly treat **Smogon Showdown references** and **JSON backlogs** as our **Single Source of Truth (SSoT)**. We enforce a **Three-Pillar Accountability Protocol**:
+
+### Pillar 1: Backlog & Reference Curation (Accountability Records)
+* **Backlogs (`DOCS/*_backlog.json`):** Holds lists of all uncompleted abilities, items, moves, statuses, or field mechanics that must be implemented.
+* **References (`DOCS/*_reference.json`):** Holds curations of real Showdown/Smogon rules and PokéAPI descriptions fetched and compiled via our scripting pipeline (e.g., `scripts/build_references.ts`).
+* **Protocol:** Before implementing any new mechanic, agents MUST read the active `.json` reference file to gather the exact mechanical specifications and avoid hallucinating edge cases.
+
+### Pillar 2: The "Vitest Backlog Guard" (Automated Backlog Tracking)
+* **Rule:** An implemented mechanic (ability, item, move, status, weather, hazard, etc.) **cannot** be removed from its respective backlog list unless a corresponding automated unit test (written in Vitest) is present, executed, and passing.
+* **Verification:** DMs or scripts can run automated verification tools (e.g., `remove_from_backlog.ts`) to ensure that test coverages match implemented keys, creating a transparent, auditable paper trail of completed tasks.
+
+### Pillar 3: Zod Schema-Driven Custom Rules
+* **Rule:** Every dynamic condition and action defined inside homebrew abilities, held items, moves, or custom status triggers must validate cleanly against our Zod schema configurations in `src/schema/index.ts` and compile against `src/engine/rules/RuleDictionary.ts`.
+* **Verification:** A standard validation test suite (`RuleCompilation.test.ts`) must routinely assert that all JSON-defined rules match registered triggers, preventing typos, deprecated properties, or illegal arguments from ever entering production code.

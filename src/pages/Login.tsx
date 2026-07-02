@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Skeleton, Box, Alert, InputAdornment } from '@mui/material';
-import { useAuthStore, LoginPayloadSchema, SignUpPayloadSchema } from '../store/useAuthStore';
+import { useAuthStore, LoginPayloadSchema, SignUpPayloadSchema } from '../store/zustand/useAuthStore';
 import { Card } from '../components/atoms/Card';
 import { Button } from '../components/atoms/Button';
 import { Input } from '../components/atoms/Input';

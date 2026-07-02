@@ -1,36 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { useDragStore } from '../../stores/useDragStore';
+import { useDragStore } from '../../store/zustand/useDragStore';
 import { Sprite } from '../atoms/PokemonSprite';
-import type { PokemonInstance, Trainer } from '../../schema';
+import type { PokemonInstance, Trainer, WallpaperDesign, PCBox } from '../../schema';
 import { Card } from '../atoms/Card';
 import { Typography } from '../atoms/Typography';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
+import { Select } from '../atoms/Select';
 import { AlertModal } from '../atoms/AlertModal';
 import { ConfirmModal } from '../atoms/ConfirmModal';
 import { 
   ChevronLeft, ChevronRight, Plus, Edit2, Check, 
   ArrowUpDown, Copy, Trash2, FolderSync, X, Paintbrush, ArrowDown
 } from 'lucide-react';
+import { PCBoxPaintbrushToolbar } from '../molecules/PCBoxPaintbrushToolbar';
 
 interface PCBoxGridProps {
   trainer: Trainer;
   allPokemon: PokemonInstance[];
   onTrainerUpdate: (updates: Partial<Trainer>) => Promise<void>;
-}
-
-interface SlotDesign {
-  color: string;
-  texture: string;
-  style: string;
-  badge?: string;
-}
-
-interface WallpaperDesign {
-  color: string;
-  texture: string;
-  style: string;
-  slots?: Record<number, SlotDesign>;
 }
 
 const BASE_COLORS = [
@@ -103,7 +91,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
   const [paintBadge, setPaintBadge] = useState('none');
 
   // Ensure we always have at least one box
-  const boxes = trainer.pc_boxes?.length > 0 ? trainer.pc_boxes : [{ boxID: 'default', boxName: 'Box 1', pokemon: Array(30).fill(null) }];
+  const boxes: PCBox[] = trainer.pc_boxes?.length > 0 ? trainer.pc_boxes : [{ boxID: 'default', boxName: 'Box 1', pokemon: Array(30).fill(null) }];
   const currentBox = boxes[currentBoxIndex] || boxes[0];
   const slots = Array.from({ length: 30 }).map((_, i) => currentBox.pokemon[i] || null);
 
@@ -120,51 +108,58 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Synchronize wallpaper selection when changing active boxes
+  // Synchronize wallpaper selection when changing active boxes or currentBox.wallpaper updates
   useEffect(() => {
-    if (trainer?.id && currentBox?.boxID) {
-      const savedDesignStr = localStorage.getItem(`pc-box-design-v2-${trainer.id}-${currentBox.boxID}`);
-      if (savedDesignStr) {
-        try {
-          const design = JSON.parse(savedDesignStr);
-          setBoxWallpaperDesign(design);
-        } catch (e) {
-          console.error("Failed to parse box design", e);
-        }
-      } else {
-        setBoxWallpaperDesign({ color: 'default', texture: 'none', style: 'solid', slots: {} });
-      }
+    if (currentBox) {
+      setBoxWallpaperDesign(currentBox.wallpaper || { color: 'default', texture: 'none', style: 'solid', slots: {} });
     }
-  }, [currentBoxIndex, currentBox?.boxID, trainer?.id]);
+  }, [currentBoxIndex, currentBox?.boxID, currentBox?.wallpaper]);
 
-  const handleResetBoxWallpaper = () => {
-    setTempBoxDesign({
+  const handleResetBoxWallpaper = async () => {
+    const nextDesign = {
       color: 'default',
       texture: 'none',
       style: 'solid',
       slots: tempBoxDesign.slots || {}
-    });
+    };
+    setTempBoxDesign(nextDesign);
+    const newBoxes = structuredClone(boxes);
+    const targetBox = newBoxes.find(b => b.boxID === currentBox.boxID);
+    if (targetBox) {
+      targetBox.wallpaper = nextDesign;
+      await onTrainerUpdate({ pc_boxes: newBoxes });
+    }
   };
 
-  const handleResetEntireBox = () => {
-    setTempBoxDesign({
+  const handleResetEntireBox = async () => {
+    const nextDesign = {
       color: 'default',
       texture: 'none',
       style: 'solid',
       slots: {}
-    });
+    };
+    setTempBoxDesign(nextDesign);
+    const newBoxes = structuredClone(boxes);
+    const targetBox = newBoxes.find(b => b.boxID === currentBox.boxID);
+    if (targetBox) {
+      targetBox.wallpaper = nextDesign;
+      await onTrainerUpdate({ pc_boxes: newBoxes });
+    }
   };
 
-  const handleApplyWallpaperDesign = () => {
+  const handleApplyWallpaperDesign = async () => {
     setBoxWallpaperDesign(tempBoxDesign);
-    if (trainer?.id && currentBox?.boxID) {
-      localStorage.setItem(`pc-box-design-v2-${trainer.id}-${currentBox.boxID}`, JSON.stringify(tempBoxDesign));
+    const newBoxes = structuredClone(boxes);
+    const targetBox = newBoxes.find(b => b.boxID === currentBox.boxID);
+    if (targetBox) {
+      targetBox.wallpaper = tempBoxDesign;
+      await onTrainerUpdate({ pc_boxes: newBoxes });
     }
     setPaintbrushActive(false);
     setShowWallpaperDesigner(false);
   };
 
-  const handlePaintSlot = (index: number) => {
+  const handlePaintSlot = async (index: number) => {
     const nextDesign = structuredClone(tempBoxDesign);
     if (!nextDesign.slots) {
       nextDesign.slots = {};
@@ -183,13 +178,26 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
     }
 
     setTempBoxDesign(nextDesign);
+    const newBoxes = structuredClone(boxes);
+    const targetBox = newBoxes.find(b => b.boxID === currentBox.boxID);
+    if (targetBox) {
+      targetBox.wallpaper = nextDesign;
+      await onTrainerUpdate({ pc_boxes: newBoxes });
+    }
   };
 
-  const handleClearPaintedSlots = () => {
-    setTempBoxDesign({
+  const handleClearPaintedSlots = async () => {
+    const nextDesign = {
       ...tempBoxDesign,
       slots: {}
-    });
+    };
+    setTempBoxDesign(nextDesign);
+    const newBoxes = structuredClone(boxes);
+    const targetBox = newBoxes.find(b => b.boxID === currentBox.boxID);
+    if (targetBox) {
+      targetBox.wallpaper = nextDesign;
+      await onTrainerUpdate({ pc_boxes: newBoxes });
+    }
   };
 
   const handleOpenWallpaperDesigner = () => {
@@ -449,7 +457,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
     setCurrentBoxIndex(newBoxes.length - 1);
   };
 
-  const handleDeleteCurrentBox = async () => {
+  const handleDeleteBox = async () => {
     if (boxes.length <= 1) return;
     
     // Safety check: is it empty?
@@ -465,10 +473,6 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
 
     const newBoxes = boxes.filter((_, idx) => idx !== currentBoxIndex);
     const nextIndex = Math.max(0, currentBoxIndex - 1);
-
-    if (trainer?.id && currentBox?.boxID) {
-      localStorage.removeItem(`pc-box-design-v2-${trainer.id}-${currentBox.boxID}`);
-    }
 
     await onTrainerUpdate({ pc_boxes: newBoxes });
     setCurrentBoxIndex(nextIndex);
@@ -648,7 +652,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
             {boxes.length > 1 && currentBox.pokemon.every(id => id === null) && (
               <Button 
                 variant="ghost" 
-                onClick={handleDeleteCurrentBox} 
+                onClick={handleDeleteBox} 
                 title="Delete Current Empty Box" 
                 className="min-w-0 p-2 h-10 w-10 flex items-center justify-center border border-red-500/30 text-red-400 rounded-lg hover:bg-red-950/30 hover:border-red-500/60 transition-colors"
               >
@@ -660,163 +664,26 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
 
       {/* 2. Management Controls Bar (Sorting, Wallpapers, Multi-Select) or Slim Toolbars */}
       {paintbrushActive ? (
-        <Card 
-          variant="panel" 
-          padding="sm" 
-          className="bg-purple-950/20 border-2 border-purple-500/40 shadow-[0_0_20px_rgba(168,85,247,0.15)] flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 rounded-xl animate-in slide-in-from-top-4 duration-200 z-30 relative"
-        >
-          <div className="flex items-center gap-2">
-            <Paintbrush size={16} className="text-purple-400 animate-pulse" />
-            <Typography variant="body" className="font-bold text-purple-100 text-sm">Slot Paintbrush Tool</Typography>
-            <Typography variant="caption" className="text-purple-300/80 hidden lg:inline-block ml-1 font-medium text-xs">Click slots in the box to paint them!</Typography>
-          </div>
-
-          <div className="flex items-center gap-3.5 flex-wrap">
-            {/* 1. Brush Color */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-extrabold uppercase text-purple-300 tracking-wider">Color:</span>
-              <select
-                value={paintColor}
-                onChange={(e) => setPaintColor(e.target.value)}
-                className="bg-black/40 border border-purple-500/30 text-purple-100 rounded-lg py-1 px-2 focus:outline-none focus:border-purple-500 text-xs font-bold cursor-pointer"
-              >
-                <option value="default">Default / Eraser</option>
-                <option value="red">Magma Red</option>
-                <option value="green">Forest Green</option>
-                <option value="blue">Ocean Blue</option>
-                <option value="purple">Misty Purple</option>
-                <option value="pink">Cyber Pink</option>
-                <option value="orange">Amber Orange</option>
-              </select>
-            </div>
-
-            {/* 2. Brush Texture */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-extrabold uppercase text-purple-300 tracking-wider">Texture:</span>
-              <select
-                value={paintTexture}
-                onChange={(e) => setPaintTexture(e.target.value)}
-                className="bg-black/40 border border-purple-500/30 text-purple-100 rounded-lg py-1 px-2 focus:outline-none focus:border-purple-500 text-xs font-bold cursor-pointer"
-              >
-                <option value="none">Plain / None</option>
-                <option value="dots">Retro Dots</option>
-                <option value="stripes">Retro Scanlines</option>
-                <option value="grid">Synthwave Grid</option>
-              </select>
-            </div>
-
-            {/* 3. Brush Border Style */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-extrabold uppercase text-purple-300 tracking-wider">Style:</span>
-              <select
-                value={paintStyle}
-                onChange={(e) => setPaintStyle(e.target.value)}
-                className="bg-black/40 border border-purple-500/30 text-purple-100 rounded-lg py-1 px-2 focus:outline-none focus:border-purple-500 text-xs font-bold cursor-pointer"
-              >
-                <option value="solid">Clean Border</option>
-                <option value="glow">Outer Glow</option>
-                <option value="cyber">Glowing Cyber Brackets</option>
-              </select>
-            </div>
-
-            {/* 4. Slot Badge */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-extrabold uppercase text-purple-300 tracking-wider">Badge:</span>
-              <select
-                value={paintBadge}
-                onChange={(e) => setPaintBadge(e.target.value)}
-                className="bg-black/40 border border-purple-500/30 text-purple-100 rounded-lg py-1 px-2 focus:outline-none focus:border-purple-500 text-xs font-bold cursor-pointer"
-              >
-                <option value="none">None</option>
-                <option value="star">Star ⭐</option>
-                <option value="heart">Heart ❤️</option>
-                <option value="skull">Skull 💀</option>
-                <option value="trophy">Trophy 🏆</option>
-              </select>
-            </div>
-
-            {/* Transition to Wallpaper Editor */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setPaintbrushActive(false);
-                setShowWallpaperDesigner(true);
-              }}
-              className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/35 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
-            >
-              🖼️ Wallpaper Editor
-            </Button>
-
-            {/* Unified Reset Dropdown */}
-            <div className="relative">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowResetDropdown(!showResetDropdown)}
-                className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/30 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
-                title="Reset customization options"
-              >
-                Reset... <span className="text-[10px] opacity-70">▼</span>
-              </Button>
-
-              {showResetDropdown && (
-                <div className="absolute top-9 right-0 w-44 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] shadow-2xl p-2 z-50 space-y-1 animate-in fade-in zoom-in-95 duration-100">
-                  <button 
-                    type="button"
-                    onClick={() => {
-                      handleResetBoxWallpaper();
-                      setShowResetDropdown(false);
-                    }}
-                    className="w-full text-left px-2.5 py-1.5 text-xs text-orange-200 hover:bg-orange-950/20 hover:text-orange-100 rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    Reset Theme
-                  </button>
-                  <button 
-                    type="button"
-                    onClick={() => {
-                      handleClearPaintedSlots();
-                      setShowResetDropdown(false);
-                    }}
-                    className="w-full text-left px-2.5 py-1.5 text-xs text-red-300 hover:bg-red-950/20 hover:text-red-200 rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    Clear Slots
-                  </button>
-                  <button 
-                    type="button"
-                    onClick={() => {
-                      handleResetEntireBox();
-                      setShowResetDropdown(false);
-                    }}
-                    className="w-full text-left px-2.5 py-1.5 text-xs text-red-100 bg-red-950/30 hover:bg-red-950/50 rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    Reset Everything
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Cancel Button */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleCancelCustomization}
-              className="h-8 px-3 border border-[var(--border-subtle)] text-xs text-[var(--text-subtle)] hover:bg-[var(--bg-raised)] cursor-pointer"
-            >
-              Cancel
-            </Button>
-
-            {/* Apply Button */}
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={handleApplyWallpaperDesign}
-              className="h-8 px-4 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-md border-0 cursor-pointer"
-            >
-              Apply Design
-            </Button>
-          </div>
-        </Card>
+        <PCBoxPaintbrushToolbar
+          paintbrushActive={paintbrushActive}
+          paintColor={paintColor}
+          setPaintColor={setPaintColor}
+          paintTexture={paintTexture}
+          setPaintTexture={setPaintTexture}
+          paintStyle={paintStyle}
+          setPaintStyle={setPaintStyle}
+          paintBadge={paintBadge}
+          setPaintBadge={setPaintBadge}
+          setPaintbrushActive={setPaintbrushActive}
+          setShowWallpaperDesigner={setShowWallpaperDesigner}
+          showResetDropdown={showResetDropdown}
+          setShowResetDropdown={setShowResetDropdown}
+          handleResetBoxWallpaper={handleResetBoxWallpaper}
+          handleClearPaintedSlots={handleClearPaintedSlots}
+          handleResetEntireBox={handleResetEntireBox}
+          handleCancelCustomization={handleCancelCustomization}
+          handleApplyWallpaperDesign={handleApplyWallpaperDesign}
+        />
       ) : showWallpaperDesigner ? (
         <Card 
           variant="panel" 
@@ -832,44 +699,47 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
           <div className="flex items-center gap-3.5 flex-wrap">
             {/* 1. Base Theme Color */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-extrabold uppercase text-purple-300 tracking-wider">Color:</span>
-              <select
+              <Typography variant="label" className="text-purple-300">Color:</Typography>
+              <Select
                 value={tempBoxDesign.color}
                 onChange={(e) => setTempBoxDesign({ ...tempBoxDesign, color: e.target.value })}
-                className="bg-black/40 border border-purple-500/30 text-purple-100 rounded-lg py-1 px-2 focus:outline-none focus:border-purple-500 text-xs font-bold cursor-pointer"
+                fullWidth={false}
+                className="font-bold text-xs h-8"
               >
                 {BASE_COLORS.map(c => (
                   <option key={c.id} value={c.id}>{c.label}</option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {/* 2. Texture Pattern */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-extrabold uppercase text-purple-300 tracking-wider">Texture:</span>
-              <select
+              <Typography variant="label" className="text-purple-300">Texture:</Typography>
+              <Select
                 value={tempBoxDesign.texture}
                 onChange={(e) => setTempBoxDesign({ ...tempBoxDesign, texture: e.target.value })}
-                className="bg-black/40 border border-purple-500/30 text-purple-100 rounded-lg py-1 px-2 focus:outline-none focus:border-purple-500 text-xs font-bold cursor-pointer"
+                fullWidth={false}
+                className="font-bold text-xs h-8"
               >
                 {TEXTURE_PATTERNS.map(t => (
                   <option key={t.id} value={t.id}>{t.label}</option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {/* 3. Style Effect */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-extrabold uppercase text-purple-300 tracking-wider">Style:</span>
-              <select
+              <Typography variant="label" className="text-purple-300">Style:</Typography>
+              <Select
                 value={tempBoxDesign.style}
                 onChange={(e) => setTempBoxDesign({ ...tempBoxDesign, style: e.target.value })}
-                className="bg-black/40 border border-purple-500/30 text-purple-100 rounded-lg py-1 px-2 focus:outline-none focus:border-purple-500 text-xs font-bold cursor-pointer"
+                fullWidth={false}
+                className="font-bold text-xs h-8"
               >
                 {STYLE_EFFECTS.map(s => (
                   <option key={s.id} value={s.id}>{s.label}</option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {/* Transition to Slot Painting */}
@@ -1001,17 +871,18 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
 
             {/* 2. Sort Parameter */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-extrabold uppercase text-cyan-300 tracking-wider">Sort By:</span>
-              <select
+              <Typography variant="label" className="text-cyan-300">Sort By:</Typography>
+              <Select
                 value={sortKeySelection}
                 onChange={(e) => setSortKeySelection(e.target.value as any)}
-                className="bg-black/40 border border-cyan-500/30 text-cyan-100 rounded-lg py-1 px-2 focus:outline-none focus:border-cyan-500 text-xs font-bold cursor-pointer h-8"
+                fullWidth={false}
+                className="font-bold text-xs h-8"
               >
                 <option value="name">Name (A-Z)</option>
                 <option value="level">Level (High-Low)</option>
                 <option value="bst">BST Total (High-Low)</option>
                 <option value="type">Primary Type</option>
-              </select>
+              </Select>
             </div>
 
             {/* Cancel Button */}
@@ -1103,7 +974,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
           </div>
         )}
         
-        <div className="grid grid-cols-6 gap-2 relative z-10">
+        <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2 relative z-10">
           {slots.map((pokemonId, index) => {
             const p = pokemonId ? allPokemon.find(x => x.id === pokemonId) : null;
             const isTarget = heldPokemon && !p;
@@ -1232,19 +1103,20 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
             {/* Move selected to box selection */}
             <div className="flex items-center gap-1">
               <FolderSync size={14} className="opacity-70 text-cyan-400" />
-              <select
+              <Select
                 onChange={(e) => {
                   const targetIdx = parseInt(e.target.value);
                   if (!isNaN(targetIdx)) handleMoveGroupToBox(targetIdx);
                   e.target.value = ''; // Reset select
                 }}
-                className="bg-black/40 border border-white/10 text-white text-xs rounded-lg py-1 px-2 focus:outline-none focus:border-[var(--color-brand)] cursor-pointer"
+                fullWidth={false}
+                className="font-bold text-xs h-8"
               >
                 <option value="">Move Group To...</option>
                 {boxes.map((b, idx) => (
                   idx !== currentBoxIndex ? <option key={b.boxID} value={idx}>{b.boxName}</option> : null
                 ))}
-              </select>
+              </Select>
             </div>
 
             <Button 
@@ -1270,7 +1142,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
       {/* 5. Active Party Row */}
       <Card variant="surface" padding="sm" className="shrink-0 mt-2 border-t-4 border-t-[var(--color-primary)] shadow-md">
         <Typography variant="label" className="mb-2 block text-center uppercase tracking-widest text-[10px] font-bold text-[var(--text-subtle)]">Active Roster</Typography>
-        <div className="grid grid-cols-6 gap-2">
+        <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2">
             {Array.from({ length: 6 }).map((_, index) => {
                 const pokemonId = trainer.active_party?.[index];
                 const p = pokemonId ? allPokemon.find(x => x.id === pokemonId) : null;

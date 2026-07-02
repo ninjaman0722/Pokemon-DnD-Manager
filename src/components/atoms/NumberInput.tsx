@@ -71,6 +71,7 @@ export const NumberInput: React.FC<NumberInputProps> = ({
       onKeyDown={handleKeyDown}
       disabled={disabled}
       fullWidth
+      size={compact ? "small" : "medium"}
       sx={{
         '& .MuiOutlinedInput-notchedOutline': {
           border: 'none',
@@ -82,17 +83,17 @@ export const NumberInput: React.FC<NumberInputProps> = ({
       slotProps={{
         input: {
           className: compact
-            ? "bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-lg text-[var(--text-core)] transition-all font-mono font-medium focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-            : "bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl text-[var(--text-core)] transition-all font-mono font-medium focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed",
+            ? `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-lg transition-all font-mono focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-[var(--text-core)] ${className}`
+            : `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl transition-all font-mono focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-[var(--text-core)] ${className}`,
         },
         htmlInput: {
           min,
           max,
           step,
-          className: compact ? "p-1.5 text-center font-mono font-black" : "p-3 font-mono font-medium"
+          className: compact ? "!p-1 text-center font-mono font-black" : "p-3 font-mono font-medium"
         }
       }}
-      className={`border-none ${className}`}
+      className="border-none"
     />
   );
 };

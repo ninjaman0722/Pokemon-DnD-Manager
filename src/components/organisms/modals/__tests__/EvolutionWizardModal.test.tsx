@@ -1,0 +1,131 @@
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import EvolutionWizardModal from '../EvolutionWizardModal';
+import { fetchEvolutionOptions, fetchPokemonData } from '../../../../utils/pokeApi';
+
+vi.mock('../../../../utils/pokeApi', () => ({
+  fetchEvolutionOptions: vi.fn(),
+  fetchPokemonData: vi.fn()
+}));
+
+describe('EvolutionWizardModal', () => {
+  const dummyPokemon: any = {
+    id: 'p1',
+    name: 'pikachu',
+    nickname: 'Sparky',
+    species_id: 'pikachu',
+    level: 25,
+    campaign_id: 'camp1',
+    current_hp: 50,
+    max_hp: 50,
+    used_items: ['thunder-stone'],
+    friendship: 200,
+    moveset: [],
+    gender: 'Male'
+  };
+
+  let onCloseMock: any;
+  let onEvolveMock: any;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    onCloseMock = vi.fn();
+    onEvolveMock = vi.fn();
+    
+    (fetchEvolutionOptions as any).mockResolvedValue([
+      {
+        species: 'raichu',
+        sprite_url: 'url_raichu',
+        gender_rate: 4,
+        has_gender_differences: true,
+        conditions: [
+          [
+            { type: 'trigger', value: 'use-item' },
+            { type: 'item', value: 'thunder stone' }
+          ]
+        ]
+      }
+    ]);
+    
+    (fetchPokemonData as any).mockResolvedValue({
+      species_id: 'raichu',
+      name: 'raichu',
+      sprite_url: 'url_raichu',
+      sprites: {},
+      types: ['Electric'],
+      base_stats: { hp: 60 },
+      available_abilities: [],
+      ability_id: 'static',
+      height: 8,
+      weight: 300,
+      max_hp: 100
+    });
+  });
+
+  it('does not render when isOpen is false', () => {
+    const { container } = render(<EvolutionWizardModal isOpen={false} onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={dummyPokemon} timeOfDay="day" weather="clear" gender="Male" isShiny={false} />);
+    expect(container.innerHTML).toBe('');
+  });
+
+  it('fetches and displays evolution options', async () => {
+    render(<EvolutionWizardModal isOpen={true} onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={dummyPokemon} timeOfDay="day" weather="clear" gender="Male" isShiny={false} />);
+    
+    expect(fetchEvolutionOptions).toHaveBeenCalledWith('pikachu', 'camp1');
+    
+    await waitFor(() => {
+      expect(screen.getByText('Evolution Ready!')).toBeDefined();
+    });
+    
+    expect(screen.getByText('raichu')).toBeDefined();
+    expect(screen.getByText('Use Item: thunder stone')).toBeDefined();
+    
+    const evolveButton = screen.getByText('Evolve into raichu');
+    expect(evolveButton).toBeDefined();
+  });
+
+  it('can evolve pokemon and call onEvolve with new data', async () => {
+    render(<EvolutionWizardModal isOpen={true} onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={dummyPokemon} timeOfDay="day" weather="clear" gender="Male" isShiny={false} />);
+    
+    await waitFor(() => {
+      expect(screen.getByText('Evolve into raichu')).toBeDefined();
+    });
+    
+    const evolveButton = screen.getByText('Evolve into raichu');
+    
+    await act(async () => {
+      fireEvent.click(evolveButton);
+    });
+    
+    expect(fetchPokemonData).toHaveBeenCalledWith('raichu', 25, 'camp1');
+    
+    expect(onEvolveMock).toHaveBeenCalledWith(expect.objectContaining({
+      species_id: 'raichu',
+      name: 'raichu',
+      nickname: 'Sparky',
+      max_hp: 100,
+      current_hp: 100
+    }));
+    
+    expect(onCloseMock).toHaveBeenCalled();
+  });
+
+  it('shows no options if conditions are not met', async () => {
+    (fetchEvolutionOptions as any).mockResolvedValue([
+      {
+        species: 'raichu',
+        conditions: [
+          [
+            { type: 'trigger', value: 'use-item' },
+            { type: 'item', value: 'water stone' } // Pokemon didn't use water stone
+          ]
+        ]
+      }
+    ]);
+    
+    render(<EvolutionWizardModal isOpen={true} onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={dummyPokemon} timeOfDay="day" weather="clear" gender="Male" isShiny={false} />);
+    
+    await waitFor(() => {
+      expect(screen.getByText('No available evolutions.')).toBeDefined();
+    });
+  });
+});

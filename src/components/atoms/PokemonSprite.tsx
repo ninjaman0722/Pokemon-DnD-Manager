@@ -40,14 +40,14 @@ export const Sprite: React.FC<SpriteProps> = ({
 
   const handleError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
     const target = e.currentTarget;
-    if (sprites) {
-      if (target.src !== sprites.front_default && sprites.front_default) {
-        target.src = sprites.front_default;
-      } else if (target.src !== url && url) {
-        target.src = url;
-      }
+    const pokeballFallback = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png';
+    
+    if (sprites && target.src !== sprites.front_default && sprites.front_default) {
+      target.src = sprites.front_default;
     } else if (target.src !== url && url) {
       target.src = url;
+    } else if (target.src !== pokeballFallback) {
+      target.src = pokeballFallback;
     }
   };
 

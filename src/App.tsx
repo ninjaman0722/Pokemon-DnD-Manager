@@ -12,6 +12,7 @@ import Settings from './pages/Settings';
 import Compendium from './pages/Compendium';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import CampaignNavigation from './components/organisms/CampaignNavigation';
+import ErrorBoundary from './components/common/ErrorBoundary';
 
 const App: React.FC = () => {
   return (
@@ -19,7 +20,8 @@ const App: React.FC = () => {
       <div className="min-h-[100dvh] bg-[var(--bg-surface)] text-[var(--text-core)] font-sans flex flex-col transition-colors duration-300">
         <CampaignNavigation />
         <main className="flex-grow">
-          <Routes>
+          <ErrorBoundary>
+            <Routes>
             {/* Public Routes */}
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
@@ -100,6 +102,7 @@ const App: React.FC = () => {
               } 
             />
           </Routes>
+          </ErrorBoundary>
         </main>
       </div>
     </Router>

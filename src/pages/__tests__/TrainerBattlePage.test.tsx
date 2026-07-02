@@ -1,0 +1,313 @@
+import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import TrainerBattlePage from '../TrainerBattlePage';
+import { updateSession } from '../../firebase/db';
+
+// Mock routing
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', () => ({
+  useParams: vi.fn(() => ({ roomId: 'room123' })),
+  useSearchParams: vi.fn(() => [new URLSearchParams('?campaignId=camp123'), vi.fn()]),
+  useNavigate: vi.fn(() => mockNavigate),
+}));
+
+// Mock Auth Store
+vi.mock('../../store/zustand/useAuthStore', () => ({
+  useAuthStore: vi.fn((selector) => {
+    const state = {
+      user: { uid: 'trainer1', displayName: 'Ash', email: 'ash@example.com' }
+    };
+    return selector(state);
+  })
+}));
+
+// Mutable mock data
+let mockTrainersList = [
+  {
+    id: 't1',
+    user_id: 'trainer1',
+    name: 'Ash Ketchum',
+    role: 'Trainer',
+    active_party: ['p1'],
+    money: 1500,
+    inventory: {
+      'poke-ball': { id: 'poke-ball', name: 'Poke Ball', quantity: 5, category: 'pokeballs' }
+    }
+  }
+];
+
+let mockPokemonInstancesList = [
+  {
+    id: 'p1',
+    owner_id: 't1',
+    name: 'Pikachu',
+    nickname: 'Sparky',
+    level: 25,
+    current_hp: 40,
+    max_hp: 40,
+    types: ['electric'],
+    is_shiny: false,
+    status_conditions: [],
+    base_stats: { hp: 35, attack: 55, defense: 40, 'special-attack': 50, 'special-defense': 50, speed: 90 },
+    moveset: ['tackle'],
+    learned_moves: ['tackle']
+  }
+];
+
+let mockSessionData = {
+  id: 'room123',
+  campaign_id: 'camp123',
+  combat_active: true,
+  round: 1,
+  phase: 'ACTION_SELECTION',
+  active_pokemon_ids: ['p1'],
+  playerTeamIds: ['p1'],
+  opponentTeamIds: [] as string[],
+  playerTrainerIds: ['t1'],
+  opponentTrainerIds: [] as string[],
+  customOpponents: [] as any[],
+  turn_order: [
+    { id: 'p1', initiative: 90 }
+  ],
+  field_effects: {
+    weather: 'Clear',
+    terrain: 'None',
+    trickRoom: false
+  },
+  queued_actions: {} as Record<string, any>
+};
+
+// Mock Firebase Collections
+vi.mock('../../hooks/useFirebaseCollection', () => ({
+  useFirebaseCollection: vi.fn((collectionName) => {
+    if (collectionName === 'trainers') {
+      return {
+        data: mockTrainersList,
+        loading: false
+      };
+    }
+    if (collectionName === 'pokemon_instances') {
+      return {
+        data: mockPokemonInstancesList,
+        loading: false
+      };
+    }
+    return { data: [], loading: false };
+  })
+}));
+
+// Mock Firebase Sync
+vi.mock('../../hooks/useFirebaseSync', () => ({
+  useFirebaseSync: vi.fn(() => ({
+    data: {
+      id: 'camp123',
+      name: 'Indigo Plateau',
+      permissions: { canOrganizeBox: true }
+    },
+    loading: false
+  }))
+}));
+
+// Mock DB updates
+vi.mock('../../firebase/db', () => ({
+  updateTrainer: vi.fn(),
+  updatePokemon: vi.fn(),
+  updateSession: vi.fn(),
+  subscribeToDocument: vi.fn((_coll, _id, cb) => {
+    cb(mockSessionData);
+    return vi.fn();
+  }),
+  getCustomPokemonList: vi.fn(async () => []),
+  getCustomItemsList: vi.fn(async () => []),
+  getCustomMovesList: vi.fn(async () => []),
+  getCustomAbilitiesList: vi.fn(async () => []),
+  getCustomTypesList: vi.fn(async () => [])
+}));
+
+// Mock sub-components where needed or rely on DOM rendering
+vi.mock('../../components/organisms/PCBoxGrid', () => ({
+  PCBoxGrid: () => <div data-testid="pc-box-grid">PC Box Grid Component</div>
+}));
+
+describe('TrainerBattlePage Integration', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockTrainersList = [
+      {
+        id: 't1',
+        user_id: 'trainer1',
+        name: 'Ash Ketchum',
+        role: 'Trainer',
+        active_party: ['p1'],
+        money: 1500,
+        inventory: {
+          'poke-ball': { id: 'poke-ball', name: 'Poke Ball', quantity: 5, category: 'pokeballs' }
+        }
+      }
+    ];
+    mockPokemonInstancesList = [
+      {
+        id: 'p1',
+        owner_id: 't1',
+        name: 'Pikachu',
+        nickname: 'Sparky',
+        level: 25,
+        current_hp: 40,
+        max_hp: 40,
+        types: ['electric'],
+        is_shiny: false,
+        status_conditions: [],
+        base_stats: { hp: 35, attack: 55, defense: 40, 'special-attack': 50, 'special-defense': 50, speed: 90 },
+        moveset: ['tackle'],
+        learned_moves: ['tackle']
+      }
+    ];
+    mockSessionData = {
+      id: 'room123',
+      campaign_id: 'camp123',
+      combat_active: true,
+      round: 1,
+      phase: 'ACTION_SELECTION',
+      active_pokemon_ids: ['p1'],
+      playerTeamIds: ['p1'],
+      opponentTeamIds: [],
+      playerTrainerIds: ['t1'],
+      opponentTrainerIds: [],
+      customOpponents: [],
+      turn_order: [
+        { id: 'p1', initiative: 90 }
+      ],
+      field_effects: {
+        weather: 'Clear',
+        terrain: 'None',
+        trickRoom: false
+      },
+      queued_actions: {}
+    };
+  });
+
+  it('renders trainer battle page and displays active party by default', () => {
+    render(<TrainerBattlePage />);
+    
+    // Check campaign name in header
+    expect(screen.getByText('Indigo Plateau')).toBeDefined();
+    
+    // Check LIVE BATTLE tag
+    expect(screen.getByText('● LIVE BATTLE')).toBeDefined();
+    
+    // Click Party Tab to view active party
+    fireEvent.click(screen.getByRole('button', { name: /Party/i }));
+
+    // Check active party display
+    expect(screen.getByText('Sparky')).toBeDefined();
+    expect(screen.getByText('Lv. 25')).toBeDefined();
+  });
+
+  it('allows tab switching between Party, Bag, PC Box, and Trainer Profile', () => {
+    render(<TrainerBattlePage />);
+    
+    // Click Bag Tab
+    fireEvent.click(screen.getByRole('button', { name: /Bag/i }));
+    expect(screen.getByText('Poke Ball')).toBeDefined();
+    
+    // Click PC Box Tab
+    fireEvent.click(screen.getByRole('button', { name: /PC Box/i }));
+    expect(screen.getByTestId('pc-box-grid')).toBeDefined();
+    
+    // Click Trainer Profile Tab
+    fireEvent.click(screen.getByRole('button', { name: /Trainer/i }));
+    expect(screen.getByText('Ash Ketchum')).toBeDefined();
+    expect(screen.getByText('₽ 1,500')).toBeDefined();
+  });
+
+  it('synchronizes the Run action across all active Pokémon of a player', () => {
+    // Set up double battle with Pikachu (p1) and Charizard (p2)
+    mockTrainersList[0].active_party = ['p1', 'p2'];
+    mockPokemonInstancesList.push({
+      id: 'p2',
+      owner_id: 't1',
+      name: 'Charizard',
+      nickname: 'Zard',
+      level: 36,
+      current_hp: 120,
+      max_hp: 120,
+      types: ['fire', 'flying'],
+      is_shiny: false,
+      status_conditions: [],
+      base_stats: { hp: 78, attack: 84, defense: 78, 'special-attack': 109, 'special-defense': 85, speed: 100 },
+      moveset: ['tackle'],
+      learned_moves: ['tackle']
+    });
+    mockSessionData.active_pokemon_ids = ['p1', 'p2'];
+    mockSessionData.playerTeamIds = ['p1', 'p2'];
+    mockSessionData.turn_order = [
+      { id: 'p1', initiative: 90 },
+      { id: 'p2', initiative: 100 }
+    ];
+
+    render(<TrainerBattlePage />);
+
+    // Click on Pikachu to open Command Modal
+    fireEvent.click(screen.getByTestId('combatant-card-p1'));
+
+    // Open Run tab
+    fireEvent.click(screen.getByRole('button', { name: /Run/i }));
+
+    // Click Flee
+    fireEvent.click(screen.getByRole('button', { name: /Confirm Flee/i }));
+
+    // Verify updateSession called to set RUN on both p1 and p2
+    expect(updateSession).toHaveBeenCalledWith('room123', {
+      queued_actions: {
+        p1: { type: 'RUN' },
+        p2: { type: 'RUN' }
+      }
+    });
+  });
+
+  it('cancels the Run action across all active Pokémon when cancelled on one', () => {
+    // Set up double battle where both p1 and p2 are currently running
+    mockTrainersList[0].active_party = ['p1', 'p2'];
+    mockPokemonInstancesList.push({
+      id: 'p2',
+      owner_id: 't1',
+      name: 'Charizard',
+      nickname: 'Zard',
+      level: 36,
+      current_hp: 120,
+      max_hp: 120,
+      types: ['fire', 'flying'],
+      is_shiny: false,
+      status_conditions: [],
+      base_stats: { hp: 78, attack: 84, defense: 78, 'special-attack': 109, 'special-defense': 85, speed: 100 },
+      moveset: ['tackle'],
+      learned_moves: ['tackle']
+    });
+    mockSessionData.active_pokemon_ids = ['p1', 'p2'];
+    mockSessionData.playerTeamIds = ['p1', 'p2'];
+    mockSessionData.turn_order = [
+      { id: 'p1', initiative: 90 },
+      { id: 'p2', initiative: 100 }
+    ];
+    mockSessionData.queued_actions = {
+      p1: { type: 'RUN' },
+      p2: { type: 'RUN' }
+    };
+
+    render(<TrainerBattlePage />);
+
+    // Open command modal for Pikachu
+    fireEvent.click(screen.getByTestId('combatant-card-p1'));
+
+    // We should see "Action Ready" banner in the modal
+    expect(screen.getByText('Action Ready')).toBeDefined();
+
+    // Click Cancel button in the modal
+    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
+
+    // Verify updateSession called to delete RUN for both p1 and p2
+    expect(updateSession).toHaveBeenCalledWith('room123', {
+      queued_actions: {}
+    });
+  });
+});

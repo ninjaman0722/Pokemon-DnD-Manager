@@ -6,6 +6,7 @@ import { db } from '../firebase/config';
 export function useFirebaseCollection<T>(collectionName: string, orderByField?: string, filter?: { field: string, operator: any, value: any }) {
   const [data, setData] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<any>(null);
 
   useEffect(() => {
     if (!db) {
@@ -13,6 +14,7 @@ export function useFirebaseCollection<T>(collectionName: string, orderByField?: 
       return;
     }
     setLoading(true);
+    setError(null);
     let q = query(collection(db, collectionName));
     
     // In Firestore you usually filter then order, or order by the filtered field.
@@ -25,13 +27,21 @@ export function useFirebaseCollection<T>(collectionName: string, orderByField?: 
       q = query(collection(db, collectionName), orderBy(orderByField));
     }
     
-    const unsubscribe = subscribeToCollection(collectionName, (newData) => {
-      setData(newData as T[]);
-      setLoading(false);
-    }, q);
+    const unsubscribe = subscribeToCollection(
+      collectionName, 
+      (newData) => {
+        setData(newData as T[]);
+        setLoading(false);
+      }, 
+      q,
+      (err) => {
+        setError(err);
+        setLoading(false);
+      }
+    );
 
     return () => unsubscribe();
-  }, [collectionName, orderByField, filter?.field, filter?.value]); // include filter dependencies
+  }, [collectionName, orderByField, filter?.field, filter?.operator, filter?.value]); // include filter dependencies
 
-  return { data, loading };
+  return { data, loading, error };
 }

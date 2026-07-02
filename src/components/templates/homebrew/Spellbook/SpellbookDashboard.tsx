@@ -14,25 +14,25 @@ export default function SpellbookDashboard({ campaignId }: { campaignId: string 
         <div className="flex bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-1 shadow-inner">
           <Button 
             variant={activeSubTab === 'moves' ? 'primary' : 'ghost'}
-            size="sm"
+            size="md"
             onClick={() => setActiveSubTab('moves')}
-            className="px-6 py-2"
+            className="px-6 py-2.5"
           >
             Move Forge
           </Button>
           <Button 
             variant={activeSubTab === 'abilities' ? 'primary' : 'ghost'}
-            size="sm"
+            size="md"
             onClick={() => setActiveSubTab('abilities')}
-            className="px-6 py-2"
+            className="px-6 py-2.5"
           >
             Ability Forge
           </Button>
           <Button 
             variant={activeSubTab === 'types' ? 'primary' : 'ghost'}
-            size="sm"
+            size="md"
             onClick={() => setActiveSubTab('types')}
-            className="px-6 py-2"
+            className="px-6 py-2.5"
           >
             Type Forge
           </Button>

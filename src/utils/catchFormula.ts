@@ -85,7 +85,8 @@ export function calculateCatchMechanics(params: CatchParams): CatchResults {
   // 4. CALCULATE PLAYER'S CATCH MODIFIER
   // ==========================================
   // Find what the DC *would* be with their current advantages
-  const currentFourthRoot = Math.pow(aCurrent / 255, 0.25);
+  const safeACurrent = Math.max(0, aCurrent);
+  const currentFourthRoot = Math.pow(safeACurrent / 255, 0.25);
   const currentDC = Math.max(2, 21 - Math.round(20 * currentFourthRoot));
 
   // The difference between the static Base DC and the current easier DC becomes their modifier

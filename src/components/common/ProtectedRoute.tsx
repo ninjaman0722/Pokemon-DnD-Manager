@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Skeleton, Box } from '@mui/material';
-import { useAuthStore } from '../../store/useAuthStore';
+import { useAuthStore } from '../../store/zustand/useAuthStore';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;

@@ -1,0 +1,4467 @@
+import type { Rule } from '../RuleInterpreter';
+
+export const MoveMechanics: Record<string, Rule[]> = {
+  "psyshock": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "override_defending_stat",
+          "parameters": {
+            "stat": "defense"
+          }
+        }
+      ]
+    }
+  ],
+  "psystrike": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "override_defending_stat",
+          "parameters": {
+            "stat": "defense"
+          }
+        }
+      ]
+    }
+  ],
+  "secret-sword": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "override_defending_stat",
+          "parameters": {
+            "stat": "defense"
+          }
+        }
+      ]
+    }
+  ],
+  "flamethrower": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "target",
+            "status_name": "Burned",
+            "chance": 10
+          }
+        }
+      ]
+    }
+  ],
+  "protect": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name] is protecting itself!"
+          }
+        },
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "self",
+            "status_name": "Protected",
+            "chance": 100
+          }
+        },
+        {
+          "id": "protect_move",
+          "parameters": {
+            "protection_type": "Protected"
+          }
+        }
+      ]
+    }
+  ],
+  "detect": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name] is protecting itself!"
+          }
+        },
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "self",
+            "status_name": "Protected",
+            "chance": 100
+          }
+        },
+        {
+          "id": "protect_move",
+          "parameters": {
+            "protection_type": "Protected"
+          }
+        }
+      ]
+    }
+  ],
+  "spiky-shield": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name] protected itself with Spiky Shield!"
+          }
+        },
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "self",
+            "status_name": "Spiky Shield Protected",
+            "chance": 100
+          }
+        },
+        {
+          "id": "protect_move",
+          "parameters": {
+            "protection_type": "Spiky Shield Protected"
+          }
+        }
+      ]
+    }
+  ],
+  "baneful-bunker": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name] protected itself with Baneful Bunker!"
+          }
+        },
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "self",
+            "status_name": "Baneful Bunker Protected",
+            "chance": 100
+          }
+        },
+        {
+          "id": "protect_move",
+          "parameters": {
+            "protection_type": "Baneful Bunker Protected"
+          }
+        }
+      ]
+    }
+  ],
+  "kings-shield": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name] protected itself with King's Shield!"
+          }
+        },
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "self",
+            "status_name": "King's Shield Protected",
+            "chance": 100
+          }
+        },
+        {
+          "id": "protect_move",
+          "parameters": {
+            "protection_type": "King's Shield Protected"
+          }
+        }
+      ]
+    }
+  ],
+  "burning-bulwark": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name] protected itself with Burning Bulwark!"
+          }
+        },
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "self",
+            "status_name": "Burning Bulwark Protected",
+            "chance": 100
+          }
+        },
+        {
+          "id": "protect_move",
+          "parameters": {
+            "protection_type": "Burning Bulwark Protected"
+          }
+        }
+      ]
+    }
+  ],
+  "silk-trap": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name] protected itself with Silk Trap!"
+          }
+        },
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "self",
+            "status_name": "Silk Trap Protected",
+            "chance": 100
+          }
+        },
+        {
+          "id": "protect_move",
+          "parameters": {
+            "protection_type": "Silk Trap Protected"
+          }
+        }
+      ]
+    }
+  ],
+  "obstruct": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name] protected itself with Obstruct!"
+          }
+        },
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "self",
+            "status_name": "Obstruct Protected",
+            "chance": 100
+          }
+        },
+        {
+          "id": "protect_move",
+          "parameters": {
+            "protection_type": "Obstruct Protected"
+          }
+        }
+      ]
+    }
+  ],
+  "substitute": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name] set up a Substitute!"
+          }
+        },
+        {
+          "id": "substitute_move",
+          "parameters": {
+            "hp_cost_percent": 25
+          }
+        }
+      ]
+    }
+  ],
+  "roost": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "heal",
+          "parameters": {
+            "target": "self",
+            "amount": "50%"
+          }
+        },
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name] roosted on the ground!"
+          }
+        }
+      ]
+    }
+  ],
+  "hurricane": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_semi_invulnerability",
+          "parameters": {
+            "bypasses": "flying"
+          }
+        }
+      ]
+    }
+  ],
+  "twister": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_semi_invulnerability",
+          "parameters": {
+            "bypasses": "flying"
+          }
+        }
+      ]
+    }
+  ],
+  "gust": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_semi_invulnerability",
+          "parameters": {
+            "bypasses": "flying"
+          }
+        }
+      ]
+    }
+  ],
+  "smack-down": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_semi_invulnerability",
+          "parameters": {
+            "bypasses": "flying"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_semi_invulnerability",
+          "parameters": {
+            "bypasses": "flying"
+          }
+        }
+      ]
+    }
+  ],
+  "thunder": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_semi_invulnerability",
+          "parameters": {
+            "bypasses": "flying"
+          }
+        }
+      ]
+    }
+  ],
+  "thousand-arrows": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_semi_invulnerability",
+          "parameters": {
+            "bypasses": "flying"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_semi_invulnerability",
+          "parameters": {
+            "bypasses": "flying"
+          }
+        }
+      ]
+    }
+  ],
+  "earthquake": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_semi_invulnerability",
+          "parameters": {
+            "bypasses": "underground"
+          }
+        }
+      ]
+    }
+  ],
+  "magnitude": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_semi_invulnerability",
+          "parameters": {
+            "bypasses": "underground"
+          }
+        }
+      ]
+    }
+  ],
+  "fissure": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_semi_invulnerability",
+          "parameters": {
+            "bypasses": "underground"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "ohko_move",
+          "parameters": {
+            "base_accuracy": 30,
+            "non_ice_accuracy": null,
+            "target_immunity_type": null
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_semi_invulnerability",
+          "parameters": {
+            "bypasses": "underground"
+          }
+        }
+      ]
+    }
+  ],
+  "surf": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_semi_invulnerability",
+          "parameters": {
+            "bypasses": "underwater"
+          }
+        }
+      ]
+    }
+  ],
+  "whirlpool": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_semi_invulnerability",
+          "parameters": {
+            "bypasses": "underwater"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_semi_invulnerability",
+          "parameters": {
+            "bypasses": "underwater"
+          }
+        }
+      ]
+    }
+  ],
+  "feint": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_protection",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_protection",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "hyperspace-hole": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_protection",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_protection",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "hyperspace-fury": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_protection",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_protection",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "phantom-force": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_protection",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "charge_move",
+          "parameters": {
+            "charge_turns": 1,
+            "semi_invulnerable": "phantom",
+            "stat_boost": null,
+            "charge_message": "vanished instantly!",
+            "bypass_weather": null
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_protection",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "shadow-force": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_protection",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "charge_move",
+          "parameters": {
+            "charge_turns": 1,
+            "semi_invulnerable": "phantom",
+            "stat_boost": null,
+            "charge_message": "vanished instantly!",
+            "bypass_weather": null
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "bypass_protection",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "double-slap": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 5
+          }
+        }
+      ]
+    }
+  ],
+  "comet-punch": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 5
+          }
+        }
+      ]
+    }
+  ],
+  "guillotine": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "ohko_move",
+          "parameters": {
+            "base_accuracy": 30,
+            "non_ice_accuracy": null,
+            "target_immunity_type": null
+          }
+        }
+      ]
+    }
+  ],
+  "razor-wind": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "charge_move",
+          "parameters": {
+            "charge_turns": 1,
+            "semi_invulnerable": null,
+            "stat_boost": null,
+            "charge_message": "whipped up a whirlwind!",
+            "bypass_weather": null
+          }
+        }
+      ]
+    }
+  ],
+  "whirlwind": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "phaze_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "fly": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "charge_move",
+          "parameters": {
+            "charge_turns": 1,
+            "semi_invulnerable": "flying",
+            "stat_boost": null,
+            "charge_message": "flew up high!",
+            "bypass_weather": null
+          }
+        }
+      ]
+    }
+  ],
+  "bind": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "double-kick": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 2
+          }
+        }
+      ]
+    }
+  ],
+  "fury-attack": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 5
+          }
+        }
+      ]
+    }
+  ],
+  "horn-drill": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "ohko_move",
+          "parameters": {
+            "base_accuracy": 30,
+            "non_ice_accuracy": null,
+            "target_immunity_type": null
+          }
+        }
+      ]
+    }
+  ],
+  "wrap": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "twineedle": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "target",
+            "status_name": "Poisoned",
+            "chance": 20
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 2
+          }
+        }
+      ]
+    }
+  ],
+  "pin-missile": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 5
+          }
+        }
+      ]
+    }
+  ],
+  "roar": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "phaze_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "mist": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "hyper-beam": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "recharge_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "counter": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "seismic-toss": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "fixed_damage_move",
+          "parameters": {
+            "damage_type": "level_scaled",
+            "value": null
+          }
+        }
+      ]
+    }
+  ],
+  "leech-seed": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "solar-beam": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "charge_move",
+          "parameters": {
+            "charge_turns": 1,
+            "semi_invulnerable": null,
+            "stat_boost": null,
+            "charge_message": "is absorbing light!",
+            "bypass_weather": "sun"
+          }
+        }
+      ]
+    }
+  ],
+  "fire-spin": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "dig": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "charge_move",
+          "parameters": {
+            "charge_turns": 1,
+            "semi_invulnerable": "underground",
+            "stat_boost": null,
+            "charge_message": "burrowed underground!",
+            "bypass_weather": null
+          }
+        }
+      ]
+    }
+  ],
+  "teleport": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "pivot_move",
+          "parameters": {
+            "pivot_type": "standard"
+          }
+        }
+      ]
+    }
+  ],
+  "night-shade": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "fixed_damage_move",
+          "parameters": {
+            "damage_type": "level_scaled",
+            "value": null
+          }
+        }
+      ]
+    }
+  ],
+  "focus-energy": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "bide": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "metronome": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "self-destruct": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "self_destruct_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "clamp": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "skull-bash": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "defense",
+            "stages": 1
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "charge_move",
+          "parameters": {
+            "charge_turns": 1,
+            "semi_invulnerable": null,
+            "stat_boost": "defense",
+            "charge_message": "tucked in its head!",
+            "bypass_weather": null
+          }
+        }
+      ]
+    }
+  ],
+  "spike-cannon": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 5
+          }
+        }
+      ]
+    }
+  ],
+  "barrage": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 5
+          }
+        }
+      ]
+    }
+  ],
+  "sky-attack": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "charge_move",
+          "parameters": {
+            "charge_turns": 1,
+            "semi_invulnerable": null,
+            "stat_boost": null,
+            "charge_message": "became cloaked in a harsh light!",
+            "bypass_weather": null
+          }
+        }
+      ]
+    }
+  ],
+  "transform": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "psywave": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "fixed_damage_move",
+          "parameters": {
+            "damage_type": "psywave",
+            "value": null
+          }
+        }
+      ]
+    }
+  ],
+  "explosion": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "self_destruct_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "fury-swipes": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 5
+          }
+        }
+      ]
+    }
+  ],
+  "bonemerang": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 2
+          }
+        }
+      ]
+    }
+  ],
+  "super-fang": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "fixed_damage_move",
+          "parameters": {
+            "damage_type": "half_target_hp",
+            "value": null
+          }
+        }
+      ]
+    }
+  ],
+  "triple-kick": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 3,
+            "max_hits": 3
+          }
+        }
+      ]
+    }
+  ],
+  "spider-web": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "curse": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "spite": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "spikes": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "scatter_hazard_move",
+          "parameters": {
+            "hazard": "Spikes"
+          }
+        }
+      ]
+    }
+  ],
+  "perish-song": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "bone-rush": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 5
+          }
+        }
+      ]
+    }
+  ],
+  "endure": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "mean-look": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "attract": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "sleep-talk": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "safeguard": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "baton-pass": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "pivot_move",
+          "parameters": {
+            "pivot_type": "baton-pass"
+          }
+        }
+      ]
+    }
+  ],
+  "pursuit": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "rapid-spin": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "mirror-coat": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "uproar": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "stockpile": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "spit-up": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "swallow": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "torment": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "memento": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "self_destruct_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "charge": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "special-defense",
+            "stages": 1
+          }
+        }
+      ]
+    }
+  ],
+  "taunt": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "trick": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "role-play": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "wish": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "assist": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "ingrain": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "magic-coat": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "scatter_hazard_move",
+          "parameters": {
+            "hazard": "Stealth Rock"
+          }
+        }
+      ]
+    }
+  ],
+  "yawn": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "endeavor": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "fixed_damage_move",
+          "parameters": {
+            "damage_type": "match_hp",
+            "value": null
+          }
+        }
+      ]
+    }
+  ],
+  "skill-swap": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "grudge": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "self_destruct_move",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "destiny_bond_move",
+          "parameters": {
+            "bond_type": "grudge"
+          }
+        }
+      ]
+    }
+  ],
+  "dive": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "charge_move",
+          "parameters": {
+            "charge_turns": 1,
+            "semi_invulnerable": "underwater",
+            "stat_boost": null,
+            "charge_message": "hid underwater!",
+            "bypass_weather": null
+          }
+        }
+      ]
+    }
+  ],
+  "arm-thrust": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 5
+          }
+        }
+      ]
+    }
+  ],
+  "blast-burn": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "recharge_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "hydro-cannon": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "recharge_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "sand-tomb": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "sheer-cold": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "ohko_move",
+          "parameters": {
+            "base_accuracy": 30,
+            "non_ice_accuracy": 20,
+            "target_immunity_type": "ice"
+          }
+        }
+      ]
+    }
+  ],
+  "bullet-seed": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 5
+          }
+        }
+      ]
+    }
+  ],
+  "icicle-spear": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 5
+          }
+        }
+      ]
+    }
+  ],
+  "block": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "frenzy-plant": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "recharge_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "bounce": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "target",
+            "status_name": "Paralyzed",
+            "chance": 30
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "charge_move",
+          "parameters": {
+            "charge_turns": 1,
+            "semi_invulnerable": "flying",
+            "stat_boost": null,
+            "charge_message": "sprang up!",
+            "bypass_weather": null
+          }
+        }
+      ]
+    }
+  ],
+  "rock-blast": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 5
+          }
+        }
+      ]
+    }
+  ],
+  "gravity": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "healing-wish": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "self_destruct_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "natural-gift": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "acupressure": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "u-turn": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "pivot_move",
+          "parameters": {
+            "pivot_type": "standard"
+          }
+        }
+      ]
+    }
+  ],
+  "assurance": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "embargo": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "fling": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "heal-block": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "power-trick": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "swap_stats_move",
+          "parameters": {
+            "swap_type": "attack_defense"
+          }
+        }
+      ]
+    }
+  ],
+  "gastro-acid": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "me-first": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "copycat": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "power-swap": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "swap_stats_move",
+          "parameters": {
+            "swap_type": "attack_special_attack_stages"
+          }
+        }
+      ]
+    }
+  ],
+  "guard-swap": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "swap_stats_move",
+          "parameters": {
+            "swap_type": "defense_special_defense_stages"
+          }
+        }
+      ]
+    }
+  ],
+  "worry-seed": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "toxic-spikes": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "scatter_hazard_move",
+          "parameters": {
+            "hazard": "Toxic Spikes"
+          }
+        }
+      ]
+    }
+  ],
+  "heart-swap": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "swap_stats_move",
+          "parameters": {
+            "swap_type": "all_stages"
+          }
+        }
+      ]
+    }
+  ],
+  "aqua-ring": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "magnet-rise": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "switcheroo": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "giga-impact": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "recharge_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "defog": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "scatter_hazard_move",
+          "parameters": {
+            "hazard": "Stealth Rock"
+          }
+        }
+      ]
+    }
+  ],
+  "discharge": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "target",
+            "status_name": "Paralyzed",
+            "chance": 30
+          }
+        }
+      ]
+    }
+  ],
+  "rock-wrecker": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "recharge_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "stealth-rock": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "charge-beam": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "double-hit": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 2
+          }
+        }
+      ]
+    }
+  ],
+  "roar-of-time": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "recharge_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "lunar-dance": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "self_destruct_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "magma-storm": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "wide-guard": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "telekinesis": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "soak": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "flame-charge": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "simple-beam": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "entrainment": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "quick-guard": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "ally-switch": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "sky-drop": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "circle-throw": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "phaze_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "reflect-type": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "final-gambit": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "self_destruct_move",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "fixed_damage_move",
+          "parameters": {
+            "damage_type": "user_hp",
+            "value": null
+          }
+        }
+      ]
+    }
+  ],
+  "volt-switch": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "pivot_move",
+          "parameters": {
+            "pivot_type": "standard"
+          }
+        }
+      ]
+    }
+  ],
+  "dragon-tail": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "phaze_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "wild-charge": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "recoil_damage",
+          "parameters": {
+            "target": "self",
+            "fraction": "1/4"
+          }
+        }
+      ]
+    }
+  ],
+  "dual-chop": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 2
+          }
+        }
+      ]
+    }
+  ],
+  "tail-slap": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 5
+          }
+        }
+      ]
+    }
+  ],
+  "head-charge": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "recoil_damage",
+          "parameters": {
+            "target": "self",
+            "fraction": "1/4"
+          }
+        }
+      ]
+    }
+  ],
+  "gear-grind": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 2
+          }
+        }
+      ]
+    }
+  ],
+  "freeze-shock": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "target",
+            "status_name": "Paralyzed",
+            "chance": 30
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "charge_move",
+          "parameters": {
+            "charge_turns": 1,
+            "semi_invulnerable": null,
+            "stat_boost": null,
+            "charge_message": "became cloaked in freezing light!",
+            "bypass_weather": null
+          }
+        }
+      ]
+    }
+  ],
+  "ice-burn": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "target",
+            "status_name": "Burned",
+            "chance": 30
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "charge_move",
+          "parameters": {
+            "charge_turns": 1,
+            "semi_invulnerable": null,
+            "stat_boost": null,
+            "charge_message": "became cloaked in freezing air!",
+            "bypass_weather": null
+          }
+        }
+      ]
+    }
+  ],
+  "mat-block": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "belch": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "sticky-web": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "scatter_hazard_move",
+          "parameters": {
+            "hazard": "Sticky Web"
+          }
+        }
+      ]
+    }
+  ],
+  "noble-roar": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "parabolic-charge": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "parting-shot": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "pivot_move",
+          "parameters": {
+            "pivot_type": "standard"
+          }
+        }
+      ]
+    }
+  ],
+  "crafty-shield": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "fairy-lock": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "water-shuriken": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 5
+          }
+        }
+      ]
+    }
+  ],
+  "powder": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "geomancy": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "charge_move",
+          "parameters": {
+            "charge_turns": 1,
+            "semi_invulnerable": null,
+            "stat_boost": "geomancy_special",
+            "charge_message": "is absorbing power!",
+            "bypass_weather": null
+          }
+        }
+      ]
+    }
+  ],
+  "infestation": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "thousand-waves": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "spirit-shackle": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "solar-blade": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "charge_move",
+          "parameters": {
+            "charge_turns": 1,
+            "semi_invulnerable": null,
+            "stat_boost": null,
+            "charge_message": "is absorbing light!",
+            "bypass_weather": "sun"
+          }
+        }
+      ]
+    }
+  ],
+  "anchor-shot": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "speed-swap": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "swap_stats_move",
+          "parameters": {
+            "swap_type": "speed"
+          }
+        }
+      ]
+    }
+  ],
+  "core-enforcer": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "instruct": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "aurora-veil": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "stomping-tantrum": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "prismatic-laser": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "recharge_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "natures-madness": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "fixed_damage_move",
+          "parameters": {
+            "damage_type": "half_target_hp",
+            "value": null
+          }
+        }
+      ]
+    }
+  ],
+  "mind-blown": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "recoil_half_hp_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "sappy-seed": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "double-iron-bash": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 2
+          }
+        }
+      ]
+    }
+  ],
+  "max-guard": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "jaw-lock": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "stuff-cheeks": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "no-retreat": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "tar-shot": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "target",
+            "stat": "speed",
+            "stages": -1
+          }
+        }
+      ]
+    }
+  ],
+  "magic-powder": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "dragon-darts": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 2
+          }
+        }
+      ]
+    }
+  ],
+  "teatime": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "octolock": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "court-change": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "scatter_hazard_move",
+          "parameters": {
+            "hazard": "Stealth Rock"
+          }
+        }
+      ]
+    }
+  ],
+  "max-flutterby": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "max-strike": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "max-phantasm": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "max-ooze": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "max-airstream": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "max-wyrmwind": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "max-quake": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "max-darkness": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "max-steelspike": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "body-press": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "snap-trap": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "meteor-assault": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "recharge_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "eternabeam": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "recharge_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "scale-shot": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "speed",
+            "stages": 1
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 5
+          }
+        }
+      ]
+    }
+  ],
+  "meteor-beam": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "special-attack",
+            "stages": 1
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "charge_move",
+          "parameters": {
+            "charge_turns": 1,
+            "semi_invulnerable": null,
+            "stat_boost": "special-attack",
+            "charge_message": "is overflowing with space power!",
+            "bypass_weather": null
+          }
+        }
+      ]
+    }
+  ],
+  "misty-explosion": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "self_destruct_move",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "flip-turn": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "pivot_move",
+          "parameters": {
+            "pivot_type": "standard"
+          }
+        }
+      ]
+    }
+  ],
+  "triple-axel": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 3,
+            "max_hits": 3
+          }
+        }
+      ]
+    }
+  ],
+  "dual-wingbeat": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 2
+          }
+        }
+      ]
+    }
+  ],
+  "surging-strikes": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 3,
+            "max_hits": 3
+          }
+        }
+      ]
+    }
+  ],
+  "thunder-cage": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "power-shift": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "swap_stats_move",
+          "parameters": {
+            "swap_type": "power_shift"
+          }
+        }
+      ]
+    }
+  ],
+  "stone-axe": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "scatter_hazard_move",
+          "parameters": {
+            "hazard": "Stealth Rock"
+          }
+        }
+      ]
+    }
+  ],
+  "ceaseless-edge": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "scatter_hazard_move",
+          "parameters": {
+            "hazard": "Spikes"
+          }
+        }
+      ]
+    }
+  ],
+  "tera-blast": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "population-bomb": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 10,
+            "max_hits": 10
+          }
+        }
+      ]
+    }
+  ],
+  "revival-blessing": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "triple-dive": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 3,
+            "max_hits": 3
+          }
+        }
+      ]
+    }
+  ],
+  "mortal-spin": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "target",
+            "status_name": "Poisoned",
+            "chance": 100
+          }
+        }
+      ]
+    }
+  ],
+  "ruination": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "fixed_damage_move",
+          "parameters": {
+            "damage_type": "half_target_hp",
+            "value": null
+          }
+        }
+      ]
+    }
+  ],
+  "shed-tail": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "pivot_move",
+          "parameters": {
+            "pivot_type": "shed-tail"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "substitute_move",
+          "parameters": {
+            "hp_cost_percent": 50
+          }
+        }
+      ]
+    }
+  ],
+  "chilly-reception": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "tidy-up": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "scatter_hazard_move",
+          "parameters": {
+            "hazard": "Stealth Rock"
+          }
+        }
+      ]
+    }
+  ],
+  "hyper-drill": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "twin-beam": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 2
+          }
+        }
+      ]
+    }
+  ],
+  "electro-shot": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "special-attack",
+            "stages": 1
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "charge_move",
+          "parameters": {
+            "charge_turns": 1,
+            "semi_invulnerable": null,
+            "stat_boost": null,
+            "charge_message": "is absorbing energy!",
+            "bypass_weather": "rain"
+          }
+        }
+      ]
+    }
+  ],
+  "mighty-cleave": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "tachyon-cutter": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "multi_hit_move",
+          "parameters": {
+            "min_hits": 2,
+            "max_hits": 2
+          }
+        }
+      ]
+    }
+  ],
+  "dragon-cheer": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "temper-flare": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ],
+  "psychic-noise": [
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "move_type": "Any"
+        }
+      },
+      "conditions": [],
+      "actions": []
+    }
+  ]
+};

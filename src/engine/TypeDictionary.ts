@@ -2,6 +2,10 @@ export interface TypeRelation {
   weak_to: string[];
   resistant_to: string[];
   immune_to: string[];
+  color_hex?: string;
+  strong_against?: string[];
+  weak_against?: string[];
+  no_effect_against?: string[];
 }
 
 export const TypeEffectiveness: Record<string, TypeRelation> = {
@@ -29,14 +33,26 @@ export const TypeEffectiveness: Record<string, TypeRelation> = {
  * Calculates the damage multiplier based on attack type and defending types.
  * @param attackType - The type of the attacking move
  * @param defenderTypes - Array of types of the defending Pokemon
+ * @param customTypes - Optional dictionary of custom types from the campaign
  * @returns The final type multiplier (e.g., 0, 0.5, 1, 2, 4)
  */
-export function getTypeMultiplier(attackType: string, defenderTypes: string[]): number {
+export function getTypeMultiplier(
+  attackType: string, 
+  defenderTypes: string[],
+  customTypes: Record<string, TypeRelation> = {}
+): number {
   if (!attackType || !defenderTypes || defenderTypes.length === 0) {
     return 1;
   }
 
-  const attackerTypeData = TypeEffectiveness[attackType.toLowerCase()];
+  // Normalize custom types keys
+  const normalizedCustomTypes: Record<string, TypeRelation> = {};
+  for (const [key, val] of Object.entries(customTypes)) {
+    normalizedCustomTypes[key.toLowerCase()] = val;
+  }
+
+  const mergedTypes = { ...TypeEffectiveness, ...normalizedCustomTypes };
+  const attackerTypeData = mergedTypes[attackType.toLowerCase()];
   
   // If the attack type is somehow invalid or missing, default to neutral damage
   if (!attackerTypeData) {
@@ -45,27 +61,45 @@ export function getTypeMultiplier(attackType: string, defenderTypes: string[]): 
   }
 
   let finalMultiplier = 1;
+  const lowerAttacker = attackType.toLowerCase();
 
   for (const defType of defenderTypes) {
     const dType = defType.toLowerCase();
     
     // Check if defender type is valid
-    if (!TypeEffectiveness[dType]) {
+    if (!mergedTypes[dType]) {
       console.warn(`Unknown defender type: ${dType}`);
       continue;
     }
 
-    // Now we check how the defender's type reacts to the attack type
-    const defenderTypeData = TypeEffectiveness[dType];
+    const defenderTypeData = mergedTypes[dType];
 
-    if (defenderTypeData.immune_to.includes(attackType.toLowerCase())) {
-      return 0; // Immunity nullifies all damage, stop calculating
-    } else if (defenderTypeData.weak_to.includes(attackType.toLowerCase())) {
+    // 1. Immunity Check (either defender is immune, or attacker has no effect)
+    const isImmune = 
+      (defenderTypeData.immune_to || []).map(x => x.toLowerCase()).includes(lowerAttacker) ||
+      (attackerTypeData.no_effect_against || []).map(x => x.toLowerCase()).includes(dType);
+    
+    if (isImmune) {
+      return 0; // Immunity overrides all
+    }
+
+    // 2. Super Effective Check (defender is weak, or attacker is strong)
+    const isSuperEffective = 
+      (defenderTypeData.weak_to || []).map(x => x.toLowerCase()).includes(lowerAttacker) ||
+      (attackerTypeData.strong_against || []).map(x => x.toLowerCase()).includes(dType);
+
+    // 3. Not Very Effective Check (defender is resistant, or attacker is weak)
+    const isNotVeryEffective = 
+      (defenderTypeData.resistant_to || []).map(x => x.toLowerCase()).includes(lowerAttacker) ||
+      (attackerTypeData.weak_against || []).map(x => x.toLowerCase()).includes(dType);
+
+    if (isSuperEffective && !isNotVeryEffective) {
       finalMultiplier *= 2;
-    } else if (defenderTypeData.resistant_to.includes(attackType.toLowerCase())) {
+    } else if (isNotVeryEffective && !isSuperEffective) {
       finalMultiplier *= 0.5;
     }
   }
 
   return finalMultiplier;
 }
+

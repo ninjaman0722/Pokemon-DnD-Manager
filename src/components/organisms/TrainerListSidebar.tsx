@@ -109,9 +109,8 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 
 						return (
 							<div key={category.id} className="space-y-1">
-								<button
-									type="button"
-									className="w-full flex justify-between items-center px-2 py-1 cursor-pointer group hover:bg-[var(--bg-panel)] rounded transition-colors text-left"
+								<div
+									className="w-full flex justify-between items-center px-2 py-2.5 min-h-[44px] cursor-pointer group hover:bg-[var(--bg-panel)] rounded transition-colors text-left"
 									onClick={() => toggleCategory(category.id)}
 								>
 									<Typography
@@ -126,13 +125,14 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 										)}
 										{category.name}
 									</Typography>
-									<div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+									<div className="flex gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
 										{!category.isDefault && (
 											<Button
 												variant="danger"
 												size="sm"
-												className="p-1 h-auto min-h-0"
+												className="w-11 h-11 flex items-center justify-center p-0"
 												title="Delete Category"
+												aria-label={`Delete ${category.name} Category`}
 												onClick={(e) => {
 													e.stopPropagation();
 													handleDeleteCategory(category.id, category.name);
@@ -142,14 +142,13 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 											</Button>
 										)}
 									</div>
-								</button>
+								</div>
 
 								{expanded && (
 									<div className="space-y-2 pl-2">
 										{categoryTrainers.map((trainer) => (
-											<button
+											<div
 												key={trainer.id}
-												type="button"
 												onClick={() => setSelectedTrainerId(trainer.id)}
 												className={`w-full p-3 rounded-xl cursor-pointer transition-all border text-left flex justify-between items-center group
                           ${
@@ -182,15 +181,16 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 												<Button
 													variant="danger"
 													size="sm"
+													aria-label={`Delete ${trainer.name}`}
 													onClick={(e) => {
 														e.stopPropagation();
 														handleDeleteTrainer(e, trainer.id, trainer.name);
 													}}
-													className="opacity-0 group-hover:opacity-100 transition-opacity p-2 h-auto min-h-0"
+													className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus:opacity-100 transition-opacity w-11 h-11 flex items-center justify-center p-0"
 												>
 													<Trash2 size={18} />
 												</Button>
-											</button>
+											</div>
 										))}
 										<Button
 											variant="ghost"

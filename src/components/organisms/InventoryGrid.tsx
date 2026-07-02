@@ -145,7 +145,7 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 						<Typography variant="body">This pocket is empty.</Typography>
 					</div>
 				) : (
-					<div className="grid grid-cols-1 gap-3">
+					<div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3">
 						{inventoryItems.map((item) => (
 							<ItemCard
 								key={item.id}

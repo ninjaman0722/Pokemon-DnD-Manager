@@ -3,7 +3,7 @@
 import { Edit3, Trash2 } from 'lucide-react';
 import type React from 'react';
 import type { PokemonInstance, Trainer } from '../../schema';
-import { useDragStore } from '../../stores/useDragStore';
+import { useDragStore } from '../../store/zustand/useDragStore';
 import { Badge } from '../atoms/Badge';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
@@ -58,7 +58,7 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 			)}
 
 			<div
-				className={`grid grid-cols-1 md:grid-cols-2 ${!isPlayerView ? 'lg:grid-cols-3' : ''} gap-4`}
+				className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4"
 			>
 				{Array.from({ length: 6 }).map((_, index) => {
 					const pokemonId = trainer.active_party?.[index];
@@ -85,7 +85,7 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 							>
 								{/* Sleek Sliding Action Bar (DM View Only) */}
 								{!isPlayerView && (
-									<div className="absolute inset-x-0 bottom-0 bg-[var(--bg-panel)]/95 backdrop-blur-md border-t border-[var(--border-subtle)] p-2.5 flex gap-2 justify-center items-center z-30 translate-y-full group-hover:translate-y-0 transition-all duration-300 ease-out">
+									<div className="absolute inset-x-0 bottom-0 bg-[var(--bg-panel)]/95 backdrop-blur-md border-t border-[var(--border-subtle)] p-2.5 flex gap-2 justify-center items-center z-30 translate-y-full group-hover:translate-y-0 group-focus-within:translate-y-0 focus-within:translate-y-0 transition-all duration-300 ease-out">
 										{onEditPokemon && (
 											<Button
 												variant="action"

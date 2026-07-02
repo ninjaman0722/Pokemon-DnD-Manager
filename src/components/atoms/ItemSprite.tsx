@@ -30,9 +30,12 @@ export const ItemSprite: React.FC<ItemSpriteProps> = ({
       alt={name}
       className={`${sizes[size]} max-w-full max-h-full object-contain shrink-0 rendering-pixelated drop-shadow-sm transition-transform ${className}`}
       onError={(e) => { 
-        // If the image fails to load entirely, hide it gracefully
-        e.currentTarget.src = ''; 
-        e.currentTarget.className = 'hidden'; 
+        // Fallback to standard Pokeball icon if item sprite fails to load
+        const target = e.currentTarget;
+        const fallbackUrl = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png';
+        if (target.src !== fallbackUrl) {
+          target.src = fallbackUrl;
+        }
       }}
     />
   );

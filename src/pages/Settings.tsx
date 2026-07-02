@@ -5,7 +5,7 @@ import { Card } from '../components/atoms/Card';
 import { Button } from '../components/atoms/Button';
 import { Input } from '../components/atoms/Input';
 import { Typography } from '../components/atoms/Typography';
-import { useAuthStore } from '../store/useAuthStore';
+import { useAuthStore } from '../store/zustand/useAuthStore';
 import { ArrowLeft, User, Mail, Lock, Check } from 'lucide-react';
 
 export const Settings: React.FC = () => {

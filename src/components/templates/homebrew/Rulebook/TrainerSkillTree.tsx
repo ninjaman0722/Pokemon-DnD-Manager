@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Save, GraduationCap, Medal, Star, Users, Zap } from 'lucide-react';
 import DynamicRuleBuilder from '../../../organisms/DynamicRuleBuilder';
 import { Card } from '../../../atoms/Card';
@@ -6,8 +7,13 @@ import { Typography } from '../../../atoms/Typography';
 import { Button } from '../../../atoms/Button';
 import { Input } from '../../../atoms/Input';
 import { Textarea } from '../../../atoms/Textarea';
+import { saveCustomSkill } from '../../../../firebase/db';
 
 export default function TrainerSkillTree() {
+  const [searchParams] = useSearchParams();
+  const campaignId = searchParams.get('campaignId') || '';
+  const [isSaving, setIsSaving] = useState(false);
+
   const [skill, setSkill] = useState({
     id: 'new-trainer-skill',
     name: 'New Trainer Skill / Aura',
@@ -23,6 +29,27 @@ export default function TrainerSkillTree() {
     { value: 'passive', label: 'Out-of-Combat Passive (Narrative)', icon: Medal }
   ];
 
+  const handleSave = async () => {
+    if (!campaignId) {
+      alert('Error: No active campaign detected.');
+      return;
+    }
+    if (!skill.name.trim()) {
+      alert('Error: Skill name cannot be empty.');
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await saveCustomSkill(campaignId, skill);
+      alert(`Trainer Skill "${skill.name}" saved successfully!`);
+    } catch (e) {
+      console.error(e);
+      alert('Failed to save custom trainer skill.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
     <div className="mt-4 relative">
       <div className="max-w-5xl mx-auto pb-12">
@@ -34,11 +61,12 @@ export default function TrainerSkillTree() {
             </Typography>
             <Typography variant="body" color="subtle" className="mt-1">Design D&D-style classes, feats, and party synergies for the human players.</Typography>
           </div>
-          <Button variant="success">
+          <Button variant="success" onClick={handleSave} disabled={isSaving}>
             <Save size={18} />
-            Save Skill
+            {isSaving ? 'Saving...' : 'Save Skill'}
           </Button>
         </header>
+
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           

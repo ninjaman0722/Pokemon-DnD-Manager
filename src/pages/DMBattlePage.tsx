@@ -1,37 +1,69 @@
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import ErrorBoundary from '../components/common/ErrorBoundary';
+import { useParams, useNavigate } from 'react-router-dom';
 import { 
-  CloudRain, Wind, Sun, Snowflake, 
-  Swords, Activity, Loader2
+  Activity, Loader2, AlertCircle
 } from 'lucide-react';
-import { subscribeToDocument, updateSession, updatePokemon } from '../firebase/db';
+import { subscribeToDocument, updateSession, updatePokemon, getCustomAbilitiesList } from '../firebase/db';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
+import { MoveMechanics } from '../engine/data/MoveMechanics';
+import { AbilityMechanics } from '../engine/data/abilities';
 // @ts-ignore
 import { BattleEngine } from '../engine/BattleEngine';
 import type { PokemonInstance, Trainer } from '../schema';
+import { WEATHER_TYPES, TERRAIN_TYPES, ROOM_TYPES } from '../utils/battleConstants';
 import { PokemonCombatCard, type Combatant } from '../components/organisms/PokemonCombatCard';
 import { InterceptModal, type InterceptAction } from '../components/organisms/InterceptModal';
 import { Typography } from '../components/atoms/Typography';
+
+// Import Custom Hooks & Subcomponents
+import { useHomebrewSync } from '../hooks/useHomebrewSync';
+import { CatchAssistantModal } from '../components/organisms/battle/CatchAssistantModal';
+import { BattleActionLog } from '../components/organisms/battle/BattleActionLog';
 import { Button } from '../components/atoms/Button';
 import { Sprite } from '../components/atoms/PokemonSprite';
-import { Modal } from '../components/atoms/Modal';
-import { fetchMoveData } from '../utils/pokeApi';
+import { Select } from '../components/atoms/Select';
+import { fetchMoveData, fetchPokemonData } from '../utils/pokeApi';
 import { getTypeMultiplier } from '../engine/TypeDictionary';
 import { calculateBaseRawDamage } from '../engine/DamageCalculator';
-import { calculateCatchDC } from '../engine/CatchMechanics';
-import { calculateInitiative } from '../engine/InitiativeTracker';
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
 import { calculateTurnPreview } from '../engine/TurnPreviewCalculator';
+import { resolveTurn } from '../engine/TurnResolver';
+import { calculateInitiative } from '../engine/InitiativeTracker';
+// removed MUI imports
+
+
 
 export default function DMBattlePage() {
+  const navigate = useNavigate();
   const { roomId } = useParams<{ roomId: string }>();
   const [session, setSession] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [sessionError, setSessionError] = useState<any>(null);
 
-  const { data: allPokemon } = useFirebaseCollection<PokemonInstance>('pokemon_instances');
-  const { data: trainers = [] } = useFirebaseCollection<Trainer>('trainers');
+  const { customWeathers, customTerrains, customRooms } = useHomebrewSync(roomId);
+
+  const allWeather = [...WEATHER_TYPES, ...customWeathers];
+  const allTerrain = [...TERRAIN_TYPES, ...customTerrains];
+  const allRooms = [...ROOM_TYPES, ...customRooms];
+
+  const { data: allPokemon, error: pokemonError } = useFirebaseCollection<PokemonInstance>('pokemon_instances');
+  const { data: trainers = [], error: trainersError } = useFirebaseCollection<Trainer>('trainers');
 
   const [engine, setEngine] = useState<any | null>(null);
+  const [customAbilities, setCustomAbilities] = useState<any[]>([]);
+
+  useEffect(() => {
+    const campaignId = session?.campaign_id;
+    if (!campaignId) return;
+    let active = true;
+    getCustomAbilitiesList(campaignId).then(list => {
+      if (active) setCustomAbilities(list);
+    }).catch(err => console.error("Failed to load custom abilities in DMBattlePage", err));
+    return () => {
+      active = false;
+    };
+  }, [session?.campaign_id]);
 
   const [actionLog, setActionLog] = useState<{time: string, text: string}[]>([]);
   const [activeIntercept, setActiveIntercept] = useState<InterceptAction | null>(null);
@@ -47,14 +79,24 @@ export default function DMBattlePage() {
     targetType: string;
     potentialIds: string[];
     selectedIds: string[];
+    isMultiHit: boolean;
+    minHits: number;
+    maxHits: number;
+    hitCount: number;
   }>({
     isActive: false,
     attackerId: '',
     moveName: '',
     targetType: 'selected-pokemon',
     potentialIds: [],
-    selectedIds: []
+    selectedIds: [],
+    isMultiHit: false,
+    minHits: 2,
+    maxHits: 5,
+    hitCount: 5
   });
+
+
 
   const handleEnterTargetingMode = async (attackerId: string, moveName: string) => {
     try {
@@ -84,11 +126,16 @@ export default function DMBattlePage() {
           break;
         case 'all-opponents':
           potentials = potentialOpponents;
-          initialSelected = potentialOpponents;
+          initialSelected = [];
           break;
         case 'all-other-pokemon':
           potentials = allOthers;
-          initialSelected = allOthers;
+          initialSelected = [];
+          break;
+        case 'user-and-allies':
+        case 'all-allies':
+          potentials = potentialAllies;
+          initialSelected = [];
           break;
         case 'user':
         case 'users-field':
@@ -105,26 +152,85 @@ export default function DMBattlePage() {
           break;
       }
 
+      const moveLower = moveName.toLowerCase().replace(/ /g, '-');
+      const rules = MoveMechanics[moveLower] || [];
+      const multiHitAction = rules.find(r => r.actions.some(a => a.id === 'multi_hit_move'))
+        ?.actions.find(a => a.id === 'multi_hit_move');
+      
+      let isMultiHit = false;
+      let minHits = 2;
+      let maxHits = 5;
+      let hitCount = 5;
+
+      if (moveLower === 'water-shuriken' && attacker?.species_id?.toLowerCase() === 'greninja-ash') {
+        isMultiHit = true;
+        minHits = 3;
+        maxHits = 3;
+        hitCount = 3;
+      } else if (multiHitAction) {
+        isMultiHit = true;
+        minHits = multiHitAction.parameters?.min_hits ?? 2;
+        maxHits = multiHitAction.parameters?.max_hits ?? 5;
+        if (attacker?.held_item_id?.toLowerCase() === 'loaded-dice' && maxHits === 5) {
+          minHits = Math.max(minHits, 4);
+        }
+        hitCount = maxHits;
+      }
+
       setTargetingInfo({
         isActive: true,
         attackerId,
         moveName,
         targetType,
         potentialIds: potentials,
-        selectedIds: initialSelected
+        selectedIds: initialSelected,
+        isMultiHit,
+        minHits,
+        maxHits,
+        hitCount
       });
     } catch (e) {
       console.error("Failed to enter targeting mode", e);
       const attacker = combatants.find(c => c.id === attackerId);
       if (attacker) {
         const potentialOpponents = combatants.filter(c => c.side !== attacker.side && c.current_hp > 0).map(c => c.id);
+        
+        const moveLower = moveName.toLowerCase().replace(/ /g, '-');
+        const rules = MoveMechanics[moveLower] || [];
+        const multiHitAction = rules.find(r => r.actions.some(a => a.id === 'multi_hit_move'))
+          ?.actions.find(a => a.id === 'multi_hit_move');
+        
+        let isMultiHit = false;
+        let minHits = 2;
+        let maxHits = 5;
+        let hitCount = 5;
+
+        if (moveLower === 'water-shuriken' && attacker?.species_id?.toLowerCase() === 'greninja-ash') {
+          isMultiHit = true;
+          minHits = 3;
+          maxHits = 3;
+          hitCount = 3;
+        } else if (multiHitAction) {
+          isMultiHit = true;
+          minHits = multiHitAction.parameters?.min_hits ?? 2;
+          maxHits = multiHitAction.parameters?.max_hits ?? 5;
+          if (attacker?.held_item_id?.toLowerCase() === 'loaded-dice' && maxHits === 5) {
+            minHits = Math.max(minHits, 4);
+          }
+          hitCount = maxHits;
+        }
+
         setTargetingInfo({
           isActive: true,
           attackerId,
           moveName,
           targetType: 'selected-pokemon',
           potentialIds: potentialOpponents,
-          selectedIds: []
+          selectedIds: [],
+          isMultiHit,
+          minHits,
+          maxHits,
+          hitCount
         });
       }
     }
@@ -132,6 +238,24 @@ export default function DMBattlePage() {
 
   const handleCardClick = (cardId: string) => {
     if (!targetingInfo.isActive || !targetingInfo.potentialIds.includes(cardId)) return;
+
+    if (targetingInfo.isMultiHit) {
+      setTargetingInfo(prev => {
+        const currentHitsOnCard = prev.selectedIds.filter(id => id === cardId).length;
+        const totalAllocated = prev.selectedIds.length;
+        
+        if (totalAllocated < prev.hitCount) {
+          return { ...prev, selectedIds: [...prev.selectedIds, cardId] };
+        } else {
+          if (currentHitsOnCard > 0) {
+            const newSelection = prev.selectedIds.filter(id => id !== cardId);
+            return { ...prev, selectedIds: newSelection };
+          }
+          return prev;
+        }
+      });
+      return;
+    }
 
     const isSingleTarget = [
       'selected-pokemon',
@@ -167,7 +291,11 @@ export default function DMBattlePage() {
       moveName: '',
       targetType: 'selected-pokemon',
       potentialIds: [],
-      selectedIds: []
+      selectedIds: [],
+      isMultiHit: false,
+      minHits: 2,
+      maxHits: 5,
+      hitCount: 5
     });
   };
 
@@ -178,7 +306,11 @@ export default function DMBattlePage() {
       moveName: '',
       targetType: 'selected-pokemon',
       potentialIds: [],
-      selectedIds: []
+      selectedIds: [],
+      isMultiHit: false,
+      minHits: 2,
+      maxHits: 5,
+      hitCount: 5
     });
   };
 
@@ -187,12 +319,23 @@ export default function DMBattlePage() {
   const [dmOverrides, setDmOverrides] = useState<Record<string, any>>({});
   const [isExecutingTurn, setIsExecutingTurn] = useState(false);
 
+  const [movesDetailsCache, setMovesDetailsCache] = useState<Record<string, any>>({});
+
   useEffect(() => {
     if (!roomId) return;
-    const unsubscribe = subscribeToDocument('sessions', roomId, (data) => {
-      setSession(data);
-      setIsLoading(false);
-    });
+    setSessionError(null);
+    const unsubscribe = subscribeToDocument(
+      'sessions', 
+      roomId, 
+      (data) => {
+        setSession(data);
+        setIsLoading(false);
+      },
+      (err) => {
+        setSessionError(err);
+        setIsLoading(false);
+      }
+    );
     return () => unsubscribe();
   }, [roomId]);
 
@@ -220,11 +363,32 @@ export default function DMBattlePage() {
     const p = allPokemon.find(p => p.id === id);
     if (p) {
       const trainerName = getTrainerName(p.owner_id, p.original_trainer);
+      const ownerTrainer = trainers.find(t => t.id === p.owner_id);
+      const activePerks = ownerTrainer ? (ownerTrainer.active_perks || []) : [];
+      const moves_details: Record<string, any> = {};
+      (p.moveset || []).forEach(m => {
+        if (m) {
+          moves_details[m] = movesDetailsCache[m] || {
+            name: m,
+            power: 80,
+            accuracy: 100,
+            type: 'normal',
+            category: 'physical'
+          };
+        }
+      });
+      const cleanAbId = (p.ability_id || '').toLowerCase().trim();
+      const customAbility = customAbilities.find(
+        (a: any) => a.id.toLowerCase() === cleanAbId || a.name.toLowerCase() === cleanAbId
+      ) || null;
       combatants.push({
         ...p,
         side: 'player',
         original_trainer: trainerName,
-        initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0
+        initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0,
+        moves_details,
+        active_perks: activePerks,
+        custom_ability: customAbility
       });
     }
   });
@@ -233,22 +397,64 @@ export default function DMBattlePage() {
     const p = allPokemon.find(p => p.id === id);
     if (p) {
       const trainerName = getTrainerName(p.owner_id, p.original_trainer);
+      const ownerTrainer = trainers.find(t => t.id === p.owner_id);
+      const activePerks = ownerTrainer ? (ownerTrainer.active_perks || []) : [];
+      const moves_details: Record<string, any> = {};
+      (p.moveset || []).forEach(m => {
+        if (m) {
+          moves_details[m] = movesDetailsCache[m] || {
+            name: m,
+            power: 80,
+            accuracy: 100,
+            type: 'normal',
+            category: 'physical'
+          };
+        }
+      });
+      const cleanAbId = (p.ability_id || '').toLowerCase().trim();
+      const customAbility = customAbilities.find(
+        (a: any) => a.id.toLowerCase() === cleanAbId || a.name.toLowerCase() === cleanAbId
+      ) || null;
       combatants.push({
         ...p,
         side: 'opponent',
         original_trainer: trainerName,
-        initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0
+        initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0,
+        moves_details,
+        active_perks: activePerks,
+        custom_ability: customAbility
       });
     }
   });
 
   customOpponents.forEach(p => {
     const trainerName = getTrainerName(p.owner_id || 'wild', p.original_trainer);
+    const ownerTrainer = p.owner_id ? trainers.find(t => t.id === p.owner_id) : null;
+    const activePerks = ownerTrainer ? (ownerTrainer.active_perks || []) : [];
+    const moves_details: Record<string, any> = {};
+    (p.moveset || []).forEach(m => {
+      if (m) {
+        moves_details[m] = movesDetailsCache[m] || {
+          name: m,
+          power: 80,
+          accuracy: 100,
+          type: 'normal',
+          category: 'physical'
+        };
+      }
+    });
+    const cleanAbId = (p.ability_id || '').toLowerCase().trim();
+    const customAbility = customAbilities.find(
+      (a: any) => a.id.toLowerCase() === cleanAbId || a.name.toLowerCase() === cleanAbId
+    ) || null;
     combatants.push({
       ...p,
       side: 'opponent',
       original_trainer: trainerName,
-      initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0
+      initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0,
+      moves_details,
+      active_perks: activePerks,
+      custom_ability: customAbility
     });
   });
 
@@ -262,8 +468,113 @@ export default function DMBattlePage() {
   const allActionsQueued = controllableCombatants.length > 0 && controllableCombatants.every(c => session?.queued_actions?.[c.id]);
 
   const turnOrderList = (session?.turn_order || [])
-    .map((t: any) => activeCombatants.find(c => c.id === t.id))
+    .map((t: any) => combatants.find(c => c.id === t.id))
     .filter((c): c is Combatant => c !== undefined);
+
+  // Active moveset prefetch cache effect
+  const activeMovesHash = activeCombatants.map(c => `${c.id}:${(c.moveset || []).join(',')}`).join(';');
+  useEffect(() => {
+    if (!roomId || activeCombatants.length === 0) return;
+    let active = true;
+
+    const prefetchActiveMoves = async () => {
+      const neededMoves = new Set<string>();
+      activeCombatants.forEach(c => {
+        (c.moveset || []).forEach(m => {
+          if (m && !movesDetailsCache[m]) {
+            neededMoves.add(m);
+          }
+        });
+      });
+
+      if (neededMoves.size === 0) return;
+
+      const newDetails: Record<string, any> = {};
+      for (const m of neededMoves) {
+        try {
+          const data = await fetchMoveData(m, roomId);
+          newDetails[m] = data;
+        } catch (e) {
+          console.warn("Failed to prefetch details for move", m, e);
+          newDetails[m] = {
+            name: m,
+            power: 80,
+            accuracy: 100,
+            type: 'normal',
+            category: 'physical'
+          };
+        }
+      }
+
+      if (active && Object.keys(newDetails).length > 0) {
+        setMovesDetailsCache(prev => ({ ...prev, ...newDetails }));
+      }
+    };
+
+    prefetchActiveMoves();
+    return () => {
+      active = false;
+    };
+  }, [activeMovesHash, roomId]);
+
+  // Form change pre-fetcher hook
+  useEffect(() => {
+    let active = true;
+    const prefetchFormStats = async () => {
+      if (combatants.length === 0) return;
+      
+      const getFormChangeTarget = (combatant: any): string | null => {
+        const abId = (combatant.ability_id || '').toLowerCase().trim();
+        const abTriggers = combatant.custom_ability?.triggers || combatant.ability?.triggers || AbilityMechanics[abId] || [];
+        
+        for (const trigger of abTriggers) {
+          const changeFormAct = trigger.actions?.find((a: any) => a.id === 'change_form');
+          if (changeFormAct && changeFormAct.parameters?.species_id) {
+            const targetForm = changeFormAct.parameters.species_id.toLowerCase().trim();
+            if ((combatant.species_id || '').toLowerCase().trim() !== targetForm) {
+              return targetForm;
+            }
+          }
+        }
+        return null;
+      };
+
+      for (const cbt of combatants) {
+        if (!active) break;
+        const combatant = cbt as any;
+        const targetForm = getFormChangeTarget(combatant);
+        if (targetForm && (!combatant.form_stats || !combatant.form_stats[targetForm])) {
+          try {
+            const data = await fetchPokemonData(targetForm, combatant.level || 5, roomId);
+            if (data && active) {
+              const isCustom = customOpponents.some(c => c.id === combatant.id);
+              const formStatsObj = {
+                ...(combatant.form_stats || {}),
+                [targetForm]: {
+                  base_stats: data.base_stats,
+                  types: data.types || [],
+                  sprite_url: data.sprite_url || ''
+                }
+              };
+              if (isCustom) {
+                const newCustoms = customOpponents.map(c => c.id === combatant.id ? { ...c, form_stats: formStatsObj } : c);
+                await updateSession(roomId!, { customOpponents: newCustoms });
+              } else {
+                await updatePokemon(combatant.id, { form_stats: formStatsObj } as any);
+              }
+            }
+          } catch (e) {
+            console.error("Failed to prefetch form stats for", targetForm, e);
+          }
+        }
+      }
+    };
+
+    prefetchFormStats();
+    return () => {
+      active = false;
+    };
+  }, [combatants, customOpponents, roomId]);
 
   useEffect(() => {
     if (session && !session.active_pokemon_ids && combatants.length > 0) {
@@ -344,6 +655,35 @@ export default function DMBattlePage() {
     }
   }, [combatants.length, engine, roomId, session]);
 
+  const anyError = sessionError || pokemonError || trainersError;
+
+  if (anyError) {
+    return (
+      <div className="min-h-[100dvh] flex flex-col items-center justify-center p-6 text-center bg-[var(--bg-surface)] text-[var(--text-core)]">
+        <div className="w-16 h-16 bg-red-950/20 text-red-500 border border-red-500/30 rounded-full flex items-center justify-center mb-6 animate-pulse">
+          <AlertCircle size={32} />
+        </div>
+        <Typography variant="h2" className="mb-2 text-red-500 font-extrabold uppercase tracking-wide">
+          Connection Failed
+        </Typography>
+        <Typography variant="body" color="subtle" className="mb-6 max-w-sm">
+          Failed to synchronize with the VTT session database. If you use an ad blocker (e.g., uBlock Origin, Brave Shield), it might be blocking Firestore connection channels. Please try disabling it for this page and refresh.
+        </Typography>
+        <div className="text-xs font-mono bg-slate-900/60 p-3 rounded-lg border border-[var(--border-subtle)] text-slate-400 mb-6 max-w-sm break-all">
+          {anyError.message || String(anyError)}
+        </div>
+        <div className="flex gap-4">
+          <Button variant="primary" onClick={() => window.location.reload()}>
+            Refresh Page
+          </Button>
+          <Button variant="ghost" onClick={() => navigate('/')}>
+            Return to Lobby
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   if (isLoading || !session) {
     return (
       <div className="flex h-[100dvh] items-center justify-center bg-[var(--bg-surface)] text-[var(--text-core)] opacity-50">
@@ -360,7 +700,8 @@ export default function DMBattlePage() {
       await updateSession(roomId, {
         field_effects: {
           ...session.field_effects,
-          [field]: value
+          [field]: value,
+          trickRoom: field === 'room' ? (value === 'Trick Room') : (session.field_effects?.trickRoom || false)
         }
       });
     }
@@ -506,8 +847,13 @@ export default function DMBattlePage() {
 
   const handleResolveReplacement = async (newPokemonId: string) => {
     if (!roomId || !session) return;
-    const faintId = session.replacement_info?.pokemonId;
     
+    // Get the queue of faints, fallback to replacement_info if no queue
+    const queue = [...(session.replacement_queue || [])];
+    const currentFaint = queue[0] || session.replacement_info;
+    if (!currentFaint) return;
+    
+    const faintId = currentFaint.pokemonId;
     const nextActive = (session.active_pokemon_ids || []).map((id: string) => 
       id === faintId ? newPokemonId : id
     );
@@ -515,383 +861,93 @@ export default function DMBattlePage() {
       nextActive.push(newPokemonId);
     }
     
-    await updateSession(roomId, {
-      active_pokemon_ids: nextActive,
-      phase: 'ACTION_SELECTION',
-      replacement_info: null,
-      round: (session.round || 1) + 1,
-      current_turn_index: 0
-    });
+    const remainingQueue = queue.length > 0 ? queue.slice(1) : [];
     
+    if (remainingQueue.length > 0) {
+      // More faints to resolve
+      await updateSession(roomId, {
+        active_pokemon_ids: nextActive,
+        phase: 'REPLACEMENT',
+        replacement_queue: remainingQueue,
+        replacement_info: remainingQueue[0]
+      });
+    } else {
+      // All faints resolved, proceed to next round!
+      const isTrickRoom = session.field_effects?.trickRoom === true;
+      
+      const activeStates = nextActive.map(id => combatants.find(c => c.id === id) || customOpponents.find(c => c.id === id)).filter(Boolean);
+      const nextTurnOrder = activeStates.map((c: any) => {
+        const score = calculateInitiative(c, null, 0, isTrickRoom);
+        return { id: c.id, initiative: score };
+      }).sort((a: any, b: any) => b.initiative - a.initiative);
+
+      await updateSession(roomId, {
+        active_pokemon_ids: nextActive,
+        phase: 'ACTION_SELECTION',
+        replacement_queue: [],
+        replacement_info: null,
+        round: (session.round || 1) + 1,
+        current_turn_index: 0,
+        turn_order: nextTurnOrder
+      });
+    }
+
     setActionLog(prev => [{
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      text: `🚀 ${combatants.find(c => c.id === newPokemonId)?.name || 'Teammate'} was sent out to replace ${session.replacement_info?.name}!`
+      text: `🚀 ${combatants.find(c => c.id === newPokemonId)?.name || 'Teammate'} was sent out to replace ${currentFaint.name}!`
     }, ...prev]);
   };
 
   const handleExecuteSimulatedTurn = async () => {
     setIsExecutingTurn(true);
-    
-    const isTrickRoom = session?.field_effects?.trickRoom === true;
-    const { previewActions } = calculateTurnPreview(
-      activeCombatants,
-      session.queued_actions || {},
-      isTrickRoom,
-      dmOverrides
-    );
+    try {
+      const resolutionResult = resolveTurn(
+        activeCombatants,
+        combatants,
+        session,
+        dmOverrides
+      );
 
-    const nextLogs: string[] = [];
-    const hpUpdates: Record<string, number> = {};
-    const statusUpdates: Record<string, any[]> = {};
-    let isFaintOccurred = false;
-    let faintInfo: any = null;
-
-    const activeStates = JSON.parse(JSON.stringify(activeCombatants));
-    const findActive = (id: string) => activeStates.find((c: any) => c.id === id);
-
-    for (const preview of previewActions) {
-      const actor = findActive(preview.pokemonId);
-      if (!actor || actor.current_hp === 0) continue;
-
-      let actorLogName = actor.name || actor.species_id;
-
-      // 1. Resolve Pre-Move Volatile Checks from overrides
-      const wakeUpKey = `willWakeUp_${actor.id}`;
-      const thawKey = `willThaw_${actor.id}`;
-      const snapKey = `willSnapOutOfConfusion_${actor.id}`;
-      const hurtKey = `willHurtSelfInConfusion_${actor.id}`;
-      const paraKey = `isFullyParalyzed_${actor.id}`;
-      const loveKey = `isImmobilizedByLove_${actor.id}`;
-
-      let isImmobilized = false;
-
-      // A. Sleep
-      if (actor.status_conditions?.some((s: any) => ['asleep', 'sleep'].includes(s.type.toLowerCase()))) {
-        if (dmOverrides[wakeUpKey] === true) {
-          actor.status_conditions = actor.status_conditions.filter((s: any) => !['asleep', 'sleep'].includes(s.type.toLowerCase()));
-          nextLogs.push(`☀️ ${actorLogName} woke up!`);
-          statusUpdates[actor.id] = actor.status_conditions;
-        } else {
-          isImmobilized = true;
-          nextLogs.push(`💤 ${actorLogName} is fast asleep.`);
-        }
+      // Update individual properties
+      for (const [id, hp] of Object.entries(resolutionResult.hpUpdates)) {
+        await updateCombatant(id, { current_hp: hp });
       }
-      // B. Freeze
-      else if (actor.status_conditions?.some((s: any) => ['frozen', 'freeze'].includes(s.type.toLowerCase()))) {
-        if (dmOverrides[thawKey] === true) {
-          actor.status_conditions = actor.status_conditions.filter((s: any) => !['frozen', 'freeze'].includes(s.type.toLowerCase()));
-          nextLogs.push(`🔥 ${actorLogName} thawed out!`);
-          statusUpdates[actor.id] = actor.status_conditions;
-        } else {
-          isImmobilized = true;
-          nextLogs.push(`❄️ ${actorLogName} is frozen solid.`);
-        }
+      for (const [id, conds] of Object.entries(resolutionResult.statusUpdates)) {
+        await updateCombatant(id, { status_conditions: conds });
       }
-      // C. Love/Infatuation
-      else if (actor.status_conditions?.some((s: any) => ['infatuated', 'infatuation'].includes(s.type.toLowerCase()))) {
-        if (dmOverrides[loveKey] === true) {
-          isImmobilized = true;
-          nextLogs.push(`💖 ${actorLogName} is immobilized by love!`);
-        }
+      for (const [id, stages] of Object.entries(resolutionResult.statStageUpdates)) {
+        await updateCombatant(id, { stat_stages: stages });
       }
-      // D. Paralysis
-      else if (actor.status_conditions?.some((s: any) => ['paralyzed', 'paralysis'].includes(s.type.toLowerCase()))) {
-        if (dmOverrides[paraKey] === true) {
-          isImmobilized = true;
-          nextLogs.push(`⚡ ${actorLogName} is fully paralyzed!`);
-        }
-      }
-      // E. Confusion
-      else if (actor.status_conditions?.some((s: any) => ['confused', 'confusion'].includes(s.type.toLowerCase()))) {
-        if (dmOverrides[snapKey] === true) {
-          actor.status_conditions = actor.status_conditions.filter((s: any) => !['confused', 'confusion'].includes(s.type.toLowerCase()));
-          nextLogs.push(`💫 ${actorLogName} snapped out of confusion!`);
-          statusUpdates[actor.id] = actor.status_conditions;
-        } else if (dmOverrides[hurtKey] === true) {
-          isImmobilized = true;
-          const selfDmg = Math.max(1, Math.floor(actor.max_hp * 0.1));
-          actor.current_hp = Math.max(0, actor.current_hp - selfDmg);
-          nextLogs.push(`💫 ${actorLogName} hurt itself in confusion! (-${selfDmg} HP)`);
-          hpUpdates[actor.id] = actor.current_hp;
-          if (actor.current_hp === 0) {
-            nextLogs.push(`💀 ${actorLogName} fainted!`);
-            isFaintOccurred = true;
-            faintInfo = { pokemonId: actor.id, name: actorLogName, side: actor.side, ownerId: actor.owner_id || '' };
-          }
-        }
+      for (const c of resolutionResult.updatedCombatants || []) {
+        await updateCombatant(c.id, {
+          moves_details: c.moves_details || {},
+          ability_id: c.ability_id || '',
+          types: c.types || [],
+          base_stats: c.base_stats || {},
+          sprite_url: c.sprite_url || '',
+          original_ability_id: c.original_ability_id !== undefined ? c.original_ability_id : null,
+          original_moves_details: c.original_moves_details !== undefined ? c.original_moves_details : null,
+          original_stats: c.original_stats !== undefined ? c.original_stats : null,
+          original_types: c.original_types !== undefined ? c.original_types : null,
+          original_sprite: c.original_sprite !== undefined ? c.original_sprite : null,
+          illusion_active: c.illusion_active !== undefined ? c.illusion_active : null,
+          just_switched_in: c.just_switched_in !== undefined ? c.just_switched_in : null
+        } as any);
       }
 
-      if (isImmobilized) continue;
+      const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const formattedLogs = resolutionResult.logs.map(text => ({ time: timestamp, text }));
+      setActionLog(prev => [...formattedLogs, ...prev]);
 
-      if (preview.type === 'SWITCH' && preview.actionDetails.newPokemonId) {
-        const newPokemon = combatants.find(c => c.id === preview.actionDetails.newPokemonId);
-        const newName = newPokemon?.name || 'teammate';
-        nextLogs.push(`🏃 ${actorLogName} switched out for ${newName}!`);
-        
-        const nextActive = (session.active_pokemon_ids || []).filter((id: string) => id !== actor.id);
-        if (!nextActive.includes(preview.actionDetails.newPokemonId)) {
-          nextActive.push(preview.actionDetails.newPokemonId);
-        }
-        await updateSession(roomId!, { active_pokemon_ids: nextActive });
-        continue;
-      }
+      await updateSession(roomId!, resolutionResult.sessionUpdates);
 
-      if (preview.type === 'FIGHT' && preview.actionDetails.moveName) {
-        const moveName = preview.actionDetails.moveName;
-        nextLogs.push(`⚔️ ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`);
-
-        for (const res of preview.targetResolutions) {
-          const target = findActive(res.targetId);
-          if (!target || target.current_hp === 0) continue;
-
-          let targetLogName = target.name || target.species_id;
-
-          const hitKey = `willHit_${actor.id}_with_${moveName.replace(/ /g, '_')}_on_${target.id}`;
-          const isHit = dmOverrides[hitKey] ?? true;
-
-          if (!isHit) {
-            nextLogs.push(`❌ The attack missed ${targetLogName}!`);
-            continue;
-          }
-
-          const dmg = res.expectedDamage;
-          target.current_hp = Math.max(0, target.current_hp - dmg);
-          hpUpdates[target.id] = target.current_hp;
-
-          let damageLog = `💥 ${targetLogName} took ${dmg} damage.`;
-          if (res.resolutionText && res.resolutionText.includes('Critical')) {
-            damageLog = `✨ Critical Hit! ${damageLog}`;
-          }
-          if (res.multiplier > 1) {
-            damageLog += ` It's super effective!`;
-          } else if (res.multiplier < 1 && res.multiplier > 0) {
-            damageLog += ` It's not very effective...`;
-          } else if (res.multiplier === 0) {
-            damageLog += ` It has no effect...`;
-          }
-          nextLogs.push(damageLog);
-
-          if (target.current_hp === 0) {
-            nextLogs.push(`💀 ${targetLogName} fainted!`);
-            isFaintOccurred = true;
-            faintInfo = {
-              pokemonId: target.id,
-              name: targetLogName,
-              side: target.side,
-              ownerId: target.owner_id || ''
-            };
-          } else {
-            // Apply secondary Move Ailments
-            const effectKey = `willApplyEffect_${moveName.replace(/ /g, '_')}_on_${target.id}`;
-            if (dmOverrides[effectKey] === true) {
-              const move = (actor.moves_details?.[moveName] || {}) as any;
-              const ailment = move.meta?.ailment?.name || move.ailment?.name;
-              
-              let statusType: string | null = null;
-              if (ailment === 'paralysis') statusType = 'Paralyzed';
-              else if (ailment === 'burn') statusType = 'Burned';
-              else if (ailment === 'poison') statusType = 'Poisoned';
-              else if (ailment === 'sleep') statusType = 'Asleep';
-              else if (ailment === 'freeze') statusType = 'Frozen';
-              else if (ailment === 'confusion') statusType = 'Confused';
-
-              if (statusType) {
-                target.status_conditions = target.status_conditions || [];
-                if (!target.status_conditions.some((s: any) => s.type.toLowerCase() === statusType!.toLowerCase())) {
-                  target.status_conditions.push({ type: statusType, turns_active: 0 });
-                  statusUpdates[target.id] = target.status_conditions;
-                  nextLogs.push(`💫 ${targetLogName} was afflicted with ${statusType}!`);
-                }
-              }
-            }
-
-            // Apply target contact abilities on attacker
-            const targetAbility = target.ability_id?.toLowerCase();
-            const move = (actor.moves_details?.[moveName] || { category: 'physical' }) as any;
-            
-            if (move.category === 'physical') {
-              const staticKey = `willTriggerStatic_${target.id}_on_${actor.id}`;
-              const fbKey = `willTriggerFlameBody_${target.id}_on_${actor.id}`;
-              const ppKey = `willTriggerPoisonPoint_${target.id}_on_${actor.id}`;
-              const ccKey = `willTriggerCuteCharm_${target.id}_on_${actor.id}`;
-              const esKey = `willTriggerEffectSpore_${target.id}_on_${actor.id}`;
-
-              let contactAfflicted: string | null = null;
-
-              if (targetAbility === 'static' && dmOverrides[staticKey] === true) {
-                contactAfflicted = 'Paralyzed';
-              } else if ((targetAbility === 'flame-body' || targetAbility === 'flamebody') && dmOverrides[fbKey] === true) {
-                contactAfflicted = 'Burned';
-              } else if ((targetAbility === 'poison-point' || targetAbility === 'poisonpoint') && dmOverrides[ppKey] === true) {
-                contactAfflicted = 'Poisoned';
-              } else if ((targetAbility === 'cute-charm' || targetAbility === 'cutecharm') && dmOverrides[ccKey] === true) {
-                contactAfflicted = 'Confused';
-              } else if ((targetAbility === 'effect-spore' || targetAbility === 'effectspore') && dmOverrides[esKey] === true) {
-                contactAfflicted = 'Poisoned';
-              }
-
-              if (contactAfflicted) {
-                actor.status_conditions = actor.status_conditions || [];
-                if (!actor.status_conditions.some((s: any) => s.type.toLowerCase() === contactAfflicted!.toLowerCase())) {
-                  actor.status_conditions.push({ type: contactAfflicted, turns_active: 0 });
-                  statusUpdates[actor.id] = actor.status_conditions;
-                  nextLogs.push(`💥 ${targetLogName}'s ${targetAbility.replace(/-/g, ' ')} afflicted ${actorLogName} with ${contactAfflicted}!`);
-                }
-              }
-            }
-          }
-        }
-      }
+      setDmOverrides({});
+      setShowResolutionModal(false);
+    } catch (e) {
+      console.error("Failed to execute turn:", e);
+    } finally {
+      setIsExecutingTurn(false);
     }
-
-    // E. ROUND-END ENVIRONMENTAL & STATUS TICKS (FULLY AUTOMATED)
-    for (const c of activeStates) {
-      if (c.current_hp === 0) continue;
-
-      let logName = c.name || c.species_id;
-      let hpChanged = false;
-      let statusChanged = false;
-
-      // 1. Weather sandstorm damage
-      if (session.field_effects?.weather === 'Sandstorm') {
-        const isImmune = c.types?.some((t: string) => ['rock', 'ground', 'steel'].includes(t.toLowerCase())) ||
-                         ['sand-veil', 'sand-rush', 'sand-force', 'magic-guard'].includes(c.ability_id?.toLowerCase());
-        if (!isImmune) {
-          const dmg = Math.max(1, Math.floor(c.max_hp / 16));
-          c.current_hp = Math.max(0, c.current_hp - dmg);
-          nextLogs.push(`🌪️ ${logName} is buffeted by the sandstorm! (-${dmg} HP)`);
-          hpChanged = true;
-        }
-      }
-
-      // 2. Terrain Grassy healing
-      if (session.field_effects?.terrain === 'Grassy' && c.current_hp > 0) {
-        const isFloating = ['levitate'].includes(c.ability_id?.toLowerCase()) || c.types?.some((t: string) => t.toLowerCase() === 'flying');
-        if (!isFloating && c.current_hp < c.max_hp) {
-          const heal = Math.max(1, Math.floor(c.max_hp / 16));
-          c.current_hp = Math.min(c.max_hp, c.current_hp + heal);
-          nextLogs.push(`🌿 Grassy Terrain healed ${logName}! (+${heal} HP)`);
-          hpChanged = true;
-        }
-      }
-
-      // 3. Held Item leftovers recovery
-      if (c.held_item_id?.toLowerCase() === 'leftovers' && c.current_hp > 0 && c.current_hp < c.max_hp) {
-        const heal = Math.max(1, Math.floor(c.max_hp / 16));
-        c.current_hp = Math.min(c.max_hp, c.current_hp + heal);
-        nextLogs.push(`🎒 ${logName}'s Leftovers restored HP! (+${heal} HP)`);
-        hpChanged = true;
-      }
-
-      // 4. Ability Speed Boost
-      if (['speed-boost', 'speedboost'].includes(c.ability_id?.toLowerCase()) && c.current_hp > 0) {
-        const stages = { ...(c.stat_stages || {}) };
-        const currentSpeed = stages.speed || 0;
-        if (currentSpeed < 6) {
-          stages.speed = currentSpeed + 1;
-          await updateCombatant(c.id, { stat_stages: stages });
-          nextLogs.push(`📈 ${logName}'s Speed Boost increased its Speed stage!`);
-        }
-      }
-
-      // 5. Ability Moody
-      if (c.ability_id?.toLowerCase() === 'moody' && c.current_hp > 0) {
-        const stages = { ...(c.stat_stages || {}) };
-        const stats = ['attack', 'defense', 'special-attack', 'special-defense', 'speed'];
-        
-        const boostStat = stats[Math.floor(Math.random() * stats.length)];
-        stages[boostStat] = Math.min(6, (stages[boostStat] || 0) + 2);
-        
-        const lowerStats = stats.filter(s => s !== boostStat);
-        const lowerStat = lowerStats[Math.floor(Math.random() * lowerStats.length)];
-        stages[lowerStat] = Math.max(-6, (stages[lowerStat] || 0) - 1);
-        
-        await updateCombatant(c.id, { stat_stages: stages });
-        nextLogs.push(`🔮 Moody triggered on ${logName}: rose +2 ${boostStat.replace('-', ' ')}, lowered -1 ${lowerStat.replace('-', ' ')}!`);
-      }
-
-      // 6. Status conditions ticks (Burn, Poison, Bad Poison)
-      const conditions = c.status_conditions || [];
-      for (const cond of conditions) {
-        const type = cond.type.toLowerCase();
-        if (['burned', 'burn'].includes(type) && c.current_hp > 0) {
-          const dmg = Math.max(1, Math.floor(c.max_hp * 0.0625));
-          c.current_hp = Math.max(0, c.current_hp - dmg);
-          nextLogs.push(`🔥 ${logName} takes damage from its burn! (-${dmg} HP)`);
-          hpChanged = true;
-        } else if (['poisoned', 'poison'].includes(type) && c.current_hp > 0) {
-          const dmg = Math.max(1, Math.floor(c.max_hp * 0.125));
-          c.current_hp = Math.max(0, c.current_hp - dmg);
-          nextLogs.push(`🤢 ${logName} is hurt by poison! (-${dmg} HP)`);
-          hpChanged = true;
-        } else if (['badly poisoned', 'bad_poison'].includes(type) && c.current_hp > 0) {
-          const T = (cond.turns_active || 0) + 1;
-          const dmg = Math.max(1, Math.floor((c.max_hp * T) / 16));
-          c.current_hp = Math.max(0, c.current_hp - dmg);
-          cond.turns_active = T;
-          nextLogs.push(`💀 ${logName} takes heavy damage from poison! (-${dmg} HP)`);
-          hpChanged = true;
-          statusChanged = true;
-        }
-      }
-
-      // Update HP and status ticks
-      if (hpChanged) {
-        hpUpdates[c.id] = c.current_hp;
-      }
-      if (statusChanged) {
-        statusUpdates[c.id] = c.status_conditions;
-      }
-
-      // Process Round-End Faints
-      if (c.current_hp === 0) {
-        nextLogs.push(`💀 ${logName} fainted!`);
-        isFaintOccurred = true;
-        faintInfo = {
-          pokemonId: c.id,
-          name: logName,
-          side: c.side,
-          ownerId: c.owner_id || ''
-        };
-      }
-    }
-
-    for (const [id, hp] of Object.entries(hpUpdates)) {
-      await updateCombatant(id, { current_hp: hp });
-    }
-    for (const [id, conds] of Object.entries(statusUpdates)) {
-      await updateCombatant(id, { status_conditions: conds });
-    }
-
-    const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const formattedLogs = nextLogs.map(text => ({ time: timestamp, text }));
-    setActionLog(prev => [...formattedLogs, ...prev]);
-
-    const roundUpdates: any = {
-      queued_actions: {},
-    };
-
-    if (isFaintOccurred && faintInfo) {
-      roundUpdates.phase = 'REPLACEMENT';
-      roundUpdates.replacement_info = faintInfo;
-    } else {
-      roundUpdates.phase = 'ACTION_SELECTION';
-      roundUpdates.round = (session.round || 1) + 1;
-      
-      const nextTurnOrder = activeCombatants.map(c => {
-        const score = calculateInitiative(c, null, 0, isTrickRoom);
-        return { id: c.id, initiative: score };
-      }).sort((a, b) => b.initiative - a.initiative);
-
-      roundUpdates.turn_order = nextTurnOrder;
-      roundUpdates.current_turn_index = 0;
-    }
-
-    await updateSession(roomId!, roundUpdates);
-
-    setDmOverrides({});
-    setShowResolutionModal(false);
-    setIsExecutingTurn(false);
   };
 
   // Get preview data for resolution modal
@@ -899,8 +955,12 @@ export default function DMBattlePage() {
     activeCombatants,
     session.queued_actions || {},
     session.field_effects?.trickRoom === true,
-    dmOverrides
+    dmOverrides,
+    session,
+    combatants
   );
+
+  const activeTimelineList = turnOrderList;
 
   return (
     <div className="flex flex-col h-[100dvh] bg-[var(--bg-surface)] text-[var(--text-core)] font-sans overflow-hidden">
@@ -908,66 +968,62 @@ export default function DMBattlePage() {
       {/* 1. GLOBAL FIELD DASHBOARD (TOP BAR) */}
       <div className="h-16 bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] flex justify-between items-center px-4 shrink-0 shadow-md relative z-20">
         
-        {/* Left: Weather & Terrain */}
+        {/* Left: Weather & Terrain & Combat Mode */}
         <div className="flex items-center gap-4">
-          <div className="flex items-center bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-1 shadow-inner">
-            <button 
-              onClick={() => handleGlobalStateChange('weather', 'Clear')}
-              className={`p-2 rounded-md transition-colors ${session.field_effects?.weather === 'Clear' ? 'bg-[var(--color-brand)] text-white shadow-md' : 'opacity-50 hover:opacity-100'}`}
-              title="Clear Weather"
-            ><Sun size={16} /></button>
-            <button 
-              onClick={() => handleGlobalStateChange('weather', 'Rain')}
-              className={`p-2 rounded-md transition-colors ${session.field_effects?.weather === 'Rain' ? 'bg-[var(--color-brand)] text-white shadow-md' : 'opacity-50 hover:opacity-100'}`}
-              title="Rain"
-            ><CloudRain size={16} /></button>
-            <button 
-              onClick={() => handleGlobalStateChange('weather', 'Sandstorm')}
-              className={`p-2 rounded-md transition-colors ${session.field_effects?.weather === 'Sandstorm' ? 'bg-orange-600 text-white shadow-md' : 'opacity-50 hover:opacity-100'}`}
-              title="Sandstorm"
-            ><Wind size={16} /></button>
-            <button 
-              onClick={() => handleGlobalStateChange('weather', 'Hail')}
-              className={`p-2 rounded-md transition-colors ${session.field_effects?.weather === 'Hail' ? 'bg-cyan-600 text-white shadow-md' : 'opacity-50 hover:opacity-100'}`}
-              title="Hail"
-            ><Snowflake size={16} /></button>
-          </div>
+          <Select
+            value={session.field_effects?.weather || 'Clear'}
+            onChange={(e) => handleGlobalStateChange('weather', e.target.value)}
+            fullWidth={false}
+            className="min-w-[120px] font-bold text-sm h-10"
+          >
+            {allWeather.map(w => (
+              <option key={w} value={w} className="bg-[var(--bg-panel)] font-sans">{w}</option>
+            ))}
+          </Select>
 
-          <div className="h-8 w-px bg-[var(--border-subtle)] mx-2"></div>
-
-          <select 
+          <Select
             value={session.field_effects?.terrain || 'None'}
             onChange={(e) => handleGlobalStateChange('terrain', e.target.value)}
-            className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-core)] text-sm rounded-lg py-2 px-3 focus:outline-none focus:border-[var(--color-brand)] font-bold shadow-inner cursor-pointer mr-2"
+            fullWidth={false}
+            className="min-w-[120px] font-bold text-sm h-10"
           >
-            <option value="None">No Terrain</option>
-            <option value="Electric">Electric Terrain</option>
-            <option value="Grassy">Grassy Terrain</option>
-            <option value="Misty">Misty Terrain</option>
-            <option value="Psychic">Psychic Terrain</option>
-          </select>
+            {allTerrain.map(t => (
+              <option key={t} value={t} className="bg-[var(--bg-panel)] font-sans">{t === 'None' ? 'No Terrain' : `${t} Terrain`}</option>
+            ))}
+          </Select>
 
-          <button
-            onClick={() => handleGlobalStateChange('trickRoom', !session.field_effects?.trickRoom)}
-            className={`py-2 px-3 rounded-lg transition-colors font-bold text-xs uppercase tracking-wider border cursor-pointer ${session.field_effects?.trickRoom ? 'bg-purple-900/50 text-purple-300 border-purple-500 shadow-md' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] opacity-50 hover:opacity-100'}`}
-            title="Trick Room Toggle"
+          <Select
+            value={session.field_effects?.room || (session.field_effects?.trickRoom ? 'Trick Room' : 'None')}
+            onChange={(e) => handleGlobalStateChange('room', e.target.value)}
+            fullWidth={false}
+            className="min-w-[120px] font-bold text-sm h-10"
           >
-            🔮 Trick Room
-          </button>
+            {allRooms.map(r => (
+              <option key={r} value={r} className="bg-[var(--bg-panel)] font-sans">{r === 'None' ? 'No Room' : r}</option>
+            ))}
+          </Select>
         </div>
 
         {/* Center: Round Tracker */}
         <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 flex items-center gap-4">
-          <button onClick={() => handleGlobalStateChange('round', Math.max(1, (session.round || 1) - 1))} className="opacity-50 hover:opacity-100 text-xl font-black cursor-pointer">-</button>
+          <button 
+            onClick={() => handleGlobalStateChange('round', Math.max(1, (session.round || 1) - 1))} 
+            className="w-11 h-11 flex items-center justify-center bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] border border-[var(--border-subtle)] text-[var(--text-core)] rounded-full transition-colors font-black text-xl cursor-pointer"
+            aria-label="Decrease Round"
+          >-</button>
           <div className="flex flex-col items-center select-none" title="Round Tracker">
             <Typography variant="label" className="leading-none mb-1">Round</Typography>
             <Typography variant="h1" className="leading-none">{session.round || 1}</Typography>
           </div>
-          <button onClick={() => handleGlobalStateChange('round', (session.round || 1) + 1)} className="opacity-50 hover:opacity-100 text-xl font-black cursor-pointer">+</button>
+          <button 
+            onClick={() => handleGlobalStateChange('round', (session.round || 1) + 1)} 
+            className="w-11 h-11 flex items-center justify-center bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] border border-[var(--border-subtle)] text-[var(--text-core)] rounded-full transition-colors font-black text-xl cursor-pointer"
+            aria-label="Increase Round"
+          >+</button>
         </div>
 
-        {/* Right: Resolve Round Actions */}
-        <div className="flex items-center gap-4">
+        {/* Right: Actions Resolvers */}
+        <div className="flex items-center gap-4 animate-in fade-in duration-300">
           <Button 
             variant="primary"
             onClick={() => setShowResolutionModal(true)}
@@ -994,8 +1050,8 @@ export default function DMBattlePage() {
           
           {/* VTT Interactive Targeting Banner */}
           {targetingInfo.isActive && (
-            <div className="mb-6 p-4 bg-gradient-to-r from-amber-600/90 via-yellow-500/90 to-amber-600/90 border-2 border-amber-400 backdrop-blur-md rounded-2xl shadow-[0_0_30px_rgba(245,158,11,0.4)] flex justify-between items-center px-6 max-w-7xl mx-auto w-full animate-in fade-in slide-in-from-top-4 duration-300 relative z-30">
-              <div className="flex items-center gap-3">
+            <div className="mb-6 p-4 bg-gradient-to-r from-amber-600/90 via-yellow-500/90 to-amber-600/90 border-2 border-amber-400 backdrop-blur-md rounded-2xl shadow-[0_0_30px_rgba(245,158,11,0.4)] flex justify-between items-center px-6 max-w-7xl mx-auto w-full animate-in fade-in slide-in-from-top-4 duration-300 relative z-30 flex-wrap gap-4">
+              <div className="flex items-center gap-3 flex-wrap">
                 <span className="flex h-3 w-3 relative">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
@@ -1003,8 +1059,99 @@ export default function DMBattlePage() {
                 <Typography variant="h3" className="text-slate-950 font-extrabold tracking-wide uppercase text-sm md:text-base flex items-center gap-2">
                   🎯 Targeting Mode: Select Target(s) for <span className="underline decoration-2 decoration-red-600 capitalize font-black">{targetingInfo.moveName.replace(/-/g, ' ')}</span>
                 </Typography>
+                {targetingInfo.isMultiHit && (
+                  <div className="flex items-center gap-2 bg-slate-900/40 px-3 py-1.5 rounded-xl border border-white/10 shrink-0">
+                    <span className="text-[11px] font-bold text-slate-950 uppercase tracking-wider">Hits: {targetingInfo.selectedIds.length} / {targetingInfo.hitCount}</span>
+                    <button 
+                      onClick={() => {
+                        const prevHits = targetingInfo.hitCount;
+                        const next = prevHits > targetingInfo.minHits ? prevHits - 1 : prevHits;
+                        setTargetingInfo(p => ({ ...p, hitCount: next, selectedIds: [] }));
+                      }}
+                      className="w-11 h-11 flex items-center justify-center bg-slate-950/70 hover:bg-slate-850 border border-slate-700 text-white text-xs font-black cursor-pointer rounded transition-colors"
+                    >-</button>
+                    <span className="font-mono text-xs font-black text-slate-950 min-w-[2ch] text-center">{targetingInfo.hitCount}</span>
+                    <button 
+                      onClick={() => {
+                        const prevHits = targetingInfo.hitCount;
+                        const next = prevHits < targetingInfo.maxHits ? prevHits + 1 : prevHits;
+                        setTargetingInfo(p => ({ ...p, hitCount: next, selectedIds: [] }));
+                      }}
+                      className="w-11 h-11 flex items-center justify-center bg-slate-950/70 hover:bg-slate-850 border border-slate-700 text-white text-xs font-black cursor-pointer rounded transition-colors"
+                    >+</button>
+                    <button 
+                      onClick={() => {
+                        const count = Math.floor(Math.random() * (targetingInfo.maxHits - targetingInfo.minHits + 1)) + targetingInfo.minHits;
+                        setTargetingInfo(prev => ({ ...prev, hitCount: count, selectedIds: [] }));
+                      }}
+                      className="ml-2 min-h-[44px] !py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-slate-950 text-white hover:bg-slate-850 border border-slate-700 cursor-pointer rounded transition-all shadow-sm flex items-center justify-center"
+                    >
+                      🎲 Roll
+                    </button>
+                  </div>
+                )}
               </div>
-              <div className="flex gap-3">
+              <div className="flex gap-3 items-center flex-wrap">
+                {/* Quick Selection Helpers for Multi-Target Moves */}
+                {!['selected-pokemon', 'specific-move', 'random-opponent', 'user-or-ally', 'ally'].includes(targetingInfo.targetType) && !targetingInfo.isMultiHit && (
+                  <div className="flex gap-1.5 bg-slate-950/45 px-2.5 py-1 rounded-xl border border-white/5 shrink-0 items-center">
+                    <span className="text-[10px] font-extrabold text-slate-950 uppercase tracking-wider mr-1">Quick Select:</span>
+                    {targetingInfo.potentialIds.some(id => {
+                      const c = combatants.find(x => x.id === id);
+                      const attacker = combatants.find(x => x.id === targetingInfo.attackerId);
+                      return c && attacker && c.side !== attacker.side;
+                    }) && (
+                      <button 
+                        onClick={() => {
+                          const attacker = combatants.find(x => x.id === targetingInfo.attackerId);
+                          if (!attacker) return;
+                          const opponentIds = combatants
+                            .filter(c => c.side !== attacker.side && c.current_hp > 0 && targetingInfo.potentialIds.includes(c.id))
+                            .map(c => c.id);
+                          setTargetingInfo(prev => ({ ...prev, selectedIds: opponentIds }));
+                        }}
+                        className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-slate-950 text-white hover:bg-slate-900 border border-slate-800 cursor-pointer rounded transition-all shadow-sm"
+                      >
+                        All Opponents
+                      </button>
+                    )}
+                    {targetingInfo.potentialIds.some(id => {
+                      const c = combatants.find(x => x.id === id);
+                      const attacker = combatants.find(x => x.id === targetingInfo.attackerId);
+                      return c && attacker && c.side === attacker.side;
+                    }) && (
+                      <button 
+                        onClick={() => {
+                          const attacker = combatants.find(x => x.id === targetingInfo.attackerId);
+                          if (!attacker) return;
+                          const allyIds = combatants
+                            .filter(c => c.side === attacker.side && c.current_hp > 0 && targetingInfo.potentialIds.includes(c.id))
+                            .map(c => c.id);
+                          setTargetingInfo(prev => ({ ...prev, selectedIds: allyIds }));
+                        }}
+                        className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-slate-950 text-white hover:bg-slate-900 border border-slate-800 cursor-pointer rounded transition-all shadow-sm"
+                      >
+                        All Allies
+                      </button>
+                    )}
+                    <button 
+                      onClick={() => {
+                        setTargetingInfo(prev => ({ ...prev, selectedIds: [...prev.potentialIds] }));
+                      }}
+                      className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-slate-950 text-white hover:bg-slate-900 border border-slate-800 cursor-pointer rounded transition-all shadow-sm"
+                    >
+                      Select All
+                    </button>
+                    <button 
+                      onClick={() => {
+                        setTargetingInfo(prev => ({ ...prev, selectedIds: [] }));
+                      }}
+                      className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-900/40 cursor-pointer rounded transition-all shadow-sm"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                )}
                 <Button 
                   variant="action" 
                   onClick={handleCancelTargeting} 
@@ -1015,31 +1162,78 @@ export default function DMBattlePage() {
                 <Button 
                   variant="primary" 
                   onClick={handleConfirmTargets}
-                  disabled={targetingInfo.selectedIds.length === 0}
+                  disabled={
+                    targetingInfo.isMultiHit 
+                      ? targetingInfo.selectedIds.length !== targetingInfo.hitCount
+                      : targetingInfo.selectedIds.length === 0
+                  }
                   className="!py-2 !px-5 text-xs font-extrabold bg-red-700 hover:bg-red-600 text-white shadow-md disabled:opacity-50 cursor-pointer uppercase tracking-widest border border-red-500 animate-pulse"
                 >
-                  Confirm Targets ({targetingInfo.selectedIds.length})
+                  Confirm Targets ({targetingInfo.isMultiHit ? `${targetingInfo.selectedIds.length}/${targetingInfo.hitCount}` : targetingInfo.selectedIds.length})
                 </Button>
               </div>
             </div>
           )}
 
           {/* Bench Replacement Wizard (Pauses Battle Selection) */}
-          {session.phase === 'REPLACEMENT' && session.replacement_info && (
-            <div className="mb-6 p-6 bg-slate-900/90 border-2 border-red-500/50 backdrop-blur-md rounded-2xl shadow-2xl text-center max-w-7xl mx-auto w-full space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
-              <Typography variant="h3" className="text-red-400 font-extrabold flex items-center justify-center gap-2">
-                💀 Bench Switch-in Required!
-              </Typography>
-              <Typography variant="body" className="text-sm">
-                Trainer Pokémon <span className="text-red-400 font-black capitalize">{session.replacement_info.name}</span> has fainted. Select a benched teammate to deploy to the field:
-              </Typography>
-              <div className="flex flex-wrap justify-center gap-4 pt-2">
-                {benchedCombatants
-                  .filter(b => {
-                    if (b.side !== session.replacement_info.side || b.current_hp <= 0) return false;
+          {session.phase === 'REPLACEMENT' && (session.replacement_queue?.length > 0 || session.replacement_info) && (() => {
+            const currentFaint = session.replacement_queue?.[0] || session.replacement_info;
+            if (!currentFaint) return null;
+            return (
+              <div className="mb-6 p-6 bg-slate-900/90 border-2 border-red-500/50 backdrop-blur-md rounded-2xl shadow-2xl text-center max-w-7xl mx-auto w-full space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
+                <Typography variant="h3" className="text-red-400 font-extrabold flex items-center justify-center gap-2">
+                  💀 Bench Switch-in Required!
+                </Typography>
+                <Typography variant="body" className="text-sm">
+                  Trainer Pokémon <span className="text-red-400 font-black capitalize">{currentFaint.name}</span> has fainted. Select a benched teammate to deploy to the field:
+                </Typography>
+                <div className="flex flex-wrap justify-center gap-4 pt-2">
+                  {benchedCombatants
+                    .filter(b => {
+                      if (b.side !== currentFaint.side || b.current_hp <= 0) return false;
+                      
+                      // Bench Channeling: Lock bench replacement options to the owner trainer
+                      const faintId = currentFaint.pokemonId;
+                      const faintedPokemon = combatants.find(c => c.id === faintId);
+                      if (!faintedPokemon) return true;
+
+                      const cOwner = faintedPokemon.owner_id || '';
+                      const bOwner = b.owner_id || '';
+                      const cTrainer = (faintedPokemon.original_trainer || '').toLowerCase().trim();
+                      const bTrainer = (b.original_trainer || '').toLowerCase().trim();
+                      
+                      if (cOwner && cOwner !== 'wild') {
+                        if (bOwner === cOwner) return true;
+                      }
+                      if (cTrainer && cTrainer !== 'wild' && cTrainer !== 'unknown') {
+                        if (bTrainer === cTrainer) return true;
+                      }
+                      if ((cOwner && cOwner !== 'wild') || (cTrainer && cTrainer !== 'wild' && cTrainer !== 'unknown')) {
+                        return false;
+                      }
+                      return true;
+                    })
+                    .map(b => (
+                      <Button
+                        key={b.id}
+                        variant="action"
+                        onClick={() => handleResolveReplacement(b.id)}
+                        className="p-4 bg-slate-800 hover:bg-slate-700 rounded-xl flex flex-col items-center gap-2 border border-slate-700 min-w-[140px] cursor-pointer"
+                      >
+                        <Sprite url={b.sprite_url} name={b.name} sprites={b.sprites} size="sm" />
+                        <span className="capitalize text-xs font-bold">{b.name}</span>
+                        {b.original_trainer && (
+                          <span className="text-[9px] text-blue-400 font-black uppercase bg-blue-950/40 px-1.5 py-0.5 rounded border border-blue-500/20 tracking-wider">
+                            Owner: {b.original_trainer}
+                          </span>
+                        )}
+                        <span className="text-[10px] opacity-60 font-mono">HP: {b.current_hp}/{b.max_hp}</span>
+                      </Button>
+                    ))}
+                  {benchedCombatants.filter(b => {
+                    if (b.side !== currentFaint.side || b.current_hp <= 0) return false;
                     
-                    // Bench Channeling: Lock bench replacement options to the owner trainer
-                    const faintId = session.replacement_info?.pokemonId;
+                    const faintId = currentFaint.pokemonId;
                     const faintedPokemon = combatants.find(c => c.id === faintId);
                     if (!faintedPokemon) return true;
 
@@ -1058,111 +1252,83 @@ export default function DMBattlePage() {
                       return false;
                     }
                     return true;
-                  })
-                  .map(b => (
-                    <Button
-                      key={b.id}
-                      variant="action"
-                      onClick={() => handleResolveReplacement(b.id)}
-                      className="p-4 bg-slate-800 hover:bg-slate-700 rounded-xl flex flex-col items-center gap-2 border border-slate-700 min-w-[140px] cursor-pointer"
-                    >
-                      <Sprite url={b.sprite_url} name={b.name} sprites={b.sprites} size="sm" />
-                      <span className="capitalize text-xs font-bold">{b.name}</span>
-                      {b.original_trainer && (
-                        <span className="text-[9px] text-blue-400 font-black uppercase bg-blue-950/40 px-1.5 py-0.5 rounded border border-blue-500/20 tracking-wider">
-                          Owner: {b.original_trainer}
-                        </span>
-                      )}
-                      <span className="text-[10px] opacity-60 font-mono">HP: {b.current_hp}/{b.max_hp}</span>
-                    </Button>
-                  ))}
-                {benchedCombatants.filter(b => {
-                  if (b.side !== session.replacement_info.side || b.current_hp <= 0) return false;
-                  
-                  const faintId = session.replacement_info?.pokemonId;
-                  const faintedPokemon = combatants.find(c => c.id === faintId);
-                  if (!faintedPokemon) return true;
-
-                  const cOwner = faintedPokemon.owner_id || '';
-                  const bOwner = b.owner_id || '';
-                  const cTrainer = (faintedPokemon.original_trainer || '').toLowerCase().trim();
-                  const bTrainer = (b.original_trainer || '').toLowerCase().trim();
-                  
-                  if (cOwner && cOwner !== 'wild') {
-                    if (bOwner === cOwner) return true;
-                  }
-                  if (cTrainer && cTrainer !== 'wild' && cTrainer !== 'unknown') {
-                    if (bTrainer === cTrainer) return true;
-                  }
-                  if ((cOwner && cOwner !== 'wild') || (cTrainer && cTrainer !== 'wild' && cTrainer !== 'unknown')) {
-                    return false;
-                  }
-                  return true;
-                }).length === 0 && (
-                  <Typography variant="body" color="subtle" className="italic text-slate-500">
-                    No benched teammates left with HP!
-                  </Typography>
-                )}
+                  }).length === 0 && (
+                    <Typography variant="body" color="subtle" className="italic text-slate-500">
+                      No benched teammates left with HP!
+                    </Typography>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
-          {/* Horizontal Turn Order Timeline */}
-          {session.phase !== 'REPLACEMENT' && turnOrderList.length > 0 && (
-            <div className="mb-6 p-3 bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-2xl shadow-inner flex items-center justify-between gap-4 max-w-7xl mx-auto w-full animate-in fade-in slide-in-from-top-4 duration-300">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest pl-2">
-                <Activity size={14} className="opacity-50" />
-                <span>Turn Order Timeline</span>
-              </div>
-              <div className="flex items-center gap-2 flex-1 justify-center overflow-x-auto py-1 custom-scrollbar scrollbar-none">
-                {turnOrderList.map((c: any, i: number) => {
-                  const queuedAction = session?.queued_actions?.[c.id];
-                  
-                  return (
-                    <div key={`timeline-${c.id}`} className="flex items-center gap-2 shrink-0">
-                      {i > 0 && (
-                        <span className="text-slate-600 font-bold mx-1">➔</span>
-                      )}
-                      <div 
-                        className={`flex items-center gap-2 px-3 py-1.5 rounded-full border-2 transition-all duration-300 relative ${
-                          c.side === 'player'
-                            ? 'border-blue-900/30 bg-blue-950/10 text-blue-200 hover:border-blue-800/50'
-                            : 'border-red-900/30 bg-red-950/10 text-red-200 hover:border-red-800/50'
-                        }`}
-                        title={`${c.name} - Initiative Speed Score: ${session?.turn_order?.find((t: any) => t.id === c.id)?.initiative || 0}`}
-                      >
-                        {/* Avatar */}
-                        <div className="w-6 h-6 bg-[var(--bg-surface)] rounded-full border border-[var(--border-subtle)] flex items-center justify-center overflow-hidden shrink-0">
-                          <Sprite url={c.sprite_url} name={c.name} isShiny={c.is_shiny} gender={c.gender} sprites={c.sprites} size="sm" />
-                        </div>
-                        {/* Info */}
-                        <span className="capitalize text-xs font-black truncate max-w-[80px]">
-                          {c.name}
-                        </span>
-                        {/* Queued State Badge */}
-                        {queuedAction ? (
-                          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Move Queued" />
-                        ) : (
-                          <span className="w-2 h-2 rounded-full bg-amber-500" title="Awaiting action" />
+          {/* Horizontal Turn Order Timeline & Playback Controller */}
+          {session.phase !== 'REPLACEMENT' && activeTimelineList.length > 0 && (
+            <ErrorBoundary>
+              <div className="mb-6 max-w-7xl mx-auto w-full flex flex-col gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
+              
+              {/* Timeline Container */}
+              <div className="p-3 bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-2xl shadow-inner flex items-center justify-between gap-4 w-full">
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest pl-2">
+                  <Activity size={14} className="opacity-50" />
+                  <span>Turn Order Timeline</span>
+                </div>
+                <div className="flex items-center gap-2 flex-1 justify-center overflow-x-auto py-1 custom-scrollbar scrollbar-none">
+                  {activeTimelineList.map((c: any, i: number) => {
+                    const queuedAction = session?.queued_actions?.[c.id];
+                    
+                    return (
+                      <div key={`timeline-${c.id}`} className="flex items-center gap-2 shrink-0">
+                        {i > 0 && (
+                          <span className="text-slate-600 font-bold mx-1">➔</span>
                         )}
+                        <div 
+                          className={`flex items-center gap-2 px-3 py-1.5 rounded-full border-2 transition-all duration-300 relative ${
+                            c.side === 'player'
+                              ? 'border-blue-900/30 bg-blue-950/10 text-blue-200 hover:border-blue-800/50'
+                              : 'border-red-900/30 bg-red-950/10 text-red-200 hover:border-red-800/50'
+                          }`}
+                          title={`${c.name} - Initiative Speed Score: ${session?.turn_order?.find((t: any) => t.id === c.id)?.initiative || 0}`}
+                        >
+                          {/* Avatar */}
+                          <div className="w-6 h-6 bg-[var(--bg-surface)] rounded-full border border-[var(--border-subtle)] flex items-center justify-center overflow-hidden shrink-0">
+                            <Sprite url={c.sprite_url} name={c.name} isShiny={c.is_shiny} gender={c.gender} sprites={c.sprites} size="sm" />
+                          </div>
+                          {/* Info */}
+                          <span className="capitalize text-xs font-black truncate max-w-[80px]">
+                            {c.name}
+                          </span>
+                          {/* Queued State Badge */}
+                          {queuedAction ? (
+                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Move Queued" />
+                          ) : (
+                            <span className="w-2 h-2 rounded-full bg-amber-500" title="Awaiting action" />
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
+                <div className="text-[10px] opacity-50 font-mono tracking-wider uppercase pr-2 shrink-0">
+                  Round {session.round || 1}
+                </div>
               </div>
-              <div className="text-[10px] opacity-50 font-mono tracking-wider uppercase pr-2 shrink-0">
-                Round {session.round || 1}
-              </div>
+
+
             </div>
+            </ErrorBoundary>
           )}
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 h-full max-w-7xl mx-auto w-full">
             
             {/* Player Side */}
-            <div className="flex flex-col">
+            <ErrorBoundary>
+              <div className="flex flex-col">
               <div className="flex justify-between items-end mb-4 border-b border-[var(--color-brand)]/50 pb-2">
                 <Typography variant="h2" className="text-[var(--color-brand)] tracking-wider uppercase">Player Party</Typography>
-                <Typography variant="label" className="bg-[var(--bg-panel)] px-2 py-1 rounded shadow-inner">Hazards: None</Typography>
+                <Typography variant="label" className="bg-[var(--bg-panel)] px-2 py-1 rounded shadow-inner">
+                  Hazards: {Object.entries(session?.field_effects?.playerHazards || {}).filter(([_, active]) => active).map(([h]) => h).join(', ') || 'None'}
+                </Typography>
               </div>
               
               <div className="space-y-4">
@@ -1182,6 +1348,14 @@ export default function DMBattlePage() {
                     onEnterTargetingMode={handleEnterTargetingMode}
                     isSelectable={targetingInfo.isActive && targetingInfo.potentialIds.includes(c.id)}
                     isSelected={targetingInfo.isActive && targetingInfo.selectedIds.includes(c.id)}
+                    selectedLabel={
+                      targetingInfo.isActive && targetingInfo.isMultiHit
+                        ? (() => {
+                            const count = targetingInfo.selectedIds.filter(id => id === c.id).length;
+                            return count > 0 ? `${count} HIT${count > 1 ? 'S' : ''}` : undefined;
+                          })()
+                        : undefined
+                    }
                     onCardClick={() => handleCardClick(c.id)}
                   />
                 ))}
@@ -1198,7 +1372,7 @@ export default function DMBattlePage() {
                         combatant={c}
                         allTargets={combatants}
                         onUpdate={(id, updates) => updateCombatant(id, updates)}
-                        onActionTriggered={() => {}}
+                        onActionTriggered={async () => {}}
                         isBenched={true}
                         onDeploy={handleDeploy}
                       />
@@ -1207,12 +1381,16 @@ export default function DMBattlePage() {
                 </div>
               )}
             </div>
+            </ErrorBoundary>
 
             {/* Opponent Side */}
-            <div className="flex flex-col">
+            <ErrorBoundary>
+              <div className="flex flex-col">
               <div className="flex justify-between items-end mb-4 border-b border-[var(--color-hp-low)]/50 pb-2">
                 <Typography variant="h2" className="text-[var(--color-hp-low)] tracking-wider uppercase">Enemies</Typography>
-                <Typography variant="label" className="bg-[var(--bg-panel)] px-2 py-1 rounded shadow-inner">Hazards: Stealth Rock</Typography>
+                <Typography variant="label" className="bg-[var(--bg-panel)] px-2 py-1 rounded shadow-inner">
+                  Hazards: {Object.entries(session?.field_effects?.opponentHazards || {}).filter(([_, active]) => active).map(([h]) => h).join(', ') || 'None'}
+                </Typography>
               </div>
               
               <div className="space-y-4">
@@ -1237,6 +1415,14 @@ export default function DMBattlePage() {
                     onEnterTargetingMode={handleEnterTargetingMode}
                     isSelectable={targetingInfo.isActive && targetingInfo.potentialIds.includes(c.id)}
                     isSelected={targetingInfo.isActive && targetingInfo.selectedIds.includes(c.id)}
+                    selectedLabel={
+                      targetingInfo.isActive && targetingInfo.isMultiHit
+                        ? (() => {
+                            const count = targetingInfo.selectedIds.filter(id => id === c.id).length;
+                            return count > 0 ? `${count} HIT${count > 1 ? 'S' : ''}` : undefined;
+                          })()
+                        : undefined
+                    }
                     onCardClick={() => handleCardClick(c.id)}
                   />
                 ))}
@@ -1253,7 +1439,7 @@ export default function DMBattlePage() {
                         combatant={c}
                         allTargets={combatants}
                         onUpdate={(id, updates) => updateCombatant(id, updates)}
-                        onActionTriggered={() => {}}
+                        onActionTriggered={async () => {}}
                         isBenched={true}
                         onDeploy={handleDeploy}
                       />
@@ -1262,35 +1448,16 @@ export default function DMBattlePage() {
                 </div>
               )}
             </div>
+            </ErrorBoundary>
 
           </div>
         </div>
 
-      </div>
-
-      {/* 4. ACTION LOG (BOTTOM DRAWER) */}
-      <div className="h-48 bg-[var(--bg-surface)] shadow-[inset_0_20px_20px_-20px_rgba(0,0,0,0.8)] border-t-2 border-[var(--border-subtle)] flex flex-col shrink-0">
-        <div className="bg-[var(--bg-panel)] p-2 border-b border-[var(--border-subtle)] flex justify-between items-center px-4">
-          <Typography variant="label" className="flex items-center gap-2">
-            <Swords size={14} /> Combat Log
-          </Typography>
-          <button 
-            onClick={() => setActionLog([])}
-            className="text-[10px] text-[var(--color-brand)] hover:opacity-80 uppercase font-bold tracking-widest transition-opacity cursor-pointer"
-          >
-            Clear Log
-          </button>
-        </div>
-        <div className="flex-1 p-4 overflow-y-auto custom-scrollbar font-mono text-sm space-y-2">
-          {actionLog.map((log, i) => (
-            <div key={i} className="flex gap-4">
-              <span className="opacity-50 shrink-0">[{log.time}]</span>
-              <span className={`${log.text.includes('missed') ? 'opacity-50' : log.text.includes('damage') ? 'text-[var(--color-hp-low)] font-bold' : ''}`}>
-                {log.text}
-              </span>
-            </div>
-          ))}
-        </div>
+        {/* 4. ACTION LOG (RIGHT SIDEBAR) */}
+        <BattleActionLog 
+          actionLog={actionLog}
+          onClearLog={() => setActionLog([])}
+        />
       </div>
 
       {/* 5. THE "PAUSE FOR ROLL" RESOLUTION MODAL */}
@@ -1313,118 +1480,17 @@ export default function DMBattlePage() {
       />
 
       {/* 6. THE Tabletop CATCHING HELPER MODAL */}
-      {activeCatch && (
-        <Modal
-          isOpen={!!activeCatch}
-          onClose={() => setActiveCatch(null)}
-          maxWidth="lg"
-          title={
-            <Typography variant="h3" as="h2">
-              🔴 Tabletop Catching Assistant: <span className="text-red-400 font-bold">{activeCatch.name}</span>
-            </Typography>
-          }
-        >
-          <div className="space-y-6">
-            <div className="flex gap-6 items-center bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)]">
-              <Sprite url={activeCatch.sprite_url} name={activeCatch.name} isShiny={activeCatch.is_shiny} gender={activeCatch.gender as any} sprites={activeCatch.sprites} size="lg" />
-              <div className="flex-grow flex-1 space-y-1">
-                <Typography variant="h4" className="capitalize font-bold text-xl">{activeCatch.name} (Lv. {activeCatch.level})</Typography>
-                <div className="flex gap-4 text-xs font-mono opacity-80">
-                  <span>HP: {activeCatch.current_hp}/{activeCatch.max_hp} ({Math.round((activeCatch.current_hp/activeCatch.max_hp)*100)}%)</span>
-                  <span>Status: {activeCatch.status_conditions?.[0]?.type || 'None'}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Calculations Panel */}
-            <div className="grid grid-cols-2 gap-4 bg-[var(--bg-panel)] rounded-xl border border-[var(--border-subtle)] p-4 relative text-center">
-              <div className="text-right border-r border-[var(--border-subtle)] pr-4 space-y-1 text-sm">
-                <Typography variant="caption" color="subtle">Base Catch DC</Typography>
-                <Typography variant="caption" color="subtle">HP Modifier</Typography>
-                <Typography variant="caption" color="subtle">Status Modifier</Typography>
-                <Typography variant="caption" color="subtle">Ball Modifier</Typography>
-              </div>
-              <div className="text-left pl-0 space-y-1 font-mono text-sm">
-                <Typography variant="body" className="font-bold">{activeCatch.tabletop_mechanics?.catch_dc_base ?? 15}</Typography>
-                <Typography variant="body" className={`font-bold ${((activeCatch.current_hp/activeCatch.max_hp)*100) <= 25 ? 'text-green-400' : 'text-[var(--text-core)]'}`}>
-                  {((activeCatch.current_hp/activeCatch.max_hp)*100) <= 5 ? '-8 (Critical HP)' : ((activeCatch.current_hp/activeCatch.max_hp)*100) <= 25 ? '-5 (Low HP)' : ((activeCatch.current_hp/activeCatch.max_hp)*100) <= 50 ? '-2 (Half HP)' : '+0'}
-                </Typography>
-                <Typography variant="body" className={`font-bold ${activeCatch.status_conditions?.length ? 'text-green-400' : 'text-[var(--text-core)]'}`}>
-                  {activeCatch.status_conditions?.length 
-                    ? ['asleep', 'frozen'].includes(activeCatch.status_conditions[0].type.toLowerCase()) ? '-5 (Sleep/Freeze)' : '-2 (Status)'
-                    : '+0'}
-                </Typography>
-                <Typography variant="body" className="font-bold text-green-400">
-                  {selectedBall === 'great-ball' ? '-2 (Great Ball)' : selectedBall === 'ultra-ball' ? '-4 (Ultra Ball)' : selectedBall === 'master-ball' ? 'Auto-Catch' : '+0'}
-                </Typography>
-              </div>
-            </div>
-
-            {/* Selector inputs */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Typography variant="label" className="mb-1 block font-bold text-xs">Select Pokeball</Typography>
-                <select
-                  value={selectedBall}
-                  onChange={(e) => setSelectedBall(e.target.value)}
-                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-core)] text-sm rounded-lg p-2.5 font-bold cursor-pointer focus:outline-none focus:border-[var(--color-brand)] shadow-inner"
-                >
-                  <option value="poke-ball">🔴 Poké Ball (1.0x)</option>
-                  <option value="great-ball">🔵 Great Ball (-2 DC)</option>
-                  <option value="ultra-ball">🟡 Ultra Ball (-4 DC)</option>
-                  <option value="master-ball">🟣 Master Ball (Auto-Catch)</option>
-                </select>
-              </div>
-              <div>
-                <Typography variant="label" className="mb-1 block font-bold text-xs">Select Capturer</Typography>
-                <select
-                  value={selectedCapturer}
-                  onChange={(e) => setSelectedCapturer(e.target.value)}
-                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-core)] text-sm rounded-lg p-2.5 font-bold cursor-pointer focus:outline-none focus:border-[var(--color-brand)] shadow-inner"
-                >
-                  <option value="">Select Trainer...</option>
-                  {Array.from(new Set(combatants.filter(c => c.side === 'player').map(c => c.owner_id))).map(ownerId => {
-                    const cb = combatants.find(c => c.owner_id === ownerId);
-                    return (
-                      <option key={ownerId} value={ownerId}>
-                        🧑 {cb?.original_trainer || 'Trainer'} ({cb?.name || 'Party'})
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-            </div>
-
-            {/* Target DC Display */}
-            <div className="border-t border-[var(--border-subtle)] pt-6 text-center">
-              {selectedBall === 'master-ball' ? (
-                <Typography variant="h2" className="text-purple-400 font-extrabold uppercase animate-pulse">Guaranteed Auto-Catch! 🌟</Typography>
-              ) : (
-                <Typography variant="h2" className="text-cyan-400 font-black">
-                  🎲 ROLL TARGET: Roll a {Math.max(1, calculateCatchDC(activeCatch, (30 - (activeCatch.tabletop_mechanics?.catch_dc_base ?? 15)) * 10) + (selectedBall === 'great-ball' ? -2 : selectedBall === 'ultra-ball' ? -4 : 0))}+ to catch!
-                </Typography>
-              )}
-            </div>
-
-            {/* Actions */}
-            <div className="flex gap-4 pt-4 border-t border-[var(--border-subtle)]">
-              <Button variant="action" onClick={() => setActiveCatch(null)} className="flex-1 py-4 text-lg">
-                Cancel
-              </Button>
-              <Button 
-                variant="primary" 
-                disabled={!selectedCapturer}
-                onClick={() => handleCaptureSuccess(activeCatch, selectedCapturer)} 
-                className="flex-1 py-4 text-lg font-bold bg-gradient-to-r from-red-600 via-orange-500 to-red-600 border-none relative overflow-hidden group shadow-lg shadow-red-900/20 disabled:opacity-50"
-              >
-                <span className="relative z-10 flex items-center justify-center gap-2 text-white">
-                  Capture Success
-                </span>
-              </Button>
-            </div>
-          </div>
-        </Modal>
-      )}
+      <CatchAssistantModal
+        isOpen={!!activeCatch}
+        activeCatch={activeCatch}
+        onClose={() => setActiveCatch(null)}
+        selectedBall={selectedBall}
+        setSelectedBall={setSelectedBall}
+        selectedCapturer={selectedCapturer}
+        setSelectedCapturer={setSelectedCapturer}
+        combatants={combatants}
+        handleCaptureSuccess={handleCaptureSuccess}
+      />
 
 
     </div>

@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import ErrorBoundary from '../components/common/ErrorBoundary';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { Swords, Backpack, Box, User, LogOut, BookOpen } from 'lucide-react';
+import { Swords, Backpack, Box, User, LogOut, BookOpen, Gamepad2, AlertCircle } from 'lucide-react';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
 import { useFirebaseSync } from '../hooks/useFirebaseSync';
-import { updateTrainer, updatePokemon } from '../firebase/db';
+import { updateTrainer, updatePokemon, updateSession, subscribeToDocument } from '../firebase/db';
 import { applyPokemonItemEffect, calculateGiveItemUpdates } from '../utils/pokemonUtils';
 import type { Campaign, Trainer, PokemonInstance } from '../schema';
 import { InventoryGrid } from '../components/organisms/InventoryGrid';
@@ -13,7 +14,9 @@ import { Card } from '../components/atoms/Card';
 import { Typography } from '../components/atoms/Typography';
 import { Button } from '../components/atoms/Button';
 import { AlertModal } from '../components/atoms/AlertModal';
-import { useAuthStore } from '../store/useAuthStore';
+import { useAuthStore } from '../store/zustand/useAuthStore';
+import { TrainerBattlePanel } from '../components/organisms/battle/TrainerBattlePanel';
+import { calculateInitiative } from '../engine/InitiativeTracker';
 
 import EditPokemonModal from '../components/organisms/modals/EditPokemonModal';
 
@@ -22,21 +25,48 @@ const TrainerBattlePage: React.FC = () => {
   const { roomId } = useParams<{ roomId: string }>();
   const [searchParams] = useSearchParams();
 
-  const campaignId = roomId || searchParams.get('campaignId');
   const isLive = !!roomId;
+
+  const [session, setSession] = useState<any>(null);
+  const [sessionLoading, setSessionLoading] = useState(isLive);
+  const [sessionError, setSessionError] = useState<any>(null);
+
+  const campaignId = isLive ? (session?.campaign_id || '') : (searchParams.get('campaignId') || '');
 
   const [alertModal, setAlertModal] = useState<{ isOpen: boolean, title?: string, message: string } | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'PARTY' | 'BAG' | 'PC' | 'PROFILE'>('PARTY');
+  const [activeTab, setActiveTab] = useState<'BATTLE' | 'PARTY' | 'BAG' | 'PC' | 'PROFILE'>(isLive ? 'BATTLE' : 'PARTY');
   const user = useAuthStore((state) => state.user);
 
-  const { data: campaign, loading: campLoading } = useFirebaseSync<Campaign>('campaigns', campaignId || '');
+  useEffect(() => {
+    if (!roomId) {
+      setSessionLoading(false);
+      return;
+    }
+    setSessionLoading(true);
+    setSessionError(null);
+    const unsubscribe = subscribeToDocument(
+      'sessions', 
+      roomId, 
+      (data) => {
+        setSession(data);
+        setSessionLoading(false);
+      },
+      (err) => {
+        setSessionError(err);
+        setSessionLoading(false);
+      }
+    );
+    return () => unsubscribe();
+  }, [roomId]);
 
-  const { data: trainers, loading: trainersLoading } = useFirebaseCollection<Trainer>(
-    'trainers', undefined, campaignId ? { field: 'campaign_id', operator: '==', value: campaignId } : undefined
+  const { data: campaign, loading: campLoading, error: campError } = useFirebaseSync<Campaign>('campaigns', campaignId || '');
+
+  const { data: trainers, loading: trainersLoading, error: trainersError } = useFirebaseCollection<Trainer>(
+    'trainers', undefined, campaignId ? { field: 'campaign_id', operator: '==', value: campaignId } : { field: 'campaign_id', operator: '==', value: '___loading___' }
   );
-  const { data: pokemonInstances } = useFirebaseCollection<PokemonInstance>(
-    'pokemon_instances', undefined, campaignId ? { field: 'campaign_id', operator: '==', value: campaignId } : undefined
+  const { data: pokemonInstances, error: pokemonError } = useFirebaseCollection<PokemonInstance>(
+    'pokemon_instances', undefined, campaignId ? { field: 'campaign_id', operator: '==', value: campaignId } : { field: 'campaign_id', operator: '==', value: '___loading___' }
   );
 
   const myTrainer = trainers.find(t => 
@@ -48,6 +78,111 @@ const TrainerBattlePage: React.FC = () => {
     .filter((p): p is PokemonInstance => p !== undefined);
 
   const [editingPokemonId, setEditingPokemonId] = useState<string | null>(null);
+
+  const handleQueueAction = async (pokemonId: string, action: any) => {
+    if (!roomId || !session) return;
+    const nextQueued = { ...(session.queued_actions || {}) };
+
+    // Find all active Pokémon IDs belonging to the current player
+    const myActivePokemonIds = (session?.active_pokemon_ids || []).filter((id: string) => {
+      const p = pokemonInstances.find(x => x.id === id);
+      return p && p.owner_id === myTrainer?.id;
+    });
+
+    if (action.type === 'RUN') {
+      // Sync RUN across all of the player's active Pokémon
+      myActivePokemonIds.forEach((id: string) => {
+        nextQueued[id] = { type: 'RUN' };
+      });
+    } else {
+      // If queuing a non-run action, check if any of our Pokémon currently has a RUN action queued.
+      // If so, cancel RUN for all other Pokémon as well to avoid mixed states.
+      const hasRunQueued = myActivePokemonIds.some((id: string) => nextQueued[id]?.type === 'RUN');
+      if (hasRunQueued) {
+        myActivePokemonIds.forEach((id: string) => {
+          if (nextQueued[id]?.type === 'RUN') {
+            delete nextQueued[id];
+          }
+        });
+      }
+      nextQueued[pokemonId] = action;
+    }
+
+    await updateSession(roomId, { queued_actions: nextQueued });
+  };
+
+  const handleCancelAction = async (pokemonId: string) => {
+    if (!roomId || !session) return;
+    const nextQueued = { ...(session.queued_actions || {}) };
+
+    const currentAction = nextQueued[pokemonId];
+    if (currentAction?.type === 'RUN') {
+      // Canceling RUN for one Pokémon cancels it for the rest of the player's team
+      const myActivePokemonIds = (session?.active_pokemon_ids || []).filter((id: string) => {
+        const p = pokemonInstances.find(x => x.id === id);
+        return p && p.owner_id === myTrainer?.id;
+      });
+      myActivePokemonIds.forEach((id: string) => {
+        if (nextQueued[id]?.type === 'RUN') {
+          delete nextQueued[id];
+        }
+      });
+    } else {
+      delete nextQueued[pokemonId];
+    }
+
+    await updateSession(roomId, { queued_actions: nextQueued });
+  };
+
+  const handleResolveReplacement = async (newPokemonId: string) => {
+    if (!roomId || !session) return;
+    
+    const queue = [...(session.replacement_queue || [])];
+    const currentFaint = queue[0] || session.replacement_info;
+    if (!currentFaint) return;
+    
+    const faintId = currentFaint.pokemonId;
+    const nextActive = (session.active_pokemon_ids || []).map((id: string) => 
+      id === faintId ? newPokemonId : id
+    );
+    if (!nextActive.includes(newPokemonId)) {
+      nextActive.push(newPokemonId);
+    }
+    
+    const remainingQueue = queue.length > 0 ? queue.slice(1) : [];
+    
+    if (remainingQueue.length > 0) {
+      await updateSession(roomId, {
+        active_pokemon_ids: nextActive,
+        phase: 'REPLACEMENT',
+        replacement_queue: remainingQueue,
+        replacement_info: remainingQueue[0]
+      });
+    } else {
+      const isTrickRoom = session.field_effects?.trickRoom === true;
+      
+      const activeStates = nextActive
+        .map(id => pokemonInstances.find(p => p.id === id))
+        .filter(Boolean);
+        
+      const nextTurnOrder = activeStates
+        .map((c: any) => {
+          const score = calculateInitiative(c, null, 0, isTrickRoom);
+          return { id: c.id, initiative: score };
+        })
+        .sort((a: any, b: any) => b.initiative - a.initiative);
+
+      await updateSession(roomId, {
+        active_pokemon_ids: nextActive,
+        phase: 'ACTION_SELECTION',
+        replacement_queue: [],
+        replacement_info: null,
+        round: (session.round || 1) + 1,
+        current_turn_index: 0,
+        turn_order: nextTurnOrder
+      });
+    }
+  };
 
   const handleUpdateInventory = async (newInventory: any) => {
     if (myTrainer) await updateTrainer(myTrainer.id, { inventory: newInventory });
@@ -87,7 +222,36 @@ const TrainerBattlePage: React.FC = () => {
     await updateTrainer(myTrainer.id, { inventory: updates.inventoryUpdates });
   };
 
-  if (campLoading || trainersLoading) {
+  const anyError = sessionError || campError || trainersError || pokemonError;
+
+  if (anyError) {
+    return (
+      <div className="min-h-[100dvh] flex flex-col items-center justify-center p-6 text-center bg-[var(--bg-surface)] text-[var(--text-core)]">
+        <div className="w-16 h-16 bg-red-950/20 text-red-500 border border-red-500/30 rounded-full flex items-center justify-center mb-6 animate-pulse">
+          <AlertCircle size={32} />
+        </div>
+        <Typography variant="h2" className="mb-2 text-red-500 font-extrabold uppercase tracking-wide">
+          Connection Failed
+        </Typography>
+        <Typography variant="body" color="subtle" className="mb-6 max-w-sm">
+          Failed to synchronize with the live campaign database. If you use an ad blocker (e.g., uBlock Origin, Brave Shield), it might be blocking Firestore connection channels. Please try disabling it for this page and refresh.
+        </Typography>
+        <div className="text-xs font-mono bg-slate-900/60 p-3 rounded-lg border border-[var(--border-subtle)] text-slate-400 mb-6 max-w-sm break-all">
+          {anyError.message || String(anyError)}
+        </div>
+        <div className="flex gap-4">
+          <Button variant="primary" onClick={() => window.location.reload()}>
+            Refresh Page
+          </Button>
+          <Button variant="ghost" onClick={() => navigate('/')}>
+            Return to Lobby
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (campLoading || trainersLoading || sessionLoading) {
     return <div className="min-h-[100dvh] bg-[var(--bg-surface)] text-[var(--text-core)] flex items-center justify-center">Loading...</div>;
   }
 
@@ -103,8 +267,10 @@ const TrainerBattlePage: React.FC = () => {
 
   const editingPokemon = editingPokemonId ? pokemonInstances.find(p => p.id === editingPokemonId) : null;
 
+  const isBattleTabActive = activeTab === 'BATTLE' && isLive;
+
   return (
-    <div className="min-h-[100dvh] flex flex-col pb-20">
+    <div className={`min-h-[100dvh] ${isBattleTabActive ? 'h-[100dvh] pb-[72px] overflow-hidden' : 'pb-20'} flex flex-col`}>
 
       {editingPokemon && (
         <EditPokemonModal
@@ -138,12 +304,12 @@ const TrainerBattlePage: React.FC = () => {
       )}
 
       {/* Top Header */}
-      <header className="bg-[var(--bg-panel)]/80 backdrop-blur-xl border-b border-[var(--border-subtle)] p-4 sticky top-0 z-40 flex justify-between items-center shadow-xl shadow-black/40">
+      <header className="bg-[var(--bg-panel)]/80 backdrop-blur-xl border-b border-[var(--border-subtle)] py-2.5 px-4 sticky top-0 z-40 flex justify-between items-center shadow-xl shadow-black/40">
         <div>
-          <Typography variant="h1" className="text-xl text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-400">
+          <Typography variant="h2" className="text-lg text-transparent bg-clip-text bg-gradient-to-r from-[var(--color-brand)] to-[var(--color-primary)]">
             {campaign?.name || "Campaign"}
           </Typography>
-          <Typography variant="caption" className="font-medium mt-1 block">
+          <Typography variant="caption" className="font-medium mt-0.5 block text-[10px]">
             {isLive ? <span className="text-[var(--color-hp-high)] font-bold animate-pulse">● LIVE BATTLE</span> : "Offline Prep"}
           </Typography>
         </div>
@@ -165,91 +331,117 @@ const TrainerBattlePage: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className="flex-grow p-4 max-w-lg mx-auto w-full">
+      <main className={`flex-grow p-4 w-full flex flex-col ${isBattleTabActive ? 'max-w-none px-0 pb-0 overflow-hidden' : 'max-w-lg mx-auto pb-0'}`}>
+
+        {activeTab === 'BATTLE' && isLive && (
+          <ErrorBoundary>
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-300 flex-1 flex flex-col overflow-hidden">
+              <TrainerBattlePanel
+                roomId={roomId}
+                myTrainer={myTrainer}
+                session={session}
+                pokemonInstances={pokemonInstances}
+                trainers={trainers}
+                onQueueAction={handleQueueAction}
+                onCancelAction={handleCancelAction}
+                onResolveReplacement={handleResolveReplacement}
+                onEditPokemon={setEditingPokemonId}
+              />
+            </div>
+          </ErrorBoundary>
+        )}
 
         {activeTab === 'PARTY' && (
-          <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
-            <Typography variant="h3" className="flex items-center gap-2 mb-2">
-              <Swords className="text-[var(--color-brand)]" /> Active Party
-            </Typography>
-            <TrainerPartyRoster
-              trainer={myTrainer}
-              trainerParty={trainerParty}
-              onSlotClick={() => { }} 
-              onHoverPokemon={() => { }}
-              onEditPokemon={setEditingPokemonId}
-              isPlayerView={true}
-            />
-          </div>
+          <ErrorBoundary>
+            <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
+              <Typography variant="h3" className="flex items-center gap-2 mb-2">
+                <Swords className="text-[var(--color-brand)]" /> Active Party
+              </Typography>
+              <TrainerPartyRoster
+                trainer={myTrainer}
+                trainerParty={trainerParty}
+                onSlotClick={() => { }} 
+                onHoverPokemon={() => { }}
+                onEditPokemon={setEditingPokemonId}
+                isPlayerView={true}
+              />
+            </div>
+          </ErrorBoundary>
         )}
 
         {activeTab === 'BAG' && (
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-300 h-[calc(100vh-160px)]">
-            <InventoryGrid
-              trainer={myTrainer}
-              partyPokemon={trainerParty}
-              onUpdateInventory={handleUpdateInventory}
-              onUseItem={handleInventoryUseItem}
-              onGiveItem={handleGiveItem}
-              isPlayerView={true}
-            />
-          </div>
+          <ErrorBoundary>
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-300 h-[calc(100vh-160px)]">
+              <InventoryGrid
+                trainer={myTrainer}
+                partyPokemon={trainerParty}
+                onUpdateInventory={handleUpdateInventory}
+                onUseItem={handleInventoryUseItem}
+                onGiveItem={handleGiveItem}
+                isPlayerView={true}
+              />
+            </div>
+          </ErrorBoundary>
         )}
 
         {activeTab === 'PC' && (
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-300 h-[calc(100vh-160px)]">
-            {campaign?.permissions?.canOrganizeBox ? (
-              <PCBoxGrid
-                trainer={myTrainer}
-                allPokemon={pokemonInstances}
-                onTrainerUpdate={async (updates) => {
-                  await updateTrainer(myTrainer.id, updates);
-                }}
-              />
-            ) : (
-              <Card variant="ghost" className="flex flex-col items-center justify-center h-full text-center">
-                <Box size={48} className="opacity-50 mb-4" />
-                <Typography variant="h3" className="mb-2">PC Access Restricted</Typography>
-                <Typography variant="body" color="subtle">The DM has disabled box organization for this session.</Typography>
-              </Card>
-            )}
-          </div>
+          <ErrorBoundary>
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-300 h-[calc(100vh-160px)]">
+              {campaign?.permissions?.canOrganizeBox !== false ? (
+                <PCBoxGrid
+                  trainer={myTrainer}
+                  allPokemon={pokemonInstances}
+                  onTrainerUpdate={async (updates) => {
+                    await updateTrainer(myTrainer.id, updates);
+                  }}
+                />
+              ) : (
+                <Card variant="ghost" className="flex flex-col items-center justify-center h-full text-center">
+                  <Box size={48} className="opacity-50 mb-4" />
+                  <Typography variant="h3" className="mb-2">PC Access Restricted</Typography>
+                  <Typography variant="body" color="subtle">The DM has disabled box organization for this session.</Typography>
+                </Card>
+              )}
+            </div>
+          </ErrorBoundary>
         )}
 
         {activeTab === 'PROFILE' && (
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
-            <Card variant="panel" padding="lg" className="relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[var(--color-brand)] to-indigo-500"></div>
+          <ErrorBoundary>
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
+              <Card variant="panel" padding="lg" className="relative overflow-hidden">
+                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[var(--color-brand)] to-[var(--color-primary)]"></div>
 
-              <div className="flex items-center gap-4 mb-6 pt-2">
-                <div className="w-16 h-16 bg-[var(--bg-surface)] shadow-inner rounded-full flex items-center justify-center border-2 border-[var(--border-subtle)]">
-                  <User size={32} className="opacity-50" />
+                <div className="flex items-center gap-4 mb-6 pt-2">
+                  <div className="w-16 h-16 bg-[var(--bg-surface)] shadow-inner rounded-full flex items-center justify-center border-2 border-[var(--border-subtle)]">
+                    <User size={32} className="opacity-50" />
+                  </div>
+                  <div>
+                    <Typography variant="h2">{myTrainer.name}</Typography>
+                    <Typography variant="label" className="bg-[var(--color-brand)]/20 text-[var(--color-brand)] border border-[var(--color-brand)]/50 px-2 py-0.5 rounded mt-1 inline-block">
+                      {myTrainer.role}
+                    </Typography>
+                  </div>
                 </div>
+
+                <Card variant="surface" padding="md" className="flex justify-between items-center mb-6">
+                  <Typography variant="label">Wallet</Typography>
+                  <Typography variant="h3" className="font-mono text-[var(--color-hp-med)]">₽ {myTrainer.money.toLocaleString()}</Typography>
+                </Card>
+
                 <div>
-                  <Typography variant="h2">{myTrainer.name}</Typography>
-                  <Typography variant="label" className="bg-[var(--color-brand)]/20 text-[var(--color-brand)] border border-[var(--color-brand)]/50 px-2 py-0.5 rounded mt-1 inline-block">
-                    {myTrainer.role}
-                  </Typography>
+                  <Typography variant="label" className="mb-3 border-b border-[var(--border-subtle)] pb-2 block">Gym Badges</Typography>
+                  <div className="grid grid-cols-4 gap-4">
+                    {Array.from({ length: 8 }).map((_, i) => (
+                      <div key={i} className="aspect-square bg-[var(--bg-surface)] shadow-inner rounded-full border-2 border-dashed border-[var(--border-subtle)] flex items-center justify-center opacity-30">
+                        ?
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-
-              <Card variant="surface" padding="md" className="flex justify-between items-center mb-6">
-                <Typography variant="label">Wallet</Typography>
-                <Typography variant="h3" className="font-mono text-[var(--color-hp-med)]">₽ {myTrainer.money.toLocaleString()}</Typography>
               </Card>
-
-              <div>
-                <Typography variant="label" className="mb-3 border-b border-[var(--border-subtle)] pb-2 block">Gym Badges</Typography>
-                <div className="grid grid-cols-4 gap-4">
-                  {Array.from({ length: 8 }).map((_, i) => (
-                    <div key={i} className="aspect-square bg-[var(--bg-surface)] shadow-inner rounded-full border-2 border-dashed border-[var(--border-subtle)] flex items-center justify-center opacity-30">
-                      ?
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </Card>
-          </div>
+            </div>
+          </ErrorBoundary>
         )}
 
       </main>
@@ -258,10 +450,11 @@ const TrainerBattlePage: React.FC = () => {
       <nav className="fixed bottom-0 left-0 w-full bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] pb-safe z-50">
         <div className="max-w-lg mx-auto flex">
           {[
-            { id: 'PARTY', icon: Swords, label: 'Party' },
-            { id: 'BAG', icon: Backpack, label: 'Bag' },
-            { id: 'PC', icon: Box, label: 'PC Box' },
-            { id: 'PROFILE', icon: User, label: 'Trainer' },
+            ...(isLive ? [{ id: 'BATTLE' as const, icon: Swords, label: 'Battle' }] : []),
+            { id: 'PARTY' as const, icon: isLive ? Gamepad2 : Swords, label: 'Party' },
+            { id: 'BAG' as const, icon: Backpack, label: 'Bag' },
+            { id: 'PC' as const, icon: Box, label: 'PC Box' },
+            { id: 'PROFILE' as const, icon: User, label: 'Trainer' },
           ].map(tab => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;

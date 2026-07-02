@@ -345,7 +345,8 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                       type="checkbox" 
                       checked={simIsShiny}
                       onChange={(e) => setSimIsShiny(e.target.checked)}
-                      className="rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--color-hp-med)] focus:ring-[var(--color-hp-med)]"
+                      aria-label="Shiny status modifier"
+                      className="rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--color-hp-med)] focus:ring-0 focus-visible:ring-2 focus-visible:ring-[var(--color-hp-med)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)] focus-visible:outline-none"
                     />
                     <span className="font-semibold text-[var(--color-hp-med)]">✨ Shiny (x3)</span>
                   </label>
@@ -357,7 +358,8 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                       type="checkbox" 
                       checked={simIsUltraBeast}
                       onChange={(e) => setSimIsUltraBeast(e.target.checked)}
-                      className="rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--color-hp-low)] focus:ring-[var(--color-hp-low)]"
+                      aria-label="Ultra Beast status modifier"
+                      className="rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--color-hp-low)] focus:ring-0 focus-visible:ring-2 focus-visible:ring-[var(--color-hp-low)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)] focus-visible:outline-none"
                     />
                     <span className="font-semibold text-purple-400">👾 Ultra Beast</span>
                   </label>

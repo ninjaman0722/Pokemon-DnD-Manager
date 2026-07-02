@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Swords } from 'lucide-react';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
-import { createSession, updateSession } from '../firebase/db';
+import { createSession, updateSession, updatePokemon } from '../firebase/db';
 import type { Trainer, PokemonInstance } from '../schema';
-import { useAuthStore } from '../store/useAuthStore';
+import { useAuthStore } from '../store/zustand/useAuthStore';
 
 import Step1Settings from '../components/organisms/BattleSetup/Step1Settings';
 import Step2PlayerTeam from '../components/organisms/BattleSetup/Step2PlayerTeam';
@@ -27,6 +27,7 @@ const BattleSetup: React.FC = () => {
   const [fieldSettings, setFieldSettings] = useState({
     weather: 'Clear',
     terrain: 'None',
+    room: 'None',
     trickRoom: false,
     playerHazards: {},
     opponentHazards: {}
@@ -104,6 +105,37 @@ const BattleSetup: React.FC = () => {
   const handleLaunch = async () => {
     if (!roomId) return;
     try {
+      // Revert transient state overrides for selected Pokémon from any previous battles
+      for (const id of [...playerTeamIds, ...opponentTeamIds]) {
+        const pkmn = pokemonInstances.find(p => p.id === id) as any;
+        if (pkmn && (pkmn.original_stats || pkmn.original_ability_id || pkmn.original_types || pkmn.original_sprite || pkmn.cannot_battle_bond)) {
+          const updates: any = {};
+          if (pkmn.original_stats) {
+            updates.base_stats = pkmn.original_stats;
+            updates.original_stats = null;
+          }
+          if (pkmn.original_ability_id) {
+            updates.ability_id = pkmn.original_ability_id;
+            updates.original_ability_id = null;
+          }
+          if (pkmn.original_types) {
+            updates.types = pkmn.original_types;
+            updates.original_types = null;
+          }
+          if (pkmn.original_sprite) {
+            updates.sprite_url = pkmn.original_sprite;
+            updates.original_sprite = null;
+          }
+          if (pkmn.species_id === 'greninja-ash') {
+            updates.species_id = 'greninja';
+          }
+          if (pkmn.cannot_battle_bond) {
+            updates.cannot_battle_bond = null;
+          }
+          await updatePokemon(id, updates);
+        }
+      }
+
       // 1. Initialize the session in Firestore
       await createSession(roomId, user?.uid || 'anonymous');
       
@@ -143,6 +175,7 @@ const BattleSetup: React.FC = () => {
             opponentTrainerIds={opponentTrainerIds}
             setOpponentTrainerIds={setOpponentTrainerIds}
             trainers={trainers}
+            campaignId={roomId || ''}
           />
         );
       case 1:

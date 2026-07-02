@@ -27,10 +27,13 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
 
   // Cleanup effect: Remove Pokémon whose trainers were deselected in Step 1
   React.useEffect(() => {
-    setOpponentTeamIds(prev => prev.filter(pId => {
-      const p = pokemonInstances.find(pi => pi.id === pId);
-      return p && opponentTrainerIds.includes(p.owner_id);
-    }));
+    setOpponentTeamIds(prev => {
+      const filtered = prev.filter(pId => {
+        const p = pokemonInstances.find(pi => pi.id === pId);
+        return p && opponentTrainerIds.includes(p.owner_id);
+      });
+      return filtered.length === prev.length ? prev : filtered;
+    });
   }, [opponentTrainerIds, pokemonInstances, setOpponentTeamIds]);
 
   const handleAddCustom = (data: PokemonInstance) => {
@@ -188,7 +191,7 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
                           Selected: {trainerSelectedCount} / 6
                         </Typography>
                       </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+                      <div className="grid grid-cols-[repeat(auto-fill,minmax(80px,1fr))] gap-3">
                         {activePokemon.map(p => {
                           const isSelected = opponentTeamIds.includes(p.id);
                           return (

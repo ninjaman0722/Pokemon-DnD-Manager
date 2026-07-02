@@ -11,12 +11,12 @@ import { Input } from '../components/atoms/Input';
 import { Modal } from '../components/atoms/Modal';
 import { ConfirmModal } from '../components/atoms/ConfirmModal';
 import { AlertModal } from '../components/atoms/AlertModal';
-import { useAuthStore } from '../store/useAuthStore';
+import { useAuthStore } from '../store/zustand/useAuthStore';
 
 export const Home: React.FC = () => {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
-  
+
   const [newCampaignName, setNewCampaignName] = useState('');
   const [joinCampaignId, setJoinCampaignId] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -165,7 +165,7 @@ export const Home: React.FC = () => {
           <div className="lg:col-span-5 flex justify-center">
             <Card variant="glass" padding="lg" className="w-full max-w-md border border-[var(--border-subtle)]/80 relative overflow-hidden shadow-2xl flex flex-col gap-6 text-center">
               <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[var(--color-primary)] via-[var(--color-secondary)] to-[var(--color-primary)]" />
-              
+
               <div className="inline-flex items-center justify-center p-5 bg-[var(--bg-panel)] rounded-2xl border border-[var(--border-subtle)] shadow-xl w-fit mx-auto relative overflow-hidden group">
                 <div className="absolute inset-0 bg-gradient-to-tr from-[var(--color-primary)]/10 to-[var(--color-secondary)]/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
                 <Gamepad2 size={48} className="text-[var(--color-primary)] drop-shadow-[0_0_12px_var(--color-primary)] transition-transform duration-500 group-hover:rotate-6 group-hover:scale-105" />
@@ -179,7 +179,7 @@ export const Home: React.FC = () => {
               </div>
 
               <div className="flex flex-col gap-3">
-                <Button 
+                <Button
                   onClick={() => navigate('/login')}
                   variant="primary"
                   fullWidth
@@ -201,13 +201,13 @@ export const Home: React.FC = () => {
 
   const campaignsList = allCampaigns || [];
 
-  const dmCampaigns = campaignsList.filter(c => 
+  const dmCampaigns = campaignsList.filter(c =>
     user && (c.dm_id === user.uid || c.dm_id === user.displayName || c.dm_id === user.email)
   );
-  const playerCampaigns = campaignsList.filter(c => 
+  const playerCampaigns = campaignsList.filter(c =>
     user && (
-      c.player_ids?.includes(user.uid) || 
-      (user.displayName && c.player_ids?.includes(user.displayName)) || 
+      c.player_ids?.includes(user.uid) ||
+      (user.displayName && c.player_ids?.includes(user.displayName)) ||
       (user.email && c.player_ids?.includes(user.email))
     )
   );
@@ -215,7 +215,7 @@ export const Home: React.FC = () => {
   return (
     <div className="min-h-[88vh] flex flex-col bg-[var(--bg-surface)] select-none">
       <main className="flex-grow p-6 md:p-8 max-w-6xl mx-auto w-full space-y-12">
-        
+
         {/* DM Campaigns Section */}
         <section>
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4 border-b border-[var(--border-subtle)] pb-4">
@@ -233,10 +233,10 @@ export const Home: React.FC = () => {
             ) : dmCampaigns.map(campaign => (
               <Card key={campaign.id} variant="panel" interactive className="flex flex-col relative group overflow-hidden border-2 border-[var(--border-subtle)] hover:border-[var(--color-hp-low)]/50">
                 <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--color-hp-low)] to-orange-500 opacity-50 group-hover:opacity-100 transition-opacity"></div>
-                
+
                 <div className="flex justify-between items-start mb-3 gap-2">
                   <Typography variant="h3" className="font-display truncate flex-1">{campaign.name}</Typography>
-                  
+
                   {/* Campaign Settings Gear Button */}
                   <Button
                     variant="ghost"
@@ -252,11 +252,11 @@ export const Home: React.FC = () => {
                     <Settings size={16} />
                   </Button>
                 </div>
-                
+
                 <div className="flex justify-between items-center gap-2 mb-6 w-full">
                   <div className="flex items-center gap-1.5 bg-[var(--bg-surface)] px-2 py-1 rounded-lg border border-[var(--border-subtle)]/50 font-mono text-xs max-w-[68%] min-w-0">
                     <span className="truncate opacity-80" title={campaign.id}>ID: {campaign.id}</span>
-                    <button 
+                    <button
                       onClick={(e) => { e.stopPropagation(); handleCopyId(campaign.id); }}
                       className="opacity-70 hover:opacity-100 hover:text-[var(--text-core)] transition-colors shrink-0 cursor-pointer"
                       title="Copy Campaign ID"
@@ -271,7 +271,7 @@ export const Home: React.FC = () => {
                 </div>
 
                 <div className="mt-auto">
-                  <Button 
+                  <Button
                     variant="action"
                     fullWidth
                     onClick={() => navigate(`/dm/manager?campaignId=${campaign.id}`)}
@@ -285,15 +285,15 @@ export const Home: React.FC = () => {
             {/* Create Campaign Card */}
             <Card variant="ghost" className="flex flex-col items-center justify-center text-center min-h-[230px] border border-[var(--border-subtle)]/80 relative p-6">
               <form onSubmit={handleCreateCampaign} className="w-full space-y-4">
-                <Input 
-                  type="text" 
+                <Input
+                  type="text"
                   value={newCampaignName}
                   onChange={(e) => setNewCampaignName(e.target.value)}
                   placeholder="New Campaign Name"
                   className="text-center"
                   required
                 />
-                <Button 
+                <Button
                   type="submit"
                   variant="primary"
                   fullWidth
@@ -323,7 +323,7 @@ export const Home: React.FC = () => {
               <Card key={campaign.id} variant="panel" interactive className="flex flex-col relative group overflow-hidden border-2 border-[var(--border-subtle)] hover:border-[var(--color-brand)]/50">
                 <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--color-brand)] to-cyan-500 opacity-50 group-hover:opacity-100 transition-opacity"></div>
                 <Typography variant="h3" className="mb-3 font-display">{campaign.name}</Typography>
-                
+
                 <div className="mb-6 flex">
                   <Typography variant="caption" className="font-mono bg-[var(--bg-surface)] px-2.5 py-1 rounded-lg border border-[var(--border-subtle)]/50 truncate max-w-full" title={campaign.dm_id}>
                     <span className="opacity-60 mr-1.5 font-sans font-bold">DM:</span>
@@ -332,14 +332,14 @@ export const Home: React.FC = () => {
                 </div>
 
                 <div className="mt-auto space-y-2">
-                  <Button 
+                  <Button
                     variant="action"
                     fullWidth
                     onClick={() => navigate(`/trainer/manager?campaignId=${campaign.id}`)}
                   >
                     View Character Sheet
                   </Button>
-                  <Button 
+                  <Button
                     variant="danger"
                     fullWidth
                     onClick={(e) => { e.stopPropagation(); handleLeaveCampaign(campaign.id); }}
@@ -353,15 +353,15 @@ export const Home: React.FC = () => {
             {/* Join Campaign Card */}
             <Card variant="ghost" className="flex flex-col items-center justify-center text-center min-h-[230px] border border-[var(--border-subtle)]/80 relative p-6">
               <form onSubmit={handleJoinCampaign} className="w-full space-y-4">
-                <Input 
-                  type="text" 
+                <Input
+                  type="text"
                   value={joinCampaignId}
                   onChange={(e) => setJoinCampaignId(e.target.value)}
                   placeholder="Campaign ID to Join"
                   className="text-center font-mono"
                   required
                 />
-                <Button 
+                <Button
                   type="submit"
                   variant="secondary"
                   fullWidth
@@ -377,9 +377,9 @@ export const Home: React.FC = () => {
 
       <Modal isOpen={!!promptModal} onClose={() => { setPromptModal(null); setPromptValue(''); }} title={promptModal?.title}>
         <div className="space-y-4">
-          <Input 
+          <Input
             autoFocus
-            value={promptValue} 
+            value={promptValue}
             onChange={(e) => setPromptValue(e.target.value)}
             placeholder={promptModal?.placeholder}
             onKeyDown={(e) => {
@@ -404,16 +404,16 @@ export const Home: React.FC = () => {
       </Modal>
 
       {selectedSettingsCampaign && (
-        <Modal 
-          isOpen={!!selectedSettingsCampaign} 
-          onClose={() => setSelectedSettingsCampaign(null)} 
+        <Modal
+          isOpen={!!selectedSettingsCampaign}
+          onClose={() => setSelectedSettingsCampaign(null)}
           title="Campaign Settings"
         >
           <div className="space-y-6">
             <div>
               <Typography variant="label" className="mb-2 block">Campaign Name</Typography>
-              <Input 
-                value={settingsCampaignName} 
+              <Input
+                value={settingsCampaignName}
                 onChange={(e) => setSettingsCampaignName(e.target.value)}
                 placeholder="Campaign Name"
                 fullWidth
@@ -423,7 +423,7 @@ export const Home: React.FC = () => {
             <div>
               <Typography variant="label" className="mb-3 block">Player Permissions</Typography>
               <div className="flex items-center gap-3 bg-[var(--bg-surface)] p-3 rounded-xl border border-[var(--border-subtle)]">
-                <input 
+                <input
                   type="checkbox"
                   id="canOrganizeBox"
                   checked={settingsPermissions.canOrganizeBox}
@@ -436,7 +436,7 @@ export const Home: React.FC = () => {
             </div>
 
             <div className="border-t border-[var(--border-subtle)] pt-4 flex flex-col gap-3">
-              <Button 
+              <Button
                 variant="danger"
                 fullWidth
                 onClick={() => {

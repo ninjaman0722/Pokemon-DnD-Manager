@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Users, ArrowLeft } from 'lucide-react';
 import { createPokemon, deletePokemon, updatePokemon, updateTrainer } from '../firebase/db';
 import type { PokemonInstance } from '../schema';
@@ -25,16 +25,132 @@ import { ConfirmModal } from '../components/atoms/ConfirmModal';
 import { AlertModal } from '../components/atoms/AlertModal';
 import { Input } from '../components/atoms/Input';
 import { useTrainerManager } from '../hooks/useTrainerManager';
-import { useDragStore } from '../stores/useDragStore';
+import { useDragStore } from '../store/zustand/useDragStore';
+
+const DragOverlay = ({ pokemonInstances }: { pokemonInstances: PokemonInstance[] }) => {
+  const heldPokemon = useDragStore((state) => state.heldPokemon);
+  const mousePos = useDragStore((state) => state.mousePos);
+  const setMousePos = useDragStore((state) => state.setMousePos);
+
+  React.useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (heldPokemon) {
+        setMousePos({ x: e.clientX, y: e.clientY });
+      }
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, [heldPokemon, setMousePos]);
+
+  if (!heldPokemon) return null;
+  const heldPokemonData = pokemonInstances.find(p => p.id === heldPokemon.pokemonId);
+  if (!heldPokemonData) return null;
+
+  return (
+    <div
+      className="fixed pointer-events-none z-[100] transform -translate-x-1/2 -translate-y-1/2 drop-shadow-2xl"
+      style={{ '--mouse-x': `${mousePos.x}px`, '--mouse-y': `${mousePos.y}px` } as React.CSSProperties}
+    >
+      <div className="absolute" style={{ left: 'var(--mouse-x)', top: 'var(--mouse-y)' }}>
+        <Sprite
+          url={heldPokemonData.sprite_url}
+          name={heldPokemonData.name}
+          isShiny={heldPokemonData.is_shiny}
+          gender={heldPokemonData.gender as any}
+          isFainted={heldPokemonData.current_hp === 0}
+          sprites={heldPokemonData.sprites}
+          size="md"
+          className="scale-110"
+        />
+      </div>
+    </div>
+  );
+};
 
 const TrainerManager: React.FC = () => {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const campaignId = searchParams.get('campaignId') || '';
   const [promptValue, setPromptValue] = useState("");
   const heldPokemon = useDragStore((state) => state.heldPokemon);
   const setHeldPokemon = useDragStore((state) => state.setHeldPokemon);
-  const mousePos = useDragStore((state) => state.mousePos);
-  const setMousePos = useDragStore((state) => state.setMousePos);
+
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  const handleCenterHealAll = async () => {
+    let count = 0;
+    for (const p of pokemonInstances) {
+      const nextMoves = { ...((p as any).moves_details || {}) };
+      for (const moveKey of Object.keys(nextMoves)) {
+        if (nextMoves[moveKey]) {
+          nextMoves[moveKey].current_pp = nextMoves[moveKey].max_pp || 15;
+        }
+      }
+      const updates = {
+        current_hp: p.max_hp || 100,
+        status_conditions: [],
+        moves_details: nextMoves,
+        stat_stages: { hp: 0, attack: 0, defense: 0, "special-attack": 0, "special-defense": 0, speed: 0, accuracy: 0, evasion: 0 }
+      };
+      await updatePokemon(p.id, updates);
+      count++;
+    }
+    setAlertModal({
+      isOpen: true,
+      title: "Pokémon Center Heal Complete",
+      message: `🏥 Successfully fully healed HP, PP, and status conditions for all ${count} Pokémon in this campaign!`
+    });
+  };
+
+  const handleLongRestAll = async () => {
+    let count = 0;
+    for (const p of pokemonInstances) {
+      const nextMoves = { ...((p as any).moves_details || {}) };
+      for (const moveKey of Object.keys(nextMoves)) {
+        if (nextMoves[moveKey]) {
+          nextMoves[moveKey].current_pp = nextMoves[moveKey].max_pp || 15;
+        }
+      }
+      const updates = {
+        current_hp: p.max_hp || 100,
+        status_conditions: [],
+        moves_details: nextMoves,
+        stat_stages: { hp: 0, attack: 0, defense: 0, "special-attack": 0, "special-defense": 0, speed: 0, accuracy: 0, evasion: 0 }
+      };
+      await updatePokemon(p.id, updates);
+      count++;
+    }
+    setAlertModal({
+      isOpen: true,
+      title: "Long Rest Complete",
+      message: `🏕️ The party took a Long Rest. All ${count} Pokémon were fully healed and moves PP restored!`
+    });
+  };
+
+  const handleShortRestAll = async () => {
+    let count = 0;
+    for (const p of pokemonInstances) {
+      const nextMoves = { ...((p as any).moves_details || {}) };
+      for (const moveKey of Object.keys(nextMoves)) {
+        if (nextMoves[moveKey]) {
+          nextMoves[moveKey].current_pp = nextMoves[moveKey].max_pp || 15;
+        }
+      }
+      const healAmt = Math.floor((p.max_hp || 100) * 0.5);
+      const updates = {
+        current_hp: Math.min(p.max_hp || 100, (p.current_hp || 0) + healAmt),
+        moves_details: nextMoves,
+        stat_stages: { hp: 0, attack: 0, defense: 0, "special-attack": 0, "special-defense": 0, speed: 0, accuracy: 0, evasion: 0 }
+      };
+      await updatePokemon(p.id, updates);
+      count++;
+    }
+    setAlertModal({
+      isOpen: true,
+      title: "Short Rest Complete",
+      message: `🔋 The party took a Short Rest. All ${count} Pokémon recovered 50% of their max HP and restored PP for all moves!`
+    });
+  };
 
   const {
     campaign,
@@ -84,15 +200,7 @@ const TrainerManager: React.FC = () => {
     setAlertModal
   } = useTrainerManager(campaignId);
 
-  React.useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (heldPokemon) {
-        setMousePos({ x: e.clientX, y: e.clientY });
-      }
-    };
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, [heldPokemon]);
+
 
   React.useEffect(() => {
     setIsEditingProfile(false);
@@ -293,7 +401,6 @@ const TrainerManager: React.FC = () => {
   };
 
   const editingPokemon = editingPokemonId ? pokemonInstances.find(p => p.id === editingPokemonId) : null;
-  const heldPokemonData = heldPokemon ? pokemonInstances.find(p => p.id === heldPokemon.pokemonId) : null;
   const [hoveredPokemonId, setHoveredPokemonId] = useState<string | null>(null);
   const hoveredPokemon = hoveredPokemonId ? pokemonInstances.find(p => p.id === hoveredPokemonId) : null;
 
@@ -304,25 +411,7 @@ const TrainerManager: React.FC = () => {
         if (heldPokemon) setHeldPokemon(null);
       }}
     >
-      {heldPokemonData && (
-        <div
-          className="fixed pointer-events-none z-[100] transform -translate-x-1/2 -translate-y-1/2 drop-shadow-2xl"
-          style={{ '--mouse-x': `${mousePos.x}px`, '--mouse-y': `${mousePos.y}px` } as React.CSSProperties}
-        >
-          <div className="absolute left-[var(--mouse-x)] top-[var(--mouse-y)]">
-            <Sprite
-              url={heldPokemonData.sprite_url}
-              name={heldPokemonData.name}
-              isShiny={heldPokemonData.is_shiny}
-              gender={heldPokemonData.gender as any}
-              isFainted={heldPokemonData.current_hp === 0}
-              sprites={heldPokemonData.sprites}
-              size="md"
-              className="scale-110"
-            />
-          </div>
-        </div>
-      )}
+      <DragOverlay pokemonInstances={pokemonInstances} />
 
       <AddPokemonModal
         isOpen={isAddModalOpen}
@@ -346,7 +435,7 @@ const TrainerManager: React.FC = () => {
       <header className="mb-8 flex justify-between items-end">
         <div>
           <button
-            onClick={() => window.location.href = '/'}
+            onClick={() => navigate('/')}
             className="text-[var(--text-core)] opacity-50 hover:opacity-100 text-sm font-bold uppercase tracking-widest mb-4 flex items-center gap-1 transition-colors"
           >
             <ArrowLeft size={16} /> Back to Lobby
@@ -358,10 +447,17 @@ const TrainerManager: React.FC = () => {
           <Typography variant="h4" color="subtle">Manage players, NPCs, their active rosters, PC boxes, and inventories.</Typography>
         </div>
 
-        <div className="flex gap-4">
+        <div className="flex gap-3">
+          <Button
+            variant="ghost"
+            onClick={() => setIsSettingsOpen(true)}
+            className="px-4 py-2 flex items-center gap-2 border border-[var(--border-subtle)]"
+          >
+            ⚙️ DM Tools
+          </Button>
           <Button
             variant="primary"
-            onClick={() => window.location.href = `/dm/setup/${campaign?.id || 'demo'}`}
+            onClick={() => navigate(`/dm/setup/${campaign?.id || 'demo'}`)}
             className="px-6 py-2 shadow-lg shadow-[var(--color-primary)]/10 transition-all transform hover:-translate-y-0.5"
           >
             Start Encounter
@@ -505,6 +601,71 @@ const TrainerManager: React.FC = () => {
           title={alertModal.title}
           message={alertModal.message}
         />
+      )}
+
+      {isSettingsOpen && (
+        <Modal
+          isOpen={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+          title="⚙️ DM Campaign Settings & Tools"
+        >
+          <div className="space-y-6 p-2">
+            <div>
+              <Typography variant="h3" className="mb-1 text-lg">🏥 Pokémon Center Heal</Typography>
+              <Typography variant="body" color="subtle" className="text-sm mb-3 block">
+                Fully restore HP, PP, and cure all status conditions for all Pokémon in the campaign.
+              </Typography>
+              <Button
+                variant="action"
+                onClick={async () => {
+                  setIsSettingsOpen(false);
+                  await handleCenterHealAll();
+                }}
+                className="w-full justify-center bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 border-teal-500/30 font-semibold"
+              >
+                🏥 Pokémon Center Heal (All Pokémon)
+              </Button>
+            </div>
+
+            <hr className="border-[var(--border-subtle)]/50" />
+
+            <div>
+              <Typography variant="h3" className="mb-1 text-lg">🏕️ Long Rest</Typography>
+              <Typography variant="body" color="subtle" className="text-sm mb-3 block">
+                The party takes a full Long Rest. Fully heals HP, PP, and removes all status ailments with a custom resting log alert.
+              </Typography>
+              <Button
+                variant="action"
+                onClick={async () => {
+                  setIsSettingsOpen(false);
+                  await handleLongRestAll();
+                }}
+                className="w-full justify-center bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border-amber-500/30 font-semibold"
+              >
+                🏕️ Trigger Long Rest (All Pokémon)
+              </Button>
+            </div>
+
+            <hr className="border-[var(--border-subtle)]/50" />
+
+            <div>
+              <Typography variant="h3" className="mb-1 text-lg">🔋 Short Rest</Typography>
+              <Typography variant="body" color="subtle" className="text-sm mb-3 block">
+                The party takes a Short Rest. Fully restores move PP and recovers 50% of max HP for all Pokémon. Permanent status conditions (like Burn/Poison) are preserved.
+              </Typography>
+              <Button
+                variant="action"
+                onClick={async () => {
+                  setIsSettingsOpen(false);
+                  await handleShortRestAll();
+                }}
+                className="w-full justify-center bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 border-blue-500/30 font-semibold"
+              >
+                🔋 Trigger Short Rest (All Pokémon)
+              </Button>
+            </div>
+          </div>
+        </Modal>
       )}
 
     </div>

@@ -18,11 +18,13 @@ const Step2PlayerTeam: React.FC<Step2PlayerTeamProps> = ({
 
   // Cleanup effect: Remove Pokémon whose trainers were deselected in Step 1
   React.useEffect(() => {
-    setPlayerTeamIds(prev => prev.filter(pId => {
-      const p = pokemonInstances.find(pi => pi.id === pId);
-      return p && playerTrainerIds.includes(p.owner_id);
-    }));
-  }, [playerTrainerIds, pokemonInstances, setPlayerTeamIds]);
+    setPlayerTeamIds(prev => {
+      const filtered = prev.filter(pId => {
+        return trainers.some(t => playerTrainerIds.includes(t.id) && t.active_party?.includes(pId));
+      });
+      return filtered.length === prev.length ? prev : filtered;
+    });
+  }, [playerTrainerIds, trainers, setPlayerTeamIds]);
 
   const togglePokemon = (id: string) => {
     const clickedPokemon = pokemonInstances.find(p => p.id === id);
@@ -88,7 +90,7 @@ const Step2PlayerTeam: React.FC<Step2PlayerTeamProps> = ({
                       Selected: {trainerSelectedCount} / 6
                     </Typography>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(80px,1fr))] gap-3">
                     {activePokemon.map(p => {
                       const isSelected = playerTeamIds.includes(p.id);
                       return (

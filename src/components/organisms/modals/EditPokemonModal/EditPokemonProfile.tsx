@@ -132,10 +132,10 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
                     value={currentHp}
                     onChange={(val) => setCurrentHp(val)}
                     compact
-                    className={`w-20 font-black text-md ${hpColor}`}
+                    className={`w-20 font-black text-base ${hpColor}`}
                   />
                 )}
-                <Typography variant="body" as="span" className="opacity-50 ml-1 text-md font-bold">/{currentStats.hp}</Typography>
+                <Typography variant="body" as="span" className="opacity-50 ml-1 text-base font-bold">/{currentStats.hp}</Typography>
               </div>
               {hpHealers.length > 0 && (
                 <Select
@@ -407,9 +407,10 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
                     type="checkbox"
                     checked={isShiny}
                     onChange={(e) => setIsShiny(e.target.checked)}
-                    className="hidden"
+                    className="sr-only peer"
+                    aria-label="Shiny Form"
                   />
-                  <div className={`w-10 h-6 rounded-full relative border shrink-0 transition-all duration-300 ${isShiny ? 'bg-yellow-400 border-yellow-500/80 shadow-[0_0_8px_rgba(250,204,21,0.5)]' : 'bg-[var(--bg-raised)] border-[var(--border-subtle)]/80'}`}>
+                  <div className={`w-10 h-6 rounded-full relative border shrink-0 transition-all duration-300 peer-focus-visible:ring-2 peer-focus-visible:ring-yellow-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--bg-surface)] peer-focus:ring-2 peer-focus:ring-yellow-400/50 peer-focus:outline-none focus-visible:outline-none ${isShiny ? 'bg-yellow-400 border-yellow-500/80 shadow-[0_0_8px_rgba(250,204,21,0.5)]' : 'bg-[var(--bg-raised)] border-[var(--border-subtle)]/80'}`}>
                     <div className={`w-4 h-4 rounded-full bg-white absolute top-[3px] left-[3px] transition-transform duration-300 shadow-sm ${isShiny ? 'translate-x-4' : 'translate-x-0'}`} />
                   </div>
                   <Typography variant="label" className="group-hover:text-yellow-400 transition-colors whitespace-nowrap">Shiny Form</Typography>
