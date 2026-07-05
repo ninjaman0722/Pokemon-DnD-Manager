@@ -27,7 +27,7 @@ const HomebrewEngine: React.FC = () => {
         return <RulebookDashboard />;
       default:
         return (
-          <Card variant="panel" padding="lg" className="min-h-[500px] flex flex-col items-center justify-center mt-6">
+          <Card variant="panel" padding="lg" className="min-h-[31.25rem] flex flex-col items-center justify-center mt-6" elevation={1}>
             <Typography variant="h2" className="mb-4 capitalize">The {activeTab} Lab</Typography>
             <Typography variant="body" color="subtle" className="italic text-center max-w-lg">
               {activeTab === 'rulebook' && "The Condition Clinic for custom statuses and the Trainer Skill Tree."}
@@ -45,7 +45,7 @@ const HomebrewEngine: React.FC = () => {
           <button 
             key={tab}
             onClick={() => setActiveTab(tab as any)}
-            className={`px-4 py-2.5 min-h-[44px] flex items-center justify-center font-bold tracking-widest uppercase text-sm whitespace-nowrap transition-colors ${activeTab === tab ? 'text-[var(--color-brand)] border-b-2 border-[var(--color-brand)]' : 'text-[var(--text-core)] opacity-50 hover:opacity-100'}`}
+            className={`px-4 py-2.5 min-h-[44px] flex items-center justify-center font-bold tracking-widest uppercase text-sm whitespace-nowrap transition-colors ${activeTab === tab ? 'text-[var(--color-primary)] border-b-2 border-[var(--color-primary)]' : 'text-[var(--text-core)] opacity-50 hover:opacity-100'}`}
           >
             {tab}
           </button>

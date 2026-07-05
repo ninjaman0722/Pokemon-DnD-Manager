@@ -77,7 +77,7 @@ export default function TypeForge() {
             </Typography>
             <Typography variant="body" color="subtle" className="mt-1">Invent new Pokémon Typings and define their combat matchups.</Typography>
           </div>
-          <Button variant="success" onClick={handleSave} disabled={isSaving}>
+          <Button variant="primary" onClick={handleSave} disabled={isSaving}>
             <Save size={18} />
             {isSaving ? 'Saving...' : 'Save Type'}
           </Button>
@@ -88,7 +88,7 @@ export default function TypeForge() {
           
           {/* Left Column: Core Identity & Preview */}
           <div className="lg:col-span-1 space-y-6">
-            <Card variant="panel" padding="lg">
+            <Card variant="panel" padding="lg" elevation={1}>
               <Typography variant="h3" className="mb-4">
                 Core Identity
               </Typography>
@@ -124,24 +124,22 @@ export default function TypeForge() {
               </div>
             </Card>
 
-            <Card variant="surface" padding="md">
+            <Card variant="surface" padding="md" elevation={1}>
               <Typography variant="h4" className="mb-4">
                 VTT Preview
               </Typography>
               <div className="flex justify-center py-6 bg-black/40 rounded-lg border-2 border-[var(--border-subtle)] shadow-inner">
-                <span 
-                  className="px-6 py-2 rounded-full font-bold uppercase tracking-widest border border-white/20 shadow-[0_0_15px_rgba(0,0,0,0.5)] text-sm bg-[var(--type-color)] text-white drop-shadow-md"
-                  style={{ '--type-color': colorHex } as React.CSSProperties}
-                >
+                <Typography component="span" className="px-6 py-2 rounded-full font-bold uppercase tracking-widest border border-white/20 shadow-[var(--shadow-card)] text-sm bg-[var(--type-color)] text-white drop-shadow-md"
+                  style={{ '--type-color': colorHex } as React.CSSProperties}>
                   {typeName || 'Type Name'}
-                </span>
+                </Typography>
               </div>
               <Typography variant="caption" color="subtle" className="mt-4 text-center block">
                 This type will automatically appear in the Bestiary and Move Forge dropdowns once saved.
               </Typography>
             </Card>
             
-            <Card variant="surface" padding="md" className="border-l-4 border-l-[var(--color-hp-med)]">
+            <Card variant="surface" padding="md" className="border-l-4 border-l-[var(--color-hp-med)]" elevation={1}>
                <Typography variant="h4" className="text-[var(--color-hp-med)] flex items-center gap-2 mb-2">
                   <AlertTriangle size={16} />
                   Campaign Scoped
@@ -154,18 +152,18 @@ export default function TypeForge() {
 
           {/* Right Column: The Matchup Matrix */}
           <div className="lg:col-span-2 space-y-6">
-            <Card variant="panel" padding="lg">
+            <Card variant="panel" padding="lg" elevation={1}>
               
               {/* DEFENSIVE PROFILE */}
               <div className="mb-10">
                 <Typography variant="h3" className="mb-1 flex items-center gap-2">
-                  <Shield size={22} className="text-[var(--color-brand)]"/>
+                  <Shield size={22} className="text-[var(--color-primary)]"/>
                   Defensive Profile
                 </Typography>
                 <Typography variant="caption" color="subtle" className="mb-6 block text-sm">How does <strong className="text-[var(--text-core)] capitalize">{typeName}</strong> take damage when attacked by other types?</Typography>
                 
                 <div className="space-y-6">
-                  <Card variant="surface" padding="md">
+                  <Card variant="surface" padding="md" elevation={1}>
                     <Typography variant="label" className="text-[var(--color-hp-low)] mb-3 border-b border-[var(--color-hp-low)]/30 pb-2 block">Weak To (Takes 2x Damage)</Typography>
                     <div className="flex flex-wrap gap-2">
                       {OFFICIAL_TYPES.map(t => (
@@ -182,7 +180,7 @@ export default function TypeForge() {
                     </div>
                   </Card>
 
-                  <Card variant="surface" padding="md">
+                  <Card variant="surface" padding="md" elevation={1}>
                     <Typography variant="label" className="text-[var(--color-hp-high)] mb-3 border-b border-[var(--color-hp-high)]/30 pb-2 block">Resists (Takes 0.5x Damage)</Typography>
                     <div className="flex flex-wrap gap-2">
                       {OFFICIAL_TYPES.map(t => (
@@ -199,7 +197,7 @@ export default function TypeForge() {
                     </div>
                   </Card>
 
-                  <Card variant="surface" padding="md">
+                  <Card variant="surface" padding="md" elevation={1}>
                     <Typography variant="label" className="mb-3 border-b border-[var(--border-subtle)] pb-2 block">Immune To (Takes 0 Damage)</Typography>
                     <div className="flex flex-wrap gap-2">
                       {OFFICIAL_TYPES.map(t => (
@@ -227,7 +225,7 @@ export default function TypeForge() {
                 <Typography variant="caption" color="subtle" className="mb-6 block text-sm">How do <strong className="text-[var(--text-core)] capitalize">{typeName}</strong>-type moves deal damage against other types?</Typography>
                 
                 <div className="space-y-6">
-                  <Card variant="surface" padding="md">
+                  <Card variant="surface" padding="md" elevation={1}>
                     <Typography variant="label" className="text-[var(--color-hp-med)] mb-3 border-b border-[var(--color-hp-med)]/30 pb-2 block">Super Effective Against (Deals 2x Damage)</Typography>
                     <div className="flex flex-wrap gap-2">
                       {OFFICIAL_TYPES.map(t => (
@@ -245,7 +243,7 @@ export default function TypeForge() {
                     </div>
                   </Card>
 
-                  <Card variant="surface" padding="md">
+                  <Card variant="surface" padding="md" elevation={1}>
                     <Typography variant="label" className="text-orange-400 mb-3 border-b border-orange-900/50 pb-2 block">Not Very Effective Against (Deals 0.5x Damage)</Typography>
                     <div className="flex flex-wrap gap-2">
                       {OFFICIAL_TYPES.map(t => (
@@ -262,7 +260,7 @@ export default function TypeForge() {
                     </div>
                   </Card>
 
-                  <Card variant="surface" padding="md">
+                  <Card variant="surface" padding="md" elevation={1}>
                     <Typography variant="label" className="mb-3 border-b border-[var(--border-subtle)] pb-2 block">No Effect Against (Deals 0 Damage)</Typography>
                     <div className="flex flex-wrap gap-2">
                       {OFFICIAL_TYPES.map(t => (

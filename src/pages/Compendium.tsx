@@ -384,14 +384,14 @@ export default function Compendium() {
               <Button 
                 variant="primary" 
                 onClick={() => setIsModPanelOpen(true)}
-                className="relative shadow-[0_0_15px_rgba(var(--color-brand-rgb),0.2)]"
+                className="relative shadow-[var(--shadow-card)]"
               >
                 <ShieldAlert size={18} />
                 Moderation Panel
                 {bannedList.length > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white font-black text-xs w-5 h-5 rounded-full flex items-center justify-center animate-bounce border border-white">
+                  <Typography component="span" className="absolute -top-1.5 -right-1.5 bg-[var(--color-danger)] text-white font-black text-xs w-5 h-5 rounded-full flex items-center justify-center animate-bounce border border-white">
                     {bannedList.length}
-                  </span>
+                  </Typography>
                 )}
               </Button>
             )}
@@ -420,7 +420,7 @@ export default function Compendium() {
                 setSelectedEntity(null);
                 setSearchQuery('');
               }}
-              className={`flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl font-bold uppercase text-xs tracking-wider border transition-all duration-300 ${activeTab === t.id ? 'bg-[var(--color-brand)] text-white border-[var(--color-brand)] shadow-[0_4px_15px_rgba(59,130,246,0.3)]' : 'bg-[var(--bg-surface)] text-[var(--text-core)] opacity-70 border-[var(--border-subtle)] hover:opacity-100'}`}
+              className={`flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl font-bold uppercase text-xs tracking-wider border transition-all duration-300 ${activeTab === t.id ? 'bg-[var(--color-primary)] text-white border-[var(--color-primary)] shadow-[var(--shadow-card)]' : 'bg-[var(--bg-surface)] text-[var(--text-core)] opacity-70 border-[var(--border-subtle)] hover:opacity-100'}`}
             >
               <t.icon size={14} />
               {t.label}
@@ -436,9 +436,9 @@ export default function Compendium() {
         <div className="lg:col-span-1 space-y-6">
           
           {activeTab !== 'types' && activeTab !== 'weather' && (
-            <Card variant="panel" padding="md" className="space-y-4">
+            <Card variant="panel" padding="md" className="space-y-4" elevation={1}>
               <Typography variant="h3" className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
-                <Sliders size={18} className="text-[var(--color-brand)]" />
+                <Sliders size={18} className="text-[var(--color-primary)]" />
                 Refine Search
               </Typography>
               
@@ -489,7 +489,7 @@ export default function Compendium() {
                       <button
                         key={src}
                         onClick={() => setSourceFilter(src as any)}
-                        className={`text-xs font-bold py-1.5 rounded-lg capitalize transition-colors ${sourceFilter === src ? 'bg-[var(--bg-panel)] text-[var(--color-brand)] shadow-sm' : 'opacity-60 hover:opacity-100'}`}
+                        className={`text-xs font-bold py-1.5 rounded-lg capitalize transition-colors ${sourceFilter === src ? 'bg-[var(--bg-panel)] text-[var(--color-primary)] shadow-sm' : 'opacity-60 hover:opacity-100'}`}
                       >
                         {src}
                       </button>
@@ -501,28 +501,28 @@ export default function Compendium() {
           )}
 
           {activeTab === 'types' && (
-            <Card variant="panel" padding="md" className="space-y-4">
+            <Card variant="panel" padding="md" className="space-y-4" elevation={1}>
               <Typography variant="h3" className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
-                <Layers size={18} className="text-[var(--color-brand)]" />
+                <Layers size={18} className="text-[var(--color-primary)]" />
                 Select Attack Type
               </Typography>
-              <div className="grid grid-cols-2 gap-2 max-h-[400px] overflow-y-auto pr-1">
+              <div className="grid grid-cols-2 gap-2 max-h-[25rem] overflow-y-auto pr-1">
                 {TYPE_LIST.map(t => (
                   <button
                     key={t}
                     onClick={() => setSelectedAttackType(t)}
                     style={{ backgroundColor: selectedAttackType === t ? TYPE_COLORS[t] : undefined }}
-                    className={`px-3 py-2 rounded-xl text-center text-xs font-bold border tracking-wider uppercase transition-all duration-300 ${selectedAttackType === t ? 'text-white border-transparent shadow-md scale-105' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--color-brand)]'}`}
+                    className={`px-3 py-2 rounded-xl text-center text-xs font-bold border tracking-wider uppercase transition-all duration-300 ${selectedAttackType === t ? 'text-white border-transparent shadow-md scale-105' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--color-primary)]'}`}
                   >
-                    <span style={{ color: selectedAttackType !== t ? TYPE_COLORS[t] : '#fff' }}>{t}</span>
+                    <Typography component="span" style={{ color: selectedAttackType !== t ? TYPE_COLORS[t] : 'white' }}>{t}</Typography>
                   </button>
                 ))}
               </div>
             </Card>
           )}
 
-          <Card variant="surface" padding="md" className="text-sm border-l-4 border-l-[var(--color-brand)]">
-             <Typography variant="h4" className="text-[var(--color-brand)] mb-1 flex items-center gap-2">
+          <Card variant="surface" padding="md" className="text-sm border-l-4 border-l-[var(--color-primary)]" elevation={1}>
+             <Typography variant="h4" className="text-[var(--color-primary)] mb-1 flex items-center gap-2">
                 <Info size={16} />
                 DM Rules Override
              </Typography>
@@ -609,7 +609,7 @@ export default function Compendium() {
             <div className="p-6 border-b border-[var(--border-subtle)] flex justify-between items-center">
               <div>
                 <Typography variant="h2" className="flex items-center gap-2">
-                  <ShieldAlert size={22} className="text-red-400" />
+                  <ShieldAlert size={22} className="text-[var(--color-danger)]" />
                   Moderation Summary
                 </Typography>
                 <Typography variant="caption" color="subtle" className="mt-0.5 block">Manage banned species, items, and spells in this campaign.</Typography>
@@ -623,7 +623,7 @@ export default function Compendium() {
             <div className="flex-1 overflow-y-auto p-6 space-y-4">
               {bannedList.length === 0 ? (
                 <div className="text-center py-16 opacity-60 flex flex-col items-center justify-center gap-3">
-                  <Unlock size={48} className="text-green-400" />
+                  <Unlock size={48} className="text-[var(--color-success)]" />
                   <Typography variant="body" className="italic">All clear! No elements are restricted in this campaign.</Typography>
                 </div>
               ) : (
@@ -648,7 +648,7 @@ export default function Compendium() {
                           console.error(e);
                         }
                       }}
-                      className="p-2 bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white rounded-lg border border-red-500/30 transition-all"
+                      className="p-2 bg-[var(--color-danger)]/10 text-[var(--color-danger)] hover:bg-[var(--color-danger)] hover:text-white rounded-lg border border-[var(--color-danger)]/30 transition-all"
                     >
                       <Trash size={16} />
                     </button>

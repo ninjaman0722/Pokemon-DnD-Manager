@@ -213,7 +213,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
                 Duplicate as Copy
               </Button>
             )}
-            <Button variant="success" onClick={handleSave} className="gap-1.5">
+            <Button variant="primary" onClick={handleSave} className="gap-1.5">
               <Save size={18} />
               {isEditingExisting ? 'Save Changes' : 'Save to Campaign'}
             </Button>
@@ -225,16 +225,14 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
           {/* Left Column: Workspace Sidebar & Tabs */}
           <div className="lg:col-span-1 space-y-6">
             <div className="flex flex-col gap-3">
-              <Button
-                variant="primary"
-                className="w-full justify-center gap-2 py-3 text-sm font-bold shadow-md hover:shadow-lg transition-all"
-                onClick={handleNewItem}
-              >
+              <Button variant="primary"
+                className="w-full justify-center gap-2 py-3 text-sm font-bold shadow-md hover:shadow-lg transition-all p-3"
+                onClick={handleNewItem}>
                 <Plus size={18} />
                 Create Custom Item
               </Button>
 
-              <Card variant="panel" padding="md" className="p-3">
+              <Card variant="panel" padding="md" className="p-3" elevation={1}>
                 {/* Tabs */}
                 <div className="flex bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-1 mb-4">
                   <button
@@ -242,7 +240,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
                     onClick={() => setSidebarTab('custom')}
                     className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${
                       sidebarTab === 'custom'
-                        ? 'bg-[var(--color-brand)] text-white shadow-sm'
+                        ? 'bg-[var(--color-primary)] text-white shadow-sm'
                         : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'
                     }`}
                   >
@@ -253,7 +251,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
                     onClick={() => setSidebarTab('base')}
                     className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${
                       sidebarTab === 'base'
-                        ? 'bg-[var(--color-brand)] text-white shadow-sm'
+                        ? 'bg-[var(--color-primary)] text-white shadow-sm'
                         : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'
                     }`}
                   >
@@ -280,7 +278,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
                       />
                     </div>
 
-                    <div className="space-y-1.5 max-h-[350px] overflow-y-auto pr-1">
+                    <div className="space-y-1.5 max-h-[21.875rem] overflow-y-auto pr-1">
                       {isLoadingList ? (
                         <Typography variant="caption" color="subtle" className="block text-center py-4">
                           Loading custom items...
@@ -306,15 +304,15 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
                                 onClick={() => handleLoadItem(i)}
                                 className={`flex justify-between items-center px-3 py-2 rounded-md cursor-pointer transition-all border ${
                                   isActive
-                                    ? 'bg-[var(--color-brand)]/10 border-[var(--color-brand)] text-[var(--color-brand)] font-semibold'
+                                    ? 'bg-[var(--color-primary)]/10 border-[var(--color-primary)] text-[var(--color-primary)] font-semibold'
                                     : 'bg-[var(--bg-panel)] border-transparent hover:bg-[var(--bg-hover)]'
                                 }`}
                               >
                                 <div className="truncate flex-1">
-                                  <span className="text-sm block truncate capitalize">{i.name}</span>
-                                  <span className="text-[10px] text-[var(--text-subtle)] truncate block">
+                                  <Typography component="span" className="text-sm block truncate capitalize">{i.name}</Typography>
+                                  <Typography component="span" className="text-[10px] text-[var(--text-subtle)] truncate block">
                                     {i.category}
-                                  </span>
+                                  </Typography>
                                 </div>
                                 <button
                                   type="button"
@@ -322,7 +320,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
                                     e.stopPropagation();
                                     handleDelete(i.id, i.name);
                                   }}
-                                  className="text-[var(--text-subtle)] hover:text-red-400 p-1 transition-colors ml-2"
+                                  className="text-[var(--text-subtle)] hover:text-[var(--color-danger)] p-1 transition-colors ml-2"
                                 >
                                   <Trash2 size={14} />
                                 </button>
@@ -351,7 +349,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
                       />
                     </div>
 
-                    <div className="space-y-1.5 max-h-[350px] overflow-y-auto pr-1">
+                    <div className="space-y-1.5 max-h-[21.875rem] overflow-y-auto pr-1">
                       {Object.keys(ItemMechanics)
                         .filter((slug) =>
                           slug.replace(/-/g, ' ').toLowerCase().includes(baseSearch.toLowerCase())
@@ -366,15 +364,15 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
                               onClick={() => handleFetchItem(slug)}
                               className={`flex justify-between items-center px-3 py-2 rounded-md cursor-pointer transition-all border ${
                                 isActive
-                                  ? 'bg-[var(--color-brand)]/10 border-[var(--color-brand)] text-[var(--color-brand)] font-semibold'
+                                  ? 'bg-[var(--color-primary)]/10 border-[var(--color-primary)] text-[var(--color-primary)] font-semibold'
                                   : 'bg-[var(--bg-panel)] border-transparent hover:bg-[var(--bg-hover)]'
                               }`}
                             >
                               <div className="truncate flex-1">
-                                <span className="text-sm block truncate capitalize">{niceName}</span>
-                                <span className="text-[10px] text-[var(--text-subtle)] truncate block">
+                                <Typography component="span" className="text-sm block truncate capitalize">{niceName}</Typography>
+                                <Typography component="span" className="text-[10px] text-[var(--text-subtle)] truncate block">
                                   Predefined rule configuration
-                                </span>
+                                </Typography>
                               </div>
                               <Copy size={12} className="opacity-40" />
                             </div>
@@ -397,7 +395,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
                             {isFetchingBase ? 'Fetching...' : 'Fetch from PokeAPI'}
                           </Button>
                           {cloneError && (
-                            <Typography variant="caption" className="text-red-400 block mt-2">
+                            <Typography variant="caption" className="text-[var(--color-danger)] block mt-2">
                               {cloneError}
                             </Typography>
                           )}
@@ -409,7 +407,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
               </Card>
             </div>
 
-            <Card variant="panel">
+            <Card variant="panel" elevation={1}>
               <Typography variant="h3" className="mb-4 text-purple-400 flex items-center gap-2">
                 <Shield size={20} />
                 Bag Integration
@@ -424,10 +422,10 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
 
           {/* Right Column: The Editor */}
           <div className="lg:col-span-2 space-y-6">
-            <Card variant="panel" padding="lg" className="shadow-xl relative">
+            <Card variant="panel" padding="lg" className="shadow-xl relative" elevation={1}>
               {isFetchingBase && (
                 <div className="absolute inset-0 bg-black/50 z-50 flex flex-col items-center justify-center rounded-xl">
-                  <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[var(--color-brand)] mb-3"></div>
+                  <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[var(--color-primary)] mb-3"></div>
                   <Typography variant="body" className="font-semibold text-white">Fetching base item data...</Typography>
                 </div>
               )}
@@ -437,19 +435,19 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
                 isEditingExisting 
                   ? 'bg-amber-500/10 border-amber-500/30 text-amber-200' 
                   : item.id !== 'new-custom-item' && ItemMechanics[item.id]
-                    ? 'bg-blue-500/10 border-blue-500/30 text-blue-200'
-                    : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
+                    ? 'bg-[var(--color-primary)]/10 border-[var(--color-primary)]/30 text-[var(--color-primary)]'
+                    : 'bg-[var(--color-success)]/10 border-[var(--color-success)]/30 text-[var(--color-success)]'
               }`}>
-                <span>
+                <Typography component="span">
                   {isEditingExisting 
                     ? `✏️ Editing Campaign Custom Item: "${item.name}"` 
                     : item.id !== 'new-custom-item' && ItemMechanics[item.id]
                       ? `✨ Customizing Predefined Base Item: "${item.name}" (Draft Override)`
                       : `✨ Creating New Custom Item Draft`}
-                </span>
-                <span className="opacity-80 font-mono text-[10px]">
+                </Typography>
+                <Typography component="span" className="opacity-80 font-mono text-[10px]">
                   ID: {item.id}
-                </span>
+                </Typography>
               </div>
 
               {/* Top Row: Sprite and Basic Info */}
@@ -519,7 +517,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
                 </Typography>
                 <Typography variant="caption" className="mb-4 block">Passively applied by the VTT math engine when held.</Typography>
 
-                <Card variant="surface" padding="md" className="flex gap-4 items-end">
+                <Card variant="surface" padding="md" className="flex gap-4 items-end" elevation={1}>
                   <div className="flex-1">
                     <Typography variant="label" className="mb-1 block">Stat Target</Typography>
                     <Select

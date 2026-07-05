@@ -68,8 +68,8 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
         
         {/* Left: Input Fields (7 columns) */}
         <div className="lg:col-span-7 space-y-6">
-          <Card variant="surface" padding="md">
-            <Typography variant="h4" className="text-[var(--color-brand)] mb-4 flex items-center gap-2">
+          <Card variant="surface" padding="md" elevation={1}>
+            <Typography variant="h4" className="text-[var(--color-primary)] mb-4 flex items-center gap-2">
               <Activity size={16} /> Physical Metrics & Dimensions
             </Typography>
             
@@ -117,7 +117,7 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
             </div>
           </Card>
 
-          <Card variant="surface" padding="md">
+          <Card variant="surface" padding="md" elevation={1}>
             <Typography variant="h4" className="text-[var(--color-hp-high)] mb-4 flex items-center gap-2">
               <Target size={16} /> Tabletop Grid Speeds
             </Typography>
@@ -154,7 +154,7 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                         ...pokemon,
                         tabletop_mechanics: { ...tm, fly_enabled: e.target.checked }
                       })}
-                      className="rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--color-brand)] focus:ring-[var(--color-brand)]"
+                      className="rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--color-primary)] focus:ring-[var(--color-primary)]"
                     />
                     <div className="flex items-center gap-2">
                       <Wind size={16} className="text-cyan-400" />
@@ -187,10 +187,10 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                         ...pokemon,
                         tabletop_mechanics: { ...tm, swim_enabled: e.target.checked }
                       })}
-                      className="rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--color-brand)] focus:ring-[var(--color-brand)]"
+                      className="rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--color-primary)] focus:ring-[var(--color-primary)]"
                     />
                     <div className="flex items-center gap-2">
-                      <Waves size={16} className="text-blue-400" />
+                      <Waves size={16} className="text-[var(--color-primary)]" />
                       <Typography variant="body" className="font-bold">Swim Speed</Typography>
                     </div>
                   </label>
@@ -220,7 +220,7 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                         ...pokemon,
                         tabletop_mechanics: { ...tm, burrow_enabled: e.target.checked }
                       })}
-                      className="rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--color-brand)] focus:ring-[var(--color-brand)]"
+                      className="rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--color-primary)] focus:ring-[var(--color-primary)]"
                     />
                     <div className="flex items-center gap-2">
                       <Mountain size={16} className="text-yellow-600" />
@@ -249,10 +249,8 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
 
         {/* Right: The Simulator (5 columns) */}
         <div className="lg:col-span-5">
-          <Card variant="panel" padding="lg" className="relative overflow-hidden h-full flex flex-col justify-between">
-            <div className="absolute top-0 right-0 bg-[var(--color-brand)] text-[var(--bg-surface)] text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-bl-lg">
-              VTT Math Simulator
-            </div>
+          <Card variant="panel" padding="lg" className="relative overflow-hidden h-full flex flex-col justify-between" elevation={1}>
+            <div className="absolute top-0 right-0 bg-[var(--color-primary)] text-[var(--bg-surface)] text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-bl-lg"><Typography>VTT Math Simulator</Typography></div>
             
             <div>
               <Typography variant="h3" className="mb-2 flex items-center gap-2">
@@ -279,7 +277,7 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                 </div>
 
                 {/* HP Slider */}
-                <Card variant="surface" padding="sm" className="!bg-black/10">
+                <Card variant="surface" padding="sm" className="!bg-black/10" elevation={1}>
                   <div className="flex justify-between items-center mb-1">
                     <Typography variant="caption" className="font-bold">Simulate HP</Typography>
                     <Typography variant="caption" className="text-[var(--text-core)] font-mono font-bold text-xs bg-black/40 border border-[var(--border-subtle)] rounded px-1.5 py-0.5">
@@ -298,7 +296,7 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                       '& .MuiSlider-track': { border: 'none' },
                       '& .MuiSlider-thumb': {
                         width: 14, height: 14,
-                        backgroundColor: '#fff',
+                        backgroundColor: 'white',
                         border: '2px solid currentColor',
                         '&:hover, &.Mui-focusVisible, &.Mui-active': { boxShadow: 'none' }
                       },
@@ -348,10 +346,10 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                       aria-label="Shiny status modifier"
                       className="rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--color-hp-med)] focus:ring-0 focus-visible:ring-2 focus-visible:ring-[var(--color-hp-med)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)] focus-visible:outline-none"
                     />
-                    <span className="font-semibold text-[var(--color-hp-med)]">✨ Shiny (x3)</span>
+                    <Typography component="span" className="font-semibold text-[var(--color-hp-med)]">✨ Shiny (x3)</Typography>
                   </label>
                   
-                  <span className="opacity-35">|</span>
+                  <Typography component="span" className="opacity-35">|</Typography>
 
                   <label className="flex items-center gap-1.5 cursor-pointer select-none">
                     <input 
@@ -361,7 +359,7 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                       aria-label="Ultra Beast status modifier"
                       className="rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--color-hp-low)] focus:ring-0 focus-visible:ring-2 focus-visible:ring-[var(--color-hp-low)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)] focus-visible:outline-none"
                     />
-                    <span className="font-semibold text-purple-400">👾 Ultra Beast</span>
+                    <Typography component="span" className="font-semibold text-purple-400">👾 Ultra Beast</Typography>
                   </label>
                 </div>
 
@@ -381,9 +379,9 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
             <div className="mt-6 border-t border-[var(--border-subtle)] pt-4 space-y-3">
               <div className="flex justify-between items-center text-xs opacity-80">
                 <Typography variant="caption">Static Base DC (Full HP, Pokéball):</Typography>
-                <span className="font-mono font-bold text-white text-sm bg-black/40 px-2 py-0.5 rounded border border-[var(--border-subtle)]">
+                <Typography component="span" className="font-mono font-bold text-white text-sm bg-black/40 px-2 py-0.5 rounded border border-[var(--border-subtle)]">
                   DC {results.baseDC}
-                </span>
+                </Typography>
               </div>
 
               {results.isAutoCatch ? (
@@ -396,7 +394,7 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                     <Typography variant="label" className="block text-xs uppercase tracking-wider opacity-60">Catch Roll Modifier</Typography>
                     <Typography variant="caption" color="subtle" className="text-[10px] leading-tight mt-0.5 block">Applied to player's d20 Catch Roll vs Base DC {results.baseDC}.</Typography>
                   </div>
-                  <div className="text-3xl font-black font-mono text-[var(--color-hp-med)] drop-shadow-[0_0_15px_rgba(250,204,21,0.2)]">
+                  <div className="text-3xl font-black font-mono text-[var(--color-hp-med)] drop-shadow-[var(--shadow-card)]">
                     {results.playerModifier >= 0 ? `+${results.playerModifier}` : results.playerModifier}
                   </div>
                 </div>

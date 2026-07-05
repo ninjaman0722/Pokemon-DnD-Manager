@@ -137,17 +137,15 @@ export const Login: React.FC = () => {
   return (
     <div className="w-full min-h-[85vh] flex items-center justify-center p-6 bg-[var(--bg-surface)] relative overflow-hidden select-none">
       {/* Background Decorative Accent Gradients */}
-      <div className="absolute top-[-10%] right-[-10%] w-[350px] h-[350px] rounded-full bg-[var(--color-brand)]/10 blur-[100px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] left-[-10%] w-[350px] h-[350px] rounded-full bg-[var(--color-secondary)]/10 blur-[100px] pointer-events-none" />
+      <div className="absolute top-[-10%] right-[-10%] w-[21.875rem] h-[21.875rem] rounded-full bg-[var(--color-primary)]/10 blur-[100px] pointer-events-none" />
+      <div className="absolute bottom-[-10%] left-[-10%] w-[21.875rem] h-[21.875rem] rounded-full bg-[var(--color-secondary)]/10 blur-[100px] pointer-events-none" />
 
-      <Card 
-        variant="glass" 
+      <Card variant="glass" 
         padding="lg" 
-        className="w-full max-w-md z-10 shadow-2xl relative border-[var(--border-subtle)]/50 transition-all duration-300 hover:shadow-[0_20px_50px_rgba(0,0,0,0.3)]"
-      >
+        className="w-full max-w-md z-10 shadow-2xl relative border-[var(--border-subtle)]/50 transition-all duration-300 hover:shadow-[var(--shadow-card)]" elevation={1}>
         <div className="flex flex-col items-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-[var(--color-brand)]/10 border border-[var(--color-brand)]/20 flex items-center justify-center mb-4 shadow-[0_0_20px_rgba(var(--accent-hue),90%,50%,0.15)] transition-all duration-300 hover:scale-105">
-            <Lock className="w-8 h-8 text-[var(--color-brand)]" />
+          <div className="w-16 h-16 rounded-2xl bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 flex items-center justify-center mb-4 shadow-[var(--shadow-card)] transition-all duration-300 hover:scale-105">
+            <Lock className="w-8 h-8 text-[var(--color-primary)]" />
           </div>
           <Typography variant="h2" color="core" className="text-center font-display mb-1">
             {isSignUp ? 'Register Account' : 'Access Command'}
@@ -185,9 +183,9 @@ export const Login: React.FC = () => {
                   Universal Username
                 </label>
                 {formErrors.username && (
-                  <span className="text-[11px] font-bold text-[var(--color-hp-low)]">
+                  <Typography component="span" className="text-[11px] font-bold text-[var(--color-hp-low)]">
                     {formErrors.username}
-                  </span>
+                  </Typography>
                 )}
               </div>
               <Input
@@ -219,9 +217,9 @@ export const Login: React.FC = () => {
                 Email Address
               </label>
               {formErrors.email && (
-                <span className="text-[11px] font-bold text-[var(--color-hp-low)]">
+                <Typography component="span" className="text-[11px] font-bold text-[var(--color-hp-low)]">
                   {formErrors.email}
-                </span>
+                </Typography>
               )}
             </div>
             <Input
@@ -252,9 +250,9 @@ export const Login: React.FC = () => {
                 Password
               </label>
               {formErrors.password && (
-                <span className="text-[11px] font-bold text-[var(--color-hp-low)]">
+                <Typography component="span" className="text-[11px] font-bold text-[var(--color-hp-low)]">
                   {formErrors.password}
-                </span>
+                </Typography>
               )}
             </div>
             <Input
@@ -298,9 +296,9 @@ export const Login: React.FC = () => {
                   Confirm Password
                 </label>
                 {formErrors.confirmPassword && (
-                  <span className="text-[11px] font-bold text-[var(--color-hp-low)]">
+                  <Typography component="span" className="text-[11px] font-bold text-[var(--color-hp-low)]">
                     {formErrors.confirmPassword}
-                  </span>
+                  </Typography>
                 )}
               </div>
               <Input
@@ -356,9 +354,9 @@ export const Login: React.FC = () => {
           <div className="absolute inset-0 flex items-center">
             <div className="w-full border-t border-[var(--border-subtle)]/40"></div>
           </div>
-          <span className="relative px-3 bg-[var(--bg-panel)] text-xs uppercase tracking-wider text-[var(--text-core)] opacity-40 font-bold">
+          <Typography component="span" className="relative px-3 bg-[var(--bg-panel)] text-xs uppercase tracking-wider text-[var(--text-core)] opacity-40 font-bold">
             Or continue with
-          </span>
+          </Typography>
         </div>
 
         {/* Google Authentication Button */}
@@ -367,7 +365,7 @@ export const Login: React.FC = () => {
           variant="outline"
           fullWidth
           disabled={isSubmitting}
-          className="flex items-center justify-center gap-2.5 h-[44px] hover:!bg-[var(--color-brand)] hover:!text-white hover:!border-[var(--color-brand)] group transition-all duration-300 mb-6"
+          className="flex items-center justify-center gap-2.5 h-[44px] hover:!bg-[var(--color-primary)] hover:!text-white hover:!border-[var(--color-primary)] group transition-all duration-300 mb-6"
         >
           {/* Custom high-fidelity Google G-logo */}
           <svg className="w-5 h-5 transition-transform duration-300 group-hover:scale-110" viewBox="0 0 24 24">
@@ -388,7 +386,7 @@ export const Login: React.FC = () => {
               d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
             />
           </svg>
-          <span>Continue with Google</span>
+          <Typography component="span" >Continue with Google</Typography>
         </Button>
 
         {/* Toggle between Login and Signup */}
@@ -396,7 +394,7 @@ export const Login: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsSignUp(!isSignUp)}
-            className="text-xs font-semibold text-[var(--color-brand)] hover:opacity-85 hover:underline focus:outline-none transition-all cursor-pointer"
+            className="text-xs font-semibold text-[var(--color-primary)] hover:opacity-85 hover:underline focus:outline-none transition-all cursor-pointer"
           >
             {isSignUp 
               ? "Already have a Trainer profile? Access Command" 

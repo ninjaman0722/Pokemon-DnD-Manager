@@ -36,8 +36,8 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
       return (
         <div className="min-h-[50dvh] flex items-center justify-center p-6 bg-transparent">
-          <Card variant="glass" className="max-w-md w-full text-center border border-red-500/30 p-8 shadow-2xl relative overflow-hidden flex flex-col items-center gap-4">
-            <div className="w-14 h-14 rounded-full bg-red-950/30 border border-red-500/50 flex items-center justify-center text-[var(--color-hp-low)] animate-pulse">
+          <Card variant="glass" className="max-w-md w-full text-center border border-[var(--color-danger)]/30 p-8 shadow-2xl relative overflow-hidden flex flex-col items-center gap-4" elevation={1}>
+            <div className="w-14 h-14 rounded-full bg-[var(--color-danger)]/30 border border-[var(--color-danger)]/50 flex items-center justify-center text-[var(--color-hp-low)] animate-pulse">
               <AlertTriangle size={28} />
             </div>
             
@@ -49,7 +49,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
               A critical boundary caught an unhandled exception. This feature has been isolated to prevent global crash.
             </Typography>
 
-            <pre className="text-left bg-black/40 border border-[var(--border-subtle)] p-3 rounded-lg text-xs overflow-auto max-h-36 w-full font-mono text-red-300">
+            <pre className="text-left bg-black/40 border border-[var(--border-subtle)] p-3 rounded-lg text-xs overflow-auto max-h-36 w-full font-mono text-[var(--color-danger)]">
               {this.state.error?.toString() || 'Unknown Error'}
             </pre>
 
@@ -64,7 +64,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
               <Button 
                 variant="outline" 
                 onClick={() => window.location.reload()} 
-                className="flex-1 py-2 text-xs hover:border-red-500/50"
+                className="flex-1 py-2 text-xs hover:border-[var(--color-danger)]/50"
               >
                 Reload Page
               </Button>

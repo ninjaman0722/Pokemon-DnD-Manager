@@ -53,17 +53,17 @@ const Step2PlayerTeam: React.FC<Step2PlayerTeamProps> = ({
     <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
       
       {playerTrainerIds.length > 0 ? (
-        <Card variant="panel" padding="lg">
+        <Card variant="panel" padding="lg" elevation={1}>
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
             <div>
               <Typography variant="h3" className="mb-1">Select Player Pokémon</Typography>
               <Typography variant="body" color="subtle">Customize the active Pokémon each player is bringing to this battle.</Typography>
             </div>
             
-            <div className="bg-blue-950/40 border border-blue-500/20 px-4 py-2 rounded-xl text-right">
-              <div className="text-xs text-blue-400 font-bold uppercase tracking-wider">Player Team Roster</div>
+            <div className="bg-[var(--color-primary)]/40 border border-[var(--color-primary)]/20 px-4 py-2 rounded-xl text-right">
+              <div className="text-xs text-[var(--color-primary)] font-bold uppercase tracking-wider"><Typography>Player Team Roster</Typography></div>
               <div className="text-sm font-mono font-bold text-white">
-                Total Selected: <span className="text-green-400">{playerTeamIds.length}</span>
+                Total Selected: <Typography component="span" className="text-[var(--color-success)]">{playerTeamIds.length}</Typography>
               </div>
             </div>
           </div>
@@ -83,9 +83,9 @@ const Step2PlayerTeam: React.FC<Step2PlayerTeamProps> = ({
               }).length;
 
               return (
-                <Card key={tId} variant="surface" padding="md">
+                <Card key={tId} variant="surface" padding="md" elevation={1}>
                   <div className="flex justify-between items-center mb-3">
-                    <Typography variant="h4" className="text-blue-400">{trainer.name}'s Party</Typography>
+                    <Typography variant="h4" className="text-[var(--color-primary)]">{trainer.name}'s Party</Typography>
                     <Typography variant="caption" className="font-mono text-xs opacity-75">
                       Selected: {trainerSelectedCount} / 6
                     </Typography>
@@ -99,12 +99,12 @@ const Step2PlayerTeam: React.FC<Step2PlayerTeamProps> = ({
                           onClick={() => togglePokemon(p.id)}
                           className={`relative aspect-square rounded-xl border-2 transition-all cursor-pointer flex flex-col items-center justify-center p-2
                             ${isSelected 
-                              ? 'border-blue-500 bg-blue-900/30' 
-                              : 'border-[var(--border-subtle)] bg-[var(--bg-panel)] hover:border-blue-500/50'
+                              ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/30' 
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-panel)] hover:border-[var(--color-primary)]/50'
                             }`}
                         >
                           {isSelected && (
-                            <div className="absolute top-1 left-1 bg-blue-500 text-white text-[10px] font-black px-1.5 rounded shadow">
+                            <div className="absolute top-1 left-1 bg-[var(--color-primary)] text-white text-[10px] font-black px-1.5 rounded shadow">
                               Slot {playerTeamIds.indexOf(p.id) + 1}
                             </div>
                           )}
@@ -125,7 +125,7 @@ const Step2PlayerTeam: React.FC<Step2PlayerTeamProps> = ({
           </div>
         </Card>
       ) : (
-        <Card variant="panel" padding="lg" className="text-center py-12 italic border-2 border-dashed border-[var(--border-subtle)] rounded-xl">
+        <Card variant="panel" padding="lg" className="text-center py-12 italic border-2 border-dashed border-[var(--border-subtle)] rounded-xl" elevation={1}>
           <Typography variant="body" color="subtle">No player trainers selected in Step 1.</Typography>
         </Card>
       )}

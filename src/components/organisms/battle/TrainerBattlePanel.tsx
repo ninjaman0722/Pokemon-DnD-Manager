@@ -434,22 +434,21 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
     const isItemTargetable = isItemTargeting && (combatant.side === 'player');
 
     if (isTargeted) {
-      targetStyle = 'border-amber-400 ring-4 ring-amber-400/60 shadow-[0_0_20px_rgba(245,158,11,0.6)] scale-[1.02] z-10';
+      targetStyle = 'border-amber-400 ring-4 ring-amber-400/60 shadow-[var(--shadow-card)] scale-[1.02] z-10';
     } else if (isTargetable) {
       targetStyle = 'border-dashed border-amber-500/70 hover:border-amber-400 cursor-pointer animate-pulse';
     } else if (isItemTargetable) {
-      targetStyle = 'border-dashed border-emerald-500/70 hover:border-emerald-400 cursor-pointer animate-pulse';
+      targetStyle = 'border-dashed border-[var(--color-success)]/70 hover:border-[var(--color-success)] cursor-pointer animate-pulse';
     } else if (targetingInfo.isActive || isItemTargeting) {
       targetStyle = 'opacity-40 pointer-events-none scale-95';
     } else if (isYours) {
-      targetStyle = 'border-[var(--color-brand)] shadow-[0_0_15px_rgba(59,130,246,0.2)]';
+      targetStyle = 'border-[var(--color-primary)] shadow-[var(--shadow-card)]';
     } else {
       targetStyle = 'border-[var(--border-subtle)]';
     }
 
     return (
-      <Card
-        key={combatant.id}
+      <Card key={combatant.id}
         padding="none"
         data-testid={`combatant-card-${combatant.id}`}
         data-targeted={isTargeted}
@@ -462,8 +461,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
             setActiveTab('FIGHT');
           }
         }}
-        className={`w-[180px] shrink-0 transition-[border-color,box-shadow,background-color] duration-200 select-none snap-center relative overflow-hidden rounded-2xl border-2 bg-[var(--bg-panel)]/90 backdrop-blur-xl ${targetStyle}`}
-      >
+        className={`w-[11.25rem] shrink-0 transition-[border-color,box-shadow,background-color] duration-200 select-none snap-center relative overflow-hidden rounded-2xl border-2 bg-[var(--bg-panel)]/90 backdrop-blur-xl ${targetStyle}`} elevation={1}>
         <div className="pt-3 px-3 pb-4 space-y-2 relative">
           {/* Header */}
           <div className="flex justify-between items-start">
@@ -480,15 +478,15 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                 Lv.{combatant.level}
               </Typography>
               {combatant.side === 'player' && (
-                <span className="text-[9px] font-mono font-bold text-slate-400 leading-none">
+                <Typography component="span" className="text-[9px] font-mono font-bold text-[var(--text-core)] leading-none">
                   {combatant.current_hp}/{combatant.max_hp}
-                </span>
+                </Typography>
               )}
             </div>
           </div>
 
           {/* Sprite Panel */}
-          <div className="h-[150px] bg-[var(--bg-surface)]/60 rounded-lg flex items-center justify-center border border-[var(--border-subtle)]/50 relative overflow-hidden">
+          <div className="h-[9.375rem] bg-[var(--bg-surface)]/60 rounded-lg flex items-center justify-center border border-[var(--border-subtle)]/50 relative overflow-hidden">
             <Sprite
               url={combatant.sprite_url}
               name={combatant.name}
@@ -502,28 +500,28 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
             {/* Visual Tags */}
             <div className="absolute top-1 left-1 flex flex-col gap-0.5 z-15">
               {isYours ? (
-                <span className="bg-blue-600 text-white text-[7px] font-black px-1 py-0.5 rounded uppercase tracking-wider shadow">
+                <Typography component="span" className="bg-[var(--color-primary)] text-white text-[7px] font-black px-1 py-0.5 rounded uppercase tracking-wider shadow">
                   YOURS
-                </span>
+                </Typography>
               ) : isAlly ? (
-                <span className="bg-slate-700 text-slate-200 text-[7px] font-black px-1 py-0.5 rounded uppercase tracking-wider shadow">
+                <Typography component="span" className="bg-[var(--bg-surface)] text-[var(--text-core)] text-[7px] font-black px-1 py-0.5 rounded uppercase tracking-wider shadow">
                   ALLY
-                </span>
+                </Typography>
               ) : null}
 
               {queuedAction && (
-                <span className="bg-emerald-600 text-white text-[7px] font-black px-1 py-0.5 rounded uppercase tracking-wider shadow animate-pulse">
+                <Typography component="span" className="bg-[var(--color-success)] text-white text-[7px] font-black px-1 py-0.5 rounded uppercase tracking-wider shadow animate-pulse">
                   Ready
-                </span>
+                </Typography>
               )}
             </div>
 
             {isTargeted && (
               <div className="absolute inset-0 bg-amber-500/20 backdrop-blur-[0.5px] flex flex-col items-center justify-center">
-                <span className="text-[9px] font-black text-amber-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] tracking-widest leading-none">
+                <Typography component="span" className="text-[9px] font-black text-amber-300 drop-shadow-[var(--shadow-card)] tracking-widest leading-none">
                   TARGETED
-                </span>
-                <span className="text-sm mt-0.5 leading-none">🎯</span>
+                </Typography>
+                <Typography component="span" className="text-sm mt-0.5 leading-none">🎯</Typography>
               </div>
             )}
           </div>
@@ -539,19 +537,17 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
               if (stage === 0) return null;
               const isPos = stage > 0;
               return (
-                <span
-                  key={stat}
-                  className={`text-[7px] font-black uppercase px-1 py-0.5 rounded border ${isPos ? 'bg-blue-600/10 text-blue-400 border-blue-500/20' : 'bg-orange-600/10 text-orange-400 border-orange-500/20'}`}
-                >
+                <Typography component="span" key={stat}
+                  className={`text-[7px] font-black uppercase px-1 py-0.5 rounded border ${isPos ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/20' : 'bg-orange-600/10 text-orange-400 border-orange-500/20'}`}>
                   {stat.substring(0, 3)} {isPos ? `+${stage}` : stage}
-                </span>
+                </Typography>
               );
             })}
           </div>
 
           {/* HP Bar */}
           <div className="space-y-1 pt-0.5">
-            <div className="h-2 w-full bg-slate-950/60 rounded-full overflow-hidden border border-slate-800/40 relative shadow-inner">
+            <div className="h-2 w-full bg-[var(--bg-surface)]/60 rounded-full overflow-hidden border border-[var(--border-subtle)]/40 relative shadow-inner">
               <div
                 className={`h-full rounded-full ${hpPercent > 50 ? 'bg-[var(--color-hp-high)]' : hpPercent > 20 ? 'bg-[var(--color-hp-med)]' : 'bg-[var(--color-hp-low)]'} transition-all duration-300`}
                 style={{ width: `${hpPercent}%` }}
@@ -562,18 +558,18 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
 
         {/* Action Status Indicator */}
         {queuedAction && (
-          <div className="bg-emerald-950/70 border-t border-emerald-500/30 p-1 text-center text-[9px] font-bold text-emerald-400 flex items-center justify-center gap-1">
-            <span>Queued:</span>
-            <span className="capitalize truncate max-w-[120px]">
+          <div className="bg-[var(--color-success)]/70 border-t border-[var(--color-success)]/30 p-1 text-center text-[9px] font-bold text-[var(--color-success)] flex items-center justify-center gap-1">
+            <Typography component="span" >Queued:</Typography>
+            <Typography component="span" className="capitalize truncate max-w-[7.5rem]">
               {queuedAction.type === 'FIGHT' ? queuedAction.moveName?.replace(/-/g, ' ') : queuedAction.type}
-            </span>
+            </Typography>
             {isYours && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
                   onCancelAction(combatant.id);
                 }}
-                className="ml-auto w-4 h-4 flex items-center justify-center rounded-full bg-emerald-900 hover:bg-red-900 hover:text-white transition-colors cursor-pointer text-emerald-300 border-none"
+                className="ml-auto w-4 h-4 flex items-center justify-center rounded-full bg-[var(--color-success)] hover:bg-[var(--color-danger)] hover:text-white transition-colors cursor-pointer text-[var(--color-success)] border-none"
                 title="Cancel Action"
               >
                 <X size={8} />
@@ -586,33 +582,33 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
   };
 
   return (
-    <div className="h-full min-h-[420px] flex flex-col justify-start overflow-hidden relative pb-1 gap-3 select-none">
+    <div className="h-full min-h-[26.25rem] flex flex-col justify-start overflow-hidden relative pb-1 gap-3 select-none">
       {/* 1. FIELD STATUS HUD (3-Column Top Header) */}
       <div className="grid grid-cols-3 gap-2 flex-shrink-0 px-4 max-w-lg mx-auto w-full">
-        <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center bg-[var(--bg-panel)]/70 border-[var(--border-subtle)] py-1.5 h-14 relative overflow-hidden rounded-xl shadow-md">
+        <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center bg-[var(--bg-panel)]/70 border-[var(--border-subtle)] py-1.5 h-14 relative overflow-hidden rounded-xl shadow-md" elevation={1}>
           <Typography variant="caption" className="text-[8px] uppercase font-black opacity-60 leading-none mb-1.5 tracking-wider">Weather</Typography>
-          <span className="text-[10px] font-black text-sky-400 truncate w-full px-2 leading-none">
+          <Typography component="span" className="text-[10px] font-black text-[var(--color-primary)] truncate w-full px-2 leading-none">
             🌤️ {session?.field_effects?.weather || 'Clear'}
-          </span>
+          </Typography>
         </Card>
-        <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center bg-[var(--bg-panel)]/70 border-[var(--border-subtle)] py-1.5 h-14 relative overflow-hidden rounded-xl border-t-2 border-t-amber-500 shadow-md">
+        <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center bg-[var(--bg-panel)]/70 border-[var(--border-subtle)] py-1.5 h-14 relative overflow-hidden rounded-xl border-t-2 border-t-amber-500 shadow-md" elevation={1}>
           <Typography variant="caption" className="text-[8px] uppercase font-black opacity-60 leading-none mb-1 tracking-wider">
             Round {session?.round || 1}
           </Typography>
-          <span className="text-[8px] font-bold bg-slate-850 text-amber-500 px-1.5 py-0.5 rounded truncate max-w-[95%] font-mono uppercase tracking-wide leading-none">
+          <Typography component="span" className="text-[8px] font-bold bg-slate-850 text-amber-500 px-1.5 py-0.5 rounded truncate max-w-[95%] font-mono uppercase tracking-wide leading-none">
             {session?.phase?.replace(/_/g, ' ') || 'PLANNING'}
-          </span>
+          </Typography>
         </Card>
-        <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center bg-[var(--bg-panel)]/70 border-[var(--border-subtle)] py-1.5 h-14 relative overflow-hidden rounded-xl shadow-md">
+        <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center bg-[var(--bg-panel)]/70 border-[var(--border-subtle)] py-1.5 h-14 relative overflow-hidden rounded-xl shadow-md" elevation={1}>
           <Typography variant="caption" className="text-[8px] uppercase font-black opacity-60 leading-none mb-1.5 tracking-wider">Field</Typography>
-          <span className="text-[10px] font-black text-emerald-400 truncate w-full px-2 leading-none">
+          <Typography component="span" className="text-[10px] font-black text-[var(--color-success)] truncate w-full px-2 leading-none">
             {session?.field_effects?.trickRoom ? '🌀 Trick Room' : `🌱 ${session?.field_effects?.terrain || 'None'}`}
-          </span>
+          </Typography>
         </Card>
       </div>
 
       {/* 2. OPPONENTS CAROUSEL */}
-      <div className="flex-grow flex flex-col justify-center min-h-[230px] max-h-[285px] relative overflow-hidden">
+      <div className="flex-grow flex flex-col justify-center min-h-[14.375rem] max-h-[17.8125rem] relative overflow-hidden">
         <div 
           ref={opponentCarouselRef}
           onScroll={(e) => updateCardStyles(e.currentTarget)}
@@ -622,9 +618,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
             .filter(c => c.side === 'opponent')
             .map(c => renderBattlefieldCard(c, false, false))}
           {activeCombatants.filter(c => c.side === 'opponent').length === 0 && (
-            <div className="w-[180px] shrink-0 snap-center text-center py-6 border border-dashed border-[var(--border-subtle)] rounded-2xl opacity-40 italic text-xs flex items-center justify-center bg-[var(--bg-panel)]/40 h-[140px]">
-              No active opponents
-            </div>
+            <div className="w-[11.25rem] shrink-0 snap-center text-center py-6 border border-dashed border-[var(--border-subtle)] rounded-2xl opacity-40 italic text-xs flex items-center justify-center bg-[var(--bg-panel)]/40 h-[8.75rem]"><Typography>No active opponents</Typography></div>
           )}
         </div>
       </div>
@@ -633,7 +627,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
       <div className="flex-grow min-h-[12px]" />
 
       {/* 4. PLAYER & ALLIES CAROUSEL */}
-      <div className="flex-grow flex flex-col justify-center min-h-[230px] max-h-[285px] relative overflow-hidden">
+      <div className="flex-grow flex flex-col justify-center min-h-[14.375rem] max-h-[17.8125rem] relative overflow-hidden">
         <div 
           ref={playerCarouselRef}
           onScroll={(e) => updateCardStyles(e.currentTarget)}
@@ -647,15 +641,15 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
 
       {/* 5. BENCH REPLACEMENT GATED OVERLAY */}
       {isMyPokemonFainted && (
-        <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-md z-45 flex flex-col items-center justify-center p-6 text-center space-y-4 animate-in fade-in duration-300 rounded-2xl border border-red-500/30">
-          <div className="flex items-center justify-center gap-2 text-red-400">
+        <div className="absolute inset-0 bg-[var(--bg-surface)]/90 backdrop-blur-md z-45 flex flex-col items-center justify-center p-6 text-center space-y-4 animate-in fade-in duration-300 rounded-2xl border border-[var(--color-danger)]/30">
+          <div className="flex items-center justify-center gap-2 text-[var(--color-danger)]">
             <AlertCircle size={22} />
             <Typography variant="h3" className="font-extrabold uppercase tracking-wider text-sm">
               💀 Switch-in Required!
             </Typography>
           </div>
           <Typography variant="body" className="text-xs max-w-xs leading-normal">
-            Your active Pokémon <span className="text-red-400 font-bold capitalize">{currentFaint.name}</span> has fainted. Select a benched teammate to deploy:
+            Your active Pokémon <strong className="text-[var(--color-danger)] font-bold capitalize">{currentFaint.name}</strong> has fainted. Select a benched teammate to deploy:
           </Typography>
           <div className="flex flex-wrap justify-center gap-3 pt-2 max-h-[50%] overflow-y-auto w-full">
             {myBenchedPokemon.map((b) => (
@@ -664,15 +658,15 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                 variant="action"
                 disabled={b.current_hp <= 0}
                 onClick={() => onResolveReplacement(b.id)}
-                className="p-2.5 bg-[var(--bg-panel)] hover:bg-slate-800 rounded-xl flex flex-col items-center gap-1.5 border border-[var(--border-subtle)] min-w-[100px] cursor-pointer"
+                className="p-2.5 bg-[var(--bg-panel)] hover:bg-[var(--bg-surface)] rounded-xl flex flex-col items-center gap-1.5 border border-[var(--border-subtle)] min-w-[6.25rem] cursor-pointer"
               >
                 <Sprite url={b.sprite_url} name={b.name} sprites={b.sprites} size="sm" />
-                <span className="capitalize text-[10px] font-bold">{b.name}</span>
-                <span className="text-[9px] opacity-60 font-mono">HP: {b.current_hp}/{b.max_hp}</span>
+                <Typography component="span" className="capitalize text-[10px] font-bold">{b.name}</Typography>
+                <Typography component="span" className="text-[9px] opacity-60 font-mono">HP: {b.current_hp}/{b.max_hp}</Typography>
               </Button>
             ))}
             {myBenchedPokemon.length === 0 && (
-              <Typography variant="body" color="subtle" className="italic text-slate-500 text-xs">
+              <Typography variant="body" color="subtle" className="italic text-[var(--text-core)] text-xs">
                 No benched teammates left with HP!
               </Typography>
             )}
@@ -684,11 +678,11 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
       {targetingInfo.isActive && (
         <div className="absolute bottom-2 left-2 right-2 max-w-md mx-auto p-3 bg-gradient-to-r from-amber-600 to-yellow-600 border border-amber-400 backdrop-blur-md rounded-xl shadow-xl flex justify-between items-center px-4 animate-in slide-in-from-bottom-2 duration-300 z-30">
           <div className="min-w-0">
-            <Typography variant="h4" className="text-slate-950 font-black text-xs leading-tight uppercase tracking-wider">
+            <Typography variant="h4" className="text-[var(--text-core)] font-black text-xs leading-tight uppercase tracking-wider">
               🎯 Select Target
             </Typography>
-            <Typography variant="body" className="text-slate-900 text-[10px] leading-tight font-medium mt-0.5">
-              Choose targets for <span className="font-bold capitalize">{targetingInfo.moveName.replace(/-/g, ' ')}</span>
+            <Typography variant="body" className="text-[var(--text-core)] text-[10px] leading-tight font-medium mt-0.5">
+              Choose targets for <strong className="font-bold capitalize">{targetingInfo.moveName.replace(/-/g, ' ')}</strong>
             </Typography>
           </div>
           <div className="flex gap-1.5">
@@ -696,7 +690,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
               variant="action"
               size="sm"
               onClick={handleCancelTargeting}
-              className="py-1 px-2.5 text-[10px] font-bold bg-slate-900 hover:bg-slate-800 text-white border-slate-700 cursor-pointer h-7"
+              className="py-1 px-2.5 text-[10px] font-bold bg-[var(--bg-surface)] hover:bg-[var(--bg-surface)] text-white border-[var(--border-subtle)] cursor-pointer h-7"
             >
               Cancel
             </Button>
@@ -705,7 +699,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
               size="sm"
               onClick={handleConfirmTargets}
               disabled={targetingInfo.selectedIds.length === 0}
-              className="py-1 px-3 text-[10px] font-black bg-red-700 hover:bg-red-600 text-white disabled:opacity-50 cursor-pointer border border-red-500 uppercase tracking-wider shadow h-7"
+              className="py-1 px-3 text-[10px] font-black bg-[var(--color-danger)] hover:bg-[var(--color-danger)] text-white disabled:opacity-50 cursor-pointer border border-[var(--color-danger)] uppercase tracking-wider shadow h-7"
             >
               Confirm ({targetingInfo.selectedIds.length})
             </Button>
@@ -715,13 +709,13 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
 
       {/* 7. ITEM TARGETING BANNER (Absolute Overlay) */}
       {isItemTargeting && selectedItemKey && (
-        <div className="absolute bottom-2 left-2 right-2 max-w-md mx-auto p-3 bg-gradient-to-r from-emerald-600 to-teal-600 border border-emerald-400 backdrop-blur-md rounded-xl shadow-xl flex justify-between items-center px-4 animate-in slide-in-from-bottom-2 duration-300 z-30">
+        <div className="absolute bottom-2 left-2 right-2 max-w-md mx-auto p-3 bg-gradient-to-r from-emerald-600 to-teal-600 border border-[var(--color-success)] backdrop-blur-md rounded-xl shadow-xl flex justify-between items-center px-4 animate-in slide-in-from-bottom-2 duration-300 z-30">
           <div className="min-w-0">
             <Typography variant="h4" className="text-white font-black text-xs leading-tight uppercase tracking-wider">
               🎒 Select Ally Target
             </Typography>
-            <Typography variant="body" className="text-emerald-100 text-[10px] leading-tight font-medium mt-0.5">
-              Choose target for <span className="font-bold capitalize">{selectedItemKey.replace(/-/g, ' ')}</span>
+            <Typography variant="body" className="text-[var(--color-success)] text-[10px] leading-tight font-medium mt-0.5">
+              Choose target for <strong className="font-bold capitalize">{selectedItemKey.replace(/-/g, ' ')}</strong>
             </Typography>
           </div>
           <Button
@@ -732,7 +726,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
               setSelectedItemKey(null);
               setSelectedActiveId(null);
             }}
-            className="py-1 px-2.5 text-[10px] font-bold bg-slate-900 hover:bg-slate-800 text-white border-slate-700 cursor-pointer h-7"
+            className="py-1 px-2.5 text-[10px] font-bold bg-[var(--bg-surface)] hover:bg-[var(--bg-surface)] text-white border-[var(--border-subtle)] cursor-pointer h-7"
           >
             Cancel
           </Button>
@@ -758,12 +752,12 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                 const queuedAction = session?.queued_actions?.[pkmn.id];
                 if (!queuedAction) return null;
                 return (
-                  <div className="p-3 bg-slate-900/60 border border-emerald-500/20 rounded-xl flex items-center justify-between gap-4">
+                  <div className="p-3 bg-[var(--bg-surface)]/60 border border-[var(--color-success)]/20 rounded-xl flex items-center justify-between gap-4">
                     <div className="min-w-0">
-                      <span className="text-[9px] font-black uppercase tracking-wider text-emerald-500 block mb-0.5 animate-pulse">
+                      <Typography component="span" className="text-[9px] font-black uppercase tracking-wider text-[var(--color-success)] block mb-0.5 animate-pulse">
                         Action Ready
-                      </span>
-                      <span className="capitalize font-bold text-xs truncate block text-slate-200">
+                      </Typography>
+                      <Typography component="span" className="capitalize font-bold text-xs truncate block text-[var(--text-core)]">
                         {queuedAction.type === 'FIGHT' 
                           ? `⚔️ Fight: ${queuedAction.moveName?.replace(/-/g, ' ')}` 
                           : queuedAction.type === 'SWITCH' 
@@ -771,7 +765,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                           : queuedAction.type === 'ITEM' 
                           ? `💼 Use Item: ${queuedAction.itemKey?.replace(/-/g, ' ')}` 
                           : `🏃 Run`}
-                      </span>
+                      </Typography>
                     </div>
                     <Button
                       variant="danger"
@@ -790,25 +784,25 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
               <div className="flex gap-1 border-b border-[var(--border-subtle)] pb-2 flex-nowrap overflow-x-auto scrollbar-none">
                 <button
                   onClick={() => setActiveTab('FIGHT')}
-                  className={`flex-1 min-w-[60px] min-h-[38px] py-1.5 px-2 text-[10px] font-bold uppercase rounded-lg transition-colors cursor-pointer border ${activeTab === 'FIGHT' ? 'bg-red-950/40 text-red-400 border-red-500/30' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-slate-400'}`}
+                  className={`flex-1 min-w-[3.75rem] min-h-[38px] py-1.5 px-2 text-[10px] font-bold uppercase rounded-lg transition-colors cursor-pointer border ${activeTab === 'FIGHT' ? 'bg-[var(--color-danger)]/40 text-[var(--color-danger)] border-[var(--color-danger)]/30' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-core)]'}`}
                 >
                   ⚔️ Fight
                 </button>
                 <button
                   onClick={() => setActiveTab('POKEMON')}
-                  className={`flex-1 min-w-[65px] min-h-[38px] py-1.5 px-2 text-[10px] font-bold uppercase rounded-lg transition-colors cursor-pointer border ${activeTab === 'POKEMON' ? 'bg-blue-950/40 text-blue-400 border-blue-500/30' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-slate-400'}`}
+                  className={`flex-1 min-w-[4.0625rem] min-h-[38px] py-1.5 px-2 text-[10px] font-bold uppercase rounded-lg transition-colors cursor-pointer border ${activeTab === 'POKEMON' ? 'bg-[var(--color-primary)]/40 text-[var(--color-primary)] border-[var(--color-primary)]/30' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-core)]'}`}
                 >
                   🎒 Party
                 </button>
                 <button
                   onClick={() => setActiveTab('BAG')}
-                  className={`flex-1 min-w-[55px] min-h-[38px] py-1.5 px-2 text-[10px] font-bold uppercase rounded-lg transition-colors cursor-pointer border ${activeTab === 'BAG' ? 'bg-emerald-950/40 text-emerald-400 border-emerald-500/30' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-slate-400'}`}
+                  className={`flex-1 min-w-[3.4375rem] min-h-[38px] py-1.5 px-2 text-[10px] font-bold uppercase rounded-lg transition-colors cursor-pointer border ${activeTab === 'BAG' ? 'bg-[var(--color-success)]/40 text-[var(--color-success)] border-[var(--color-success)]/30' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-core)]'}`}
                 >
                   💼 Bag
                 </button>
                 <button
                   onClick={() => setActiveTab('RUN')}
-                  className={`flex-1 min-w-[55px] min-h-[38px] py-1.5 px-2 text-[10px] font-bold uppercase rounded-lg transition-colors cursor-pointer border ${activeTab === 'RUN' ? 'bg-amber-950/40 text-amber-400 border-amber-500/30' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-slate-400'}`}
+                  className={`flex-1 min-w-[3.4375rem] min-h-[38px] py-1.5 px-2 text-[10px] font-bold uppercase rounded-lg transition-colors cursor-pointer border ${activeTab === 'RUN' ? 'bg-amber-950/40 text-amber-400 border-amber-500/30' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-core)]'}`}
                 >
                   🏃 Run
                 </button>
@@ -820,7 +814,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                   <Typography variant="label" color="subtle" className="text-xs block font-bold border-b border-[var(--border-subtle)] pb-1 mb-2">
                     Select a Move:
                   </Typography>
-                  <div className="grid grid-cols-1 gap-2 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
+                  <div className="grid grid-cols-1 gap-2 max-h-[18.75rem] overflow-y-auto pr-1 custom-scrollbar">
                     {(pkmn.moveset || []).map((m) => {
                       if (!m) return null;
                       const detail = moveDetails[m];
@@ -848,25 +842,25 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                           onClick={() => handleEnterTargetingMode(pkmn.id, m)}
                           className={`w-full flex flex-col items-start gap-1 p-3 h-auto text-left cursor-pointer border rounded-xl transition-all ${
                             isLocked 
-                              ? 'border-red-500/30 bg-red-950/10 opacity-60 cursor-not-allowed' 
-                              : 'border-[var(--border-subtle)] hover:border-amber-500/50 bg-[var(--bg-panel)]/40 hover:bg-slate-800/40'
+                              ? 'border-[var(--color-danger)]/30 bg-[var(--color-danger)]/10 opacity-60 cursor-not-allowed' 
+                              : 'border-[var(--border-subtle)] hover:border-amber-500/50 bg-[var(--bg-panel)]/40 hover:bg-[var(--bg-surface)]/40'
                           }`}
                         >
                           <div className="flex justify-between items-center w-full">
-                            <span className="font-bold capitalize text-sm text-[var(--text-core)] flex items-center gap-1">
-                              {detail?.name || m.replace(/-/g, ' ')} {isLocked && <span className="text-red-500 text-xs font-normal">🔒 Locked</span>}
-                            </span>
+                            <Typography component="span" className="font-bold capitalize text-sm text-[var(--text-core)] flex items-center gap-1">
+                              {detail?.name || m.replace(/-/g, ' ')} {isLocked && <strong className="text-[var(--color-danger)] text-xs font-normal">🔒 Locked</strong>}
+                            </Typography>
                             {detail && (
-                              <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded border tracking-widest bg-zinc-500/20 text-zinc-400 border-zinc-500/30">
+                              <Typography component="span" className="text-[9px] font-black uppercase px-2 py-0.5 rounded border tracking-widest bg-[var(--bg-surface)]/20 text-[var(--text-core)] border-[var(--border-subtle)]/30">
                                 {detail.type}
-                              </span>
+                              </Typography>
                             )}
                           </div>
                           {detail && (
-                            <div className="flex gap-4 text-[10px] text-slate-500 font-mono mt-0.5">
-                              <span>BP: <span className="text-[var(--text-core)] font-bold">{detail.power ?? '—'}</span></span>
-                              <span>Acc: <span className="text-[var(--text-core)] font-bold">{detail.accuracy ? `${detail.accuracy}%` : '—'}</span></span>
-                              <span>PP: <span className="text-[var(--text-core)] font-bold">{detail.pp ?? '—'}</span></span>
+                            <div className="flex gap-4 text-[10px] text-[var(--text-core)] font-mono mt-0.5">
+                              <Typography component="span">BP: <strong className="text-[var(--text-core)] font-bold">{detail.power ?? '—'}</strong></Typography>
+                              <Typography component="span">Acc: <strong className="text-[var(--text-core)] font-bold">{detail.accuracy ? `${detail.accuracy}%` : '—'}</strong></Typography>
+                              <Typography component="span">PP: <strong className="text-[var(--text-core)] font-bold">{detail.pp ?? '—'}</strong></Typography>
                             </div>
                           )}
                         </Button>
@@ -887,7 +881,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                   <Typography variant="label" color="subtle" className="text-xs block font-bold border-b border-[var(--border-subtle)] pb-1 mb-2">
                     Party Pokémon:
                   </Typography>
-                  <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
+                  <div className="space-y-2 max-h-[18.75rem] overflow-y-auto pr-1 custom-scrollbar">
                     {myTrainerParty.map((p) => {
                       const isActiveOnField = activePokemonIds.includes(p.id);
                       const isFaint = p.current_hp === 0;
@@ -902,24 +896,24 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                               <Sprite url={p.sprite_url} name={p.name} sprites={p.sprites} size="sm" />
                             </div>
                             <div className="min-w-0">
-                              <span className="capitalize font-bold text-xs leading-none truncate block mb-1">
+                              <Typography component="span" className="capitalize font-bold text-xs leading-none truncate block mb-1">
                                 {p.name}
-                              </span>
-                              <span className="text-[10px] font-mono opacity-50 block leading-none">
+                              </Typography>
+                              <Typography component="span" className="text-[10px] font-mono opacity-50 block leading-none">
                                 HP: {p.current_hp}/{p.max_hp}
-                              </span>
+                              </Typography>
                             </div>
                           </div>
                           
                           <div className="flex items-center gap-2">
                             {isActiveOnField ? (
-                              <span className="text-[9px] font-black text-emerald-400 bg-emerald-950/40 border border-emerald-500/20 px-2 py-1 rounded uppercase tracking-wider">
+                              <Typography component="span" className="text-[9px] font-black text-[var(--color-success)] bg-[var(--color-success)]/40 border border-[var(--color-success)]/20 px-2 py-1 rounded uppercase tracking-wider">
                                 ON FIELD
-                              </span>
+                              </Typography>
                             ) : isFaint ? (
-                              <span className="text-[9px] font-black text-red-400 bg-red-950/40 border border-red-500/20 px-2 py-1 rounded uppercase tracking-wider">
+                              <Typography component="span" className="text-[9px] font-black text-[var(--color-danger)] bg-[var(--color-danger)]/40 border border-[var(--color-danger)]/20 px-2 py-1 rounded uppercase tracking-wider">
                                 FAINTED
-                              </span>
+                              </Typography>
                             ) : (
                               <Button
                                 variant="primary"
@@ -959,7 +953,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                   <Typography variant="label" color="subtle" className="text-xs block font-bold border-b border-[var(--border-subtle)] pb-1 mb-2">
                     Trainer Inventory:
                   </Typography>
-                  <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
+                  <div className="space-y-2 max-h-[18.75rem] overflow-y-auto pr-1 custom-scrollbar">
                     {Object.values(myTrainer.inventory || {}).map((item: any) => {
                       if (item.quantity <= 0) return null;
                       return (
@@ -969,17 +963,17 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             {item.sprite_url ? (
-                              <img src={item.sprite_url} alt={item.name} className="w-8 h-8 object-contain shrink-0 rendering-pixelated" />
+                              <img src={item.sprite_url} alt={item.name} className="w-8 h-8 object-contain shrink-0 rendering-pixelated" onError={(e) => { e.currentTarget.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }} />
                             ) : (
                               <ItemSprite id={item.id} name={item.name} size="sm" />
                             )}
                             <div className="min-w-0">
-                              <span className="capitalize font-bold text-xs truncate block mb-0.5">
-                                {item.name} <span className="text-[10px] text-amber-500 font-mono">x{item.quantity}</span>
-                              </span>
-                              <span className="text-[10px] text-slate-500 block leading-tight truncate">
+                              <Typography component="span" className="capitalize font-bold text-xs truncate block mb-0.5">
+                                {item.name} <strong className="text-[10px] text-amber-500 font-mono">x{item.quantity}</strong>
+                              </Typography>
+                              <Typography component="span" className="text-[10px] text-[var(--text-core)] block leading-tight truncate">
                                 {item.effect_text || 'No effect text.'}
-                              </span>
+                              </Typography>
                             </div>
                           </div>
                           
@@ -1025,11 +1019,9 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                     >
                       Cancel
                     </Button>
-                    <Button
-                      variant="danger"
+                    <Button variant="primary"
                       onClick={handleConfirmRun}
-                      className="text-xs px-5 py-2 font-bold uppercase tracking-wider"
-                    >
+                      className="text-xs px-5 py-2 font-bold uppercase tracking-wider">
                       Confirm Flee 🏃
                     </Button>
                   </div>

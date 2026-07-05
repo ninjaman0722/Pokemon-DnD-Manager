@@ -69,7 +69,7 @@ describe('Card Atom Component', () => {
         const { container } = render(<Card variant="glass" accent="primary">Content</Card>);
         const cardDiv = container.firstChild as HTMLElement;
         expect(cardDiv.className).toContain('backdrop-blur-xl');
-        expect(cardDiv.className).toContain('border-[var(--color-brand)]/30');
+        expect(cardDiv.className).toContain('border-[var(--color-primary)]/30');
       });
 
       it('applies secondary glass style', () => {
@@ -101,7 +101,7 @@ describe('Card Atom Component', () => {
       const cardDiv = container.firstChild as HTMLElement;
       expect(cardDiv.className).toContain('cursor-pointer');
       expect(cardDiv.className).toContain('hover:-translate-y-1');
-      expect(cardDiv.className).toContain('var(--accent-hue)');
+      expect(cardDiv.className).toContain('var(--color-primary)');
     });
 
     it('applies secondary interactive style', () => {
@@ -109,7 +109,7 @@ describe('Card Atom Component', () => {
       const cardDiv = container.firstChild as HTMLElement;
       expect(cardDiv.className).toContain('cursor-pointer');
       expect(cardDiv.className).toContain('hover:-translate-y-1');
-      expect(cardDiv.className).toContain('var(--secondary-hue)');
+      expect(cardDiv.className).toContain('var(--color-secondary)');
     });
 
     it('applies none accent interactive style', () => {

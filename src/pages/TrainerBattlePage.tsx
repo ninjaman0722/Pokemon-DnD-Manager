@@ -16,7 +16,7 @@ import { Button } from '../components/atoms/Button';
 import { AlertModal } from '../components/atoms/AlertModal';
 import { useAuthStore } from '../store/zustand/useAuthStore';
 import { TrainerBattlePanel } from '../components/organisms/battle/TrainerBattlePanel';
-import { calculateInitiative } from '../engine/InitiativeTracker';
+import { getInitiativeScore } from '../engine/DamageCalculator';
 
 import EditPokemonModal from '../components/organisms/modals/EditPokemonModal';
 
@@ -167,7 +167,7 @@ const TrainerBattlePage: React.FC = () => {
         
       const nextTurnOrder = activeStates
         .map((c: any) => {
-          const score = calculateInitiative(c, null, 0, isTrickRoom);
+          const score = getInitiativeScore(c, isTrickRoom, { session });
           return { id: c.id, initiative: score };
         })
         .sort((a: any, b: any) => b.initiative - a.initiative);
@@ -227,16 +227,16 @@ const TrainerBattlePage: React.FC = () => {
   if (anyError) {
     return (
       <div className="min-h-[100dvh] flex flex-col items-center justify-center p-6 text-center bg-[var(--bg-surface)] text-[var(--text-core)]">
-        <div className="w-16 h-16 bg-red-950/20 text-red-500 border border-red-500/30 rounded-full flex items-center justify-center mb-6 animate-pulse">
+        <div className="w-16 h-16 bg-[var(--color-danger)]/20 text-[var(--color-danger)] border border-[var(--color-danger)]/30 rounded-full flex items-center justify-center mb-6 animate-pulse">
           <AlertCircle size={32} />
         </div>
-        <Typography variant="h2" className="mb-2 text-red-500 font-extrabold uppercase tracking-wide">
+        <Typography variant="h2" className="mb-2 text-[var(--color-danger)] font-extrabold uppercase tracking-wide">
           Connection Failed
         </Typography>
         <Typography variant="body" color="subtle" className="mb-6 max-w-sm">
           Failed to synchronize with the live campaign database. If you use an ad blocker (e.g., uBlock Origin, Brave Shield), it might be blocking Firestore connection channels. Please try disabling it for this page and refresh.
         </Typography>
-        <div className="text-xs font-mono bg-slate-900/60 p-3 rounded-lg border border-[var(--border-subtle)] text-slate-400 mb-6 max-w-sm break-all">
+        <div className="text-xs font-mono bg-[var(--bg-surface)]/60 p-3 rounded-lg border border-[var(--border-subtle)] text-[var(--text-core)] mb-6 max-w-sm break-all">
           {anyError.message || String(anyError)}
         </div>
         <div className="flex gap-4">
@@ -252,7 +252,7 @@ const TrainerBattlePage: React.FC = () => {
   }
 
   if (campLoading || trainersLoading || sessionLoading) {
-    return <div className="min-h-[100dvh] bg-[var(--bg-surface)] text-[var(--text-core)] flex items-center justify-center">Loading...</div>;
+    return <div className="min-h-[100dvh] bg-[var(--bg-surface)] text-[var(--text-core)] flex items-center justify-center"><Typography>Loading...</Typography></div>;
   }
 
   if (!myTrainer) {
@@ -306,11 +306,11 @@ const TrainerBattlePage: React.FC = () => {
       {/* Top Header */}
       <header className="bg-[var(--bg-panel)]/80 backdrop-blur-xl border-b border-[var(--border-subtle)] py-2.5 px-4 sticky top-0 z-40 flex justify-between items-center shadow-xl shadow-black/40">
         <div>
-          <Typography variant="h2" className="text-lg text-transparent bg-clip-text bg-gradient-to-r from-[var(--color-brand)] to-[var(--color-primary)]">
+          <Typography variant="h2" className="text-lg text-transparent bg-clip-text bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary)]">
             {campaign?.name || "Campaign"}
           </Typography>
           <Typography variant="caption" className="font-medium mt-0.5 block text-[10px]">
-            {isLive ? <span className="text-[var(--color-hp-high)] font-bold animate-pulse">● LIVE BATTLE</span> : "Offline Prep"}
+            {isLive ? <strong className="text-[var(--color-hp-high)] font-bold animate-pulse">● LIVE BATTLE</strong> : "Offline Prep"}
           </Typography>
         </div>
         <div className="flex items-center gap-4">
@@ -355,7 +355,7 @@ const TrainerBattlePage: React.FC = () => {
           <ErrorBoundary>
             <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
               <Typography variant="h3" className="flex items-center gap-2 mb-2">
-                <Swords className="text-[var(--color-brand)]" /> Active Party
+                <Swords className="text-[var(--color-primary)]" /> Active Party
               </Typography>
               <TrainerPartyRoster
                 trainer={myTrainer}
@@ -396,7 +396,7 @@ const TrainerBattlePage: React.FC = () => {
                   }}
                 />
               ) : (
-                <Card variant="ghost" className="flex flex-col items-center justify-center h-full text-center">
+                <Card variant="ghost" className="flex flex-col items-center justify-center h-full text-center" elevation={1}>
                   <Box size={48} className="opacity-50 mb-4" />
                   <Typography variant="h3" className="mb-2">PC Access Restricted</Typography>
                   <Typography variant="body" color="subtle">The DM has disabled box organization for this session.</Typography>
@@ -409,8 +409,8 @@ const TrainerBattlePage: React.FC = () => {
         {activeTab === 'PROFILE' && (
           <ErrorBoundary>
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
-              <Card variant="panel" padding="lg" className="relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[var(--color-brand)] to-[var(--color-primary)]"></div>
+              <Card variant="panel" padding="lg" className="relative overflow-hidden" elevation={1}>
+                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary)]"></div>
 
                 <div className="flex items-center gap-4 mb-6 pt-2">
                   <div className="w-16 h-16 bg-[var(--bg-surface)] shadow-inner rounded-full flex items-center justify-center border-2 border-[var(--border-subtle)]">
@@ -418,13 +418,13 @@ const TrainerBattlePage: React.FC = () => {
                   </div>
                   <div>
                     <Typography variant="h2">{myTrainer.name}</Typography>
-                    <Typography variant="label" className="bg-[var(--color-brand)]/20 text-[var(--color-brand)] border border-[var(--color-brand)]/50 px-2 py-0.5 rounded mt-1 inline-block">
+                    <Typography variant="label" className="bg-[var(--color-primary)]/20 text-[var(--color-primary)] border border-[var(--color-primary)]/50 px-2 py-0.5 rounded mt-1 inline-block">
                       {myTrainer.role}
                     </Typography>
                   </div>
                 </div>
 
-                <Card variant="surface" padding="md" className="flex justify-between items-center mb-6">
+                <Card variant="surface" padding="md" className="flex justify-between items-center mb-6" elevation={1}>
                   <Typography variant="label">Wallet</Typography>
                   <Typography variant="h3" className="font-mono text-[var(--color-hp-med)]">₽ {myTrainer.money.toLocaleString()}</Typography>
                 </Card>
@@ -462,12 +462,12 @@ const TrainerBattlePage: React.FC = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`relative flex-1 py-3 flex flex-col items-center gap-1 transition-colors ${isActive ? 'text-[var(--color-brand)]' : 'text-[var(--text-core)] opacity-50 hover:opacity-100'}`}
+                className={`relative flex-1 py-3 flex flex-col items-center gap-1 transition-colors ${isActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-core)] opacity-50 hover:opacity-100'}`}
               >
-                <Icon size={24} className={isActive ? 'drop-shadow-[0_0_8px_var(--color-brand)]' : ''} />
+                <Icon size={24} className={isActive ? 'drop-shadow-[var(--shadow-card)]' : ''} />
                 <Typography variant="label" className="!opacity-100">{tab.label}</Typography>
                 {/* Active Indicator Bar */}
-                <div className={`absolute top-0 w-8 h-1 rounded-b-full transition-colors ${isActive ? 'bg-[var(--color-brand)] shadow-[0_0_10px_var(--color-brand)]' : 'bg-transparent'}`} />
+                <div className={`absolute top-0 w-8 h-1 rounded-b-full transition-colors ${isActive ? 'bg-[var(--color-primary)] shadow-[var(--shadow-card)]' : 'bg-transparent'}`} />
               </button>
             );
           })}

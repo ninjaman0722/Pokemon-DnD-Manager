@@ -279,7 +279,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                     disabled={isFetchingList || isAdding}
                   />
                   {isFetchingList && (
-                    <Loader2 size={16} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-blue-400 animate-spin" />
+                    <Loader2 size={16} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-[var(--color-primary)] animate-spin" />
                   )}
                 </div>
               </div>
@@ -313,21 +313,21 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                     return (
                       <div 
                         key={name}
-                        className={`flex justify-between items-center p-3 border-b border-[var(--border-subtle)] hover:bg-[var(--bg-panel)] transition-colors group ${isBlocked ? 'opacity-65 bg-red-500/5' : ''}`}
+                        className={`flex justify-between items-center p-3 border-b border-[var(--border-subtle)] hover:bg-[var(--bg-panel)] transition-colors group ${isBlocked ? 'opacity-65 bg-[var(--color-danger)]/5' : ''}`}
                       >
                         <div className="flex items-center">
                           <Typography variant="body" as="span" className="capitalize font-medium">
                             {name.replace(/-/g, ' ')}
                           </Typography>
                           {isCustom && (
-                            <span className="text-[9px] bg-[var(--color-brand)]/20 text-[var(--color-brand)] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full ml-2 border border-[var(--color-brand)]/30 animate-pulse">
+                            <Typography component="span" className="text-[9px] bg-[var(--color-primary)]/20 text-[var(--color-primary)] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full ml-2 border border-[var(--color-primary)]/30 animate-pulse">
                               🧪 Homebrew
-                            </span>
+                            </Typography>
                           )}
                           {isBlocked && (
-                            <span className="text-[10px] bg-red-500/20 text-red-500 font-black tracking-wider uppercase px-2 py-0.5 rounded-full ml-2 border border-red-500/30">
+                            <Typography component="span" className="text-[10px] bg-[var(--color-danger)]/20 text-[var(--color-danger)] font-black tracking-wider uppercase px-2 py-0.5 rounded-full ml-2 border border-[var(--color-danger)]/30">
                               Banned
-                            </span>
+                            </Typography>
                           )}
                         </div>
                         <Button
@@ -425,8 +425,8 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
             {meta?.gender_rate !== -1 && (
               <div className="bg-[var(--bg-panel)] p-3 rounded-xl border border-[var(--border-subtle)] mt-2">
                 <div className="flex justify-between mb-2">
-                  <span className="text-[11px] font-black tracking-wider text-[var(--color-gender-male)] uppercase">♂ {100 - (meta?.gender_rate / 8 * 100)}% Male</span>
-                  <span className="text-[11px] font-black tracking-wider text-[var(--color-gender-female)] uppercase">♀ {(meta?.gender_rate / 8 * 100)}% Female</span>
+                  <Typography component="span" className="text-[11px] font-black tracking-wider text-[var(--color-gender-male)] uppercase">♂ {100 - (meta?.gender_rate / 8 * 100)}% Male</Typography>
+                  <Typography component="span" className="text-[11px] font-black tracking-wider text-[var(--color-gender-female)] uppercase">♀ {(meta?.gender_rate / 8 * 100)}% Female</Typography>
                 </div>
                 <div className="w-full h-2 rounded-lg overflow-hidden flex">
                   <div className="bg-[var(--color-gender-male)] h-full" style={{ width: `${100 - (meta?.gender_rate / 8 * 100)}%` }} />
@@ -530,7 +530,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                         }}
                         placeholder="e.g. leftovers"
                         sourceList={allItemsList}
-                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-blue-500 text-sm"
+                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] text-sm"
                       />
                     </div>
                   </div>
@@ -567,7 +567,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                               }}
                               placeholder={`Move ${slotIndex + 1}`}
                               sourceList={allMovesList}
-                              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-blue-500 text-sm capitalize"
+                              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] text-sm capitalize"
                             />
                           </div>
                         ))}

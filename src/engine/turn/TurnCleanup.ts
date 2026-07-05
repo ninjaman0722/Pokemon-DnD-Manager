@@ -1,6 +1,5 @@
 import { doesCombatantSuppressWeather, resolveCustomAbilityLog, checkDynamicProperty, formatAbilityName } from '../CombatantProperties';
-import { getEffectiveStat } from '../DamageCalculator';
-import { calculateInitiative } from '../InitiativeTracker';
+import { getEffectiveStat, getInitiativeScore } from '../DamageCalculator';
 import { ItemMechanics } from '../data/items';
 import { AbilityMechanics } from '../data/abilities';
 import { WeatherMechanics, TerrainMechanics } from '../data/fields';
@@ -300,7 +299,7 @@ export function resolveCleanupStep(
     // Recalculate Turn Order
     const isTrickRoom = session?.field_effects?.trickRoom === true || checkFieldProperty(session, 'reverse_speed_order', activeStates);
     const nextTurnOrder = activeStates.map((c: any) => {
-      const score = calculateInitiative(c, null, 0, isTrickRoom);
+      const score = getInitiativeScore(c, isTrickRoom, { session });
       return { id: c.id, initiative: score };
     }).sort((a: any, b: any) => b.initiative - a.initiative);
 

@@ -23,8 +23,8 @@ interface PCBoxGridProps {
 
 const BASE_COLORS = [
   { id: 'default', label: 'Default Theme', bgClass: 'bg-[var(--bg-panel)] border-[var(--border-subtle)] text-[var(--text-core)]' },
-  { id: 'red', label: 'Magma Red', bgClass: 'bg-gradient-to-br from-red-950/80 to-red-900/60 border-red-700/40 text-red-100' },
-  { id: 'green', label: 'Forest Green', bgClass: 'bg-gradient-to-br from-emerald-950/80 to-green-950/60 border-emerald-700/40 text-green-100' },
+  { id: 'red', label: 'Magma Red', bgClass: 'bg-gradient-to-br from-red-950/80 to-red-900/60 border-[var(--color-danger)]/40 text-[var(--color-danger)]' },
+  { id: 'green', label: 'Forest Green', bgClass: 'bg-gradient-to-br from-emerald-950/80 to-green-950/60 border-[var(--color-success)]/40 text-[var(--color-success)]' },
   { id: 'blue', label: 'Ocean Blue', bgClass: 'bg-gradient-to-br from-cyan-950/80 to-blue-950/60 border-cyan-700/40 text-cyan-100' },
   { id: 'purple', label: 'Misty Purple', bgClass: 'bg-gradient-to-br from-indigo-950/80 to-violet-950/60 border-indigo-700/40 text-indigo-100' },
   { id: 'pink', label: 'Cyber Pink', bgClass: 'bg-gradient-to-br from-purple-950/90 to-fuchsia-950/80 border-fuchsia-600/40 text-fuchsia-100' },
@@ -548,21 +548,21 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
   const getStyleEffectClass = (styleId: string, colorId: string) => {
     if (styleId === 'solid') return 'border-2 shadow-inner';
     if (styleId === 'glow') {
-      if (colorId === 'red') return 'border-2 shadow-[0_0_30px_rgba(239,68,68,0.25)] border-red-500/50';
-      if (colorId === 'green') return 'border-2 shadow-[0_0_30px_rgba(16,185,129,0.25)] border-emerald-500/50';
-      if (colorId === 'blue') return 'border-2 shadow-[0_0_30px_rgba(6,182,212,0.25)] border-cyan-500/50';
-      if (colorId === 'purple') return 'border-2 shadow-[0_0_30px_rgba(139,92,246,0.25)] border-indigo-500/50';
-      if (colorId === 'pink') return 'border-2 shadow-[0_0_30px_rgba(217,70,239,0.35)] border-fuchsia-500/50';
-      if (colorId === 'orange') return 'border-2 shadow-[0_0_30px_rgba(249,115,22,0.25)] border-orange-500/50';
-      return 'border-2 shadow-[0_0_20px_rgba(0,0,0,0.5)]';
+      if (colorId === 'red') return 'border-2 shadow-[var(--shadow-card)] border-[var(--color-danger)]/50';
+      if (colorId === 'green') return 'border-2 shadow-[var(--shadow-card)] border-[var(--color-success)]/50';
+      if (colorId === 'blue') return 'border-2 shadow-[var(--shadow-card)] border-cyan-500/50';
+      if (colorId === 'purple') return 'border-2 shadow-[var(--shadow-card)] border-indigo-500/50';
+      if (colorId === 'pink') return 'border-2 shadow-[var(--shadow-card)] border-fuchsia-500/50';
+      if (colorId === 'orange') return 'border-2 shadow-[var(--shadow-card)] border-orange-500/50';
+      return 'border-2 shadow-[var(--shadow-card)]';
     }
     if (styleId === 'cyber') {
-      if (colorId === 'red') return 'border-2 border-red-500/60 ring-2 ring-red-500/10 shadow-[inset_0_0_30px_rgba(239,68,68,0.1)]';
-      if (colorId === 'green') return 'border-2 border-emerald-500/60 ring-2 ring-emerald-500/10 shadow-[inset_0_0_30px_rgba(16,185,129,0.1)]';
-      if (colorId === 'blue') return 'border-2 border-cyan-500/60 ring-2 ring-cyan-500/10 shadow-[inset_0_0_30px_rgba(6,182,212,0.1)]';
-      if (colorId === 'purple') return 'border-2 border-indigo-500/60 ring-2 ring-indigo-500/10 shadow-[inset_0_0_30px_rgba(139,92,246,0.1)]';
-      if (colorId === 'pink') return 'border-2 border-fuchsia-500/60 ring-2 ring-fuchsia-500/15 shadow-[inset_0_0_35px_rgba(217,70,239,0.15)]';
-      if (colorId === 'orange') return 'border-2 border-orange-500/60 ring-2 ring-orange-500/10 shadow-[inset_0_0_30px_rgba(249,115,22,0.1)]';
+      if (colorId === 'red') return 'border-2 border-[var(--color-danger)]/60 ring-2 ring-[var(--color-danger)]/10 shadow-[var(--shadow-card)]';
+      if (colorId === 'green') return 'border-2 border-[var(--color-success)]/60 ring-2 ring-[var(--color-success)]/10 shadow-[var(--shadow-card)]';
+      if (colorId === 'blue') return 'border-2 border-cyan-500/60 ring-2 ring-cyan-500/10 shadow-[var(--shadow-card)]';
+      if (colorId === 'purple') return 'border-2 border-indigo-500/60 ring-2 ring-indigo-500/10 shadow-[var(--shadow-card)]';
+      if (colorId === 'pink') return 'border-2 border-fuchsia-500/60 ring-2 ring-fuchsia-500/15 shadow-[var(--shadow-card)]';
+      if (colorId === 'orange') return 'border-2 border-orange-500/60 ring-2 ring-orange-500/10 shadow-[var(--shadow-card)]';
       return 'border-2 border-[var(--border-subtle)] ring-1 ring-white/10';
     }
     return '';
@@ -599,7 +599,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
     <div className="flex flex-col h-full gap-4">
       
       {/* 1. Box Navigation Header */}
-      <Card variant="surface" padding="md" className="flex justify-between items-center shrink-0 shadow-lg relative z-10">
+      <Card variant="surface" padding="md" className="flex justify-between items-center shrink-0 shadow-lg relative z-10" elevation={1}>
         <Button 
             variant="ghost" 
             onClick={() => setCurrentBoxIndex(Math.max(0, currentBoxIndex - 1))}
@@ -615,7 +615,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
                     <Input 
                         value={editNameValue}
                         onChange={e => setEditNameValue(e.target.value)}
-                        className="py-1 px-3 text-center text-sm font-bold bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/20 transition-all font-mono"
+                        className="py-1 px-3 text-center text-sm font-bold bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/20 transition-all font-mono"
                         autoFocus
                         onKeyDown={e => e.key === 'Enter' && handleSaveBoxName()}
                     />
@@ -654,7 +654,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
                 variant="ghost" 
                 onClick={handleDeleteBox} 
                 title="Delete Current Empty Box" 
-                className="min-w-0 p-2 h-10 w-10 flex items-center justify-center border border-red-500/30 text-red-400 rounded-lg hover:bg-red-950/30 hover:border-red-500/60 transition-colors"
+                className="min-w-0 p-2 h-10 w-10 flex items-center justify-center border border-[var(--color-danger)]/30 text-[var(--color-danger)] rounded-lg hover:bg-[var(--color-danger)]/30 hover:border-[var(--color-danger)]/60 transition-colors"
               >
                 <Trash2 size={20} />
               </Button>
@@ -685,11 +685,9 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
           handleApplyWallpaperDesign={handleApplyWallpaperDesign}
         />
       ) : showWallpaperDesigner ? (
-        <Card 
-          variant="panel" 
+        <Card variant="panel" 
           padding="sm" 
-          className="bg-purple-950/20 border-2 border-purple-500/40 shadow-[0_0_20px_rgba(168,85,247,0.15)] flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 rounded-xl animate-in slide-in-from-top-4 duration-200 z-30 relative"
-        >
+          className="bg-purple-950/20 border-2 border-purple-500/40 shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 rounded-xl animate-in slide-in-from-top-4 duration-200 z-30 relative" elevation={1}>
           <div className="flex items-center gap-2">
             <Paintbrush size={16} className="text-purple-400 animate-pulse" />
             <Typography variant="body" className="font-bold text-purple-100 text-sm">Box Wallpaper Designer</Typography>
@@ -764,7 +762,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
                 className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/30 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
                 title="Reset customization options"
               >
-                Reset... <span className="text-[10px] opacity-70">▼</span>
+                Reset... <Typography component="span" className="text-[10px] opacity-70">▼</Typography>
               </Button>
 
               {showResetDropdown && (
@@ -785,7 +783,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
                       handleClearPaintedSlots();
                       setShowResetDropdown(false);
                     }}
-                    className="w-full text-left px-2.5 py-1.5 text-xs text-red-300 hover:bg-red-950/20 hover:text-red-200 rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
+                    className="w-full text-left px-2.5 py-1.5 text-xs text-[var(--color-danger)] hover:bg-[var(--color-danger)]/20 hover:text-[var(--color-danger)] rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
                   >
                     Clear Slots
                   </button>
@@ -795,7 +793,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
                       handleResetEntireBox();
                       setShowResetDropdown(false);
                     }}
-                    className="w-full text-left px-2.5 py-1.5 text-xs text-red-100 bg-red-950/30 hover:bg-red-950/50 rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
+                    className="w-full text-left px-2.5 py-1.5 text-xs text-[var(--color-danger)] bg-[var(--color-danger)]/30 hover:bg-[var(--color-danger)]/50 rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
                   >
                     Reset Everything
                   </button>
@@ -825,11 +823,9 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
           </div>
         </Card>
       ) : showSortWizard ? (
-        <Card 
-          variant="panel" 
+        <Card variant="panel" 
           padding="sm" 
-          className="bg-slate-900 border-2 border-cyan-500/40 shadow-[0_0_20px_rgba(6,182,212,0.15)] flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 rounded-xl animate-in slide-in-from-top-4 duration-200 z-30 relative"
-        >
+          className="bg-[var(--bg-surface)] border-2 border-cyan-500/40 shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 rounded-xl animate-in slide-in-from-top-4 duration-200 z-30 relative" elevation={1}>
           <div className="flex items-center gap-2">
             <ArrowUpDown size={16} className="text-cyan-400 animate-pulse" />
             <Typography variant="body" className="font-bold text-cyan-100 text-sm">Sort Wizard</Typography>
@@ -838,15 +834,15 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
 
           <div className="flex items-center gap-3.5 flex-wrap">
             {/* 1. Inline Box Selector Chips */}
-            <div className="flex items-center gap-1.5 overflow-x-auto max-w-[280px] lg:max-w-[400px] xl:max-w-[500px] no-scrollbar py-0.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto max-w-[17.5rem] lg:max-w-[25rem] xl:max-w-[31.25rem] no-scrollbar py-0.5">
               {/* Select All Toggle Pill */}
               <button
                 type="button"
                 onClick={handleSelectAllBoxes}
                 className={`h-7 px-2.5 rounded-lg border text-[10px] font-black uppercase tracking-wider transition-all duration-150 cursor-pointer select-none flex items-center justify-center
                   ${boxes.every(b => sortBoxesSelection[b.boxID]) 
-                    ? 'border-cyan-500 bg-cyan-950/50 text-cyan-300 shadow-[0_0_8px_rgba(6,182,212,0.2)]' 
-                    : 'border-slate-800 bg-slate-950/20 text-slate-400 hover:border-slate-700 hover:text-slate-200'}`}
+                    ? 'border-cyan-500 bg-cyan-950/50 text-cyan-300 shadow-[var(--shadow-card)]' 
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]/20 text-[var(--text-core)] hover:border-[var(--border-subtle)] hover:text-[var(--text-core)]'}`}
               >
                 All
               </button>
@@ -860,8 +856,8 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
                     onClick={() => setSortBoxesSelection({ ...sortBoxesSelection, [b.boxID]: !isSelected })}
                     className={`h-7 px-2.5 rounded-lg border text-[10px] font-black uppercase tracking-wider transition-all duration-150 cursor-pointer select-none whitespace-nowrap flex items-center justify-center
                       ${isSelected 
-                        ? 'border-cyan-500 bg-cyan-950/40 text-cyan-200 shadow-[0_0_10px_rgba(6,182,212,0.15)] scale-[0.98]' 
-                        : 'border-slate-800 bg-slate-950/10 text-slate-400 hover:border-slate-700 hover:text-slate-300'}`}
+                        ? 'border-cyan-500 bg-cyan-950/40 text-cyan-200 shadow-[var(--shadow-card)] scale-[0.98]' 
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]/10 text-[var(--text-core)] hover:border-[var(--border-subtle)] hover:text-[var(--text-core)]'}`}
                   >
                     {b.boxName}
                   </button>
@@ -909,7 +905,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
           </div>
         </Card>
       ) : (
-        <Card variant="surface" padding="sm" className="flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 shadow-sm border border-[var(--border-subtle)]">
+        <Card variant="surface" padding="sm" className="flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 shadow-sm border border-[var(--border-subtle)]" elevation={1}>
           {/* Sort and Wallpaper Designer launchers */}
           <div className="flex items-center gap-2 flex-wrap">
             {/* Sorting Wizard Trigger */}
@@ -943,7 +939,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
               setMultiSelectMode(!multiSelectMode);
               setSelectedItems([]);
             }}
-            className={`h-8 px-3 text-xs uppercase font-black tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${multiSelectMode ? '!bg-[var(--color-brand)]/20 !border-[var(--color-brand)] !text-[var(--color-brand)] shadow-[0_0_10px_rgba(59,130,246,0.1)]' : 'opacity-70 hover:opacity-100'}`}
+            className={`h-8 px-3 text-xs uppercase font-black tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${multiSelectMode ? '!bg-[var(--color-primary)]/20 !border-[var(--color-primary)] !text-[var(--color-primary)] shadow-[var(--shadow-card)]' : 'opacity-70 hover:opacity-100'}`}
           >
             <Copy size={12} /> {multiSelectMode ? 'Cancel Multi' : 'Select Group'}
           </Button>
@@ -951,11 +947,9 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
       )}
 
       {/* 3. Main Grid Panel (Custom Wallpaper Styles) */}
-      <Card 
-        variant="panel" 
+      <Card variant="panel" 
         padding="md" 
-        className={`flex-1 overflow-y-auto transition-all duration-300 relative border-2 ${activeColor.bgClass} ${getStyleEffectClass(previewStyleId, previewColorId)}`}
-      >
+        className={`flex-1 overflow-y-auto transition-all duration-300 relative border-2 ${activeColor.bgClass} ${getStyleEffectClass(previewStyleId, previewColorId)}`} elevation={1}>
         {/* Dynamic Texture Overlay Grid */}
         {previewTextureId !== 'none' && (
           <div 
@@ -993,8 +987,8 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
               if (slotOverride) {
                 const colorId = slotOverride.color;
                 if (colorId === 'default') return 'bg-[var(--bg-surface)]/25 border-[var(--border-subtle)]/60 backdrop-blur-sm shadow-inner';
-                if (colorId === 'red') return 'bg-gradient-to-br from-red-950/50 to-red-900/30 border-red-500/40 backdrop-blur-sm text-red-100';
-                if (colorId === 'green') return 'bg-gradient-to-br from-emerald-950/50 to-green-950/30 border-emerald-500/40 backdrop-blur-sm text-green-100';
+                if (colorId === 'red') return 'bg-gradient-to-br from-red-950/50 to-red-900/30 border-[var(--color-danger)]/40 backdrop-blur-sm text-[var(--color-danger)]';
+                if (colorId === 'green') return 'bg-gradient-to-br from-emerald-950/50 to-green-950/30 border-[var(--color-success)]/40 backdrop-blur-sm text-[var(--color-success)]';
                 if (colorId === 'blue') return 'bg-gradient-to-br from-cyan-950/50 to-blue-950/30 border-cyan-500/40 backdrop-blur-sm text-cyan-100';
                 if (colorId === 'purple') return 'bg-gradient-to-br from-indigo-950/50 to-violet-950/30 border-indigo-500/40 backdrop-blur-sm text-indigo-100';
                 if (colorId === 'pink') return 'bg-gradient-to-br from-purple-950/50 to-fuchsia-950/30 border-fuchsia-500/40 backdrop-blur-sm text-fuchsia-100';
@@ -1018,7 +1012,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
                   ${isShuffling ? 'scale-[0.85] opacity-25 -rotate-2 duration-300' : 'scale-100 opacity-100'}
                   ${isTarget ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 animate-pulse' : ''}
                   ${isHeld ? 'opacity-30 ring-2 ring-yellow-400 border-yellow-400 scale-95' : ''}
-                  ${isSelected ? '!border-[var(--color-brand)] !ring-2 !ring-[var(--color-brand)] scale-[0.97] shadow-[0_0_15px_rgba(59,130,246,0.3)] !bg-gradient-to-br !from-blue-950/20 !to-indigo-950/20' : ''}
+                  ${isSelected ? '!border-[var(--color-primary)] !ring-2 !ring-[var(--color-primary)] scale-[0.97] shadow-[var(--shadow-card)] !bg-gradient-to-br !from-blue-950/20 !to-indigo-950/20' : ''}
                 `}
               >
                 {/* Slot custom texture pattern */}
@@ -1072,15 +1066,15 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
 
                 {/* Selection Checkbox Overlay */}
                 {multiSelectMode && p && (
-                  <div className={`absolute top-1 left-1 w-4 h-4 rounded border flex items-center justify-center transition-all z-20 ${isSelected ? 'bg-[var(--color-brand)] border-[var(--color-brand)] text-white shadow-md scale-105' : 'bg-black/40 border-white/20'}`}>
+                  <div className={`absolute top-1 left-1 w-4 h-4 rounded border flex items-center justify-center transition-all z-20 ${isSelected ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white shadow-md scale-105' : 'bg-black/40 border-white/20'}`}>
                     {isSelected && <Check size={10} className="stroke-[4px]" />}
                   </div>
                 )}
                 
                 {/* Active Group Placement Indicator on Empty Slots */}
                 {multiSelectMode && !p && selectedItems.length > 0 && (
-                  <div className="absolute inset-0 bg-[var(--color-brand)]/10 border-2 border-dashed border-[var(--color-brand)]/40 rounded-xl opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all shadow-[inset_0_0_10px_rgba(59,130,246,0.1)] z-20">
-                    <ArrowDown size={14} className="text-[var(--color-brand)] animate-bounce" />
+                  <div className="absolute inset-0 bg-[var(--color-primary)]/10 border-2 border-dashed border-[var(--color-primary)]/40 rounded-xl opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all shadow-[var(--shadow-card)] z-20">
+                    <ArrowDown size={14} className="text-[var(--color-primary)] animate-bounce" />
                   </div>
                 )}
               </div>
@@ -1091,9 +1085,9 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
 
       {/* 4. Sliding Group Operations Action Bar */}
       {multiSelectMode && selectedItems.length > 0 && (
-        <Card variant="panel" padding="sm" className="bg-gradient-to-r from-blue-950 to-indigo-950 border-[var(--color-brand)] shadow-[0_0_20px_rgba(0,0,0,0.5)] flex items-center justify-between gap-4 shrink-0 px-4 py-3 border-2 animate-in slide-in-from-bottom-6 duration-200">
+        <Card variant="panel" padding="sm" className="bg-gradient-to-r from-blue-950 to-indigo-950 border-[var(--color-primary)] shadow-[var(--shadow-card)] flex items-center justify-between gap-4 shrink-0 px-4 py-3 border-2 animate-in slide-in-from-bottom-6 duration-200" elevation={1}>
           <div className="flex items-center gap-2">
-            <div className="bg-[var(--color-brand)]/20 text-[var(--color-brand)] px-2.5 py-1 rounded-lg border border-[var(--color-brand)]/40 font-mono font-bold text-xs">
+            <div className="bg-[var(--color-primary)]/20 text-[var(--color-primary)] px-2.5 py-1 rounded-lg border border-[var(--color-primary)]/40 font-mono font-bold text-xs">
               {selectedItems.length} SELECTED
             </div>
             <Typography variant="caption" className="text-white/60 hidden sm:block">Click an empty slot to place them starting there!</Typography>
@@ -1123,7 +1117,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
               variant="ghost" 
               size="sm"
               onClick={() => setShowReleaseConfirm(true)}
-              className="h-8 px-3 text-xs bg-red-950/40 hover:bg-red-900/30 text-red-300 border border-red-900/40 font-bold hover:text-red-200 flex items-center gap-1.5"
+              className="h-8 px-3 text-xs bg-[var(--color-danger)]/40 hover:bg-[var(--color-danger)]/30 text-[var(--color-danger)] border border-[var(--color-danger)]/40 font-bold hover:text-[var(--color-danger)] flex items-center gap-1.5"
             >
               <Trash2 size={12} /> Release Selected
             </Button>
@@ -1140,7 +1134,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
       )}
 
       {/* 5. Active Party Row */}
-      <Card variant="surface" padding="sm" className="shrink-0 mt-2 border-t-4 border-t-[var(--color-primary)] shadow-md">
+      <Card variant="surface" padding="sm" className="shrink-0 mt-2 border-t-4 border-t-[var(--color-primary)] shadow-md" elevation={1}>
         <Typography variant="label" className="mb-2 block text-center uppercase tracking-widest text-[10px] font-bold text-[var(--text-subtle)]">Active Roster</Typography>
         <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2">
             {Array.from({ length: 6 }).map((_, index) => {

@@ -97,7 +97,7 @@ export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
                 <Shield size={14} className="text-[var(--color-primary)]" /> {selectedTrainer.role || 'No Role'}
               </Typography>
               <Typography variant="body" color="subtle" className="flex items-center gap-1 bg-[var(--bg-surface)] px-3 py-1 rounded-full text-sm border border-[var(--border-subtle)] font-mono">
-                <span className="text-yellow-400 font-bold">₽</span> {selectedTrainer.money?.toLocaleString() || 0}
+                <strong className="text-yellow-400 font-bold">₽</strong> {selectedTrainer.money?.toLocaleString() || 0}
               </Typography>
             </div>
           </div>
@@ -122,7 +122,7 @@ export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
         </button>
         <button 
           onClick={() => setRosterView('BAG')}
-          className={`px-6 py-2.5 rounded-t-xl font-bold flex items-center gap-2 border-t border-x transition-all ${rosterView === 'BAG' ? 'bg-[var(--bg-surface)] text-green-400 border-[var(--border-subtle)] shadow-inner' : 'text-[var(--text-core)] opacity-70 hover:opacity-100 hover:bg-[var(--bg-surface)]/50 border-transparent'}`}
+          className={`px-6 py-2.5 rounded-t-xl font-bold flex items-center gap-2 border-t border-x transition-all ${rosterView === 'BAG' ? 'bg-[var(--bg-surface)] text-[var(--color-success)] border-[var(--border-subtle)] shadow-inner' : 'text-[var(--text-core)] opacity-70 hover:opacity-100 hover:bg-[var(--bg-surface)]/50 border-transparent'}`}
         >
           <Backpack size={18} /> Inventory
         </button>

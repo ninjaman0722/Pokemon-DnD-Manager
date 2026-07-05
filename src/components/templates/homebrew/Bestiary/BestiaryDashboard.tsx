@@ -130,25 +130,21 @@ export default function BestiaryDashboard({ campaignId }: { campaignId: string }
               const size = pkm.tabletop_mechanics?.size_class || 'Medium';
 
               return (
-                <Card 
-                  key={pkm.id} 
+                <Card key={pkm.id} 
                   variant="panel" 
                   padding="none" 
-                  className="overflow-hidden hover:border-[var(--color-brand)]/50 transition-all duration-300 hover:shadow-lg group flex flex-col justify-between"
-                >
+                  className="overflow-hidden hover:border-[var(--color-primary)]/50 transition-all duration-300 hover:shadow-lg group flex flex-col justify-between" elevation={1}>
                   <div>
                     {/* Visual Banner */}
                     <div className="h-28 bg-[var(--bg-surface)] relative border-b border-[var(--border-subtle)] flex justify-center pt-4">
                       <div className="absolute inset-0 pattern-dots opacity-5 text-white"></div>
-                      <div className="absolute -bottom-8 w-20 h-20 bg-[var(--bg-panel)] rounded-full border-4 border-[var(--border-subtle)] flex items-center justify-center overflow-hidden z-10 shadow-md group-hover:border-[var(--color-brand)]/40 transition-colors">
+                      <div className="absolute -bottom-8 w-20 h-20 bg-[var(--bg-panel)] rounded-full border-4 border-[var(--border-subtle)] flex items-center justify-center overflow-hidden z-10 shadow-md group-hover:border-[var(--color-primary)]/40 transition-colors">
                         {pkm.sprite_url ? (
-                          <img 
-                            src={pkm.sprite_url} 
+                          <img src={pkm.sprite_url} 
                             alt={pkm.name} 
-                            className="w-14 h-14 rendering-pixelated object-contain transform scale-125" 
-                          />
+                            className="w-14 h-14 rendering-pixelated object-contain transform scale-125" onError={(e) => { e.currentTarget.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }} />
                         ) : (
-                          <span className="text-xl font-bold opacity-30">?</span>
+                          <Typography component="span" className="text-xl font-bold opacity-30">?</Typography>
                         )}
                       </div>
                     </div>
@@ -190,7 +186,7 @@ export default function BestiaryDashboard({ campaignId }: { campaignId: string }
                         </div>
                         <div>
                           <Typography variant="caption" color="subtle" className="block text-[10px] font-bold tracking-wider uppercase opacity-75">Size Class</Typography>
-                          <Typography variant="body" className="font-mono font-bold text-sm text-emerald-400">{size}</Typography>
+                          <Typography variant="body" className="font-mono font-bold text-sm text-[var(--color-success)]">{size}</Typography>
                         </div>
                       </div>
                     </div>
@@ -198,22 +194,18 @@ export default function BestiaryDashboard({ campaignId }: { campaignId: string }
 
                   {/* Actions */}
                   <div className="flex gap-2 p-4 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)]">
-                    <Button 
-                      variant="ghost" 
+                    <Button variant="ghost" 
                       onClick={() => {
                         setEditingPokemon(pkm);
                         setView('editor');
                       }} 
-                      className="flex-1 flex items-center justify-center gap-2 py-2 hover:bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-lg text-sm transition-colors"
-                    >
+                      className="flex-1 flex items-center justify-center gap-2 py-2 hover:bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-lg text-sm transition-colors p-3">
                       <Edit3 size={15} />
                       Edit
                     </Button>
-                    <Button 
-                      variant="ghost" 
+                    <Button variant="ghost" 
                       onClick={() => handleDeleteClick(pkm)} 
-                      className="flex-1 flex items-center justify-center gap-2 py-2 hover:bg-[var(--color-status-brn)]/10 hover:text-[var(--color-status-brn)] border border-[var(--border-subtle)] hover:border-[var(--color-status-brn)]/30 rounded-lg text-sm text-[var(--text-subtle)] transition-colors"
-                    >
+                      className="flex-1 flex items-center justify-center gap-2 py-2 hover:bg-[var(--color-status-brn)]/10 hover:text-[var(--color-status-brn)] border border-[var(--border-subtle)] hover:border-[var(--color-status-brn)]/30 rounded-lg text-sm text-[var(--text-subtle)] transition-colors p-3">
                       <Trash2 size={15} />
                       Delete
                     </Button>
@@ -223,7 +215,7 @@ export default function BestiaryDashboard({ campaignId }: { campaignId: string }
             })}
           </div>
         ) : (
-          <Card variant="panel" padding="lg" className="text-center py-16">
+          <Card variant="panel" padding="lg" className="text-center py-16" elevation={1}>
             <Typography variant="h3" className="mb-2 block">No Homebrew Species Registered</Typography>
             <Typography variant="body" color="subtle" className="mb-6 block max-w-md mx-auto">
               Your campaign bestiary is currently empty. Click below to create your very first homebrew species or clone an official Pokémon using the generator wizard!

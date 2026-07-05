@@ -73,9 +73,9 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
           </Button>
         )}
         <div className="w-8 h-8 rounded-full bg-white/20 p-1 flex items-center justify-center border border-white/20 shadow-lg backdrop-blur-md">
-          <img src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${pokeball}.png`} alt={pokeball} className="w-full h-full object-contain drop-shadow-md" />
+          <img src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${pokeball}.png`} alt={pokeball} className="w-full h-full object-contain drop-shadow-md rendering-pixelated" onError={(e) => { e.currentTarget.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }} />
         </div>
-        {isShiny && <Typography variant="body" as="span" className="text-xl sm:text-2xl drop-shadow-[0_0_8px_rgba(250,204,21,0.8)]" title="Shiny Pokemon">✨</Typography>}
+        {isShiny && <Typography variant="body" as="span" className="text-xl sm:text-2xl drop-shadow-[var(--shadow-card)]" title="Shiny Pokemon">✨</Typography>}
       </div>
 
       {/* Mobile Close Button */}
@@ -111,11 +111,9 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
         </div>
 
         {/* Interactive HP Bar */}
-        <Card variant="surface" padding="md" className="mb-6 relative">
+        <Card variant="surface" padding="md" className="mb-6 relative" elevation={1}>
           {currentHp === 0 && (
-            <div className="absolute -top-6 left-1/2 -translate-x-1/2 bg-[var(--color-hp-low)] text-white font-black px-4 py-1 rounded-lg transform -rotate-6 shadow-2xl z-30 tracking-widest text-sm">
-              FAINTED
-            </div>
+            <div className="absolute -top-6 left-1/2 -translate-x-1/2 bg-[var(--color-hp-low)] text-white font-black px-4 py-1 rounded-lg transform -rotate-6 shadow-2xl z-30 tracking-widest text-sm"><Typography>FAINTED</Typography></div>
           )}
           <div className="flex justify-between items-center mb-4 px-1">
             <div className="flex items-center gap-2">
@@ -252,7 +250,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
         {/* Profile Data */}
         {isPlayerView ? (
           <div className="space-y-4">
-            <Card variant="surface" padding="md">
+            <Card variant="surface" padding="md" elevation={1}>
               <div className="flex justify-between items-center mb-2">
                 <Typography variant="label">Nickname</Typography>
                 <div className="flex items-center gap-2">
@@ -277,7 +275,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
               </div>
             </Card>
 
-            <Card variant="surface" padding="md" className="space-y-4">
+            <Card variant="surface" padding="md" className="space-y-4" elevation={1}>
               <div>
                 <Typography variant="label" className="mb-1 block">Status Condition</Typography>
                 <Select
@@ -410,7 +408,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
                     className="sr-only peer"
                     aria-label="Shiny Form"
                   />
-                  <div className={`w-10 h-6 rounded-full relative border shrink-0 transition-all duration-300 peer-focus-visible:ring-2 peer-focus-visible:ring-yellow-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--bg-surface)] peer-focus:ring-2 peer-focus:ring-yellow-400/50 peer-focus:outline-none focus-visible:outline-none ${isShiny ? 'bg-yellow-400 border-yellow-500/80 shadow-[0_0_8px_rgba(250,204,21,0.5)]' : 'bg-[var(--bg-raised)] border-[var(--border-subtle)]/80'}`}>
+                  <div className={`w-10 h-6 rounded-full relative border shrink-0 transition-all duration-300 peer-focus-visible:ring-2 peer-focus-visible:ring-yellow-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--bg-surface)] peer-focus:ring-2 peer-focus:ring-yellow-400/50 peer-focus:outline-none focus-visible:outline-none ${isShiny ? 'bg-yellow-400 border-yellow-500/80 shadow-[var(--shadow-card)]' : 'bg-[var(--bg-raised)] border-[var(--border-subtle)]/80'}`}>
                     <div className={`w-4 h-4 rounded-full bg-white absolute top-[3px] left-[3px] transition-transform duration-300 shadow-sm ${isShiny ? 'translate-x-4' : 'translate-x-0'}`} />
                   </div>
                   <Typography variant="label" className="group-hover:text-yellow-400 transition-colors whitespace-nowrap">Shiny Form</Typography>
@@ -478,7 +476,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
                   }}
                   placeholder="or type any item name (override)"
                   sourceList={allItemsList}
-                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-blue-500 text-sm capitalize"
+                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] text-sm capitalize"
                 />
               </div>
             </div>

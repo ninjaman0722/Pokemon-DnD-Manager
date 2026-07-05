@@ -58,7 +58,7 @@ export default function ConditionClinic() {
             </Typography>
             <Typography variant="body" color="subtle" className="mt-1">Invent custom status afflictions, D&D exhaustion mechanics, and narrative ailments.</Typography>
           </div>
-          <Button variant="success" onClick={handleSave} disabled={isSaving}>
+          <Button variant="primary" onClick={handleSave} disabled={isSaving}>
             <Save size={18} />
             {isSaving ? 'Saving...' : 'Save Condition'}
           </Button>
@@ -69,7 +69,7 @@ export default function ConditionClinic() {
           
           {/* Left Column: Properties & Preview */}
           <div className="lg:col-span-1 space-y-6">
-            <Card variant="panel" padding="lg">
+            <Card variant="panel" padding="lg" elevation={1}>
               <Typography variant="h3" className="mb-4">
                 Core Identity
               </Typography>
@@ -112,15 +112,15 @@ export default function ConditionClinic() {
               </div>
             </Card>
 
-            <Card variant="surface" padding="md">
+            <Card variant="surface" padding="md" elevation={1}>
               <Typography variant="h4" className="mb-4">
                 VTT Preview
               </Typography>
               <div className="flex justify-center items-center gap-3 py-6 bg-black/40 rounded-lg border-2 border-[var(--border-subtle)] shadow-inner">
                 <Typography 
                   variant="caption"
-                  className="px-3 py-1 rounded text-xs font-black uppercase tracking-widest border border-white/20 shadow-[0_0_15px_rgba(0,0,0,0.5)] block"
-                  style={{ backgroundColor: condition.color_hex, color: '#fff', textShadow: '0 1px 2px rgba(0,0,0,0.8)' }}
+                  className="px-3 py-1 rounded text-xs font-black uppercase tracking-widest border border-white/20 shadow-[var(--shadow-card)] block"
+                  style={{ backgroundColor: condition.color_hex, color: 'white', textShadow: '0 1px 2px rgba(0,0,0,0.8)' }}
                 >
                   {condition.abbreviation || 'CST'}
                 </Typography>
@@ -128,7 +128,7 @@ export default function ConditionClinic() {
               </div>
             </Card>
 
-            <Card variant="surface" padding="md" className="border-l-4 border-l-[var(--color-hp-med)]">
+            <Card variant="surface" padding="md" className="border-l-4 border-l-[var(--color-hp-med)]" elevation={1}>
                <Typography variant="h4" className="text-[var(--color-hp-med)] flex items-center gap-2 mb-2">
                   <AlertTriangle size={16} />
                   Engine Injection
@@ -141,7 +141,7 @@ export default function ConditionClinic() {
 
           {/* Right Column: The Editor */}
           <div className="lg:col-span-2 space-y-6">
-            <Card variant="panel" padding="lg">
+            <Card variant="panel" padding="lg" elevation={1}>
               
               <div className="mb-6">
                 <Typography variant="label" className="mb-1 block">Status Description</Typography>
@@ -183,10 +183,10 @@ export default function ConditionClinic() {
                 </div>
               </div>
 
-              <Card variant="surface" padding="md" className="mb-8 border-2">
+              <Card variant="surface" padding="md" className="mb-8 border-2" elevation={1}>
                 <label className="flex items-start gap-3 cursor-pointer group">
                   <div className="mt-1">
-                    <div className={`w-10 h-5 rounded-full p-1 transition-colors flex items-center shadow-inner ${condition.is_volatile ? 'bg-[var(--color-brand)]' : 'bg-[var(--bg-panel)] border border-[var(--border-subtle)]'}`}>
+                    <div className={`w-10 h-5 rounded-full p-1 transition-colors flex items-center shadow-inner ${condition.is_volatile ? 'bg-[var(--color-primary)]' : 'bg-[var(--bg-panel)] border border-[var(--border-subtle)]'}`}>
                       <div className={`bg-[var(--text-core)] w-3 h-3 rounded-full shadow-md transform transition-transform ${condition.is_volatile ? 'translate-x-5' : ''}`}></div>
                     </div>
                   </div>

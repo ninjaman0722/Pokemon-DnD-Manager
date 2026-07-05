@@ -406,7 +406,7 @@ const TrainerManager: React.FC = () => {
 
   return (
     <div
-      className="p-6 max-w-[1600px] mx-auto min-h-[100dvh]"
+      className="p-6 max-w-[100rem] mx-auto min-h-[100dvh]"
       onClick={() => {
         if (heldPokemon) setHeldPokemon(null);
       }}
@@ -458,7 +458,7 @@ const TrainerManager: React.FC = () => {
           <Button
             variant="primary"
             onClick={() => navigate(`/dm/setup/${campaign?.id || 'demo'}`)}
-            className="px-6 py-2 shadow-lg shadow-[var(--color-primary)]/10 transition-all transform hover:-translate-y-0.5"
+            className="px-6 py-2 shadow-lg shadow-[var(--shadow-card)]/10 transition-all transform hover:-translate-y-0.5"
           >
             Start Encounter
           </Button>
@@ -491,7 +491,7 @@ const TrainerManager: React.FC = () => {
 
         <div className="lg:col-span-6 flex flex-col gap-6">
           {selectedTrainer ? (
-            <Card variant="glass" padding="none" className="flex flex-col h-full">
+            <Card variant="glass" padding="none" className="flex flex-col h-full" elevation={1}>
 
               <TrainerProfileHeader
                 selectedTrainer={selectedTrainer}
@@ -518,7 +518,7 @@ const TrainerManager: React.FC = () => {
                 )}
 
                 {rosterView === 'BOX' && (
-                  <div className="h-full min-h-[500px]">
+                  <div className="h-full min-h-[31.25rem]">
                     <PCBoxGrid
                       trainer={selectedTrainer}
                       allPokemon={pokemonInstances}
@@ -530,7 +530,7 @@ const TrainerManager: React.FC = () => {
                 )}
 
                 {rosterView === 'BAG' && (
-                  <div className="h-full min-h-[500px]">
+                  <div className="h-full min-h-[31.25rem]">
                     <InventoryGrid
                       trainer={selectedTrainer}
                       partyPokemon={trainerParty}
@@ -543,7 +543,7 @@ const TrainerManager: React.FC = () => {
               </div>
             </Card>
           ) : (
-            <Card variant="ghost" className="flex flex-col items-center justify-center h-full opacity-50 p-10 min-h-[500px]">
+            <Card variant="ghost" className="flex flex-col items-center justify-center h-full opacity-50 p-10 min-h-[31.25rem]" elevation={1}>
               <Users size={64} className="mb-4 opacity-50" />
               <Typography variant="h2" className="mb-2">No Trainer Selected</Typography>
               <Typography variant="body">Select a trainer from the list on the left to view and manage their details.</Typography>
@@ -659,7 +659,7 @@ const TrainerManager: React.FC = () => {
                   setIsSettingsOpen(false);
                   await handleShortRestAll();
                 }}
-                className="w-full justify-center bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 border-blue-500/30 font-semibold"
+                className="w-full justify-center bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20 text-[var(--color-primary)] border-[var(--color-primary)]/30 font-semibold"
               >
                 🔋 Trigger Short Rest (All Pokémon)
               </Button>

@@ -5,8 +5,7 @@ import {
   evaluateTypeInterception,
   evaluateStatStageReduction,
 } from '../CombatantProperties';
-import { getEffectiveStat } from '../DamageCalculator';
-import { calculateInitiative } from '../InitiativeTracker';
+import { getEffectiveStat, getInitiativeScore } from '../DamageCalculator';
 
 describe('CombatantProperties & Stat Engines', () => {
   describe('checkDynamicProperty', () => {
@@ -205,7 +204,7 @@ describe('CombatantProperties & Stat Engines', () => {
     });
   });
 
-  describe('calculateInitiative (Speed Bracket Adjustments)', () => {
+  describe('getInitiativeScore (Speed Bracket Adjustments)', () => {
     const defaultPokemon = {
       base_stats: { speed: 100 },
       level: 50,
@@ -214,18 +213,10 @@ describe('CombatantProperties & Stat Engines', () => {
     };
 
     it('computes basic initiative based on effective speed', () => {
-      const score = calculateInitiative(defaultPokemon);
+      const score = getInitiativeScore(defaultPokemon);
       // Effective speed = 120 (core: floor(231*50/100) = 115 -> 120)
-      // Bracket = 0
       // Score = 120
       expect(score).toBe(120);
-    });
-
-    it('applies move priority brackets', () => {
-      const score = calculateInitiative(defaultPokemon, { priority: 1 });
-      // Bracket = 1 * 10000 = 10000
-      // Speed = 120
-      expect(score).toBe(10120);
     });
 
     it('cuts speed in half if fainted/paralyzed', () => {
@@ -233,12 +224,12 @@ describe('CombatantProperties & Stat Engines', () => {
         ...defaultPokemon,
         status_conditions: [{ type: 'Paralyzed' }],
       };
-      const score = calculateInitiative(paralyzedPokemon);
+      const score = getInitiativeScore(paralyzedPokemon);
       expect(score).toBe(60); // 120 / 2 = 60
     });
 
     it('inverts speed order if Trick Room is active', () => {
-      const score = calculateInitiative(defaultPokemon, null, 0, true);
+      const score = getInitiativeScore(defaultPokemon, true);
       // Trick Room: 10000 - 120 = 9880
       expect(score).toBe(9880);
     });
@@ -258,7 +249,7 @@ describe('CombatantProperties & Stat Engines', () => {
         },
       };
 
-      const score = calculateInitiative(slowPoke);
+      const score = getInitiativeScore(slowPoke);
       expect(score).toBe(120 - 20000);
     });
   });

@@ -1,0 +1,1755 @@
+Validation Check Date: 2026-07-05T08:39:03.893Z
+Checked 88 file(s).
+
+📁 File: src\components\atoms\AlertModal.tsx
+   [Line 17] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div className="flex items-center gap-2 text-yellow-400">
+
+📁 File: src\components\atoms\Badge.tsx
+   [Line 52] [⚠️ WARNING] [RAW_BOX_SHADOW] Raw boxShadow used. Use MUI elevation or theme-aware Tailwind shadows.
+     👉 Code: boxShadow: 'inherit'
+
+📁 File: src\components\atoms\Input.tsx
+   [Line 28] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: const inputProps = slotProps?.input as any;
+
+   [Line 29] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: const htmlInputProps = slotProps?.htmlInput as any;
+
+📁 File: src\components\atoms\Modal.tsx
+   [Line 50] [⚠️ WARNING] [LARGE_STYLE_OBJECT] Large inline style object found (7 properties). Prefer Tailwind utility classes for component layouts.
+     👉 Code: style={{ zIndex } as React.CSSProperties}
+
+📁 File: src\components\atoms\ProgressBar.tsx
+   [Line 34] [⚠️ WARNING] [RAW_BOX_SHADOW] Raw boxShadow used. Use MUI elevation or theme-aware Tailwind shadows.
+     👉 Code: boxShadow: barShadow,
+
+📁 File: src\components\atoms\Select.tsx
+   [Line 23] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: onChange={onChange as any}
+
+📁 File: src\components\molecules\MoveButton.tsx
+   [Line 15] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via '<any>'. Refactor code to use accurate type mappings.
+     👉 Code: const [moveData, setMoveData] = useState<any>(null);
+
+   [Line 54] [⚠️ WARNING] [RAW_BOX_SHADOW] Raw boxShadow used. Use MUI elevation or theme-aware Tailwind shadows.
+     👉 Code: boxShadow: `0 2px 8px ${typeColor}10`,
+
+📁 File: src\components\molecules\PCBoxPaintbrushToolbar.tsx
+   [Line 54] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-purple-950' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="bg-purple-950/20 border-2 border-purple-500/40 shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 rounded-xl animate-in slide-in-from-top-4 duration-200 z-30 relative" elevation={1}>
+
+   [Line 54] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-purple-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="bg-purple-950/20 border-2 border-purple-500/40 shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 rounded-xl animate-in slide-in-from-top-4 duration-200 z-30 relative" elevation={1}>
+
+   [Line 56] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Paintbrush size={16} className="text-purple-400 animate-pulse" />
+
+   [Line 57] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-100' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="body" className="font-bold text-purple-100 text-sm">Slot Paintbrush Tool</Typography>
+
+   [Line 58] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="caption" className="text-purple-300/80 hidden lg:inline-block ml-1 font-medium text-xs">Click slots in the box to paint them!</Typography>
+
+   [Line 64] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="label" className="text-purple-300">Color:</Typography>
+
+   [Line 83] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="label" className="text-purple-300">Texture:</Typography>
+
+   [Line 99] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="label" className="text-purple-300">Style:</Typography>
+
+   [Line 114] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="label" className="text-purple-300">Badge:</Typography>
+
+   [Line 137] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-purple-950' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/35 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
+
+   [Line 137] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-purple-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/35 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
+
+   [Line 137] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-200' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/35 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
+
+   [Line 137] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-purple-900' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/35 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
+
+   [Line 148] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-purple-950' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/30 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
+
+   [Line 148] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-purple-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/30 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
+
+   [Line 148] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-200' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/30 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
+
+   [Line 148] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-purple-900' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/30 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
+
+   [Line 162] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-200' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="w-full text-left px-2.5 py-1.5 text-xs text-orange-200 hover:bg-orange-950/20 hover:text-orange-100 rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
+
+   [Line 162] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-orange-950' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="w-full text-left px-2.5 py-1.5 text-xs text-orange-200 hover:bg-orange-950/20 hover:text-orange-100 rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
+
+   [Line 162] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-100' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="w-full text-left px-2.5 py-1.5 text-xs text-orange-200 hover:bg-orange-950/20 hover:text-orange-100 rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
+
+   [Line 205] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-purple-600' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-4 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-md border-0 cursor-pointer"
+
+   [Line 205] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-purple-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-4 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-md border-0 cursor-pointer"
+
+📁 File: src\components\organisms\battle\BattleActionLog.tsx
+   [Line 53] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-teal-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="text-[10px] text-teal-400 hover:text-white uppercase font-bold tracking-widest transition-colors cursor-pointer bg-[var(--bg-surface)]/50 hover:bg-[var(--bg-surface)] px-3 min-h-[44px] rounded border border-[var(--border-subtle)] font-semibold"
+
+📁 File: src\components\organisms\battle\CatchAssistantModal.tsx
+   [Line 48] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: <Sprite url={activeCatch.sprite_url} name={activeCatch.name} isShiny={activeCatch.is_shiny} gender={activeCatch.gender as any} sprites={activeCatch.sprites} size="lg" />
+
+   [Line 93] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <option value="ultra-ball" className="bg-[var(--bg-panel)] font-sans text-yellow-400">🟡 Ultra Ball (-4 DC)</option>
+
+   [Line 94] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <option value="master-ball" className="bg-[var(--bg-panel)] font-sans text-purple-400">🟣 Master Ball (Auto-Catch)</option>
+
+   [Line 120] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="h2" className="text-purple-400 font-extrabold uppercase animate-pulse">Guaranteed Auto-Catch! 🌟</Typography>
+
+   [Line 122] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-cyan-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="h2" className="text-cyan-400 font-black">
+
+📁 File: src\components\organisms\battle\TrainerBattlePanel.tsx
+   [Line 48] [⚠️ WARNING] [REACT_19_PATTERNS] Legacy useState for loading state found. Consider useActionState, useFormStatus, or startTransition (React 19).
+     👉 Code: const [isLoadingMove, setIsLoadingMove] = useState(false);
+
+   [Line 644] [⚠️ WARNING] [CUSTOM_MODAL_A11Y] Custom high z-index overlay wrapper lacks required accessibility attributes (role="dialog" and aria-modal="true").
+     👉 Code: <div className="absolute inset-0 bg-[var(--bg-surface)]/90 backdrop-blur-md z-45 flex flex-col items-center justify-center p-6 text-center space-y-4 animate-in fade-in duration-300 rounded-2xl border border-[var(--color-danger)]/30">
+
+   [Line 18] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: active_perks?: any[];
+
+   [Line 19] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: custom_ability?: any;
+
+   [Line 25] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: session: any;
+
+   [Line 28] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: onQueueAction: (pokemonId: string, action: any) => Promise<void>;
+
+   [Line 104] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: (a: any) => a.id.toLowerCase() === cleanAbId || a.name.toLowerCase() === cleanAbId
+
+   [Line 110] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0,
+
+   [Line 112] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: } as any);
+
+   [Line 121] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: (a: any) => a.id.toLowerCase() === cleanAbId || a.name.toLowerCase() === cleanAbId
+
+   [Line 127] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0,
+
+   [Line 129] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: } as any);
+
+   [Line 136] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: (a: any) => a.id.toLowerCase() === cleanAbId || a.name.toLowerCase() === cleanAbId
+
+   [Line 142] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0,
+
+   [Line 144] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: } as any);
+
+   [Line 822] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: const pkmnAny = pkmn as any;
+
+   [Line 826] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: pkmnAny.custom_ability?.triggers?.some((t: any) => t.actions?.some((a: any) => a.id === 'choice_lock')) ||
+
+   [Line 826] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: pkmnAny.custom_ability?.triggers?.some((t: any) => t.actions?.some((a: any) => a.id === 'choice_lock')) ||
+
+   [Line 827] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: pkmnAny.custom_held_item?.triggers?.some((t: any) => t.actions?.some((a: any) => a.id === 'choice_lock')) ||
+
+   [Line 827] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: pkmnAny.custom_held_item?.triggers?.some((t: any) => t.actions?.some((a: any) => a.id === 'choice_lock')) ||
+
+   [Line 957] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: {Object.values(myTrainer.inventory || {}).map((item: any) => {
+
+   [Line 996] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: {Object.values(myTrainer.inventory || {}).filter((i: any) => i.quantity > 0).length === 0 && (
+
+   [Line 437] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-amber-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: targetStyle = 'border-amber-400 ring-4 ring-amber-400/60 shadow-[var(--shadow-card)] scale-[1.02] z-10';
+
+   [Line 437] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'ring-amber-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: targetStyle = 'border-amber-400 ring-4 ring-amber-400/60 shadow-[var(--shadow-card)] scale-[1.02] z-10';
+
+   [Line 439] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: targetStyle = 'border-dashed border-amber-500/70 hover:border-amber-400 cursor-pointer animate-pulse';
+
+   [Line 439] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-amber-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: targetStyle = 'border-dashed border-amber-500/70 hover:border-amber-400 cursor-pointer animate-pulse';
+
+   [Line 520] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div className="absolute inset-0 bg-amber-500/20 backdrop-blur-[0.5px] flex flex-col items-center justify-center">
+
+   [Line 521] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="text-[9px] font-black text-amber-300 drop-shadow-[var(--shadow-card)] tracking-widest leading-none">
+
+   [Line 541] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-orange-600' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className={`text-[7px] font-black uppercase px-1 py-0.5 rounded border ${isPos ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/20' : 'bg-orange-600/10 text-orange-400 border-orange-500/20'}`}>
+
+   [Line 541] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className={`text-[7px] font-black uppercase px-1 py-0.5 rounded border ${isPos ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/20' : 'bg-orange-600/10 text-orange-400 border-orange-500/20'}`}>
+
+   [Line 541] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-orange-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className={`text-[7px] font-black uppercase px-1 py-0.5 rounded border ${isPos ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/20' : 'bg-orange-600/10 text-orange-400 border-orange-500/20'}`}>
+
+   [Line 598] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="text-[8px] font-bold bg-slate-850 text-amber-500 px-1.5 py-0.5 rounded truncate max-w-[95%] font-mono uppercase tracking-wide leading-none">
+
+   [Line 679] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-amber-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div className="absolute bottom-2 left-2 right-2 max-w-md mx-auto p-3 bg-gradient-to-r from-amber-600 to-yellow-600 border border-amber-400 backdrop-blur-md rounded-xl shadow-xl flex justify-between items-center px-4 animate-in slide-in-from-bottom-2 duration-300 z-30">
+
+   [Line 805] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-amber-950' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className={`flex-1 min-w-[3.4375rem] min-h-[38px] py-1.5 px-2 text-[10px] font-bold uppercase rounded-lg transition-colors cursor-pointer border ${activeTab === 'RUN' ? 'bg-amber-950/40 text-amber-400 border-amber-500/30' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-core)]'}`}
+
+   [Line 805] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className={`flex-1 min-w-[3.4375rem] min-h-[38px] py-1.5 px-2 text-[10px] font-bold uppercase rounded-lg transition-colors cursor-pointer border ${activeTab === 'RUN' ? 'bg-amber-950/40 text-amber-400 border-amber-500/30' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-core)]'}`}
+
+   [Line 805] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className={`flex-1 min-w-[3.4375rem] min-h-[38px] py-1.5 px-2 text-[10px] font-bold uppercase rounded-lg transition-colors cursor-pointer border ${activeTab === 'RUN' ? 'bg-amber-950/40 text-amber-400 border-amber-500/30' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-core)]'}`}
+
+   [Line 846] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: : 'border-[var(--border-subtle)] hover:border-amber-500/50 bg-[var(--bg-panel)]/40 hover:bg-[var(--bg-surface)]/40'
+
+   [Line 972] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: {item.name} <strong className="text-[10px] text-amber-500 font-mono">x{item.quantity}</strong>
+
+📁 File: src\components\organisms\BattleSetup\Step1Settings.tsx
+   [Line 24] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via '<any>'. Refactor code to use accurate type mappings.
+     👉 Code: setFieldSettings: React.Dispatch<React.SetStateAction<any>>;
+
+   [Line 67] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: setFieldSettings((prev: any) => ({
+
+   [Line 74] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: setFieldSettings((prev: any) => {
+
+   [Line 219] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: onChange={(e) => handleFieldSettingChange(e as any)}
+
+   [Line 230] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: onChange={(e) => handleFieldSettingChange(e as any)}
+
+   [Line 243] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: setFieldSettings((prev: any) => ({
+
+📁 File: src\components\organisms\BattleSetup\Step2PlayerTeam.tsx
+   [Line 111] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} isFainted={p.current_hp === 0} sprites={p.sprites} size="md" className="mb-1" />
+
+📁 File: src\components\organisms\BattleSetup\Step3OpponentTeam.tsx
+   [Line 128] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} sprites={p.sprites} size="md" />
+
+   [Line 212] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} sprites={p.sprites} size="md" className="mb-1" />
+
+📁 File: src\components\organisms\BattleSetup\Step4Review.tsx
+   [Line 62] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} sprites={p.sprites} size="sm" />
+
+   [Line 88] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} sprites={p.sprites} size="sm" />
+
+   [Line 37] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-amber-950' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div className="bg-amber-950/20 border border-amber-500/30 p-4 rounded-xl text-amber-400 font-bold flex items-start gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
+
+   [Line 37] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div className="bg-amber-950/20 border border-amber-500/30 p-4 rounded-xl text-amber-400 font-bold flex items-start gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
+
+   [Line 37] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div className="bg-amber-950/20 border border-amber-500/30 p-4 rounded-xl text-amber-400 font-bold flex items-start gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
+
+📁 File: src\components\organisms\CampaignNavigation.tsx
+   [Line 285] [⚠️ WARNING] [LARGE_STYLE_OBJECT] Large inline style object found (9 properties). Prefer Tailwind utility classes for component layouts.
+     👉 Code: style={{
+
+   [Line 335] [⚠️ WARNING] [LARGE_STYLE_OBJECT] Large inline style object found (3 properties). Prefer Tailwind utility classes for component layouts.
+     👉 Code: style={{
+
+   [Line 238] [⚠️ WARNING] [RAW_BOX_SHADOW] Raw boxShadow used. Use MUI elevation or theme-aware Tailwind shadows.
+     👉 Code: boxShadow: 'var(--shadow-card)',
+
+   [Line 62] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-orange-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: { id: 'volcano', name: 'Cinnabar Volcano', colorClass: 'bg-orange-500' },
+
+   [Line 64] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-purple-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: { id: 'lavender', name: 'Lavender Ghost', colorClass: 'bg-purple-500' },
+
+📁 File: src\components\organisms\compendium\CompendiumAbilitiesTab.tsx
+   [Line 65] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className={a.wildBlocked ? 'text-orange-400 font-bold' : 'opacity-60'}>Ban Wild</Typography>
+
+📁 File: src\components\organisms\compendium\CompendiumConditionsTab.tsx
+   [Line 34] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="font-bold text-yellow-400">{c.catchModifier === 0 ? 'None' : `${c.catchModifier}`}</Typography>
+
+📁 File: src\components\organisms\compendium\CompendiumDetailDrawer.tsx
+   [Line 24] [⚠️ WARNING] [CUSTOM_MODAL_A11Y] Custom high z-index overlay wrapper lacks required accessibility attributes (role="dialog" and aria-modal="true").
+     👉 Code: <div className="fixed inset-0 z-50 overflow-hidden flex justify-end">
+
+   [Line 11] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: selectedEntity: any;
+
+   [Line 67] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: (e.target as any).src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/0.png';
+
+   [Line 86] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: {Object.entries(selectedEntity.base_stats || {}).map(([stat, val]: any) => (
+
+   [Line 129] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: (e.target as any).src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png';
+
+   [Line 155] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: {selectedEntity.triggers.map((t: any, idx: number) => (
+
+   [Line 263] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: {selectedEntity.triggers.map((t: any, idx: number) => (
+
+   [Line 268] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ':any'. Refactor code to use accurate type mappings.
+     👉 Code: <Typography component="span" className="text-[var(--color-success)]">Actions:</Typography> {t.actions?.length || 0} ({t.actions?.map((a:any) => a.id).join(', ')})
+
+   [Line 107] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="font-extrabold text-lg text-yellow-400">
+
+   [Line 157] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="text-yellow-400 uppercase font-black">WHEN {t.trigger_event}</Typography>
+
+   [Line 159] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-indigo-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="text-indigo-400">Target:</Typography> {t.target}<br/>
+
+   [Line 234] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="font-bold uppercase tracking-wider text-purple-400">{selectedEntity.tabletop_mechanics.aoe_shape}</Typography>
+
+   [Line 265] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="text-yellow-400 uppercase font-black">WHEN {t.event?.id || 'event'}</Typography>
+
+   [Line 267] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-indigo-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="text-indigo-400">Conditions:</Typography> {t.conditions?.length || 0}<br/>
+
+📁 File: src\components\organisms\compendium\CompendiumItemsTab.tsx
+   [Line 43] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: (e.target as any).src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png';
+
+   [Line 76] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className={i.wildBlocked ? 'text-orange-400 font-bold' : 'opacity-60'}>Ban Wild</Typography>
+
+📁 File: src\components\organisms\compendium\CompendiumMovesTab.tsx
+   [Line 71] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className={m.wildBlocked ? 'text-orange-400 font-bold' : 'opacity-60'}>Ban Wild</Typography>
+
+📁 File: src\components\organisms\compendium\CompendiumPokemonTab.tsx
+   [Line 67] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className={p.wildBlocked ? 'text-orange-400 font-bold' : 'opacity-60'}>Ban Wild</Typography>
+
+📁 File: src\components\organisms\compendium\CompendiumTypesTab.tsx
+   [Line 99] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="h3" className="text-purple-400 mb-3 flex items-center gap-2 border-b border-[var(--border-subtle)] pb-1">
+
+📁 File: src\components\organisms\compendium\CompendiumWeatherTab.tsx
+   [Line 13] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="h2" className="mb-4 flex items-center gap-2 text-yellow-400">
+
+📁 File: src\components\organisms\DynamicRuleBuilder.tsx
+   [Line 14] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: rules: any[];
+
+   [Line 15] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: onChange: (rules: any[]) => void;
+
+   [Line 377] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const groupedConditions: Record<number, Array<{ cond: any; originalIdx: number }>> = {};
+
+   [Line 147] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-purple-900' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="w-auto h-auto py-0 bg-purple-900/50 border border-purple-800 text-purple-200 text-xs font-bold"
+
+   [Line 147] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-purple-800' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="w-auto h-auto py-0 bg-purple-900/50 border border-purple-800 text-purple-200 text-xs font-bold"
+
+   [Line 147] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-200' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="w-auto h-auto py-0 bg-purple-900/50 border border-purple-800 text-purple-200 text-xs font-bold"
+
+   [Line 408] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-orange-900' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div className="bg-orange-900/30 p-1.5 rounded border border-orange-900/50 mt-1">
+
+   [Line 408] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-orange-900' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div className="bg-orange-900/30 p-1.5 rounded border border-orange-900/50 mt-1">
+
+   [Line 409] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Filter size={14} className="text-orange-400" />
+
+   [Line 458] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="text-[10px] uppercase font-bold tracking-widest text-orange-400 hover:text-orange-300 flex items-center gap-1 bg-orange-900/20 border-orange-900/50 h-[28px] py-1 px-2"
+
+   [Line 458] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="text-[10px] uppercase font-bold tracking-widest text-orange-400 hover:text-orange-300 flex items-center gap-1 bg-orange-900/20 border-orange-900/50 h-[28px] py-1 px-2"
+
+   [Line 458] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-orange-900' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="text-[10px] uppercase font-bold tracking-widest text-orange-400 hover:text-orange-300 flex items-center gap-1 bg-orange-900/20 border-orange-900/50 h-[28px] py-1 px-2"
+
+   [Line 458] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-orange-900' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="text-[10px] uppercase font-bold tracking-widest text-orange-400 hover:text-orange-300 flex items-center gap-1 bg-orange-900/20 border-orange-900/50 h-[28px] py-1 px-2"
+
+📁 File: src\components\organisms\HoverSummarySidebar.tsx
+   [Line 39] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: gender={hoveredPokemon.gender as any}
+
+📁 File: src\components\organisms\InterceptModal.tsx
+   [Line 129] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: <Sprite url={t.sprite_url} name={t.name} isShiny={t.is_shiny} gender={t.gender as any} sprites={t.sprites} size="sm" />
+
+   [Line 178] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: <Sprite url={target.sprite_url} name={target.name} isShiny={target.is_shiny} gender={target.gender as any} sprites={target.sprites} size="sm" />
+
+   [Line 230] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div className="bg-[var(--bg-surface)]/80 rounded-xl border border-amber-500/30 p-4 mb-6 shadow-[var(--shadow-card)] relative overflow-hidden">
+
+   [Line 231] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div className="absolute top-0 left-0 w-1 h-full bg-amber-500 shadow-[var(--shadow-card)]"></div>
+
+   [Line 233] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <strong className="flex items-center gap-2 text-orange-400 font-black tracking-widest text-sm uppercase mb-1">
+
+   [Line 236] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <strong className="text-2xl text-amber-400 font-black drop-shadow-[var(--shadow-card)]">
+
+📁 File: src\components\organisms\InventoryGrid.tsx
+   [Line 128] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: onChange={(e) => setSortBy(e.target.value as any)}
+
+   [Line 293] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: gender={p.gender as any}
+
+📁 File: src\components\organisms\modals\AddPokemonModal.tsx
+   [Line 36] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via '<any>'. Refactor code to use accurate type mappings.
+     👉 Code: const { data: campaign } = useFirebaseSync<any>('campaigns', campaignId);
+
+   [Line 46] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via '<any>'. Refactor code to use accurate type mappings.
+     👉 Code: const [meta, setMeta] = useState<any>(null);
+
+   [Line 143] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const data: any = await fetchPokemonData(pokemonName, level, campaignId);
+
+   [Line 164] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: } catch (err: any) {
+
+   [Line 185] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const standardAbilities = finalPokemon.available_abilities.filter((a: any) => !a.is_hidden);
+
+   [Line 205] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: finalPokemon.gender = genderMode as any;
+
+   [Line 211] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: .filter((m: any) => m.level <= finalPokemon.level)
+
+   [Line 212] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: .map((m: any) => m.name);
+
+   [Line 359] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: gender={(genderMode === 'Random' ? 'Male' : genderMode) as any}
+
+   [Line 458] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: {stagedPokemon.available_abilities.map((a: any) => (
+
+   [Line 504] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: const val = e.target.value as any;
+
+📁 File: src\components\organisms\modals\EditPokemonModal\EditPokemonProfile.tsx
+   [Line 31] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: setGender: (val: any) => void;
+
+   [Line 38] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: setStatus: (val: any) => void;
+
+   [Line 45] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: hpHealers: any[];
+
+   [Line 46] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: statusCures: any[];
+
+   [Line 98] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: gender={gender as any}
+
+   [Line 228] [⚠️ WARNING] [RAW_BOX_SHADOW] Raw boxShadow used. Use MUI elevation or theme-aware Tailwind shadows.
+     👉 Code: boxShadow: 'none',
+
+   [Line 273] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-pink-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Heart size={14} className="text-pink-500" /> {friendship}
+
+   [Line 411] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'ring-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div className={`w-10 h-6 rounded-full relative border shrink-0 transition-all duration-300 peer-focus-visible:ring-2 peer-focus-visible:ring-yellow-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--bg-surface)] peer-focus:ring-2 peer-focus:ring-yellow-400/50 peer-focus:outline-none focus-visible:outline-none ${isShiny ? 'bg-yellow-400 border-yellow-500/80 shadow-[var(--shadow-card)]' : 'bg-[var(--bg-raised)] border-[var(--border-subtle)]/80'}`}>
+
+   [Line 411] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'ring-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div className={`w-10 h-6 rounded-full relative border shrink-0 transition-all duration-300 peer-focus-visible:ring-2 peer-focus-visible:ring-yellow-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--bg-surface)] peer-focus:ring-2 peer-focus:ring-yellow-400/50 peer-focus:outline-none focus-visible:outline-none ${isShiny ? 'bg-yellow-400 border-yellow-500/80 shadow-[var(--shadow-card)]' : 'bg-[var(--bg-raised)] border-[var(--border-subtle)]/80'}`}>
+
+   [Line 411] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div className={`w-10 h-6 rounded-full relative border shrink-0 transition-all duration-300 peer-focus-visible:ring-2 peer-focus-visible:ring-yellow-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--bg-surface)] peer-focus:ring-2 peer-focus:ring-yellow-400/50 peer-focus:outline-none focus-visible:outline-none ${isShiny ? 'bg-yellow-400 border-yellow-500/80 shadow-[var(--shadow-card)]' : 'bg-[var(--bg-raised)] border-[var(--border-subtle)]/80'}`}>
+
+   [Line 411] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-yellow-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div className={`w-10 h-6 rounded-full relative border shrink-0 transition-all duration-300 peer-focus-visible:ring-2 peer-focus-visible:ring-yellow-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--bg-surface)] peer-focus:ring-2 peer-focus:ring-yellow-400/50 peer-focus:outline-none focus-visible:outline-none ${isShiny ? 'bg-yellow-400 border-yellow-500/80 shadow-[var(--shadow-card)]' : 'bg-[var(--bg-raised)] border-[var(--border-subtle)]/80'}`}>
+
+   [Line 414] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="label" className="group-hover:text-yellow-400 transition-colors whitespace-nowrap">Shiny Form</Typography>
+
+📁 File: src\components\organisms\modals\EditPokemonModal\index.tsx
+   [Line 113] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: .filter((condSet: any[]) => !condSet.some((c: any) => c.type === 'location' || c.type === 'min_affection'))
+
+   [Line 113] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: .filter((condSet: any[]) => !condSet.some((c: any) => c.type === 'location' || c.type === 'min_affection'))
+
+   [Line 114] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: .map((condSet: any[]) => {
+
+   [Line 115] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const validSet = condSet.filter((c: any) => c.type !== 'trigger');
+
+   [Line 196] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: fetchPokemonLearnset(pokemon.name).then((data: any) => {
+
+   [Line 234] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: gender: gender as any,
+
+   [Line 239] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: status_conditions: status !== 'None' ? [{ type: status as any, turns_active: 0 }] : [],
+
+   [Line 270] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: gender: gender as any,
+
+   [Line 274] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: status_conditions: status !== 'None' ? [{ type: status as any, turns_active: 0 }] : [],
+
+   [Line 337] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: onClick={() => setActiveTab(tab as any)}
+
+   [Line 384] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: tmMoves={tmMoves as any}
+
+📁 File: src\components\organisms\modals\EvolutionWizardModal.tsx
+   [Line 24] [⚠️ WARNING] [REACT_19_PATTERNS] Legacy useState for loading state found. Consider useActionState, useFormStatus, or startTransition (React 19).
+     👉 Code: const [isLoading, setIsLoading] = useState(true);
+
+   [Line 72] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const resolveEvolutionGender = (opt: any) => {
+
+   [Line 109] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const evaluateConditionSet = (conds: any[]) => {
+
+   [Line 144] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: .filter((condSet: any[]) => !condSet.some((c: any) => c.type === 'location' || c.type === 'min_affection'))
+
+   [Line 144] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: .filter((condSet: any[]) => !condSet.some((c: any) => c.type === 'location' || c.type === 'min_affection'))
+
+   [Line 145] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: .map((condSet: any[]) => ({
+
+   [Line 146] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: condSet: condSet.filter((c: any) => c.type !== 'trigger'),
+
+   [Line 150] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: if (evaluatedConditionSets.length > 0 && evaluatedConditionSets.some((s: any) => s.met)) {
+
+   [Line 167] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const renderConditionText = (c: any) => {
+
+   [Line 204] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: gender={resolveEvolutionGender(opt) as any}
+
+   [Line 213] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: {opt.evaluatedConditionSets.map((set: any, setIdx: number) => (
+
+   [Line 218] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: {set.condSet.map((c: any, cIdx: number) => (
+
+📁 File: src\components\organisms\modals\TurnResolutionModal.tsx
+   [Line 23] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: previewActions: any[];
+
+   [Line 24] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: chanceEvents: any[];
+
+   [Line 26] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: onOverrideChange: (key: string, value: any) => void;
+
+   [Line 177] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: {action.targetResolutions?.map((res: any, rIdx: number) => {
+
+   [Line 226] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: {res.chances.map((event: any) => {
+
+   [Line 96] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="text-amber-400 font-extrabold tracking-wide text-center block w-full">
+
+   [Line 122] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="p-4 rounded-xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all duration-300 bg-gradient-to-r from-[var(--bg-panel)] to-[var(--bg-surface)] border border-amber-500/10"
+
+   [Line 124] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div className="absolute top-0 left-0 w-1.5 h-full bg-amber-500 shadow-[var(--shadow-card)]"></div>
+
+   [Line 130] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="text-xs bg-[var(--bg-surface)] text-amber-400 font-mono font-bold px-2 py-0.5 rounded shadow-inner">
+
+   [Line 133] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-200' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="h4" className="capitalize text-amber-200">
+
+   [Line 193] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-amber-950' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="bg-amber-950/80 border border-amber-500/40 text-amber-300 font-black rounded px-1.5 py-0.5 text-[9px] tracking-wide">
+
+   [Line 193] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="bg-amber-950/80 border border-amber-500/40 text-amber-300 font-black rounded px-1.5 py-0.5 text-[9px] tracking-wide">
+
+   [Line 193] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="bg-amber-950/80 border border-amber-500/40 text-amber-300 font-black rounded px-1.5 py-0.5 text-[9px] tracking-wide">
+
+   [Line 202] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-orange-950' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="bg-orange-950/80 border border-orange-500/40 text-orange-300 font-black rounded px-1.5 py-0.5 text-[9px] tracking-wide">
+
+   [Line 202] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-orange-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="bg-orange-950/80 border border-orange-500/40 text-orange-300 font-black rounded px-1.5 py-0.5 text-[9px] tracking-wide">
+
+   [Line 202] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="bg-orange-950/80 border border-orange-500/40 text-orange-300 font-black rounded px-1.5 py-0.5 text-[9px] tracking-wide">
+
+   [Line 216] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="font-mono font-bold text-orange-400 text-sm">
+
+   [Line 239] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="form-checkbox h-3.5 w-3.5 bg-[var(--bg-surface)] border-[var(--border-subtle)] rounded text-amber-500 focus:ring-amber-500 cursor-pointer"
+
+   [Line 239] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'ring-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="form-checkbox h-3.5 w-3.5 bg-[var(--bg-surface)] border-[var(--border-subtle)] rounded text-amber-500 focus:ring-amber-500 cursor-pointer"
+
+   [Line 271] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="h4" className="text-amber-300 font-bold border-b border-[var(--border-subtle)] pb-1 flex items-center gap-2">
+
+   [Line 300] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="form-checkbox h-4 w-4 bg-[var(--bg-surface)] border-[var(--border-subtle)] rounded text-amber-500 focus:ring-amber-500 cursor-pointer disabled:cursor-not-allowed"
+
+   [Line 300] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'ring-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="form-checkbox h-4 w-4 bg-[var(--bg-surface)] border-[var(--border-subtle)] rounded text-amber-500 focus:ring-amber-500 cursor-pointer disabled:cursor-not-allowed"
+
+📁 File: src\components\organisms\PCBoxGrid.tsx
+   [Line 338] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: boxId = undefined as any; // Roster doesn't use boxId
+
+   [Line 373] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: while(activeParty.length < 6) activeParty.push(null as any); // Pad array
+
+   [Line 376] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: activeParty[heldPokemon.origin.index] = destPokemonId as any;
+
+   [Line 873] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: onChange={(e) => setSortKeySelection(e.target.value as any)}
+
+   [Line 1055] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: gender={p.gender as any}
+
+   [Line 1163] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: gender={p.gender as any}
+
+   [Line 28] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-cyan-700' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: { id: 'blue', label: 'Ocean Blue', bgClass: 'bg-gradient-to-br from-cyan-950/80 to-blue-950/60 border-cyan-700/40 text-cyan-100' },
+
+   [Line 28] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-cyan-100' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: { id: 'blue', label: 'Ocean Blue', bgClass: 'bg-gradient-to-br from-cyan-950/80 to-blue-950/60 border-cyan-700/40 text-cyan-100' },
+
+   [Line 29] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-indigo-700' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: { id: 'purple', label: 'Misty Purple', bgClass: 'bg-gradient-to-br from-indigo-950/80 to-violet-950/60 border-indigo-700/40 text-indigo-100' },
+
+   [Line 29] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-indigo-100' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: { id: 'purple', label: 'Misty Purple', bgClass: 'bg-gradient-to-br from-indigo-950/80 to-violet-950/60 border-indigo-700/40 text-indigo-100' },
+
+   [Line 30] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-fuchsia-600' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: { id: 'pink', label: 'Cyber Pink', bgClass: 'bg-gradient-to-br from-purple-950/90 to-fuchsia-950/80 border-fuchsia-600/40 text-fuchsia-100' },
+
+   [Line 30] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-fuchsia-100' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: { id: 'pink', label: 'Cyber Pink', bgClass: 'bg-gradient-to-br from-purple-950/90 to-fuchsia-950/80 border-fuchsia-600/40 text-fuchsia-100' },
+
+   [Line 31] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-orange-700' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: { id: 'orange', label: 'Amber Orange', bgClass: 'bg-gradient-to-br from-amber-950/80 to-orange-950/60 border-orange-700/40 text-orange-100' }
+
+   [Line 31] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-100' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: { id: 'orange', label: 'Amber Orange', bgClass: 'bg-gradient-to-br from-amber-950/80 to-orange-950/60 border-orange-700/40 text-orange-100' }
+
+   [Line 553] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-cyan-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'blue') return 'border-2 shadow-[var(--shadow-card)] border-cyan-500/50';
+
+   [Line 554] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-indigo-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'purple') return 'border-2 shadow-[var(--shadow-card)] border-indigo-500/50';
+
+   [Line 555] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-fuchsia-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'pink') return 'border-2 shadow-[var(--shadow-card)] border-fuchsia-500/50';
+
+   [Line 556] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-orange-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'orange') return 'border-2 shadow-[var(--shadow-card)] border-orange-500/50';
+
+   [Line 562] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-cyan-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'blue') return 'border-2 border-cyan-500/60 ring-2 ring-cyan-500/10 shadow-[var(--shadow-card)]';
+
+   [Line 562] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'ring-cyan-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'blue') return 'border-2 border-cyan-500/60 ring-2 ring-cyan-500/10 shadow-[var(--shadow-card)]';
+
+   [Line 563] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-indigo-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'purple') return 'border-2 border-indigo-500/60 ring-2 ring-indigo-500/10 shadow-[var(--shadow-card)]';
+
+   [Line 563] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'ring-indigo-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'purple') return 'border-2 border-indigo-500/60 ring-2 ring-indigo-500/10 shadow-[var(--shadow-card)]';
+
+   [Line 564] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-fuchsia-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'pink') return 'border-2 border-fuchsia-500/60 ring-2 ring-fuchsia-500/15 shadow-[var(--shadow-card)]';
+
+   [Line 564] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'ring-fuchsia-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'pink') return 'border-2 border-fuchsia-500/60 ring-2 ring-fuchsia-500/15 shadow-[var(--shadow-card)]';
+
+   [Line 565] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-orange-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'orange') return 'border-2 border-orange-500/60 ring-2 ring-orange-500/10 shadow-[var(--shadow-card)]';
+
+   [Line 565] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'ring-orange-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'orange') return 'border-2 border-orange-500/60 ring-2 ring-orange-500/10 shadow-[var(--shadow-card)]';
+
+   [Line 690] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-purple-950' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="bg-purple-950/20 border-2 border-purple-500/40 shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 rounded-xl animate-in slide-in-from-top-4 duration-200 z-30 relative" elevation={1}>
+
+   [Line 690] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-purple-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="bg-purple-950/20 border-2 border-purple-500/40 shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 rounded-xl animate-in slide-in-from-top-4 duration-200 z-30 relative" elevation={1}>
+
+   [Line 692] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Paintbrush size={16} className="text-purple-400 animate-pulse" />
+
+   [Line 693] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-100' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="body" className="font-bold text-purple-100 text-sm">Box Wallpaper Designer</Typography>
+
+   [Line 694] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="caption" className="text-purple-300/80 hidden lg:inline-block ml-1 font-medium text-xs">Live box theme editor</Typography>
+
+   [Line 700] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="label" className="text-purple-300">Color:</Typography>
+
+   [Line 715] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="label" className="text-purple-300">Texture:</Typography>
+
+   [Line 730] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="label" className="text-purple-300">Style:</Typography>
+
+   [Line 751] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-purple-950' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/35 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
+
+   [Line 751] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-purple-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/35 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
+
+   [Line 751] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-200' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/35 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
+
+   [Line 751] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-purple-900' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/35 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
+
+   [Line 762] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-purple-950' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/30 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
+
+   [Line 762] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-purple-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/30 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
+
+   [Line 762] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-200' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/30 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
+
+   [Line 762] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-purple-900' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/30 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
+
+   [Line 776] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-200' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="w-full text-left px-2.5 py-1.5 text-xs text-orange-200 hover:bg-orange-950/20 hover:text-orange-100 rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
+
+   [Line 776] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-orange-950' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="w-full text-left px-2.5 py-1.5 text-xs text-orange-200 hover:bg-orange-950/20 hover:text-orange-100 rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
+
+   [Line 776] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-100' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="w-full text-left px-2.5 py-1.5 text-xs text-orange-200 hover:bg-orange-950/20 hover:text-orange-100 rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
+
+   [Line 819] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-purple-600' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-4 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-md border-0 cursor-pointer"
+
+   [Line 819] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-purple-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-4 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-md border-0 cursor-pointer"
+
+   [Line 828] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-cyan-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="bg-[var(--bg-surface)] border-2 border-cyan-500/40 shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 rounded-xl animate-in slide-in-from-top-4 duration-200 z-30 relative" elevation={1}>
+
+   [Line 830] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-cyan-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <ArrowUpDown size={16} className="text-cyan-400 animate-pulse" />
+
+   [Line 831] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-cyan-100' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="body" className="font-bold text-cyan-100 text-sm">Sort Wizard</Typography>
+
+   [Line 832] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-cyan-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="caption" className="text-cyan-300/80 hidden lg:inline-block ml-1 font-medium text-xs">Organize multiple boxes at once</Typography>
+
+   [Line 844] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-cyan-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ? 'border-cyan-500 bg-cyan-950/50 text-cyan-300 shadow-[var(--shadow-card)]'
+
+   [Line 844] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-cyan-950' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ? 'border-cyan-500 bg-cyan-950/50 text-cyan-300 shadow-[var(--shadow-card)]'
+
+   [Line 844] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-cyan-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ? 'border-cyan-500 bg-cyan-950/50 text-cyan-300 shadow-[var(--shadow-card)]'
+
+   [Line 859] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-cyan-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ? 'border-cyan-500 bg-cyan-950/40 text-cyan-200 shadow-[var(--shadow-card)] scale-[0.98]'
+
+   [Line 859] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-cyan-950' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ? 'border-cyan-500 bg-cyan-950/40 text-cyan-200 shadow-[var(--shadow-card)] scale-[0.98]'
+
+   [Line 859] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-cyan-200' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ? 'border-cyan-500 bg-cyan-950/40 text-cyan-200 shadow-[var(--shadow-card)] scale-[0.98]'
+
+   [Line 870] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-cyan-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="label" className="text-cyan-300">Sort By:</Typography>
+
+   [Line 901] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-cyan-600' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-4 bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow-md border-0 cursor-pointer"
+
+   [Line 901] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-cyan-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="h-8 px-4 bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow-md border-0 cursor-pointer"
+
+   [Line 929] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Paintbrush size={12} className="text-purple-400" />
+
+   [Line 992] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-cyan-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'blue') return 'bg-gradient-to-br from-cyan-950/50 to-blue-950/30 border-cyan-500/40 backdrop-blur-sm text-cyan-100';
+
+   [Line 992] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-cyan-100' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'blue') return 'bg-gradient-to-br from-cyan-950/50 to-blue-950/30 border-cyan-500/40 backdrop-blur-sm text-cyan-100';
+
+   [Line 993] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-indigo-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'purple') return 'bg-gradient-to-br from-indigo-950/50 to-violet-950/30 border-indigo-500/40 backdrop-blur-sm text-indigo-100';
+
+   [Line 993] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-indigo-100' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'purple') return 'bg-gradient-to-br from-indigo-950/50 to-violet-950/30 border-indigo-500/40 backdrop-blur-sm text-indigo-100';
+
+   [Line 994] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-fuchsia-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'pink') return 'bg-gradient-to-br from-purple-950/50 to-fuchsia-950/30 border-fuchsia-500/40 backdrop-blur-sm text-fuchsia-100';
+
+   [Line 994] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-fuchsia-100' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'pink') return 'bg-gradient-to-br from-purple-950/50 to-fuchsia-950/30 border-fuchsia-500/40 backdrop-blur-sm text-fuchsia-100';
+
+   [Line 995] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-orange-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'orange') return 'bg-gradient-to-br from-amber-950/50 to-orange-950/30 border-orange-500/40 backdrop-blur-sm text-orange-100';
+
+   [Line 995] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-100' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: if (colorId === 'orange') return 'bg-gradient-to-br from-amber-950/50 to-orange-950/30 border-orange-500/40 backdrop-blur-sm text-orange-100';
+
+   [Line 1004] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'ring-purple-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: const paintbrushHoverClass = paintbrushActive ? 'hover:ring-2 hover:ring-purple-400 hover:border-purple-400 cursor-crosshair' : '';
+
+   [Line 1004] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-purple-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: const paintbrushHoverClass = paintbrushActive ? 'hover:ring-2 hover:ring-purple-400 hover:border-purple-400 cursor-crosshair' : '';
+
+   [Line 1014] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'ring-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ${isHeld ? 'opacity-30 ring-2 ring-yellow-400 border-yellow-400 scale-95' : ''}
+
+   [Line 1014] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ${isHeld ? 'opacity-30 ring-2 ring-yellow-400 border-yellow-400 scale-95' : ''}
+
+   [Line 1099] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-cyan-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <FolderSync size={14} className="opacity-70 text-cyan-400" />
+
+   [Line 1154] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'ring-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ${isHeld ? 'opacity-30 ring-2 ring-yellow-400 border-yellow-400 scale-95' : ''}
+
+   [Line 1154] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ${isHeld ? 'opacity-30 ring-2 ring-yellow-400 border-yellow-400 scale-95' : ''}
+
+📁 File: src\components\organisms\PokemonCombatCard.tsx
+   [Line 26] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: active_perks?: any[];
+
+   [Line 27] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: custom_ability?: any;
+
+   [Line 41] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: queuedAction?: any;
+
+   [Line 42] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: onQueueAction?: (id: string, action: any) => Promise<void>;
+
+   [Line 445] [⚠️ WARNING] [RAW_BOX_SHADOW] Raw boxShadow used. Use MUI elevation or theme-aware Tailwind shadows.
+     👉 Code: boxShadow: 'none',
+
+   [Line 67] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-orange-600' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: fire: 'bg-orange-600/20 text-orange-400 border-orange-600/30',
+
+   [Line 67] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: fire: 'bg-orange-600/20 text-orange-400 border-orange-600/30',
+
+   [Line 67] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-orange-600' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: fire: 'bg-orange-600/20 text-orange-400 border-orange-600/30',
+
+   [Line 69] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-yellow-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: electric: 'bg-yellow-500/25 text-yellow-400 border-yellow-500/30',
+
+   [Line 69] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: electric: 'bg-yellow-500/25 text-yellow-400 border-yellow-500/30',
+
+   [Line 69] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-yellow-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: electric: 'bg-yellow-500/25 text-yellow-400 border-yellow-500/30',
+
+   [Line 71] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-cyan-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ice: 'bg-cyan-500/25 text-cyan-400 border-cyan-500/30',
+
+   [Line 71] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-cyan-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ice: 'bg-cyan-500/25 text-cyan-400 border-cyan-500/30',
+
+   [Line 71] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-cyan-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ice: 'bg-cyan-500/25 text-cyan-400 border-cyan-500/30',
+
+   [Line 73] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-purple-600' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: poison: 'bg-purple-600/20 text-purple-400 border-purple-600/30',
+
+   [Line 73] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: poison: 'bg-purple-600/20 text-purple-400 border-purple-600/30',
+
+   [Line 73] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-purple-600' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: poison: 'bg-purple-600/20 text-purple-400 border-purple-600/30',
+
+   [Line 74] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-amber-600' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ground: 'bg-amber-600/25 text-amber-400 border-amber-600/30',
+
+   [Line 74] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ground: 'bg-amber-600/25 text-amber-400 border-amber-600/30',
+
+   [Line 74] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-amber-600' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ground: 'bg-amber-600/25 text-amber-400 border-amber-600/30',
+
+   [Line 75] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-indigo-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: flying: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30',
+
+   [Line 75] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-indigo-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: flying: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30',
+
+   [Line 75] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-indigo-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: flying: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30',
+
+   [Line 76] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-pink-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: psychic: 'bg-pink-500/20 text-pink-400 border-pink-500/30',
+
+   [Line 76] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-pink-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: psychic: 'bg-pink-500/20 text-pink-400 border-pink-500/30',
+
+   [Line 76] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-pink-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: psychic: 'bg-pink-500/20 text-pink-400 border-pink-500/30',
+
+   [Line 77] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-lime-600' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: bug: 'bg-lime-600/25 text-lime-400 border-lime-600/30',
+
+   [Line 77] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-lime-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: bug: 'bg-lime-600/25 text-lime-400 border-lime-600/30',
+
+   [Line 77] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-lime-600' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: bug: 'bg-lime-600/25 text-lime-400 border-lime-600/30',
+
+   [Line 78] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-yellow-700' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: rock: 'bg-yellow-700/20 text-yellow-500 border-yellow-700/30',
+
+   [Line 78] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: rock: 'bg-yellow-700/20 text-yellow-500 border-yellow-700/30',
+
+   [Line 78] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-yellow-700' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: rock: 'bg-yellow-700/20 text-yellow-500 border-yellow-700/30',
+
+   [Line 79] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-violet-700' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ghost: 'bg-violet-700/20 text-violet-400 border-violet-700/30',
+
+   [Line 79] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-violet-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ghost: 'bg-violet-700/20 text-violet-400 border-violet-700/30',
+
+   [Line 79] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-violet-700' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ghost: 'bg-violet-700/20 text-violet-400 border-violet-700/30',
+
+   [Line 80] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-indigo-700' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: dragon: 'bg-indigo-700/20 text-indigo-400 border-indigo-700/30',
+
+   [Line 80] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-indigo-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: dragon: 'bg-indigo-700/20 text-indigo-400 border-indigo-700/30',
+
+   [Line 80] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-indigo-700' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: dragon: 'bg-indigo-700/20 text-indigo-400 border-indigo-700/30',
+
+   [Line 83] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-pink-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: fairy: 'bg-pink-400/20 text-pink-300 border-pink-400/30',
+
+   [Line 83] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-pink-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: fairy: 'bg-pink-400/20 text-pink-300 border-pink-400/30',
+
+   [Line 83] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-pink-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: fairy: 'bg-pink-400/20 text-pink-300 border-pink-400/30',
+
+   [Line 241] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-amber-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ? 'border-amber-400 ring-4 ring-amber-400/60 shadow-[var(--shadow-card)] scale-[1.02] z-10'
+
+   [Line 241] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'ring-amber-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ? 'border-amber-400 ring-4 ring-amber-400/60 shadow-[var(--shadow-card)] scale-[1.02] z-10'
+
+   [Line 243] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-cyan-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ? 'border-dashed border-cyan-400/80 shadow-[var(--shadow-card)] animate-pulse cursor-pointer'
+
+   [Line 262] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div className="absolute inset-0 bg-amber-500/20 backdrop-blur-[0.5px] flex flex-col items-center justify-center animate-pulse">
+
+   [Line 263] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="text-[9px] font-black text-amber-300 drop-shadow-[var(--shadow-card)] tracking-widest leading-none">
+
+   [Line 377] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-orange-900' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className={`text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded border-2 flex items-center gap-1 shrink-0 ${isPos ? 'bg-[var(--color-primary)]/20 text-[var(--color-primary)] border-[var(--color-primary)]/50' : 'bg-orange-900/20 text-orange-400 border-orange-900/50'}`}
+
+   [Line 377] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className={`text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded border-2 flex items-center gap-1 shrink-0 ${isPos ? 'bg-[var(--color-primary)]/20 text-[var(--color-primary)] border-[var(--color-primary)]/50' : 'bg-orange-900/20 text-orange-400 border-orange-900/50'}`}
+
+   [Line 377] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-orange-900' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className={`text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded border-2 flex items-center gap-1 shrink-0 ${isPos ? 'bg-[var(--color-primary)]/20 text-[var(--color-primary)] border-[var(--color-primary)]/50' : 'bg-orange-900/20 text-orange-400 border-orange-900/50'}`}
+
+   [Line 536] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: Action Confirmed: <strong className="text-amber-400 font-black tracking-wider capitalize">
+
+   [Line 630] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="w-full flex flex-col items-start gap-1 p-2.5 h-auto text-left cursor-pointer border border-[var(--border-subtle)] hover:border-amber-500/50 bg-[var(--bg-panel)]/40 hover:bg-[var(--bg-surface)]/40 transition-all rounded-xl shadow-sm"
+
+📁 File: src\components\organisms\PokemonMovesTab.tsx
+   [Line 13] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: moveDetails: any[];
+
+   [Line 172] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: onClick={() => setLearnerTab(t as any)}
+
+   [Line 78] [⚠️ WARNING] [RAW_BOX_SHADOW] Raw boxShadow used. Use MUI elevation or theme-aware Tailwind shadows.
+     👉 Code: boxShadow: isSelecting ? `0 0 20px ${typeColor}50` : `0 4px 12px ${typeColor}0a`,
+
+   [Line 160] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Sparkles size={16} className="text-yellow-400" /> Learn Move (Slot {selectingMoveSlot + 1})
+
+📁 File: src\components\organisms\PokemonStatsTab.tsx
+   [Line 89] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: {renderRow('Sp. Atk', 'special-attack', <Zap size={16} className="text-yellow-500" />)}
+
+   [Line 90] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: {renderRow('Sp. Def', 'special-defense', <ShieldAlert size={16} className="text-purple-500" />)}
+
+   [Line 91] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-cyan-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: {renderRow('Speed', 'speed', <Swords size={16} className="text-cyan-500" />)}
+
+📁 File: src\components\organisms\TrainerPartyRoster.tsx
+   [Line 160] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: gender={pokemon.gender as any}
+
+   [Line 82] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'ring-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ${isHeld ? 'opacity-30 ring-4 ring-yellow-400 border-yellow-400 scale-95' : ''}
+
+   [Line 82] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ${isHeld ? 'opacity-30 ring-4 ring-yellow-400 border-yellow-400 scale-95' : ''}
+
+   [Line 123] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <strong className="text-yellow-400 text-xs select-none">✨</strong>
+
+📁 File: src\components\organisms\TrainerProfileHeader.tsx
+   [Line 92] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Crown className="text-yellow-400" size={28} />
+
+   [Line 100] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <strong className="text-yellow-400 font-bold">₽</strong> {selectedTrainer.money?.toLocaleString() || 0}
+
+   [Line 119] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className={`px-6 py-2.5 rounded-t-xl font-bold flex items-center gap-2 border-t border-x transition-all ${rosterView === 'BOX' ? 'bg-[var(--bg-surface)] text-yellow-400 border-[var(--border-subtle)] shadow-inner' : 'text-[var(--text-core)] opacity-70 hover:opacity-100 hover:bg-[var(--bg-surface)]/50 border-transparent'}`}
+
+📁 File: src\components\templates\homebrew\Armory\ItemForge.tsx
+   [Line 16] [⚠️ WARNING] [REACT_19_PATTERNS] Legacy useState for loading state found. Consider useActionState, useFormStatus, or startTransition (React 19).
+     👉 Code: const [isLoadingList, setIsLoadingList] = useState(false);
+
+   [Line 427] [⚠️ WARNING] [CUSTOM_MODAL_A11Y] Custom high z-index overlay wrapper lacks required accessibility attributes (role="dialog" and aria-modal="true").
+     👉 Code: <div className="absolute inset-0 bg-black/50 z-50 flex flex-col items-center justify-center rounded-xl">
+
+   [Line 36] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: triggers: [] as any[]
+
+   [Line 86] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: triggers: [] as any[]
+
+   [Line 107] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const handleLoadItem = (customItem: any, isExisting = true) => {
+
+   [Line 134] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const customIt: any = {
+
+   [Line 139] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: effect_text: data.effect_entries?.find((e: any) => e.language.name === 'en')?.short_effect || "",
+
+   [Line 150] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const customIt: any = {
+
+   [Line 557] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: onChange={(newRules: any[]) => setItem({ ...item, triggers: newRules })}
+
+   [Line 411] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="h3" className="mb-4 text-purple-400 flex items-center gap-2">
+
+   [Line 436] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+
+   [Line 436] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+
+   [Line 436] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-200' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+
+📁 File: src\components\templates\homebrew\Bestiary\BestiaryDashboard.tsx
+   [Line 36] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const handleDeleteClick = (pokemon: any) => {
+
+   [Line 52] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const getBST = (pkm: any): number => {
+
+   [Line 54] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: return Object.values(pkm.base_stats).reduce((a: any, b: any) => Number(a) + Number(b), 0) as number;
+
+   [Line 54] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: return Object.values(pkm.base_stats).reduce((a: any, b: any) => Number(a) + Number(b), 0) as number;
+
+   [Line 57] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const getCatchDC = (pkm: any) => {
+
+   [Line 181] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="body" className="font-mono font-bold text-sm text-yellow-400">{dcVal}</Typography>
+
+   [Line 185] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-cyan-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="body" className="font-mono font-bold text-sm text-cyan-400">{gridSpeed}ft</Typography>
+
+📁 File: src\components\templates\homebrew\Bestiary\PokemonEditor.tsx
+   [Line 27] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: evolution_details: any[];
+
+   [Line 52] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: function parseEvolutionDetails(details: any): any[] {
+
+   [Line 52] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: function parseEvolutionDetails(details: any): any[] {
+
+   [Line 55] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const conds: any[] = [];
+
+   [Line 105] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: export default function PokemonEditor({ campaignId, initialPokemon, onClose }: { campaignId: string; initialPokemon?: any; onClose?: () => void }) {
+
+   [Line 165] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: evolutions: [] as { target_species: string; conditions: any[] }[],
+
+   [Line 166] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: forms: [] as any[]
+
+   [Line 200] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const bst = Object.values(pokemon.base_stats).reduce((a: any, b: any) => Number(a) + Number(b), 0) as number;
+
+   [Line 200] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const bst = Object.values(pokemon.base_stats).reduce((a: any, b: any) => Number(a) + Number(b), 0) as number;
+
+   [Line 222] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const fetchedTypes = data.types.map((t: any) => t.type.name.charAt(0).toUpperCase() + t.type.name.slice(1));
+
+   [Line 228] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: hp: data.stats.find((s: any) => s.stat.name === 'hp')?.base_stat || 50,
+
+   [Line 229] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: attack: data.stats.find((s: any) => s.stat.name === 'attack')?.base_stat || 50,
+
+   [Line 230] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: defense: data.stats.find((s: any) => s.stat.name === 'defense')?.base_stat || 50,
+
+   [Line 231] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: 'special-attack': data.stats.find((s: any) => s.stat.name === 'special-attack')?.base_stat || 50,
+
+   [Line 232] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: 'special-defense': data.stats.find((s: any) => s.stat.name === 'special-defense')?.base_stat || 50,
+
+   [Line 233] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: speed: data.stats.find((s: any) => s.stat.name === 'speed')?.base_stat || 50,
+
+   [Line 236] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const fetchedAbilities = data.abilities.map((a: any) =>
+
+   [Line 242] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: if (data.moves.some((m: any) => m.version_group_details.some((vg: any) => v === vg.version_group.name))) {
+
+   [Line 242] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: if (data.moves.some((m: any) => m.version_group_details.some((vg: any) => v === vg.version_group.name))) {
+
+   [Line 252] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: data.moves.forEach((m: any) => {
+
+   [Line 253] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const detail = m.version_group_details.find((vg: any) => vg.version_group.name === bestVersion);
+
+   [Line 271] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: let evolutions: { target_species: string; conditions: any[] }[] = [];
+
+   [Line 294] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: evolutions = currentNode.evolves_to.map((child: any) => {
+
+   [Line 338] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const lowerTypes = data.types.map((t: any) => t.type.name.toLowerCase());
+
+   [Line 339] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const abilitiesList = data.abilities.map((a: any) => a.ability.name.toLowerCase());
+
+   [Line 498] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-cyan-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="body" className="font-mono font-bold text-cyan-400">{pokemon.tabletop_mechanics.grid_movement}ft</Typography>
+
+📁 File: src\components\templates\homebrew\Bestiary\steps\Step1Identity.tsx
+   [Line 17] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning, cloneError }: any) {
+
+📁 File: src\components\templates\homebrew\Bestiary\steps\Step2Biology.tsx
+   [Line 10] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: export default function Step2Biology({ pokemon, setPokemon }: any) {
+
+   [Line 301] [⚠️ WARNING] [RAW_BOX_SHADOW] Raw boxShadow used. Use MUI elevation or theme-aware Tailwind shadows.
+     👉 Code: '&:hover, &.Mui-focusVisible, &.Mui-active': { boxShadow: 'none' }
+
+   [Line 160] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-cyan-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Wind size={16} className="text-cyan-400" />
+
+   [Line 226] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-600' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Mountain size={16} className="text-yellow-600" />
+
+   [Line 362] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="font-semibold text-purple-400">👾 Ultra Beast</Typography>
+
+📁 File: src\components\templates\homebrew\Bestiary\steps\Step3Stats.tsx
+   [Line 8] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: export default function Step3Stats({ pokemon, setPokemon }: any) {
+
+   [Line 54] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: Total: <strong className="text-[var(--text-core)] ml-1 text-sm font-bold opacity-100 inline-block">{Object.values(pokemon.base_stats).reduce((a: any, b: any) => a + b, 0) as number}</strong>
+
+   [Line 54] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: Total: <strong className="text-[var(--text-core)] ml-1 text-sm font-bold opacity-100 inline-block">{Object.values(pokemon.base_stats).reduce((a: any, b: any) => a + b, 0) as number}</strong>
+
+   [Line 94] [⚠️ WARNING] [RAW_BOX_SHADOW] Raw boxShadow used. Use MUI elevation or theme-aware Tailwind shadows.
+     👉 Code: boxShadow: 'none',
+
+   [Line 35] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-purple-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: { key: 'special-defense', label: 'Sp. Def', icon: ShieldAlert, color: 'text-purple-500', bg: 'bg-purple-500', isHp: false },
+
+   [Line 35] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-purple-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: { key: 'special-defense', label: 'Sp. Def', icon: ShieldAlert, color: 'text-purple-500', bg: 'bg-purple-500', isHp: false },
+
+   [Line 36] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-cyan-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: { key: 'speed', label: 'Speed', icon: Activity, color: 'text-cyan-500', bg: 'bg-cyan-500', isHp: false }
+
+   [Line 36] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-cyan-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: { key: 'speed', label: 'Speed', icon: Activity, color: 'text-cyan-500', bg: 'bg-cyan-500', isHp: false }
+
+📁 File: src\components\templates\homebrew\Bestiary\steps\Step4Learnset.tsx
+   [Line 10] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) {
+
+   [Line 35] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const officialMoves = movesData.results.map((m: any) => formatName(m.name));
+
+   [Line 36] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const officialAbilities = abilitiesData.results.map((a: any) => formatName(a.name));
+
+   [Line 46] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: homebrewMoves = customMoves.map((m: any) => `${formatName(m.name)} [Homebrew]`);
+
+   [Line 47] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: homebrewAbilities = customAbilities.map((a: any) => `${formatName(a.name)} [Homebrew]`);
+
+   [Line 112] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: [category]: pokemon.learnset[category].filter((_: any, idx: number) => idx !== indexToRemove)
+
+   [Line 215] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: {pokemon.learnset.levelUp.map((m: any, idx: number) => (
+
+📁 File: src\components\templates\homebrew\Bestiary\steps\Step5Evolution.tsx
+   [Line 12] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any) {
+
+   [Line 50] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const updateEvolutionPath = (index: number, field: string, value: any) => {
+
+   [Line 59] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: evolutions: pokemon.evolutions.filter((_: any, i: number) => i !== index)
+
+   [Line 70] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const updateCondition = (evoIndex: number, condIndex: number, field: string, value: any) => {
+
+   [Line 78] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: newEvos[evoIndex].conditions = newEvos[evoIndex].conditions.filter((_: any, i: number) => i !== condIndex);
+
+   [Line 158] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: {pokemon.evolutions.map((evo: any, idx: number) => (
+
+   [Line 187] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: {evo.conditions.map((cond: any, condIdx: number) => (
+
+   [Line 202] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: onChange={(val: any) => updateCondition(idx, condIdx, 'value', val || 0)}
+
+   [Line 210] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: onChange={(e: any) => updateCondition(idx, condIdx, 'value', e.target.value)}
+
+   [Line 221] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: onChange={(e: any) => updateCondition(idx, condIdx, 'value', e.target.value)}
+
+   [Line 235] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: onChange={(e: any) => updateCondition(idx, condIdx, 'value', e.target.value)}
+
+   [Line 280] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: onChange={(e: any) => updateCondition(idx, condIdx, 'value', e.target.value)}
+
+📁 File: src\components\templates\homebrew\Rulebook\ConditionClinic.tsx
+   [Line 123] [⚠️ WARNING] [LARGE_STYLE_OBJECT] Large inline style object found (3 properties). Prefer Tailwind utility classes for component layouts.
+     👉 Code: style={{ backgroundColor: condition.color_hex, color: 'white', textShadow: '0 1px 2px rgba(0,0,0,0.8)' }}
+
+   [Line 26] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: triggers: [] as any[]
+
+   [Line 222] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: onChange={(newRules: any[]) => setCondition({...condition, triggers: newRules})}
+
+📁 File: src\components\templates\homebrew\Rulebook\TrainerSkillTree.tsx
+   [Line 23] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: triggers: [] as any[]
+
+   [Line 160] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: onChange={(newRules: any[]) => setSkill({...skill, triggers: newRules})}
+
+📁 File: src\components\templates\homebrew\Spellbook\AbilityForge.tsx
+   [Line 15] [⚠️ WARNING] [REACT_19_PATTERNS] Legacy useState for loading state found. Consider useActionState, useFormStatus, or startTransition (React 19).
+     👉 Code: const [isLoadingList, setIsLoadingList] = useState(false);
+
+   [Line 1122] [⚠️ WARNING] [CUSTOM_MODAL_A11Y] Custom high z-index overlay wrapper lacks required accessibility attributes (role="dialog" and aria-modal="true").
+     👉 Code: <div className="absolute inset-0 bg-black/50 z-50 flex flex-col items-center justify-center rounded-xl">
+
+   [Line 27] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via '<any>'. Refactor code to use accurate type mappings.
+     👉 Code: const [ability, setAbility] = useState<any>({
+
+   [Line 31] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: triggers: [] as any[],
+
+   [Line 80] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const extractPropertiesFromTriggers = (triggers: any[]) => {
+
+   [Line 81] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const props: any = {
+
+   [Line 167] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const hasTurnCondition = trigger.conditions?.some((c: any) => c.id === 'check_turns_on_field');
+
+   [Line 498] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const weatherCond = trigger.conditions?.find((c: any) => c.id === 'check_weather');
+
+   [Line 542] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const desc = data.effect_entries?.find((e: any) => e.language.name === 'en')?.short_effect ||
+
+   [Line 543] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: data.flavor_text_entries?.find((e: any) => e.language.name === 'en')?.flavor_text || '';
+
+   [Line 547] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const customAb: any = {
+
+   [Line 557] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const customAb: any = {
+
+   [Line 569] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const handleLoadAbility = (customAb: any, isExisting = true) => {
+
+   [Line 654] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: triggers: [] as any[],
+
+   [Line 727] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const cleanedAbility: any = {
+
+   [Line 1201] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: onChange={(newRules: any[]) => setAbility({ ...ability, triggers: newRules })}
+
+   [Line 1304] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: onChange={(e: any) => {
+
+   [Line 1130] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+
+   [Line 1130] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+
+   [Line 1130] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-200' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+
+   [Line 1170] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ⚠️ ID is locked to <code className="font-mono text-amber-300 font-bold bg-black/20 px-1 py-0.5 rounded">{ability.id}</code> to prevent breaking existing combatant sheets. To change the ID, click <strong>Duplicate as Copy</strong>.
+
+   [Line 1224] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div><code className="text-orange-300 font-bold">[user.level]</code> : Attacker's level</div>
+
+   [Line 1225] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div><code className="text-orange-300 font-bold">[user.max_hp]</code> : Attacker's max HP</div>
+
+   [Line 1226] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div><code className="text-orange-300 font-bold">[user.current_hp]</code> : Attacker's current HP</div>
+
+   [Line 1227] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div><code className="text-orange-300 font-bold">[target.max_hp]</code> : Target's max HP</div>
+
+   [Line 1228] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div><code className="text-orange-300 font-bold">[target.current_hp]</code> : Target's current HP</div>
+
+   [Line 1229] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div><code className="text-orange-300 font-bold">[turns_on_field]</code> : Turns user has been active</div>
+
+   [Line 1230] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div><code className="text-orange-300 font-bold">[damage_dealt]</code> : Damage dealt in hit</div>
+
+   [Line 1231] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div><code className="text-orange-300 font-bold">[damage_taken]</code> : Damage taken in hit</div>
+
+   [Line 1232] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div><code className="text-orange-300 font-bold">[status.turns_active]</code> : Status condition duration</div>
+
+   [Line 1233] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div><code className="text-orange-300 font-bold">[user.attack]</code> : Effective user Attack (raw)</div>
+
+   [Line 1234] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div><code className="text-orange-300 font-bold">[user.speed]</code> : Effective user Speed (raw)</div>
+
+   [Line 1235] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div><code className="text-orange-300 font-bold">[user.stat_stage.attack]</code> : User Attack stage (-6 to +6)</div>
+
+   [Line 1269] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-200' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div>💡 <strong>Level-Scaled Flat Damage:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-yellow-200">[user.level] * 2</code></div>
+
+   [Line 1270] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-200' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div>💡 <strong>Stat-Dependent Healing:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-yellow-200">[user.special-attack] * 0.5</code></div>
+
+   [Line 1271] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-200' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div>💡 <strong>Complex Threshold Boost:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-yellow-200">max(5, [user.level] * 3)</code></div>
+
+   [Line 1272] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-yellow-200' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div>💡 <strong>Dice recoil with base power scaling:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-yellow-200">1d6 + ([move.base_power] / 10)</code></div>
+
+📁 File: src\components\templates\homebrew\Spellbook\MoveForge.tsx
+   [Line 21] [⚠️ WARNING] [REACT_19_PATTERNS] Legacy useState for loading state found. Consider useActionState, useFormStatus, or startTransition (React 19).
+     👉 Code: const [isLoadingList, setIsLoadingList] = useState(false);
+
+   [Line 491] [⚠️ WARNING] [CUSTOM_MODAL_A11Y] Custom high z-index overlay wrapper lacks required accessibility attributes (role="dialog" and aria-modal="true").
+     👉 Code: <div className="absolute inset-0 bg-black/50 z-50 flex flex-col items-center justify-center rounded-xl">
+
+   [Line 48] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: triggers: [] as any[]
+
+   [Line 87] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const handleMechanicChange = (field: string, value: any) => {
+
+   [Line 115] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: triggers: [] as any[]
+
+   [Line 136] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const handleLoadMove = (customMove: any, isExisting = true) => {
+
+   [Line 171] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const desc = data.effect_entries?.find((e: any) => e.language.name === 'en')?.short_effect ||
+
+   [Line 172] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: data.flavor_text_entries?.find((e: any) => e.language.name === 'en')?.flavor_text || '';
+
+   [Line 176] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const customM: any = {
+
+   [Line 199] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const customM: any = {
+
+   [Line 705] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: onChange={(newRules: any[]) => setMove({ ...move, triggers: newRules })}
+
+   [Line 500] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+
+   [Line 500] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+
+   [Line 500] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-200' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+
+📁 File: src\components\templates\homebrew\Spellbook\TypeForge.tsx
+   [Line 247] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="label" className="text-orange-400 mb-3 border-b border-orange-900/50 pb-2 block">Not Very Effective Against (Deals 0.5x Damage)</Typography>
+
+   [Line 247] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-orange-900' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography variant="label" className="text-orange-400 mb-3 border-b border-orange-900/50 pb-2 block">Not Very Effective Against (Deals 0.5x Damage)</Typography>
+
+   [Line 255] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-orange-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className={notVeryEffective.includes(t) ? '!border-orange-500 !bg-orange-500/20 !text-orange-400' : 'border border-[var(--border-subtle)]'}
+
+   [Line 255] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-orange-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className={notVeryEffective.includes(t) ? '!border-orange-500 !bg-orange-500/20 !text-orange-400' : 'border border-[var(--border-subtle)]'}
+
+   [Line 255] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-orange-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className={notVeryEffective.includes(t) ? '!border-orange-500 !bg-orange-500/20 !text-orange-400' : 'border border-[var(--border-subtle)]'}
+
+📁 File: src\components\templates\homebrew\WorldMap\EnvironmentForge.tsx
+   [Line 24] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: triggers: [] as any[]
+
+   [Line 182] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: onChange={(newRules: any[]) => setEnvironment({...environment, triggers: newRules})}
+
+📁 File: src\pages\BattleSetup.tsx
+   [Line 110] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: const pkmn = pokemonInstances.find(p => p.id === id) as any;
+
+   [Line 112] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const updates: any = {};
+
+📁 File: src\pages\Compendium.tsx
+   [Line 604] [⚠️ WARNING] [CUSTOM_MODAL_A11Y] Custom high z-index overlay wrapper lacks required accessibility attributes (role="dialog" and aria-modal="true").
+     👉 Code: <div className="fixed inset-0 z-50 overflow-hidden flex justify-end">
+
+   [Line 100] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: setAbilitiesList(abData.results.map((a: any) => a.name));
+
+   [Line 147] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: let data: any = null;
+
+   [Line 343] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: Object.entries(blacklist).forEach(([slug, rules]: any) => {
+
+   [Line 419] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: setActiveTab(t.id as any);
+
+   [Line 491] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: onClick={() => setSourceFilter(src as any)}
+
+📁 File: src\pages\DMBattlePage.tsx
+   [Line 41] [⚠️ WARNING] [REACT_19_PATTERNS] Legacy useState for loading state found. Consider useActionState, useFormStatus, or startTransition (React 19).
+     👉 Code: const [isLoading, setIsLoading] = useState(true);
+
+   [Line 40] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via '<any>'. Refactor code to use accurate type mappings.
+     👉 Code: const [session, setSession] = useState<any>(null);
+
+   [Line 42] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via '<any>'. Refactor code to use accurate type mappings.
+     👉 Code: const [sessionError, setSessionError] = useState<any>(null);
+
+   [Line 382] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: (a: any) => a.id.toLowerCase() === cleanAbId || a.name.toLowerCase() === cleanAbId
+
+   [Line 388] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0,
+
+   [Line 416] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: (a: any) => a.id.toLowerCase() === cleanAbId || a.name.toLowerCase() === cleanAbId
+
+   [Line 422] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0,
+
+   [Line 448] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: (a: any) => a.id.toLowerCase() === cleanAbId || a.name.toLowerCase() === cleanAbId
+
+   [Line 454] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0,
+
+   [Line 471] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: .map((t: any) => combatants.find(c => c.id === t.id))
+
+   [Line 526] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const getFormChangeTarget = (combatant: any): string | null => {
+
+   [Line 531] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const changeFormAct = trigger.actions?.find((a: any) => a.id === 'change_form');
+
+   [Line 544] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: const combatant = cbt as any;
+
+   [Line 563] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: await updatePokemon(combatant.id, { form_stats: formStatsObj } as any);
+
+   [Line 695] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const handleGlobalStateChange = async (field: string, value: any) => {
+
+   [Line 808] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const nextTurnOrder = turnOrder.filter((t: any) => t.id !== pokemon.id);
+
+   [Line 819] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const handleQueueAction = async (pokemonId: string, action: any) => {
+
+   [Line 879] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const nextTurnOrder = activeStates.map((c: any) => {
+
+   [Line 882] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: }).sort((a: any, b: any) => b.initiative - a.initiative);
+
+   [Line 882] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: }).sort((a: any, b: any) => b.initiative - a.initiative);
+
+   [Line 935] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: } as any);
+
+   [Line 1277] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: {activeTimelineList.map((c: any, i: number) => {
+
+   [Line 1291] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: title={`${c.name} - Initiative Speed Score: ${session?.turn_order?.find((t: any) => t.id === c.id)?.initiative || 0}`}
+
+   [Line 1053] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-amber-400' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <div className="mb-6 p-4 bg-gradient-to-r from-amber-600/90 via-yellow-500/90 to-amber-600/90 border-2 border-amber-400 backdrop-blur-md rounded-2xl shadow-[var(--shadow-card)] flex justify-between items-center px-6 max-w-7xl mx-auto w-full animate-in fade-in slide-in-from-top-4 duration-300 relative z-30 flex-wrap gap-4">
+
+   [Line 1305] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: <Typography component="span" className="w-2 h-2 rounded-full bg-amber-500" title="Awaiting action" />
+
+📁 File: src\pages\Home.tsx
+   [Line 24] [⚠️ WARNING] [FORM_HANDLING] Form detected without React Hook Form + Zod. Use useForm() with zodResolver() per project standards.
+     👉 Code: const [promptModal, setPromptModal] = useState<{ isOpen: boolean, title: string, placeholder: string, onSubmit: (val: string) => void } | null>(null);
+
+📁 File: src\pages\HomebrewEngine.tsx
+   [Line 47] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: onClick={() => setActiveTab(tab as any)}
+
+📁 File: src\pages\Login.tsx
+   [Line 79] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: } catch (err: any) {
+
+   [Line 177] [⚠️ WARNING] [FORM_HANDLING] Form detected without React Hook Form + Zod. Use useForm() with zodResolver() per project standards.
+     👉 Code: <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+
+📁 File: src\pages\Settings.tsx
+   [Line 55] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: } catch (err: any) {
+
+   [Line 76] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: } catch (err: any) {
+
+   [Line 102] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: } catch (err: any) {
+
+   [Line 152] [⚠️ WARNING] [FORM_HANDLING] Form detected without React Hook Form + Zod. Use useForm() with zodResolver() per project standards.
+     👉 Code: <form onSubmit={handleUpdateUsername} className="flex flex-col sm:flex-row items-end gap-3">
+
+📁 File: src\pages\TrainerBattlePage.tsx
+   [Line 30] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via '<any>'. Refactor code to use accurate type mappings.
+     👉 Code: const [session, setSession] = useState<any>(null);
+
+   [Line 32] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via '<any>'. Refactor code to use accurate type mappings.
+     👉 Code: const [sessionError, setSessionError] = useState<any>(null);
+
+   [Line 82] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const handleQueueAction = async (pokemonId: string, action: any) => {
+
+   [Line 169] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: .map((c: any) => {
+
+   [Line 173] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: .sort((a: any, b: any) => b.initiative - a.initiative);
+
+   [Line 173] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: .sort((a: any, b: any) => b.initiative - a.initiative);
+
+   [Line 187] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const handleUpdateInventory = async (newInventory: any) => {
+
+   [Line 191] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const handleInventoryUseItem = async (pokemonId: string, itemKey: string, item: any) => {
+
+   [Line 464] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: onClick={() => setActiveTab(tab.id as any)}
+
+📁 File: src\pages\TrainerManager.tsx
+   [Line 52] [⚠️ WARNING] [LARGE_STYLE_OBJECT] Large inline style object found (4 properties). Prefer Tailwind utility classes for component layouts.
+     👉 Code: style={{ '--mouse-x': `${mousePos.x}px`, '--mouse-y': `${mousePos.y}px` } as React.CSSProperties}
+
+   [Line 59] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: gender={heldPokemonData.gender as any}
+
+   [Line 83] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: const nextMoves = { ...((p as any).moves_details || {}) };
+
+   [Line 108] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: const nextMoves = { ...((p as any).moves_details || {}) };
+
+   [Line 133] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: const nextMoves = { ...((p as any).moves_details || {}) };
+
+   [Line 283] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const handleInventoryUseItem = async (pokemonId: string, itemKey: string, item: any) => {
+
+   [Line 315] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: let fallbackItemData: any = null;
+
+   [Line 349] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: gender: pData.gender as any
+
+   [Line 366] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: while (newParty.length < 6) newParty.push(null as any);
+
+   [Line 371] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: newParty[heldPokemon.origin.index] = destPokemonId as any;
+
+   [Line 373] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const originBox = newBoxes.find((b: any) => b.boxID === heldPokemon.origin.boxId);
+
+   [Line 380] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via ': any'. Refactor code to use accurate type mappings.
+     👉 Code: const destBox = newBoxes.find((b: any) => b.boxID === destination.boxId);
+
+   [Line 500] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: editForm={editForm as any}
+
+   [Line 501] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: setEditForm={setEditForm as any}
+
+   [Line 554] [⚠️ WARNING] [TS_ESCAPE_ANY] Bypassing strict TypeScript compilation checks via 'as any'. Refactor code to use accurate type mappings.
+     👉 Code: <HoverSummarySidebar hoveredPokemon={hoveredPokemon as any} />
+
+   [Line 567] [⚠️ WARNING] [FORM_HANDLING] Form detected without React Hook Form + Zod. Use useForm() with zodResolver() per project standards.
+     👉 Code: promptModal?.onSubmit(promptValue);
+
+   [Line 624] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-teal-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="w-full justify-center bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 border-teal-500/30 font-semibold"
+
+   [Line 624] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-teal-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="w-full justify-center bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 border-teal-500/30 font-semibold"
+
+   [Line 624] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-teal-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="w-full justify-center bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 border-teal-500/30 font-semibold"
+
+   [Line 624] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-teal-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="w-full justify-center bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 border-teal-500/30 font-semibold"
+
+   [Line 643] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="w-full justify-center bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border-amber-500/30 font-semibold"
+
+   [Line 643] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'bg-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="w-full justify-center bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border-amber-500/30 font-semibold"
+
+   [Line 643] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'text-amber-300' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="w-full justify-center bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border-amber-500/30 font-semibold"
+
+   [Line 643] [⚠️ WARNING] [STATIC_COLOR_CLASS] Static color utility class 'border-amber-500' used. Prefer theme variables (e.g., 'var(--color-primary)') to support dynamic theme switching.
+     👉 Code: className="w-full justify-center bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border-amber-500/30 font-semibold"
+
+🎉 Excellent! Checked components comply 100% with all project coding standards (with 563 warning(s)).

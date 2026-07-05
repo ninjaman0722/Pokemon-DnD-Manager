@@ -28,7 +28,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} maxWidth="sm" title={
       <div className="flex items-center gap-2">
-        <HelpCircle size={20} className={isDangerous ? "text-[var(--color-hp-low)]" : "text-[var(--color-brand)]"} />
+        <HelpCircle size={20} className={isDangerous ? "text-[var(--color-hp-low)]" : "text-[var(--color-primary)]"} />
         <Typography variant="h4" as="span" className={isDangerous ? "text-[var(--color-hp-low)] font-bold" : ""}>
           {title}
         </Typography>

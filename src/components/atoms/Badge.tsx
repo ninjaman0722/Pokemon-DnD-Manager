@@ -21,7 +21,7 @@ export const Badge: React.FC<BadgeProps> = ({ children, variant = 'default', col
   if (variant === 'status') {
     variantStyles = "bg-[var(--color-status-brn)]/20 text-[var(--color-status-brn)] border-[var(--color-status-brn)]/50";
   } else if (variant === 'primary') {
-    variantStyles = "bg-[var(--color-brand)]/15 text-[var(--color-brand)] border-[var(--color-brand)]/40";
+    variantStyles = "bg-[var(--color-primary)]/15 text-[var(--color-primary)] border-[var(--color-primary)]/40";
   } else if (variant === 'secondary') {
     variantStyles = "bg-[var(--color-secondary)]/15 text-[var(--color-secondary)] border-[var(--color-secondary)]/40";
   } else if (variant === 'type') {

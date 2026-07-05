@@ -30,7 +30,7 @@ export const Typography: React.FC<TypographyProps> = ({
 
   const colors = {
     core: 'text-[var(--text-core)]',
-    brand: 'text-[var(--color-brand)]',
+    brand: 'text-[var(--color-primary)]',
     subtle: 'text-[var(--text-subtle)]',
     danger: 'text-[var(--color-hp-low)]',
     success: 'text-[var(--color-hp-high)]',

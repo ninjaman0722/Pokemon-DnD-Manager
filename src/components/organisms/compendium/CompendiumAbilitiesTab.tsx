@@ -29,15 +29,13 @@ export const CompendiumAbilitiesTab: React.FC<CompendiumAbilitiesTabProps> = ({
       {filteredAbilities.map(a => {
         const isBanned = a.teamBlocked || a.wildBlocked;
         return (
-          <Card 
-            key={a.slug}
+          <Card key={a.slug}
             variant={isBanned ? 'surface' : 'panel'}
-            className={`relative border transition-all duration-300 group flex flex-col justify-between ${isBanned ? 'opacity-55 hover:opacity-80 border-red-500/20' : 'hover:border-[var(--color-brand)] hover:shadow-lg'}`}
-          >
+            className={`relative border transition-all duration-300 group flex flex-col justify-between ${isBanned ? 'opacity-55 hover:opacity-80 border-[var(--color-danger)]/20' : 'hover:border-[var(--color-primary)] hover:shadow-lg'}`} elevation={1}>
             <div className="flex justify-between items-start gap-4 p-4">
               <div className="flex-1 cursor-pointer" onClick={() => handleSelectEntity(a.slug, 'ability')}>
                 <div className="flex items-center gap-2 mb-1">
-                  <Typography variant="h3" className="font-extrabold group-hover:text-[var(--color-brand)] transition-colors">
+                  <Typography variant="h3" className="font-extrabold group-hover:text-[var(--color-primary)] transition-colors">
                     {a.name}
                   </Typography>
                   {a.isCustom && <Badge variant="secondary" className="text-[10px] py-0">HOMEBREW</Badge>}
@@ -55,7 +53,7 @@ export const CompendiumAbilitiesTab: React.FC<CompendiumAbilitiesTabProps> = ({
                       onChange={() => handleToggleBlacklist(a.slug, 'team')}
                       className="w-4 h-4 accent-red-500 rounded cursor-pointer"
                     />
-                    <span className={a.teamBlocked ? 'text-red-400 font-bold' : 'opacity-60'}>Ban Party</span>
+                    <Typography component="span" className={a.teamBlocked ? 'text-[var(--color-danger)] font-bold' : 'opacity-60'}>Ban Party</Typography>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer text-xs">
                     <input 
@@ -64,7 +62,7 @@ export const CompendiumAbilitiesTab: React.FC<CompendiumAbilitiesTabProps> = ({
                       onChange={() => handleToggleBlacklist(a.slug, 'wild')}
                       className="w-4 h-4 accent-orange-500 rounded cursor-pointer"
                     />
-                    <span className={a.wildBlocked ? 'text-orange-400 font-bold' : 'opacity-60'}>Ban Wild</span>
+                    <Typography component="span" className={a.wildBlocked ? 'text-orange-400 font-bold' : 'opacity-60'}>Ban Wild</Typography>
                   </label>
                 </div>
               )}

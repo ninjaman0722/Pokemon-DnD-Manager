@@ -119,14 +119,14 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
 
       <div className="border-b border-[var(--border-subtle)] pb-4">
         <Typography variant="h2" className="flex items-center gap-2">
-          <BookOpen size={24} className="text-[var(--color-brand)]" />
+          <BookOpen size={24} className="text-[var(--color-primary)]" />
           The Spellbook
         </Typography>
         <Typography variant="body" color="subtle" className="text-sm">Define what passive perks this species has, and what moves it can learn.</Typography>
       </div>
 
       {/* ABILITIES */}
-      <Card variant="panel" padding="md">
+      <Card variant="panel" padding="md" elevation={1}>
         <Typography variant="h4" className="mb-4 block">Possible Abilities</Typography>
 
         <div className="flex gap-2 mb-4">
@@ -143,7 +143,7 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
               }}
               placeholder="Search or type ability..."
               sourceList={allOfficialAbilities}
-              className="w-full bg-[var(--bg-surface)] shadow-[inset_0_2px_4px_rgba(0,0,0,0.6)] border-2 border-[var(--border-subtle)] rounded-xl py-3 px-4 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/50 transition-all font-medium capitalize"
+              className="w-full bg-[var(--bg-surface)] shadow-[var(--shadow-card)] border-2 border-[var(--border-subtle)] rounded-xl py-3 px-4 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/50 transition-all font-medium capitalize"
             />
           </div>
           <Button variant="primary" onClick={handleAddAbility} className="px-6 py-3">
@@ -174,12 +174,12 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
         {/* Level Up Moves */}
-        <Card variant="panel" padding="md" className="lg:col-span-2 flex flex-col h-[60dvh]">
+        <Card variant="panel" padding="md" className="lg:col-span-2 flex flex-col h-[60dvh]" elevation={1}>
           <Typography variant="h4" className="mb-1 block">Level-Up Learnset</Typography>
           <Typography variant="caption" color="subtle" className="mb-4 block">Moves unlocked automatically as the Pokémon gains experience.</Typography>
 
           <div className="flex gap-2 mb-4">
-            <div className="w-24 relative flex items-center bg-[var(--bg-surface)] shadow-inner border-2 border-[var(--border-subtle)] rounded-xl px-2 focus-within:border-[var(--color-brand)]">
+            <div className="w-24 relative flex items-center bg-[var(--bg-surface)] shadow-inner border-2 border-[var(--border-subtle)] rounded-xl px-2 focus-within:border-[var(--color-primary)]">
               <Typography variant="caption" className="opacity-50 text-xs font-bold mr-1 !text-[var(--text-core)]">Lv.</Typography>
               <NumberInput
                 min={1} max={100}
@@ -203,7 +203,7 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
                 }}
                 placeholder="Search move..."
                 sourceList={allOfficialMoves}
-                className="w-full bg-[var(--bg-surface)] shadow-[inset_0_2px_4px_rgba(0,0,0,0.6)] border-2 border-[var(--border-subtle)] rounded-xl py-3 px-4 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/50 transition-all font-medium capitalize"
+                className="w-full bg-[var(--bg-surface)] shadow-[var(--shadow-card)] border-2 border-[var(--border-subtle)] rounded-xl py-3 px-4 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/50 transition-all font-medium capitalize"
               />
             </div>
             <Button variant="action" onClick={handleAddLevelMove} className="px-4 py-3">
@@ -213,9 +213,9 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
 
           <div className="flex-grow overflow-y-auto custom-scrollbar pr-2 space-y-1">
             {pokemon.learnset.levelUp.map((m: any, idx: number) => (
-              <div key={`${m.level}-${m.name}-${idx}`} className="flex justify-between items-center bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-4 py-3 rounded-lg group hover:border-[var(--color-brand)] transition-colors">
+              <div key={`${m.level}-${m.name}-${idx}`} className="flex justify-between items-center bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-4 py-3 rounded-lg group hover:border-[var(--color-primary)] transition-colors">
                 <div className="flex items-center gap-3">
-                  <Typography variant="caption" className="w-12 text-xs font-mono font-bold text-[var(--color-brand)] bg-[var(--color-brand)]/20 px-1 py-1 rounded text-center block">L.{m.level}</Typography>
+                  <Typography variant="caption" className="w-12 text-xs font-mono font-bold text-[var(--color-primary)] bg-[var(--color-primary)]/20 px-1 py-1 rounded text-center block">L.{m.level}</Typography>
                   <Typography variant="body" className="capitalize font-bold">{m.name.replace(/-/g, ' ')}</Typography>
                 </div>
                 <Button
@@ -239,10 +239,10 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
         {/* TMs and Egg Moves */}
         <div className="flex flex-col gap-6 h-[60dvh]">
 
-          <Card variant="panel" padding="md" className="flex-1 flex flex-col">
+          <Card variant="panel" padding="md" className="flex-1 flex flex-col" elevation={1}>
             <Typography variant="label" className="mb-3 flex justify-between items-center block">
               Compatible TMs
-              <Typography variant="caption" className="bg-[var(--bg-surface)] text-[var(--text-core)] border border-[var(--border-subtle)] text-xs px-2 py-0.5 rounded-full inline-block">{pokemon.learnset.machine.length}</Typography>
+              <strong className="bg-[var(--bg-surface)] text-[var(--text-core)] border border-[var(--border-subtle)] text-xs px-2 py-0.5 rounded-full inline-block">{pokemon.learnset.machine.length}</strong>
             </Typography>
             <div className="flex gap-2 mb-3">
               <div className="flex-1">
@@ -250,7 +250,7 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
                   value={newTmMove} onChange={setNewTmMove}
                   onSelect={(val) => handleAddCategoryMove('machine', val, setNewTmMove)}
                   placeholder="Add TM..." sourceList={allOfficialMoves}
-                  className="w-full bg-[var(--bg-surface)] shadow-inner border border-[var(--border-subtle)] rounded py-1.5 px-3 text-[var(--text-core)] text-xs focus:outline-none focus:border-[var(--color-brand)] capitalize"
+                  className="w-full bg-[var(--bg-surface)] shadow-inner border border-[var(--border-subtle)] rounded py-1.5 px-3 text-[var(--text-core)] text-xs focus:outline-none focus:border-[var(--color-primary)] capitalize"
                 />
               </div>
             </div>
@@ -270,10 +270,10 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
             </div>
           </Card>
 
-          <Card variant="panel" padding="md" className="flex-1 flex flex-col">
+          <Card variant="panel" padding="md" className="flex-1 flex flex-col" elevation={1}>
             <Typography variant="label" className="mb-3 flex justify-between items-center block">
               Egg Moves
-              <Typography variant="caption" className="bg-[var(--bg-surface)] text-[var(--text-core)] border border-[var(--border-subtle)] text-xs px-2 py-0.5 rounded-full inline-block">{pokemon.learnset.egg.length}</Typography>
+              <strong className="bg-[var(--bg-surface)] text-[var(--text-core)] border border-[var(--border-subtle)] text-xs px-2 py-0.5 rounded-full inline-block">{pokemon.learnset.egg.length}</strong>
             </Typography>
             <div className="flex gap-2 mb-3">
               <div className="flex-1">
@@ -281,7 +281,7 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
                   value={newEggMove} onChange={setNewEggMove}
                   onSelect={(val) => handleAddCategoryMove('egg', val, setNewEggMove)}
                   placeholder="Add Egg Move..." sourceList={allOfficialMoves}
-                  className="w-full bg-[var(--bg-surface)] shadow-inner border border-[var(--border-subtle)] rounded py-1.5 px-3 text-[var(--text-core)] text-xs focus:outline-none focus:border-[var(--color-brand)] capitalize"
+                  className="w-full bg-[var(--bg-surface)] shadow-inner border border-[var(--border-subtle)] rounded py-1.5 px-3 text-[var(--text-core)] text-xs focus:outline-none focus:border-[var(--color-primary)] capitalize"
                 />
               </div>
             </div>

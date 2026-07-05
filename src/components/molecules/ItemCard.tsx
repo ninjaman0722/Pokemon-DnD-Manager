@@ -16,7 +16,7 @@ interface ItemCardProps {
 
 export const ItemCard: React.FC<ItemCardProps> = ({ item, onUse, onGive, onQuantityChange, className = '' }) => {
   return (
-    <Card padding="md" className={`flex flex-row items-center gap-4 relative transition-colors hover:border-[var(--color-primary)] ${className}`}>
+    <Card padding="md" className={`flex flex-row items-center gap-4 relative transition-colors hover:border-[var(--color-primary)] ${className}`} elevation={1}>
 
 <div className="w-12 h-12 bg-[var(--bg-surface)] rounded-lg flex items-center justify-center shrink-0 border border-[var(--border-subtle)]">
         <ItemSprite 
@@ -33,7 +33,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, onUse, onGive, onQuant
             {item.name}
           </Typography>
           <div className="flex items-center shrink-0">
-            <span className="text-[10px] font-mono text-[var(--text-core)] opacity-80 mr-1">x</span>
+            <Typography component="span" className="text-[10px] font-mono text-[var(--text-core)] opacity-80 mr-1">x</Typography>
             <NumberInput
               value={item.quantity}
               onChange={(newNum) => {

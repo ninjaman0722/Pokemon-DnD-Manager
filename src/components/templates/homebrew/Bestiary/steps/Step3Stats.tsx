@@ -30,7 +30,7 @@ export default function Step3Stats({ pokemon, setPokemon }: any) {
   const STATS = [
     { key: 'hp', label: 'HP', icon: Heart, color: 'text-[var(--color-hp-high)]', bg: 'bg-[var(--color-hp-high)]', isHp: true },
     { key: 'attack', label: 'Attack', icon: Swords, color: 'text-[var(--color-hp-low)]', bg: 'bg-[var(--color-hp-low)]', isHp: false },
-    { key: 'defense', label: 'Defense', icon: Shield, color: 'text-[var(--color-brand)]', bg: 'bg-[var(--color-brand)]', isHp: false },
+    { key: 'defense', label: 'Defense', icon: Shield, color: 'text-[var(--color-primary)]', bg: 'bg-[var(--color-primary)]', isHp: false },
     { key: 'special-attack', label: 'Sp. Atk', icon: Zap, color: 'text-[var(--color-hp-med)]', bg: 'bg-[var(--color-hp-med)]', isHp: false },
     { key: 'special-defense', label: 'Sp. Def', icon: ShieldAlert, color: 'text-purple-500', bg: 'bg-purple-500', isHp: false },
     { key: 'speed', label: 'Speed', icon: Activity, color: 'text-cyan-500', bg: 'bg-cyan-500', isHp: false }
@@ -51,11 +51,11 @@ export default function Step3Stats({ pokemon, setPokemon }: any) {
           <div className="flex justify-between items-end mb-2">
             <Typography variant="h4">Raw Base Values</Typography>
             <Typography variant="label">
-              Total: <Typography variant="caption" className="text-[var(--text-core)] ml-1 text-sm font-bold opacity-100 inline-block">{Object.values(pokemon.base_stats).reduce((a: any, b: any) => a + b, 0) as number}</Typography>
+              Total: <strong className="text-[var(--text-core)] ml-1 text-sm font-bold opacity-100 inline-block">{Object.values(pokemon.base_stats).reduce((a: any, b: any) => a + b, 0) as number}</strong>
             </Typography>
           </div>
           
-          <Card variant="surface" padding="md" className="space-y-5">
+          <Card variant="surface" padding="md" className="space-y-5" elevation={1}>
             {STATS.map(stat => {
               const Icon = stat.icon;
               const val = pokemon.base_stats[stat.key];
@@ -77,7 +77,7 @@ export default function Step3Stats({ pokemon, setPokemon }: any) {
                     sx={{
                       color: stat.key === 'hp' ? 'var(--color-hp-high)' :
                              stat.key === 'attack' ? 'var(--color-hp-low)' :
-                             stat.key === 'defense' ? 'var(--color-brand)' :
+                             stat.key === 'defense' ? 'var(--color-primary)' :
                              stat.key === 'special-attack' ? 'var(--color-hp-med)' :
                              stat.key === 'special-defense' ? '#a855f7' : '#06b6d4',
                       height: 6,
@@ -88,7 +88,7 @@ export default function Step3Stats({ pokemon, setPokemon }: any) {
                       '& .MuiSlider-thumb': {
                         width: 14,
                         height: 14,
-                        backgroundColor: '#fff',
+                        backgroundColor: 'white',
                         border: '2px solid currentColor',
                         '&:hover, &.Mui-focusVisible, &.Mui-active': {
                           boxShadow: 'none',
@@ -113,7 +113,7 @@ export default function Step3Stats({ pokemon, setPokemon }: any) {
         </div>
 
         {/* Right: The Simulator */}
-        <Card variant="panel" padding="lg">
+        <Card variant="panel" padding="lg" elevation={1}>
           <div className="flex justify-between items-start mb-6">
             <div>
               <Typography variant="h3" className="flex items-center gap-2 mb-1">
@@ -126,7 +126,7 @@ export default function Step3Stats({ pokemon, setPokemon }: any) {
             </div>
           </div>
 
-          <Card variant="surface" padding="md" className="mb-6">
+          <Card variant="surface" padding="md" className="mb-6" elevation={1}>
             <div className="flex justify-between items-center mb-4">
               <Typography variant="label" className="!mb-0">
                 Simulate Level
@@ -142,7 +142,7 @@ export default function Step3Stats({ pokemon, setPokemon }: any) {
               value={simLevel} 
               onChange={(_, val) => setSimLevel(val as number)}
               sx={{
-                color: 'var(--color-brand)',
+                color: 'var(--color-primary)',
                 height: 6,
                 '& .MuiSlider-track': {
                   border: 'none',
@@ -150,7 +150,7 @@ export default function Step3Stats({ pokemon, setPokemon }: any) {
                 '& .MuiSlider-thumb': {
                   width: 16,
                   height: 16,
-                  backgroundColor: '#fff',
+                  backgroundColor: 'white',
                   border: '2px solid currentColor',
                   '&:hover, &.Mui-focusVisible, &.Mui-active': {
                     boxShadow: 'none',
@@ -170,7 +170,7 @@ export default function Step3Stats({ pokemon, setPokemon }: any) {
               const scaledVal = calculateScaledStat(pokemon.base_stats[stat.key], stat.isHp);
               
               return (
-                <Card variant="surface" padding="sm" key={`sim-${stat.key}`} className="flex flex-col items-center justify-center relative overflow-hidden group">
+                <Card variant="surface" padding="sm" key={`sim-${stat.key}`} className="flex flex-col items-center justify-center relative overflow-hidden group" elevation={1}>
                   <div className={`absolute top-0 w-full h-1 ${stat.bg} opacity-50 group-hover:opacity-100 transition-opacity`}></div>
                   <div className="flex items-center gap-1.5 mb-2 opacity-50 group-hover:opacity-80 transition-colors">
                     <Icon size={12} />

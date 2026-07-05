@@ -63,7 +63,7 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 	const modalTitle = usingItemKey ? `Select Target for ${inventory[usingItemKey]?.name}` : '';
 
 	return (
-		<Card padding="none" className="flex flex-col h-full overflow-hidden">
+		<Card padding="none" className="flex flex-col h-full overflow-hidden" elevation={1}>
 			{/* Pocket Navigation */}
 			<div className="flex space-x-1 p-2 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] overflow-x-auto custom-scrollbar">
 				{pockets.map((pocket) => {
@@ -86,20 +86,18 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
                 ${activePocket === pocket ? 'bg-[var(--color-primary)] text-[var(--bg-surface)] shadow-md' : 'text-[var(--text-core)] opacity-70 hover:opacity-100 hover:bg-[var(--bg-panel)]'}`}
 						>
 							{pocket !== 'Search' ? (
-								<img
-									src={icon}
+								<img src={icon}
 									alt={pocket}
 									className="w-5 h-5 rendering-pixelated transition-all"
 									style={activePocket === pocket ? undefined : { filter: 'var(--pocket-icon-filter, none)' }}
-									title={pocket}
-								/>
+									title={pocket} onError={(e) => { e.currentTarget.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }} />
 							) : (
-								<span title="Search All Items">
+								<Typography component="span" title="Search All Items">
 									<Search size={18} />
-								</span>
+								</Typography>
 							)}
 							{(activePocket === pocket || pocket === 'Search') && (
-								<span className="capitalize">{pocket}</span>
+								<Typography component="span" className="capitalize">{pocket}</Typography>
 							)}
 						</button>
 					);
@@ -141,7 +139,7 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 			<div className="flex-grow p-4 overflow-y-auto custom-scrollbar">
 				{inventoryItems.length === 0 ? (
 					<div className="h-full flex flex-col items-center justify-center opacity-50 italic space-y-4">
-						<span className="text-[clamp(2rem,6vw,3rem)]">🎒</span>
+						<Typography component="span" className="text-[clamp(2rem,6vw,3rem)]">🎒</Typography>
 						<Typography variant="body">This pocket is empty.</Typography>
 					</div>
 				) : (
@@ -190,7 +188,7 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 								)}
 							</div>
 							<div className="relative w-24 shrink-0 flex items-center bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-lg px-2">
-								<span className="opacity-50 text-sm font-bold mr-1">x</span>
+								<Typography component="span" className="opacity-50 text-sm font-bold mr-1">x</Typography>
 								<NumberInput
 									min={1}
 									value={quantityToAdd}
@@ -203,9 +201,7 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 						{searchTerm.length > 0 && (
 							<div className="absolute bottom-full mb-2 left-0 w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-xl overflow-hidden shadow-2xl z-50 max-h-60 overflow-y-auto custom-scrollbar">
 								{filteredSearchList.length === 0 ? (
-									<div className="p-4 text-center opacity-50 text-sm">
-										No items found.
-									</div>
+									<div className="p-4 text-center opacity-50 text-sm"><Typography>No items found.</Typography></div>
 								) : (
 									filteredSearchList.map((name) => (
 										<div

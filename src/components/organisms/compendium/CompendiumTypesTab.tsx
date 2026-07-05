@@ -33,15 +33,15 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
 
   return (
     <div className="space-y-6">
-      <Card variant="panel" padding="lg">
+      <Card variant="panel" padding="lg" elevation={1}>
         <Typography variant="h2" className="mb-4">
-          Matchups for <span style={{ color: TYPE_COLORS[selectedAttackType] }}>{selectedAttackType}</span> Type
+          Matchups for <strong style={{ color: TYPE_COLORS[selectedAttackType] }}>{selectedAttackType}</strong> Type
         </Typography>
         
         <div className="space-y-6">
           {/* Offensive Matchups */}
           <div>
-            <Typography variant="h3" className="text-emerald-400 mb-3 flex items-center gap-2 border-b border-[var(--border-subtle)] pb-1">
+            <Typography variant="h3" className="text-[var(--color-success)] mb-3 flex items-center gap-2 border-b border-[var(--border-subtle)] pb-1">
               <Swords size={18} />
               Offensive: Attacking as {selectedAttackType}
             </Typography>
@@ -52,9 +52,9 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
                 <div className="flex flex-wrap gap-2">
                   {selectedTypeMatchups.double_to.length > 0 ? (
                     selectedTypeMatchups.double_to.map(t => (
-                      <span key={t} style={{ backgroundColor: TYPE_COLORS[t] }} className="px-3 py-1 rounded-xl text-white font-bold text-xs tracking-wider uppercase shadow-sm">
+                      <Typography component="span" key={t} style={{ backgroundColor: TYPE_COLORS[t] }} className="px-3 py-1 rounded-xl text-white font-bold text-xs tracking-wider uppercase shadow-sm">
                         {t}
-                      </span>
+                      </Typography>
                     ))
                   ) : (
                     <Typography variant="caption" className="italic opacity-50">None</Typography>
@@ -67,9 +67,9 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
                 <div className="flex flex-wrap gap-2">
                   {selectedTypeMatchups.half_to.length > 0 ? (
                     selectedTypeMatchups.half_to.map(t => (
-                      <span key={t} style={{ backgroundColor: TYPE_COLORS[t] }} className="px-3 py-1 rounded-xl text-white font-bold text-xs tracking-wider uppercase shadow-sm">
+                      <Typography component="span" key={t} style={{ backgroundColor: TYPE_COLORS[t] }} className="px-3 py-1 rounded-xl text-white font-bold text-xs tracking-wider uppercase shadow-sm">
                         {t}
-                      </span>
+                      </Typography>
                     ))
                   ) : (
                     <Typography variant="caption" className="italic opacity-50">None</Typography>
@@ -82,9 +82,9 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
                 <div className="flex flex-wrap gap-2">
                   {selectedTypeMatchups.zero_to.length > 0 ? (
                     selectedTypeMatchups.zero_to.map(t => (
-                      <span key={t} style={{ backgroundColor: TYPE_COLORS[t] }} className="px-3 py-1 rounded-xl text-white font-bold text-xs tracking-wider uppercase shadow-sm">
+                      <Typography component="span" key={t} style={{ backgroundColor: TYPE_COLORS[t] }} className="px-3 py-1 rounded-xl text-white font-bold text-xs tracking-wider uppercase shadow-sm">
                         {t}
-                      </span>
+                      </Typography>
                     ))
                   ) : (
                     <Typography variant="caption" className="italic opacity-50">None</Typography>
@@ -107,10 +107,10 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {Object.entries(defenderMatchups).map(([t, mult]) => (
                     <div key={t} className="flex justify-between items-center bg-black/20 p-2.5 rounded-xl border border-[var(--border-subtle)]">
-                      <span style={{ color: TYPE_COLORS[t] }} className="font-bold text-xs uppercase tracking-wider">{t}</span>
-                      <span className={`font-mono font-black text-xs px-2 py-0.5 rounded ${mult === 2 ? 'bg-red-500/20 text-red-400' : mult === 0.5 ? 'bg-green-500/20 text-green-400' : mult === 0 ? 'bg-slate-500/20 text-slate-400' : 'bg-transparent text-slate-300'}`}>
+                      <Typography component="span" style={{ color: TYPE_COLORS[t] }} className="font-bold text-xs uppercase tracking-wider">{t}</Typography>
+                      <Typography component="span" className={`font-mono font-black text-xs px-2 py-0.5 rounded ${mult === 2 ? 'bg-[var(--color-danger)]/20 text-[var(--color-danger)]' : mult === 0.5 ? 'bg-[var(--color-success)]/20 text-[var(--color-success)]' : mult === 0 ? 'bg-[var(--bg-surface)]/20 text-[var(--text-core)]' : 'bg-transparent text-[var(--text-core)]'}`}>
                         {mult === 0.5 ? '½x' : `${mult}x`}
-                      </span>
+                      </Typography>
                     </div>
                   ))}
                 </div>

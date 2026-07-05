@@ -335,7 +335,7 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
                   key={tab}
                   variant="ghost"
                   onClick={() => setActiveTab(tab as any)}
-                  className={`flex-1 py-4 font-bold tracking-widest transition-all duration-200 border-b-2 rounded-none border-t-0 border-x-0 hover:!bg-[var(--bg-surface)]/50 ${activeTab === tab ? '!border-[var(--color-brand)] !text-[var(--color-brand)] !bg-[var(--bg-surface)] shadow-inner font-black !opacity-100' : '!border-transparent !bg-transparent !text-[var(--text-core)] !opacity-50'}`}
+                  className={`flex-1 py-4 font-bold tracking-widest transition-all duration-200 border-b-2 rounded-none border-t-0 border-x-0 hover:!bg-[var(--bg-surface)]/50 ${activeTab === tab ? '!border-[var(--color-primary)] !text-[var(--color-primary)] !bg-[var(--bg-surface)] shadow-inner font-black !opacity-100' : '!border-transparent !bg-transparent !text-[var(--text-core)] !opacity-50'}`}
                 >
                   {tab}
                 </Button>

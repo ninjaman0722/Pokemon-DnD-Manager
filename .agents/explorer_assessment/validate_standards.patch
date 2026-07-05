@@ -1,0 +1,88 @@
+diff --git a/scripts/validate_standards.cjs b/scripts/validate_standards.cjs
+--- a/scripts/validate_standards.cjs
++++ b/scripts/validate_standards.cjs
+@@ -296,17 +296,26 @@
+-    // 8. Raw Span -> Typography Fix (Ultra-conservative: only simple spans wrapping text)
+-    const spanTags = parseTags(fileContent, ['span']);
+-    for (let i = spanTags.length - 1; i >= 0; i--) {
+-      const tag = spanTags[i];
+-      const rest = fileContent.substring(tag.end);
+-      const closeIndex = rest.indexOf('</span>');
+-      if (closeIndex !== -1) {
+-        const innerText = rest.substring(0, closeIndex);
+-        if (!/[<{}>]/.test(innerText)) {
+-          const newAttrs = tag.tagAttrs.replace(/\/$/, '').trim();
+-          const replacement = `<Typography component="span" ${newAttrs}>${innerText}</Typography>`;
+-          fileContent = fileContent.substring(0, tag.start) + replacement + rest.substring(closeIndex + 7);
+-          fixedCount++;
+-          fixedTypes.add('RAW_TEXT_TAG');
+-        }
+-      }
+-    }
++    // 8. Raw Text Tag -> Typography Fix (Supports span, p, h1, h2, h3, h4 wrapping text/variables)
++    const textTags = parseTags(fileContent, ['span', 'p', 'h1', 'h2', 'h3', 'h4']);
++    for (let i = textTags.length - 1; i >= 0; i--) {
++      const tag = textTags[i];
++      const rest = fileContent.substring(tag.end);
++      const closeIndex = rest.indexOf(`</${tag.tagName}>`);
++      if (closeIndex !== -1) {
++        const innerText = rest.substring(0, closeIndex);
++        // Exclude if it contains nested HTML tags (has < or >)
++        if (!/[<>]/.test(innerText)) {
++          const newAttrs = tag.tagAttrs.replace(/\/$/, '').trim();
++          let replacement = '';
++          if (tag.tagName === 'span') {
++            replacement = `<Typography component="span"${newAttrs ? ' ' + newAttrs : ''}>${innerText}</Typography>`;
++          } else if (tag.tagName === 'p') {
++            replacement = `<Typography variant="body"${newAttrs ? ' ' + newAttrs : ''}>${innerText}</Typography>`;
++          } else {
++            // h1, h2, h3, h4
++            replacement = `<Typography variant="${tag.tagName}"${newAttrs ? ' ' + newAttrs : ''}>${innerText}</Typography>`;
++          }
++          fileContent = fileContent.substring(0, tag.start) + replacement + rest.substring(closeIndex + tag.tagName.length + 3);
++          fixedCount++;
++          fixedTypes.add('RAW_TEXT_TAG');
++        }
++      }
++    }
++
++    // 9. Static Brand Color Fix (Convert var(--color-brand) to var(--color-primary))
++    if (/var\(--color-brand\)/.test(fileContent)) {
++      fileContent = fileContent.replace(/var\(--color-brand\)/g, 'var(--color-primary)');
++      fixedCount++;
++      fixedTypes.add('STATIC_BRAND_COLOR');
++    }
+@@ -392,3 +401,3 @@
+-    if (tagName === 'input' && /type=["']checkbox["']/i.test(tagContent)) {
++    if (tagName === 'input' && /type=["'](checkbox|color)["']/i.test(tagContent)) {
+@@ -524,2 +533,2 @@
+-  // 7. Modal Exit Protocol & onClose Check
+-  const modalTagRegex = /<(Dialog|Modal|Drawer)([\s\S]*?)>/g;
++  // 7. Modal Exit Protocol & onClose Check
++  const modalTagRegex = /<(Dialog|Modal|Drawer)\b([^>]*?)>/g;
+@@ -703,15 +712,19 @@
+   // 16. Hardcoded Shadows Check
+   const shadowRegex = /shadow-\[[^\]]+\]/g;
+   while ((match = shadowRegex.exec(cleanContent)) !== null) {
++    const shadowVal = match[0];
++    if (shadowVal.includes('var(--shadow-card)') || shadowVal.includes('var(--shadow-glass)')) {
++      continue;
++    }
+     const index = match.index;
+     const lineNum = getLineNum(index);
+     const lineContent = lines[lineNum - 1];
+ 
+     violations.push({
+       line: lineNum,
+       type: 'HARDCODED_SHADOW',
+       severity: 'error',
+-      message: `Hardcoded arbitrary box shadow '${match[0]}' used. Use theme elevations or standard shadow classes instead.`,
++      message: `Hardcoded arbitrary box shadow '${shadowVal}' used. Use theme elevations or standard shadow classes instead.`,
+       content: lineContent ? lineContent.trim() : ''
+     });
+   }
+@@ -799,2 +812,2 @@
+-  const smallTargetRegex = /<(Button|IconButton|div|span)([\s\S]*?)className\s*=\s*['"`]([\s\S]*?)['"`]/g;
+-  while ((match = smallTargetRegex.exec(cleanContent)) !== null) {
++  const smallTargetRegex = /<(Button|IconButton|div|span)([^>]*?)className\s*=\s*['"`{`]([^>]*?)['"`}]/g;
++  while ((match = smallTargetRegex.exec(cleanContent)) !== null) {

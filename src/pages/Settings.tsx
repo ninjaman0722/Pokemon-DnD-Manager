@@ -109,8 +109,8 @@ export const Settings: React.FC = () => {
   return (
     <div className="w-full min-h-[88vh] p-4 md:p-8 bg-[var(--bg-surface)] relative overflow-hidden select-none">
       {/* Background Decorative Ambient Blobs */}
-      <div className="absolute top-[-5%] left-[-5%] w-[300px] h-[300px] rounded-full bg-[var(--color-brand)]/5 blur-[80px] pointer-events-none" />
-      <div className="absolute bottom-[-5%] right-[-5%] w-[300px] h-[300px] rounded-full bg-[var(--color-secondary)]/5 blur-[80px] pointer-events-none" />
+      <div className="absolute top-[-5%] left-[-5%] w-[18.75rem] h-[18.75rem] rounded-full bg-[var(--color-primary)]/5 blur-[80px] pointer-events-none" />
+      <div className="absolute bottom-[-5%] right-[-5%] w-[18.75rem] h-[18.75rem] rounded-full bg-[var(--color-secondary)]/5 blur-[80px] pointer-events-none" />
 
       <div className="max-w-3xl mx-auto z-10 relative flex flex-col gap-6">
         
@@ -135,7 +135,7 @@ export const Settings: React.FC = () => {
         </div>
 
         {/* 1. Username Modification Card */}
-        <Card variant="panel" padding="md" className="border border-[var(--border-subtle)]/75">
+        <Card variant="panel" padding="md" className="border border-[var(--border-subtle)]/75" elevation={1}>
           <Typography variant="h3" color="core" className="mb-1 text-lg">
             Universal Profile Username
           </Typography>
@@ -185,7 +185,7 @@ export const Settings: React.FC = () => {
         </Card>
 
         {/* 2. Email Verification Card */}
-        <Card variant="panel" padding="md" className="border border-[var(--border-subtle)]/75">
+        <Card variant="panel" padding="md" className="border border-[var(--border-subtle)]/75" elevation={1}>
           <Typography variant="h3" color="core" className="mb-1 text-lg">
             Email Credentials
           </Typography>
@@ -235,7 +235,7 @@ export const Settings: React.FC = () => {
         </Card>
 
         {/* 3. Password Modification Card */}
-        <Card variant="panel" padding="md" className="border border-[var(--border-subtle)]/75">
+        <Card variant="panel" padding="md" className="border border-[var(--border-subtle)]/75" elevation={1}>
           <Typography variant="h3" color="core" className="mb-1 text-lg">
             Change Password
           </Typography>

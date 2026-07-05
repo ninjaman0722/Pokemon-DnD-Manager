@@ -1,3 +1,4 @@
+import { Typography } from '../atoms/Typography';
 import React, { useState } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { Users, User, Beaker, Swords, Home, Sun, Moon, MoonStar, Palette, LogIn, LogOut, BookOpen } from 'lucide-react';
@@ -57,11 +58,11 @@ const CampaignNavigation: React.FC = () => {
   const currentCampaignId = roomId || new URLSearchParams(location.search).get('campaignId') || '';
 
   const presets: { id: ThemePreset; name: string; colorClass: string }[] = [
-    { id: 'nord', name: 'Polar Night', colorClass: 'bg-[#88c0d0]' },
-    { id: 'volcano', name: 'Cinnabar Volcano', colorClass: 'bg-[#f97316]' },
-    { id: 'forest', name: 'Viridian Forest', colorClass: 'bg-[#22c55e]' },
-    { id: 'lavender', name: 'Lavender Ghost', colorClass: 'bg-[#a855f7]' },
-    { id: 'pokedex', name: 'Retro Pokédex', colorClass: 'bg-[#ef4444]' },
+    { id: 'nord', name: 'Polar Night', colorClass: 'bg-[rgb(136,192,208)]' },
+    { id: 'volcano', name: 'Cinnabar Volcano', colorClass: 'bg-orange-500' },
+    { id: 'forest', name: 'Viridian Forest', colorClass: 'bg-[var(--color-success)]' },
+    { id: 'lavender', name: 'Lavender Ghost', colorClass: 'bg-purple-500' },
+    { id: 'pokedex', name: 'Retro Pokédex', colorClass: 'bg-[var(--color-danger)]' },
   ];
 
   return (
@@ -72,7 +73,7 @@ const CampaignNavigation: React.FC = () => {
           <div className="flex-shrink-0 flex items-center">
             <Link to="/" className="flex items-center text-[var(--text-core)] hover:text-[var(--color-primary)] transition-colors">
               <Home size={20} className="mr-2" />
-              <span className="font-bold text-lg hidden sm:block">PokeVTT</span>
+              <Typography component="span" className="font-bold text-lg hidden sm:block">PokeVTT</Typography>
             </Link>
           </div>
 
@@ -90,7 +91,7 @@ const CampaignNavigation: React.FC = () => {
                   <Users size={16} className="mr-2" />
                   Trainers & Party
                   {path.startsWith('/dm/manager') && (
-                    <span className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[0_0_8px_var(--color-secondary)]" />
+                    <Typography component="span" className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[var(--shadow-card)]" />
                   )}
                 </Link>
 
@@ -104,7 +105,7 @@ const CampaignNavigation: React.FC = () => {
                   <Beaker size={16} className="mr-2" />
                   Homebrew Engine
                   {path.startsWith('/dm/homebrew') && (
-                    <span className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[0_0_8px_var(--color-secondary)]" />
+                    <Typography component="span" className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[var(--shadow-card)]" />
                   )}
                 </Link>
 
@@ -119,7 +120,7 @@ const CampaignNavigation: React.FC = () => {
                     <Swords size={16} className="mr-2" />
                     Battle Setup
                     {path.includes('/setup/') && (
-                      <span className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[0_0_8px_var(--color-secondary)]" />
+                      <Typography component="span" className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[var(--shadow-card)]" />
                     )}
                   </Link>
                 )}
@@ -135,7 +136,7 @@ const CampaignNavigation: React.FC = () => {
                     <Swords size={16} className="mr-2" />
                     Active Battle
                     {path.includes('/battle/') && (
-                      <span className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[0_0_8px_var(--color-secondary)]" />
+                      <Typography component="span" className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[var(--shadow-card)]" />
                     )}
                   </Link>
                 )}
@@ -151,7 +152,7 @@ const CampaignNavigation: React.FC = () => {
                     <BookOpen size={16} className="mr-2" />
                     Compendium
                     {path.startsWith('/compendium') && (
-                      <span className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[0_0_8px_var(--color-secondary)]" />
+                      <Typography component="span" className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[var(--shadow-card)]" />
                     )}
                   </Link>
                 )}
@@ -169,7 +170,7 @@ const CampaignNavigation: React.FC = () => {
                   <Users size={16} className="mr-2" />
                   My Character
                   {path === '/trainer/manager' && (
-                    <span className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[0_0_8px_var(--color-secondary)]" />
+                    <Typography component="span" className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[var(--shadow-card)]" />
                   )}
                 </Link>
 
@@ -185,7 +186,7 @@ const CampaignNavigation: React.FC = () => {
                       <Swords size={16} className="mr-2" />
                       Battle Screen
                       {path === `/trainer/${roomId}` && (
-                        <span className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[0_0_8px_var(--color-secondary)]" />
+                        <Typography component="span" className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[var(--shadow-card)]" />
                       )}
                     </Link>
 
@@ -199,7 +200,7 @@ const CampaignNavigation: React.FC = () => {
                       <BookOpen size={16} className="mr-2" />
                       Compendium
                       {path.startsWith('/compendium') && (
-                        <span className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[0_0_8px_var(--color-secondary)]" />
+                        <Typography component="span" className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[var(--shadow-card)]" />
                       )}
                     </Link>
                   </>
@@ -234,7 +235,7 @@ const CampaignNavigation: React.FC = () => {
                       backgroundColor: 'var(--bg-panel)',
                       border: '1px solid var(--border-subtle)',
                       borderRadius: '0.75rem',
-                      boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)',
+                      boxShadow: 'var(--shadow-card)',
                       minWidth: '220px',
                       marginTop: '8px',
                     }
@@ -243,9 +244,7 @@ const CampaignNavigation: React.FC = () => {
               >
                 {/* Section 1: Mode Toggle */}
                 <div className="px-4 py-3 outline-none">
-                  <div className="text-[10px] font-bold text-[var(--text-subtle)] mb-2 uppercase tracking-wider">
-                    Background Mode
-                  </div>
+                  <div className="text-[10px] font-bold text-[var(--text-subtle)] mb-2 uppercase tracking-wider"><Typography>Background Mode</Typography></div>
                   <div className="flex bg-[var(--bg-surface)] rounded-lg p-1 border border-[var(--border-subtle)] w-full">
                     <Tooltip title="Light" arrow placement="top">
                       <button
@@ -278,9 +277,7 @@ const CampaignNavigation: React.FC = () => {
 
                 {/* Section 2: Color Presets */}
                 <div className="py-2">
-                  <div className="px-4 text-[10px] font-bold text-[var(--text-subtle)] mb-1 uppercase tracking-wider">
-                    Accent Color
-                  </div>
+                  <div className="px-4 text-[10px] font-bold text-[var(--text-subtle)] mb-1 uppercase tracking-wider"><Typography>Accent Color</Typography></div>
                   {presets.map((preset) => (
                     <MenuItem
                       key={preset.id}
@@ -295,8 +292,8 @@ const CampaignNavigation: React.FC = () => {
                       }}
                       className="flex items-center gap-3 py-2 px-3 hover:bg-[var(--bg-raised)] transition-colors"
                     >
-                      <span className={`w-3.5 h-3.5 rounded-full ${preset.colorClass} border border-black/20 shadow-sm`} />
-                      <span className="text-sm">{preset.name}</span>
+                      <Typography component="span" className={`w-3.5 h-3.5 rounded-full ${preset.colorClass} border border-black/20 shadow-sm`} />
+                      <Typography component="span" className="text-sm">{preset.name}</Typography>
                     </MenuItem>
                   ))}
                 </div>
@@ -312,9 +309,9 @@ const CampaignNavigation: React.FC = () => {
                   aria-label="User menu"
                 >
                   <User size={16} className="text-[var(--color-primary)]" />
-                  <span className="max-w-[120px] truncate">
+                  <Typography component="span" className="max-w-[7.5rem] truncate">
                     @{user.displayName || user.email?.split('@')[0]}
-                  </span>
+                  </Typography>
                 </button>
                 <Menu
                   anchorEl={userMenuAnchorEl}
@@ -358,7 +355,7 @@ const CampaignNavigation: React.FC = () => {
                     className="hover:bg-[var(--bg-raised)] transition-colors py-2 px-4 flex items-center gap-2 border-t border-[var(--border-subtle)]/50"
                   >
                     <LogOut size={16} />
-                    <span>Sign Out</span>
+                    <Typography component="span" >Sign Out</Typography>
                   </MenuItem>
                 </Menu>
               </div>
@@ -367,10 +364,10 @@ const CampaignNavigation: React.FC = () => {
                 <Link to="/login">
                   <IconButton
                     size="small"
-                    className="text-[var(--text-subtle)] hover:text-[var(--color-brand)] hover:bg-[var(--bg-raised)] transition-all p-2 rounded-full border border-transparent hover:border-[var(--border-subtle)]"
+                    className="text-[var(--text-subtle)] hover:text-[var(--color-primary)] hover:bg-[var(--bg-raised)] transition-all p-2 rounded-full border border-transparent hover:border-[var(--border-subtle)]"
                     aria-label="log-in"
                   >
-                    <LogIn size={20} className="transition-transform hover:scale-105 duration-300 text-[var(--color-brand)]" />
+                    <LogIn size={20} className="transition-transform hover:scale-105 duration-300 text-[var(--color-primary)]" />
                   </IconButton>
                 </Link>
               </Tooltip>

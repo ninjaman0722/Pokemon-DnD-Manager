@@ -42,7 +42,7 @@ export const BattleActionLog: React.FC<BattleActionLogProps> = ({
 
   return (
     <ErrorBoundary>
-      <div className="w-80 bg-[var(--bg-panel)] shadow-[-10px_0_20px_-10px_rgba(0,0,0,0.5)] border-l border-[var(--border-subtle)] flex flex-col shrink-0 relative z-10">
+      <div className="w-80 bg-[var(--bg-panel)] shadow-[var(--shadow-card)] border-l border-[var(--border-subtle)] flex flex-col shrink-0 relative z-10">
         <div className="bg-[var(--bg-panel)] p-3 border-b border-[var(--border-subtle)] flex justify-between items-center shadow-md">
           <Typography variant="label" className="flex items-center gap-2 font-black uppercase tracking-widest text-[var(--color-hp-low)]">
             <Swords size={16} /> Combat Log
@@ -50,14 +50,14 @@ export const BattleActionLog: React.FC<BattleActionLogProps> = ({
           <div className="flex gap-2">
             <button 
               onClick={handleExportLog}
-              className="text-[10px] text-teal-400 hover:text-white uppercase font-bold tracking-widest transition-colors cursor-pointer bg-slate-900/50 hover:bg-slate-800 px-3 min-h-[44px] rounded border border-slate-700 font-semibold"
+              className="text-[10px] text-teal-400 hover:text-white uppercase font-bold tracking-widest transition-colors cursor-pointer bg-[var(--bg-surface)]/50 hover:bg-[var(--bg-surface)] px-3 min-h-[44px] rounded border border-[var(--border-subtle)] font-semibold"
               title="Export Combat Log as Markdown"
             >
               Export
             </button>
             <button 
               onClick={onClearLog}
-              className="text-[10px] text-[var(--color-brand)] hover:text-white uppercase font-bold tracking-widest transition-colors cursor-pointer bg-slate-900/50 hover:bg-slate-800 px-3 min-h-[44px] rounded border border-slate-700 font-semibold"
+              className="text-[10px] text-[var(--color-primary)] hover:text-white uppercase font-bold tracking-widest transition-colors cursor-pointer bg-[var(--bg-surface)]/50 hover:bg-[var(--bg-surface)] px-3 min-h-[44px] rounded border border-[var(--border-subtle)] font-semibold"
             >
               Clear
             </button>
@@ -65,23 +65,21 @@ export const BattleActionLog: React.FC<BattleActionLogProps> = ({
         </div>
         <div className="flex-1 p-4 overflow-y-auto custom-scrollbar font-mono text-xs space-y-3 bg-gradient-to-b from-[var(--bg-panel)] to-[var(--bg-surface)]">
           {actionLog.map((log, i) => (
-            <div key={i} className="flex gap-3 bg-[var(--bg-surface)]/80 p-2.5 rounded border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group hover:border-slate-500 transition-colors">
-              <span className="opacity-50 shrink-0 text-[10px] mt-0.5">[{log.time}]</span>
-              <span className={`leading-relaxed relative z-10 ${log.text.includes('missed') ? 'opacity-50' : log.text.includes('damage') ? 'text-[var(--color-hp-low)] font-bold' : 'text-slate-300'}`}>
+            <div key={i} className="flex gap-3 bg-[var(--bg-surface)]/80 p-2.5 rounded border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group hover:border-[var(--border-subtle)] transition-colors">
+              <Typography component="span" className="opacity-50 shrink-0 text-[10px] mt-0.5">[{log.time}]</Typography>
+              <Typography component="span" className={`leading-relaxed relative z-10 ${log.text.includes('missed') ? 'opacity-50' : log.text.includes('damage') ? 'text-[var(--color-hp-low)] font-bold' : 'text-[var(--text-core)]'}`}>
                 {log.text}
-              </span>
+              </Typography>
               {log.text.includes('damage') && (
                 <div className="absolute left-0 top-0 w-1 h-full bg-[var(--color-hp-low)] opacity-50 group-hover:opacity-100 transition-opacity"></div>
               )}
               {log.text.includes('missed') && (
-                <div className="absolute left-0 top-0 w-1 h-full bg-slate-500 opacity-50 group-hover:opacity-100 transition-opacity"></div>
+                <div className="absolute left-0 top-0 w-1 h-full bg-[var(--bg-surface)] opacity-50 group-hover:opacity-100 transition-opacity"></div>
               )}
             </div>
           ))}
           {actionLog.length === 0 && (
-            <div className="text-center opacity-40 italic mt-10">
-              No actions logged yet...
-            </div>
+            <div className="text-center opacity-40 italic mt-10"><Typography>No actions logged yet...</Typography></div>
           )}
         </div>
       </div>

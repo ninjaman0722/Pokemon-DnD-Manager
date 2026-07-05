@@ -49,11 +49,9 @@ export const PCBoxPaintbrushToolbar: React.FC<PCBoxPaintbrushToolbarProps> = ({
   if (!paintbrushActive) return null;
 
   return (
-    <Card 
-      variant="panel" 
+    <Card variant="panel" 
       padding="sm" 
-      className="bg-purple-950/20 border-2 border-purple-500/40 shadow-[0_0_20px_rgba(168,85,247,0.15)] flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 rounded-xl animate-in slide-in-from-top-4 duration-200 z-30 relative"
-    >
+      className="bg-purple-950/20 border-2 border-purple-500/40 shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 rounded-xl animate-in slide-in-from-top-4 duration-200 z-30 relative" elevation={1}>
       <div className="flex items-center gap-2">
         <Paintbrush size={16} className="text-purple-400 animate-pulse" />
         <Typography variant="body" className="font-bold text-purple-100 text-sm">Slot Paintbrush Tool</Typography>
@@ -150,7 +148,7 @@ export const PCBoxPaintbrushToolbar: React.FC<PCBoxPaintbrushToolbarProps> = ({
             className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/30 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
             title="Reset customization options"
           >
-            Reset... <span className="text-[10px] opacity-70">▼</span>
+            Reset... <Typography component="span" className="text-[10px] opacity-70">▼</Typography>
           </Button>
 
           {showResetDropdown && (
@@ -171,7 +169,7 @@ export const PCBoxPaintbrushToolbar: React.FC<PCBoxPaintbrushToolbarProps> = ({
                   handleClearPaintedSlots();
                   setShowResetDropdown(false);
                 }}
-                className="w-full text-left px-2.5 py-1.5 text-xs text-red-300 hover:bg-red-950/20 hover:text-red-200 rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
+                className="w-full text-left px-2.5 py-1.5 text-xs text-[var(--color-danger)] hover:bg-[var(--color-danger)]/20 hover:text-[var(--color-danger)] rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 Clear Slots
               </button>
@@ -181,7 +179,7 @@ export const PCBoxPaintbrushToolbar: React.FC<PCBoxPaintbrushToolbarProps> = ({
                   handleResetEntireBox();
                   setShowResetDropdown(false);
                 }}
-                className="w-full text-left px-2.5 py-1.5 text-xs text-red-100 bg-red-950/30 hover:bg-red-950/50 rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
+                className="w-full text-left px-2.5 py-1.5 text-xs text-[var(--color-danger)] bg-[var(--color-danger)]/30 hover:bg-[var(--color-danger)]/50 rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 Reset Everything
               </button>

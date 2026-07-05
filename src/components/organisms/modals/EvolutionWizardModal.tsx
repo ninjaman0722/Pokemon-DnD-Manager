@@ -91,7 +91,7 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
     <Modal isOpen={isOpen} onClose={onClose} title={titleNode} maxWidth="2xl" zIndex={60}>
       <div className="space-y-6">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-12 text-blue-400">
+          <div className="flex flex-col items-center justify-center py-12 text-[var(--color-primary)]">
             <Loader2 size={48} className="animate-spin mb-4" />
             <Typography variant="label" className="tracking-widest">Analyzing DNA...</Typography>
           </div>
@@ -190,7 +190,7 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
                 };
 
                 return (
-                  <Card key={idx} variant="panel" padding="md" className="relative overflow-hidden group border-blue-500 hover:border-blue-400 transition-colors">
+                  <Card key={idx} variant="panel" padding="md" className="relative overflow-hidden group border-[var(--color-primary)] hover:border-[var(--color-primary)] transition-colors" elevation={1}>
                     <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-indigo-500 transform origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300"></div>
                     <Typography variant="h3" className="capitalize mb-4 flex items-center gap-2">
                       {opt.species}
@@ -216,9 +216,9 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
                             {opt.evaluatedConditionSets.length > 1 ? `Path ${setIdx + 1}` : 'Requirements'}
                           </Typography>
                           {set.condSet.map((c: any, cIdx: number) => (
-                            <div key={cIdx} className={`bg-[var(--bg-surface)] px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] flex items-start gap-2 mb-1 text-blue-300`}>
-                              <CheckCircle size={16} className={`shrink-0 mt-0.5 text-blue-500`} />
-                              <span className="text-sm">{renderConditionText(c)}</span>
+                            <div key={cIdx} className={`bg-[var(--bg-surface)] px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] flex items-start gap-2 mb-1 text-[var(--color-primary)]`}>
+                              <CheckCircle size={16} className={`shrink-0 mt-0.5 text-[var(--color-primary)]`} />
+                              <Typography component="span" className="text-sm">{renderConditionText(c)}</Typography>
                             </div>
                           ))}
                         </div>

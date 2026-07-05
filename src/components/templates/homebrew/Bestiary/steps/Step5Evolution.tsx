@@ -100,7 +100,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
       
       <div className="border-b border-[var(--border-subtle)] pb-4 shrink-0">
         <Typography variant="h2" className="flex items-center gap-2">
-          <Layers size={24} className="text-[var(--color-brand)]"/>
+          <Layers size={24} className="text-[var(--color-primary)]"/>
           Evolutions & Forms
         </Typography>
         <Typography variant="body" color="subtle" className="text-sm">Design branching evolution requirements and alternate forms.</Typography>
@@ -112,7 +112,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
         <div className="bg-[var(--bg-panel)] border border-[var(--border-subtle)] p-5 rounded-xl space-y-4">
           <div>
             <Typography variant="h3" className="flex items-center gap-2">
-              <ArrowUpCircle size={20} className="text-[var(--color-brand)]" /> Pre-Evolution Parent
+              <ArrowUpCircle size={20} className="text-[var(--color-primary)]" /> Pre-Evolution Parent
             </Typography>
             <Typography variant="caption" color="subtle" className="mt-1 block">
               Identify the pre-evolution stage of this Pokémon. This is automatically cloned from official data or can be defined manually.
@@ -127,15 +127,13 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                 onSelect={(val) => setPokemon({ ...pokemon, pre_evolution: val })}
                 placeholder="Pre-Evolution Species Name (e.g., Charmander)"
                 sourceList={allSpeciesList}
-                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-blue-500 font-bold capitalize"
+                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] font-bold capitalize"
               />
             </div>
             {pokemon.pre_evolution && (
-              <Button 
-                variant="ghost"
+              <Button variant="ghost"
                 onClick={() => setPokemon({ ...pokemon, pre_evolution: '' })}
-                className="text-[var(--color-hp-low)] hover:bg-[var(--color-hp-low)]/10 px-3 py-2 rounded-lg border border-[var(--color-hp-low)]/30 flex items-center gap-1 text-sm transition-all"
-              >
+                className="text-[var(--color-hp-low)] hover:bg-[var(--color-hp-low)]/10 px-3 py-2 rounded-lg border border-[var(--color-hp-low)]/30 flex items-center gap-1 text-sm transition-all p-3">
                 <X size={16} /> Clear Parent
               </Button>
             )}
@@ -158,7 +156,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
 
           <div className="space-y-6">
             {pokemon.evolutions.map((evo: any, idx: number) => (
-              <Card key={idx} variant="surface" padding="none" className="overflow-hidden relative">
+              <Card key={idx} variant="surface" padding="none" className="overflow-hidden relative" elevation={1}>
                 <div className="bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] p-4 pr-12 flex items-center gap-4">
                   <Typography variant="label" className="shrink-0 !mb-0">Evolves Into:</Typography>
                   <AutocompleteInput 
@@ -167,7 +165,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                     onSelect={(val) => updateEvolutionPath(idx, 'target_species', val)}
                     placeholder="Target Species Name (e.g., Charizard)"
                     sourceList={allSpeciesList}
-                    className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-blue-500 font-bold capitalize"
+                    className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] font-bold capitalize"
                   />
                   <Button 
                     variant="ghost"
@@ -179,7 +177,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                 </div>
                 
                 <div className="p-4">
-                  <Typography variant="label" className="mb-3 flex items-center gap-2 block text-[var(--color-brand)]">
+                  <Typography variant="label" className="mb-3 flex items-center gap-2 block text-[var(--color-primary)]">
                     <Settings2 size={14} />
                     Required Conditions
                   </Typography>
@@ -248,7 +246,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                               onSelect={(val) => updateCondition(idx, condIdx, 'value', val)}
                               placeholder="Item Name (e.g. Fire Stone)"
                               sourceList={allItemsList}
-                              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-blue-500 capitalize"
+                              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] capitalize"
                             />
                           )}
 
@@ -259,7 +257,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                               onSelect={(val) => updateCondition(idx, condIdx, 'value', val)}
                               placeholder="Move Name (e.g. Rollout)"
                               sourceList={allMovesList}
-                              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-blue-500 capitalize"
+                              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] capitalize"
                             />
                           )}
 
@@ -270,7 +268,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                               onSelect={(val) => updateCondition(idx, condIdx, 'value', val)}
                               placeholder="Species Name (e.g. Remoraid)"
                               sourceList={allSpeciesList}
-                              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-blue-500 capitalize"
+                              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] capitalize"
                             />
                           )}
 
@@ -306,7 +304,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                     variant="ghost"
                     size="sm"
                     onClick={() => addCondition(idx)}
-                    className="text-xs text-[var(--color-brand)] border border-[var(--color-brand)]/50"
+                    className="text-xs text-[var(--color-primary)] border border-[var(--color-primary)]/50"
                   >
                     <Plus size={14} /> Add Requirement
                   </Button>
@@ -316,7 +314,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
             ))}
 
             {pokemon.evolutions.length === 0 && (
-              <Card variant="ghost" padding="lg" className="flex flex-col items-center justify-center opacity-50">
+              <Card variant="ghost" padding="lg" className="flex flex-col items-center justify-center opacity-50" elevation={1}>
                 <GitCommit size={32} className="mb-2 opacity-50" />
                 <Typography variant="h4" className="text-sm">No evolution paths defined.</Typography>
                 <Typography variant="caption" className="mt-1">This species will not be able to evolve.</Typography>

@@ -57,7 +57,7 @@ export const PokemonStatsTab: React.FC<PokemonStatsTabProps> = ({
 
   return (
     <div className="space-y-6">
-      <Card variant="panel" padding="md" className="flex justify-between items-center">
+      <Card variant="panel" padding="md" className="flex justify-between items-center" elevation={1}>
         <div>
           <Typography variant="h4">Toggle View</Typography>
           <Typography variant="caption" color="subtle" className="mt-1 block">Switch between raw Base Stats and calculated stats for Level {level}.</Typography>
@@ -83,9 +83,9 @@ export const PokemonStatsTab: React.FC<PokemonStatsTabProps> = ({
       </Card>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {renderRow('HP', 'hp', <Heart size={16} className="text-green-500" />)}
-        {renderRow('Attack', 'attack', <Sword size={16} className="text-red-500" />)}
-        {renderRow('Defense', 'defense', <Shield size={16} className="text-blue-500" />)}
+        {renderRow('HP', 'hp', <Heart size={16} className="text-[var(--color-success)]" />)}
+        {renderRow('Attack', 'attack', <Sword size={16} className="text-[var(--color-danger)]" />)}
+        {renderRow('Defense', 'defense', <Shield size={16} className="text-[var(--color-primary)]" />)}
         {renderRow('Sp. Atk', 'special-attack', <Zap size={16} className="text-yellow-500" />)}
         {renderRow('Sp. Def', 'special-defense', <ShieldAlert size={16} className="text-purple-500" />)}
         {renderRow('Speed', 'speed', <Swords size={16} className="text-cyan-500" />)}

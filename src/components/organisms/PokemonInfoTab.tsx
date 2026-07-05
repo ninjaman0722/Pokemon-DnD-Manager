@@ -33,27 +33,27 @@ export const PokemonInfoTab: React.FC<PokemonInfoTabProps> = ({
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4">
-        <Card variant="surface" padding="md" className="flex flex-col justify-center">
+        <Card variant="surface" padding="md" className="flex flex-col justify-center" elevation={1}>
           <Typography variant="label" className="mb-1 block">Species</Typography>
           <Typography variant="h3" className="capitalize">{pokemon.name}</Typography>
         </Card>
-        <Card variant="surface" padding="md" className="flex flex-col justify-center">
+        <Card variant="surface" padding="md" className="flex flex-col justify-center" elevation={1}>
           <Typography variant="label" className="mb-1 block">Original Trainer</Typography>
           <Typography variant="h4">{pokemon.original_trainer || 'Unknown'}</Typography>
         </Card>
-        <Card variant="surface" padding="md" className="flex flex-col justify-center">
+        <Card variant="surface" padding="md" className="flex flex-col justify-center" elevation={1}>
           <Typography variant="label" className="mb-1 block">Height</Typography>
           <Typography variant="h4">{pokemon.height || '?'} m</Typography>
         </Card>
-        <Card variant="surface" padding="md" className="flex flex-col justify-center">
+        <Card variant="surface" padding="md" className="flex flex-col justify-center" elevation={1}>
           <Typography variant="label" className="mb-1 block">Weight</Typography>
           <Typography variant="h4">{pokemon.weight || '?'} kg</Typography>
         </Card>
       </div>
 
-      <Card variant="surface" padding="md">
+      <Card variant="surface" padding="md" elevation={1}>
         <Typography variant="label" className="mb-1 flex justify-between block">
-          <span>Nature</span>
+          <strong>Nature</strong>
         </Typography>
         {isPlayerView && mintItems.length === 0 ? (
           <Typography variant="h3" className="mb-1">{nature}</Typography>
@@ -97,13 +97,13 @@ export const PokemonInfoTab: React.FC<PokemonInfoTabProps> = ({
           </Select>
         )}
         <Typography variant="caption" color="subtle" className="block">
-          (+ <span className="text-[var(--color-hp-high)] capitalize">{natureInfo.up}</span>, - <span className="text-[var(--color-hp-low)] capitalize">{natureInfo.down}</span>)
+          (+ <strong className="text-[var(--color-hp-high)] capitalize">{natureInfo.up}</strong>, - <strong className="text-[var(--color-hp-low)] capitalize">{natureInfo.down}</strong>)
         </Typography>
       </Card>
 
-      <Card variant="surface" padding="md">
+      <Card variant="surface" padding="md" elevation={1}>
         <Typography variant="label" className="mb-2 flex justify-between block">
-          <span>Ability {!isPlayerView && '(Editable)'}</span>
+          <strong>Ability {!isPlayerView && '(Editable)'}</strong>
         </Typography>
         {isPlayerView ? (
           <Typography variant="h3" className="capitalize mb-2">{abilityId.replace(/-/g, ' ')}</Typography>

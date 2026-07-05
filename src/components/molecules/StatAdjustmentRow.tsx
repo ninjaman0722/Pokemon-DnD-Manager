@@ -13,7 +13,7 @@ interface StatAdjustmentRowProps {
 
 export const StatAdjustmentRow: React.FC<StatAdjustmentRowProps> = ({ label, value, icon, isUp, isDown }) => {
   return (
-    <Card padding="sm" variant="surface" className="flex items-center justify-between">
+    <Card padding="sm" variant="surface" className="flex items-center justify-between" elevation={1}>
       <div className="flex items-center gap-2">
         {icon}
         <Typography variant="label" color="subtle">{label}</Typography>
@@ -22,7 +22,7 @@ export const StatAdjustmentRow: React.FC<StatAdjustmentRowProps> = ({ label, val
         <Typography variant="h4" className="font-mono">{value}</Typography>
         {isUp && <ArrowUp size={14} className="text-[var(--color-hp-high)]" />}
         {isDown && <ArrowDown size={14} className="text-[var(--color-status-brn)]" />}
-        {!isUp && !isDown && <span className="w-[14px]"></span>}
+        {!isUp && !isDown && <Typography component="span" className="w-[14px]"></Typography>}
       </div>
     </Card>
   );

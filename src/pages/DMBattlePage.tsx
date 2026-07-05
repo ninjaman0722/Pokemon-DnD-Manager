@@ -25,11 +25,10 @@ import { Sprite } from '../components/atoms/PokemonSprite';
 import { Select } from '../components/atoms/Select';
 import { fetchMoveData, fetchPokemonData } from '../utils/pokeApi';
 import { getTypeMultiplier } from '../engine/TypeDictionary';
-import { calculateBaseRawDamage } from '../engine/DamageCalculator';
+import { calculateBaseRawDamage, getInitiativeScore } from '../engine/DamageCalculator';
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
 import { calculateTurnPreview } from '../engine/TurnPreviewCalculator';
 import { resolveTurn } from '../engine/TurnResolver';
-import { calculateInitiative } from '../engine/InitiativeTracker';
 // removed MUI imports
 
 
@@ -660,16 +659,16 @@ export default function DMBattlePage() {
   if (anyError) {
     return (
       <div className="min-h-[100dvh] flex flex-col items-center justify-center p-6 text-center bg-[var(--bg-surface)] text-[var(--text-core)]">
-        <div className="w-16 h-16 bg-red-950/20 text-red-500 border border-red-500/30 rounded-full flex items-center justify-center mb-6 animate-pulse">
+        <div className="w-16 h-16 bg-[var(--color-danger)]/20 text-[var(--color-danger)] border border-[var(--color-danger)]/30 rounded-full flex items-center justify-center mb-6 animate-pulse">
           <AlertCircle size={32} />
         </div>
-        <Typography variant="h2" className="mb-2 text-red-500 font-extrabold uppercase tracking-wide">
+        <Typography variant="h2" className="mb-2 text-[var(--color-danger)] font-extrabold uppercase tracking-wide">
           Connection Failed
         </Typography>
         <Typography variant="body" color="subtle" className="mb-6 max-w-sm">
           Failed to synchronize with the VTT session database. If you use an ad blocker (e.g., uBlock Origin, Brave Shield), it might be blocking Firestore connection channels. Please try disabling it for this page and refresh.
         </Typography>
-        <div className="text-xs font-mono bg-slate-900/60 p-3 rounded-lg border border-[var(--border-subtle)] text-slate-400 mb-6 max-w-sm break-all">
+        <div className="text-xs font-mono bg-[var(--bg-surface)]/60 p-3 rounded-lg border border-[var(--border-subtle)] text-[var(--text-core)] mb-6 max-w-sm break-all">
           {anyError.message || String(anyError)}
         </div>
         <div className="flex gap-4">
@@ -877,7 +876,7 @@ export default function DMBattlePage() {
       
       const activeStates = nextActive.map(id => combatants.find(c => c.id === id) || customOpponents.find(c => c.id === id)).filter(Boolean);
       const nextTurnOrder = activeStates.map((c: any) => {
-        const score = calculateInitiative(c, null, 0, isTrickRoom);
+        const score = getInitiativeScore(c, isTrickRoom, { session });
         return { id: c.id, initiative: score };
       }).sort((a: any, b: any) => b.initiative - a.initiative);
 
@@ -974,7 +973,7 @@ export default function DMBattlePage() {
             value={session.field_effects?.weather || 'Clear'}
             onChange={(e) => handleGlobalStateChange('weather', e.target.value)}
             fullWidth={false}
-            className="min-w-[120px] font-bold text-sm h-10"
+            className="min-w-[7.5rem] font-bold text-sm h-10"
           >
             {allWeather.map(w => (
               <option key={w} value={w} className="bg-[var(--bg-panel)] font-sans">{w}</option>
@@ -985,7 +984,7 @@ export default function DMBattlePage() {
             value={session.field_effects?.terrain || 'None'}
             onChange={(e) => handleGlobalStateChange('terrain', e.target.value)}
             fullWidth={false}
-            className="min-w-[120px] font-bold text-sm h-10"
+            className="min-w-[7.5rem] font-bold text-sm h-10"
           >
             {allTerrain.map(t => (
               <option key={t} value={t} className="bg-[var(--bg-panel)] font-sans">{t === 'None' ? 'No Terrain' : `${t} Terrain`}</option>
@@ -996,7 +995,7 @@ export default function DMBattlePage() {
             value={session.field_effects?.room || (session.field_effects?.trickRoom ? 'Trick Room' : 'None')}
             onChange={(e) => handleGlobalStateChange('room', e.target.value)}
             fullWidth={false}
-            className="min-w-[120px] font-bold text-sm h-10"
+            className="min-w-[7.5rem] font-bold text-sm h-10"
           >
             {allRooms.map(r => (
               <option key={r} value={r} className="bg-[var(--bg-panel)] font-sans">{r === 'None' ? 'No Room' : r}</option>
@@ -1030,14 +1029,14 @@ export default function DMBattlePage() {
             disabled={activeCombatants.length === 0 || Object.keys(session?.queued_actions || {}).length === 0}
             className={`px-5 py-2.5 text-xs font-bold bg-gradient-to-r from-red-600 via-orange-500 to-red-600 border-none hover:from-red-500 hover:to-orange-500 text-white shadow-md relative overflow-hidden group uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-all duration-300 ${
               allActionsQueued 
-                ? 'animate-pulse ring-2 ring-red-500 shadow-[0_0_20px_rgba(239,68,68,0.5)] border-red-400 scale-[1.02]' 
+                ? 'animate-pulse ring-2 ring-[var(--color-danger)] shadow-[var(--shadow-card)] border-[var(--color-danger)] scale-[1.02]' 
                 : 'opacity-85 hover:opacity-100'
             }`}
           >
-            <span>Resolve Round Actions ⚔️</span>
-            <span className="text-[10px] bg-slate-950/40 px-1.5 py-0.5 rounded font-mono font-normal">
+            <Typography component="span" >Resolve Round Actions ⚔️</Typography>
+            <Typography component="span" className="text-[10px] bg-[var(--bg-surface)]/40 px-1.5 py-0.5 rounded font-mono font-normal">
               {Object.keys(session?.queued_actions || {}).length}/{activeCombatants.length}
-            </span>
+            </Typography>
           </Button>
         </div>
 
@@ -1050,41 +1049,41 @@ export default function DMBattlePage() {
           
           {/* VTT Interactive Targeting Banner */}
           {targetingInfo.isActive && (
-            <div className="mb-6 p-4 bg-gradient-to-r from-amber-600/90 via-yellow-500/90 to-amber-600/90 border-2 border-amber-400 backdrop-blur-md rounded-2xl shadow-[0_0_30px_rgba(245,158,11,0.4)] flex justify-between items-center px-6 max-w-7xl mx-auto w-full animate-in fade-in slide-in-from-top-4 duration-300 relative z-30 flex-wrap gap-4">
+            <div className="mb-6 p-4 bg-gradient-to-r from-amber-600/90 via-yellow-500/90 to-amber-600/90 border-2 border-amber-400 backdrop-blur-md rounded-2xl shadow-[var(--shadow-card)] flex justify-between items-center px-6 max-w-7xl mx-auto w-full animate-in fade-in slide-in-from-top-4 duration-300 relative z-30 flex-wrap gap-4">
               <div className="flex items-center gap-3 flex-wrap">
-                <span className="flex h-3 w-3 relative">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
-                </span>
-                <Typography variant="h3" className="text-slate-950 font-extrabold tracking-wide uppercase text-sm md:text-base flex items-center gap-2">
-                  🎯 Targeting Mode: Select Target(s) for <span className="underline decoration-2 decoration-red-600 capitalize font-black">{targetingInfo.moveName.replace(/-/g, ' ')}</span>
+                <Typography component="span" className="flex h-3 w-3 relative">
+                  <strong className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--color-danger)] opacity-75"></strong>
+                  <strong className="relative inline-flex rounded-full h-3 w-3 bg-[var(--color-danger)]"></strong>
+                </Typography>
+                <Typography variant="h3" className="text-[var(--text-core)] font-extrabold tracking-wide uppercase text-sm md:text-base flex items-center gap-2">
+                  🎯 Targeting Mode: Select Target(s) for <strong className="underline decoration-2 decoration-red-600 capitalize font-black">{targetingInfo.moveName.replace(/-/g, ' ')}</strong>
                 </Typography>
                 {targetingInfo.isMultiHit && (
-                  <div className="flex items-center gap-2 bg-slate-900/40 px-3 py-1.5 rounded-xl border border-white/10 shrink-0">
-                    <span className="text-[11px] font-bold text-slate-950 uppercase tracking-wider">Hits: {targetingInfo.selectedIds.length} / {targetingInfo.hitCount}</span>
+                  <div className="flex items-center gap-2 bg-[var(--bg-surface)]/40 px-3 py-1.5 rounded-xl border border-white/10 shrink-0">
+                    <Typography component="span" className="text-[11px] font-bold text-[var(--text-core)] uppercase tracking-wider">Hits: {targetingInfo.selectedIds.length} / {targetingInfo.hitCount}</Typography>
                     <button 
                       onClick={() => {
                         const prevHits = targetingInfo.hitCount;
                         const next = prevHits > targetingInfo.minHits ? prevHits - 1 : prevHits;
                         setTargetingInfo(p => ({ ...p, hitCount: next, selectedIds: [] }));
                       }}
-                      className="w-11 h-11 flex items-center justify-center bg-slate-950/70 hover:bg-slate-850 border border-slate-700 text-white text-xs font-black cursor-pointer rounded transition-colors"
+                      className="w-11 h-11 flex items-center justify-center bg-[var(--bg-surface)]/70 hover:bg-slate-850 border border-[var(--border-subtle)] text-white text-xs font-black cursor-pointer rounded transition-colors"
                     >-</button>
-                    <span className="font-mono text-xs font-black text-slate-950 min-w-[2ch] text-center">{targetingInfo.hitCount}</span>
+                    <Typography component="span" className="font-mono text-xs font-black text-[var(--text-core)] min-w-[2ch] text-center">{targetingInfo.hitCount}</Typography>
                     <button 
                       onClick={() => {
                         const prevHits = targetingInfo.hitCount;
                         const next = prevHits < targetingInfo.maxHits ? prevHits + 1 : prevHits;
                         setTargetingInfo(p => ({ ...p, hitCount: next, selectedIds: [] }));
                       }}
-                      className="w-11 h-11 flex items-center justify-center bg-slate-950/70 hover:bg-slate-850 border border-slate-700 text-white text-xs font-black cursor-pointer rounded transition-colors"
+                      className="w-11 h-11 flex items-center justify-center bg-[var(--bg-surface)]/70 hover:bg-slate-850 border border-[var(--border-subtle)] text-white text-xs font-black cursor-pointer rounded transition-colors"
                     >+</button>
                     <button 
                       onClick={() => {
                         const count = Math.floor(Math.random() * (targetingInfo.maxHits - targetingInfo.minHits + 1)) + targetingInfo.minHits;
                         setTargetingInfo(prev => ({ ...prev, hitCount: count, selectedIds: [] }));
                       }}
-                      className="ml-2 min-h-[44px] !py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-slate-950 text-white hover:bg-slate-850 border border-slate-700 cursor-pointer rounded transition-all shadow-sm flex items-center justify-center"
+                      className="ml-2 min-h-[44px] !py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-[var(--bg-surface)] text-white hover:bg-slate-850 border border-[var(--border-subtle)] cursor-pointer rounded transition-all shadow-sm flex items-center justify-center"
                     >
                       🎲 Roll
                     </button>
@@ -1094,8 +1093,8 @@ export default function DMBattlePage() {
               <div className="flex gap-3 items-center flex-wrap">
                 {/* Quick Selection Helpers for Multi-Target Moves */}
                 {!['selected-pokemon', 'specific-move', 'random-opponent', 'user-or-ally', 'ally'].includes(targetingInfo.targetType) && !targetingInfo.isMultiHit && (
-                  <div className="flex gap-1.5 bg-slate-950/45 px-2.5 py-1 rounded-xl border border-white/5 shrink-0 items-center">
-                    <span className="text-[10px] font-extrabold text-slate-950 uppercase tracking-wider mr-1">Quick Select:</span>
+                  <div className="flex gap-1.5 bg-[var(--bg-surface)]/45 px-2.5 py-1 rounded-xl border border-white/5 shrink-0 items-center">
+                    <Typography component="span" className="text-[10px] font-extrabold text-[var(--text-core)] uppercase tracking-wider mr-1">Quick Select:</Typography>
                     {targetingInfo.potentialIds.some(id => {
                       const c = combatants.find(x => x.id === id);
                       const attacker = combatants.find(x => x.id === targetingInfo.attackerId);
@@ -1110,7 +1109,7 @@ export default function DMBattlePage() {
                             .map(c => c.id);
                           setTargetingInfo(prev => ({ ...prev, selectedIds: opponentIds }));
                         }}
-                        className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-slate-950 text-white hover:bg-slate-900 border border-slate-800 cursor-pointer rounded transition-all shadow-sm"
+                        className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-[var(--bg-surface)] text-white hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer rounded transition-all shadow-sm"
                       >
                         All Opponents
                       </button>
@@ -1129,7 +1128,7 @@ export default function DMBattlePage() {
                             .map(c => c.id);
                           setTargetingInfo(prev => ({ ...prev, selectedIds: allyIds }));
                         }}
-                        className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-slate-950 text-white hover:bg-slate-900 border border-slate-800 cursor-pointer rounded transition-all shadow-sm"
+                        className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-[var(--bg-surface)] text-white hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer rounded transition-all shadow-sm"
                       >
                         All Allies
                       </button>
@@ -1138,7 +1137,7 @@ export default function DMBattlePage() {
                       onClick={() => {
                         setTargetingInfo(prev => ({ ...prev, selectedIds: [...prev.potentialIds] }));
                       }}
-                      className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-slate-950 text-white hover:bg-slate-900 border border-slate-800 cursor-pointer rounded transition-all shadow-sm"
+                      className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-[var(--bg-surface)] text-white hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer rounded transition-all shadow-sm"
                     >
                       Select All
                     </button>
@@ -1146,7 +1145,7 @@ export default function DMBattlePage() {
                       onClick={() => {
                         setTargetingInfo(prev => ({ ...prev, selectedIds: [] }));
                       }}
-                      className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-900/40 cursor-pointer rounded transition-all shadow-sm"
+                      className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-[var(--color-danger)]/80 hover:bg-[var(--color-danger)] text-[var(--color-danger)] border border-[var(--color-danger)]/40 cursor-pointer rounded transition-all shadow-sm"
                     >
                       Clear
                     </button>
@@ -1155,7 +1154,7 @@ export default function DMBattlePage() {
                 <Button 
                   variant="action" 
                   onClick={handleCancelTargeting} 
-                  className="!py-2 !px-4 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white border-slate-700 cursor-pointer"
+                  className="!py-2 !px-4 text-xs font-bold bg-[var(--bg-surface)] hover:bg-[var(--bg-surface)] text-white border-[var(--border-subtle)] cursor-pointer"
                 >
                   Cancel
                 </Button>
@@ -1167,7 +1166,7 @@ export default function DMBattlePage() {
                       ? targetingInfo.selectedIds.length !== targetingInfo.hitCount
                       : targetingInfo.selectedIds.length === 0
                   }
-                  className="!py-2 !px-5 text-xs font-extrabold bg-red-700 hover:bg-red-600 text-white shadow-md disabled:opacity-50 cursor-pointer uppercase tracking-widest border border-red-500 animate-pulse"
+                  className="!py-2 !px-5 text-xs font-extrabold bg-[var(--color-danger)] hover:bg-[var(--color-danger)] text-white shadow-md disabled:opacity-50 cursor-pointer uppercase tracking-widest border border-[var(--color-danger)] animate-pulse"
                 >
                   Confirm Targets ({targetingInfo.isMultiHit ? `${targetingInfo.selectedIds.length}/${targetingInfo.hitCount}` : targetingInfo.selectedIds.length})
                 </Button>
@@ -1180,12 +1179,12 @@ export default function DMBattlePage() {
             const currentFaint = session.replacement_queue?.[0] || session.replacement_info;
             if (!currentFaint) return null;
             return (
-              <div className="mb-6 p-6 bg-slate-900/90 border-2 border-red-500/50 backdrop-blur-md rounded-2xl shadow-2xl text-center max-w-7xl mx-auto w-full space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
-                <Typography variant="h3" className="text-red-400 font-extrabold flex items-center justify-center gap-2">
+              <div className="mb-6 p-6 bg-[var(--bg-surface)]/90 border-2 border-[var(--color-danger)]/50 backdrop-blur-md rounded-2xl shadow-2xl text-center max-w-7xl mx-auto w-full space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
+                <Typography variant="h3" className="text-[var(--color-danger)] font-extrabold flex items-center justify-center gap-2">
                   💀 Bench Switch-in Required!
                 </Typography>
                 <Typography variant="body" className="text-sm">
-                  Trainer Pokémon <span className="text-red-400 font-black capitalize">{currentFaint.name}</span> has fainted. Select a benched teammate to deploy to the field:
+                  Trainer Pokémon <strong className="text-[var(--color-danger)] font-black capitalize">{currentFaint.name}</strong> has fainted. Select a benched teammate to deploy to the field:
                 </Typography>
                 <div className="flex flex-wrap justify-center gap-4 pt-2">
                   {benchedCombatants
@@ -1218,16 +1217,16 @@ export default function DMBattlePage() {
                         key={b.id}
                         variant="action"
                         onClick={() => handleResolveReplacement(b.id)}
-                        className="p-4 bg-slate-800 hover:bg-slate-700 rounded-xl flex flex-col items-center gap-2 border border-slate-700 min-w-[140px] cursor-pointer"
+                        className="p-4 bg-[var(--bg-surface)] hover:bg-[var(--bg-surface)] rounded-xl flex flex-col items-center gap-2 border border-[var(--border-subtle)] min-w-[8.75rem] cursor-pointer"
                       >
                         <Sprite url={b.sprite_url} name={b.name} sprites={b.sprites} size="sm" />
-                        <span className="capitalize text-xs font-bold">{b.name}</span>
+                        <Typography component="span" className="capitalize text-xs font-bold">{b.name}</Typography>
                         {b.original_trainer && (
-                          <span className="text-[9px] text-blue-400 font-black uppercase bg-blue-950/40 px-1.5 py-0.5 rounded border border-blue-500/20 tracking-wider">
+                          <Typography component="span" className="text-[9px] text-[var(--color-primary)] font-black uppercase bg-[var(--color-primary)]/40 px-1.5 py-0.5 rounded border border-[var(--color-primary)]/20 tracking-wider">
                             Owner: {b.original_trainer}
-                          </span>
+                          </Typography>
                         )}
-                        <span className="text-[10px] opacity-60 font-mono">HP: {b.current_hp}/{b.max_hp}</span>
+                        <Typography component="span" className="text-[10px] opacity-60 font-mono">HP: {b.current_hp}/{b.max_hp}</Typography>
                       </Button>
                     ))}
                   {benchedCombatants.filter(b => {
@@ -1253,7 +1252,7 @@ export default function DMBattlePage() {
                     }
                     return true;
                   }).length === 0 && (
-                    <Typography variant="body" color="subtle" className="italic text-slate-500">
+                    <Typography variant="body" color="subtle" className="italic text-[var(--text-core)]">
                       No benched teammates left with HP!
                     </Typography>
                   )}
@@ -1269,9 +1268,9 @@ export default function DMBattlePage() {
               
               {/* Timeline Container */}
               <div className="p-3 bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-2xl shadow-inner flex items-center justify-between gap-4 w-full">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest pl-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-core)] uppercase tracking-widest pl-2">
                   <Activity size={14} className="opacity-50" />
-                  <span>Turn Order Timeline</span>
+                  <Typography component="span" >Turn Order Timeline</Typography>
                 </div>
                 <div className="flex items-center gap-2 flex-1 justify-center overflow-x-auto py-1 custom-scrollbar scrollbar-none">
                   {activeTimelineList.map((c: any, i: number) => {
@@ -1280,13 +1279,13 @@ export default function DMBattlePage() {
                     return (
                       <div key={`timeline-${c.id}`} className="flex items-center gap-2 shrink-0">
                         {i > 0 && (
-                          <span className="text-slate-600 font-bold mx-1">➔</span>
+                          <Typography component="span" className="text-[var(--text-core)] font-bold mx-1">➔</Typography>
                         )}
                         <div 
                           className={`flex items-center gap-2 px-3 py-1.5 rounded-full border-2 transition-all duration-300 relative ${
                             c.side === 'player'
-                              ? 'border-blue-900/30 bg-blue-950/10 text-blue-200 hover:border-blue-800/50'
-                              : 'border-red-900/30 bg-red-950/10 text-red-200 hover:border-red-800/50'
+                              ? 'border-[var(--color-primary)]/30 bg-[var(--color-primary)]/10 text-[var(--color-primary)] hover:border-[var(--color-primary)]/50'
+                              : 'border-[var(--color-danger)]/30 bg-[var(--color-danger)]/10 text-[var(--color-danger)] hover:border-[var(--color-danger)]/50'
                           }`}
                           title={`${c.name} - Initiative Speed Score: ${session?.turn_order?.find((t: any) => t.id === c.id)?.initiative || 0}`}
                         >
@@ -1295,14 +1294,14 @@ export default function DMBattlePage() {
                             <Sprite url={c.sprite_url} name={c.name} isShiny={c.is_shiny} gender={c.gender} sprites={c.sprites} size="sm" />
                           </div>
                           {/* Info */}
-                          <span className="capitalize text-xs font-black truncate max-w-[80px]">
+                          <Typography component="span" className="capitalize text-xs font-black truncate max-w-[5rem]">
                             {c.name}
-                          </span>
+                          </Typography>
                           {/* Queued State Badge */}
                           {queuedAction ? (
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Move Queued" />
+                            <Typography component="span" className="w-2 h-2 rounded-full bg-[var(--color-success)] animate-pulse" title="Move Queued" />
                           ) : (
-                            <span className="w-2 h-2 rounded-full bg-amber-500" title="Awaiting action" />
+                            <Typography component="span" className="w-2 h-2 rounded-full bg-amber-500" title="Awaiting action" />
                           )}
                         </div>
                       </div>
@@ -1324,8 +1323,8 @@ export default function DMBattlePage() {
             {/* Player Side */}
             <ErrorBoundary>
               <div className="flex flex-col">
-              <div className="flex justify-between items-end mb-4 border-b border-[var(--color-brand)]/50 pb-2">
-                <Typography variant="h2" className="text-[var(--color-brand)] tracking-wider uppercase">Player Party</Typography>
+              <div className="flex justify-between items-end mb-4 border-b border-[var(--color-primary)]/50 pb-2">
+                <Typography variant="h2" className="text-[var(--color-primary)] tracking-wider uppercase">Player Party</Typography>
                 <Typography variant="label" className="bg-[var(--bg-panel)] px-2 py-1 rounded shadow-inner">
                   Hazards: {Object.entries(session?.field_effects?.playerHazards || {}).filter(([_, active]) => active).map(([h]) => h).join(', ') || 'None'}
                 </Typography>
@@ -1364,7 +1363,7 @@ export default function DMBattlePage() {
               {/* Render player bench */}
               {benchedCombatants.filter(c => c.side === 'player').length > 0 && (
                 <div className="mt-6 border-t border-[var(--border-subtle)] pt-4 space-y-2">
-                  <Typography variant="label" className="text-slate-500 uppercase tracking-widest text-[9px] font-black block mb-2">Teammates on Bench</Typography>
+                  <Typography variant="label" className="text-[var(--text-core)] uppercase tracking-widest text-[9px] font-black block mb-2">Teammates on Bench</Typography>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     {benchedCombatants.filter(c => c.side === 'player').map(c => (
                       <PokemonCombatCard
@@ -1431,7 +1430,7 @@ export default function DMBattlePage() {
               {/* Render opponent bench */}
               {benchedCombatants.filter(c => c.side === 'opponent').length > 0 && (
                 <div className="mt-6 border-t border-[var(--border-subtle)] pt-4 space-y-2">
-                  <Typography variant="label" className="text-slate-500 uppercase tracking-widest text-[9px] font-black block mb-2">Teammates on Bench</Typography>
+                  <Typography variant="label" className="text-[var(--text-core)] uppercase tracking-widest text-[9px] font-black block mb-2">Teammates on Bench</Typography>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     {benchedCombatants.filter(c => c.side === 'opponent').map(c => (
                       <PokemonCombatCard

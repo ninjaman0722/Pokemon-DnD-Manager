@@ -45,12 +45,12 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {isLoading ? (
             <div className="h-48 flex items-center justify-center flex-col gap-3">
-              <div className="w-8 h-8 rounded-full border-4 border-[var(--color-brand)] border-t-transparent animate-spin" />
+              <div className="w-8 h-8 rounded-full border-4 border-[var(--color-primary)] border-t-transparent animate-spin" />
               <Typography variant="caption" color="subtle">Hydrating metadata...</Typography>
             </div>
           ) : selectedEntity?.error ? (
             <div className="text-center py-12">
-              <AlertTriangle className="mx-auto text-red-400 mb-2" size={48} />
+              <AlertTriangle className="mx-auto text-[var(--color-danger)] mb-2" size={48} />
               <Typography variant="h4">Failed to fetch detailed info</Typography>
               <Typography variant="caption" color="subtle" className="mt-1 block">Check your internet connection or verify custom DB integrity.</Typography>
             </div>
@@ -60,26 +60,22 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
               {selectedEntity.typeCategory === 'pokemon' && (
                 <div className="space-y-6">
                   <div className="flex justify-center items-center py-6 bg-black/25 rounded-2xl border border-[var(--border-subtle)] shadow-inner">
-                    <img 
-                      src={selectedEntity.sprite_url || `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${selectedEntity.id}.png`}
+                    <img src={selectedEntity.sprite_url || `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${selectedEntity.id}.png`}
                       alt={selectedEntity.name}
-                      className="w-40 h-40 object-contain scale-110"
+                      className="w-40 h-40 object-contain scale-110 rendering-pixelated"
                       onError={(e) => {
                         (e.target as any).src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/0.png';
-                      }}
-                    />
+                      }} />
                   </div>
 
                   {/* Type Badges */}
                   <div className="flex gap-2 justify-center">
                     {selectedEntity.types?.map((t: string) => (
-                      <span 
-                        key={t}
-                        style={{ backgroundColor: TYPE_COLORS[t] || '#a8a878' }}
-                        className="px-4 py-1.5 rounded-full text-white font-extrabold text-xs uppercase tracking-wider shadow-md"
-                      >
+                      <Typography component="span" key={t}
+                        style={{ backgroundColor: TYPE_COLORS[t] || 'rgb(168,168,120)' }}
+                        className="px-4 py-1.5 rounded-full text-white font-extrabold text-xs uppercase tracking-wider shadow-md">
                         {t}
-                      </span>
+                      </Typography>
                     ))}
                   </div>
 
@@ -90,8 +86,8 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
                       {Object.entries(selectedEntity.base_stats || {}).map(([stat, val]: any) => (
                         <div key={stat} className="space-y-1">
                           <div className="flex justify-between text-xs font-bold uppercase">
-                            <span className="opacity-70">{stat.replace('-', ' ')}</span>
-                            <span className="font-mono text-[var(--color-brand)]">{val}</span>
+                            <Typography component="span" className="opacity-70">{stat.replace('-', ' ')}</Typography>
+                            <Typography component="span" className="font-mono text-[var(--color-primary)]">{val}</Typography>
                           </div>
                           <div className="w-full bg-black/30 h-2.5 rounded-full overflow-hidden border border-white/5">
                             <div 
@@ -107,16 +103,16 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
                   {/* General Tabletop Mechanics */}
                   <div className="grid grid-cols-2 gap-4 bg-black/15 p-4 rounded-2xl border border-[var(--border-subtle)]">
                     <div>
-                      <span className="opacity-50 block uppercase text-[10px] font-bold">Catch Rate DC</span>
-                      <span className="font-extrabold text-lg text-yellow-400">
+                      <Typography component="span" className="opacity-50 block uppercase text-[10px] font-bold">Catch Rate DC</Typography>
+                      <Typography component="span" className="font-extrabold text-lg text-yellow-400">
                         DC {Math.max(1, 30 - Math.floor((selectedEntity.catch_rate || 45) / 10))}
-                      </span>
+                      </Typography>
                     </div>
                     <div>
-                      <span className="opacity-50 block uppercase text-[10px] font-bold">Grid Movement</span>
-                      <span className="font-extrabold text-lg text-green-400">
+                      <Typography component="span" className="opacity-50 block uppercase text-[10px] font-bold">Grid Movement</Typography>
+                      <Typography component="span" className="font-extrabold text-lg text-[var(--color-success)]">
                         {selectedEntity.tabletop_mechanics?.grid_movement || 30} ft
-                      </span>
+                      </Typography>
                     </div>
                   </div>
                 </div>
@@ -126,14 +122,12 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
               {selectedEntity.typeCategory === 'item' && (
                 <div className="space-y-6">
                   <div className="flex justify-center items-center py-6 bg-black/25 rounded-2xl border border-[var(--border-subtle)] shadow-inner">
-                    <img 
-                      src={selectedEntity.sprite_url || `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${selectedEntity.id}.png`}
+                    <img src={selectedEntity.sprite_url || `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${selectedEntity.id}.png`}
                       alt={selectedEntity.name}
-                      className="w-24 h-24 object-contain scale-125"
+                      className="w-24 h-24 object-contain scale-125 rendering-pixelated"
                       onError={(e) => {
                         (e.target as any).src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png';
-                      }}
-                    />
+                      }} />
                   </div>
 
                   <div>
@@ -146,9 +140,9 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
                   {selectedEntity.modifiers?.stat_target && selectedEntity.modifiers.stat_target !== 'none' && (
                     <div>
                       <Typography variant="h3" className="mb-2 border-b border-[var(--border-subtle)] pb-1">VTT Math Modifiers</Typography>
-                      <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3.5 flex justify-between items-center">
-                        <span className="font-bold text-xs uppercase tracking-wider text-emerald-400">Passive {selectedEntity.modifiers.stat_target.replace('-', ' ')}</span>
-                        <span className="font-mono font-black text-emerald-400">x{selectedEntity.modifiers.multiplier}</span>
+                      <div className="bg-[var(--color-success)]/10 border border-[var(--color-success)]/30 rounded-xl p-3.5 flex justify-between items-center">
+                        <Typography component="span" className="font-bold text-xs uppercase tracking-wider text-[var(--color-success)]">Passive {selectedEntity.modifiers.stat_target.replace('-', ' ')}</Typography>
+                        <Typography component="span" className="font-mono font-black text-[var(--color-success)]">x{selectedEntity.modifiers.multiplier}</Typography>
                       </div>
                     </div>
                   )}
@@ -160,10 +154,10 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
                       <div className="space-y-2">
                         {selectedEntity.triggers.map((t: any, idx: number) => (
                           <div key={idx} className="bg-black/20 border border-[var(--border-subtle)] p-3 rounded-xl font-mono text-[11px] opacity-80 leading-relaxed">
-                            <span className="text-yellow-400 uppercase font-black">WHEN {t.trigger_event}</span>
-                            <div className="mt-1 pl-4 border-l-2 border-slate-700">
-                              <span className="text-indigo-400">Target:</span> {t.target}<br/>
-                              <span className="text-green-400">Action:</span> {t.action_type}
+                            <Typography component="span" className="text-yellow-400 uppercase font-black">WHEN {t.trigger_event}</Typography>
+                            <div className="mt-1 pl-4 border-l-2 border-[var(--border-subtle)]">
+                              <Typography component="span" className="text-indigo-400">Target:</Typography> {t.target}<br/>
+                              <Typography component="span" className="text-[var(--color-success)]">Action:</Typography> {t.action_type}
                             </div>
                           </div>
                         ))}
@@ -177,10 +171,8 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
               {selectedEntity.typeCategory === 'move' && (
                 <div className="space-y-6">
                   <div className="flex gap-4 items-center bg-black/15 p-4 rounded-xl border border-[var(--border-subtle)]">
-                    <span 
-                      style={{ backgroundColor: TYPE_COLORS[selectedEntity.type] }}
-                      className="w-6 h-12 rounded-full shadow shrink-0 block animate-pulse"
-                    />
+                    <Typography component="span" style={{ backgroundColor: TYPE_COLORS[selectedEntity.type] }}
+                      className="w-6 h-12 rounded-full shadow shrink-0 block animate-pulse" />
                     <div>
                       <Typography variant="h3" className="font-black capitalize">{selectedEntity.name}</Typography>
                       <Badge variant="default" className="text-[10px] py-0 tracking-wider uppercase opacity-75">{selectedEntity.type}</Badge>
@@ -197,22 +189,22 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
                   {/* Stats Grid */}
                   <div className="grid grid-cols-3 gap-3">
                     <div className="bg-black/20 border border-[var(--border-subtle)] p-3 rounded-xl text-center">
-                      <span className="opacity-50 block uppercase text-[9px] font-bold">Power</span>
-                      <span className="font-mono text-lg font-black text-red-400">
+                      <Typography component="span" className="opacity-50 block uppercase text-[9px] font-bold">Power</Typography>
+                      <Typography component="span" className="font-mono text-lg font-black text-[var(--color-danger)]">
                         {selectedEntity.power || selectedEntity.base_power || '--'}
-                      </span>
+                      </Typography>
                     </div>
                     <div className="bg-black/20 border border-[var(--border-subtle)] p-3 rounded-xl text-center">
-                      <span className="opacity-50 block uppercase text-[9px] font-bold">Accuracy</span>
-                      <span className="font-mono text-lg font-black text-green-400">
+                      <Typography component="span" className="opacity-50 block uppercase text-[9px] font-bold">Accuracy</Typography>
+                      <Typography component="span" className="font-mono text-lg font-black text-[var(--color-success)]">
                         {selectedEntity.accuracy ? `${selectedEntity.accuracy}%` : '--'}
-                      </span>
+                      </Typography>
                     </div>
                     <div className="bg-black/20 border border-[var(--border-subtle)] p-3 rounded-xl text-center">
-                      <span className="opacity-50 block uppercase text-[9px] font-bold">PP</span>
-                      <span className="font-mono text-lg font-black text-blue-400">
+                      <Typography component="span" className="opacity-50 block uppercase text-[9px] font-bold">PP</Typography>
+                      <Typography component="span" className="font-mono text-lg font-black text-[var(--color-primary)]">
                         {selectedEntity.pp || '--'}
-                      </span>
+                      </Typography>
                     </div>
                   </div>
 
@@ -222,28 +214,28 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
                       <Typography variant="h3" className="mb-3 border-b border-[var(--border-subtle)] pb-1">Tabletop Grid Mechanics</Typography>
                       <div className="space-y-3 bg-black/15 p-4 rounded-xl border border-[var(--border-subtle)] text-xs">
                         <div className="flex justify-between">
-                          <span className="opacity-60">Range Type:</span>
-                          <span className="font-bold uppercase tracking-wider">{selectedEntity.tabletop_mechanics.range_type}</span>
+                          <Typography component="span" className="opacity-60">Range Type:</Typography>
+                          <Typography component="span" className="font-bold uppercase tracking-wider">{selectedEntity.tabletop_mechanics.range_type}</Typography>
                         </div>
                         {selectedEntity.tabletop_mechanics.range_type === 'ranged' && (
                           <div className="flex justify-between">
-                            <span className="opacity-60">Distance:</span>
-                            <span className="font-bold">{selectedEntity.tabletop_mechanics.range_distance} ft ({Math.floor(selectedEntity.tabletop_mechanics.range_distance / 5)} squares)</span>
+                            <Typography component="span" className="opacity-60">Distance:</Typography>
+                            <Typography component="span" className="font-bold">{selectedEntity.tabletop_mechanics.range_distance} ft ({Math.floor(selectedEntity.tabletop_mechanics.range_distance / 5)} squares)</Typography>
                           </div>
                         )}
                         <div className="flex justify-between">
-                          <span className="opacity-60">Area of Effect (AoE):</span>
-                          <span className="font-bold uppercase tracking-wider">{selectedEntity.tabletop_mechanics.is_aoe ? 'Yes' : 'No'}</span>
+                          <Typography component="span" className="opacity-60">Area of Effect (AoE):</Typography>
+                          <Typography component="span" className="font-bold uppercase tracking-wider">{selectedEntity.tabletop_mechanics.is_aoe ? 'Yes' : 'No'}</Typography>
                         </div>
                         {selectedEntity.tabletop_mechanics.is_aoe && (
                           <>
                             <div className="flex justify-between">
-                              <span className="opacity-60">AoE Shape:</span>
-                              <span className="font-bold uppercase tracking-wider text-purple-400">{selectedEntity.tabletop_mechanics.aoe_shape}</span>
+                              <Typography component="span" className="opacity-60">AoE Shape:</Typography>
+                              <Typography component="span" className="font-bold uppercase tracking-wider text-purple-400">{selectedEntity.tabletop_mechanics.aoe_shape}</Typography>
                             </div>
                             <div className="flex justify-between">
-                              <span className="opacity-60">AoE Size:</span>
-                              <span className="font-bold">{selectedEntity.tabletop_mechanics.aoe_size} ft</span>
+                              <Typography component="span" className="opacity-60">AoE Size:</Typography>
+                              <Typography component="span" className="font-bold">{selectedEntity.tabletop_mechanics.aoe_size} ft</Typography>
                             </div>
                           </>
                         )}
@@ -270,10 +262,10 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
                       <div className="space-y-2">
                         {selectedEntity.triggers.map((t: any, idx: number) => (
                           <div key={idx} className="bg-black/20 border border-[var(--border-subtle)] p-3 rounded-xl font-mono text-[11px] opacity-80 leading-relaxed">
-                            <span className="text-yellow-400 uppercase font-black">WHEN {t.event?.id || 'event'}</span>
-                            <div className="mt-1 pl-4 border-l-2 border-slate-700">
-                              <span className="text-indigo-400">Conditions:</span> {t.conditions?.length || 0}<br/>
-                              <span className="text-green-400">Actions:</span> {t.actions?.length || 0} ({t.actions?.map((a:any) => a.id).join(', ')})
+                            <Typography component="span" className="text-yellow-400 uppercase font-black">WHEN {t.event?.id || 'event'}</Typography>
+                            <div className="mt-1 pl-4 border-l-2 border-[var(--border-subtle)]">
+                              <Typography component="span" className="text-indigo-400">Conditions:</Typography> {t.conditions?.length || 0}<br/>
+                              <Typography component="span" className="text-[var(--color-success)]">Actions:</Typography> {t.actions?.length || 0} ({t.actions?.map((a:any) => a.id).join(', ')})
                             </div>
                           </div>
                         ))}

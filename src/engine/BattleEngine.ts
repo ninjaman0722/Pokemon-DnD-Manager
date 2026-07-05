@@ -1,4 +1,4 @@
-import { calculateInitiative } from './InitiativeTracker';
+import { getInitiativeScore } from './DamageCalculator';
 import { broadcastBattleEvent } from './rules/RuleEvaluator';
 import type { CombatantState, RuleExecutionResult } from './rules/RuleEvaluator';
 
@@ -52,10 +52,9 @@ export class BattleEngine {
       ...opponentTeam.map(p => ({ ...p, side: 'opponent' as const }))
     ];
     
-    // Default roll of 10 for initialization. DM can override later.
     this.turnOrder = this.combatants.map(c => ({
       id: c.id,
-      initiative: calculateInitiative(c, null, 10) 
+      initiative: getInitiativeScore(c, false, { battleEngine: this })
     })).sort((a, b) => b.initiative - a.initiative);
 
     this.currentTurnIndex = 0;

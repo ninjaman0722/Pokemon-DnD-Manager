@@ -72,8 +72,7 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 
 					if (pokemon) {
 						return (
-							<Card
-								key={pokemon.id}
+							<Card key={pokemon.id}
 								variant="surface"
 								padding="md"
 								onClick={() => onSlotClick(destination)}
@@ -81,8 +80,7 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 								onMouseLeave={() => onHoverPokemon(null)}
 								className={`relative group hover:border-[var(--color-primary)]/50 transition-colors cursor-pointer shadow-lg overflow-hidden
                   ${isHeld ? 'opacity-30 ring-4 ring-yellow-400 border-yellow-400 scale-95' : ''}
-                `}
-							>
+                `} elevation={1}>
 								{/* Sleek Sliding Action Bar (DM View Only) */}
 								{!isPlayerView && (
 									<div className="absolute inset-x-0 bottom-0 bg-[var(--bg-panel)]/95 backdrop-blur-md border-t border-[var(--border-subtle)] p-2.5 flex gap-2 justify-center items-center z-30 translate-y-full group-hover:translate-y-0 group-focus-within:translate-y-0 focus-within:translate-y-0 transition-all duration-300 ease-out">
@@ -122,14 +120,14 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 										className="capitalize flex items-center gap-1 truncate w-full"
 									>
 										{pokemon.is_shiny && (
-											<span className="text-yellow-400 text-xs select-none">✨</span>
+											<strong className="text-yellow-400 text-xs select-none">✨</strong>
 										)}
-										<span className="truncate">{pokemon.nickname || pokemon.name}</span>
+										<strong className="truncate">{pokemon.nickname || pokemon.name}</strong>
 										{pokemon.gender === 'Male' && (
-											<span className="text-[var(--color-gender-male)] text-xs shrink-0 select-none">♂</span>
+											<strong className="text-[var(--color-gender-male)] text-xs shrink-0 select-none">♂</strong>
 										)}
 										{pokemon.gender === 'Female' && (
-											<span className="text-[var(--color-gender-female)] text-xs shrink-0 select-none">♀</span>
+											<strong className="text-[var(--color-gender-female)] text-xs shrink-0 select-none">♀</strong>
 										)}
 									</Typography>
 								</div>
@@ -147,13 +145,13 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 													name="held item"
 													size="sm"
 												/>
-												<span className="truncate capitalize">{pokemon.held_item_id.replace(/-/g, ' ')}</span>
+												<Typography component="span" className="truncate capitalize">{pokemon.held_item_id.replace(/-/g, ' ')}</Typography>
 											</div>
 										)}
 									</div>
 									<div className="relative shrink-0">
 										<div className="absolute -bottom-1 -right-1 bg-[var(--bg-panel)]/80 p-0.5 rounded-full border border-[var(--border-subtle)] z-10 select-none">
-											<img src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${pokemon.pokeball || 'poke-ball'}.png`} alt="pokeball" className="w-4 h-4 rendering-pixelated" title={(pokemon.pokeball || 'poke-ball').replace('-', ' ')} />
+											<img src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${pokemon.pokeball || 'poke-ball'}.png`} alt="pokeball" className="w-4 h-4 rendering-pixelated" title={(pokemon.pokeball || 'poke-ball').replace('-', ' ')} onError={(e) => { e.currentTarget.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }} />
 										</div>
 										<Sprite
 											url={pokemon.sprite_url}
@@ -182,15 +180,13 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 										<Typography variant="caption" color="subtle">
 											HP
 										</Typography>
-										<span
-											className={
+										<Typography component="span" className={
 												pokemon.current_hp < pokemon.max_hp / 2
 													? 'text-[var(--color-hp-med)]'
 													: 'text-[var(--color-hp-high)]'
-											}
-										>
+											}>
 											{pokemon.current_hp} / {pokemon.max_hp}
-										</span>
+										</Typography>
 									</div>
 									<ProgressBar
 										current={pokemon.current_hp}
@@ -217,16 +213,14 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 					}
 
 					return (
-						<Card
-							key={`empty-${index}`}
+						<Card key={`empty-${index}`}
 							variant="ghost"
 							onClick={() =>
 								heldPokemon ? onSlotClick(destination) : onAddPokemonClick?.()
 							}
-							className={`border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)]/20 hover:bg-[var(--bg-raised)]/60 text-[var(--text-subtle)]/70 hover:text-[var(--text-subtle)] flex flex-col items-center justify-center min-h-[100px] md:min-h-[160px] cursor-pointer transition-all duration-200
+							className={`border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)]/20 hover:bg-[var(--bg-raised)]/60 text-[var(--text-subtle)]/70 hover:text-[var(--text-subtle)] flex flex-col items-center justify-center min-h-[6.25rem] md:min-h-[10rem] cursor-pointer transition-all duration-200
                 ${isTarget ? 'ring-2 ring-[var(--color-primary)]/40 border-[var(--color-primary)]/60 bg-[var(--bg-panel)]/40' : ''}
-              `}
-						>
+              `} elevation={1}>
 							<Typography variant="h2" className="mb-2">
 								{heldPokemon ? '↓' : '+'}
 							</Typography>

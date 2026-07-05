@@ -3,6 +3,8 @@ import { getTypeMultiplier } from './TypeDictionary';
 import { getCombatantAccuracyMultiplier, getCombatantWeatherEvasion, checkDynamicProperty, getModifiedMovePriority, isCombatantImmuneToCrits } from './CombatantProperties';
 import { AbilityMechanics } from './data/abilities';
 import { ItemMechanics } from './data/items';
+import { evaluateMathExpression } from '../utils/formulaEvaluator';
+import FormulaConstants from './data/FormulaConstants.json';
 
 export interface SimulatedAction {
   pokemonId: string;
@@ -368,7 +370,9 @@ export function calculateTurnPreview(
                 const weather = session?.field_effects?.weather || session?.weather || '';
                 const evaMult = getCombatantWeatherEvasion(target, weather, session);
                 const finalAccuracy = Math.round(baseAccuracy * accMult * evaMult);
-                const targetAccuracyDc = Math.max(1, 21 - Math.round(finalAccuracy / 5));
+                const targetAccuracyDc = evaluateMathExpression(FormulaConstants.TABLETOP_DC_FORMULA.formula, {
+                  percentage: finalAccuracy
+                });
 
                 const hitChances: ChanceEvent[] = [];
 
@@ -433,7 +437,8 @@ export function calculateTurnPreview(
         }
 
         if (isCrit) {
-          damage = Math.floor(damage * 1.5);
+          const critMult = evaluateMathExpression(FormulaConstants.CRITICAL_HIT_MULTIPLIER.formula, {});
+          damage = Math.floor(damage * critMult);
         }
 
         const attackerTypes = actor.types ? actor.types.map((t: string) => t.toLowerCase()) : [];
@@ -459,7 +464,9 @@ export function calculateTurnPreview(
 
           if (ailment && ailment !== 'none' && ailmentChance > 0 && !target.fainted) {
             const effectKey = `willApplyEffect_${move.id || move.name}_on_${targetId}`;
-            const ailmentDc = Math.max(1, 21 - Math.round(ailmentChance / 5));
+            const ailmentDc = evaluateMathExpression(FormulaConstants.TABLETOP_DC_FORMULA.formula, {
+              percentage: ailmentChance
+            });
             const effectEvent: ChanceEvent = {
               key: effectKey,
               label: `Apply ${ailment} secondary effect? (${ailmentChance}% [Roll ${ailmentDc}+ on d20])`,
@@ -536,7 +543,9 @@ export function calculateTurnPreview(
             } else {
               const config = contactAbilities[targetAbility];
               if (config) {
-                const contactDc = Math.max(1, 21 - Math.round(config.chance / 5));
+                const contactDc = evaluateMathExpression(FormulaConstants.TABLETOP_DC_FORMULA.formula, {
+                  percentage: config.chance
+                });
                 const contactEvent: ChanceEvent = {
                   key: config.key,
                   label: `Trigger ${target.name}'s ${targetAbility.replace(/-/g, ' ')}? (${config.chance}% [Roll ${contactDc}+ on d20])`,

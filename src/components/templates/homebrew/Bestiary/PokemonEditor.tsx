@@ -412,7 +412,7 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
                 Cancel
               </Button>
             )}
-            <Button variant="success" onClick={handlePublish}>
+            <Button variant="primary" onClick={handlePublish}>
               <Save size={18} />
               {initialPokemon ? 'Save Changes' : 'Publish to Campaign'}
             </Button>
@@ -425,7 +425,7 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
           <div className="w-full lg:w-1/4 flex flex-col gap-6">
             
             {/* The Pipeline */}
-            <Card variant="panel" padding="md">
+            <Card variant="panel" padding="md" elevation={1}>
               <Typography variant="label" className="mb-4 px-2 block">Creation Pipeline</Typography>
               <div className="space-y-1">
                 {STEPS.map((step) => {
@@ -439,17 +439,17 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
                       onClick={() => setCurrentStep(step.id)}
                       className={`w-full flex items-start gap-3 p-3 rounded-lg text-left transition-all duration-200 ${
                         isActive 
-                          ? 'bg-[var(--color-brand)]/20 border border-[var(--color-brand)]/50 shadow-inner' 
+                          ? 'bg-[var(--color-primary)]/20 border border-[var(--color-primary)]/50 shadow-inner' 
                           : isPast 
                             ? 'hover:bg-[var(--bg-surface)] opacity-70' 
                             : 'hover:bg-[var(--bg-surface)] opacity-40 grayscale'
                       }`}
                     >
-                      <div className={`mt-0.5 p-1.5 rounded-md ${isActive ? 'bg-[var(--color-brand)] text-white' : 'bg-[var(--bg-surface)] text-[var(--text-core)] opacity-50'}`}>
+                      <div className={`mt-0.5 p-1.5 rounded-md ${isActive ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--bg-surface)] text-[var(--text-core)] opacity-50'}`}>
                         <Icon size={16} />
                       </div>
                       <div>
-                        <Typography variant="h4" className={`leading-none mb-1 ${isActive ? 'text-[var(--color-brand)]' : 'text-[var(--text-core)]'}`}>
+                        <Typography variant="h4" className={`leading-none mb-1 ${isActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-core)]'}`}>
                           Step {step.id}: {step.title}
                         </Typography>
                         <Typography variant="caption" color="subtle" className="leading-tight block">{step.desc}</Typography>
@@ -461,15 +461,15 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
             </Card>
 
             {/* Live Data Card Preview */}
-            <Card variant="panel" padding="none" className="overflow-hidden sticky top-4">
+            <Card variant="panel" padding="none" className="overflow-hidden sticky top-4" elevation={1}>
               <div className="h-24 bg-[var(--bg-surface)] relative border-b border-[var(--border-subtle)] flex justify-center pt-4">
                 <div className="absolute inset-0 pattern-dots opacity-5 text-white"></div>
                 {/* Type Colors logic could go here to tint background */}
                 <div className="absolute -bottom-10 w-24 h-24 bg-[var(--bg-panel)] rounded-full border-4 border-[var(--border-subtle)] flex items-center justify-center overflow-hidden z-10 shadow-lg">
                   {pokemon.sprite_url ? (
-                    <img src={pokemon.sprite_url} alt="Preview" className="w-16 h-16 rendering-pixelated object-contain transform scale-150" />
+                    <img src={pokemon.sprite_url} alt="Preview" className="w-16 h-16 rendering-pixelated object-contain transform scale-150" onError={(e) => { e.currentTarget.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }} />
                   ) : (
-                    <span className="text-2xl opacity-30">?</span>
+                    <Typography component="span" className="text-2xl opacity-30">?</Typography>
                   )}
                 </div>
               </div>
@@ -518,7 +518,7 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
           {/* RIGHT COLUMN: The Active Step Canvas */}
           <div className="w-full lg:w-3/4 flex flex-col">
             
-            <Card variant="panel" padding="none" className="flex-grow flex flex-col min-h-[60dvh]">
+            <Card variant="panel" padding="none" className="flex-grow flex flex-col min-h-[60dvh]" elevation={1}>
               
               {/* Step Content Area */}
               <div className="flex-grow p-6 md:p-8">
@@ -542,7 +542,7 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
                 
                 <div className="flex gap-2">
                   {[1,2,3,4,5].map(dot => (
-                    <div key={dot} className={`w-2 h-2 rounded-full ${currentStep === dot ? 'bg-[var(--color-brand)] shadow-[0_0_10px_var(--color-brand)]' : 'bg-[var(--border-subtle)]'}`} />
+                    <div key={dot} className={`w-2 h-2 rounded-full ${currentStep === dot ? 'bg-[var(--color-primary)] shadow-[var(--shadow-card)]' : 'bg-[var(--border-subtle)]'}`} />
                   ))}
                 </div>
 
@@ -550,7 +550,7 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
                   variant="ghost"
                   onClick={handleNext}
                   disabled={currentStep === 5}
-                  className="flex items-center gap-2 text-[var(--color-brand)]"
+                  className="flex items-center gap-2 text-[var(--color-primary)]"
                 >
                   Next <ChevronRight size={20} />
                 </Button>

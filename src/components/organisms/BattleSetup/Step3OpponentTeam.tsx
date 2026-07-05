@@ -79,7 +79,7 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
     <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
       
       {battleType === 'WILD' || battleType === 'BOSS' ? (
-        <Card variant="panel" padding="lg">
+        <Card variant="panel" padding="lg" elevation={1}>
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
             <div>
               <Typography variant="h3" className="mb-1">
@@ -92,10 +92,10 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
               </Typography>
             </div>
             
-            <div className="bg-red-950/40 border border-red-500/20 px-4 py-2 rounded-xl text-right">
-              <div className="text-xs text-red-400 font-bold uppercase tracking-wider">Wild Encounter Roster</div>
+            <div className="bg-[var(--color-danger)]/40 border border-[var(--color-danger)]/20 px-4 py-2 rounded-xl text-right">
+              <div className="text-xs text-[var(--color-danger)] font-bold uppercase tracking-wider"><Typography>Wild Encounter Roster</Typography></div>
               <div className="text-sm font-mono font-bold text-white">
-                Total Selected: <span className="text-green-400">{customOpponents.length}</span>
+                Total Selected: <Typography component="span" className="text-[var(--color-success)]">{customOpponents.length}</Typography>
               </div>
             </div>
           </div>
@@ -124,16 +124,16 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
               Selected Opponents ({displayOpponents.length})
             </Typography>
             {displayOpponents.map(p => (
-              <Card key={p.id} variant="surface" padding="sm" className={`flex items-center gap-4 ${battleType === 'BOSS' ? 'border-[var(--color-status-brn)] shadow-[0_0_15px_rgba(239,68,68,0.1)]' : ''}`}>
+              <Card key={p.id} variant="surface" padding="sm" className={`flex items-center gap-4 ${battleType === 'BOSS' ? 'border-[var(--color-status-brn)] shadow-[var(--shadow-card)]' : ''}`} elevation={1}>
                 <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} sprites={p.sprites} size="md" />
                 <div className="flex-grow">
                   <Typography variant="h4" className="capitalize flex items-center gap-2">
                     {p.name}
-                    {battleType === 'BOSS' && <span className="bg-[var(--color-status-brn)]/20 text-[var(--color-status-brn)] text-[10px] px-2 py-0.5 rounded-full uppercase tracking-widest border border-[var(--color-status-brn)]/50">Boss</span>}
+                    {battleType === 'BOSS' && <strong className="bg-[var(--color-status-brn)]/20 text-[var(--color-status-brn)] text-[10px] px-2 py-0.5 rounded-full uppercase tracking-widest border border-[var(--color-status-brn)]/50">Boss</strong>}
                   </Typography>
                   <Typography variant="caption" className="font-mono flex items-center gap-4">
-                    <span>Lv. {p.level}</span>
-                    <span>{p.current_hp}/{p.max_hp} HP</span>
+                    <strong>Lv. {p.level}</strong>
+                    <strong>{p.current_hp}/{p.max_hp} HP</strong>
                   </Typography>
                 </div>
                 <button 
@@ -154,17 +154,17 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
       ) : (
         <>
           {opponentTrainerIds.length > 0 ? (
-            <Card variant="panel" padding="lg">
+            <Card variant="panel" padding="lg" elevation={1}>
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
                 <div>
                   <Typography variant="h3" className="mb-1">Select Opponent Pokémon</Typography>
                   <Typography variant="body" color="subtle">Choose which Pokémon from their party will start on the field.</Typography>
                 </div>
                 
-                <div className="bg-red-950/40 border border-red-500/20 px-4 py-2 rounded-xl text-right">
-                  <div className="text-xs text-red-400 font-bold uppercase tracking-wider">Opponent Team Roster</div>
+                <div className="bg-[var(--color-danger)]/40 border border-[var(--color-danger)]/20 px-4 py-2 rounded-xl text-right">
+                  <div className="text-xs text-[var(--color-danger)] font-bold uppercase tracking-wider"><Typography>Opponent Team Roster</Typography></div>
                   <div className="text-sm font-mono font-bold text-white">
-                    Total Selected: <span className="text-green-400">{opponentTeamIds.length}</span>
+                    Total Selected: <Typography component="span" className="text-[var(--color-success)]">{opponentTeamIds.length}</Typography>
                   </div>
                 </div>
               </div>
@@ -184,7 +184,7 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
                   }).length;
 
                   return (
-                    <Card key={tId} variant="surface" padding="md">
+                    <Card key={tId} variant="surface" padding="md" elevation={1}>
                       <div className="flex justify-between items-center mb-3">
                         <Typography variant="h4" className="text-[var(--color-status-brn)]">{trainer.name}'s Party</Typography>
                         <Typography variant="caption" className="font-mono text-xs opacity-75">
@@ -226,7 +226,7 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
               </div>
             </Card>
           ) : (
-            <Card variant="panel" padding="lg" className="text-center py-12 italic border-2 border-dashed border-[var(--border-subtle)] rounded-xl">
+            <Card variant="panel" padding="lg" className="text-center py-12 italic border-2 border-dashed border-[var(--border-subtle)] rounded-xl" elevation={1}>
               <Typography variant="body" color="subtle">No opponent trainers selected in Step 1.</Typography>
             </Card>
           )}

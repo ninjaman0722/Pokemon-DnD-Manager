@@ -220,7 +220,7 @@ const BattleSetup: React.FC = () => {
             <Typography variant="h1" className="text-2xl text-transparent bg-clip-text bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary)]/80 mb-1 flex items-center gap-2">
               <Swords className="text-[var(--color-primary)]" /> Encounter Setup
             </Typography>
-            <Typography variant="h4" color="subtle" className="text-sm">Configure rules and stage combatants for Room: <span className="text-[var(--text-core)] font-mono tracking-widest">{roomId}</span></Typography>
+            <Typography variant="h4" color="subtle" className="text-sm">Configure rules and stage combatants for Room: <strong className="text-[var(--text-core)] font-mono tracking-widest">{roomId}</strong></Typography>
           </div>
           
           {/* Stepper Dots */}
@@ -230,7 +230,7 @@ const BattleSetup: React.FC = () => {
                 key={idx} 
                 className={`flex flex-col items-center gap-2 ${idx <= currentStep ? 'opacity-100' : 'opacity-40'}`}
               >
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all duration-300 ${idx === currentStep ? 'bg-[var(--color-brand)] text-white shadow-[0_0_15px_var(--color-brand)]' : idx < currentStep ? 'bg-[var(--color-primary)]/85 text-white' : 'bg-[var(--bg-surface)] text-[var(--text-core)] border border-[var(--border-subtle)]'}`}>
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all duration-300 ${idx === currentStep ? 'bg-[var(--color-primary)] text-white shadow-[var(--shadow-card)]' : idx < currentStep ? 'bg-[var(--color-primary)]/85 text-white' : 'bg-[var(--bg-surface)] text-[var(--text-core)] border border-[var(--border-subtle)]'}`}>
                   {idx + 1}
                 </div>
                 <Typography variant="label" className="hidden md:block w-20 text-center text-[10px]">
@@ -248,7 +248,7 @@ const BattleSetup: React.FC = () => {
       </main>
 
       {/* Footer Navigation */}
-      <footer className="bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] p-4 sticky bottom-0 z-40 shadow-[0_-10px_30px_rgba(0,0,0,0.3)]">
+      <footer className="bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] p-4 sticky bottom-0 z-40 shadow-[var(--shadow-card)]">
         <div className="max-w-5xl mx-auto flex justify-between items-center">
           <Button 
             variant="ghost"
@@ -263,7 +263,7 @@ const BattleSetup: React.FC = () => {
             <Button 
               variant="danger"
               onClick={handleLaunch}
-              className="!bg-gradient-to-r !from-red-600 !to-rose-600 hover:!from-red-500 hover:!to-rose-500 !text-white px-8 py-3 !shadow-[0_0_15px_rgba(220,38,38,0.5)] !border-none uppercase tracking-widest text-lg"
+              className="!bg-gradient-to-r !from-red-600 !to-rose-600 hover:!from-red-500 hover:!to-rose-500 !text-white px-8 py-3 !shadow-[var(--shadow-card)] !border-none uppercase tracking-widest text-lg"
             >
               Launch Battle <Swords size={20} />
             </Button>

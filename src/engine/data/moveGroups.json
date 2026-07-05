@@ -1,0 +1,70 @@
+{
+  "powder": [
+    "sleep-powder",
+    "poison-powder",
+    "stun-spore",
+    "spore",
+    "rage-powder",
+    "cotton-spore",
+    "powder"
+  ],
+  "sound": [
+    "boomburst",
+    "bug-buzz",
+    "clanging-scales",
+    "clangorous-soul",
+    "disarming-voice",
+    "echoed-voice",
+    "growl",
+    "hyper-voice",
+    "metal-sound",
+    "noble-roar",
+    "overdrive",
+    "parting-shot",
+    "perish-song",
+    "relic-song",
+    "roar",
+    "round",
+    "screech",
+    "sing",
+    "snarl",
+    "snore",
+    "sparkling-aria",
+    "uproar"
+  ],
+  "bullet": [
+    "bullet-seed",
+    "octazooka",
+    "rock-wrecker",
+    "searing-shot",
+    "zap-cannon",
+    "barrage",
+    "beak-blast",
+    "pollen-puff"
+  ],
+  "ball": [
+    "aura-sphere",
+    "focus-blast"
+  ],
+  "multihit": [
+    "double-slap",
+    "comet-punch",
+    "rock-blast",
+    "icicle-spear",
+    "spike-cannon",
+    "bullet-seed",
+    "pin-missile",
+    "water-shuriken",
+    "fury-swipes",
+    "fury-attack",
+    "bonemerang",
+    "double-kick",
+    "gear-grind",
+    "dual-wingbeat",
+    "surging-strikes"
+  ],
+  "ice_recovery_weather": [
+    "snow",
+    "hail"
+  ]
+}

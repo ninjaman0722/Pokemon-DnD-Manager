@@ -58,11 +58,10 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 		expandedCategories[categoryId] !== false;
 
 	return (
-		<Card
-			variant="glass"
-			className="flex flex-col h-full max-h-[calc(100dvh-3rem)]"
-		>
-			<div className="grid grid-cols-2 gap-2 mb-4 shrink-0">
+		<Card variant="glass"
+			className="flex flex-col h-full max-h-[calc(100dvh-3rem)] relative overflow-hidden" elevation={1}>
+			<div className="absolute top-0 left-0 w-full h-1 bg-[var(--color-primary)]"></div>
+			<div className="grid grid-cols-2 gap-2 mb-4 shrink-0 pt-2">
 				<Select
 					value={timeOfDay}
 					onChange={(e) => setTimeOfDay(e.target.value)}
@@ -151,10 +150,9 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 												key={trainer.id}
 												onClick={() => setSelectedTrainerId(trainer.id)}
 												className={`w-full p-3 rounded-xl cursor-pointer transition-all border text-left flex justify-between items-center group
-                          ${
-														selectedTrainerId === trainer.id
-															? 'bg-[var(--color-primary)]/10 border-[var(--color-primary)]/40 shadow-[0_0_15px_var(--color-primary)]/15'
-															: 'bg-[var(--bg-panel)] border-transparent hover:border-[var(--border-subtle)] hover:bg-[var(--bg-surface)]'
+                          ${selectedTrainerId === trainer.id
+														? 'bg-[var(--color-primary)]/10 border-[var(--color-primary)]/40 shadow-[var(--shadow-card)]/15'
+														: 'bg-[var(--bg-panel)] border-transparent hover:border-[var(--border-subtle)] hover:bg-[var(--bg-surface)]'
 													}`}
 											>
 												<div>
@@ -165,9 +163,9 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 														{trainer.name}
 													</Typography>
 													<div className="flex gap-2 items-center mt-1">
-														<span className="text-xs px-2 py-0.5 rounded-full bg-[var(--bg-surface)] text-[var(--text-core)] opacity-80 font-medium">
+														<Typography component="span" className="text-xs px-2 py-0.5 rounded-full bg-[var(--bg-surface)] text-[var(--text-core)] opacity-80 font-medium">
 															{trainer.role}
-														</span>
+														</Typography>
 														<Typography
 															variant="caption"
 															color="subtle"

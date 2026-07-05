@@ -63,13 +63,13 @@ const STATUSES = [
 const STATS = ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'];
 
 const TYPE_COLORS: Record<string, string> = {
-	normal: 'bg-zinc-500/20 text-zinc-400 border-zinc-500/30',
+	normal: 'bg-[var(--bg-surface)]/20 text-[var(--text-core)] border-[var(--border-subtle)]/30',
 	fire: 'bg-orange-600/20 text-orange-400 border-orange-600/30',
-	water: 'bg-blue-600/20 text-blue-400 border-blue-600/30',
+	water: 'bg-[var(--color-primary)]/20 text-[var(--color-primary)] border-[var(--color-primary)]/30',
 	electric: 'bg-yellow-500/25 text-yellow-400 border-yellow-500/30',
-	grass: 'bg-green-600/20 text-green-400 border-green-600/30',
+	grass: 'bg-[var(--color-success)]/20 text-[var(--color-success)] border-[var(--color-success)]/30',
 	ice: 'bg-cyan-500/25 text-cyan-400 border-cyan-500/30',
-	fighting: 'bg-red-600/20 text-red-400 border-red-600/30',
+	fighting: 'bg-[var(--color-danger)]/20 text-[var(--color-danger)] border-[var(--color-danger)]/30',
 	poison: 'bg-purple-600/20 text-purple-400 border-purple-600/30',
 	ground: 'bg-amber-600/25 text-amber-400 border-amber-600/30',
 	flying: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30',
@@ -78,8 +78,8 @@ const TYPE_COLORS: Record<string, string> = {
 	rock: 'bg-yellow-700/20 text-yellow-500 border-yellow-700/30',
 	ghost: 'bg-violet-700/20 text-violet-400 border-violet-700/30',
 	dragon: 'bg-indigo-700/20 text-indigo-400 border-indigo-700/30',
-	dark: 'bg-stone-700/20 text-stone-400 border-stone-700/30',
-	steel: 'bg-slate-500/20 text-slate-400 border-slate-500/30',
+	dark: 'bg-[var(--bg-surface)]/20 text-[var(--text-core)] border-[var(--border-subtle)]/30',
+	steel: 'bg-[var(--bg-surface)]/20 text-[var(--text-core)] border-[var(--border-subtle)]/30',
 	fairy: 'bg-pink-400/20 text-pink-300 border-pink-400/30',
 };
 
@@ -150,10 +150,8 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 
 	if (isBenched) {
 		return (
-			<Card
-				padding="none"
-				className="opacity-70 border-dashed border-[var(--border-subtle)] bg-[var(--bg-panel)]/40 p-2.5 flex items-center justify-between gap-4 w-full"
-			>
+			<Card padding="none"
+				className="opacity-70 border-dashed border-[var(--border-subtle)] bg-[var(--bg-panel)]/40 p-2.5 flex items-center justify-between gap-4 w-full" elevation={1}>
 				<div className="flex items-center gap-3">
 					<div className="w-10 h-10 bg-[var(--bg-surface)] rounded border border-[var(--border-subtle)] flex items-center justify-center grayscale shrink-0">
 						<Sprite
@@ -167,13 +165,13 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 					</div>
 					<div>
 						<Typography variant="body" className="capitalize text-xs font-bold leading-tight">
-							{combatant.name || combatant.species_id} <span className="opacity-60 text-[10px] font-normal">Lv. {combatant.level}</span>
+							{combatant.name || combatant.species_id} <strong className="opacity-60 text-[10px] font-normal">Lv. {combatant.level}</strong>
 						</Typography>
 						<Typography variant="caption" className="text-[10px] text-[var(--text-subtle)]">
 							HP: {combatant.current_hp}/{combatant.max_hp} • BENCHED
 						</Typography>
 						{combatant.original_trainer && (
-							<Typography variant="caption" className="text-[10px] font-black text-blue-400 block mt-0.5 uppercase tracking-wide">
+							<Typography variant="caption" className="text-[10px] font-black text-[var(--color-primary)] block mt-0.5 uppercase tracking-wide">
 								Owner: {combatant.original_trainer}
 							</Typography>
 						)}
@@ -234,25 +232,23 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 	};
 
 	return (
-		<Card
-			data-testid={`combatant-card-${combatant.name}`}
+		<Card data-testid={`combatant-card-${combatant.name}`}
 			padding="none"
 			className={`overflow-visible transition-all relative ${isMenuOpen ? 'z-40 shadow-2xl scale-[1.005]' : ''} ${
 				isFainted 
 					? 'opacity-60 grayscale' 
 					: isSelected
-						? 'border-amber-400 ring-4 ring-amber-400/60 shadow-[0_0_30px_rgba(245,158,11,0.6)] scale-[1.02] z-10'
+						? 'border-amber-400 ring-4 ring-amber-400/60 shadow-[var(--shadow-card)] scale-[1.02] z-10'
 						: isSelectable
-							? 'border-dashed border-cyan-400/80 shadow-[inset_0_0_15px_rgba(34,211,238,0.25)] animate-pulse cursor-pointer'
+							? 'border-dashed border-cyan-400/80 shadow-[var(--shadow-card)] animate-pulse cursor-pointer'
 							: combatant.side === 'player' 
-								? 'border-[var(--color-brand)] shadow-[0_0_15px_rgba(59,130,246,0.15)]' 
-								: 'border-[var(--color-hp-low)] shadow-[0_0_15px_rgba(239,68,68,0.15)]'
+								? 'border-[var(--color-primary)] shadow-[var(--shadow-card)]' 
+								: 'border-[var(--color-hp-low)] shadow-[var(--shadow-card)]'
 			} `}
-			onClick={isSelectable && onCardClick ? onCardClick : undefined}
-		>
+			onClick={isSelectable && onCardClick ? onCardClick : undefined} elevation={1}>
 			<div className="p-3 flex items-center gap-4 relative">
 				<div
-					className={`w-16 h-16 shrink-0 bg-[var(--bg-surface)] shadow-inner rounded-lg flex items-center justify-center border-2 relative overflow-hidden ${combatant.side === 'player' ? 'border-[var(--color-brand)]/50' : 'border-[var(--color-hp-low)]/50'}`}
+					className={`w-16 h-16 shrink-0 bg-[var(--bg-surface)] shadow-inner rounded-lg flex items-center justify-center border-2 relative overflow-hidden ${combatant.side === 'player' ? 'border-[var(--color-primary)]/50' : 'border-[var(--color-hp-low)]/50'}`}
 				>
 					<Sprite
 						url={combatant.sprite_url}
@@ -264,10 +260,10 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 					/>
 					{isSelected && (
 						<div className="absolute inset-0 bg-amber-500/20 backdrop-blur-[0.5px] flex flex-col items-center justify-center animate-pulse">
-							<span className="text-[9px] font-black text-amber-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] tracking-widest leading-none">
+							<Typography component="span" className="text-[9px] font-black text-amber-300 drop-shadow-[var(--shadow-card)] tracking-widest leading-none">
 								{selectedLabel || 'TARGETED'}
-							</span>
-							<span className="text-xs mt-0.5 leading-none">🎯</span>
+							</Typography>
+							<Typography component="span" className="text-xs mt-0.5 leading-none">🎯</Typography>
 						</div>
 					)}
 				</div>
@@ -279,14 +275,14 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 								{combatant.name || combatant.species_id}
 							</Typography>
 							{combatant.original_trainer && (
-								<span className="text-[10px] font-black text-blue-400 uppercase bg-blue-950/40 border border-blue-500/20 px-1.5 py-0.5 rounded tracking-wide">
+								<Typography component="span" className="text-[10px] font-black text-[var(--color-primary)] uppercase bg-[var(--color-primary)]/40 border border-[var(--color-primary)]/20 px-1.5 py-0.5 rounded tracking-wide">
 									Owner: {combatant.original_trainer}
-								</span>
+								</Typography>
 							)}
 							{queuedAction && (
-								<span className="bg-emerald-950 text-emerald-400 border border-emerald-500/40 text-[9px] font-black tracking-widest px-1.5 py-0.5 rounded uppercase">
+								<Typography component="span" className="bg-[var(--color-success)] text-[var(--color-success)] border border-[var(--color-success)]/40 text-[9px] font-black tracking-widest px-1.5 py-0.5 rounded uppercase">
 									{queuedAction.type === 'FIGHT' ? `FIGHT (${queuedAction.moveName?.replace(/-/g, ' ')})` : queuedAction.type === 'SWITCH' ? `SWITCH` : queuedAction.type}
-								</span>
+								</Typography>
 							)}
 						</div>
 						<Typography variant="caption" className="font-mono">
@@ -349,7 +345,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 						variant="action"
 						size="sm"
 						onClick={() => onCatchTriggered(combatant)}
-						className="text-[11px] px-3.5 py-2.5 h-auto min-h-[44px] flex items-center justify-center font-bold uppercase tracking-wider border-red-500/30 hover:border-red-500 hover:text-red-400 text-red-500/80 bg-red-950/10"
+						className="text-[11px] px-3.5 py-2.5 h-auto min-h-[44px] flex items-center justify-center font-bold uppercase tracking-wider border-[var(--color-danger)]/30 hover:border-[var(--color-danger)] hover:text-[var(--color-danger)] text-[var(--color-danger)]/80 bg-[var(--color-danger)]/10"
 					>
 						🔴 Catch
 					</Button>
@@ -378,7 +374,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 					return (
 						<div
 							key={stat}
-							className={`text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded border-2 flex items-center gap-1 shrink-0 ${isPos ? 'bg-[var(--color-brand)]/20 text-[var(--color-brand)] border-[var(--color-brand)]/50' : 'bg-orange-900/20 text-orange-400 border-orange-900/50'}`}
+							className={`text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded border-2 flex items-center gap-1 shrink-0 ${isPos ? 'bg-[var(--color-primary)]/20 text-[var(--color-primary)] border-[var(--color-primary)]/50' : 'bg-orange-900/20 text-orange-400 border-orange-900/50'}`}
 						>
 							{stat.substring(0, 3)} {isPos ? `+${stage}` : stage}
 							<Button
@@ -394,13 +390,11 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 
 				{/* Manage Popover (Consolidated HP Slider, Statuses, and Stat Stages) */}
 				{showStatusMenu && (
-					<Card
-						variant="glass"
+					<Card variant="glass"
 						padding="md"
-						className="absolute top-full left-0 mt-2 w-full z-50 grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in slide-in-from-top-2 duration-150 shadow-2xl border border-[var(--border-subtle)]"
-					>
+						className="absolute top-full left-0 mt-2 w-full z-50 grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in slide-in-from-top-2 duration-150 shadow-2xl border border-[var(--border-subtle)]" elevation={1}>
 						{/* Column 1: HP & Vitality Adjustment */}
-						<div className="space-y-4 border-b md:border-b-0 md:border-r border-slate-800/40 pb-4 md:pb-0 md:pr-2">
+						<div className="space-y-4 border-b md:border-b-0 md:border-r border-[var(--border-subtle)]/40 pb-4 md:pb-0 md:pr-2">
 							<Typography
 								variant="label"
 								className="border-b border-[var(--border-subtle)] pb-1 block text-xs font-bold text-[var(--text-subtle)]"
@@ -457,7 +451,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 						</div>
 
 						{/* Column 2: Status Conditions */}
-						<div className="space-y-4 border-b md:border-b-0 md:border-r border-slate-800/40 pb-4 md:pb-0 md:pr-2">
+						<div className="space-y-4 border-b md:border-b-0 md:border-r border-[var(--border-subtle)]/40 pb-4 md:pb-0 md:pr-2">
 							<Typography
 								variant="label"
 								className="border-b border-[var(--border-subtle)] pb-1 block text-xs font-bold text-[var(--text-subtle)]"
@@ -533,17 +527,15 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 
 				{/* Action Popover Menu */}
 				{showActionMenu && (
-					<Card
-						variant="glass"
+					<Card variant="glass"
 						padding="md"
-						className="absolute top-full left-0 mt-2 w-full z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150"
-					>
+						className="absolute top-full left-0 mt-2 w-full z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150" elevation={1}>
 						{queuedAction ? (
 							<div className="text-center py-2 space-y-3">
 								<Typography variant="body" className="text-xs font-bold">
-									Action Confirmed: <span className="text-amber-400 font-black tracking-wider capitalize">
+									Action Confirmed: <strong className="text-amber-400 font-black tracking-wider capitalize">
 										{queuedAction.type === 'FIGHT' ? `FIGHT (${queuedAction.moveName?.replace(/-/g, ' ')})` : queuedAction.type === 'SWITCH' ? `SWITCH` : queuedAction.type}
-									</span>
+									</strong>
 								</Typography>
 								{onCancelAction && (
 									<Button
@@ -553,7 +545,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 											await onCancelAction(combatant.id);
 											setShowActionMenu(false);
 										}}
-										className="w-full text-xs py-2 bg-red-950/40 hover:bg-red-950/60 border-red-900/50 cursor-pointer text-red-300"
+										className="w-full text-xs py-2 bg-[var(--color-danger)]/40 hover:bg-[var(--color-danger)]/60 border-[var(--color-danger)]/50 cursor-pointer text-[var(--color-danger)]"
 									>
 										Cancel Action
 									</Button>
@@ -564,19 +556,19 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 								<div className="flex gap-2 mb-3 border-b border-[var(--border-subtle)] pb-2 flex-wrap">
 									<button 
 										onClick={() => { setActionTab('FIGHT'); setSelectedMove(null); }} 
-										className={`text-[10px] uppercase font-extrabold tracking-widest px-4 py-2.5 min-h-[44px] flex items-center justify-center rounded cursor-pointer transition-colors ${actionTab === 'FIGHT' ? 'bg-red-900/40 text-red-300 border border-red-500/30' : 'opacity-50'}`}
+										className={`text-[10px] uppercase font-extrabold tracking-widest px-4 py-2.5 min-h-[44px] flex items-center justify-center rounded cursor-pointer transition-colors ${actionTab === 'FIGHT' ? 'bg-[var(--color-danger)]/40 text-[var(--color-danger)] border border-[var(--color-danger)]/30' : 'opacity-50'}`}
 									>
 										FIGHT
 									</button>
 									<button 
 										onClick={() => setActionTab('SWITCH')} 
-										className={`text-[10px] uppercase font-extrabold tracking-widest px-4 py-2.5 min-h-[44px] flex items-center justify-center rounded cursor-pointer transition-colors ${actionTab === 'SWITCH' ? 'bg-blue-900/40 text-blue-300 border border-blue-500/30' : 'opacity-50'}`}
+										className={`text-[10px] uppercase font-extrabold tracking-widest px-4 py-2.5 min-h-[44px] flex items-center justify-center rounded cursor-pointer transition-colors ${actionTab === 'SWITCH' ? 'bg-[var(--color-primary)]/40 text-[var(--color-primary)] border border-[var(--color-primary)]/30' : 'opacity-50'}`}
 									>
 										SWITCH
 									</button>
 									<button 
 										onClick={() => setActionTab('ITEM')} 
-										className={`text-[10px] uppercase font-extrabold tracking-widest px-4 py-2.5 min-h-[44px] flex items-center justify-center rounded cursor-pointer transition-colors ${actionTab === 'ITEM' ? 'bg-emerald-900/40 text-emerald-300 border border-emerald-500/30' : 'opacity-50'}`}
+										className={`text-[10px] uppercase font-extrabold tracking-widest px-4 py-2.5 min-h-[44px] flex items-center justify-center rounded cursor-pointer transition-colors ${actionTab === 'ITEM' ? 'bg-[var(--color-success)]/40 text-[var(--color-success)] border border-[var(--color-success)]/30' : 'opacity-50'}`}
 									>
 										ITEM
 									</button>
@@ -590,8 +582,8 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 													variant="label"
 													className="mb-2 border-b border-[var(--border-subtle)] pb-1 block text-xs font-bold text-[var(--text-subtle)] flex justify-between"
 												>
-													<span>Select Move</span>
-													<span className="opacity-65 text-[9px] normal-case tracking-wider">Hover card for full Move Description</span>
+													<strong>Select Move</strong>
+													<strong className="opacity-65 text-[9px] normal-case tracking-wider">Hover card for full Move Description</strong>
 												</Typography>
 												<div className="grid grid-cols-1 gap-2 max-h-56 overflow-y-auto pr-1 custom-scrollbar">
 													{(combatant.moveset || []).length > 0 ? (
@@ -607,8 +599,8 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 																		disabled
 																		className="justify-between items-center py-3.5 px-3 text-xs opacity-50 bg-[var(--bg-panel)]/30 rounded-xl"
 																	>
-																		<span className="capitalize animate-pulse">{m.replace(/-/g, ' ')}</span>
-																		<span className="text-[10px] font-mono">Loading Details...</span>
+																		<Typography component="span" className="capitalize animate-pulse">{m.replace(/-/g, ' ')}</Typography>
+																		<Typography component="span" className="text-[10px] font-mono">Loading Details...</Typography>
 																	</Button>
 																);
 															}
@@ -635,25 +627,25 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 																			}
 																		}}
 																		data-testid={`move-${m}`}
-																		className="w-full flex flex-col items-start gap-1 p-2.5 h-auto text-left cursor-pointer border border-[var(--border-subtle)] hover:border-amber-500/50 bg-[var(--bg-panel)]/40 hover:bg-slate-800/40 transition-all rounded-xl shadow-sm"
+																		className="w-full flex flex-col items-start gap-1 p-2.5 h-auto text-left cursor-pointer border border-[var(--border-subtle)] hover:border-amber-500/50 bg-[var(--bg-panel)]/40 hover:bg-[var(--bg-surface)]/40 transition-all rounded-xl shadow-sm"
 																	>
 																		<div className="flex justify-between items-center w-full">
 																			<Typography variant="body" className="font-bold capitalize text-sm text-[var(--text-core)]">
 																				{detail.name || m.replace(/-/g, ' ')}
 																			</Typography>
 																			<div className="flex gap-1.5 items-center shrink-0">
-																				<span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded border tracking-widest ${typeColor}`}>
+																				<Typography component="span" className={`text-[9px] font-black uppercase px-2 py-0.5 rounded border tracking-widest ${typeColor}`}>
 																					{detail.type}
-																				</span>
-																				<span className="text-[9px] font-bold opacity-75 shrink-0">
+																				</Typography>
+																				<Typography component="span" className="text-[9px] font-bold opacity-75 shrink-0">
 																					{categoryIcon}
-																				</span>
+																				</Typography>
 																			</div>
 																		</div>
 																		<div className="flex gap-4 text-[10px] text-[var(--text-subtle)] font-mono mt-0.5">
-																			<span>BP: <span className="text-white font-bold">{detail.power ?? '—'}</span></span>
-																			<span>Acc: <span className="text-white font-bold">{detail.accuracy ? `${detail.accuracy}%` : '—'}</span></span>
-																			<span>PP: <span className="text-white font-bold">{detail.pp ?? '—'}</span></span>
+																			<Typography component="span">BP: <strong className="text-white font-bold">{detail.power ?? '—'}</strong></Typography>
+																			<Typography component="span">Acc: <strong className="text-white font-bold">{detail.accuracy ? `${detail.accuracy}%` : '—'}</strong></Typography>
+																			<Typography component="span">PP: <strong className="text-white font-bold">{detail.pp ?? '—'}</strong></Typography>
 																		</div>
 																	</Button>
 																</div>
@@ -679,9 +671,9 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 														className="text-[10px]"
 													>
 														Target for{' '}
-														<span className="text-red-400 capitalize font-bold">
+														<strong className="text-[var(--color-danger)] capitalize font-bold">
 															{selectedMove.replace(/-/g, ' ')}
-														</span>
+														</strong>
 													</Typography>
 													<Button
 														variant="ghost"
@@ -782,15 +774,15 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 														}}
 														className="w-full justify-between items-center h-auto py-2 text-xs cursor-pointer"
 													>
-														<span className="capitalize font-bold flex items-center gap-2">
+														<Typography component="span" className="capitalize font-bold flex items-center gap-2">
 															{b.name || b.species_id}
 															{b.original_trainer && (
-																<span className="text-[9px] text-blue-400 font-black uppercase bg-blue-950/40 px-1 py-0.5 rounded border border-blue-500/20 tracking-wider">
+																<strong className="text-[9px] text-[var(--color-primary)] font-black uppercase bg-[var(--color-primary)]/40 px-1 py-0.5 rounded border border-[var(--color-primary)]/20 tracking-wider">
 																	{b.original_trainer}
-																</span>
+																</strong>
 															)}
-														</span>
-														<span className="text-[10px] opacity-60 font-mono">HP: {b.current_hp}/{b.max_hp}</span>
+														</Typography>
+														<Typography component="span" className="text-[10px] opacity-60 font-mono">HP: {b.current_hp}/{b.max_hp}</Typography>
 													</Button>
 												))}
 											{benchedTeammates.filter(b => {

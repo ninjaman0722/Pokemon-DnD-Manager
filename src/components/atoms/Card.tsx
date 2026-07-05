@@ -6,6 +6,7 @@ interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: 'panel' | 'surface' | 'ghost' | 'glass';
   accent?: 'primary' | 'secondary' | 'none';
   interactive?: boolean;
+  elevation?: number;
 }
 
 export const Card: React.FC<CardProps> = ({ 
@@ -14,6 +15,7 @@ export const Card: React.FC<CardProps> = ({
   variant = 'panel',
   accent = 'primary',
   interactive = false,
+  elevation = 1,
   className = '', 
   ...props 
 }) => {
@@ -32,15 +34,15 @@ export const Card: React.FC<CardProps> = ({
       ? 'bg-[var(--bg-panel)]/80 backdrop-blur-xl border border-[var(--border-subtle)]/75 shadow-[var(--shadow-glass)]'
       : accent === 'secondary'
         ? 'bg-[var(--bg-panel)]/80 backdrop-blur-xl border border-[var(--color-secondary)]/30 shadow-[var(--shadow-glass)]'
-        : 'bg-[var(--bg-panel)]/80 backdrop-blur-xl border border-[var(--color-brand)]/30 shadow-[var(--shadow-glass)]'
+        : 'bg-[var(--bg-panel)]/80 backdrop-blur-xl border border-[var(--color-primary)]/30 shadow-[var(--shadow-glass)]'
   };
 
   const interactiveStyles = interactive 
     ? accent === 'none'
       ? 'transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-card)] hover:border-[var(--text-subtle)]/50 hover:bg-[var(--bg-raised)] cursor-pointer'
       : accent === 'secondary'
-        ? 'transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_30px_-6px_hsla(var(--secondary-hue),90%,50%,0.2)] hover:border-[var(--color-secondary)]/80 hover:bg-[var(--bg-raised)] cursor-pointer'
-        : 'transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_30px_-6px_hsla(var(--accent-hue),90%,50%,0.2)] hover:border-[var(--color-brand)]/80 hover:bg-[var(--bg-raised)] cursor-pointer' 
+        ? 'transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-card)] hover:border-[var(--color-secondary)]/80 hover:bg-[var(--bg-raised)] cursor-pointer'
+        : 'transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-card)] hover:border-[var(--color-primary)]/80 hover:bg-[var(--bg-raised)] cursor-pointer' 
     : '';
 
   return (

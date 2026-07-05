@@ -77,7 +77,7 @@ export default function EnvironmentForge() {
             </Typography>
             <Typography variant="body" color="subtle" className="mt-1">Shape the battlefield with custom Weather, Terrain, Entry Hazards, and Lair Actions.</Typography>
           </div>
-          <Button variant="success" onClick={handleSave} disabled={isSaving}>
+          <Button variant="primary" onClick={handleSave} disabled={isSaving}>
             <Save size={18} />
             {isSaving ? 'Saving...' : 'Save to Campaign'}
           </Button>
@@ -88,7 +88,7 @@ export default function EnvironmentForge() {
           
           {/* Left Column: Categories & Info */}
           <div className="lg:col-span-1 space-y-6">
-            <Card variant="panel" padding="lg">
+            <Card variant="panel" padding="lg" elevation={1}>
               <Typography variant="h3" className="mb-4">Effect Type</Typography>
               <div className="space-y-2">
                 {CATEGORIES.map(cat => {
@@ -110,7 +110,7 @@ export default function EnvironmentForge() {
               </div>
             </Card>
 
-            <Card variant="surface" padding="md" className="border-l-4 border-l-[var(--color-hp-high)]">
+            <Card variant="surface" padding="md" className="border-l-4 border-l-[var(--color-hp-high)]" elevation={1}>
                <Typography variant="h4" className="text-[var(--color-hp-high)] flex items-center gap-2 mb-2">
                   <Mountain size={16} />
                   Tabletop Impact
@@ -123,7 +123,7 @@ export default function EnvironmentForge() {
 
           {/* Right Column: The Editor */}
           <div className="lg:col-span-2 space-y-6">
-            <Card variant="panel" padding="lg" className="shadow-xl">
+            <Card variant="panel" padding="lg" className="shadow-xl" elevation={1}>
               
               {/* Core Identity */}
               <div className="flex gap-4 mb-6">
@@ -147,7 +147,7 @@ export default function EnvironmentForge() {
                       className="font-bold font-mono text-center"
                     />
                     {environment.duration === 0 && (
-                      <span className="absolute right-8 top-1/2 -translate-y-1/2 opacity-50 text-xs uppercase font-bold tracking-widest pointer-events-none">Infinite</span>
+                      <Typography component="span" className="absolute right-8 top-1/2 -translate-y-1/2 opacity-50 text-xs uppercase font-bold tracking-widest pointer-events-none">Infinite</Typography>
                     )}
                   </div>
                 </div>

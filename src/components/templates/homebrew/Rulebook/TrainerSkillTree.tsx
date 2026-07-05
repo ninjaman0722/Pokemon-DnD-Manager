@@ -57,11 +57,11 @@ export default function TrainerSkillTree() {
         <header className="flex justify-between items-center mb-6 border-b border-[var(--border-subtle)] pb-4">
           <div>
             <Typography variant="h1" className="flex items-center gap-2">
-              <GraduationCap size={28} className="text-[var(--color-brand)]" /> Trainer Skill Tree
+              <GraduationCap size={28} className="text-[var(--color-primary)]" /> Trainer Skill Tree
             </Typography>
             <Typography variant="body" color="subtle" className="mt-1">Design D&D-style classes, feats, and party synergies for the human players.</Typography>
           </div>
-          <Button variant="success" onClick={handleSave} disabled={isSaving}>
+          <Button variant="primary" onClick={handleSave} disabled={isSaving}>
             <Save size={18} />
             {isSaving ? 'Saving...' : 'Save Skill'}
           </Button>
@@ -72,7 +72,7 @@ export default function TrainerSkillTree() {
           
           {/* Left Column: Types & Info */}
           <div className="lg:col-span-1 space-y-6">
-            <Card variant="panel" padding="lg">
+            <Card variant="panel" padding="lg" elevation={1}>
               <Typography variant="h3" className="mb-4">Skill Type</Typography>
               <div className="space-y-2">
                 {TYPES.map(t => {
@@ -87,15 +87,15 @@ export default function TrainerSkillTree() {
                       className="justify-start px-4 py-3"
                     >
                       <Icon size={18} className="shrink-0" />
-                      <span className="text-left">{t.label}</span>
+                      <Typography component="span" className="text-left">{t.label}</Typography>
                     </Button>
                   );
                 })}
               </div>
             </Card>
 
-            <Card variant="surface" padding="md" className="border-l-4 border-l-[var(--color-brand)]">
-               <Typography variant="h4" className="text-[var(--color-brand)] flex items-center gap-2 mb-2">
+            <Card variant="surface" padding="md" className="border-l-4 border-l-[var(--color-primary)]" elevation={1}>
+               <Typography variant="h4" className="text-[var(--color-primary)] flex items-center gap-2 mb-2">
                   <Users size={16} />
                   Party Synergies
                </Typography>
@@ -107,7 +107,7 @@ export default function TrainerSkillTree() {
 
           {/* Right Column: The Editor */}
           <div className="lg:col-span-2 space-y-6">
-            <Card variant="panel" padding="lg">
+            <Card variant="panel" padding="lg" elevation={1}>
               
               <div className="flex gap-4 mb-6">
                 <div className="flex-1">
@@ -164,7 +164,7 @@ export default function TrainerSkillTree() {
 
               {skill.type === 'passive' && (
                 <div className="border-t border-[var(--border-subtle)] pt-6 mt-6">
-                  <Card variant="ghost" padding="lg" className="flex flex-col items-center justify-center text-center opacity-70">
+                  <Card variant="ghost" padding="lg" className="flex flex-col items-center justify-center text-center opacity-70" elevation={1}>
                     <Typography variant="body" color="subtle" className="italic">
                       Passive skills are purely narrative and do not require VTT math triggers. 
                       <br/>They simply display on the Trainer's digital character sheet.

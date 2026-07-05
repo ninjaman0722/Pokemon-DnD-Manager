@@ -1,4 +1,5 @@
 import React from 'react';
+import { Typography } from '../atoms/Typography';
 import { Search, Info } from 'lucide-react';
 import { Sprite } from '../atoms/PokemonSprite';
 import { Badge } from '../atoms/Badge';
@@ -17,10 +18,10 @@ export const HoverSummarySidebar: React.FC<HoverSummarySidebarProps> = ({ hovere
       {/* Title */}
       <div className="bg-[var(--bg-surface)]/50 border-b border-[var(--border-subtle)] p-4 relative shrink-0">
         <div className="absolute inset-0 bg-[var(--color-primary)]/5 pattern-grid opacity-20"></div>
-        <h3 className="text-lg font-bold text-[var(--text-core)] relative z-10 flex items-center gap-2">
+        <Typography variant="h3" className="text-lg font-bold text-[var(--text-core)] relative z-10 flex items-center gap-2">
           <Info size={18} className="text-[var(--color-primary)]" />
           Summary
-        </h3>
+        </Typography>
       </div>
 
       {/* Content */}
@@ -41,30 +42,30 @@ export const HoverSummarySidebar: React.FC<HoverSummarySidebarProps> = ({ hovere
                 />
               </div>
 
-              {hoveredPokemon.is_shiny && <span className="absolute top-2 left-2 text-sm z-20">✨</span>}
+              {hoveredPokemon.is_shiny && <Typography component="span" className="absolute top-2 left-2 text-sm z-20">✨</Typography>}
               <div className="absolute top-2 right-2 bg-[var(--bg-panel)]/80 p-0.5 rounded-full border border-[var(--border-subtle)] z-20">
-                <img src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${hoveredPokemon.pokeball || 'poke-ball'}.png`} alt="pokeball" className="w-5 h-5 rendering-pixelated" title={(hoveredPokemon.pokeball || 'poke-ball').replace('-', ' ')} />
+                <img src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${hoveredPokemon.pokeball || 'poke-ball'}.png`} alt="pokeball" className="w-5 h-5 rendering-pixelated" title={(hoveredPokemon.pokeball || 'poke-ball').replace('-', ' ')} onError={(e) => { e.currentTarget.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }} />
               </div>
               {hoveredPokemon.held_item_id && (
                 <div className="absolute bottom-2 right-2 bg-[var(--bg-panel)]/80 p-1 rounded-full border border-[var(--border-subtle)] z-20">
-                  <img src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${hoveredPokemon.held_item_id}.png`} alt="held item" className="w-5 h-5 rendering-pixelated" title={hoveredPokemon.held_item_id.replace('-', ' ')} />
+                  <img src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${hoveredPokemon.held_item_id}.png`} alt="held item" className="w-5 h-5 rendering-pixelated" title={hoveredPokemon.held_item_id.replace('-', ' ')} onError={(e) => { e.currentTarget.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }} />
                 </div>
               )}
             </div>
             
-            <h4 className="text-xl font-bold text-[var(--text-core)] capitalize text-center flex items-center justify-center gap-1">
+            <Typography variant="h4" className="text-xl font-bold text-[var(--text-core)] capitalize text-center flex items-center justify-center gap-1">
               {hoveredPokemon.nickname || hoveredPokemon.name}
-              {hoveredPokemon.gender === 'Male' && <span className="text-[var(--color-gender-male)] text-sm">♂</span>}
-              {hoveredPokemon.gender === 'Female' && <span className="text-[var(--color-gender-female)] text-sm">♀</span>}
-            </h4>
-            <p className="text-[var(--text-subtle)] font-mono text-center text-sm mb-3">Lv. {hoveredPokemon.level}</p>
+              {hoveredPokemon.gender === 'Male' && <strong className="text-[var(--color-gender-male)] text-sm">♂</strong>}
+              {hoveredPokemon.gender === 'Female' && <strong className="text-[var(--color-gender-female)] text-sm">♀</strong>}
+            </Typography>
+            <Typography variant="body" className="text-[var(--text-subtle)] font-mono text-center text-sm mb-3">Lv. {hoveredPokemon.level}</Typography>
 
             <div className="mb-4">
               <div className="flex justify-between text-xs text-[var(--text-subtle)] mb-1 font-mono">
-                <span>HP</span>
-                <span className={hoveredPokemon.current_hp < hoveredPokemon.max_hp / 2 ? "text-[var(--color-hp-med)]" : "text-[var(--color-hp-high)]"}>
+                <Typography component="span">HP</Typography>
+                <Typography component="span" className={hoveredPokemon.current_hp < hoveredPokemon.max_hp / 2 ? "text-[var(--color-hp-med)]" : "text-[var(--color-hp-high)]"}>
                   {hoveredPokemon.current_hp} / {hoveredPokemon.max_hp}
-                </span>
+                </Typography>
               </div>
               <ProgressBar current={hoveredPokemon.current_hp} max={hoveredPokemon.max_hp} />
             </div>
@@ -83,13 +84,13 @@ export const HoverSummarySidebar: React.FC<HoverSummarySidebarProps> = ({ hovere
             </div>
 
             <div className="bg-[var(--bg-surface)]/50 rounded-xl border border-[var(--border-subtle)] p-3 space-y-2 text-xs mb-4">
-              <div className="flex justify-between"><span className="text-[var(--text-subtle)]">Nature</span><span className="text-[var(--text-core)] font-bold">{hoveredPokemon.nature || 'Hardy'}</span></div>
-              <div className="flex justify-between"><span className="text-[var(--text-subtle)]">Ability</span><span className="text-[var(--text-core)] font-bold capitalize truncate max-w-[120px]" title={hoveredPokemon.ability_id.replace('-',' ')}>{hoveredPokemon.ability_id.replace('-',' ')}</span></div>
-              <div className="flex justify-between"><span className="text-[var(--text-subtle)]">Item</span><span className="text-[var(--text-core)] font-bold capitalize truncate max-w-[120px]" title={hoveredPokemon.held_item_id ? hoveredPokemon.held_item_id.replace('-',' ') : 'None'}>{hoveredPokemon.held_item_id ? hoveredPokemon.held_item_id.replace('-',' ') : 'None'}</span></div>
+              <div className="flex justify-between"><Typography component="span" className="text-[var(--text-subtle)]">Nature</Typography><Typography component="span" className="text-[var(--text-core)] font-bold">{hoveredPokemon.nature || 'Hardy'}</Typography></div>
+              <div className="flex justify-between"><Typography component="span" className="text-[var(--text-subtle)]">Ability</Typography><Typography component="span" className="text-[var(--text-core)] font-bold capitalize truncate max-w-[7.5rem]" title={hoveredPokemon.ability_id.replace('-',' ')}>{hoveredPokemon.ability_id.replace('-',' ')}</Typography></div>
+              <div className="flex justify-between"><Typography component="span" className="text-[var(--text-subtle)]">Item</Typography><Typography component="span" className="text-[var(--text-core)] font-bold capitalize truncate max-w-[7.5rem]" title={hoveredPokemon.held_item_id ? hoveredPokemon.held_item_id.replace('-',' ') : 'None'}>{hoveredPokemon.held_item_id ? hoveredPokemon.held_item_id.replace('-',' ') : 'None'}</Typography></div>
             </div>
 
             <div>
-              <h5 className="text-[10px] font-bold text-[var(--text-subtle)] uppercase tracking-widest mb-1 border-b border-[var(--border-subtle)] pb-1">Moves</h5>
+              <Typography variant="body" as="h5" className="text-[10px] font-bold text-[var(--text-subtle)] uppercase tracking-widest mb-1 border-b border-[var(--border-subtle)] pb-1">Moves</Typography>
               <div className="grid grid-cols-1 gap-1">
                 {hoveredPokemon.moveset.map((m, i) => (
                   <MoveButton key={i} moveId={m} />
@@ -101,7 +102,7 @@ export const HoverSummarySidebar: React.FC<HoverSummarySidebarProps> = ({ hovere
         ) : (
           <div className="flex flex-col items-center justify-center h-full text-[var(--text-subtle)] opacity-50 space-y-4 pt-10">
             <Search size={48} className="opacity-50" />
-            <p className="text-sm font-bold uppercase tracking-widest text-center">Hover Pokémon<br/>to view details</p>
+            <Typography variant="body" className="text-sm font-bold uppercase tracking-widest text-center">Hover Pokémon<br/>to view details</Typography>
           </div>
         )}
       </div>

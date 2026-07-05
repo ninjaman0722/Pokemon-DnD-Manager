@@ -922,7 +922,7 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
                 Duplicate as Copy
               </Button>
             )}
-            <Button variant="success" onClick={handleSave} className="gap-1.5">
+            <Button variant="primary" onClick={handleSave} className="gap-1.5">
               <Save size={18} />
               {isEditingExisting ? 'Save Changes' : 'Save to Campaign'}
             </Button>
@@ -934,23 +934,21 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
           {/* Left Column: Workspace Sidebar & Tabs */}
           <div className="lg:col-span-1 space-y-6">
             <div className="flex flex-col gap-3">
-              <Button
-                variant="primary"
-                className="w-full justify-center gap-2 py-3 text-sm font-bold shadow-md hover:shadow-lg transition-all"
-                onClick={handleNewAbility}
-              >
+              <Button variant="primary"
+                className="w-full justify-center gap-2 py-3 text-sm font-bold shadow-md hover:shadow-lg transition-all p-3"
+                onClick={handleNewAbility}>
                 <Plus size={18} />
                 Create Custom Ability
               </Button>
 
-              <Card variant="panel" padding="md" className="p-3">
+              <Card variant="panel" padding="md" className="p-3" elevation={1}>
                 {/* Tabs */}
                 <div className="flex bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-1 mb-4">
                   <button
                     type="button"
                     onClick={() => setSidebarTab('custom')}
                     className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${sidebarTab === 'custom'
-                        ? 'bg-[var(--color-brand)] text-white shadow-sm'
+                        ? 'bg-[var(--color-primary)] text-white shadow-sm'
                         : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'
                       }`}
                   >
@@ -960,7 +958,7 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
                     type="button"
                     onClick={() => setSidebarTab('base')}
                     className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${sidebarTab === 'base'
-                        ? 'bg-[var(--color-brand)] text-white shadow-sm'
+                        ? 'bg-[var(--color-primary)] text-white shadow-sm'
                         : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'
                       }`}
                   >
@@ -987,7 +985,7 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
                       />
                     </div>
 
-                    <div className="space-y-1.5 max-h-[350px] overflow-y-auto pr-1">
+                    <div className="space-y-1.5 max-h-[21.875rem] overflow-y-auto pr-1">
                       {isLoadingList ? (
                         <Typography variant="caption" color="subtle" className="block text-center py-4">
                           Loading custom abilities...
@@ -1004,15 +1002,15 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
                               key={ab.id}
                               onClick={() => handleLoadAbility(ab)}
                               className={`flex justify-between items-center px-3 py-2 rounded-md cursor-pointer transition-all border ${isActive
-                                  ? 'bg-[var(--color-brand)]/10 border-[var(--color-brand)] text-[var(--color-brand)] font-semibold'
+                                  ? 'bg-[var(--color-primary)]/10 border-[var(--color-primary)] text-[var(--color-primary)] font-semibold'
                                   : 'bg-[var(--bg-panel)] border-transparent hover:bg-[var(--bg-hover)]'
                                 }`}
                             >
                               <div className="truncate flex-1">
-                                <span className="text-sm block truncate capitalize">{ab.name}</span>
-                                <span className="text-[10px] text-[var(--text-subtle)] truncate block">
+                                <Typography component="span" className="text-sm block truncate capitalize">{ab.name}</Typography>
+                                <Typography component="span" className="text-[10px] text-[var(--text-subtle)] truncate block">
                                   {ab.description || 'No description.'}
-                                </span>
+                                </Typography>
                               </div>
                               <button
                                 type="button"
@@ -1020,7 +1018,7 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
                                   e.stopPropagation();
                                   handleDelete(ab.id, ab.name);
                                 }}
-                                className="text-[var(--text-subtle)] hover:text-red-400 p-1 transition-colors ml-2"
+                                className="text-[var(--text-subtle)] hover:text-[var(--color-danger)] p-1 transition-colors ml-2"
                               >
                                 <Trash2 size={14} />
                               </button>
@@ -1049,7 +1047,7 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
                       />
                     </div>
 
-                    <div className="space-y-1.5 max-h-[350px] overflow-y-auto pr-1">
+                    <div className="space-y-1.5 max-h-[21.875rem] overflow-y-auto pr-1">
                       {Object.keys(AbilityMechanics)
                         .filter((slug) =>
                           slug.replace(/-/g, ' ').toLowerCase().includes(baseSearch.toLowerCase())
@@ -1063,15 +1061,15 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
                               key={slug}
                               onClick={() => handleFetchAbility(slug)}
                               className={`flex justify-between items-center px-3 py-2 rounded-md cursor-pointer transition-all border ${isActive
-                                  ? 'bg-[var(--color-brand)]/10 border-[var(--color-brand)] text-[var(--color-brand)] font-semibold'
+                                  ? 'bg-[var(--color-primary)]/10 border-[var(--color-primary)] text-[var(--color-primary)] font-semibold'
                                   : 'bg-[var(--bg-panel)] border-transparent hover:bg-[var(--bg-hover)]'
                                 }`}
                             >
                               <div className="truncate flex-1">
-                                <span className="text-sm block truncate capitalize">{niceName}</span>
-                                <span className="text-[10px] text-[var(--text-subtle)] truncate block">
+                                <Typography component="span" className="text-sm block truncate capitalize">{niceName}</Typography>
+                                <Typography component="span" className="text-[10px] text-[var(--text-subtle)] truncate block">
                                   Predefined rule configuration
-                                </span>
+                                </Typography>
                               </div>
                               <Copy size={12} className="opacity-40" />
                             </div>
@@ -1094,7 +1092,7 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
                               {isFetchingBase ? 'Fetching...' : 'Fetch from PokeAPI'}
                             </Button>
                             {cloneError && (
-                              <Typography variant="caption" className="text-red-400 block mt-2">
+                              <Typography variant="caption" className="text-[var(--color-danger)] block mt-2">
                                 {cloneError}
                               </Typography>
                             )}
@@ -1106,8 +1104,8 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
               </Card>
             </div>
 
-            <Card variant="surface" padding="md" className="border-l-4 border-l-[var(--color-brand)]">
-              <Typography variant="h4" className="text-[var(--color-brand)] flex items-center gap-2 mb-2">
+            <Card variant="surface" padding="md" className="border-l-4 border-l-[var(--color-primary)]" elevation={1}>
+              <Typography variant="h4" className="text-[var(--color-primary)] flex items-center gap-2 mb-2">
                 <ShieldAlert size={16} />
                 Rule Breaking
               </Typography>
@@ -1119,10 +1117,10 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
 
           {/* Right Column: The Editor */}
           <div className="lg:col-span-2 space-y-6">
-            <Card variant="panel" padding="lg" className="relative">
+            <Card variant="panel" padding="lg" className="relative" elevation={1}>
               {isFetchingBase && (
                 <div className="absolute inset-0 bg-black/50 z-50 flex flex-col items-center justify-center rounded-xl">
-                  <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[var(--color-brand)] mb-3"></div>
+                  <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[var(--color-primary)] mb-3"></div>
                   <Typography variant="body" className="font-semibold text-white">Fetching base ability data...</Typography>
                 </div>
               )}
@@ -1131,19 +1129,19 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
               <div className={`mb-6 px-3.5 py-2.5 rounded-xl flex items-center justify-between text-xs font-semibold border ${isEditingExisting
                   ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
                   : ability.id !== 'new-custom-ability' && AbilityMechanics[ability.id]
-                    ? 'bg-blue-500/10 border-blue-500/30 text-blue-200'
-                    : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
+                    ? 'bg-[var(--color-primary)]/10 border-[var(--color-primary)]/30 text-[var(--color-primary)]'
+                    : 'bg-[var(--color-success)]/10 border-[var(--color-success)]/30 text-[var(--color-success)]'
                 }`}>
-                <span>
+                <Typography component="span">
                   {isEditingExisting
                     ? `✏️ Editing Campaign Custom Ability: "${ability.name}"`
                     : ability.id !== 'new-custom-ability' && AbilityMechanics[ability.id]
                       ? `✨ Customizing Predefined Base Ability: "${ability.name}" (Draft Override)`
                       : `✨ Creating New Custom Ability Draft`}
-                </span>
-                <span className="opacity-80 font-mono text-[10px]">
+                </Typography>
+                <Typography component="span" className="opacity-80 font-mono text-[10px]">
                   ID: {ability.id}
-                </span>
+                </Typography>
               </div>
 
               {/* Core Identity */}
@@ -1173,7 +1171,7 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
                     </Typography>
                   ) : (
                     <Typography variant="caption" className="mt-1.5 block text-[var(--text-subtle)]">
-                      Generated ID: <code className="font-mono text-emerald-300 font-bold bg-black/20 px-1 py-0.5 rounded">{ability.id}</code> (based on name slug).
+                      Generated ID: <code className="font-mono text-[var(--color-success)] font-bold bg-black/20 px-1 py-0.5 rounded">{ability.id}</code> (based on name slug).
                     </Typography>
                   )}
                 </div>
@@ -1210,17 +1208,17 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
                       onClick={() => setIsCheatSheetOpen(!isCheatSheetOpen)}
                       className="w-full flex items-center justify-between p-4 font-bold text-sm bg-black/10 hover:bg-black/20 transition-all text-[var(--text-core)] cursor-pointer"
                     >
-                      <span className="flex items-center gap-2">
+                      <Typography component="span" className="flex items-center gap-2">
                         <HelpCircle size={16} className="text-[var(--color-primary)]" />
                         📖 Rules Engine Cheat Sheet & Variables
-                      </span>
+                      </Typography>
                       {isCheatSheetOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                     </button>
 
                     {isCheatSheetOpen && (
-                      <div className="p-4 border-t border-[var(--border-subtle)] space-y-4 text-xs text-[var(--text-subtle)] max-h-[400px] overflow-y-auto">
+                      <div className="p-4 border-t border-[var(--border-subtle)] space-y-4 text-xs text-[var(--text-subtle)] max-h-[25rem] overflow-y-auto">
                         <div>
-                          <Typography variant="caption" className="text-[var(--color-brand)] font-bold mb-1 block uppercase tracking-wider">Dynamic Formula Variables</Typography>
+                          <Typography variant="caption" className="text-[var(--color-primary)] font-bold mb-1 block uppercase tracking-wider">Dynamic Formula Variables</Typography>
                           <Typography variant="caption" className="mb-2 block">Inject these bracketed tokens into any <strong>Amount</strong>, <strong>Stages</strong>, <strong>Chance</strong>, or <strong>Multiplier</strong> field to scale them dynamically:</Typography>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1.5 font-mono text-[11px] bg-black/15 p-2 rounded border border-[var(--border-subtle)]/40">
                             <div><code className="text-orange-300 font-bold">[user.level]</code> : Attacker's level</div>
@@ -1239,34 +1237,34 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
                         </div>
 
                         <div>
-                          <Typography variant="caption" className="text-[var(--color-brand)] font-bold mb-1 block uppercase tracking-wider">Formula Functions & Dice</Typography>
+                          <Typography variant="caption" className="text-[var(--color-primary)] font-bold mb-1 block uppercase tracking-wider">Formula Functions & Dice</Typography>
                           <Typography variant="caption" className="mb-2 block">Standard mathematical operators (+, -, *, /) and parentheses are supported, alongside specialized helpers:</Typography>
                           <div className="space-y-2 font-mono text-[11px] bg-black/15 p-2 rounded border border-[var(--border-subtle)]/40">
                             <div>
-                              <code className="text-emerald-300 font-bold">1d6</code> / <code className="text-emerald-300 font-bold">2d8 + 3</code> :
-                              <span className="text-[var(--text-subtle)] font-sans ml-2">Standard D&D dice rolling (evaluated in real-time)</span>
+                              <code className="text-[var(--color-success)] font-bold">1d6</code> / <code className="text-[var(--color-success)] font-bold">2d8 + 3</code> :
+                              <Typography component="span" className="text-[var(--text-subtle)] font-sans ml-2">Standard D&D dice rolling (evaluated in real-time)</Typography>
                             </div>
                             <div>
-                              <code className="text-emerald-300 font-bold">min(a, b)</code> :
-                              <span className="text-[var(--text-subtle)] font-sans ml-2">Returns the smaller of two values</span>
+                              <code className="text-[var(--color-success)] font-bold">min(a, b)</code> :
+                              <Typography component="span" className="text-[var(--text-subtle)] font-sans ml-2">Returns the smaller of two values</Typography>
                             </div>
                             <div>
-                              <code className="text-emerald-300 font-bold">max(a, b)</code> :
-                              <span className="text-[var(--text-subtle)] font-sans ml-2">Returns the larger of two values</span>
+                              <code className="text-[var(--color-success)] font-bold">max(a, b)</code> :
+                              <Typography component="span" className="text-[var(--text-subtle)] font-sans ml-2">Returns the larger of two values</Typography>
                             </div>
                             <div>
-                              <code className="text-emerald-300 font-bold">abs(x)</code> :
-                              <span className="text-[var(--text-subtle)] font-sans ml-2">Returns the absolute/positive value of x</span>
+                              <code className="text-[var(--color-success)] font-bold">abs(x)</code> :
+                              <Typography component="span" className="text-[var(--text-subtle)] font-sans ml-2">Returns the absolute/positive value of x</Typography>
                             </div>
                             <div>
-                              <code className="text-emerald-300 font-bold">floor(x)</code> / <code className="text-emerald-300 font-bold">ceil(x)</code> / <code className="text-emerald-300 font-bold">round(x)</code> :
-                              <span className="text-[var(--text-subtle)] font-sans ml-2">Rounding operations</span>
+                              <code className="text-[var(--color-success)] font-bold">floor(x)</code> / <code className="text-[var(--color-success)] font-bold">ceil(x)</code> / <code className="text-[var(--color-success)] font-bold">round(x)</code> :
+                              <Typography component="span" className="text-[var(--text-subtle)] font-sans ml-2">Rounding operations</Typography>
                             </div>
                           </div>
                         </div>
 
                         <div>
-                          <Typography variant="caption" className="text-[var(--color-brand)] font-bold mb-1 block uppercase tracking-wider">Example Formulas</Typography>
+                          <Typography variant="caption" className="text-[var(--color-primary)] font-bold mb-1 block uppercase tracking-wider">Example Formulas</Typography>
                           <div className="space-y-1 text-xs">
                             <div>💡 <strong>Level-Scaled Flat Damage:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-yellow-200">[user.level] * 2</code></div>
                             <div>💡 <strong>Stat-Dependent Healing:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-yellow-200">[user.special-attack] * 0.5</code></div>

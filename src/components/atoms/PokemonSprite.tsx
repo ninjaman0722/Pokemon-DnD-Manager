@@ -73,7 +73,7 @@ export const Sprite: React.FC<SpriteProps> = ({
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
           <Typography 
             variant="caption" 
-            className="bg-red-900/90 text-red-200 text-[8px] font-black px-1.5 py-0.5 rounded shadow-lg transform -rotate-12 border border-red-500 uppercase tracking-widest leading-none"
+            className="bg-[var(--color-danger)]/90 text-[var(--color-danger)] text-[8px] font-black px-1.5 py-0.5 rounded shadow-lg transform -rotate-12 border border-[var(--color-danger)] uppercase tracking-widest leading-none"
           >
             FNT
           </Typography>

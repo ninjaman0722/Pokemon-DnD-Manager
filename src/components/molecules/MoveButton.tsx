@@ -23,7 +23,7 @@ export const MoveButton: React.FC<MoveButtonProps> = ({ moveId, onClick, classNa
 
   if (!moveId) {
     return (
-      <Card padding="sm" variant="surface" className={`border-dashed flex items-center justify-center py-3 min-h-[3.25rem] ${className}`}>
+      <Card padding="sm" variant="surface" className={`border-dashed flex items-center justify-center py-3 min-h-[3.25rem] ${className}`} elevation={1}>
         <Typography variant="caption" className="italic">Empty Slot</Typography>
       </Card>
     );
@@ -66,7 +66,7 @@ export const MoveButton: React.FC<MoveButtonProps> = ({ moveId, onClick, classNa
         <Typography variant="label" className="truncate mr-2 capitalize">
           {moveData.name}
         </Typography>
-        <Badge variant="type" color={TYPE_COLORS[typeKey] || 'bg-slate-500 text-white'}>
+        <Badge variant="type" color={TYPE_COLORS[typeKey] || 'bg-[var(--bg-surface)] text-white'}>
           {moveData.type}
         </Badge>
       </div>

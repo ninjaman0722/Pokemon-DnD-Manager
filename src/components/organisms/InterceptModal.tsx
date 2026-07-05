@@ -67,17 +67,17 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
       maxWidth="lg"
       title={
         <Typography variant="h3" as="h2">
-          <Typography variant="body" as="span" className="text-blue-400 font-bold">{intercept.attacker.name}</Typography> is using{' '}
-          <span className="text-[var(--text-core)] bg-[var(--bg-raised)] border border-[var(--border-subtle)] px-2 py-0.5 rounded uppercase tracking-wider text-xs font-black mx-1">
+          <strong className="text-[var(--color-primary)] font-bold">{intercept.attacker.name}</strong> is using{' '}
+          <strong className="text-[var(--text-core)] bg-[var(--bg-raised)] border border-[var(--border-subtle)] px-2 py-0.5 rounded uppercase tracking-wider text-xs font-black mx-1">
             {intercept.move.name.replace(/-/g, ' ')}
-          </span>{' '}
+          </strong>{' '}
           on the battlefield!
         </Typography>
       }
     >
       <div className="space-y-6">
         {/* Attacker Block */}
-        <div className="flex gap-4 items-center bg-gradient-to-r from-[var(--bg-surface)] to-[var(--bg-panel)] p-4 rounded-xl border border-[var(--border-subtle)] shadow-[0_4px_20px_rgba(0,0,0,0.5)]">
+        <div className="flex gap-4 items-center bg-gradient-to-r from-[var(--bg-surface)] to-[var(--bg-panel)] p-4 rounded-xl border border-[var(--border-subtle)] shadow-[var(--shadow-card)]">
           <Sprite 
             url={intercept.attacker.sprite_url} 
             name={intercept.attacker.name} 
@@ -87,15 +87,15 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
             size="lg" 
           />
           <div className="flex-grow">
-            <Typography variant="h4" className="font-black capitalize text-2xl drop-shadow-md text-[var(--color-brand)]">{intercept.attacker.name} <span className="text-sm font-normal text-slate-400 font-mono">(Lv. {intercept.attacker.level})</span></Typography>
+            <Typography variant="h4" className="font-black capitalize text-2xl drop-shadow-md text-[var(--color-primary)]">{intercept.attacker.name} <strong className="text-sm font-normal text-[var(--text-core)] font-mono">(Lv. {intercept.attacker.level})</strong></Typography>
             <div className="flex gap-4 text-xs font-mono opacity-80 mt-1">
-              <span className="bg-slate-900 px-2 py-0.5 rounded border border-slate-700 shadow-inner">Types: {intercept.attacker.types?.join('/')}</span>
-              {isStab && <span className="text-green-400 font-bold bg-green-950/50 px-2 py-0.5 rounded border border-green-900/50">STAB active (1.5x)</span>}
+              <Typography component="span" className="bg-[var(--bg-surface)] px-2 py-0.5 rounded border border-[var(--border-subtle)] shadow-inner">Types: {intercept.attacker.types?.join('/')}</Typography>
+              {isStab && <Typography component="span" className="text-[var(--color-success)] font-bold bg-[var(--color-success)]/50 px-2 py-0.5 rounded border border-[var(--color-success)]/50">STAB active (1.5x)</Typography>}
             </div>
           </div>
           <div className="text-right font-sans border-l border-[var(--border-subtle)] pl-4">
             <Typography variant="caption" color="subtle" className="tracking-widest uppercase font-black text-[10px]">Move Specs</Typography>
-            <Typography variant="body" className="font-black text-sm uppercase text-[var(--color-brand)] bg-[var(--color-brand)]/10 px-2 py-1 rounded mt-1 border border-[var(--color-brand)]/20">{intercept.move.type} • {intercept.move.category}</Typography>
+            <Typography variant="body" className="font-black text-sm uppercase text-[var(--color-primary)] bg-[var(--color-primary)]/10 px-2 py-1 rounded mt-1 border border-[var(--color-primary)]/20">{intercept.move.type} • {intercept.move.category}</Typography>
             <Typography variant="caption" color="subtle" className="mt-1 block font-mono">Power: {intercept.move.power || '—'}</Typography>
           </div>
         </div>
@@ -124,10 +124,10 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
                       setTargetResolutions(prev => ({ ...prev, [t.id]: 'hit' }));
                     }
                   }}
-                  className={`px-3 py-1.5 rounded-lg border-2 text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${isChecked ? 'bg-[var(--color-brand)]/20 border-[var(--color-brand)] text-[var(--text-core)]' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-subtle)] hover:opacity-80'}`}
+                  className={`px-3 py-1.5 rounded-lg border-2 text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${isChecked ? 'bg-[var(--color-primary)]/20 border-[var(--color-primary)] text-[var(--text-core)]' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-subtle)] hover:opacity-80'}`}
                 >
                   <Sprite url={t.sprite_url} name={t.name} isShiny={t.is_shiny} gender={t.gender as any} sprites={t.sprites} size="sm" />
-                  <span>{t.name} (Lv. {t.level})</span>
+                  <Typography component="span">{t.name} (Lv. {t.level})</Typography>
                 </button>
               );
             })}
@@ -185,16 +185,16 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
                   {/* Center: Calculations */}
                   <div className="flex-1 grid grid-cols-2 gap-2 text-xs font-mono text-center px-4 border-l border-r border-[var(--border-subtle)]">
                     <div>
-                      <span className="text-[var(--text-subtle)] block text-[10px] uppercase font-bold">Matchup</span>
-                      <span className={`block font-bold truncate mt-0.5 ${typeMult > 1 ? 'text-green-400' : typeMult < 1 ? 'text-red-400' : ''}`}>
+                      <Typography component="span" className="text-[var(--text-subtle)] block text-[10px] uppercase font-bold">Matchup</Typography>
+                      <Typography component="span" className={`block font-bold truncate mt-0.5 ${typeMult > 1 ? 'text-[var(--color-success)]' : typeMult < 1 ? 'text-[var(--color-danger)]' : ''}`}>
                         {getMatchupDescription(typeMult)}
-                      </span>
+                      </Typography>
                     </div>
                     <div>
-                      <span className="text-[var(--text-subtle)] block text-[10px] uppercase font-bold">Damage Output</span>
-                      <span className="block font-black text-sm text-[var(--text-core)] mt-0.5">
+                      <Typography component="span" className="text-[var(--text-subtle)] block text-[10px] uppercase font-bold">Damage Output</Typography>
+                      <Typography component="span" className="block font-black text-sm text-[var(--text-core)] mt-0.5">
                         {activeRes === 'miss' ? '0 (Miss)' : activeRes === 'crit' ? Math.floor(rawDmg * 1.5) : rawDmg}
-                      </span>
+                      </Typography>
                     </div>
                   </div>
 
@@ -202,19 +202,19 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
                   <div className="flex gap-1 shrink-0">
                     <button
                       onClick={() => setTargetResolutions(prev => ({ ...prev, [targetId]: 'miss' }))}
-                      className={`px-3 py-1.5 rounded text-xs font-bold border cursor-pointer transition-all ${activeRes === 'miss' ? 'bg-slate-700 border-slate-500 text-white font-extrabold' : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-subtle)] hover:opacity-80'}`}
+                      className={`px-3 py-1.5 rounded text-xs font-bold border cursor-pointer transition-all ${activeRes === 'miss' ? 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-white font-extrabold' : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-subtle)] hover:opacity-80'}`}
                     >
                       Miss
                     </button>
                     <button
                       onClick={() => setTargetResolutions(prev => ({ ...prev, [targetId]: 'hit' }))}
-                      className={`px-3 py-1.5 rounded text-xs font-bold border cursor-pointer transition-all ${activeRes === 'hit' ? 'bg-[var(--color-brand)] border-[var(--color-brand)] text-white font-extrabold' : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-subtle)] hover:opacity-80'}`}
+                      className={`px-3 py-1.5 rounded text-xs font-bold border cursor-pointer transition-all ${activeRes === 'hit' ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white font-extrabold' : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-subtle)] hover:opacity-80'}`}
                     >
                       Hit
                     </button>
                     <button
                       onClick={() => setTargetResolutions(prev => ({ ...prev, [targetId]: 'crit' }))}
-                      className={`px-3 py-1.5 rounded text-xs font-bold border cursor-pointer transition-all ${activeRes === 'crit' ? 'bg-red-600 border-red-500 text-white font-extrabold' : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-subtle)] hover:opacity-80'}`}
+                      className={`px-3 py-1.5 rounded text-xs font-bold border cursor-pointer transition-all ${activeRes === 'crit' ? 'bg-[var(--color-danger)] border-[var(--color-danger)] text-white font-extrabold' : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-subtle)] hover:opacity-80'}`}
                     >
                       Crit
                     </button>
@@ -227,15 +227,15 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
 
         {/* Footer actions */}
         <div className="border-t border-[var(--border-subtle)] pt-6 mt-4">
-          <div className="bg-slate-950/80 rounded-xl border border-amber-500/30 p-4 mb-6 shadow-[inset_0_0_30px_rgba(245,158,11,0.05)] relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-1 h-full bg-amber-500 shadow-[0_0_15px_rgba(245,158,11,0.8)]"></div>
+          <div className="bg-[var(--bg-surface)]/80 rounded-xl border border-amber-500/30 p-4 mb-6 shadow-[var(--shadow-card)] relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-1 h-full bg-amber-500 shadow-[var(--shadow-card)]"></div>
             <Typography variant="label" color="warning" className="text-center flex flex-col items-center justify-center gap-1 font-sans relative z-10">
-              <span className="flex items-center gap-2 text-orange-400 font-black tracking-widest text-sm uppercase mb-1">
+              <strong className="flex items-center gap-2 text-orange-400 font-black tracking-widest text-sm uppercase mb-1">
                 <Shield size={16}/> Action Resolution Required
-              </span>
-              <span className="text-2xl text-amber-400 font-black drop-shadow-[0_2px_4px_rgba(0,0,0,1)]">
+              </strong>
+              <strong className="text-2xl text-amber-400 font-black drop-shadow-[var(--shadow-card)]">
                 🎯 Move Accuracy: {intercept.move.accuracy ?? 100}%
-              </span>
+              </strong>
             </Typography>
           </div>
           
@@ -283,7 +283,7 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
                 });
                 onResolve(results);
               }}
-              className="flex-1 py-4 text-lg font-bold bg-gradient-to-r from-[var(--color-brand)] to-blue-400 border-none relative overflow-hidden group shadow-lg shadow-blue-900/20"
+              className="flex-1 py-4 text-lg font-bold bg-gradient-to-r from-[var(--color-primary)] to-blue-400 border-none relative overflow-hidden group shadow-lg shadow-[var(--shadow-card)]/20"
             >
               Apply Action Resolutions
             </Button>

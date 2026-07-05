@@ -100,7 +100,7 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
     <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
       
       {/* Battle Mode */}
-      <Card variant="panel" padding="lg">
+      <Card variant="panel" padding="lg" elevation={1}>
         <Typography variant="h3" className="mb-4">Encounter Type</Typography>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
           {['TRAINER', 'WILD', 'BOSS'].map(type => (
@@ -116,15 +116,15 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
         </div>
         
         {battleType === 'BOSS' && (
-          <div className="bg-slate-900/50 p-4 rounded-xl border border-red-500/30 animate-in fade-in zoom-in duration-200">
-            <Typography variant="label" className="text-red-400 mb-3 block">Raid HP Multiplier (Total)</Typography>
+          <div className="bg-[var(--bg-surface)]/50 p-4 rounded-xl border border-[var(--color-danger)]/30 animate-in fade-in zoom-in duration-200">
+            <Typography variant="label" className="text-[var(--color-danger)] mb-3 block">Raid HP Multiplier (Total)</Typography>
             <div className="flex flex-wrap gap-3 items-center">
               {[5, 8, 12, 20, 25, 30].map(mult => (
                 <button 
                   key={mult} 
                   type="button"
                   onClick={() => setRaidMultiplier(mult)}
-                  className={`px-4 py-2 rounded-lg font-bold border-2 transition-all ${raidMultiplier === mult ? 'bg-red-900/50 text-red-400 border-red-500' : 'bg-[var(--bg-panel)] border-[var(--border-subtle)] text-[var(--text-core)] hover:border-red-400 hover:text-red-300'}`}
+                  className={`px-4 py-2 rounded-lg font-bold border-2 transition-all ${raidMultiplier === mult ? 'bg-[var(--color-danger)]/50 text-[var(--color-danger)] border-[var(--color-danger)]' : 'bg-[var(--bg-panel)] border-[var(--border-subtle)] text-[var(--text-core)] hover:border-[var(--color-danger)] hover:text-[var(--color-danger)]'}`}
                 >
                   {mult}x
                 </button>
@@ -149,7 +149,7 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
       </Card>
 
       {/* Participating Combatants (Trainers) */}
-      <Card variant="panel" padding="lg">
+      <Card variant="panel" padding="lg" elevation={1}>
         <Typography variant="h3" className="mb-4">Participating Trainers</Typography>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           
@@ -163,7 +163,7 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
                   variant="outline"
                   selected={playerTrainerIds.includes(t.id)}
                   onClick={() => togglePlayerTrainer(t.id)}
-                  className={playerTrainerIds.includes(t.id) ? '!border-blue-500 !bg-blue-950/30 !text-blue-400' : ''}
+                  className={playerTrainerIds.includes(t.id) ? '!border-[var(--color-primary)] !bg-[var(--color-primary)]/30 !text-[var(--color-primary)]' : ''}
                 >
                   {t.name}
                 </Button>
@@ -196,7 +196,7 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
               </div>
             </div>
           ) : (
-            <div className="bg-slate-900/40 p-4 rounded-xl border border-[var(--border-subtle)] flex items-center justify-center">
+            <div className="bg-[var(--bg-surface)]/40 p-4 rounded-xl border border-[var(--border-subtle)] flex items-center justify-center">
               <Typography variant="body" color="subtle" className="italic text-center">
                 {battleType === 'WILD' ? 'Wild battle: NPC trainers are not participating.' : 'Boss raid: NPC trainers are not participating.'}
               </Typography>
@@ -207,7 +207,7 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
       </Card>
 
       {/* Field Settings */}
-      <Card variant="panel" padding="lg">
+      <Card variant="panel" padding="lg" elevation={1}>
         <Typography variant="h3" className="mb-4">Field Conditions</Typography>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           
@@ -255,12 +255,12 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
       </Card>
 
       {/* Hazards */}
-      <Card variant="panel" padding="lg">
+      <Card variant="panel" padding="lg" elevation={1}>
         <Typography variant="h3" className="mb-4">Entry Hazards</Typography>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           
           <div>
-            <Typography variant="h4" as="h4" className="text-sm font-bold text-blue-400 uppercase tracking-widest mb-3 border-b border-[var(--border-subtle)] pb-2">Player Side</Typography>
+            <Typography variant="h4" as="h4" className="text-sm font-bold text-[var(--color-primary)] uppercase tracking-widest mb-3 border-b border-[var(--border-subtle)] pb-2">Player Side</Typography>
             <div className="space-y-3">
               {allHazards.map(hazard => (
                 <label key={`p-${hazard}`} className="flex items-center gap-3 cursor-pointer group">
@@ -268,7 +268,7 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
                     type="checkbox" 
                     checked={!!fieldSettings.playerHazards[hazard]} 
                     onChange={(e) => onHazardChange('player', hazard, e.target.checked)} 
-                    className="w-4 h-4 rounded border-[var(--border-subtle)] bg-[var(--bg-surface)] text-blue-500 focus:ring-blue-500" 
+                    className="w-4 h-4 rounded border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--color-primary)] focus:ring-[var(--color-primary)]" 
                   />
                   <Typography variant="body" as="span" className="text-[var(--text-core)] opacity-70 group-hover:opacity-100 transition-colors">{hazard}</Typography>
                 </label>
@@ -277,7 +277,7 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
           </div>
           
           <div>
-            <Typography variant="h4" as="h4" className="text-sm font-bold text-red-400 uppercase tracking-widest mb-3 border-b border-[var(--border-subtle)] pb-2">Opponent Side</Typography>
+            <Typography variant="h4" as="h4" className="text-sm font-bold text-[var(--color-danger)] uppercase tracking-widest mb-3 border-b border-[var(--border-subtle)] pb-2">Opponent Side</Typography>
             <div className="space-y-3">
               {allHazards.map(hazard => (
                 <label key={`o-${hazard}`} className="flex items-center gap-3 cursor-pointer group">

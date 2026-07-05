@@ -1,5 +1,5 @@
 import { calculateTurnPreview } from './TurnPreviewCalculator';
-import { calculateInitiative } from './InitiativeTracker';
+import { getInitiativeScore } from './DamageCalculator';
 import { RuleInterpreter, type InterpreterContext } from './RuleInterpreter';
 import {
   doesCombatantSuppressWeather,
@@ -767,7 +767,7 @@ export function resolveTurn(
     
     // Update turn order
     const nextTurnOrder = activeStates.map((c: any) => {
-      const score = calculateInitiative(c, null, 0, isTrickRoom);
+      const score = getInitiativeScore(c, isTrickRoom, { session });
       return { id: c.id, initiative: score };
     }).sort((a: any, b: any) => b.initiative - a.initiative);
 

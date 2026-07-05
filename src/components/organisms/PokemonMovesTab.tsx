@@ -80,20 +80,18 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
             : {};
 
           return (
-            <Card 
-              key={index} 
+            <Card key={index} 
               variant="surface"
               padding="md"
               style={cardStyle}
               className={`flex flex-col gap-2 relative transition-all duration-300 cursor-pointer hover:-translate-y-0.5 hover:shadow-md ${
                 isSelecting && !typeColor 
-                  ? 'border-[var(--color-primary)] shadow-[0_0_15px_rgba(59,130,246,0.3)]' 
+                  ? 'border-[var(--color-primary)] shadow-[var(--shadow-card)]' 
                   : !typeColor 
                     ? 'hover:border-[var(--border-subtle)]/80' 
                     : ''
               }`}
-              onClick={() => setSelectingMoveSlot(isSelecting ? null : index)}
-            >
+              onClick={() => setSelectingMoveSlot(isSelecting ? null : index)} elevation={1}>
               <div className="flex justify-between items-center">
                 <Typography variant="label" color="subtle">SLOT {index + 1}</Typography>
                 <div className="flex gap-1">
@@ -115,33 +113,33 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <Badge variant="type" color={TYPE_COLORS[mData.type.toLowerCase()]}>{mData.type}</Badge>
                     {mData.category === 'physical' && (
-                      <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase bg-gradient-to-r from-red-500 to-orange-600 text-white border border-red-600/30 shadow-[0_1px_4px_rgba(239,68,68,0.2)] tracking-wider">
+                      <Typography component="span" className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase bg-gradient-to-r from-red-500 to-orange-600 text-white border border-[var(--color-danger)]/30 shadow-[var(--shadow-card)] tracking-wider">
                         <Sword size={10} className="text-white" /> Physical
-                      </span>
+                      </Typography>
                     )}
                     {mData.category === 'special' && (
-                      <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase bg-gradient-to-r from-blue-600 to-indigo-600 text-white border border-blue-700/30 shadow-[0_1px_4px_rgba(37,99,235,0.2)] tracking-wider">
+                      <Typography component="span" className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase bg-gradient-to-r from-blue-600 to-indigo-600 text-white border border-[var(--color-primary)]/30 shadow-[var(--shadow-card)] tracking-wider">
                         <Zap size={10} className="text-white" /> Special
-                      </span>
+                      </Typography>
                     )}
                     {mData.category === 'status' && (
-                      <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase bg-gradient-to-r from-slate-500 to-stone-500 text-white border border-slate-600/30 shadow-[0_1px_4px_rgba(100,116,139,0.15)] tracking-wider">
+                      <Typography component="span" className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase bg-gradient-to-r from-slate-500 to-stone-500 text-white border border-[var(--border-subtle)]/30 shadow-[var(--shadow-card)] tracking-wider">
                         <Info size={10} className="text-white" /> Status
-                      </span>
+                      </Typography>
                     )}
                   </div>
                   <div className="flex justify-between text-xs font-mono mt-2 border-t border-[var(--border-subtle)]/60 pt-2 text-[var(--text-subtle)]">
                     <div className="flex items-center gap-1">
-                      <span>Pwr:</span>
-                      <span className="text-[var(--text-core)] font-black">{mData.power || '—'}</span>
+                      <Typography component="span" >Pwr:</Typography>
+                      <Typography component="span" className="text-[var(--text-core)] font-black">{mData.power || '—'}</Typography>
                     </div>
                     <div className="flex items-center gap-1">
-                      <span>Acc:</span>
-                      <span className="text-[var(--text-core)] font-black">{mData.accuracy || '—'}</span>
+                      <Typography component="span" >Acc:</Typography>
+                      <Typography component="span" className="text-[var(--text-core)] font-black">{mData.accuracy || '—'}</Typography>
                     </div>
                     <div className="flex items-center gap-1">
-                      <span>PP:</span>
-                      <span className="text-[var(--text-core)] font-black">{mData.pp}</span>
+                      <Typography component="span" >PP:</Typography>
+                      <Typography component="span" className="text-[var(--text-core)] font-black">{mData.pp}</Typography>
                     </div>
                   </div>
                 </div>
@@ -156,8 +154,8 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
       </div>
 
       {selectingMoveSlot !== null && (
-        <Card padding="none" className="mt-6 border-blue-900/50 shadow-2xl animate-in fade-in slide-in-from-top-4 overflow-hidden">
-          <div className="bg-blue-900/20 border-b border-blue-900/50 p-3 flex justify-between items-center">
+        <Card padding="none" className="mt-6 border-[var(--color-primary)]/50 shadow-2xl animate-in fade-in slide-in-from-top-4 overflow-hidden" elevation={1}>
+          <div className="bg-[var(--color-primary)]/20 border-b border-[var(--color-primary)]/50 p-3 flex justify-between items-center">
             <Typography variant="h3" className="flex items-center gap-2 text-sm font-black uppercase tracking-wider text-[var(--text-core)]">
               <Sparkles size={16} className="text-yellow-400" /> Learn Move (Slot {selectingMoveSlot + 1})
             </Typography>
@@ -172,7 +170,7 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
                 variant="ghost"
                 key={t}
                 onClick={() => setLearnerTab(t as any)}
-                className={`flex-1 py-2.5 px-2 min-h-[44px] flex items-center justify-center text-xs font-bold tracking-widest transition-colors border-b-2 rounded-none bg-transparent border-none ${learnerTab === t ? 'border-[var(--color-brand)] text-[var(--color-brand)] bg-[var(--bg-surface)]' : 'border-transparent opacity-50 hover:opacity-100 hover:bg-[var(--bg-panel)]/50'}`}
+                className={`flex-1 py-2.5 px-2 min-h-[44px] flex items-center justify-center text-xs font-bold tracking-widest transition-colors border-b-2 rounded-none bg-transparent border-none ${learnerTab === t ? 'border-[var(--color-primary)] text-[var(--color-primary)] bg-[var(--bg-surface)]' : 'border-transparent opacity-50 hover:opacity-100 hover:bg-[var(--bg-panel)]/50'}`}
               >
                 {t}
               </Button>
@@ -193,7 +191,7 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
                           variant="ghost"
                           key={i}
                           onClick={() => handleLearnMove(m.name)}
-                          className={`w-full flex justify-between items-center p-2 rounded-lg text-sm transition-colors text-left font-normal ${canLearn ? 'hover:bg-blue-900/30 cursor-pointer' : 'opacity-40 hover:bg-[var(--bg-surface)] cursor-pointer'}`}
+                          className={`w-full flex justify-between items-center p-2 rounded-lg text-sm transition-colors text-left font-normal ${canLearn ? 'hover:bg-[var(--color-primary)]/30 cursor-pointer' : 'opacity-40 hover:bg-[var(--bg-surface)] cursor-pointer'}`}
                         >
                           <Typography variant="body" className="capitalize font-semibold">{m.name.replace(/-/g, ' ')}</Typography>
                           <Typography variant="caption" className="font-mono text-xs opacity-70">Lv {m.level}</Typography>
@@ -214,12 +212,10 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
                         availableMovesFromTMs.filter(m => learnset.machine.includes(m)).map(m => {
                           const itemEntry = tmMoves.find(i => i.id.endsWith(m));
                           return (
-                            <Button 
-                              variant="ghost"
+                            <Button variant="ghost"
                               key={`bag-${m}`}
                               onClick={() => handleLearnMove(m, itemEntry?.id)}
-                              className="w-full flex justify-between items-center p-2 rounded-lg text-sm transition-colors text-left hover:bg-green-900/30 text-green-400 cursor-pointer font-normal"
-                            >
+                              className="w-full flex justify-between items-center p-2 rounded-lg text-sm transition-colors text-left hover:bg-[var(--color-success)]/30 text-[var(--color-success)] cursor-pointer font-normal p-3">
                               <Typography variant="body" className="capitalize font-semibold">{m.replace(/-/g, ' ')}</Typography>
                               <Typography variant="caption" className="font-mono text-xs">In Bag (x{itemEntry?.quantity})</Typography>
                             </Button>
@@ -236,7 +232,7 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
                             variant="ghost"
                             key={`all-${m}`}
                             onClick={() => handleLearnMove(m)}
-                            className={`w-full flex justify-between items-center p-2 rounded-lg text-sm transition-colors text-left hover:bg-blue-900/30 cursor-pointer font-normal`}
+                            className={`w-full flex justify-between items-center p-2 rounded-lg text-sm transition-colors text-left hover:bg-[var(--color-primary)]/30 cursor-pointer font-normal`}
                           >
                             <Typography variant="body" className="capitalize font-semibold">{m.replace(/-/g, ' ')}</Typography>
                             <Typography variant="caption" className="font-mono text-xs opacity-70">TM/HM</Typography>
@@ -256,7 +252,7 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
                         key={m}
                         onClick={() => !isPlayerView && handleLearnMove(m)}
                         disabled={isPlayerView}
-                        className={`w-full flex justify-between items-center p-2 rounded-lg text-sm transition-colors text-left font-normal ${!isPlayerView ? 'hover:bg-blue-900/30 cursor-pointer' : 'opacity-40 cursor-not-allowed'}`}
+                        className={`w-full flex justify-between items-center p-2 rounded-lg text-sm transition-colors text-left font-normal ${!isPlayerView ? 'hover:bg-[var(--color-primary)]/30 cursor-pointer' : 'opacity-40 cursor-not-allowed'}`}
                       >
                         <Typography variant="body" className="capitalize font-semibold">{m.replace(/-/g, ' ')}</Typography>
                         <Typography variant="caption" className="font-mono text-xs opacity-70">Egg/Tutor</Typography>
@@ -269,12 +265,10 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
                 {learnerTab === 'REMEMBER' && (
                   <>
                     {learnedMoves.map(m => (
-                      <Button 
-                        variant="ghost"
+                      <Button variant="ghost"
                         key={m}
                         onClick={() => handleLearnMove(m)}
-                        className="w-full flex justify-between items-center p-2 rounded-lg text-sm transition-colors text-left hover:bg-blue-900/30 text-blue-400 cursor-pointer font-normal"
-                      >
+                        className="w-full flex justify-between items-center p-2 rounded-lg text-sm transition-colors text-left hover:bg-[var(--color-primary)]/30 text-[var(--color-primary)] cursor-pointer font-normal p-3">
                         <Typography variant="body" className="capitalize font-semibold">{m.replace(/-/g, ' ')}</Typography>
                         <Typography variant="caption" className="font-mono text-xs">Remember</Typography>
                       </Button>

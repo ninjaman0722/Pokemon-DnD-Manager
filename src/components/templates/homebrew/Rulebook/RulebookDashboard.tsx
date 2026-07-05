@@ -16,7 +16,7 @@ export default function RulebookDashboard() {
             variant={activeSubTab === 'conditions' ? 'primary' : 'ghost'}
             size="md"
             onClick={() => setActiveSubTab('conditions')}
-            className={`px-6 py-2.5 ${activeSubTab === 'conditions' ? '!bg-[var(--color-hp-low)] !shadow-[0_0_15px_var(--color-hp-low)] !border-[var(--color-hp-low)]' : ''}`}
+            className={`px-6 py-2.5 ${activeSubTab === 'conditions' ? '!bg-[var(--color-hp-low)] !shadow-[var(--shadow-card)] !border-[var(--color-hp-low)]' : ''}`}
           >
             Condition Clinic
           </Button>
@@ -32,7 +32,7 @@ export default function RulebookDashboard() {
             variant={activeSubTab === 'environment' ? 'primary' : 'ghost'}
             size="md"
             onClick={() => setActiveSubTab('environment')}
-            className={`px-6 py-2.5 ${activeSubTab === 'environment' ? '!bg-emerald-900/50 !shadow-[0_0_15px_rgba(16,185,129,0.5)] !border-emerald-500' : ''}`}
+            className={`px-6 py-2.5 ${activeSubTab === 'environment' ? '!bg-[var(--color-success)]/50 !shadow-[var(--shadow-card)] !border-[var(--color-success)]' : ''}`}
           >
             Environment Forge
           </Button>

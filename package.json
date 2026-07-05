@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint .",
+    "lint": "eslint . && npm run validate-standards",
+    "validate-standards": "node scripts/validate_standards.cjs",
     "test": "vitest run",
     "preview": "vite preview"
   },

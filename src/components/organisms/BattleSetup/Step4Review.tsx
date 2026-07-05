@@ -35,9 +35,9 @@ const Step4Review: React.FC<Step4ReviewProps> = ({ battleType, playerTeamIds, op
       
       {players.length !== opponents.length && (
         <div className="bg-amber-950/20 border border-amber-500/30 p-4 rounded-xl text-amber-400 font-bold flex items-start gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
-          <span className="text-xl">⚠️</span>
+          <Typography component="span" className="text-xl">⚠️</Typography>
           <div>
-            <div className="text-sm font-bold">Asymmetric Encounter Detected</div>
+            <div className="text-sm font-bold"><Typography>Asymmetric Encounter Detected</Typography></div>
             <div className="text-xs font-normal opacity-85 mt-0.5">
               Player team has {players.length} Pokémon and Opponent team has {opponents.length} Pokémon. 
               The simulator will initiate a custom asymmetric encounter. (This is permitted).
@@ -49,16 +49,16 @@ const Step4Review: React.FC<Step4ReviewProps> = ({ battleType, playerTeamIds, op
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         
         {/* Player Team Review */}
-        <Card variant="panel" padding="lg">
-          <Typography variant="h3" className="text-blue-400 mb-4 flex items-center justify-between">
+        <Card variant="panel" padding="lg" elevation={1}>
+          <Typography variant="h3" className="text-[var(--color-primary)] mb-4 flex items-center justify-between">
             Player Team
-            <span className="text-sm bg-[var(--bg-surface)] px-3 py-1 rounded-full text-[var(--text-core)] border border-[var(--border-subtle)]">
+            <strong className="text-sm bg-[var(--bg-surface)] px-3 py-1 rounded-full text-[var(--text-core)] border border-[var(--border-subtle)]">
               {players.length} Combatants
-            </span>
+            </strong>
           </Typography>
           <div className="space-y-2">
             {players.map(p => (
-              <Card key={p.id} variant="surface" padding="sm" className="flex items-center gap-4">
+              <Card key={p.id} variant="surface" padding="sm" className="flex items-center gap-4" elevation={1}>
                 <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} sprites={p.sprites} size="sm" />
                 <div>
                   <Typography variant="h4" className="capitalize">{p.nickname || p.name}</Typography>
@@ -75,21 +75,21 @@ const Step4Review: React.FC<Step4ReviewProps> = ({ battleType, playerTeamIds, op
         </Card>
 
         {/* Opponent Team Review */}
-        <Card variant="panel" padding="lg">
+        <Card variant="panel" padding="lg" elevation={1}>
           <Typography variant="h3" className="text-[var(--color-status-brn)] mb-4 flex items-center justify-between">
             Opponent Team
-            <span className="text-sm bg-[var(--bg-surface)] px-3 py-1 rounded-full text-[var(--text-core)] border border-[var(--border-subtle)]">
+            <strong className="text-sm bg-[var(--bg-surface)] px-3 py-1 rounded-full text-[var(--text-core)] border border-[var(--border-subtle)]">
               {opponents.length} Combatants
-            </span>
+            </strong>
           </Typography>
           <div className="space-y-2">
             {opponents.map(p => (
-              <Card key={p.id} variant="surface" padding="sm" className={`flex items-center gap-4 ${battleType === 'BOSS' ? 'border-[var(--color-status-brn)] shadow-[0_0_15px_rgba(239,68,68,0.1)]' : ''}`}>
+              <Card key={p.id} variant="surface" padding="sm" className={`flex items-center gap-4 ${battleType === 'BOSS' ? 'border-[var(--color-status-brn)] shadow-[var(--shadow-card)]' : ''}`} elevation={1}>
                 <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} sprites={p.sprites} size="sm" />
                 <div>
                   <Typography variant="h4" className="capitalize flex items-center gap-2">
                     {p.nickname || p.name}
-                    {battleType === 'BOSS' && <span className="bg-[var(--color-status-brn)]/20 text-[var(--color-status-brn)] text-[10px] px-1.5 py-0.5 rounded uppercase tracking-widest border border-[var(--color-status-brn)]/50">Boss</span>}
+                    {battleType === 'BOSS' && <strong className="bg-[var(--color-status-brn)]/20 text-[var(--color-status-brn)] text-[10px] px-1.5 py-0.5 rounded uppercase tracking-widest border border-[var(--color-status-brn)]/50">Boss</strong>}
                   </Typography>
                   <Typography variant="caption" className="font-mono">Lv. {p.level} • {p.current_hp}/{p.max_hp} HP</Typography>
                 </div>

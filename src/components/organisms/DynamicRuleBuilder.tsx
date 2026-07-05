@@ -161,11 +161,11 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
                 min: paramDef.min,
                 max: paramDef.max,
                 step: paramDef.step || 'any',
-                className: "p-1.5 text-xs font-mono min-w-[60px] w-auto max-w-[100px] bg-[var(--bg-surface)] text-[var(--text-core)] border-none"
+                className: "p-1.5 text-xs font-mono min-w-[3.75rem] w-auto max-w-[6.25rem] bg-[var(--bg-surface)] text-[var(--text-core)] border-none"
               }
             }}
             onChange={(e) => onChangeCallback(parseFloat(e.target.value) || 0)}
-            className="min-w-[60px] max-w-[100px] border border-[var(--border-subtle)]"
+            className="min-w-[3.75rem] max-w-[6.25rem] border border-[var(--border-subtle)]"
           />
         );
 
@@ -188,17 +188,17 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
             placeholder={paramDef.placeholder || "Value..."}
             slotProps={{
               htmlInput: {
-                className: "p-1.5 text-xs bg-[var(--bg-surface)] text-[var(--text-core)] w-full sm:min-w-[100px] border-none"
+                className: "p-1.5 text-xs bg-[var(--bg-surface)] text-[var(--text-core)] w-full sm:min-w-[6.25rem] border-none"
               }
             }}
             onChange={(e) => onChangeCallback(e.target.value)}
-            className="w-full sm:min-w-[100px] flex-1 border border-[var(--border-subtle)]"
+            className="w-full sm:min-w-[6.25rem] flex-1 border border-[var(--border-subtle)]"
           />
         );
         
       case 'dynamic_string':
         return (
-          <div className="flex-1 w-full sm:min-w-[150px]">
+          <div className="flex-1 w-full sm:min-w-[9.375rem]">
             <AutocompleteInput 
               value={value || ''}
               onChange={onChangeCallback}
@@ -213,7 +213,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
       case 'dynamic_list': {
         const listData = getDynamicList(paramDef.list_source);
         return (
-          <div className="flex-1 w-full sm:min-w-[150px]">
+          <div className="flex-1 w-full sm:min-w-[9.375rem]">
             <AutocompleteInput 
               value={value || ''}
               onChange={onChangeCallback}
@@ -314,7 +314,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
           if (!renderedInput) return null; // Hide if dependencies aren't met
           
           return (
-            <div key={param.id} className="flex flex-col gap-1 min-w-[80px]">
+            <div key={param.id} className="flex flex-col gap-1 min-w-[5rem]">
               <Typography variant="overline" className="text-[10px] text-[var(--text-subtle)] font-bold uppercase tracking-wider">{param.label}</Typography>
               {renderedInput}
             </div>
@@ -336,15 +336,15 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
               variant="ghost"
               title="Remove Rule Block"
               onClick={() => removeRule(ruleIdx)} 
-              className="absolute top-3 right-3 text-[var(--text-subtle)] hover:text-red-400 bg-[var(--bg-surface)] p-1 rounded-md border border-[var(--border-subtle)] min-w-0 w-8 h-8 flex items-center justify-center"
+              className="absolute top-3 right-3 text-[var(--text-subtle)] hover:text-[var(--color-danger)] bg-[var(--bg-surface)] p-1 rounded-md border border-[var(--border-subtle)] min-w-0 w-8 h-8 flex items-center justify-center"
             >
               <X size={16} />
             </Button>
 
             {/* 1. EVENT (When) */}
             <div className="flex items-start gap-3 mb-3">
-              <div className="bg-blue-900/30 p-1.5 rounded border border-blue-900/50 mt-1">
-                <Zap size={14} className="text-blue-400" />
+              <div className="bg-[var(--color-primary)]/30 p-1.5 rounded border border-[var(--color-primary)]/50 mt-1">
+                <Zap size={14} className="text-[var(--color-primary)]" />
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1">
@@ -428,14 +428,12 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
                                       className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] py-1.5 px-3 rounded-lg text-sm font-bold shadow-inner text-[var(--text-core)]"
                                     />
                                   </div>
-                                  <Button 
-                                    variant="ghost"
+                                  <Button variant="ghost"
                                     onClick={() => {
                                       const newConds = rule.conditions.filter((_, i) => i !== originalIdx);
                                       updateRule(ruleIdx, 'conditions', newConds);
                                     }}
-                                    className="text-[var(--text-subtle)] hover:text-red-400 ml-auto min-w-0 p-1 h-6 w-6 flex items-center justify-center"
-                                  >
+                                    className="text-[var(--text-subtle)] hover:text-[var(--color-danger)] ml-auto min-w-0 p-1 h-6 w-6 flex items-center justify-center p-3">
                                     <X size={14}/>
                                   </Button>
                                 </div>
@@ -485,8 +483,8 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
               const actSchema = ACTIONS.find(a => a.id === act.id);
               return (
                 <div key={actIdx} className="flex items-start gap-3 mb-2">
-                  <div className="bg-emerald-900/30 p-1.5 rounded border border-emerald-900/50 mt-1">
-                    <Target size={14} className="text-emerald-400" />
+                  <div className="bg-[var(--color-success)]/30 p-1.5 rounded border border-[var(--color-success)]/50 mt-1">
+                    <Target size={14} className="text-[var(--color-success)]" />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
@@ -507,14 +505,12 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
                         />
                       </div>
                       {actIdx > 0 && (
-                        <Button 
-                          variant="ghost"
+                        <Button variant="ghost"
                           onClick={() => {
                             const newActs = rule.actions.filter((_, i) => i !== actIdx);
                             updateRule(ruleIdx, 'actions', newActs);
                           }}
-                          className="text-[var(--text-subtle)] hover:text-red-400 ml-auto min-w-0 p-1 h-6 w-6 flex items-center justify-center"
-                        >
+                          className="text-[var(--text-subtle)] hover:text-[var(--color-danger)] ml-auto min-w-0 p-1 h-6 w-6 flex items-center justify-center p-3">
                           <X size={14}/>
                         </Button>
                       )}
@@ -538,7 +534,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
                 variant="outline"
                 size="sm"
                 onClick={() => updateRule(ruleIdx, 'actions', [...rule.actions, { id: ACTIONS[0].id, parameters: {} }])}
-                className="text-[10px] uppercase font-bold tracking-widest text-emerald-400 hover:text-emerald-300 flex items-center gap-1 bg-emerald-900/20 border-emerald-900/50 h-[28px] py-1 px-2"
+                className="text-[10px] uppercase font-bold tracking-widest text-[var(--color-success)] hover:text-[var(--color-success)] flex items-center gap-1 bg-[var(--color-success)]/20 border-[var(--color-success)]/50 h-[28px] py-1 px-2"
               >
                 <Plus size={10} /> Add Action
               </Button>

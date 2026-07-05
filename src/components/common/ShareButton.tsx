@@ -54,16 +54,16 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
       <>
         <IconButton
           onClick={handleShare}
-          className={`w-[44px] h-[44px] rounded-xl flex items-center justify-center bg-[var(--bg-panel)] border border-[var(--border-subtle)]/80 text-[var(--text-core)] transition-all duration-300 hover:scale-105 hover:bg-[var(--bg-raised)] hover:border-[var(--color-brand)]/50 active:scale-95 ${className}`}
+          className={`w-[44px] h-[44px] rounded-xl flex items-center justify-center bg-[var(--bg-panel)] border border-[var(--border-subtle)]/80 text-[var(--text-core)] transition-all duration-300 hover:scale-105 hover:bg-[var(--bg-raised)] hover:border-[var(--color-primary)]/50 active:scale-95 ${className}`}
           aria-label="share page link"
           sx={{
             padding: 0,
             '&:hover': {
-              borderColor: 'var(--color-brand)',
+              borderColor: 'var(--color-primary)',
             }
           }}
         >
-          <Share2 className="w-5 h-5 text-[var(--color-brand)]" />
+          <Share2 className="w-5 h-5 text-[var(--color-primary)]" />
         </IconButton>
 
         <Snackbar
@@ -100,7 +100,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
         size={size}
         className={`flex items-center gap-2 group transition-all duration-300 hover:-translate-y-0.5 ${className}`}
       >
-        <Share2 className="w-4 h-4 text-[var(--color-brand)] group-hover:scale-110 transition-transform duration-300" />
+        <Share2 className="w-4 h-4 text-[var(--color-primary)] group-hover:scale-110 transition-transform duration-300" />
         <Typography variant="body" as="span">Share</Typography>
       </Button>
 

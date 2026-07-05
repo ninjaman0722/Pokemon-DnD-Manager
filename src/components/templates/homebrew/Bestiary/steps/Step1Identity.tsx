@@ -45,9 +45,9 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
       </div>
 
       {/* The Auto-Cloner */}
-      <Card variant="surface" padding="md" className="border border-[var(--color-brand)]/50 flex flex-col sm:flex-row gap-4 items-center">
+      <Card variant="surface" padding="md" className="border border-[var(--color-primary)]/50 flex flex-col sm:flex-row gap-4 items-center" elevation={1}>
         <div className="flex-1">
-          <Typography variant="h4" className="text-[var(--color-brand)] mb-1">Clone Official Blueprint</Typography>
+          <Typography variant="h4" className="text-[var(--color-primary)] mb-1">Clone Official Blueprint</Typography>
           <Typography variant="caption" color="subtle" className="block">Instantly populate the entire 5-step pipeline by searching an official name.</Typography>
         </div>
         <div className="relative w-full sm:w-64 flex">
@@ -61,7 +61,7 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
             }}
             placeholder="e.g., Vulpix"
             sourceList={officialSpecies}
-            className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg pl-9 pr-16 py-2.5 h-11 text-[var(--text-core)] focus:outline-none focus:border-blue-500 capitalize"
+            className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg pl-9 pr-16 py-2.5 h-11 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] capitalize"
           />
           <Button 
             variant="primary"

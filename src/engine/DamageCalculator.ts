@@ -4,6 +4,8 @@ import { evaluateAllConditions } from './rules/RuleEvaluator';
 import { WeatherMechanics, TerrainMechanics, RoomMechanics } from './data/fields';
 import { MoveMechanics } from './data/MoveMechanics';
 import BattleConstants from './data/BattleConstants.json';
+import { evaluateMathExpression } from '../utils/formulaEvaluator';
+import FormulaConstants from './data/FormulaConstants.json';
 
 export interface AttackingStatsData {
   level: number;
@@ -167,12 +169,6 @@ export function calculateBaseRawDamage(
     ? getDynamicStabMultiplier(attacker, state, combatContext, BattleConstants.DEFAULT_STAB_MULTIPLIER) 
     : 1.0;
 
-  // 4. Core Formula
-  const levelFactor = (2 * attacker.level) / 5 + 2;
-  const statRatio = attackStat / defenseStat;
-  
-  const baseDamage = ((levelFactor * power * statRatio) / 50) + 2;
-  
   let weatherMultiplier = 1.0;
   const activeWeather = weather || state?.battleEngine?.weather || state?.session?.field_effects?.weather || '';
   if (activeWeather) {
@@ -209,11 +205,21 @@ export function calculateBaseRawDamage(
     }
   }
 
-  // 5. Apply Multipliers
   const passiveDamageMult = getPassiveDamageMultiplier(attacker, defender, move, state, typeMultiplier, isCrit);
-  const finalDamage = baseDamage * stabMultiplier * typeMultiplier * otherMultipliers * weatherMultiplier * terrainMultiplier * passiveDamageMult;
 
-  // Official Pokemon math rounds down at the end
+  // 4. Core Formula (Data-Driven)
+  const otherMult = otherMultipliers * weatherMultiplier * terrainMultiplier * passiveDamageMult;
+  const finalDamage = evaluateMathExpression(FormulaConstants.DAMAGE_FORMULA.formula, {
+    level: attacker.level || 50,
+    power: power,
+    attack: attackStat,
+    defense: defenseStat,
+    random: 1.0,
+    stab: stabMultiplier,
+    type: typeMultiplier,
+    other: otherMult
+  });
+
   return Math.floor(finalDamage);
 }
 
@@ -279,9 +285,11 @@ export function getEffectiveStat(
   
   let scaledBase = baseValue;
   if (level !== undefined && level !== null) {
-    const core = Math.floor(((2 * baseValue + 31) * level) / 100);
     if (targetStatName.toLowerCase() === 'hp') {
-      scaledBase = core + level + 10;
+      scaledBase = evaluateMathExpression(FormulaConstants.STAT_HP_FORMULA.formula, {
+        base: baseValue,
+        level: level
+      });
     } else {
       const nature = pokemon.nature || 'Hardy';
       const natureInfo = NATURE_MODIFIERS[nature] || NATURE_MODIFIERS['Hardy'] || { up: 'none', down: 'none' };
@@ -295,7 +303,11 @@ export function getEffectiveStat(
       if (up === target) natureMult = 1.1;
       else if (down === target) natureMult = 0.9;
       
-      scaledBase = Math.floor((core + 5) * natureMult);
+      scaledBase = evaluateMathExpression(FormulaConstants.STAT_OTHER_FORMULA.formula, {
+        base: baseValue,
+        level: level,
+        nature: natureMult
+      });
     }
   }
 
@@ -330,15 +342,15 @@ export function getEffectiveStat(
   
   if (isAccEva) {
     if (stage > 0) {
-      stageMultiplier = (stage + 3) / 3;
+      stageMultiplier = evaluateMathExpression(FormulaConstants.STAGE_ACC_EVA_POS.formula, { stage });
     } else if (stage < 0) {
-      stageMultiplier = 3 / (Math.abs(stage) + 3);
+      stageMultiplier = evaluateMathExpression(FormulaConstants.STAGE_ACC_EVA_NEG.formula, { stage });
     }
   } else {
     if (stage > 0) {
-      stageMultiplier = (stage + 2) / 2;
+      stageMultiplier = evaluateMathExpression(FormulaConstants.STAGE_COMBAT_POS.formula, { stage });
     } else if (stage < 0) {
-      stageMultiplier = 2 / (Math.abs(stage) + 2);
+      stageMultiplier = evaluateMathExpression(FormulaConstants.STAGE_COMBAT_NEG.formula, { stage });
     }
   }
   
@@ -396,4 +408,19 @@ export function getEffectiveStat(
   }
   
   return Math.floor(scaledBase * stageMultiplier * passiveMultiplier * fieldStatMultiplier);
+}
+
+export function getInitiativeScore(c: any, isTrickRoom: boolean = false, state?: any): number {
+  if (!c) return 0;
+  const isPara = c.status_conditions?.some((s: any) => ['paralyzed', 'paralysis'].includes((s.type || s || '').toLowerCase()));
+  const speed = getEffectiveStat(c, 'speed', state);
+  let finalSpeed = isPara ? Math.floor(speed * 0.5) : speed;
+  
+  // Stall / moves_last modifiers
+  if (checkDynamicProperty(c, state, 'moves_last') || 
+      ['stall'].includes(c.ability_id?.toLowerCase() || '') ||
+      ['lagging-tail', 'full-incense'].includes(c.held_item_id?.toLowerCase() || '')) {
+    finalSpeed -= 20000;
+  }
+  return isTrickRoom ? Math.max(1, 10000 - finalSpeed) : finalSpeed;
 }
