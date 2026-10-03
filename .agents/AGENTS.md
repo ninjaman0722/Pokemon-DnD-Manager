@@ -10,7 +10,7 @@
 ## 📋 Official Agent Roster (Do Not Hire Outside This List)
 
 1. **@ui-architect** (Skills: `react-component-architect`, `code-deduplication`)
-   * **Role:** Lead React Architect. Decomposes UI requests into accessible, scalable MUI v6 components.
+   * **Role:** Lead React Architect. Decomposes UI requests into accessible, scalable MUI components.
 2. **@tailwind-engineer** (Skills: `tailwind-fluid-design`)
    * **Role:** UI Implementation Specialist. Handles fluid layouts via Tailwind v4 and overriding MUI styles.
 3. **@auditor** (Skills: `ui-consistency-auditor`)
@@ -42,54 +42,12 @@
 
 ---
 
-## 2. Critical Coding Guardrails & Banned Patterns
+## 2. Project Standards
 
-Every code change must adhere to the core protocols documented in [PROJECT_STANDARDS.md](file:///c:/Users/ninja/OneDrive/Desktop/pokemon%20dnd/Pokemon%20Dnd%20Manager/pokemon-dnd-app/agent/PROJECT_STANDARDS.md):
+All rules live in [DOCS/PROJECT_STANDARDS.md](../DOCS/PROJECT_STANDARDS.md). Read it before changing code. The ones agents most often get wrong:
 
-* **No Raw HTML Text or Inputs:** 
-  * NEVER use raw tags like `<h1>`, `<p>`, `<span>`, or `<div>` for text copy; route all text through MUI `<Typography>` to maintain theme alignment.
-  * NEVER use raw HTML `<input>`, `<select>`, or `<textarea>` tags. Always use our atomic custom wrapper components (`<Select>`, `<Input>`, etc.) to preserve styling and accessibility bounds.
-* **Zustand Selector Hygiene:** 
-  * NEVER destructure or select the entire store directly (e.g. `const state = usePokemonStore()`). This triggers massive re-renders. Always use granular selectors (e.g. `const foo = usePokemonStore(state => state.foo)`).
-* **Unsubscribe Cleanups:** 
-  * Every Firestore `onSnapshot` real-time listener MUST return a cleanup unsubscribe handler inside React `useEffect` hooks.
-* **Component Architecture (Atomic Design):** 
-  * Adhere strictly to the `atoms/`, `molecules/`, `organisms/`, and `templates/` folder structure inside `src/components/`. Keep atoms completely independent of domain state.
-
----
-
-## 3. Pokémon RPG Mechanics & Mathematical Safety
-
-We model official Pokémon RPG rules as our baseline gameplay engine rather than D&D tabletop rules:
-
-* **Zero Custom Dice Damage:** 
-  * Standard damage, base stat scaling, stat stage multipliers, and type effectiveness calculations **MUST** use the deterministic, code-implemented base game formulas. Rolling dice (e.g., "3d6 + 4") for core damage formulas is **strictly prohibited**.
-* **Dice for Probabilities Only:** 
-  * Dice rolls are restricted to resolving chance-based outcomes: Capture Checks, Accuracy/Evasion checks, Critical Hits, secondary status effects (e.g., 10% Burn chance), and volatile status checks (e.g., Sleep/Confusion durations).
-* **Co-Equal Property Abstraction:** 
-  * NEVER hardcode static list checks of ability/item IDs inside rules or calculations. Write centralized helper functions inspecting both official IDs and custom homebrew JSON properties so custom content is handled co-equally.
-* **Zero Hardcoded Gameplay Arrays or Strings:**
-  * NEVER hardcode lists of moves, abilities, items, stats, weather, or status conditions in engine logic or UI checks.
-  * If category groupings are needed (e.g. sound moves, powder moves), define them in central config files (like [moveGroups.json](file:///C:/Users/ninja/OneDrive/Desktop/pokemon%20dnd/Pokemon%20Dnd%20Manager/pokemon-dnd-app/src/engine/data/moveGroups.json)) or evaluate them dynamically via rule triggers.
-* **Enforced Canonical Normalization Helpers:**
-  * Always pass inputs through canonical helpers before comparison:
-    - Stats: `normalizeStatName`
-    - Statuses: `normalizeStatusName`
-    - Weather/Terrain: `normalizeWeatherName`
-    - Entry Hazards: `normalizeHazardName`
-* **Rules-Driven Out-of-Battle Items:**
-  * Out-of-battle items must define actions (e.g., `restore_hp`, `revive`, `cure_status`, `change_ability`) in the database triggers ([items.ts](file:///C:/Users/ninja/OneDrive/Desktop/pokemon%20dnd/Pokemon%20Dnd%20Manager/pokemon-dnd-app/src/engine/data/items.ts)) rather than hardcoding custom code paths in [pokemonUtils.ts](file:///C:/Users/ninja/OneDrive/Desktop/pokemon%20dnd/Pokemon%20Dnd%20Manager/pokemon-dnd-app/src/utils/pokemonUtils.ts).
-
----
-
-## 4. Single Source of Truth (SSoT) & Verification
-
-* **Three-Pillar Accountability Framework:**
-  * Before implementing any mechanic, reference the backlog (`DOCS/*_backlog.json`) and reference lists (`DOCS/*_reference.json`) as the Single Source of Truth.
-  * A mechanic **cannot** be removed from its backlog list until a corresponding Vitest unit test is written, executed, and passing.
-* **Pre-Push Validation:** 
-  * Before proposing a push or concluding a workflow, compile and lint the codebase:
-    ```bash
-    npm run build
-    npm run lint
-    ```
+* **The program never rolls.** Every chance event becomes "Roll for <event>" answered by the table. No `Math.random()` in battle code.
+* **`firestore.rules` is the only security.** A new collection, field, or player write needs a rule plus a case in `rules-tests/firestore.rules.test.mjs`.
+* **Stored data is untrusted.** Coerce numbers before maths; never pass stored strings to `new Function`, URLs, or CSS.
+* **No over-engineering.** Simplest code that works; no new libraries or abstractions "for later".
+* **Verify before pushing:** `npm run build`, `npx vitest run --project app`, `npm run test:rules`.

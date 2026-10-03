@@ -1175,9 +1175,9 @@ function run() {
 
   if (totalErrors > 0) {
     console.error(`❌ Found ${totalErrors} standards error(s) remaining (and ${totalWarnings} warning(s)).`);
-    console.error('For detailed rules, see: agent/PROJECT_STANDARDS.md');
+    console.error('For detailed rules, see: DOCS/PROJECT_STANDARDS.md');
     reportText += `❌ Found ${totalErrors} standards error(s) remaining (and ${totalWarnings} warning(s)).\n`;
-    reportText += 'For detailed rules, see: agent/PROJECT_STANDARDS.md\n';
+    reportText += 'For detailed rules, see: DOCS/PROJECT_STANDARDS.md\n';
     fs.writeFileSync(path.join(__dirname, 'validation_report.txt'), reportText, 'utf8');
     process.exit(1);
   } else {
