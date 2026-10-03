@@ -3,6 +3,7 @@ import { calculateBaseRawDamage, getEffectiveStat } from './DamageCalculator';
 import { MoveMechanics } from './data/MoveMechanics';
 import { getTypeMultiplier } from './TypeDictionary';
 import { AbilityMechanics } from './data/abilities';
+const MAX_DICE = 100;
 
 export interface Rule {
   event: { id: string; parameters: any };
@@ -1609,7 +1610,7 @@ export class RuleInterpreter {
     const diceRegex = /(\d+)d(\d+)/i;
     let match;
     while ((match = diceRegex.exec(str)) !== null) {
-      const numDice = parseInt(match[1]);
+      const numDice = Math.min(parseInt(match[1]), MAX_DICE); // ponytail: hard cap so a stored "99999999999d1" cannot freeze the tab
       const diceSides = parseInt(match[2]);
       let totalRoll = 0;
       for (let i = 0; i < numDice; i++) {

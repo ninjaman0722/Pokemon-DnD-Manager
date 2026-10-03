@@ -153,9 +153,8 @@ export const deleteTrainer = async (trainerId: string) => {
   // Cascading delete: Remove all pokemon owned by this trainer
   const q = query(collection(db, 'pokemon_instances'), where('owner_id', '==', trainerId));
   const snap = await getDocs(q);
-  snap.forEach(d => {
-    deleteDoc(doc(db, 'pokemon_instances', d.id));
-  });
+  // Await every delete so a failure stops the cascade instead of orphaning pokemon that point at a deleted trainer
+  await Promise.all(snap.docs.map(d => deleteDoc(doc(db, 'pokemon_instances', d.id))));
 
   await deleteDoc(doc(db, 'trainers', trainerId));
 };

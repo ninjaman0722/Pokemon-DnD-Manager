@@ -14,8 +14,14 @@ export function evaluateMathExpression(formula: string, env: Record<string, numb
   // Sort variables by length descending to prevent partial matches (e.g. replacing 'atk' inside 'satk')
   const sortedKeys = Object.keys(env).sort((a, b) => b.length - a.length);
   for (const key of sortedKeys) {
+    // env values come from Firestore docs any owner can write with any type: only finite numbers may reach new Function
+    const value = Number(env[key]);
+    if (!Number.isFinite(value)) {
+      console.error(`[FormulaEvaluator] Non-numeric value for "${key}" in formula "${formula}"`);
+      return 0;
+    }
     const regex = new RegExp(`\\b${key}\\b`, 'g');
-    parsed = parsed.replace(regex, String(env[key]));
+    parsed = parsed.replace(regex, `(${value})`);
   }
 
   // 2. Map mathematical function tokens to JavaScript Math properties
@@ -32,7 +38,7 @@ export function evaluateMathExpression(formula: string, env: Record<string, numb
     // Validate: only allowed math functions, numbers, operators, commas, parentheses, spaces
     const check = parsed.replace(/\b(Math\.min|Math\.max|Math\.abs|Math\.floor|Math\.ceil|Math\.round|Math\.pow)\b/g, '')
                         .replace(/[0-9.+\-*/(),\s]/g, '');
-    if (/[a-zA-Z_]/.test(check)) {
+    if (check !== '') {
       console.error(`[FormulaEvaluator] Blocked unauthorized tokens in formula "${formula}" (unresolved: "${check}")`);
       return 0;
     }

@@ -11,21 +11,44 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    function campaignPath(campaignId) {
+      return /databases/$(database)/documents/campaigns/$(campaignId);
+    }
+
     function getCampaign(campaignId) {
-      return get(/databases/$(database)/documents/campaigns/$(campaignId));
+      return get(campaignPath(campaignId));
     }
 
     function isCampaignDM(campaignId) {
       return isAuthenticated() && getCampaign(campaignId).data.dm_id == request.auth.uid;
     }
 
-    function isTrainerOwner(trainerId) {
-      return isAuthenticated() && get(/databases/$(database)/documents/trainers/$(trainerId)).data.user_id == request.auth.uid;
+    function getTrainer(trainerId) {
+      return get(/databases/$(database)/documents/trainers/$(trainerId));
     }
 
-    // Users collection
+    function isTrainerOwner(trainerId) {
+      return isAuthenticated() && getTrainer(trainerId).data.user_id == request.auth.uid;
+    }
+
+    // Field is not touched by this write (absent before and after counts as unchanged).
+    function unchanged(field) {
+      return request.resource.data.get(field, null) == resource.data.get(field, null);
+    }
+
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // A pokemon's owner must be wild/unowned or a trainer in the same campaign.
+    function ownerInCampaign(ownerId, campaignId) {
+      return ownerId == null || ownerId == '' || ownerId == 'wild' ||
+             getTrainer(ownerId).data.campaign_id == campaignId;
+    }
+
+    // Users collection: profiles hold email, so only the owner may read them.
     match /users/{userId} {
-      allow read: if isAuthenticated();
+      allow read: if isUserOwner(userId);
       allow write: if isUserOwner(userId);
     }
 
@@ -33,9 +56,12 @@ service cloud.firestore {
     match /campaigns/{campaignId} {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated() && request.resource.data.dm_id == request.auth.uid;
-      allow update: if (resource.data.dm_id == request.auth.uid) || 
-                      (isAuthenticated() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['player_ids']));
-      allow delete: if resource.data.dm_id == request.auth.uid;
+      // DM edits anything. Anyone else may only add or remove their own uid (join / leave).
+      allow update: if (isAuthenticated() && resource.data.dm_id == request.auth.uid) ||
+                      (isAuthenticated() && onlyChanges(['player_ids']) &&
+                        (request.resource.data.player_ids.toSet() == resource.data.get('player_ids', []).toSet().union([request.auth.uid].toSet()) ||
+                         request.resource.data.player_ids.toSet() == resource.data.get('player_ids', []).toSet().difference([request.auth.uid].toSet())));
+      allow delete: if isAuthenticated() && resource.data.dm_id == request.auth.uid;
 
       // Subcollections under campaigns
       match /{subcollection}/{docId} {
@@ -48,34 +74,50 @@ service cloud.firestore {
     match /trainer_categories/{categoryId} {
       allow read: if isAuthenticated();
       allow create: if request.resource.data.campaign_id != null && isCampaignDM(request.resource.data.campaign_id);
-      allow update, delete: if resource.data.campaign_id != null && isCampaignDM(resource.data.campaign_id);
+      allow update: if resource.data.campaign_id != null && isCampaignDM(resource.data.campaign_id) && unchanged('campaign_id');
+      allow delete: if resource.data.campaign_id != null && isCampaignDM(resource.data.campaign_id);
     }
 
-    // Trainers collection
+    // Trainers collection: created and governed by the campaign DM; the bound player may
+    // only manage their bag, PC boxes and party (PC only while the DM allows box organizing).
     match /trainers/{trainerId} {
       allow read: if isAuthenticated();
-      allow create: if (request.resource.data.campaign_id != null && isCampaignDM(request.resource.data.campaign_id)) || 
-                      (request.resource.data.user_id != null && request.resource.data.user_id == request.auth.uid);
-      allow update, delete: if (resource.data.campaign_id != null && isCampaignDM(resource.data.campaign_id)) || 
-                      (resource.data.user_id != null && resource.data.user_id == request.auth.uid);
+      allow create: if request.resource.data.campaign_id != null && isCampaignDM(request.resource.data.campaign_id);
+      allow update: if (resource.data.campaign_id != null && isCampaignDM(resource.data.campaign_id) && unchanged('campaign_id')) ||
+                      (isAuthenticated() && resource.data.get('user_id', null) == request.auth.uid &&
+                        onlyChanges(['inventory', 'pc_boxes', 'active_party']) &&
+                        (unchanged('pc_boxes') ||
+                         getCampaign(resource.data.campaign_id).data.get('permissions', {}).get('canOrganizeBox', true) != false));
+      allow delete: if resource.data.campaign_id != null && isCampaignDM(resource.data.campaign_id);
     }
 
-    // Sessions collection
+    // Sessions collection: a campaign's session id is the campaign id, so only that
+    // campaign's DM may open it, and only its members may queue actions.
     match /sessions/{sessionId} {
       allow read: if isAuthenticated();
-      allow create: if isAuthenticated() && request.resource.data.dm_id == request.auth.uid;
-      allow update: if (resource.data.dm_id == request.auth.uid) || 
-                      (isAuthenticated() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['queued_actions', 'active_players']));
-      allow delete: if resource.data.dm_id == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.dm_id == request.auth.uid &&
+                      (!exists(campaignPath(sessionId)) || isCampaignDM(sessionId));
+      allow update: if (isAuthenticated() && resource.data.dm_id == request.auth.uid && unchanged('dm_id')) ||
+                      (isAuthenticated() && onlyChanges(['queued_actions', 'active_players']) &&
+                        (!exists(campaignPath(sessionId)) ||
+                         request.auth.uid in getCampaign(sessionId).data.get('player_ids', [])));
+      allow delete: if isAuthenticated() && resource.data.dm_id == request.auth.uid;
     }
 
-    // Pokemon Instances collection
+    // Pokemon Instances collection: placed by the campaign DM; the owning player may edit
+    // their pokemon but never move it to another campaign or owner.
     match /pokemon_instances/{pokemonId} {
       allow read: if isAuthenticated();
-      allow create: if (request.resource.data.campaign_id != null && isCampaignDM(request.resource.data.campaign_id)) || 
-                      (request.resource.data.owner_id != null && isTrainerOwner(request.resource.data.owner_id));
-      allow update, delete: if (resource.data.campaign_id != null && isCampaignDM(resource.data.campaign_id)) || 
-                      (resource.data.owner_id != null && isTrainerOwner(resource.data.owner_id));
+      allow create: if request.resource.data.campaign_id != null &&
+                      isCampaignDM(request.resource.data.campaign_id) &&
+                      request.resource.data.get('id', pokemonId) == pokemonId &&
+                      ownerInCampaign(request.resource.data.get('owner_id', null), request.resource.data.campaign_id);
+      allow update: if unchanged('campaign_id') && request.resource.data.get('id', pokemonId) == pokemonId &&
+                      ((resource.data.campaign_id != null && isCampaignDM(resource.data.campaign_id) &&
+                        ownerInCampaign(request.resource.data.get('owner_id', null), resource.data.campaign_id)) ||
+                       (resource.data.get('owner_id', null) != null && isTrainerOwner(resource.data.owner_id) && unchanged('owner_id')));
+      allow delete: if (resource.data.campaign_id != null && isCampaignDM(resource.data.campaign_id)) ||
+                      (resource.data.get('owner_id', null) != null && isTrainerOwner(resource.data.owner_id));
     }
   }
 }

@@ -1,0 +1,96 @@
+// Firestore rules tests. Run: npm run test:rules  (needs Java; starts the Firestore emulator)
+// Each block checks one legit app flow still works and the matching audit lead is closed.
+import { test, before, after, beforeEach } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import { doc, setDoc, updateDoc, getDoc, deleteDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
+
+let env;
+const db = (uid) => env.authenticatedContext(uid).firestore();
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-rules-test',
+    firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8') },
+  });
+});
+after(() => env.cleanup());
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const s = ctx.firestore();
+    await setDoc(doc(s, 'campaigns/c1'), { name: 'Main', dm_id: 'dm', player_ids: ['alice'], permissions: { canOrganizeBox: true } });
+    await setDoc(doc(s, 'campaigns/evil'), { name: 'Evil', dm_id: 'mallory', player_ids: [] });
+    await setDoc(doc(s, 'trainers/tAlice'), { campaign_id: 'c1', user_id: 'alice', money: 0, inventory: {}, pc_boxes: [], active_party: ['p1'] });
+    await setDoc(doc(s, 'trainers/tMal'), { campaign_id: 'evil', user_id: 'mallory', money: 0 });
+    await setDoc(doc(s, 'pokemon_instances/p1'), { id: 'p1', campaign_id: 'c1', owner_id: 'tAlice', level: 10 });
+    await setDoc(doc(s, 'pokemon_instances/w1'), { id: 'w1', campaign_id: 'c1', owner_id: 'wild', level: 5 });
+    await setDoc(doc(s, 'sessions/c1'), { id: 'c1', dm_id: 'dm', queued_actions: {}, active_players: [] });
+    await setDoc(doc(s, 'trainer_categories/kEvil'), { campaign_id: 'evil', name: 'x', isDefault: true });
+    await setDoc(doc(s, 'trainer_categories/k1'), { campaign_id: 'c1', name: 'Rivals' });
+    await setDoc(doc(s, 'users/alice'), { uid: 'alice', email: 'alice@example.test', username: 'alice' });
+  });
+});
+
+test('campaigns: join/leave own uid only', async () => {
+  await assertSucceeds(updateDoc(doc(db('bob'), 'campaigns/c1'), { player_ids: arrayUnion('bob') }));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'campaigns/c1'), { player_ids: arrayRemove('alice') }));
+  await assertFails(updateDoc(doc(db('mallory'), 'campaigns/c1'), { player_ids: [] }));
+  await assertFails(updateDoc(doc(db('mallory'), 'campaigns/c1'), { player_ids: ['alice', 'bob'] }));
+  await assertSucceeds(updateDoc(doc(db('dm'), 'campaigns/c1'), { name: 'Renamed' }));
+});
+
+test('sessions: only the campaign DM opens it; only members queue', async () => {
+  await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), 'sessions/c1')));
+  await assertFails(setDoc(doc(db('mallory'), 'sessions/c1'), { id: 'c1', dm_id: 'mallory' }));
+  await assertSucceeds(setDoc(doc(db('dm'), 'sessions/c1'), { id: 'c1', dm_id: 'dm', queued_actions: {} }));
+  await assertSucceeds(setDoc(doc(db('dm'), 'sessions/c1'), { id: 'c1', dm_id: 'dm', queued_actions: {}, round: 1 }));
+  await assertFails(updateDoc(doc(db('dm'), 'sessions/c1'), { dm_id: 'someone' }));
+  await assertSucceeds(setDoc(doc(db('dm'), 'sessions/demo'), { id: 'demo', dm_id: 'dm' }));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'sessions/c1'), { queued_actions: { p1: { type: 'FIGHT' } } }));
+  await assertFails(updateDoc(doc(db('mallory'), 'sessions/c1'), { queued_actions: { p1: { type: 'RUN' } } }));
+});
+
+test('trainers: DM creates; player edits bag/PC/party only', async () => {
+  await assertFails(setDoc(doc(db('mallory'), 'trainers/tX'), { campaign_id: 'c1', user_id: 'mallory' }));
+  await assertSucceeds(setDoc(doc(db('dm'), 'trainers/tNew'), { campaign_id: 'c1', name: 'Rival' }));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'trainers/tAlice'), { inventory: { potion: 1 } }));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'trainers/tAlice'), { pc_boxes: [{ boxID: 'b1' }], active_party: [] }));
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { money: 999999 }));
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { campaign_id: 'evil' }));
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { user_id: 'mallory' }));
+  await assertSucceeds(updateDoc(doc(db('dm'), 'trainers/tAlice'), { money: 500 }));
+  await assertFails(updateDoc(doc(db('dm'), 'trainers/tAlice'), { campaign_id: 'evil' }));
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { user_id: 'alice', money: 1 }));
+});
+
+test('trainers: PC box lock is enforced server-side', async () => {
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'campaigns/c1'), { 'permissions.canOrganizeBox': false }));
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { pc_boxes: [{ boxID: 'moved' }] }));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'trainers/tAlice'), { inventory: { potion: 2 } }));
+});
+
+test('pokemon: no cross-campaign placement, no re-parenting, no id shadowing', async () => {
+  await assertSucceeds(setDoc(doc(db('dm'), 'pokemon_instances/p2'), { id: 'p2', campaign_id: 'c1', owner_id: 'tAlice' }));
+  await assertFails(setDoc(doc(db('mallory'), 'pokemon_instances/x1'), { id: 'x1', campaign_id: 'evil', owner_id: 'tAlice' }));
+  await assertFails(setDoc(doc(db('mallory'), 'pokemon_instances/x2'), { id: 'x2', campaign_id: 'c1', owner_id: 'tMal' }));
+  await assertFails(setDoc(doc(db('dm'), 'pokemon_instances/0a'), { id: 'p1', campaign_id: 'c1', owner_id: 'tAlice' }));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'pokemon_instances/p1'), { level: 11, current_hp: 20 }));
+  await assertFails(updateDoc(doc(db('alice'), 'pokemon_instances/p1'), { campaign_id: 'evil' }));
+  await assertFails(updateDoc(doc(db('alice'), 'pokemon_instances/p1'), { owner_id: 'tMal' }));
+  await assertFails(updateDoc(doc(db('alice'), 'pokemon_instances/p1'), { id: 'other' }));
+  await assertSucceeds(updateDoc(doc(db('dm'), 'pokemon_instances/w1'), { owner_id: 'tAlice' })); // capture
+  await assertFails(updateDoc(doc(db('dm'), 'pokemon_instances/p1'), { owner_id: 'tMal' }));
+  await assertFails(updateDoc(doc(db('mallory'), 'pokemon_instances/p1'), { level: 99 }));
+});
+
+test('trainer_categories: cannot be moved into another campaign', async () => {
+  await assertFails(updateDoc(doc(db('mallory'), 'trainer_categories/kEvil'), { campaign_id: 'c1' }));
+  await assertSucceeds(updateDoc(doc(db('dm'), 'trainer_categories/k1'), { name: 'Bosses' }));
+});
+
+test('users: profiles are owner-only', async () => {
+  await assertSucceeds(getDoc(doc(db('alice'), 'users/alice')));
+  await assertFails(getDoc(doc(db('mallory'), 'users/alice')));
+});

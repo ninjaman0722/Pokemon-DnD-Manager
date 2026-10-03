@@ -115,6 +115,7 @@ import { TrainerSkillMechanics } from '../data/skills';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { getEffectiveStat } from '../DamageCalculator';
 import { getTypeMultiplier } from '../TypeDictionary';
+const MAX_DICE = 100;
 
 
 export interface CombatantState {
@@ -510,7 +511,7 @@ export function evaluateFormula(formula: string, user: CombatantState, target?: 
   const diceRegex = /(\d+)d(\d+)/i;
   let match;
   while ((match = diceRegex.exec(parsed)) !== null) {
-    const numDice = parseInt(match[1]);
+    const numDice = Math.min(parseInt(match[1]), MAX_DICE); // ponytail: hard cap so a stored "99999999999d1" cannot freeze the tab
     const diceSides = parseInt(match[2]);
     let totalRoll = 0;
     for (let i = 0; i < numDice; i++) {

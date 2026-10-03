@@ -11,7 +11,8 @@
     "test": "vitest run",
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "test:rules": "npx -y firebase-tools@15 emulators:exec --only firestore --project demo-rules-test \"node --test rules-tests/firestore.rules.test.mjs\""
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -33,6 +34,7 @@
   "devDependencies": {
     "@chromatic-com/storybook": "^5.2.1",
     "@eslint/js": "^9.39.1",
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@playwright/test": "^1.60.0",
     "@storybook/addon-a11y": "^10.5.3",
     "@storybook/addon-docs": "^10.4.6",
