@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { TextField } from '@mui/material';
+import { InputBase } from '@mui/material';
 
 interface NumberInputProps {
   value: number;
@@ -11,6 +11,7 @@ interface NumberInputProps {
   onBlur?: () => void;
   disabled?: boolean;
   compact?: boolean;
+  'aria-label'?: string;
 }
 
 export const NumberInput: React.FC<NumberInputProps> = ({
@@ -22,7 +23,8 @@ export const NumberInput: React.FC<NumberInputProps> = ({
   className = '',
   onBlur,
   disabled,
-  compact = false
+  compact = false,
+  ...props
 }) => {
   const [localValue, setLocalValue] = useState(value.toString());
 
@@ -32,14 +34,11 @@ export const NumberInput: React.FC<NumberInputProps> = ({
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const text = e.target.value;
-
     if (text === '') {
       setLocalValue('');
       return;
     }
-
     const num = parseInt(text, 10);
-
     if (!isNaN(num) && num >= min && num <= max) {
       setLocalValue(num.toString());
       onChange(num);
@@ -51,9 +50,7 @@ export const NumberInput: React.FC<NumberInputProps> = ({
       setLocalValue(min.toString());
       onChange(min);
     }
-    if (onBlur) {
-      onBlur();
-    }
+    if (onBlur) onBlur();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -63,7 +60,7 @@ export const NumberInput: React.FC<NumberInputProps> = ({
   };
 
   return (
-    <TextField
+    <InputBase
       type="number"
       value={localValue}
       onChange={handleChange}
@@ -71,29 +68,21 @@ export const NumberInput: React.FC<NumberInputProps> = ({
       onKeyDown={handleKeyDown}
       disabled={disabled}
       fullWidth
-      size={compact ? "small" : "medium"}
-      sx={{
-        '& .MuiOutlinedInput-notchedOutline': {
-          border: 'none',
-        },
-        '& .MuiInputBase-root': {
-          padding: 0,
-        }
+      // Outer wrapper styling
+      className={compact
+        ? `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-lg transition-all font-mono focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-[var(--text-core)] ${className}`
+        : `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl transition-all font-mono focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-[var(--text-core)] ${className}`
+      }
+      inputProps={{
+        min,
+        max,
+        step,
+        'aria-label': (props as any)['aria-label'] || 'Numeric input',
+        // Inner raw <input> styling
+        className: compact
+          ? "!p-1 text-center font-mono font-black"
+          : "p-2 font-mono font-medium"
       }}
-      slotProps={{
-        input: {
-          className: compact
-            ? `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-lg transition-all font-mono focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-[var(--text-core)] ${className}`
-            : `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl transition-all font-mono focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-[var(--text-core)] ${className}`,
-        },
-        htmlInput: {
-          min,
-          max,
-          step,
-          className: compact ? "!p-1 text-center font-mono font-black" : "p-3 font-mono font-medium"
-        }
-      }}
-      className="border-none"
     />
   );
 };

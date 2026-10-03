@@ -1,9 +1,28 @@
 import { getCustomPokemonList, getCustomItemsList, getCustomMovesList, getCustomAbilitiesList, getCustomTypesList } from '../firebase/db';
 
+// Global cache objects to optimize loading and prevent network issues
+const apiCache: Record<string, any> = {};
+let cachedCustomPokemon: any[] | null = null;
+
+export const fetchCached = async (url: string) => {
+  if (apiCache[url]) return apiCache[url];
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const data = await response.json();
+  apiCache[url] = data;
+  return data;
+};
+
+export const getCachedCustomPokemonList = async (campaignId: string) => {
+  if (cachedCustomPokemon) return cachedCustomPokemon;
+  const list = await getCustomPokemonList(campaignId);
+  cachedCustomPokemon = list;
+  return list;
+};
+
 export const fetchMoveList = async (limit = 1000, campaignId?: string) => {
   try {
-    const response = await fetch(`https://pokeapi.co/api/v2/move?limit=${limit}`);
-    const data = await response.json();
+    const data = await fetchCached(`https://pokeapi.co/api/v2/move?limit=${limit}`);
     const officialMoves = data.results.map((m: { name: string, url: string }) => m.name);
 
     let list = officialMoves;
@@ -41,14 +60,10 @@ export const fetchMoveData = async (name: string, campaignId?: string) => {
       }
     }
 
-    const response = await fetch(`https://pokeapi.co/api/v2/move/${cleanName.replace(/\s/g, '-')}`);
-    if (!response.ok) throw new Error("Move not found");
-    const data = await response.json();
+    const data = await fetchCached(`https://pokeapi.co/api/v2/move/${cleanName.replace(/\s/g, '-')}`);
 
     let effectText = data.effect_entries?.find((e: any) => e.language.name === 'en')?.short_effect || data.flavor_text_entries?.find((e: any) => e.language.name === 'en')?.flavor_text || "";
 
-    // PokeAPI uses $effect_chance internally, but sometimes with a %, sometimes without. 
-    // Example: "Has a $effect_chance% chance to..."
     if (effectText && data.effect_chance) {
       effectText = effectText.replace(/\$effect_chance%?/g, `${data.effect_chance}%`);
     }
@@ -88,9 +103,7 @@ export const fetchAbilityData = async (name: string, campaignId?: string) => {
       }
     }
 
-    const response = await fetch(`https://pokeapi.co/api/v2/ability/${cleanName.replace(/\s/g, '-')}`);
-    if (!response.ok) throw new Error("Ability not found");
-    const data = await response.json();
+    const data = await fetchCached(`https://pokeapi.co/api/v2/ability/${cleanName.replace(/\s/g, '-')}`);
     return {
       id: data.name,
       name: data.name.replace(/-/g, ' '),
@@ -102,29 +115,235 @@ export const fetchAbilityData = async (name: string, campaignId?: string) => {
   }
 };
 
-export const fetchPokemonList = async (limit = 1500, campaignId?: string) => {
+let cachedTypeMap: Record<string, string[]> | null = null;
+
+export const fetchPokemonTypeMap = async (): Promise<Record<string, string[]>> => {
+  if (cachedTypeMap) return cachedTypeMap;
   try {
-    const response = await fetch(`https://pokeapi.co/api/v2/pokemon?limit=${limit}`);
-    const data = await response.json();
+    const data = await fetchCached('https://pokeapi.co/api/v2/type?limit=20');
+    const typeResults = data.results.filter((t: any) => t.name !== 'unknown' && t.name !== 'shadow');
+    const typeMap: Record<string, string[]> = {};
+
+    const typeDetails = await Promise.all(
+      typeResults.map((t: any) => fetchCached(t.url).catch(() => null))
+    );
+
+    typeDetails.forEach((typeObj: any) => {
+      if (!typeObj) return;
+      const typeName = typeObj.name;
+      (typeObj.pokemon || []).forEach((entry: any) => {
+        const pkmnName = entry.pokemon.name;
+        if (!typeMap[pkmnName]) typeMap[pkmnName] = [];
+        if (entry.slot === 1) {
+          typeMap[pkmnName].unshift(typeName);
+        } else {
+          typeMap[pkmnName].push(typeName);
+        }
+      });
+    });
+
+    cachedTypeMap = typeMap;
+    return typeMap;
+  } catch (err) {
+    console.error("Failed to fetch pokemon type map", err);
+    return {};
+  }
+};
+
+export const fetchPokemonList = async (limit = 1025, campaignId?: string) => {
+  try {
+    const data = await fetchCached(`https://pokeapi.co/api/v2/pokemon?limit=${limit}`);
     const officialPkmn = data.results.map((p: { name: string, url: string }) => p.name);
 
     let list = officialPkmn;
     if (campaignId) {
-      const customPkmn = await getCustomPokemonList(campaignId);
+      const customPkmn = await getCachedCustomPokemonList(campaignId);
       const customNames = customPkmn.map((p: any) => p.name);
       list = [...new Set([...customNames, ...officialPkmn])];
     }
-    return list.sort((a, b) => a.localeCompare(b));
+    return list;
   } catch (error) {
     console.error("Failed to fetch pokemon list", error);
     return [];
   }
 };
 
+export const fetchPokemonListWithIds = async (limit = 1025, campaignId?: string) => {
+  try {
+    const typeMap = await fetchPokemonTypeMap();
+    const data = await fetchCached(`https://pokeapi.co/api/v2/pokemon?limit=${limit}`);
+    
+    const officialPkmn = data.results.map((p: { name: string, url: string }) => {
+      const parts = p.url.split('/').filter(Boolean);
+      const id = parseInt(parts[parts.length - 1], 10) || 0;
+      return {
+        name: p.name.charAt(0).toUpperCase() + p.name.slice(1),
+        slug: p.name,
+        id: id,
+        sprite: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`,
+        types: typeMap[p.name] || ['normal'],
+        isCustom: false
+      };
+    });
+
+    let list = officialPkmn;
+    if (campaignId) {
+      const customPkmn = await getCachedCustomPokemonList(campaignId);
+      const customItems = customPkmn.map((p: any, idx: number) => ({
+        name: p.name,
+        slug: p.name.toLowerCase().replace(/\s+/g, '-'),
+        id: 9000 + idx,
+        sprite: p.sprite_url || 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png',
+        types: p.types || ['normal'],
+        isCustom: true
+      }));
+      const officialFiltered = officialPkmn.filter((op: any) => 
+        !customItems.some((cp: any) => cp.slug === op.slug)
+      );
+      list = [...customItems, ...officialFiltered];
+    }
+
+    return list;
+  } catch (error) {
+    console.error("Failed to fetch pokemon list with IDs", error);
+    return [];
+  }
+};
+
+export const buildEvolutionTreeHelper = (chainNode: any, varietiesMap: Record<string, any[]>) => {
+  if (!chainNode) return [];
+
+  const regionalKeywords = ['alola', 'galar', 'hisui', 'paldea'];
+  const excludedKeywords = ['totem', 'starter', 'cosplay', 'rockstar', 'belle', 'pop-star', 'phd', 'libre', 'partner', 'cap', 'world'];
+  const transformKeywords = ['mega', 'gmax', 'primal'];
+
+  const isValidForm = (v: any) => {
+     if (v.is_default) return false;
+     return !excludedKeywords.some(kw => v.pokemon.name.includes(kw));
+  };
+
+  const buildNodes = (cNode: any) => {
+    const baseSpeciesName = cNode.species.name;
+    const baseSpeciesId = cNode.species.url.split('/').filter(Boolean).pop();
+
+    let method: string | null = null;
+    let methodType: string | null = null;
+
+    if (cNode.evolution_details && cNode.evolution_details.length > 0) {
+      const details = cNode.evolution_details[0];
+      if (details.item) { methodType = 'item'; method = details.item.name.replace(/-/g, ' '); } 
+      else if (details.min_happiness) { methodType = 'happiness'; method = 'Friendship'; } 
+      else if (details.trigger?.name === 'trade') { methodType = 'trade'; method = 'Trade'; } 
+      else if (details.min_level) { methodType = 'level'; method = `Lv. ${details.min_level}`; } 
+      else { methodType = 'other'; method = 'Evolves'; }
+    }
+
+    const myNodes: Record<string, any> = {
+      base: {
+        id: baseSpeciesId, name: baseSpeciesName, rawName: baseSpeciesName,
+        method, methodType, evolves_to: []
+      }
+    };
+
+    const myVarieties = varietiesMap[baseSpeciesName] || [];
+
+    // Map regional variants
+    myVarieties.filter(isValidForm).forEach(v => {
+      const vName = v.pokemon.name;
+      const region = regionalKeywords.find(kw => vName.includes(`-${kw}`));
+      if (region) {
+        myNodes[region] = {
+          id: v.pokemon.url.split('/').filter(Boolean).pop(),
+          name: vName.replace(/-/g, ' '), rawName: vName,
+          method: method, methodType: methodType, evolves_to: []
+        };
+      }
+    });
+
+    // Map Transformations (Megas/Gmax)
+    myVarieties.filter(isValidForm).forEach(v => {
+      const vName = v.pokemon.name;
+      if (transformKeywords.some(kw => vName.includes(`-${kw}`))) {
+        const formType = vName.includes('mega') ? 'Mega' : vName.includes('gmax') ? 'Gigantamax' : 'Primal';
+        const region = regionalKeywords.find(kw => vName.includes(`-${kw}`));
+        const targetNode = (region && myNodes[region]) ? myNodes[region] : myNodes.base;
+        targetNode.evolves_to.push({
+          id: v.pokemon.url.split('/').filter(Boolean).pop(),
+          name: vName.replace(/-/g, ' '), rawName: vName,
+          method: formType, methodType: 'form', evolves_to: []
+        });
+      }
+    });
+
+    // Process deep children
+    if (cNode.evolves_to && cNode.evolves_to.length > 0) {
+      cNode.evolves_to.forEach(childChain => {
+        const childNodes = buildNodes(childChain);
+        
+        if (childNodes.base) myNodes.base.evolves_to.push(childNodes.base);
+
+        Object.keys(childNodes).forEach(region => {
+          if (region === 'base') return;
+          const childRegNode = childNodes[region];
+          if (myNodes[region]) {
+            myNodes[region].evolves_to.push(childRegNode); 
+          } else {
+            myNodes.base.evolves_to.push(childRegNode); 
+          }
+        });
+      });
+    }
+    return myNodes;
+  };
+
+  const allNodes = buildNodes(chainNode);
+  return Object.values(allNodes); 
+};
+
+export const fetchSpeciesAndEvolutionChain = async (speciesIdOrName: string) => {
+  try {
+    const cleanName = speciesIdOrName.toLowerCase().trim().replace(/\s+/g, '-');
+    const specData = await fetchCached(`https://pokeapi.co/api/v2/pokemon-species/${cleanName}`);
+    if (!specData) return { genus: 'Pokémon', catchRate: 45, habitat: 'Unknown', evolutionTrees: [] };
+
+    const catchRate = specData.capture_rate || 45;
+    const genus = specData.genera?.find((g: any) => g.language.name === 'en')?.genus || 'Pokémon';
+    const habitat = specData.habitat?.name || 'Unknown';
+
+    let evolutionTrees: any[] = [];
+    if (specData.evolution_chain?.url) {
+      const evoData = await fetchCached(specData.evolution_chain.url);
+      if (evoData && evoData.chain) {
+        const speciesUrls: string[] = [];
+        const collectUrls = (node: any) => {
+          speciesUrls.push(node.species.url);
+          node.evolves_to?.forEach(collectUrls);
+        };
+        collectUrls(evoData.chain);
+
+        const speciesResponses = await Promise.all(
+          speciesUrls.map(url => fetchCached(url).catch(() => null))
+        );
+
+        const varietiesMap: Record<string, any[]> = {};
+        speciesResponses.forEach((species: any) => {
+          if (species && species.name) varietiesMap[species.name] = species.varieties;
+        });
+
+        evolutionTrees = buildEvolutionTreeHelper(evoData.chain, varietiesMap);
+      }
+    }
+
+    return { genus, catchRate, habitat, evolutionTrees };
+  } catch (err) {
+    console.error("Failed to fetch species and evolution chain", err);
+    return { genus: 'Pokémon', catchRate: 45, habitat: 'Unknown', evolutionTrees: [] };
+  }
+};
+
 export const fetchItemList = async (limit = 2000, campaignId?: string) => {
   try {
-    const response = await fetch(`https://pokeapi.co/api/v2/item?limit=${limit}`);
-    const data = await response.json();
+    const data = await fetchCached(`https://pokeapi.co/api/v2/item?limit=${limit}`);
     const officialItems = data.results
       .map((i: { name: string, url: string }) => i.name)
       .filter((name: string) => !name.match(/^(tm|tr|hm)\d+/i));
@@ -161,9 +380,7 @@ export const fetchItemData = async (name: string, campaignId?: string) => {
       }
     }
 
-    const response = await fetch(`https://pokeapi.co/api/v2/item/${cleanName.replace(/\s/g, '-')}`);
-    if (!response.ok) throw new Error("Item not found");
-    const data = await response.json();
+    const data = await fetchCached(`https://pokeapi.co/api/v2/item/${cleanName.replace(/\s/g, '-')}`);
     return {
       id: data.name,
       name: data.name.replace(/-/g, ' '),
@@ -179,9 +396,7 @@ export const fetchItemData = async (name: string, campaignId?: string) => {
 
 export const fetchNatures = async () => {
   try {
-    const response = await fetch(`https://pokeapi.co/api/v2/nature?limit=100`);
-    if (!response.ok) throw new Error("Natures not found");
-    const data = await response.json();
+    const data = await fetchCached(`https://pokeapi.co/api/v2/nature?limit=100`);
     return data.results.map((n: { name: string, url: string }) => n.name);
   } catch (error) {
     console.error("Error fetching natures:", error);
@@ -191,9 +406,7 @@ export const fetchNatures = async () => {
 
 export const fetchItemPockets = async () => {
   try {
-    const response = await fetch(`https://pokeapi.co/api/v2/item-pocket?limit=20`);
-    if (!response.ok) throw new Error("Item Pockets not found");
-    const data = await response.json();
+    const data = await fetchCached(`https://pokeapi.co/api/v2/item-pocket?limit=20`);
     return data.results.map((p: { name: string, url: string }) => p.name);
   } catch (error) {
     console.error("Error fetching item pockets:", error);
@@ -203,13 +416,10 @@ export const fetchItemPockets = async () => {
 
 export const fetchItemCategories = async () => {
   try {
-    const response = await fetch(`https://pokeapi.co/api/v2/item-category?limit=100`);
-    if (!response.ok) throw new Error("Item Categories not found");
-    const data = await response.json();
+    const data = await fetchCached(`https://pokeapi.co/api/v2/item-category?limit=100`);
     
     return Promise.all(data.results.map(async (c: { name: string, url: string }) => {
-      const catResponse = await fetch(c.url);
-      const catData = await catResponse.json();
+      const catData = await fetchCached(c.url);
       return {
         name: catData.name,
         pocket: catData.pocket.name
@@ -223,9 +433,7 @@ export const fetchItemCategories = async () => {
 
 export const fetchTypes = async (campaignId?: string) => {
   try {
-    const response = await fetch(`https://pokeapi.co/api/v2/type?limit=20`);
-    if (!response.ok) throw new Error("Types not found");
-    const data = await response.json();
+    const data = await fetchCached(`https://pokeapi.co/api/v2/type?limit=20`);
     const officialTypes = data.results
       .map((t: { name: string, url: string }) => t.name)
       .filter((name: string) => name !== 'unknown' && name !== 'shadow');
@@ -246,7 +454,7 @@ export const fetchTypes = async (campaignId?: string) => {
 export const fetchEvolutionOptions = async (speciesIdOrName: string, campaignId?: string) => {
   try {
     if (campaignId) {
-      const customPkmn = await getCustomPokemonList(campaignId);
+      const customPkmn = await getCachedCustomPokemonList(campaignId);
       const cleanName = speciesIdOrName.toLowerCase().trim();
       const customPokemon = customPkmn.find((p: any) => p.name.toLowerCase() === cleanName || p.id.toLowerCase() === cleanName);
       if (customPokemon && customPokemon.evolutions && customPokemon.evolutions.length > 0) {
@@ -273,17 +481,19 @@ export const fetchEvolutionOptions = async (speciesIdOrName: string, campaignId?
             };
           } else {
             try {
-              const targetRes = await fetch(`https://pokeapi.co/api/v2/pokemon/${targetName.toLowerCase().replace(/\s/g, '-')}`);
-              if (targetRes.ok) {
-                const targetData = await targetRes.json();
+              const targetData = await fetchCached(`https://pokeapi.co/api/v2/pokemon/${targetName.toLowerCase().replace(/\s/g, '-')}`);
+              if (targetData) {
                 const officialId = targetData.id;
                 sprite_url = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${officialId}.png`;
 
-                const targetSpeciesRes = await fetch(targetData.species.url);
-                if (targetSpeciesRes.ok) {
-                  const speciesInfo = await targetSpeciesRes.json();
-                  gender_rate = speciesInfo.gender_rate;
-                  has_gender_differences = speciesInfo.has_gender_differences;
+                try {
+                  const speciesInfo = await fetchCached(targetData.species.url);
+                  if (speciesInfo) {
+                    gender_rate = speciesInfo.gender_rate;
+                    has_gender_differences = speciesInfo.has_gender_differences;
+                  }
+                } catch {
+                  // ignore
                 }
 
                 const defaultSprite = targetData.sprites.front_default || `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${officialId}.png`;
@@ -332,9 +542,7 @@ export const fetchEvolutionOptions = async (speciesIdOrName: string, campaignId?
     const speciesData = await fetchSpeciesData(speciesIdOrName);
     if (!speciesData || !speciesData.evolution_chain_url) return [];
 
-    const response = await fetch(speciesData.evolution_chain_url);
-    if (!response.ok) throw new Error("Evolution chain not found");
-    const data = await response.json();
+    const data = await fetchCached(speciesData.evolution_chain_url);
 
     const currentNode = data.chain;
     const findNode = (node: any, name: string): any => {
@@ -412,9 +620,7 @@ export const fetchEvolutionOptions = async (speciesIdOrName: string, campaignId?
 
 export const fetchSpeciesData = async (speciesIdOrName: string) => {
   try {
-    const response = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${speciesIdOrName.toLowerCase()}`);
-    if (!response.ok) throw new Error("Species not found");
-    const data = await response.json();
+    const data = await fetchCached(`https://pokeapi.co/api/v2/pokemon-species/${speciesIdOrName.toLowerCase()}`);
     return {
       id: data.id,
       name: data.name,
@@ -432,7 +638,7 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
   try {
     const cleanName = name.toLowerCase().trim();
     if (campaignId) {
-      const customPkmn = await getCustomPokemonList(campaignId);
+      const customPkmn = await getCachedCustomPokemonList(campaignId);
       const customPokemon = customPkmn.find((p: any) => p.name.toLowerCase() === cleanName || p.id.toLowerCase() === cleanName);
       if (customPokemon) {
         const baseStats = {
@@ -500,16 +706,12 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
       }
     }
 
-    const response = await fetch(`https://pokeapi.co/api/v2/pokemon/${cleanName.replace(/\s/g, '-')}`);
-    if (!response.ok) throw new Error("Pokémon not found");
-    const data = await response.json();
-
+    const data = await fetchCached(`https://pokeapi.co/api/v2/pokemon/${cleanName.replace(/\s/g, '-')}`);
     let gender = Math.random() > 0.5 ? 'Male' : 'Female';
     let gender_rate = -1;
     try {
-      const speciesResponse = await fetch(data.species.url);
-      if (speciesResponse.ok) {
-        const speciesData = await speciesResponse.json();
+      const speciesData = await fetchCached(data.species.url);
+      if (speciesData) {
         gender_rate = speciesData.gender_rate;
         if (gender_rate === -1) {
           gender = 'Genderless';
@@ -544,9 +746,8 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
 
     let randomNature = 'Hardy';
     try {
-      const naturesResponse = await fetch(`https://pokeapi.co/api/v2/nature?limit=100`);
-      if (naturesResponse.ok) {
-        const naturesData = await naturesResponse.json();
+      const naturesData = await fetchCached(`https://pokeapi.co/api/v2/nature?limit=100`);
+      if (naturesData) {
         const naturesList = naturesData.results.map((n: any) => n.name);
         randomNature = naturesList[Math.floor(Math.random() * naturesList.length)];
       }
@@ -619,7 +820,7 @@ export const fetchPokemonLearnset = async (pokemonName: string, campaignId?: str
   try {
     const cleanName = pokemonName.toLowerCase().trim();
     if (campaignId) {
-      const customPkmn = await getCustomPokemonList(campaignId);
+      const customPkmn = await getCachedCustomPokemonList(campaignId);
       const customPokemon = customPkmn.find((p: any) => p.name.toLowerCase() === cleanName || p.id.toLowerCase() === cleanName);
       if (customPokemon) {
         return {
@@ -631,9 +832,7 @@ export const fetchPokemonLearnset = async (pokemonName: string, campaignId?: str
       }
     }
 
-    const response = await fetch(`https://pokeapi.co/api/v2/pokemon/${cleanName.replace(/\s/g, '-')}`);
-    if (!response.ok) throw new Error("Pokémon not found");
-    const data = await response.json();
+    const data = await fetchCached(`https://pokeapi.co/api/v2/pokemon/${cleanName.replace(/\s/g, '-')}`);
 
     let bestVersion = 'red-blue';
     for (const v of VERSION_PRIORITY) {
@@ -675,5 +874,365 @@ export const fetchPokemonLearnset = async (pokemonName: string, campaignId?: str
   } catch (error) {
     console.error("Learnset fetch error", error);
     return { levelUp: [], machine: [], egg: [], tutor: [] };
+  }
+};
+
+export interface EvoTreeNode {
+  id: string;
+  name: string;
+  rawName: string;
+  sprite_url: string;
+  method?: string;
+  methodType?: string;
+  evolves_to: EvoTreeNode[];
+}
+
+export const getRootSpeciesName = async (name: string, campaignId?: string): Promise<string> => {
+  const cleanName = name.toLowerCase().trim();
+  if (campaignId) {
+    const customList = await getCachedCustomPokemonList(campaignId);
+    const custom = customList.find(p => p.name.toLowerCase() === cleanName);
+    if (custom) {
+      if (custom.pre_evolution) {
+        return getRootSpeciesName(custom.pre_evolution, campaignId);
+      }
+      return custom.name;
+    }
+  }
+  try {
+    const spec = await fetchCached(`https://pokeapi.co/api/v2/pokemon-species/${cleanName}`);
+    if (spec && spec.evolves_from_species) {
+      return getRootSpeciesName(spec.evolves_from_species.name, campaignId);
+    }
+  } catch (e) {
+    try {
+      const pokemonData = await fetchCached(`https://pokeapi.co/api/v2/pokemon/${cleanName}`);
+      if (pokemonData && pokemonData.species && pokemonData.species.name !== cleanName) {
+        return getRootSpeciesName(pokemonData.species.name, campaignId);
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return name;
+};
+
+export const buildCustomTreeNode = async (name: string, campaignId?: string, method?: string, methodType?: string): Promise<EvoTreeNode> => {
+  const cleanName = name.toLowerCase().trim();
+  let id = cleanName;
+  let displayName = name;
+  let sprite_url = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${cleanName}.png`;
+  let customPokemon: any = null;
+
+  if (campaignId) {
+    const customList = await getCachedCustomPokemonList(campaignId);
+    customPokemon = customList.find(p => p.name.toLowerCase() === cleanName);
+    if (customPokemon) {
+      id = customPokemon.id;
+      displayName = customPokemon.name;
+      sprite_url = customPokemon.sprite_url || sprite_url;
+    }
+  }
+
+  if (!customPokemon) {
+    try {
+      const data = await fetchCached(`https://pokeapi.co/api/v2/pokemon/${cleanName.replace(/\s/g, '-')}`);
+      if (data) {
+        id = data.id.toString();
+        displayName = data.name.charAt(0).toUpperCase() + data.name.slice(1);
+        sprite_url = data.sprites.front_default || sprite_url;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const nextEvolutions: { target: string; method: string; methodType: string }[] = [];
+
+  if (customPokemon && customPokemon.evolutions) {
+    customPokemon.evolutions.forEach((evo: any) => {
+      let m = '';
+      let mt = '';
+      if (evo.conditions && evo.conditions.length > 0) {
+        const cond = evo.conditions[0];
+        mt = cond.type;
+        if (cond.type === 'min_level') m = `Lv. ${cond.value}`;
+        else if (cond.type === 'item') m = cond.value;
+        else if (cond.type === 'min_happiness') { m = 'Friendship'; mt = 'happiness'; }
+        else if (cond.type === 'trade_species') { m = 'Trade'; mt = 'trade'; }
+        else if (cond.type === 'trigger') { m = cond.value; mt = 'trigger'; }
+        else m = 'Evolves';
+      }
+      nextEvolutions.push({
+        target: evo.target_species,
+        method: m,
+        methodType: mt
+      });
+    });
+  }
+
+  if (campaignId) {
+    const customList = await getCachedCustomPokemonList(campaignId);
+    customList.forEach((p: any) => {
+      if (p.pre_evolution && p.pre_evolution.toLowerCase() === cleanName) {
+        if (!nextEvolutions.some(ne => ne.target.toLowerCase() === p.name.toLowerCase())) {
+          nextEvolutions.push({
+            target: p.name,
+            method: 'Evolves',
+            methodType: 'other'
+          });
+        }
+      }
+    });
+  }
+
+  if (!customPokemon) {
+    try {
+      const options = await fetchEvolutionOptions(cleanName, campaignId);
+      options.forEach(opt => {
+        let m = '';
+        let mt = '';
+        if (opt.conditions && opt.conditions.length > 0 && opt.conditions[0].length > 0) {
+          const cond = opt.conditions[0][0];
+          mt = cond.type;
+          if (cond.type === 'min_level') m = `Lv. ${cond.value}`;
+          else if (cond.type === 'item') m = cond.value;
+          else if (cond.type === 'min_happiness') { m = 'Friendship'; mt = 'happiness'; }
+          else if (cond.type === 'trade_species') { m = 'Trade'; mt = 'trade'; }
+          else if (cond.type === 'trigger') { m = cond.value; mt = 'trigger'; }
+          else m = 'Evolves';
+        }
+        if (!nextEvolutions.some(ne => ne.target.toLowerCase() === opt.species.toLowerCase())) {
+          nextEvolutions.push({
+            target: opt.species,
+            method: m,
+            methodType: mt
+          });
+        }
+      });
+    } catch {
+      // ignore
+    }
+  }
+
+  const evolves_to = await Promise.all(
+    nextEvolutions.map(ne => buildCustomTreeNode(ne.target, campaignId, ne.method, ne.methodType))
+  );
+
+  return {
+    id,
+    name: displayName,
+    rawName: cleanName,
+    sprite_url,
+    method,
+    methodType,
+    evolves_to
+  };
+};
+
+const fetchVarietiesMap = async (speciesUrls: string[]) => {
+  const varietiesMap: Record<string, any[]> = {};
+  await Promise.all(
+    speciesUrls.map(async (url) => {
+      try {
+        const species = await fetchCached(url);
+        if (species) {
+          varietiesMap[species.name] = species.varieties || [];
+        }
+      } catch (e) {
+        console.error("Failed to fetch species varieties", url, e);
+      }
+    })
+  );
+  return varietiesMap;
+};
+
+const buildOfficialEvolutionTree = (chainNode: any, varietiesMap: Record<string, any[]>): EvoTreeNode[] => {
+  if (!chainNode) return [];
+
+  const regionalKeywords = ['alola', 'galar', 'hisui', 'paldea'];
+  const excludedKeywords = ['totem', 'starter', 'cosplay', 'rockstar', 'belle', 'pop-star', 'phd', 'libre', 'partner', 'cap', 'world'];
+  const transformKeywords = ['mega', 'gmax', 'primal'];
+
+  const isValidForm = (v: any) => {
+     if (v.is_default) return false;
+     return !excludedKeywords.some(kw => v.pokemon.name.includes(kw));
+  };
+
+  const buildNodes = (cNode: any): Record<string, EvoTreeNode> => {
+    const baseSpeciesName = cNode.species.name;
+    const baseSpeciesId = cNode.species.url.split('/').filter(Boolean).pop() || '';
+
+    let method = '';
+    let methodType = '';
+
+    if (cNode.evolution_details && cNode.evolution_details.length > 0) {
+      const details = cNode.evolution_details[0];
+      if (details.item) { methodType = 'item'; method = details.item.name.replace(/-/g, ' '); } 
+      else if (details.min_happiness) { methodType = 'happiness'; method = 'Friendship'; } 
+      else if (details.trigger?.name === 'trade') { methodType = 'trade'; method = 'Trade'; } 
+      else if (details.min_level) { methodType = 'level'; method = `Lv. ${details.min_level}`; } 
+      else { methodType = 'other'; method = 'Evolves'; }
+    }
+
+    const myNodes: Record<string, EvoTreeNode> = {
+      base: {
+        id: baseSpeciesId,
+        name: baseSpeciesName.charAt(0).toUpperCase() + baseSpeciesName.slice(1),
+        rawName: baseSpeciesName,
+        sprite_url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${baseSpeciesId}.png`,
+        method: method || undefined,
+        methodType: methodType || undefined,
+        evolves_to: []
+      }
+    };
+
+    const myVarieties = varietiesMap[baseSpeciesName] || [];
+
+    myVarieties.filter(isValidForm).forEach((v: any) => {
+      const vName = v.pokemon.name;
+      const region = regionalKeywords.find(kw => vName.includes(`-${kw}`));
+      if (region) {
+        const vId = v.pokemon.url.split('/').filter(Boolean).pop() || '';
+        myNodes[region] = {
+          id: vId,
+          name: vName.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
+          rawName: vName,
+          sprite_url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${vId}.png`,
+          method: method || undefined,
+          methodType: methodType || undefined,
+          evolves_to: []
+        };
+      }
+    });
+
+    myVarieties.filter(isValidForm).forEach((v: any) => {
+      const vName = v.pokemon.name;
+      if (transformKeywords.some(kw => vName.includes(`-${kw}`))) {
+        const formType = vName.includes('mega') ? 'Mega' : vName.includes('gmax') ? 'Gigantamax' : 'Primal';
+        const region = regionalKeywords.find(kw => vName.includes(`-${kw}`));
+        const targetNode = (region && myNodes[region]) ? myNodes[region] : myNodes.base;
+        const vId = v.pokemon.url.split('/').filter(Boolean).pop() || '';
+        targetNode.evolves_to.push({
+          id: vId,
+          name: vName.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
+          rawName: vName,
+          sprite_url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${vId}.png`,
+          method: formType,
+          methodType: 'form',
+          evolves_to: []
+        });
+      }
+    });
+
+    if (cNode.evolves_to && cNode.evolves_to.length > 0) {
+      cNode.evolves_to.forEach((childChain: any) => {
+        const childNodes = buildNodes(childChain);
+        
+        if (childNodes.base) myNodes.base.evolves_to.push(childNodes.base);
+
+        Object.keys(childNodes).forEach(region => {
+          if (region === 'base') return;
+          const childRegNode = childNodes[region];
+          if (myNodes[region]) {
+            myNodes[region].evolves_to.push(childRegNode); 
+          } else {
+            myNodes.base.evolves_to.push(childRegNode); 
+          }
+        });
+      });
+    }
+    return myNodes;
+  };
+
+  const allNodes = buildNodes(chainNode);
+  return Object.values(allNodes); 
+};
+
+export const fetchEvolutionTree = async (speciesName: string, campaignId?: string): Promise<EvoTreeNode[]> => {
+  const rootName = await getRootSpeciesName(speciesName, campaignId);
+  const cleanRoot = rootName.toLowerCase().trim();
+
+  let isOfficial = false;
+  let speciesData = null;
+  try {
+    speciesData = await fetchCached(`https://pokeapi.co/api/v2/pokemon-species/${cleanRoot}`);
+    if (speciesData) isOfficial = true;
+  } catch {
+    // ignore
+  }
+
+  if (!isOfficial) {
+    const rootNode = await buildCustomTreeNode(rootName, campaignId);
+    return [rootNode];
+  }
+
+  try {
+    const chainUrl = (speciesData as any).evolution_chain?.url;
+    if (!chainUrl) {
+      const rootNode = await buildCustomTreeNode(rootName, campaignId);
+      return [rootNode];
+    }
+
+    const chainData = await fetchCached(chainUrl);
+    
+    const speciesUrls: string[] = [];
+    const collectUrls = (node: any) => {
+      if (node.species?.url) speciesUrls.push(node.species.url);
+      node.evolves_to?.forEach(collectUrls);
+    };
+    collectUrls(chainData.chain);
+
+    const varietiesMap = await fetchVarietiesMap(speciesUrls);
+    const trees = buildOfficialEvolutionTree(chainData.chain, varietiesMap);
+
+    const injectCustomEvolutions = async (node: EvoTreeNode) => {
+      const customList = campaignId ? await getCachedCustomPokemonList(campaignId) : [];
+      const custom = customList.find(p => p.name.toLowerCase() === node.rawName.toLowerCase());
+      
+      const nextCustom: { target: string; method: string; methodType: string }[] = [];
+      if (custom && custom.evolutions) {
+        custom.evolutions.forEach((evo: any) => {
+          let m = '';
+          let mt = '';
+          if (evo.conditions && evo.conditions.length > 0) {
+            const cond = evo.conditions[0];
+            mt = cond.type;
+            if (cond.type === 'min_level') m = `Lv. ${cond.value}`;
+            else if (cond.type === 'item') m = cond.value;
+            else if (cond.type === 'min_happiness') { m = 'Friendship'; mt = 'happiness'; }
+            else if (cond.type === 'trade_species') { m = 'Trade'; mt = 'trade'; }
+            else if (cond.type === 'trigger') { m = cond.value; mt = 'trigger'; }
+            else m = 'Evolves';
+          }
+          nextCustom.push({ target: evo.target_species, method: m, methodType: mt });
+        });
+      }
+
+      customList.forEach((p: any) => {
+        if (p.pre_evolution && p.pre_evolution.toLowerCase() === node.rawName.toLowerCase()) {
+          if (!nextCustom.some(nc => nc.target.toLowerCase() === p.name.toLowerCase())) {
+            nextCustom.push({ target: p.name, method: 'Evolves', methodType: 'other' });
+          }
+        }
+      });
+
+      const customNodes = await Promise.all(
+        nextCustom.map(nc => buildCustomTreeNode(nc.target, campaignId, nc.method, nc.methodType))
+      );
+
+      node.evolves_to = [...(node.evolves_to || []), ...customNodes];
+
+      if (node.evolves_to && node.evolves_to.length > 0) {
+        await Promise.all(node.evolves_to.map(injectCustomEvolutions));
+      }
+    };
+
+    await Promise.all(trees.map(injectCustomEvolutions));
+    return trees;
+  } catch (error) {
+    console.error("Failed to build official evolution tree, falling back to custom recursive builder", error);
+    const rootNode = await buildCustomTreeNode(rootName, campaignId);
+    return [rootNode];
   }
 };

@@ -45,7 +45,7 @@ export const PokemonStatsTab: React.FC<PokemonStatsTabProps> = ({
   const renderRow = (label: string, key: keyof BaseStats, icon: React.ReactNode) => {
     const val = showBaseStats ? baseStats[key] : currentStats[key];
     return (
-      <StatAdjustmentRow 
+      <StatAdjustmentRow
         label={label}
         value={val}
         icon={icon}
@@ -63,7 +63,7 @@ export const PokemonStatsTab: React.FC<PokemonStatsTabProps> = ({
           <Typography variant="caption" color="subtle" className="mt-1 block">Switch between raw Base Stats and calculated stats for Level {level}.</Typography>
         </div>
         <div className="flex bg-[var(--bg-surface)] rounded-xl p-1 border border-[var(--border-subtle)]/80 shadow-inner">
-          <Button 
+          <Button
             variant={!showBaseStats ? 'primary' : 'ghost'}
             size="sm"
             onClick={() => setShowBaseStats(false)}
@@ -71,7 +71,7 @@ export const PokemonStatsTab: React.FC<PokemonStatsTabProps> = ({
           >
             Lvl {level}
           </Button>
-          <Button 
+          <Button
             variant={showBaseStats ? 'primary' : 'ghost'}
             size="sm"
             onClick={() => setShowBaseStats(true)}
@@ -83,12 +83,12 @@ export const PokemonStatsTab: React.FC<PokemonStatsTabProps> = ({
       </Card>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {renderRow('HP', 'hp', <Heart size={16} className="text-[var(--color-success)]" />)}
-        {renderRow('Attack', 'attack', <Sword size={16} className="text-[var(--color-danger)]" />)}
-        {renderRow('Defense', 'defense', <Shield size={16} className="text-[var(--color-primary)]" />)}
-        {renderRow('Sp. Atk', 'special-attack', <Zap size={16} className="text-yellow-500" />)}
-        {renderRow('Sp. Def', 'special-defense', <ShieldAlert size={16} className="text-purple-500" />)}
-        {renderRow('Speed', 'speed', <Swords size={16} className="text-cyan-500" />)}
+        {renderRow('HP', 'hp', <Heart size={16} className="text-[var(--color-hp)]" />)}
+        {renderRow('Attack', 'attack', <Sword size={16} className="text-[var(--color-attack)]" />)}
+        {renderRow('Defense', 'defense', <Shield size={16} className="text-[var(--color-defense)]" />)}
+        {renderRow('Sp. Atk', 'special-attack', <Zap size={16} className="text-[var(--color-special-attack)]" />)}
+        {renderRow('Sp. Def', 'special-defense', <ShieldAlert size={16} className="text-[var(--color-special-defense)]" />)}
+        {renderRow('Speed', 'speed', <Swords size={16} className="text-[var(--color-speed)]" />)}
       </div>
     </div>
   );

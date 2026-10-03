@@ -159,35 +159,35 @@ const TrainerManager: React.FC = () => {
     displayCategories,
     catsLoading,
     trainersLoading,
-    
+
     selectedTrainerId,
     setSelectedTrainerId,
     selectedTrainer,
     trainerParty,
-    
+
     rosterView,
     setRosterView,
     expandedCategories,
     toggleCategory,
-    
+
     isEditingProfile,
     setIsEditingProfile,
     editForm,
     setEditForm,
     handleSaveProfile,
-    
+
     isAddModalOpen,
     setIsAddModalOpen,
     editingPokemonId,
     setEditingPokemonId,
-    
+
     timeOfDay,
     setTimeOfDay,
     weather,
     setWeather,
     availableWeatherOptions,
     DEFAULT_TIME_OPTIONS,
-    
+
     handleNewCategory,
     handleDeleteCategory,
     handleNewTrainer,
@@ -403,6 +403,7 @@ const TrainerManager: React.FC = () => {
   const editingPokemon = editingPokemonId ? pokemonInstances.find(p => p.id === editingPokemonId) : null;
   const [hoveredPokemonId, setHoveredPokemonId] = useState<string | null>(null);
   const hoveredPokemon = hoveredPokemonId ? pokemonInstances.find(p => p.id === hoveredPokemonId) : null;
+  const [hoveredItem, setHoveredItem] = useState<any | null>(null);
 
   return (
     <div
@@ -537,6 +538,7 @@ const TrainerManager: React.FC = () => {
                       onUpdateInventory={handleUpdateInventory}
                       onUseItem={handleInventoryUseItem}
                       onGiveItem={handleGiveItem}
+                      onHoverItem={setHoveredItem}
                     />
                   </div>
                 )}
@@ -551,15 +553,18 @@ const TrainerManager: React.FC = () => {
           )}
         </div>
         <div className="lg:col-span-3 flex flex-col gap-4">
-          <HoverSummarySidebar hoveredPokemon={hoveredPokemon as any} />
+          <HoverSummarySidebar
+            hoveredPokemon={hoveredPokemon as any}
+            hoveredItem={hoveredItem}
+          />
         </div>
       </div>
-      
+
       <Modal isOpen={!!promptModal} onClose={() => { setPromptModal(null); setPromptValue(''); }} title={promptModal?.title}>
         <div className="space-y-4">
-          <Input 
+          <Input
             autoFocus
-            value={promptValue} 
+            value={promptValue}
             onChange={(e) => setPromptValue(e.target.value)}
             placeholder={promptModal?.placeholder}
             onKeyDown={(e) => {

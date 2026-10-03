@@ -8,6 +8,7 @@ const SRC_DIR = path.join(__dirname, '..', 'src');
 const EXCLUDE_DIRS = ['__tests__', 'node_modules', 'dist', 'public'];
 const EXCLUDE_FILES = [/\.test\.[jt]sx?$/, /\.spec\.[jt]sx?$/, /\.stories\.[jt]sx?$/];
 
+
 function shouldProcessFile(filePath) {
   const ext = path.extname(filePath);
   if (ext !== '.tsx' && ext !== '.jsx') return false;
@@ -1089,12 +1090,17 @@ function validateFile(filePath, fixMode = false) {
 }
 
 function run() {
-  const args = process.argv.slice(2);
-  const checkAll = args.includes('--all');
-  const fixMode = args.includes('--fix');
+  const args = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
+  const checkAll = process.argv.includes('--all');
+  const fixMode = process.argv.includes('--fix');
   
-  let files = checkAll ? null : getModifiedFiles();
-  if (files === null) files = getFiles(SRC_DIR);
+  let files = null;
+  if (args.length > 0) {
+    files = args.map(arg => path.resolve(arg));
+  } else {
+    files = checkAll ? null : getModifiedFiles();
+    if (files === null) files = getFiles(SRC_DIR);
+  }
 
   if (fixMode) {
     console.log(`🔧 Running linter in AUTO-FIX mode. Will correct easy violations.\n`);

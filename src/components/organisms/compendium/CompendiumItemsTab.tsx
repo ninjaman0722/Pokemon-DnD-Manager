@@ -1,7 +1,5 @@
 import React from 'react';
-import { Card } from '../../atoms/Card';
 import { Typography } from '../../atoms/Typography';
-import { Badge } from '../../atoms/Badge';
 
 interface ItemEntry {
   name: string;
@@ -10,6 +8,8 @@ interface ItemEntry {
   category: string;
   teamBlocked: boolean;
   wildBlocked: boolean;
+  availability?: string;
+  cost?: number;
 }
 
 interface CompendiumItemsTabProps {
@@ -17,6 +17,7 @@ interface CompendiumItemsTabProps {
   isDM: boolean;
   handleSelectEntity: (name: string, category: 'pokemon' | 'item' | 'move' | 'ability') => void;
   handleToggleBlacklist: (name: string, type: 'team' | 'wild') => void;
+  selectedEntityId?: string;
 }
 
 export const CompendiumItemsTab: React.FC<CompendiumItemsTabProps> = ({
@@ -24,68 +25,62 @@ export const CompendiumItemsTab: React.FC<CompendiumItemsTabProps> = ({
   isDM,
   handleSelectEntity,
   handleToggleBlacklist,
+  selectedEntityId,
 }) => {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 p-2">
       {filteredItems.map(i => {
         const isBanned = i.teamBlocked || i.wildBlocked;
+        const isSelected = selectedEntityId === i.slug;
+        
         return (
-          <Card key={i.slug}
-            variant={isBanned ? 'surface' : 'panel'}
-            className={`relative border transition-all duration-300 group flex flex-col justify-between ${isBanned ? 'opacity-55 hover:opacity-80 border-[var(--color-danger)]/20' : 'hover:border-[var(--color-primary)] hover:shadow-lg'}`} elevation={1}>
-            <div className="flex justify-between items-start gap-4 p-4">
-              <div className="flex-1 cursor-pointer flex gap-3 items-center" onClick={() => handleSelectEntity(i.slug, 'item')}>
-                <div className="w-12 h-12 bg-black/20 rounded-xl flex items-center justify-center overflow-hidden shrink-0 border border-[var(--border-subtle)]">
-                  <img src={i.isCustom ? 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png' : `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${i.slug}.png`}
-                    alt={i.name}
-                    className="w-8 h-8 object-contain scale-110 rendering-pixelated"
-                    onError={(e) => {
-                      (e.target as any).src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png';
-                    }} />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <Typography variant="h3" className="font-extrabold group-hover:text-[var(--color-primary)] transition-colors">
-                      {i.name}
-                    </Typography>
-                    {i.isCustom && <Badge variant="secondary" className="text-[10px] py-0">HOMEBREW</Badge>}
-                    {isBanned && <Badge variant="status" className="text-[10px] py-0">Banned</Badge>}
+          <button 
+            key={i.slug} 
+            onClick={() => handleSelectEntity(i.slug, 'item')}
+            className={`w-full flex items-center justify-between p-4 rounded-2xl bg-[var(--bg-panel)] border transition-all duration-300 relative ${isSelected ? 'border-[var(--color-primary)] ring-1 ring-[var(--color-primary)] shadow-md' : 'border-[var(--border-subtle)] hover:bg-[var(--bg-raised)]'} ${isBanned ? 'opacity-60' : ''}`}
+          >
+             <div className="flex items-center gap-3">
+                <img 
+                  src={i.isCustom ? 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png' : `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${i.slug}.png`}
+                  className="w-8 h-8 object-contain rendering-pixelated drop-shadow-sm" 
+                  alt={i.name}
+                  onError={(e) => { (e.target as any).src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }}
+                />
+                <div className="flex flex-col items-start text-left">
+                  <Typography variant="body" className="font-bold text-sm capitalize text-[var(--text-core)]">{i.name}</Typography>
+                  <div className="flex gap-2 items-center mt-1 flex-wrap">
+                    {i.isCustom && <Typography variant="caption" className="text-[9px] font-bold text-[var(--text-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)] uppercase">Custom</Typography>}
+                    <Typography variant="caption" className="text-[10px] font-bold text-[var(--text-subtle)] uppercase truncate max-w-[120px]">{i.category.replace(/-/g, ' ')}</Typography>
+                    {i.availability && (
+                      <Typography variant="caption" className="text-[9px] font-bold text-amber-400 bg-amber-950/40 px-1.5 py-0.5 rounded border border-amber-800/40 uppercase">
+                        {i.availability}
+                      </Typography>
+                    )}
+                    {i.cost !== undefined && i.cost > 0 && (
+                      <Typography variant="caption" className="text-[9px] font-bold text-emerald-400">
+                        {`₽${i.cost}`}
+                      </Typography>
+                    )}
                   </div>
-                  <Badge variant="default" className="text-[10px] py-0 capitalize opacity-75">{i.category.replace(/-/g, ' ')}</Badge>
                 </div>
-              </div>
-
-              {isDM && (
-                <div className="flex flex-col gap-2 shrink-0 bg-black/10 p-2 rounded-xl border border-[var(--border-subtle)]">
-                  <label className="flex items-center gap-2 cursor-pointer text-xs">
-                    <input 
-                      type="checkbox" 
-                      checked={i.teamBlocked} 
-                      onChange={() => handleToggleBlacklist(i.slug, 'team')}
-                      className="w-4 h-4 accent-red-500 rounded cursor-pointer"
-                    />
-                    <Typography component="span" className={i.teamBlocked ? 'text-[var(--color-danger)] font-bold' : 'opacity-60'}>Ban Party</Typography>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer text-xs">
-                    <input 
-                      type="checkbox" 
-                      checked={i.wildBlocked} 
-                      onChange={() => handleToggleBlacklist(i.slug, 'wild')}
-                      className="w-4 h-4 accent-orange-500 rounded cursor-pointer"
-                    />
-                    <Typography component="span" className={i.wildBlocked ? 'text-orange-400 font-bold' : 'opacity-60'}>Ban Wild</Typography>
-                  </label>
-                </div>
-              )}
-            </div>
-          </Card>
+             </div>
+             {isDM && (
+               <div className="flex gap-1">
+                  <div 
+                    onClick={(e) => { e.stopPropagation(); handleToggleBlacklist(i.slug, 'team'); }}
+                    className={`w-5 h-5 rounded flex items-center justify-center border text-[9px] font-bold transition-colors ${i.teamBlocked ? 'bg-[var(--color-danger)] text-white border-[var(--color-danger)]' : 'bg-[var(--bg-surface)] text-[var(--text-subtle)] border-[var(--border-subtle)] hover:border-[var(--color-danger)]'}`}
+                    title="Ban from Player Inventories"
+                  >T</div>
+                  <div 
+                    onClick={(e) => { e.stopPropagation(); handleToggleBlacklist(i.slug, 'wild'); }}
+                    className={`w-5 h-5 rounded flex items-center justify-center border text-[9px] font-bold transition-colors ${i.wildBlocked ? 'bg-[var(--color-warning)] text-[var(--bg-surface)] border-[var(--color-warning)]' : 'bg-[var(--bg-surface)] text-[var(--text-subtle)] border-[var(--border-subtle)] hover:border-[var(--color-warning)]'}`}
+                    title="Ban from Shops"
+                  >W</div>
+               </div>
+             )}
+          </button>
         );
       })}
-      {filteredItems.length === 0 && (
-        <div className="col-span-2 text-center py-12">
-          <Typography variant="body" color="subtle" className="italic">No Items found matching filters.</Typography>
-        </div>
-      )}
     </div>
   );
 };

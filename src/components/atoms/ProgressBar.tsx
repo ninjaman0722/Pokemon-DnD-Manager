@@ -25,6 +25,10 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({ current, max, classNam
     <LinearProgress
       variant="determinate"
       value={percent}
+      aria-valuenow={safeCurrent}
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-label="Progress bar"
       className={`w-full rounded-full h-2 overflow-hidden border border-[var(--border-subtle)] ${className}`}
       sx={{
         backgroundColor: 'var(--bg-panel)',

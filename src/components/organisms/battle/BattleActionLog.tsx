@@ -34,7 +34,7 @@ export const BattleActionLog: React.FC<BattleActionLogProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.setAttribute("href", url);
-    link.setAttribute("download", `battle_log_${new Date().toISOString().slice(0,10)}.md`);
+    link.setAttribute("download", `battle_log_${new Date().toISOString().slice(0, 10)}.md`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -48,14 +48,14 @@ export const BattleActionLog: React.FC<BattleActionLogProps> = ({
             <Swords size={16} /> Combat Log
           </Typography>
           <div className="flex gap-2">
-            <button 
+            <button
               onClick={handleExportLog}
-              className="text-[10px] text-teal-400 hover:text-white uppercase font-bold tracking-widest transition-colors cursor-pointer bg-[var(--bg-surface)]/50 hover:bg-[var(--bg-surface)] px-3 min-h-[44px] rounded border border-[var(--border-subtle)] font-semibold"
+              className="text-[10px] [var(--text-core)] hover:text-white uppercase font-bold tracking-widest transition-colors cursor-pointer bg-[var(--bg-surface)]/50 hover:bg-[var(--bg-surface)] px-3 min-h-[44px] rounded border border-[var(--border-subtle)] font-semibold"
               title="Export Combat Log as Markdown"
             >
               Export
             </button>
-            <button 
+            <button
               onClick={onClearLog}
               className="text-[10px] text-[var(--color-primary)] hover:text-white uppercase font-bold tracking-widest transition-colors cursor-pointer bg-[var(--bg-surface)]/50 hover:bg-[var(--bg-surface)] px-3 min-h-[44px] rounded border border-[var(--border-subtle)] font-semibold"
             >

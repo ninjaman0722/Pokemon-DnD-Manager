@@ -309,6 +309,56 @@ export const updateCampaignBlacklist = async (
   });
 };
 
+export const updateCampaignSpawnRarity = async (
+  campaignId: string,
+  slug: string,
+  rarity: string
+): Promise<void> => {
+  if (!db) return;
+  const campaignRef = doc(db, 'campaigns', campaignId);
+  await updateDoc(campaignRef, {
+    [`spawnRarities.${slug}`]: rarity
+  });
+};
+
+export const updateCampaignBiomeOverride = async (
+  campaignId: string,
+  slug: string,
+  biomes: string[]
+): Promise<void> => {
+  if (!db) return;
+  const campaignRef = doc(db, 'campaigns', campaignId);
+  await updateDoc(campaignRef, {
+    [`biomeOverrides.${slug}`]: biomes
+  });
+};
+
+export const updateCampaignItemEconomics = async (
+  campaignId: string,
+  slug: string,
+  cost: number,
+  availability: string
+): Promise<void> => {
+  if (!db) return;
+  const campaignRef = doc(db, 'campaigns', campaignId);
+  await updateDoc(campaignRef, {
+    [`itemEconomics.${slug}`]: { cost, availability }
+  });
+};
+
+export const updateCampaignMoveRestraint = async (
+  campaignId: string,
+  slug: string,
+  restricted: boolean,
+  specialTraining: boolean
+): Promise<void> => {
+  if (!db) return;
+  const campaignRef = doc(db, 'campaigns', campaignId);
+  await updateDoc(campaignRef, {
+    [`moveRestraints.${slug}`]: { restricted, specialTraining }
+  });
+};
+
 export const saveCustomType = async (campaignId: string, typeData: any) => {
   if (!db) return;
   const colRef = collection(db, 'campaigns', campaignId, 'custom_types');

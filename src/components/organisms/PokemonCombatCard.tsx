@@ -13,6 +13,7 @@ import { NumberInput } from '../atoms/NumberInput';
 import { Slider } from '@mui/material';
 import { ConditionToggle } from '../molecules/ConditionToggle';
 import { fetchMoveData } from '../../utils/pokeApi';
+import { STATUS_COLORS, TYPE_COLORS } from '../../utils/constants';
 
 // This is an extended interface specifically for the VTT Combatant
 export interface Combatant extends PokemonInstance {
@@ -62,27 +63,6 @@ const STATUSES = [
 ];
 const STATS = ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'];
 
-const TYPE_COLORS: Record<string, string> = {
-	normal: 'bg-[var(--bg-surface)]/20 text-[var(--text-core)] border-[var(--border-subtle)]/30',
-	fire: 'bg-orange-600/20 text-orange-400 border-orange-600/30',
-	water: 'bg-[var(--color-primary)]/20 text-[var(--color-primary)] border-[var(--color-primary)]/30',
-	electric: 'bg-yellow-500/25 text-yellow-400 border-yellow-500/30',
-	grass: 'bg-[var(--color-success)]/20 text-[var(--color-success)] border-[var(--color-success)]/30',
-	ice: 'bg-cyan-500/25 text-cyan-400 border-cyan-500/30',
-	fighting: 'bg-[var(--color-danger)]/20 text-[var(--color-danger)] border-[var(--color-danger)]/30',
-	poison: 'bg-purple-600/20 text-purple-400 border-purple-600/30',
-	ground: 'bg-amber-600/25 text-amber-400 border-amber-600/30',
-	flying: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30',
-	psychic: 'bg-pink-500/20 text-pink-400 border-pink-500/30',
-	bug: 'bg-lime-600/25 text-lime-400 border-lime-600/30',
-	rock: 'bg-yellow-700/20 text-yellow-500 border-yellow-700/30',
-	ghost: 'bg-violet-700/20 text-violet-400 border-violet-700/30',
-	dragon: 'bg-indigo-700/20 text-indigo-400 border-indigo-700/30',
-	dark: 'bg-[var(--bg-surface)]/20 text-[var(--text-core)] border-[var(--border-subtle)]/30',
-	steel: 'bg-[var(--bg-surface)]/20 text-[var(--text-core)] border-[var(--border-subtle)]/30',
-	fairy: 'bg-pink-400/20 text-pink-300 border-pink-400/30',
-};
-
 export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 	combatant,
 	allTargets,
@@ -115,7 +95,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 	const [showActionMenu, setShowActionMenu] = useState(false);
 	const [selectedMove, setSelectedMove] = useState<string | null>(null);
 	const [actionTab, setActionTab] = useState<'FIGHT' | 'SWITCH' | 'ITEM'>('FIGHT');
-	
+
 	const isMenuOpen = showActionMenu || showStatusMenu;
 
 	// Local state to store PokéAPI/Custom moves details
@@ -234,17 +214,16 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 	return (
 		<Card data-testid={`combatant-card-${combatant.name}`}
 			padding="none"
-			className={`overflow-visible transition-all relative ${isMenuOpen ? 'z-40 shadow-2xl scale-[1.005]' : ''} ${
-				isFainted 
-					? 'opacity-60 grayscale' 
-					: isSelected
-						? 'border-amber-400 ring-4 ring-amber-400/60 shadow-[var(--shadow-card)] scale-[1.02] z-10'
-						: isSelectable
-							? 'border-dashed border-cyan-400/80 shadow-[var(--shadow-card)] animate-pulse cursor-pointer'
-							: combatant.side === 'player' 
-								? 'border-[var(--color-primary)] shadow-[var(--shadow-card)]' 
-								: 'border-[var(--color-hp-low)] shadow-[var(--shadow-card)]'
-			} `}
+			className={`overflow-visible transition-all relative ${isMenuOpen ? 'z-40 shadow-2xl scale-[1.005]' : ''} ${isFainted
+				? 'opacity-60 grayscale'
+				: isSelected
+					? 'border-amber-400 ring-4 ring-amber-400/60 shadow-[var(--shadow-card)] scale-[1.02] z-10'
+					: isSelectable
+						? 'border-dashed border-cyan-400/80 shadow-[var(--shadow-card)] animate-pulse cursor-pointer'
+						: combatant.side === 'player'
+							? 'border-[var(--color-primary)] shadow-[var(--shadow-card)]'
+							: 'border-[var(--color-hp-low)] shadow-[var(--shadow-card)]'
+				} `}
 			onClick={isSelectable && onCardClick ? onCardClick : undefined} elevation={1}>
 			<div className="p-3 flex items-center gap-4 relative">
 				<div
@@ -337,19 +316,19 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 					⚔️ Action
 				</Button>
 
-				{onCatchTriggered && 
-				 combatant.side === 'opponent' && 
-				 !isFainted && 
-				 (!combatant.owner_id || combatant.owner_id === 'wild') && (
-					<Button
-						variant="action"
-						size="sm"
-						onClick={() => onCatchTriggered(combatant)}
-						className="text-[11px] px-3.5 py-2.5 h-auto min-h-[44px] flex items-center justify-center font-bold uppercase tracking-wider border-[var(--color-danger)]/30 hover:border-[var(--color-danger)] hover:text-[var(--color-danger)] text-[var(--color-danger)]/80 bg-[var(--color-danger)]/10"
-					>
-						🔴 Catch
-					</Button>
-				)}
+				{onCatchTriggered &&
+					combatant.side === 'opponent' &&
+					!isFainted &&
+					(!combatant.owner_id || combatant.owner_id === 'wild') && (
+						<Button
+							variant="action"
+							size="sm"
+							onClick={() => onCatchTriggered(combatant)}
+							className="text-[11px] px-3.5 py-2.5 h-auto min-h-[44px] flex items-center justify-center font-bold uppercase tracking-wider border-[var(--color-danger)]/30 hover:border-[var(--color-danger)] hover:text-[var(--color-danger)] text-[var(--color-danger)]/80 bg-[var(--color-danger)]/10"
+						>
+							🔴 Catch
+						</Button>
+					)}
 
 				{/* Active Condition Badges */}
 				{(combatant.status_conditions || []).map((status) => (
@@ -359,10 +338,11 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 						onClick={() => toggleStatus(status.type)}
 						className="hover:opacity-80 transition-opacity min-w-0 p-0 h-auto bg-transparent border-none"
 					>
-						<Badge variant="status">
-							<Typography variant="caption" className="flex items-center gap-1 font-bold">
-								{status.type} <X size={10} />
-							</Typography>
+						<Badge
+							variant="status"
+							color={STATUS_COLORS[combatant.status_conditions[0].type.toLowerCase()]}
+						>
+							{combatant.status_conditions[0].type}
 						</Badge>
 					</Button>
 				))}
@@ -554,20 +534,20 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 						) : (
 							<>
 								<div className="flex gap-2 mb-3 border-b border-[var(--border-subtle)] pb-2 flex-wrap">
-									<button 
-										onClick={() => { setActionTab('FIGHT'); setSelectedMove(null); }} 
+									<button
+										onClick={() => { setActionTab('FIGHT'); setSelectedMove(null); }}
 										className={`text-[10px] uppercase font-extrabold tracking-widest px-4 py-2.5 min-h-[44px] flex items-center justify-center rounded cursor-pointer transition-colors ${actionTab === 'FIGHT' ? 'bg-[var(--color-danger)]/40 text-[var(--color-danger)] border border-[var(--color-danger)]/30' : 'opacity-50'}`}
 									>
 										FIGHT
 									</button>
-									<button 
-										onClick={() => setActionTab('SWITCH')} 
+									<button
+										onClick={() => setActionTab('SWITCH')}
 										className={`text-[10px] uppercase font-extrabold tracking-widest px-4 py-2.5 min-h-[44px] flex items-center justify-center rounded cursor-pointer transition-colors ${actionTab === 'SWITCH' ? 'bg-[var(--color-primary)]/40 text-[var(--color-primary)] border border-[var(--color-primary)]/30' : 'opacity-50'}`}
 									>
 										SWITCH
 									</button>
-									<button 
-										onClick={() => setActionTab('ITEM')} 
+									<button
+										onClick={() => setActionTab('ITEM')}
 										className={`text-[10px] uppercase font-extrabold tracking-widest px-4 py-2.5 min-h-[44px] flex items-center justify-center rounded cursor-pointer transition-colors ${actionTab === 'ITEM' ? 'bg-[var(--color-success)]/40 text-[var(--color-success)] border border-[var(--color-success)]/30' : 'opacity-50'}`}
 									>
 										ITEM
@@ -609,7 +589,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 															const categoryIcon = detail.category === 'physical' ? '💥 Physical' : detail.category === 'special' ? '🔮 Special' : '🛡️ Status';
 
 															return (
-																<div 
+																<div
 																	key={m}
 																	title={detail.effect_text || "No custom rules assigned."}
 																	className="relative group/move w-full"
@@ -746,7 +726,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 													const bOwner = b.owner_id || '';
 													const cTrainer = (combatant.original_trainer || '').toLowerCase().trim();
 													const bTrainer = (b.original_trainer || '').toLowerCase().trim();
-													
+
 													if (cOwner && cOwner !== 'wild') {
 														if (bOwner === cOwner) return true;
 													}
@@ -787,12 +767,12 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 												))}
 											{benchedTeammates.filter(b => {
 												if (b.current_hp <= 0) return false;
-												
+
 												const cOwner = combatant.owner_id || '';
 												const bOwner = b.owner_id || '';
 												const cTrainer = (combatant.original_trainer || '').toLowerCase().trim();
 												const bTrainer = (b.original_trainer || '').toLowerCase().trim();
-												
+
 												if (cOwner && cOwner !== 'wild') {
 													if (bOwner === cOwner) return true;
 												}
@@ -804,10 +784,10 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 												}
 												return true;
 											}).length === 0 && (
-												<Typography variant="caption" color="subtle" className="italic py-2 text-center block">
-													No benched teammates available.
-												</Typography>
-											)}
+													<Typography variant="caption" color="subtle" className="italic py-2 text-center block">
+														No benched teammates available.
+													</Typography>
+												)}
 										</div>
 									</div>
 								)}

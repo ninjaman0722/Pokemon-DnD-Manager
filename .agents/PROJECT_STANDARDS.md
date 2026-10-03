@@ -303,7 +303,7 @@ When implementing or modifying combat rules, you must write co-equal test suites
 
 ---
 
-## 10. The Three-Pillar Accountability & Validation Framework (SSoT)
+## 21. The Three-Pillar Accountability & Validation Framework (SSoT)
 
 To ensure absolute engineering accountability, eliminate hallucinations, and prevent code regressions as we scale the battle engine, all development must strictly treat **Smogon Showdown references** and **JSON backlogs** as our **Single Source of Truth (SSoT)**. We enforce a **Three-Pillar Accountability Protocol**:
 
@@ -319,3 +319,14 @@ To ensure absolute engineering accountability, eliminate hallucinations, and pre
 ### Pillar 3: Zod Schema-Driven Custom Rules
 * **Rule:** Every dynamic condition and action defined inside homebrew abilities, held items, moves, or custom status triggers must validate cleanly against our Zod schema configurations in `src/schema/index.ts` and compile against `src/engine/rules/RuleDictionary.ts`.
 * **Verification:** A standard validation test suite (`RuleCompilation.test.ts`) must routinely assert that all JSON-defined rules match registered triggers, preventing typos, deprecated properties, or illegal arguments from ever entering production code.
+
+## 22. MCP & Agent Tooling Guardrails
+
+**1. The Memory Hierarchy (mem0 vs Local Files):**
+The Orchestrator and agents utilize the `mem0` MCP server to persist tabletop rulings and campaign history across chat sessions. However, **local markdown files are absolute.** If a retrieved `mem0` memory conflicts with a rule written in `PROJECT_STANDARDS.md` or `AGENTS.md`, the local Markdown file ALWAYS takes priority.
+
+**2. UI Prototyping Constraints (StitchMCP):**
+StitchMCP is authorized for rapid layout scaffolding. However, any agent utilizing Stitch to generate a UI screen MUST manually refactor the raw output before saving the file. Raw HTML and generic CSS are banned; all Stitch output must be translated into strictly typed MUI v6 primitives and Tailwind v4 utility classes.
+
+**3. Data Verification (Firestore & PokeAPI):**
+Agents are strictly prohibited from hallucinating database structures or base game stats. When writing logic, agents must use `google-cloud-firestore` to verify the actual shape of the NoSQL database, and `pokemon-mcp-server` to fetch the true base stats of a Pokémon or move.

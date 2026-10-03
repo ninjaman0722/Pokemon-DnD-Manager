@@ -1,0 +1,282 @@
+Final Legacy Color Report
+Generated: 2026-07-07T13:14:13.892Z
+
+📁 components/common/ShareButton.tsx (4 findings)
+   Line 82 | HEX | #052e16
+   Line 84 | HEX | #052e16
+   Line 120 | HEX | #052e16
+   Line 122 | HEX | #052e16
+
+📁 components/organisms/battle/CatchAssistantModal.tsx (4 findings)
+   Line 139 | TAILWIND_STATIC | text-yellow-400
+   Line 140 | TAILWIND_STATIC | text-purple-400
+   Line 166 | TAILWIND_STATIC | text-purple-400
+   Line 168 | TAILWIND_STATIC | text-cyan-400
+
+📁 components/organisms/battle/TrainerBattlePanel.tsx (16 findings)
+   Line 437 | TAILWIND_STATIC | border-amber-400
+   Line 437 | TAILWIND_STATIC | ring-amber-400
+   Line 439 | TAILWIND_STATIC | border-amber-500
+   Line 439 | TAILWIND_STATIC | border-amber-400
+   Line 520 | TAILWIND_STATIC | bg-amber-500
+   Line 521 | TAILWIND_STATIC | text-amber-300
+   Line 541 | TAILWIND_STATIC | bg-orange-600
+   Line 541 | TAILWIND_STATIC | text-orange-400
+   Line 541 | TAILWIND_STATIC | border-orange-500
+   Line 598 | TAILWIND_STATIC | text-amber-500
+   Line 679 | TAILWIND_STATIC | border-amber-400
+   Line 805 | TAILWIND_STATIC | bg-amber-950
+   Line 805 | TAILWIND_STATIC | text-amber-400
+   Line 805 | TAILWIND_STATIC | border-amber-500
+   Line 846 | TAILWIND_STATIC | border-amber-500
+   Line 972 | TAILWIND_STATIC | text-amber-500
+
+📁 components/organisms/BattleSetup/Step4Review.tsx (3 findings)
+   Line 37 | TAILWIND_STATIC | bg-amber-950
+   Line 37 | TAILWIND_STATIC | border-amber-500
+   Line 37 | TAILWIND_STATIC | text-amber-400
+
+📁 components/organisms/compendium/CompendiumAbilitiesTab.tsx (1 findings)
+   Line 65 | TAILWIND_STATIC | text-orange-400
+
+📁 components/organisms/compendium/CompendiumConditionsTab.tsx (1 findings)
+   Line 34 | TAILWIND_STATIC | text-yellow-400
+
+📁 components/organisms/compendium/CompendiumDetailDrawer.tsx (8 findings)
+   Line 129 | TAILWIND_STATIC | text-indigo-400
+   Line 277 | TAILWIND_STATIC | text-yellow-400
+   Line 277 | TAILWIND_STATIC | border-yellow-400
+   Line 299 | TAILWIND_STATIC | text-yellow-400
+   Line 329 | TAILWIND_STATIC | text-yellow-400
+   Line 335 | TAILWIND_STATIC | text-purple-400
+   Line 411 | TAILWIND_STATIC | text-yellow-400
+   Line 411 | TAILWIND_STATIC | border-yellow-400
+
+📁 components/organisms/compendium/CompendiumItemsTab.tsx (1 findings)
+   Line 81 | TAILWIND_STATIC | text-orange-400
+
+📁 components/organisms/compendium/CompendiumMovesTab.tsx (1 findings)
+   Line 71 | TAILWIND_STATIC | text-orange-400
+
+📁 components/organisms/compendium/CompendiumPokemonTab.tsx (1 findings)
+   Line 67 | TAILWIND_STATIC | text-orange-400
+
+📁 components/organisms/compendium/CompendiumTypesTab.tsx (1 findings)
+   Line 167 | TAILWIND_STATIC | text-purple-400
+
+📁 components/organisms/compendium/CompendiumWeatherTab.tsx (1 findings)
+   Line 13 | TAILWIND_STATIC | text-yellow-400
+
+📁 components/organisms/DynamicRuleBuilder.tsx (10 findings)
+   Line 147 | TAILWIND_STATIC | bg-purple-900
+   Line 147 | TAILWIND_STATIC | border-purple-800
+   Line 147 | TAILWIND_STATIC | text-purple-200
+   Line 408 | TAILWIND_STATIC | bg-orange-900
+   Line 408 | TAILWIND_STATIC | border-orange-900
+   Line 409 | TAILWIND_STATIC | text-orange-400
+   Line 458 | TAILWIND_STATIC | text-orange-400
+   Line 458 | TAILWIND_STATIC | text-orange-300
+   Line 458 | TAILWIND_STATIC | bg-orange-900
+   Line 458 | TAILWIND_STATIC | border-orange-900
+
+📁 components/organisms/InterceptModal.tsx (4 findings)
+   Line 230 | TAILWIND_STATIC | border-amber-500
+   Line 231 | TAILWIND_STATIC | bg-amber-500
+   Line 233 | TAILWIND_STATIC | text-orange-400
+   Line 236 | TAILWIND_STATIC | text-amber-400
+
+📁 components/organisms/modals/EditPokemonModal/EditPokemonProfile.tsx (6 findings)
+   Line 273 | TAILWIND_STATIC | text-pink-500
+   Line 411 | TAILWIND_STATIC | ring-yellow-400
+   Line 411 | TAILWIND_STATIC | ring-yellow-400
+   Line 411 | TAILWIND_STATIC | bg-yellow-400
+   Line 411 | TAILWIND_STATIC | border-yellow-500
+   Line 414 | TAILWIND_STATIC | text-yellow-400
+
+📁 components/organisms/modals/TurnResolutionModal.tsx (17 findings)
+   Line 96 | TAILWIND_STATIC | text-amber-400
+   Line 122 | TAILWIND_STATIC | border-amber-500
+   Line 124 | TAILWIND_STATIC | bg-amber-500
+   Line 130 | TAILWIND_STATIC | text-amber-400
+   Line 133 | TAILWIND_STATIC | text-amber-200
+   Line 193 | TAILWIND_STATIC | bg-amber-950
+   Line 193 | TAILWIND_STATIC | border-amber-500
+   Line 193 | TAILWIND_STATIC | text-amber-300
+   Line 202 | TAILWIND_STATIC | bg-orange-950
+   Line 202 | TAILWIND_STATIC | border-orange-500
+   Line 202 | TAILWIND_STATIC | text-orange-300
+   Line 216 | TAILWIND_STATIC | text-orange-400
+   Line 239 | TAILWIND_STATIC | text-amber-500
+   Line 239 | TAILWIND_STATIC | ring-amber-500
+   Line 271 | TAILWIND_STATIC | text-amber-300
+   Line 300 | TAILWIND_STATIC | text-amber-500
+   Line 300 | TAILWIND_STATIC | ring-amber-500
+
+📁 components/organisms/PCBoxGrid.tsx (70 findings)
+   Line 28 | TAILWIND_STATIC | border-cyan-700
+   Line 28 | TAILWIND_STATIC | text-cyan-100
+   Line 29 | TAILWIND_STATIC | border-indigo-700
+   Line 29 | TAILWIND_STATIC | text-indigo-100
+   Line 30 | TAILWIND_STATIC | border-fuchsia-600
+   Line 30 | TAILWIND_STATIC | text-fuchsia-100
+   Line 31 | TAILWIND_STATIC | border-orange-700
+   Line 31 | TAILWIND_STATIC | text-orange-100
+   Line 553 | TAILWIND_STATIC | border-cyan-500
+   Line 554 | TAILWIND_STATIC | border-indigo-500
+   Line 555 | TAILWIND_STATIC | border-fuchsia-500
+   Line 556 | TAILWIND_STATIC | border-orange-500
+   Line 562 | TAILWIND_STATIC | border-cyan-500
+   Line 562 | TAILWIND_STATIC | ring-cyan-500
+   Line 563 | TAILWIND_STATIC | border-indigo-500
+   Line 563 | TAILWIND_STATIC | ring-indigo-500
+   Line 564 | TAILWIND_STATIC | border-fuchsia-500
+   Line 564 | TAILWIND_STATIC | ring-fuchsia-500
+   Line 565 | TAILWIND_STATIC | border-orange-500
+   Line 565 | TAILWIND_STATIC | ring-orange-500
+   Line 690 | TAILWIND_STATIC | bg-purple-950
+   Line 690 | TAILWIND_STATIC | border-purple-500
+   Line 692 | TAILWIND_STATIC | text-purple-400
+   Line 693 | TAILWIND_STATIC | text-purple-100
+   Line 694 | TAILWIND_STATIC | text-purple-300
+   Line 700 | TAILWIND_STATIC | text-purple-300
+   Line 715 | TAILWIND_STATIC | text-purple-300
+   Line 730 | TAILWIND_STATIC | text-purple-300
+   Line 751 | TAILWIND_STATIC | bg-purple-950
+   Line 751 | TAILWIND_STATIC | border-purple-500
+   Line 751 | TAILWIND_STATIC | text-purple-200
+   Line 751 | TAILWIND_STATIC | bg-purple-900
+   Line 762 | TAILWIND_STATIC | bg-purple-950
+   Line 762 | TAILWIND_STATIC | border-purple-500
+   Line 762 | TAILWIND_STATIC | text-purple-200
+   Line 762 | TAILWIND_STATIC | bg-purple-900
+   Line 776 | TAILWIND_STATIC | text-orange-200
+   Line 776 | TAILWIND_STATIC | bg-orange-950
+   Line 776 | TAILWIND_STATIC | text-orange-100
+   Line 819 | TAILWIND_STATIC | bg-purple-600
+   Line 819 | TAILWIND_STATIC | bg-purple-500
+   Line 828 | TAILWIND_STATIC | border-cyan-500
+   Line 830 | TAILWIND_STATIC | text-cyan-400
+   Line 831 | TAILWIND_STATIC | text-cyan-100
+   Line 832 | TAILWIND_STATIC | text-cyan-300
+   Line 844 | TAILWIND_STATIC | border-cyan-500
+   Line 844 | TAILWIND_STATIC | bg-cyan-950
+   Line 844 | TAILWIND_STATIC | text-cyan-300
+   Line 859 | TAILWIND_STATIC | border-cyan-500
+   Line 859 | TAILWIND_STATIC | bg-cyan-950
+   Line 859 | TAILWIND_STATIC | text-cyan-200
+   Line 870 | TAILWIND_STATIC | text-cyan-300
+   Line 901 | TAILWIND_STATIC | bg-cyan-600
+   Line 901 | TAILWIND_STATIC | bg-cyan-500
+   Line 929 | TAILWIND_STATIC | text-purple-400
+   Line 992 | TAILWIND_STATIC | border-cyan-500
+   Line 992 | TAILWIND_STATIC | text-cyan-100
+   Line 993 | TAILWIND_STATIC | border-indigo-500
+   Line 993 | TAILWIND_STATIC | text-indigo-100
+   Line 994 | TAILWIND_STATIC | border-fuchsia-500
+   Line 994 | TAILWIND_STATIC | text-fuchsia-100
+   Line 995 | TAILWIND_STATIC | border-orange-500
+   Line 995 | TAILWIND_STATIC | text-orange-100
+   Line 1004 | TAILWIND_STATIC | ring-purple-400
+   Line 1004 | TAILWIND_STATIC | border-purple-400
+   Line 1014 | TAILWIND_STATIC | ring-yellow-400
+   Line 1014 | TAILWIND_STATIC | border-yellow-400
+   Line 1099 | TAILWIND_STATIC | text-cyan-400
+   Line 1154 | TAILWIND_STATIC | ring-yellow-400
+   Line 1154 | TAILWIND_STATIC | border-yellow-400
+
+📁 components/organisms/PokemonCombatCard.tsx (11 findings)
+   Line 220 | TAILWIND_STATIC | border-amber-400
+   Line 220 | TAILWIND_STATIC | ring-amber-400
+   Line 222 | TAILWIND_STATIC | border-cyan-400
+   Line 241 | TAILWIND_STATIC | bg-amber-500
+   Line 242 | TAILWIND_STATIC | text-amber-300
+   Line 357 | TAILWIND_STATIC | bg-orange-900
+   Line 357 | TAILWIND_STATIC | text-orange-400
+   Line 357 | TAILWIND_STATIC | border-orange-900
+   Line 516 | TAILWIND_STATIC | text-amber-400
+   Line 610 | TAILWIND_STATIC | border-amber-500
+   Line 422 | HEX | #ffffff
+
+📁 components/organisms/PokemonMovesTab.tsx (1 findings)
+   Line 160 | TAILWIND_STATIC | text-yellow-400
+
+📁 components/organisms/TrainerPartyRoster.tsx (3 findings)
+   Line 83 | TAILWIND_STATIC | ring-yellow-400
+   Line 83 | TAILWIND_STATIC | border-yellow-400
+   Line 124 | TAILWIND_STATIC | text-yellow-400
+
+📁 components/organisms/TrainerProfileHeader.tsx (3 findings)
+   Line 92 | TAILWIND_STATIC | text-yellow-400
+   Line 100 | TAILWIND_STATIC | text-yellow-400
+   Line 119 | TAILWIND_STATIC | text-yellow-400
+
+📁 components/templates/homebrew/Armory/ItemForge.tsx (4 findings)
+   Line 411 | TAILWIND_STATIC | text-purple-400
+   Line 436 | TAILWIND_STATIC | bg-amber-500
+   Line 436 | TAILWIND_STATIC | border-amber-500
+   Line 436 | TAILWIND_STATIC | text-amber-200
+
+📁 components/templates/homebrew/Bestiary/BestiaryDashboard.tsx (2 findings)
+   Line 181 | TAILWIND_STATIC | text-yellow-400
+   Line 185 | TAILWIND_STATIC | text-cyan-400
+
+📁 components/templates/homebrew/Bestiary/PokemonEditor.tsx (1 findings)
+   Line 498 | TAILWIND_STATIC | text-cyan-400
+
+📁 components/templates/homebrew/Bestiary/steps/Step2Biology.tsx (3 findings)
+   Line 160 | TAILWIND_STATIC | text-cyan-400
+   Line 226 | TAILWIND_STATIC | text-yellow-600
+   Line 362 | TAILWIND_STATIC | text-purple-400
+
+📁 components/templates/homebrew/Spellbook/AbilityForge.tsx (20 findings)
+   Line 1130 | TAILWIND_STATIC | bg-amber-500
+   Line 1130 | TAILWIND_STATIC | border-amber-500
+   Line 1130 | TAILWIND_STATIC | text-amber-200
+   Line 1170 | TAILWIND_STATIC | text-amber-300
+   Line 1224 | TAILWIND_STATIC | text-orange-300
+   Line 1225 | TAILWIND_STATIC | text-orange-300
+   Line 1226 | TAILWIND_STATIC | text-orange-300
+   Line 1227 | TAILWIND_STATIC | text-orange-300
+   Line 1228 | TAILWIND_STATIC | text-orange-300
+   Line 1229 | TAILWIND_STATIC | text-orange-300
+   Line 1230 | TAILWIND_STATIC | text-orange-300
+   Line 1231 | TAILWIND_STATIC | text-orange-300
+   Line 1232 | TAILWIND_STATIC | text-orange-300
+   Line 1233 | TAILWIND_STATIC | text-orange-300
+   Line 1234 | TAILWIND_STATIC | text-orange-300
+   Line 1235 | TAILWIND_STATIC | text-orange-300
+   Line 1269 | TAILWIND_STATIC | text-yellow-200
+   Line 1270 | TAILWIND_STATIC | text-yellow-200
+   Line 1271 | TAILWIND_STATIC | text-yellow-200
+   Line 1272 | TAILWIND_STATIC | text-yellow-200
+
+📁 components/templates/homebrew/Spellbook/MoveForge.tsx (3 findings)
+   Line 500 | TAILWIND_STATIC | bg-amber-500
+   Line 500 | TAILWIND_STATIC | border-amber-500
+   Line 500 | TAILWIND_STATIC | text-amber-200
+
+📁 components/templates/homebrew/Spellbook/TypeForge.tsx (6 findings)
+   Line 247 | TAILWIND_STATIC | text-orange-400
+   Line 247 | TAILWIND_STATIC | border-orange-900
+   Line 255 | TAILWIND_STATIC | border-orange-500
+   Line 255 | TAILWIND_STATIC | bg-orange-500
+   Line 255 | TAILWIND_STATIC | text-orange-400
+   Line 21 | HEX | #ffffff
+
+📁 pages/DMBattlePage.tsx (2 findings)
+   Line 1052 | TAILWIND_STATIC | border-amber-400
+   Line 1304 | TAILWIND_STATIC | bg-amber-500
+
+📁 pages/Settings.tsx (1 findings)
+   Line 333 | HEX | #ffffff
+
+📁 pages/TrainerManager.tsx (8 findings)
+   Line 624 | TAILWIND_STATIC | bg-teal-500
+   Line 624 | TAILWIND_STATIC | bg-teal-500
+   Line 624 | TAILWIND_STATIC | text-teal-300
+   Line 624 | TAILWIND_STATIC | border-teal-500
+   Line 643 | TAILWIND_STATIC | bg-amber-500
+   Line 643 | TAILWIND_STATIC | bg-amber-500
+   Line 643 | TAILWIND_STATIC | text-amber-300
+   Line 643 | TAILWIND_STATIC | border-amber-500
+

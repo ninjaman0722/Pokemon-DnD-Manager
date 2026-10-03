@@ -15,6 +15,7 @@ export type InputProps = Omit<TextFieldProps, 'variant'> & {
 export const Input = forwardRef<HTMLInputElement, InputProps>(({
   fullWidth = true,
   className = '',
+  children,
   maxLength,
   minLength,
   pattern,
@@ -24,27 +25,6 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
   slotProps,
   ...props
 }, ref) => {
-  // Gracefully merge default Tailwind styles with any custom classes/adornments passed via slotProps
-  const inputProps = slotProps?.input as any;
-  const htmlInputProps = slotProps?.htmlInput as any;
-
-  const mergedSlotProps = {
-    input: {
-      ...inputProps,
-      className: `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl text-[var(--text-core)] transition-all font-medium focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm px-3.5 py-1 gap-2 w-full min-w-0 ${inputProps?.className || ''}`,
-    },
-    htmlInput: {
-      maxLength,
-      minLength,
-      pattern,
-      min,
-      max,
-      step,
-      ...htmlInputProps,
-      className: `p-0 font-medium placeholder:opacity-40 bg-transparent border-none outline-none focus:outline-none focus:ring-0 w-full min-w-0 ${htmlInputProps?.className || ''}`,
-    }
-  };
-
   return (
     <TextField
       inputRef={ref}
@@ -55,7 +35,23 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
           border: 'none',
         }
       }}
-      slotProps={mergedSlotProps}
+      slotProps={{
+        input: {
+          className: `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl text-[var(--text-core)] transition-all font-medium focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm px-3.5 py-1 gap-2 w-full min-w-0 ${(slotProps?.input as any)?.className || ''}`,
+          ...slotProps?.input
+        },
+        htmlInput: {
+          maxLength,
+          minLength,
+          pattern,
+          min,
+          max,
+          step,
+          'aria-label': props['aria-label'] || (typeof props.label === 'string' ? props.label : undefined) || props.placeholder || 'Input field',
+          className: `p-0 font-medium placeholder:opacity-40 bg-transparent border-none outline-none focus:outline-none focus:ring-0 w-full min-w-0 ${(slotProps?.htmlInput as any)?.className || ''}`,
+          ...slotProps?.htmlInput
+        }
+      }}
       className={`border-none ${className}`}
       {...props}
     />

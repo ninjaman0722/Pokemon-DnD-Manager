@@ -47,6 +47,7 @@ export const Modal: React.FC<ModalProps> = ({
       maxWidth={false}
       fullWidth
       aria-modal="true"
+      aria-labelledby={typeof title === 'string' ? "modal-title" : undefined}
       style={{ zIndex } as React.CSSProperties}
       slotProps={{
         backdrop: {
@@ -64,7 +65,7 @@ export const Modal: React.FC<ModalProps> = ({
         {title && (
           <div className="p-5 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[var(--bg-surface)]/50">
             {typeof title === 'string' ? (
-              <Typography variant="h3">{title}</Typography>
+              <Typography variant="h3" id="modal-title">{title}</Typography>
             ) : (
               title
             )}

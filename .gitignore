@@ -25,3 +25,6 @@ dist-ssr
 
 # Kilo config
 .kilo/
+
+*storybook.log
+storybook-static

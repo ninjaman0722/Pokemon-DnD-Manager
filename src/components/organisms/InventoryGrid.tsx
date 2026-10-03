@@ -1,7 +1,7 @@
 'use client';
 
 import { Loader2, Plus, Search } from 'lucide-react';
-import type React from 'react';
+import React, { useState, useEffect } from 'react';
 import type { InventoryItem, PokemonInstance, Trainer } from '../../schema';
 import { POCKET_ICONS } from '../../constants/inventory';
 import { useInventory } from '../../hooks/useInventory';
@@ -21,6 +21,7 @@ interface InventoryGridProps {
 	onUpdateInventory: (inventory: Record<string, InventoryItem>) => void;
 	onUseItem: (pokemonId: string, itemKey: string, item: InventoryItem) => void;
 	onGiveItem: (pokemonId: string, itemKey: string, item: InventoryItem) => void;
+	onHoverItem?: (item: InventoryItem | null) => void;
 	isPlayerView?: boolean;
 }
 
@@ -30,8 +31,10 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 	onUpdateInventory,
 	onUseItem,
 	onGiveItem,
+	onHoverItem,
 	isPlayerView = false,
 }) => {
+	const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
 	const {
 		pockets,
 		activePocket,
@@ -59,7 +62,9 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 		handleQuantityChange,
 		resetAction
 	} = useInventory(trainer, partyPokemon, onUpdateInventory);
-
+	useEffect(() => {
+		setExpandedItemId(null);
+	}, [activePocket, tabSearchTerm]);
 	const modalTitle = usingItemKey ? `Select Target for ${inventory[usingItemKey]?.name}` : '';
 
 	return (
@@ -68,13 +73,13 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 			<div className="flex space-x-1 p-2 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] overflow-x-auto custom-scrollbar">
 				{pockets.map((pocket) => {
 					// Fallback to IconOther if the mapped icon doesn't exist for the dynamically fetched pocket
-					const mappedName = pocket === 'machines' ? 'TMs' : 
-						pocket === 'medicine' ? 'Medicines' : 
-						pocket === 'berries' ? 'Berries' :
-						pocket === 'pokeballs' ? 'Pokéballs' : pocket;
-						
+					const mappedName = pocket === 'machines' ? 'TMs' :
+						pocket === 'medicine' ? 'Medicines' :
+							pocket === 'berries' ? 'Berries' :
+								pocket === 'pokeballs' ? 'Pokéballs' : pocket;
+
 					const icon = POCKET_ICONS[mappedName] || POCKET_ICONS['Other'];
-					
+
 					return (
 						<button
 							key={pocket}
@@ -109,7 +114,7 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 				<div className="relative flex-grow">
 					<Search
 						size={16}
-						className="absolute left-3 top-1/2 transform -translate-y-1/2 opacity-50"
+						className="absolute right-3 top-1/2 transform -translate-y-1/2 opacity-50"
 					/>
 					<Input
 						type="text"
@@ -148,9 +153,13 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 							<ItemCard
 								key={item.id}
 								item={item}
+								isExpanded={expandedItemId === item.id}
+								onToggleExpand={() => setExpandedItemId(prev => prev === item.id ? null : item.id)}
 								onUse={() => handleActionClick(item.id, 'USE')}
 								onGive={() => handleActionClick(item.id, 'GIVE')}
 								onQuantityChange={(newQty) => handleQuantityChange(item.id, newQty)}
+								onMouseEnter={() => onHoverItem?.(item)}
+								onMouseLeave={() => onHoverItem?.(null)}
 							/>
 						))}
 					</div>

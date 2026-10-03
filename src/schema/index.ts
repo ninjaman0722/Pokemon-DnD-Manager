@@ -122,7 +122,11 @@ export const CampaignSchema = z.object({
   blacklist: z.record(z.string(), z.object({
     teamBlocked: z.boolean().default(false),
     wildBlocked: z.boolean().default(false)
-  })).optional()
+  })).optional(),
+  spawnRarities: z.record(z.string(), z.enum(['common', 'uncommon', 'rare', 'epic', 'legendary'])).optional(),
+  biomeOverrides: z.record(z.string(), z.array(z.string())).optional(),
+  itemEconomics: z.record(z.string(), z.object({ cost: z.number(), availability: z.enum(['purchasable', 'loot-only', 'unobtainable']) })).optional(),
+  moveRestraints: z.record(z.string(), z.object({ restricted: z.boolean(), specialTraining: z.boolean() })).optional()
 });
 
 export type BaseStats = z.infer<typeof BaseStatsSchema>;

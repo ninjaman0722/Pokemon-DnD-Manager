@@ -3,18 +3,23 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { 
   Search, Sliders, Shield, Sparkles, 
   X, Unlock, Layers, ShieldAlert, Swords,
-  Sun, Trash, Info, Backpack
+  Sun, Trash, Info, Backpack, ArrowLeftRight
 } from 'lucide-react';
 import { useAuthStore } from '../store/zustand/useAuthStore';
 import { useFirebaseSync } from '../hooks/useFirebaseSync';
 import { 
   getCustomPokemonList, getCustomItemsList, getCustomMovesList, getCustomAbilitiesList,
-  updateCampaignBlacklist
+  updateCampaignBlacklist, updateCampaignSpawnRarity, updateCampaignItemEconomics,
+  updateCampaignBiomeOverride, updateCampaignMoveRestraint
 } from '../firebase/db';
 import { 
-  fetchPokemonList, fetchPokemonData, 
-  fetchItemList, fetchItemData, 
-  fetchMoveList, fetchMoveData, 
+  fetchPokemonListWithIds, 
+  fetchPokemonData, 
+  fetchSpeciesAndEvolutionChain,
+  fetchItemList, 
+  fetchItemData,
+  fetchMoveList,
+  fetchMoveData, 
   fetchAbilityData 
 } from '../utils/pokeApi';
 import { Card } from '../components/atoms/Card';
@@ -39,6 +44,7 @@ import { CompendiumAbilitiesTab } from '../components/organisms/compendium/Compe
 import { CompendiumConditionsTab } from '../components/organisms/compendium/CompendiumConditionsTab';
 import { CompendiumTypesTab } from '../components/organisms/compendium/CompendiumTypesTab';
 import { CompendiumWeatherTab } from '../components/organisms/compendium/CompendiumWeatherTab';
+import { CompendiumCompareTab } from '../components/organisms/compendium/CompendiumCompareTab';
 import { CompendiumDetailDrawer } from '../components/organisms/compendium/CompendiumDetailDrawer';
 
 export default function Compendium() {
@@ -53,7 +59,7 @@ export default function Compendium() {
   }, [user, campaign]);
 
   // Tab State
-  const [activeTab, setActiveTab] = useState<'pokemon' | 'items' | 'moves' | 'abilities' | 'conditions' | 'types' | 'weather'>('pokemon');
+  const [activeTab, setActiveTab] = useState<'pokemon' | 'items' | 'moves' | 'abilities' | 'conditions' | 'types' | 'weather' | 'compare'>('pokemon');
   
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
@@ -61,8 +67,23 @@ export default function Compendium() {
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [sourceFilter, setSourceFilter] = useState<'all' | 'official' | 'homebrew'>('all');
 
+  // Compare Deck State
+  const [compareList, setCompareList] = useState<{ id: string; name: string; slug: string }[]>([]);
+
+  const handleToggleCompare = (mon: { id: string; name: string; slug: string }) => {
+    setCompareList(prev => {
+      const exists = prev.some(item => item.slug === mon.slug || item.id === mon.id);
+      if (exists) {
+        return prev.filter(item => item.slug !== mon.slug && item.id !== mon.id);
+      } else {
+        if (prev.length >= 6) return prev;
+        return [...prev, mon];
+      }
+    });
+  };
+
   // Lists State
-  const [pokemonList, setPokemonList] = useState<string[]>([]);
+  const [pokemonList, setPokemonList] = useState<any[]>([]);
   const [customPokemon, setCustomPokemon] = useState<any[]>([]);
   const [itemsList, setItemsList] = useState<string[]>([]);
   const [customItems, setCustomItems] = useState<any[]>([]);
@@ -84,7 +105,7 @@ export default function Compendium() {
   useEffect(() => {
     const loadLists = async () => {
       try {
-        const pkmn = await fetchPokemonList(1500, campaignId);
+        const pkmn = await fetchPokemonListWithIds(1025, campaignId);
         setPokemonList(pkmn);
 
         const items = await fetchItemList(2000, campaignId);
@@ -133,10 +154,55 @@ export default function Compendium() {
       wildBlocked: type === 'wild' ? !existing.wildBlocked : existing.wildBlocked
     };
 
+    setSelectedEntity(prev => (prev && (prev.slug === normalizedName || prev.name?.toLowerCase().trim().replace(/\s+/g, '-') === normalizedName)) 
+      ? { ...prev, teamBlocked: newRules.teamBlocked, wildBlocked: newRules.wildBlocked } 
+      : prev
+    );
+
     try {
       await updateCampaignBlacklist(campaignId, normalizedName, newRules);
     } catch (err) {
       console.error("Failed to update blacklist", err);
+    }
+  };
+
+  const handleUpdateRarity = async (slug: string, rarity: string) => {
+    if (!isDM) return;
+    setSelectedEntity(prev => prev ? { ...prev, rarity } : prev);
+    try {
+      await updateCampaignSpawnRarity(campaignId, slug, rarity);
+    } catch (err) {
+      console.error("Failed to update spawn rarity", err);
+    }
+  };
+
+  const handleUpdateItemEconomics = async (slug: string, cost: number, availability: string) => {
+    if (!isDM) return;
+    const clampedCost = Math.max(0, cost);
+    setSelectedEntity(prev => prev ? { ...prev, cost: clampedCost, availability } : prev);
+    try {
+      await updateCampaignItemEconomics(campaignId, slug, clampedCost, availability);
+    } catch (err) {
+      console.error("Failed to update item economics", err);
+    }
+  };
+
+  const handleUpdateBiomeOverride = async (slug: string, biomes: string[]) => {
+    if (!isDM) return;
+    setSelectedEntity(prev => prev ? { ...prev, habitat: biomes } : prev);
+    try {
+      await updateCampaignBiomeOverride(campaignId, slug, biomes);
+    } catch (err) {
+      console.error("Failed to update biome override", err);
+    }
+  };
+
+  const handleUpdateMoveRestraint = async (slug: string, restricted: boolean, specialTraining: boolean) => {
+    if (!isDM) return;
+    try {
+      await updateCampaignMoveRestraint(campaignId, slug, restricted, specialTraining);
+    } catch (err) {
+      console.error("Failed to update move restraint", err);
     }
   };
 
@@ -152,6 +218,17 @@ export default function Compendium() {
         } else {
           data = await fetchPokemonData(name, 5, campaignId);
           data.isCustom = false;
+          const speciesInfo = await fetchSpeciesAndEvolutionChain(data.species_id || data.name);
+          data = { ...data, ...speciesInfo };
+        }
+
+        const slug = data.slug || name.toLowerCase().trim().replace(/\s+/g, '-');
+        data.slug = slug;
+        if (campaign?.spawnRarities && campaign.spawnRarities[slug]) {
+          data.rarity = campaign.spawnRarities[slug];
+        }
+        if (campaign?.biomeOverrides && campaign.biomeOverrides[slug]) {
+          data.habitat = campaign.biomeOverrides[slug];
         }
       } else if (category === 'item') {
         const custom = customItems.find(i => i.name.toLowerCase() === name.toLowerCase() || i.id.toLowerCase() === name.toLowerCase());
@@ -161,6 +238,12 @@ export default function Compendium() {
           data = await fetchItemData(name, campaignId);
           data.isCustom = false;
         }
+        const slug = data.slug || name.toLowerCase().trim().replace(/\s+/g, '-');
+        data.slug = slug;
+        if (campaign?.itemEconomics && campaign.itemEconomics[slug]) {
+          data.cost = campaign.itemEconomics[slug].cost ?? data.cost;
+          data.availability = campaign.itemEconomics[slug].availability ?? data.availability;
+        }
       } else if (category === 'move') {
         const custom = customMoves.find(m => m.name.toLowerCase() === name.toLowerCase() || m.id.toLowerCase() === name.toLowerCase());
         if (custom) {
@@ -169,6 +252,7 @@ export default function Compendium() {
           data = await fetchMoveData(name, campaignId);
           data.isCustom = false;
         }
+        data.slug = data.slug || name.toLowerCase().trim().replace(/\s+/g, '-');
       } else if (category === 'ability') {
         const custom = customAbilities.find(a => a.name.toLowerCase() === name.toLowerCase() || a.id.toLowerCase() === name.toLowerCase());
         if (custom) {
@@ -177,6 +261,7 @@ export default function Compendium() {
           data = await fetchAbilityData(name, campaignId);
           data.isCustom = false;
         }
+        data.slug = data.slug || name.toLowerCase().trim().replace(/\s+/g, '-');
       }
       setSelectedEntity({ ...data, typeCategory: category });
     } catch (e) {
@@ -193,40 +278,54 @@ export default function Compendium() {
 
   // Master Pokémon processing
   const filteredPokemon = useMemo(() => {
-    const combined = [...new Set([...customPokemon.map(p => p.name), ...pokemonList])];
-    
-    return combined.map(name => {
-      const custom = customPokemon.find(p => p.name.toLowerCase() === name.toLowerCase());
-      const normalizedName = name.toLowerCase().trim().replace(/\s+/g, '-');
-      const blEntry = blacklist[normalizedName] || { teamBlocked: false, wildBlocked: false };
-      
+    const customList = customPokemon.map((cp: any, idx: number) => {
+      const slug = cp.slug || cp.name.toLowerCase().trim().replace(/\s+/g, '-');
+      const blEntry = blacklist[slug] || { teamBlocked: false, wildBlocked: false };
       return {
-        name: custom ? custom.name : name.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
-        slug: normalizedName,
-        isCustom: !!custom,
-        types: custom ? custom.types : [], // Details resolved on fetch
+        id: 9000 + idx,
+        name: cp.name,
+        slug,
+        sprite: cp.sprite_url || 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png',
+        types: cp.types || ['normal'],
+        isCustom: true,
         teamBlocked: blEntry.teamBlocked,
         wildBlocked: blEntry.wildBlocked
       };
-    })
-    .filter(p => {
-      const matchText = p.name.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchSource = sourceFilter === 'all' || 
-                          (sourceFilter === 'homebrew' && p.isCustom) || 
-                          (sourceFilter === 'official' && !p.isCustom);
-      return matchText && matchSource;
-    })
-    .sort((a, b) => {
-      // Sort banned elements strictly to the bottom for Trainers
-      if (!isDM) {
-        const aBanned = a.teamBlocked || a.wildBlocked;
-        const bBanned = b.teamBlocked || b.wildBlocked;
-        if (aBanned && !bBanned) return 1;
-        if (!aBanned && bBanned) return -1;
-      }
-      return a.name.localeCompare(b.name);
     });
-  }, [pokemonList, customPokemon, blacklist, searchQuery, sourceFilter, isDM]);
+
+    const officialList = pokemonList.map(item => {
+      const slug = item.slug || item.name.toLowerCase().trim().replace(/\s+/g, '-');
+      const blEntry = blacklist[slug] || { teamBlocked: false, wildBlocked: false };
+
+      return {
+        ...item,
+        slug,
+        teamBlocked: blEntry.teamBlocked,
+        wildBlocked: blEntry.wildBlocked
+      };
+    });
+
+    const combined = [...customList, ...officialList.filter(o => !customList.some(c => c.slug === o.slug))];
+
+    return combined
+      .filter(p => {
+        const matchText = p.name.toLowerCase().includes(searchQuery.toLowerCase().trim());
+        const matchSource = sourceFilter === 'all' || 
+                            (sourceFilter === 'homebrew' && p.isCustom) || 
+                            (sourceFilter === 'official' && !p.isCustom);
+        const matchType = typeFilter === 'All' || p.types.some((t: string) => t.toLowerCase() === typeFilter.toLowerCase());
+        return matchText && matchSource && matchType;
+      })
+      .sort((a, b) => {
+        if (!isDM) {
+          const aBanned = a.teamBlocked || a.wildBlocked;
+          const bBanned = b.teamBlocked || b.wildBlocked;
+          if (aBanned && !bBanned) return 1;
+          if (!aBanned && bBanned) return -1;
+        }
+        return (a.id || 0) - (b.id || 0);
+      });
+  }, [pokemonList, customPokemon, blacklist, searchQuery, sourceFilter, typeFilter, isDM]);
 
   // Master Items processing
   const filteredItems = useMemo(() => {
@@ -236,6 +335,7 @@ export default function Compendium() {
       const custom = customItems.find(i => i.name.toLowerCase() === name.toLowerCase());
       const normalizedName = name.toLowerCase().trim().replace(/\s+/g, '-');
       const blEntry = blacklist[normalizedName] || { teamBlocked: false, wildBlocked: false };
+      const econ = campaign?.itemEconomics?.[normalizedName];
 
       return {
         name: custom ? custom.name : name.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
@@ -243,7 +343,9 @@ export default function Compendium() {
         isCustom: !!custom,
         category: custom ? custom.category : 'official',
         teamBlocked: blEntry.teamBlocked,
-        wildBlocked: blEntry.wildBlocked
+        wildBlocked: blEntry.wildBlocked,
+        availability: econ?.availability,
+        cost: econ?.cost
       };
     })
     .filter(i => {
@@ -263,7 +365,7 @@ export default function Compendium() {
       }
       return a.name.localeCompare(b.name);
     });
-  }, [itemsList, customItems, blacklist, searchQuery, sourceFilter, categoryFilter, isDM]);
+  }, [itemsList, customItems, blacklist, campaign?.itemEconomics, searchQuery, sourceFilter, categoryFilter, isDM]);
 
   // Master Moves processing
   const filteredMoves = useMemo(() => {
@@ -339,30 +441,86 @@ export default function Compendium() {
 
   // Summary counts of banned elements inside the moderation list
   const bannedList = useMemo(() => {
-    const list: { name: string, category: string, slug: string, teamBlocked: boolean, wildBlocked: boolean }[] = [];
+    const list: { name: string, category: string, slug: string, teamBlocked: boolean, wildBlocked: boolean, rarityOverride?: string, type?: string }[] = [];
+    
     Object.entries(blacklist).forEach(([slug, rules]: any) => {
       if (rules.teamBlocked || rules.wildBlocked) {
-        // Clean display name capitalization
-        const niceName = slug.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+        const matched = customPokemon.find(p => p.slug === slug || p.name?.toLowerCase() === slug) 
+                     || pokemonList.find(p => p.slug === slug || p.name?.toLowerCase() === slug)
+                     || customItems.find(i => i.slug === slug || i.name?.toLowerCase() === slug)
+                     || customMoves.find(m => m.slug === slug || m.name?.toLowerCase() === slug)
+                     || customAbilities.find(a => a.slug === slug || a.name?.toLowerCase() === slug);
+        const rawName = matched?.name || slug;
+        const niceName = rawName.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
         
-        // Infer category based on database lists
         let cat = 'Other';
-        if (customPokemon.some(p => p.name.toLowerCase() === slug) || pokemonList.includes(slug)) cat = 'pokemon';
-        else if (customItems.some(i => i.name.toLowerCase() === slug) || itemsList.includes(slug)) cat = 'item';
-        else if (customMoves.some(m => m.name.toLowerCase() === slug) || movesList.includes(slug)) cat = 'move';
-        else if (customAbilities.some(a => a.name.toLowerCase() === slug) || abilitiesList.includes(slug)) cat = 'ability';
+        if (customPokemon.some(p => p.name.toLowerCase() === slug || p.slug === slug) || pokemonList.some(p => p.slug === slug || p.name?.toLowerCase() === slug)) cat = 'pokemon';
+        else if (customItems.some(i => i.name.toLowerCase() === slug || i.slug === slug) || itemsList.includes(slug)) cat = 'item';
+        else if (customMoves.some(m => m.name.toLowerCase() === slug || m.slug === slug) || movesList.includes(slug)) cat = 'move';
+        else if (customAbilities.some(a => a.name.toLowerCase() === slug || a.slug === slug) || abilitiesList.includes(slug)) cat = 'ability';
 
         list.push({
           name: niceName,
           category: cat,
           slug,
           teamBlocked: rules.teamBlocked,
-          wildBlocked: rules.wildBlocked
+          wildBlocked: rules.wildBlocked,
+          rarityOverride: campaign?.spawnRarities?.[slug]
         });
       }
     });
+
+    Object.entries(campaign?.spawnRarities || {}).forEach(([slug, rarity]: any) => {
+      if (rarity && !list.some(item => item.slug === slug)) {
+        const matched = customPokemon.find(p => p.slug === slug || p.name?.toLowerCase() === slug) || pokemonList.find(p => p.slug === slug || p.name?.toLowerCase() === slug);
+        const rawName = matched?.name || slug;
+        const niceName = rawName.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+        list.push({
+          name: niceName,
+          category: 'pokemon',
+          slug,
+          teamBlocked: false,
+          wildBlocked: false,
+          rarityOverride: rarity,
+          type: 'rarity'
+        });
+      }
+    });
+
+    Object.entries(campaign?.itemEconomics || {}).forEach(([slug, econ]: any) => {
+      if (econ && (econ.cost || econ.availability) && !list.some(item => item.slug === slug)) {
+        const matched = customItems.find(i => i.slug === slug || i.name?.toLowerCase() === slug);
+        const rawName = matched?.name || slug;
+        const niceName = rawName.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+        list.push({
+          name: niceName,
+          category: 'item',
+          slug,
+          teamBlocked: false,
+          wildBlocked: false,
+          type: 'itemEconomics'
+        });
+      }
+    });
+
+    Object.entries(campaign?.moveRestraints || {}).forEach(([slug, rest]: any) => {
+      if (rest && (rest.restricted || rest.specialTraining) && !list.some(item => item.slug === slug)) {
+        const matched = customMoves.find(m => m.slug === slug || m.name?.toLowerCase() === slug);
+        const rawName = matched?.name || slug;
+        const niceName = rawName.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+        list.push({
+          name: niceName,
+          category: 'move',
+          slug,
+          teamBlocked: false,
+          wildBlocked: false,
+          type: 'moveRestraint'
+        });
+      }
+    });
+
     return list;
-  }, [blacklist, customPokemon, pokemonList, customItems, itemsList, customMoves, movesList, customAbilities, abilitiesList]);
+  }, [campaign, blacklist, customPokemon, pokemonList, customItems, itemsList, customMoves, movesList, customAbilities, abilitiesList]);
 
   return (
     <div className="min-h-[100dvh] bg-[var(--bg-surface)] text-[var(--text-core)] pb-12 flex flex-col font-sans transition-colors duration-300">
@@ -411,7 +569,8 @@ export default function Compendium() {
             { id: 'abilities', label: 'Abilities', icon: Sparkles },
             { id: 'conditions', label: 'Conditions', icon: Info },
             { id: 'types', label: 'Types', icon: Layers },
-            { id: 'weather', label: 'Environments', icon: Sun }
+            { id: 'weather', label: 'Environments', icon: Sun },
+            { id: 'compare', label: 'Compare', icon: ArrowLeftRight }
           ].map(t => (
             <button
               key={t.id}
@@ -544,6 +703,8 @@ export default function Compendium() {
               isDM={isDM}
               handleSelectEntity={handleSelectEntity}
               handleToggleBlacklist={handleToggleBlacklist}
+              onToggleCompare={handleToggleCompare}
+              onOpenCompareTab={() => setActiveTab('compare')}
             />
           )}
 
@@ -588,6 +749,24 @@ export default function Compendium() {
             <CompendiumWeatherTab />
           )}
 
+          {activeTab === 'compare' && (
+            <CompendiumCompareTab
+              pokemonList={pokemonList.map(p => p.name)}
+              customPokemon={customPokemon}
+              blacklist={blacklist}
+              isDM={isDM}
+              onSelectType={(type) => {
+                setActiveTab('types');
+                const formattedType = type ? type.charAt(0).toUpperCase() + type.slice(1).toLowerCase() : 'Normal';
+                setSelectedAttackType(formattedType);
+              }}
+              campaignId={campaignId}
+              compareList={compareList}
+              onToggleCompare={handleToggleCompare}
+              setCompareList={setCompareList}
+            />
+          )}
+
         </div>
 
       </main>
@@ -597,6 +776,13 @@ export default function Compendium() {
         onClose={() => setIsDetailDrawerOpen(false)}
         selectedEntity={selectedEntity}
         isLoading={entityDetailsLoading}
+        isDM={isDM}
+        onToggleBlacklist={handleToggleBlacklist}
+        onUpdateRarity={handleUpdateRarity}
+        onUpdateItemEconomics={handleUpdateItemEconomics}
+        onUpdateBiomeOverride={handleUpdateBiomeOverride}
+        onUpdateMoveRestraint={handleUpdateMoveRestraint}
+        moveRestraints={campaign?.moveRestraints || {}}
       />
 
       {/* Moderation Panel Drawer */}
@@ -637,13 +823,23 @@ export default function Compendium() {
                       <div className="flex gap-2">
                         {item.teamBlocked && <Badge variant="status" className="text-[9px] py-0">BANNED ON TEAMS</Badge>}
                         {item.wildBlocked && <Badge variant="secondary" className="text-[9px] py-0">BANNED IN WILD</Badge>}
+                        {item.rarityOverride && <Badge variant="primary" className="text-[9px] py-0">{`Spawn Rarity: ${item.rarityOverride}`}</Badge>}
+                        {item.type === 'itemEconomics' && <Badge variant="secondary" className="text-[9px] py-0 font-mono">Economics Override</Badge>}
                       </div>
                     </div>
                     
                     <button 
                       onClick={async () => {
                         try {
-                          await updateCampaignBlacklist(campaignId, item.slug, { teamBlocked: false, wildBlocked: false });
+                          if (item.type === 'rarity') {
+                            await updateCampaignSpawnRarity(campaignId, item.slug, '');
+                          } else if (item.type === 'itemEconomics') {
+                            await updateCampaignItemEconomics(campaignId, item.slug, 0, '');
+                          } else if (item.type === 'moveRestraint') {
+                            await updateCampaignMoveRestraint(campaignId, item.slug, false, false);
+                          } else {
+                            await updateCampaignBlacklist(campaignId, item.slug, { teamBlocked: false, wildBlocked: false });
+                          }
                         } catch (e) {
                           console.error(e);
                         }

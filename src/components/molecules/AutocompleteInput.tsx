@@ -117,16 +117,26 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
                     placeholder={placeholder}
                     className={className || "w-full pr-8 cursor-pointer"}
                     onKeyDown={handleKeyDown}
+                    slotProps={{
+                        htmlInput: {
+                            role: "combobox",
+                            "aria-autocomplete": "list",
+                            "aria-expanded": showSuggestions,
+                            "aria-label": placeholder || "Search options",
+                        }
+                    }}
                 />
                 <div className="absolute right-3 text-[var(--text-subtle)] pointer-events-none">
                     <ChevronDown size={14} />
                 </div>
             </div>
             {showSuggestions && suggestions.length > 0 && (
-                <ul className="absolute z-[100] w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-md mt-1 max-h-48 overflow-y-auto shadow-2xl">
+                <ul role="listbox" className="absolute z-[100] w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-md mt-1 max-h-48 overflow-y-auto shadow-2xl">
                     {suggestions.map((itemName, index) => (
                         <li
                             key={itemName}
+                            role="option"
+                            aria-selected={index === activeSuggestionIndex}
                             onMouseDown={(e) => {
                                 e.preventDefault(); // Prevents input onBlur
                                 handleSelect(itemName);

@@ -1,7 +1,6 @@
 import React from 'react';
-import { Card } from '../../atoms/Card';
+import { Swords, Activity, Shield } from 'lucide-react';
 import { Typography } from '../../atoms/Typography';
-import { Badge } from '../../atoms/Badge';
 import { TYPE_COLORS } from '../../../constants/compendium';
 
 interface MoveEntry {
@@ -9,6 +8,7 @@ interface MoveEntry {
   slug: string;
   isCustom: boolean;
   type: string;
+  category?: string; // e.g. 'physical', 'special', 'status'
   teamBlocked: boolean;
   wildBlocked: boolean;
 }
@@ -18,69 +18,69 @@ interface CompendiumMovesTabProps {
   isDM: boolean;
   handleSelectEntity: (name: string, category: 'pokemon' | 'item' | 'move' | 'ability') => void;
   handleToggleBlacklist: (name: string, type: 'team' | 'wild') => void;
+  selectedEntityId?: string;
 }
+
+const TypeBadge = ({ type }: { type: string }) => (
+  <span className={`px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider shadow-sm ${TYPE_COLORS[type?.toLowerCase()] || TYPE_COLORS.normal}`}>
+    {type}
+  </span>
+);
 
 export const CompendiumMovesTab: React.FC<CompendiumMovesTabProps> = ({
   filteredMoves,
   isDM,
   handleSelectEntity,
   handleToggleBlacklist,
+  selectedEntityId,
 }) => {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 p-2">
       {filteredMoves.map(m => {
         const isBanned = m.teamBlocked || m.wildBlocked;
+        const isSelected = selectedEntityId === m.slug;
+        const cat = m.category?.toLowerCase();
+        
         return (
-          <Card key={m.slug}
-            variant={isBanned ? 'surface' : 'panel'}
-            className={`relative border transition-all duration-300 group flex flex-col justify-between ${isBanned ? 'opacity-55 hover:opacity-80 border-[var(--color-danger)]/20' : 'hover:border-[var(--color-primary)] hover:shadow-lg'}`} elevation={1}>
-            <div className="flex justify-between items-start gap-4 p-4">
-              <div className="flex-1 cursor-pointer flex gap-3 items-center" onClick={() => handleSelectEntity(m.slug, 'move')}>
-                <Typography component="span" style={{ backgroundColor: TYPE_COLORS[m.type] || 'rgb(168,168,120)' }}
-                  className="w-4 h-8 rounded-full shadow shrink-0 block" />
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <Typography variant="h3" className="font-extrabold group-hover:text-[var(--color-primary)] transition-colors">
-                      {m.name}
-                    </Typography>
-                    {m.isCustom && <Badge variant="secondary" className="text-[10px] py-0">HOMEBREW</Badge>}
-                    {isBanned && <Badge variant="status" className="text-[10px] py-0">Banned</Badge>}
+          <button 
+            key={m.slug} 
+            onClick={() => handleSelectEntity(m.slug, 'move')}
+            className={`w-full flex items-center justify-between p-4 rounded-2xl bg-[var(--bg-panel)] border transition-all duration-300 ${isSelected ? 'border-[var(--color-primary)] ring-1 ring-[var(--color-primary)] shadow-md' : 'border-[var(--border-subtle)] hover:bg-[var(--bg-raised)]'} ${isBanned ? 'opacity-60' : ''}`}
+          >
+             <div className="flex items-center gap-3">
+                {cat === 'physical' ? <Swords size={20} className="text-[var(--color-danger)]" /> :
+                 cat === 'special' ? <Activity size={20} className="text-[var(--color-info)]" /> :
+                 cat === 'status' ? <Shield size={20} className="text-[var(--color-success)]" /> :
+                 <Swords size={20} className="text-[var(--text-subtle)]" />}
+                 
+                <div className="flex flex-col items-start text-left">
+                  <Typography variant="body" className="font-bold text-sm capitalize text-[var(--text-core)]">{m.name}</Typography>
+                  <div className="flex gap-2 items-center mt-1">
+                    {m.isCustom && <Typography variant="caption" className="text-[9px] font-bold text-[var(--text-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)] uppercase">Custom</Typography>}
                   </div>
-                  <Badge variant="default" className="text-[10px] py-0 capitalize opacity-75">{m.type}</Badge>
                 </div>
-              </div>
-
-              {isDM && (
-                <div className="flex flex-col gap-2 shrink-0 bg-black/10 p-2 rounded-xl border border-[var(--border-subtle)]">
-                  <label className="flex items-center gap-2 cursor-pointer text-xs">
-                    <input 
-                      type="checkbox" 
-                      checked={m.teamBlocked} 
-                      onChange={() => handleToggleBlacklist(m.slug, 'team')}
-                      className="w-4 h-4 accent-red-500 rounded cursor-pointer"
-                    />
-                    <Typography component="span" className={m.teamBlocked ? 'text-[var(--color-danger)] font-bold' : 'opacity-60'}>Ban Party</Typography>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer text-xs">
-                    <input 
-                      type="checkbox" 
-                      checked={m.wildBlocked} 
-                      onChange={() => handleToggleBlacklist(m.slug, 'wild')}
-                      className="w-4 h-4 accent-orange-500 rounded cursor-pointer"
-                    />
-                    <Typography component="span" className={m.wildBlocked ? 'text-orange-400 font-bold' : 'opacity-60'}>Ban Wild</Typography>
-                  </label>
-                </div>
-              )}
-            </div>
-          </Card>
+             </div>
+             
+             <div className="flex items-center gap-3 shrink-0">
+               <TypeBadge type={m.type || 'normal'} />
+               {isDM && (
+                 <div className="flex flex-col gap-1">
+                    <div 
+                      onClick={(e) => { e.stopPropagation(); handleToggleBlacklist(m.slug, 'team'); }}
+                      className={`w-5 h-5 rounded flex items-center justify-center border text-[9px] font-bold transition-colors ${m.teamBlocked ? 'bg-[var(--color-danger)] text-white border-[var(--color-danger)]' : 'bg-[var(--bg-surface)] text-[var(--text-subtle)] border-[var(--border-subtle)] hover:border-[var(--color-danger)]'}`}
+                      title="Ban from Player Pools"
+                    >T</div>
+                    <div 
+                      onClick={(e) => { e.stopPropagation(); handleToggleBlacklist(m.slug, 'wild'); }}
+                      className={`w-5 h-5 rounded flex items-center justify-center border text-[9px] font-bold transition-colors ${m.wildBlocked ? 'bg-[var(--color-warning)] text-[var(--bg-surface)] border-[var(--color-warning)]' : 'bg-[var(--bg-surface)] text-[var(--text-subtle)] border-[var(--border-subtle)] hover:border-[var(--color-warning)]'}`}
+                      title="Ban from Wild Pokemon"
+                    >W</div>
+                 </div>
+               )}
+             </div>
+          </button>
         );
       })}
-      {filteredMoves.length === 0 && (
-        <div className="col-span-2 text-center py-12">
-          <Typography variant="body" color="subtle" className="italic">No Moves found matching filter criteria.</Typography>
-        </div>
-      )}
     </div>
   );
 };

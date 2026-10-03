@@ -25,5 +25,10 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": [
+    "src/pages/CompendiumPrototype.tsx",
+    "src/tests/storybook-runner.test.tsx",
+    "src/**/__stories__/*"
+  ]
 }

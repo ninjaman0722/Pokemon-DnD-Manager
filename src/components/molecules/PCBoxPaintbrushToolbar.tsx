@@ -49,19 +49,19 @@ export const PCBoxPaintbrushToolbar: React.FC<PCBoxPaintbrushToolbarProps> = ({
   if (!paintbrushActive) return null;
 
   return (
-    <Card variant="panel" 
-      padding="sm" 
-      className="bg-purple-950/20 border-2 border-purple-500/40 shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 rounded-xl animate-in slide-in-from-top-4 duration-200 z-30 relative" elevation={1}>
+    <Card variant="panel"
+      padding="sm"
+      className="bg-[var(--bg-panel)] border-2 border-[var(--bg-panel)]/30 shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 rounded-xl animate-in slide-in-from-top-4 duration-200 z-30 relative" elevation={1}>
       <div className="flex items-center gap-2">
-        <Paintbrush size={16} className="text-purple-400 animate-pulse" />
-        <Typography variant="body" className="font-bold text-purple-100 text-sm">Slot Paintbrush Tool</Typography>
-        <Typography variant="caption" className="text-purple-300/80 hidden lg:inline-block ml-1 font-medium text-xs">Click slots in the box to paint them!</Typography>
+        <Paintbrush size={16} className="text-[var(--color-primary)] animate-pulse" />
+        <Typography variant="body" className="font-bold text-[var(--text-core)] text-sm">Slot Paintbrush Tool</Typography>
+        <Typography variant="caption" className="text-[var(--text-subtle)] hidden lg:inline-block ml-1 font-medium text-xs">Click slots in the box to paint them!</Typography>
       </div>
 
       <div className="flex items-center gap-3.5 flex-wrap">
         {/* 1. Brush Color */}
         <div className="flex items-center gap-1.5">
-          <Typography variant="label" className="text-purple-300">Color:</Typography>
+          <Typography variant="label" className="text-[var(--text-core)]">Color:</Typography>
           <Select
             value={paintColor}
             onChange={(e) => setPaintColor(e.target.value)}
@@ -80,7 +80,7 @@ export const PCBoxPaintbrushToolbar: React.FC<PCBoxPaintbrushToolbarProps> = ({
 
         {/* 2. Brush Texture */}
         <div className="flex items-center gap-1.5">
-          <Typography variant="label" className="text-purple-300">Texture:</Typography>
+          <Typography variant="label" className="text-[var(--text-core)]">Texture:</Typography>
           <Select
             value={paintTexture}
             onChange={(e) => setPaintTexture(e.target.value)}
@@ -96,7 +96,7 @@ export const PCBoxPaintbrushToolbar: React.FC<PCBoxPaintbrushToolbarProps> = ({
 
         {/* 3. Brush Border Style */}
         <div className="flex items-center gap-1.5">
-          <Typography variant="label" className="text-purple-300">Style:</Typography>
+          <Typography variant="label" className="text-[var(--text-core)]">Style:</Typography>
           <Select
             value={paintStyle}
             onChange={(e) => setPaintStyle(e.target.value)}
@@ -111,7 +111,7 @@ export const PCBoxPaintbrushToolbar: React.FC<PCBoxPaintbrushToolbarProps> = ({
 
         {/* 4. Slot Badge */}
         <div className="flex items-center gap-1.5">
-          <Typography variant="label" className="text-purple-300">Badge:</Typography>
+          <Typography variant="label" className="text-[var(--text-core)]">Badge:</Typography>
           <Select
             value={paintBadge}
             onChange={(e) => setPaintBadge(e.target.value)}
@@ -128,13 +128,13 @@ export const PCBoxPaintbrushToolbar: React.FC<PCBoxPaintbrushToolbarProps> = ({
 
         {/* Transition to Wallpaper Editor */}
         <Button
-          variant="ghost"
+          variant="secondary"
           size="sm"
           onClick={() => {
             setPaintbrushActive(false);
             setShowWallpaperDesigner(true);
           }}
-          className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/35 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
+          className="h-8 px-2.5 bg-[var(--bg-surface)]/40 border border-[var(--border-subtle)] text-[var(--text-core)] text-xs font-bold hover:bg-[var(--bg-surface)]/30 flex items-center gap-1 cursor-pointer"
         >
           🖼️ Wallpaper Editor
         </Button>
@@ -142,10 +142,10 @@ export const PCBoxPaintbrushToolbar: React.FC<PCBoxPaintbrushToolbarProps> = ({
         {/* Unified Reset Dropdown */}
         <div className="relative">
           <Button
-            variant="ghost"
+            variant="action"
             size="sm"
             onClick={() => setShowResetDropdown(!showResetDropdown)}
-            className="h-8 px-2.5 bg-purple-950/40 border border-purple-500/30 text-purple-200 text-xs font-bold hover:bg-purple-900/30 flex items-center gap-1 cursor-pointer"
+            className="h-8 px-2.5 bg-[var(--bg-surface)]/40 border border-[var(--border-subtle)] text-[var(--text-core)] text-xs font-bold hover:bg-[var(--bg-surface)]/30 flex items-center gap-1 cursor-pointer"
             title="Reset customization options"
           >
             Reset... <Typography component="span" className="text-[10px] opacity-70">▼</Typography>
@@ -153,17 +153,17 @@ export const PCBoxPaintbrushToolbar: React.FC<PCBoxPaintbrushToolbarProps> = ({
 
           {showResetDropdown && (
             <div className="absolute top-9 right-0 w-44 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] shadow-2xl p-2 z-50 space-y-1 animate-in fade-in zoom-in-95 duration-100">
-              <button 
+              <button
                 type="button"
                 onClick={() => {
                   handleResetBoxWallpaper();
                   setShowResetDropdown(false);
                 }}
-                className="w-full text-left px-2.5 py-1.5 text-xs text-orange-200 hover:bg-orange-950/20 hover:text-orange-100 rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
+                className="w-full text-left px-2.5 py-1.5 text-xs [var(--color-primary)] hover:bg-[var(--bg-surface)]/30 hover:text-[var(--color-primary)] rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 Reset Theme
               </button>
-              <button 
+              <button
                 type="button"
                 onClick={() => {
                   handleClearPaintedSlots();
@@ -173,7 +173,7 @@ export const PCBoxPaintbrushToolbar: React.FC<PCBoxPaintbrushToolbarProps> = ({
               >
                 Clear Slots
               </button>
-              <button 
+              <button
                 type="button"
                 onClick={() => {
                   handleResetEntireBox();
@@ -189,7 +189,7 @@ export const PCBoxPaintbrushToolbar: React.FC<PCBoxPaintbrushToolbarProps> = ({
 
         {/* Cancel Button */}
         <Button
-          variant="ghost"
+          variant="action"
           size="sm"
           onClick={handleCancelCustomization}
           className="h-8 px-3 border border-[var(--border-subtle)] text-xs text-[var(--text-subtle)] hover:bg-[var(--bg-raised)] cursor-pointer"
@@ -202,7 +202,7 @@ export const PCBoxPaintbrushToolbar: React.FC<PCBoxPaintbrushToolbarProps> = ({
           variant="primary"
           size="sm"
           onClick={handleApplyWallpaperDesign}
-          className="h-8 px-4 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-md border-0 cursor-pointer"
+          className="h-8 px-4 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white font-bold text-xs shadow-md border-0 cursor-pointer"
         >
           Apply Design
         </Button>

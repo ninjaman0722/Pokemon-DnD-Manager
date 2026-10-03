@@ -14,7 +14,7 @@ interface AlertModalProps {
 export const AlertModal: React.FC<AlertModalProps> = ({ isOpen, onClose, title = "Alert", message }) => {
   return (
     <Modal isOpen={isOpen} onClose={onClose} maxWidth="sm" title={
-      <div className="flex items-center gap-2 text-yellow-400">
+      <div className="flex items-center gap-2 text-[var(--color-warning)]">
         <AlertCircle size={20} />
         <Typography variant="h4" as="span">{title}</Typography>
       </div>

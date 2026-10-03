@@ -6,18 +6,18 @@ interface BadgeProps {
   variant?: 'type' | 'status' | 'default' | 'primary' | 'secondary';
   color?: string; // Optional custom color mapping
   className?: string;
+  onClick?: React.MouseEventHandler<HTMLDivElement>;
 }
 
-export const Badge: React.FC<BadgeProps> = ({ children, variant = 'default', color, className = '' }) => {
+export const Badge: React.FC<BadgeProps> = ({ children, variant = 'default', color, className = '', onClick }) => {
   const isType = variant === 'type';
-  const baseStyles = `text-[10px] ${
-    isType 
-      ? 'uppercase font-black tracking-widest px-0 h-[22px] rounded-full shadow-sm border border-black/10 text-[9px]' 
-      : 'normal-case font-bold tracking-wider px-2 py-0.5 rounded-sm border h-auto'
-  } inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-all duration-300 hover:scale-105 cursor-default`;
-  
+  const baseStyles = `text-[10px] ${isType
+    ? 'uppercase font-black tracking-widest px-0 h-[22px] rounded-full shadow-sm border border-black/10 text-[9px]'
+    : 'normal-case font-bold tracking-wider px-2 py-0.5 rounded-sm border h-auto'
+    } inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-all duration-300 hover:scale-105 cursor-default`;
+
   let variantStyles = "bg-[var(--bg-surface)] text-[var(--text-core)] border-[var(--border-subtle)]";
-  
+
   if (variant === 'status') {
     variantStyles = "bg-[var(--color-status-brn)]/20 text-[var(--color-status-brn)] border-[var(--color-status-brn)]/50";
   } else if (variant === 'primary') {
@@ -34,6 +34,7 @@ export const Badge: React.FC<BadgeProps> = ({ children, variant = 'default', col
     <Chip
       label={children}
       className={`${baseStyles} ${finalStyles} ${className}`}
+      onClick={onClick}
       sx={{
         '& .MuiChip-label': {
           paddingLeft: isType ? '12px' : '0px',

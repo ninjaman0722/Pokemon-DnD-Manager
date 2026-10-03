@@ -11,6 +11,7 @@ import { ProgressBar } from '../atoms/ProgressBar';
 import { Sprite } from '../atoms/PokemonSprite';
 import { ItemSprite } from '../atoms/ItemSprite';
 import { Typography } from '../atoms/Typography';
+import { STATUS_COLORS } from '../../utils/constants';
 
 interface TrainerPartyRosterProps {
 	trainer: Trainer;
@@ -169,8 +170,11 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 								<div className="flex gap-1 mb-3 flex-wrap">
 									{pokemon.status_conditions?.length > 0 &&
 										pokemon.status_conditions[0].type !== 'None' && (
-											<Badge variant="status">
-												{pokemon.status_conditions[0].type.slice(0, 3)}
+											<Badge
+												variant="status"
+												color={STATUS_COLORS[pokemon.status_conditions[0].type.toLowerCase()]}
+											>
+												{pokemon.status_conditions[0].type}
 											</Badge>
 										)}
 								</div>
@@ -181,10 +185,10 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 											HP
 										</Typography>
 										<Typography component="span" className={
-												pokemon.current_hp < pokemon.max_hp / 2
-													? 'text-[var(--color-hp-med)]'
-													: 'text-[var(--color-hp-high)]'
-											}>
+											pokemon.current_hp < pokemon.max_hp / 2
+												? 'text-[var(--color-hp-med)]'
+												: 'text-[var(--color-hp-high)]'
+										}>
 											{pokemon.current_hp} / {pokemon.max_hp}
 										</Typography>
 									</div>
