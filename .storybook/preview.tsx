@@ -1,8 +1,6 @@
 import type { Preview } from "@storybook/react";
 import React from "react";
 import { initialize, mswLoader } from "msw-storybook-addon";
-import { Provider } from "react-redux";
-import { store } from "../src/store/redux/store";
 import { ThemeProvider, StyledEngineProvider } from "@mui/material/styles";
 import { CssBaseline } from "@mui/material";
 import { useThemeStore } from "../src/store/zustand/useThemeStore";
@@ -88,18 +86,16 @@ const preview: Preview = {
       const muiTheme = getDynamicTheme(mode, activePreset);
 
       return (
-        <Provider store={store}>
-          <StyledEngineProvider injectFirst>
-            <ThemeProvider theme={muiTheme}>
-              <CssBaseline />
-              <div className="bg-[var(--bg-panel)] text-[var(--text-core)] font-display p-8 rounded-xl border border-[var(--border-subtle)] w-full flex justify-center shadow-[var(--shadow-card)] my-4">
-                <div className="w-full max-w-4xl">
-                  <Story />
-                </div>
+        <StyledEngineProvider injectFirst>
+          <ThemeProvider theme={muiTheme}>
+            <CssBaseline />
+            <div className="bg-[var(--bg-panel)] text-[var(--text-core)] font-display p-8 rounded-xl border border-[var(--border-subtle)] w-full flex justify-center shadow-[var(--shadow-card)] my-4">
+              <div className="w-full max-w-4xl">
+                <Story />
               </div>
-            </ThemeProvider>
-          </StyledEngineProvider>
-        </Provider>
+            </div>
+          </ThemeProvider>
+        </StyledEngineProvider>
       );
     },
   ],

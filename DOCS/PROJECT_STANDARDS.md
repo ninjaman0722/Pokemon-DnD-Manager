@@ -55,8 +55,9 @@ Randomness when *creating* a Pokémon (nature, gender, shiny, starting moves) is
 ## 7. State
 
 - Zustand (`src/store/zustand`: auth, drag, theme) holds UI and session state. Always use a selector (`useThemeStore(s => s.mode)`), never the whole store.
-- Redux (`src/store/redux`) holds the PokéAPI and homebrew caches.
-- Firestore is the source of truth for anything permanent. Don't add a third state library.
+- Firestore is the source of truth for anything permanent. Read it with `onSnapshot` listeners in hooks (`useFirebaseSync`, `useFirebaseCollection`, `useHomebrewSync`, `useDynamicList`) or the helpers in `src/firebase/db.ts`.
+- PokéAPI responses are cached by URL in a module-level cache in `src/utils/pokeApi.ts` (`fetchCached`); custom Pokémon lists are cached per campaign there too.
+- There is no Redux. Don't add another state library.
 
 ## 8. Types
 

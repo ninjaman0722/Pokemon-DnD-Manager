@@ -6,8 +6,6 @@ import { setProjectAnnotations } from '@storybook/react';
 import { userEvent } from 'storybook/test';
 import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
-import { Provider } from 'react-redux';
-import { store } from '../store/redux/store';
 import { ThemeProvider, StyledEngineProvider, CssBaseline } from '@mui/material/styles';
 import { getDynamicTheme } from '../theme';
 import { useThemeStore } from '../store/zustand/useThemeStore';
@@ -39,18 +37,16 @@ const previewAnnotations = {
       const muiTheme = getDynamicTheme(mode, activePreset);
 
       return (
-        <Provider store={store}>
-          <StyledEngineProvider injectFirst>
-            <ThemeProvider theme={muiTheme}>
-              <CssBaseline />
-              <div className="bg-[var(--bg-panel)] text-[var(--text-core)] font-display p-8 rounded-xl border border-[var(--border-subtle)] w-full flex justify-center shadow-[var(--shadow-card)] my-4">
-                <div className="w-full max-w-4xl">
-                  <Story />
-                </div>
+        <StyledEngineProvider injectFirst>
+          <ThemeProvider theme={muiTheme}>
+            <CssBaseline />
+            <div className="bg-[var(--bg-panel)] text-[var(--text-core)] font-display p-8 rounded-xl border border-[var(--border-subtle)] w-full flex justify-center shadow-[var(--shadow-card)] my-4">
+              <div className="w-full max-w-4xl">
+                <Story />
               </div>
-            </ThemeProvider>
-          </StyledEngineProvider>
-        </Provider>
+            </div>
+          </ThemeProvider>
+        </StyledEngineProvider>
       );
     },
   ],

@@ -3,8 +3,6 @@ import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ThemeProvider, StyledEngineProvider } from '@mui/material/styles';
 import { CssBaseline } from '@mui/material';
-import { Provider } from 'react-redux';
-import { store } from './store/redux/store.ts';
 import { getDynamicTheme } from './theme.ts';
 import { useThemeStore } from './store/zustand/useThemeStore.ts';
 import './index.css';
@@ -31,11 +29,9 @@ const AppWrapper = () => {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Provider store={store}>
-      <StyledEngineProvider injectFirst>
-        <AppWrapper />
-      </StyledEngineProvider>
-    </Provider>
+    <StyledEngineProvider injectFirst>
+      <AppWrapper />
+    </StyledEngineProvider>
   </StrictMode>,
 );
 
