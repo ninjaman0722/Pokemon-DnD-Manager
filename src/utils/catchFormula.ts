@@ -4,7 +4,7 @@ import FormulaConstants from '../engine/data/FormulaConstants.json';
 /**
  * Interface for input parameters to the catch mechanics calculator.
  */
-export interface CatchParams {
+interface CatchParams {
   hpMax: number;
   hpCurrent: number;
   baseCatchRate: number;
@@ -19,7 +19,7 @@ export interface CatchParams {
 /**
  * Interface for output results of the catch mechanics calculator.
  */
-export interface CatchResults {
+interface CatchResults {
   baseDC: number;
   playerModifier: number;
   aCurrent: number;

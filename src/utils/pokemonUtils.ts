@@ -39,7 +39,7 @@ export const calculateMaxHp = (baseHp: number, level: number): number => {
   return calculateStat('hp', baseHp, level, 'Hardy', true);
 };
 
-export interface ItemEffectResult {
+interface ItemEffectResult {
   pokemonUpdates?: Partial<PokemonInstance>;
   inventoryUpdates?: Record<string, InventoryItem>;
   error?: { title: string; message: string };

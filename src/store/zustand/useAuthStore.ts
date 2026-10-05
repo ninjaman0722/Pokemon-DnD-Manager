@@ -39,8 +39,8 @@ export const SignUpPayloadSchema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
-export type LoginPayload = z.infer<typeof LoginPayloadSchema>;
-export type SignUpPayload = z.infer<typeof SignUpPayloadSchema>;
+type LoginPayload = z.infer<typeof LoginPayloadSchema>;
+type SignUpPayload = z.infer<typeof SignUpPayloadSchema>;
 
 interface AuthState {
   user: User | null;

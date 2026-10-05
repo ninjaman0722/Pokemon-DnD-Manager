@@ -195,7 +195,7 @@ export const deletePokemon = async (pokemonId: string) => {
 // --- Homebrew Engine & Custom Collections ---
 
 // Each kind lives in campaigns/{campaignId}/custom_{kind}, keyed by the slugged name.
-export type CustomKind = 'pokemon' | 'items' | 'moves' | 'abilities' | 'types' | 'conditions' | 'environments' | 'hazards' | 'skills';
+type CustomKind = 'pokemon' | 'items' | 'moves' | 'abilities' | 'types' | 'conditions' | 'environments' | 'hazards' | 'skills';
 
 export const saveCustom = async (campaignId: string, kind: CustomKind, data: any) => {
   const docId = data.name.toLowerCase().replace(/\s+/g, '-');

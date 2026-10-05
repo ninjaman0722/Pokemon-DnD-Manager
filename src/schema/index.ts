@@ -14,7 +14,7 @@ export const StatusConditionSchema = z.object({
   turns_active: z.number().default(0),
 });
 
-export const AbilitySchema = z.object({
+const AbilitySchema = z.object({
   name: z.string(),
   is_hidden: z.boolean()
 });
@@ -75,7 +75,7 @@ export const InventoryItemSchema = z.object({
   effect_text: z.string(),
 });
 
-export const SlotDesignSchema = z.object({
+const SlotDesignSchema = z.object({
   color: z.string(),
   texture: z.string(),
   style: z.string(),
@@ -134,50 +134,9 @@ export type StatusCondition = z.infer<typeof StatusConditionSchema>;
 export type PokemonInstance = z.infer<typeof PokemonInstanceSchema>;
 export type InventoryItem = z.infer<typeof InventoryItemSchema>;
 export type PCBox = z.infer<typeof PCBoxSchema>;
-export type SlotDesign = z.infer<typeof SlotDesignSchema>;
 export type WallpaperDesign = z.infer<typeof WallpaperDesignSchema>;
 export type Trainer = z.infer<typeof TrainerSchema>;
 export type Campaign = z.infer<typeof CampaignSchema>;
-
-export const MoveDataSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  type: z.string(),
-  category: z.enum(['physical', 'special', 'status']),
-  power: z.number().nullable(),
-  base_power: z.number().nullable().optional(),
-  accuracy: z.number().nullable(),
-  pp: z.number(),
-  priority: z.number(),
-  effect_text: z.string(),
-  description: z.string().optional(),
-  target: z.string().optional(),
-  tabletop_mechanics: z.object({
-    range_type: z.string(),
-    range_distance: z.number(),
-    is_aoe: z.boolean(),
-    aoe_shape: z.string(),
-    aoe_size: z.number()
-  }).optional(),
-  triggers: z.array(z.any()).optional()
-});
-
-export type MoveData = z.infer<typeof MoveDataSchema>;
-
-export const ItemDataSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  category: z.string(),
-  sprite_url: z.string(),
-  effect_text: z.string(),
-  modifiers: z.object({
-    stat_target: z.string(),
-    multiplier: z.number()
-  }).optional(),
-  triggers: z.array(z.any()).default([])
-});
-
-export type ItemData = z.infer<typeof ItemDataSchema>;
 
 export const CustomAbilitySchema = z.object({
   id: z.string(),
@@ -269,5 +228,3 @@ export const CustomAbilitySchema = z.object({
   convert_move_type: z.object({ from_type: z.string(), to_type: z.string() }).optional(),
   custom_logs: z.record(z.string(), z.string()).optional()
 });
-
-export type CustomAbility = z.infer<typeof CustomAbilitySchema>;

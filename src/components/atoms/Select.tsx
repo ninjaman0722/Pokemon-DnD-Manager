@@ -2,7 +2,7 @@ import React, { Children, isValidElement, forwardRef } from 'react';
 import { Select as MUISelect, MenuItem } from '@mui/material';
 import type { SelectProps as MUISelectProps } from '@mui/material';
 
-export interface SelectProps extends Omit<MUISelectProps, 'native' | 'onChange'> {
+interface SelectProps extends Omit<MUISelectProps, 'native' | 'onChange'> {
   native?: boolean;
   onChange?: React.ChangeEventHandler<HTMLSelectElement>;
 }

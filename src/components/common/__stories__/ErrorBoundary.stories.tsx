@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import React from 'react';
-import { ErrorBoundary } from '../ErrorBoundary';
+import ErrorBoundary from '../ErrorBoundary';
 import { Typography } from '../../atoms/Typography';
 
 const BuggyComponent: React.FC<{ shouldThrow?: boolean }> = ({ shouldThrow = true }) => {

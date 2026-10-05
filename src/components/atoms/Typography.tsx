@@ -4,7 +4,7 @@ import type { TypographyProps as MUITypographyProps } from '@mui/material';
 type TypographyVariant = 'h1' | 'h2' | 'h3' | 'h4' | 'body' | 'label' | 'caption';
 type TypographyColor = 'core' | 'subtle' | 'danger' | 'success' | 'warning' | 'brand';
 
-export interface TypographyProps extends Omit<MUITypographyProps, 'color' | 'variant'> {
+interface TypographyProps extends Omit<MUITypographyProps, 'color' | 'variant'> {
   variant?: TypographyVariant;
   color?: TypographyColor;
   as?: React.ElementType;

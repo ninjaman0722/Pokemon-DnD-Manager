@@ -6,7 +6,7 @@ import { Button } from '../components/atoms/Button';
 import { ShareButton } from '../components/common/ShareButton';
 import { ArrowLeft, Sparkles, MapPin, Sword, Shield, Activity } from 'lucide-react';
 
-export const ShareDetail: React.FC = () => {
+const ShareDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
 
   // Determine a nice mock item name or campaign based on id

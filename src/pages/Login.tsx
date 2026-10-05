@@ -9,7 +9,7 @@ import { Typography } from '../components/atoms/Typography';
 import { Lock, Mail, Eye, EyeOff, User } from 'lucide-react';
 import { z } from 'zod';
 
-export const Login: React.FC = () => {
+const Login: React.FC = () => {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const isLoading = useAuthStore((state) => state.isLoading);

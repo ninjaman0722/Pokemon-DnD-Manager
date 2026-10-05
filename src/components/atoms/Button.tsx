@@ -5,7 +5,7 @@ import type { ButtonProps as MUIButtonProps } from '@mui/material';
 type ButtonVariant = 'primary' | 'danger' | 'ghost' | 'action' | 'success' | 'outline' | 'secondary';
 type ButtonSize = 'sm' | 'md' | 'lg';
 
-export interface ButtonProps extends Omit<MUIButtonProps, 'variant' | 'size'> {
+interface ButtonProps extends Omit<MUIButtonProps, 'variant' | 'size'> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   selected?: boolean;

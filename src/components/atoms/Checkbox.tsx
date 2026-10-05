@@ -2,7 +2,7 @@ import { forwardRef } from 'react';
 import { Checkbox as MUICheckbox } from '@mui/material';
 import type { CheckboxProps as MUICheckboxProps } from '@mui/material';
 
-export interface CheckboxProps extends Omit<MUICheckboxProps, 'color'> {
+interface CheckboxProps extends Omit<MUICheckboxProps, 'color'> {
   color?: 'primary' | 'secondary' | 'success' | 'danger' | 'warning';
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 }

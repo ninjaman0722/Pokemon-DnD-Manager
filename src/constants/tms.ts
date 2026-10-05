@@ -21,4 +21,3 @@ export const TM_DICTIONARY = Array.from(new Set([
   "infestation", "nature-power", "power-up-punch", "dazzling-gleam", "confide"
 ]));
 
-export const isTM = (moveName: string) => TM_DICTIONARY.includes(moveName);

@@ -124,7 +124,7 @@ export const fetchAbilityData = async (name: string, campaignId?: string) => {
 
 let cachedTypeMap: Record<string, string[]> | null = null;
 
-export const fetchPokemonTypeMap = async (): Promise<Record<string, string[]>> => {
+const fetchPokemonTypeMap = async (): Promise<Record<string, string[]>> => {
   if (cachedTypeMap) return cachedTypeMap;
   try {
     const data = await fetchCached('https://pokeapi.co/api/v2/type?limit=20');
@@ -217,7 +217,7 @@ export const fetchPokemonListWithIds = async (limit = 1025, campaignId?: string)
   }
 };
 
-export const buildEvolutionTreeHelper = (chainNode: any, varietiesMap: Record<string, any[]>) => {
+const buildEvolutionTreeHelper = (chainNode: any, varietiesMap: Record<string, any[]>) => {
   if (!chainNode) return [];
 
   const regionalKeywords = ['alola', 'galar', 'hisui', 'paldea'];
@@ -884,7 +884,7 @@ export const fetchPokemonLearnset = async (pokemonName: string, campaignId?: str
   }
 };
 
-export interface EvoTreeNode {
+interface EvoTreeNode {
   id: string;
   name: string;
   rawName: string;
@@ -894,7 +894,7 @@ export interface EvoTreeNode {
   evolves_to: EvoTreeNode[];
 }
 
-export const getRootSpeciesName = async (name: string, campaignId?: string): Promise<string> => {
+const getRootSpeciesName = async (name: string, campaignId?: string): Promise<string> => {
   const cleanName = name.toLowerCase().trim();
   if (campaignId) {
     const customList = await getCachedCustomPokemonList(campaignId);
@@ -924,7 +924,7 @@ export const getRootSpeciesName = async (name: string, campaignId?: string): Pro
   return name;
 };
 
-export const buildCustomTreeNode = async (name: string, campaignId?: string, method?: string, methodType?: string): Promise<EvoTreeNode> => {
+const buildCustomTreeNode = async (name: string, campaignId?: string, method?: string, methodType?: string): Promise<EvoTreeNode> => {
   const cleanName = name.toLowerCase().trim();
   let id = cleanName;
   let displayName = name;

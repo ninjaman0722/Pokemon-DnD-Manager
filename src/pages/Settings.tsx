@@ -8,7 +8,7 @@ import { Typography } from '../components/atoms/Typography';
 import { useAuthStore } from '../store/zustand/useAuthStore';
 import { ArrowLeft, User, Mail, Lock, Check } from 'lucide-react';
 
-export const Settings: React.FC = () => {
+const Settings: React.FC = () => {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const updateUsername = useAuthStore((state) => state.updateUsername);

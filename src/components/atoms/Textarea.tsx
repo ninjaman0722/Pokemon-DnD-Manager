@@ -2,7 +2,7 @@ import { forwardRef } from 'react';
 import { TextField } from '@mui/material';
 import type { TextFieldProps } from '@mui/material';
 
-export type TextareaProps = Omit<TextFieldProps, 'variant'> & {
+type TextareaProps = Omit<TextFieldProps, 'variant'> & {
   fullWidth?: boolean;
 };
 

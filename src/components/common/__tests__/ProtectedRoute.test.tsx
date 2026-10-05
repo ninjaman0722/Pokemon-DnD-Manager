@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import { ProtectedRoute } from '../ProtectedRoute';
+import ProtectedRoute from '../ProtectedRoute';
 
 // Mock store
 const mockSetRedirectPath = vi.fn();

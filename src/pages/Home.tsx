@@ -13,7 +13,7 @@ import { ConfirmModal } from '../components/atoms/ConfirmModal';
 import { AlertModal } from '../components/atoms/AlertModal';
 import { useAuthStore } from '../store/zustand/useAuthStore';
 
-export const Home: React.FC = () => {
+const Home: React.FC = () => {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
 
