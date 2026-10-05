@@ -403,7 +403,7 @@ export const ENGINE_CONDITIONS = [
 ];
 
 export interface EvaluationContext {
-  battleEngine: any; // Refers to BattleEngine instance
+  battleEngine: any; // Field snapshot: { weather, terrain?, room?, combatants } (active combatants on the field)
   attacker?: CombatantState;
   target?: CombatantState;
   defender?: CombatantState;

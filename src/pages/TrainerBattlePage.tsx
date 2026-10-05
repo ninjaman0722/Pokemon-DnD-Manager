@@ -16,7 +16,7 @@ import { Button } from '../components/atoms/Button';
 import { AlertModal } from '../components/atoms/AlertModal';
 import { useAuthStore } from '../store/zustand/useAuthStore';
 import { TrainerBattlePanel } from '../components/organisms/battle/TrainerBattlePanel';
-import { getInitiativeScore } from '../engine/DamageCalculator';
+import { buildTurnOrder } from '../engine/turnOrder';
 
 import EditPokemonModal from '../components/organisms/modals/EditPokemonModal';
 
@@ -159,18 +159,9 @@ const TrainerBattlePage: React.FC = () => {
         replacement_info: remainingQueue[0]
       });
     } else {
-      const isTrickRoom = session.field_effects?.trickRoom === true;
-      
       const activeStates = nextActive
         .map(id => pokemonInstances.find(p => p.id === id))
         .filter(Boolean);
-        
-      const nextTurnOrder = activeStates
-        .map((c: any) => {
-          const score = getInitiativeScore(c, isTrickRoom, { session });
-          return { id: c.id, initiative: score };
-        })
-        .sort((a: any, b: any) => b.initiative - a.initiative);
 
       await updateSession(roomId, {
         active_pokemon_ids: nextActive,
@@ -179,7 +170,7 @@ const TrainerBattlePage: React.FC = () => {
         replacement_info: null,
         round: (session.round || 1) + 1,
         current_turn_index: 0,
-        turn_order: nextTurnOrder
+        turn_order: buildTurnOrder(activeStates, session)
       });
     }
   };

@@ -5,7 +5,8 @@ import {
   evaluateTypeInterception,
   evaluateStatStageReduction,
 } from '../CombatantProperties';
-import { getEffectiveStat, getInitiativeScore } from '../DamageCalculator';
+import { getEffectiveStat } from '../DamageCalculator';
+import { getInitiativeScore } from '../turnOrder';
 
 describe('CombatantProperties & Stat Engines', () => {
   describe('checkDynamicProperty', () => {

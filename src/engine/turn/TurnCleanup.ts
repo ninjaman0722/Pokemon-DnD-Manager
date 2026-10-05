@@ -1,5 +1,6 @@
 import { doesCombatantSuppressWeather, resolveCustomAbilityLog, checkDynamicProperty, formatAbilityName } from '../CombatantProperties';
-import { getEffectiveStat, getInitiativeScore } from '../DamageCalculator';
+import { getEffectiveStat } from '../DamageCalculator';
+import { getInitiativeScore } from '../turnOrder';
 import { ItemMechanics } from '../data/items';
 import { AbilityMechanics } from '../data/abilities';
 import { WeatherMechanics, TerrainMechanics } from '../data/fields';

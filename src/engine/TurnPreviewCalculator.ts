@@ -1,4 +1,5 @@
-import { getEffectiveStat, calculateBaseRawDamage } from './DamageCalculator';
+import { calculateBaseRawDamage } from './DamageCalculator';
+import { getEffectiveSpeed, getInitiativeScore, speedContext } from './turnOrder';
 import { getTypeMultiplier } from './TypeDictionary';
 import { getCombatantAccuracyMultiplier, getCombatantWeatherEvasion, checkDynamicProperty, getModifiedMovePriority, isCombatantImmuneToCrits } from './CombatantProperties';
 import { AbilityMechanics } from './data/abilities';
@@ -74,38 +75,30 @@ export function calculateTurnPreview(
        }
     
     let priority = 0;
+    const engineContext = speedContext(session, combatants);
     if (action.type === 'SWITCH' || action.type === 'ITEM' || action.type === 'RUN') {
       priority = 10;
     } else {
       const moveName = action.moveName || 'Tackle';
       const move = c.moves_details?.[moveName] || { name: moveName, priority: 0 };
-      const engineContext = { session, battleEngine: { weather: session?.field_effects?.weather || 'Clear', combatants } };
       priority = getModifiedMovePriority(c, move, engineContext);
     }
-
-    const baseSpeed = getEffectiveStat(c, 'speed');
-    const isParalyzed = c.status_conditions?.some(
-      (s: any) => ['paralyzed', 'paralysis'].includes(s.type.toLowerCase())
-    );
-    const speed = isParalyzed ? Math.floor(baseSpeed * 0.5) : baseSpeed;
 
     return {
       combatant: c,
       action,
       priority,
-      speed
+      speed: getEffectiveSpeed(c, engineContext),
+      initiative: getInitiativeScore(c, isTrickRoom, engineContext)
     };
   });
 
-  // Sort by priority bracket descending, then speed (slower goes first if Trick Room)
+  // Sort by priority bracket descending, then initiative (speed, reversed under Trick Room, moves_last at the back)
   const sortedTurnOrder = turnOrderData.sort((a, b) => {
     if (a.priority !== b.priority) {
       return b.priority - a.priority;
     }
-    if (isTrickRoom) {
-      return a.speed - b.speed;
-    }
-    return b.speed - a.speed;
+    return b.initiative - a.initiative;
   });
 
   // 3. Deep-clone combatants to simulate their status throughout the turn
@@ -126,11 +119,7 @@ export function calculateTurnPreview(
     const action = item.action;
     
     // Support dynamic priority/speed calculations from simulated stages
-    const dynamicBaseSpeed = getEffectiveStat(actor, 'speed');
-    const dynamicIsPara = actor.status_conditions?.some(
-      (s: any) => ['paralyzed', 'paralysis'].includes(s.type.toLowerCase())
-    );
-    const actorSpeed = dynamicIsPara ? Math.floor(dynamicBaseSpeed * 0.5) : dynamicBaseSpeed;
+    const actorSpeed = getEffectiveSpeed(actor, speedContext(session, combatants));
 
     const actionPreview: PreviewAction = {
       pokemonId: id,
@@ -600,22 +589,17 @@ export function calculateTurnPreview(
     const remainingIndex = idx + 1;
     if (remainingIndex < sortedTurnOrder.length) {
       const remaining = sortedTurnOrder.slice(remainingIndex);
-      
+      const ctx = speedContext(session, combatants);
+      const initiativeOf = (item: typeof remaining[number]) => {
+        const simulated = findSimulated(item.combatant.id);
+        return simulated ? getInitiativeScore(simulated, isTrickRoom, ctx) : item.initiative;
+      };
+
       remaining.sort((a, b) => {
         if (a.priority !== b.priority) {
           return b.priority - a.priority;
         }
-        
-        const actorA = findSimulated(a.combatant.id);
-        const actorB = findSimulated(b.combatant.id);
-        
-        const speedA = actorA ? (actorA.status_conditions?.some((s: any) => ['paralyzed', 'paralysis'].includes(s.type.toLowerCase())) ? Math.floor(getEffectiveStat(actorA, 'speed') * 0.5) : getEffectiveStat(actorA, 'speed')) : a.speed;
-        const speedB = actorB ? (actorB.status_conditions?.some((s: any) => ['paralyzed', 'paralysis'].includes(s.type.toLowerCase())) ? Math.floor(getEffectiveStat(actorB, 'speed') * 0.5) : getEffectiveStat(actorB, 'speed')) : b.speed;
-        
-        if (isTrickRoom) {
-          return speedA - speedB;
-        }
-        return speedB - speedA;
+        return initiativeOf(b) - initiativeOf(a);
       });
 
       sortedTurnOrder.splice(remainingIndex, remaining.length, ...remaining);

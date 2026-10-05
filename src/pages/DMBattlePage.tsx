@@ -8,8 +8,6 @@ import { subscribeToDocument, updateSession, updatePokemon, getCustomAbilitiesLi
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
 import { MoveMechanics } from '../engine/data/MoveMechanics';
 import { AbilityMechanics } from '../engine/data/abilities';
-// @ts-ignore
-import { BattleEngine } from '../engine/BattleEngine';
 import type { PokemonInstance, Trainer } from '../schema';
 import { WEATHER_TYPES, TERRAIN_TYPES, ROOM_TYPES } from '../utils/battleConstants';
 import { PokemonCombatCard, type Combatant } from '../components/organisms/PokemonCombatCard';
@@ -25,7 +23,8 @@ import { Sprite } from '../components/atoms/PokemonSprite';
 import { Select } from '../components/atoms/Select';
 import { fetchMoveData, fetchPokemonData } from '../utils/pokeApi';
 import { getTypeMultiplier } from '../engine/TypeDictionary';
-import { calculateBaseRawDamage, getInitiativeScore } from '../engine/DamageCalculator';
+import { calculateBaseRawDamage } from '../engine/DamageCalculator';
+import { buildTurnOrder, isSpeedReversed } from '../engine/turnOrder';
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
 import { calculateTurnPreview } from '../engine/TurnPreviewCalculator';
 import { resolveTurn } from '../engine/TurnResolver';
@@ -49,7 +48,6 @@ export default function DMBattlePage() {
   const { data: allPokemon, error: pokemonError } = useFirebaseCollection<PokemonInstance>('pokemon_instances');
   const { data: trainers = [], error: trainersError } = useFirebaseCollection<Trainer>('trainers');
 
-  const [engine, setEngine] = useState<any | null>(null);
   const [customAbilities, setCustomAbilities] = useState<any[]>([]);
 
   useEffect(() => {
@@ -634,25 +632,17 @@ export default function DMBattlePage() {
     }
   }, [session, combatants.length, roomId]);
 
+  // Seed the turn order once the opening active Pokémon are on the field
   useEffect(() => {
-    if (combatants.length > 0 && !engine && session) {
-      const playerTeam = combatants.filter(c => c.side === 'player');
-      const opponentTeam = combatants.filter(c => c.side === 'opponent');
-      
-      const newEngine = new BattleEngine();
-      newEngine.initializeField(playerTeam, opponentTeam);
-      
-      if (!session.turn_order || session.turn_order.length === 0) {
-        updateSession(roomId!, { 
-          turn_order: newEngine.turnOrder,
-          current_turn_index: 0,
-          round: 1
-        });
-      }
-      
-      setEngine(newEngine);
-    }
-  }, [combatants.length, engine, roomId, session]);
+    if (!session || session.turn_order?.length > 0 || !session.active_pokemon_ids) return;
+    const initialOrder = buildTurnOrder(combatants.filter(c => session.active_pokemon_ids.includes(c.id)), session);
+    if (initialOrder.length === 0) return;
+    updateSession(roomId!, {
+      turn_order: initialOrder,
+      current_turn_index: 0,
+      round: session.round || 1
+    });
+  }, [combatants.length, roomId, session]);
 
   const anyError = sessionError || pokemonError || trainersError;
 
@@ -872,13 +862,7 @@ export default function DMBattlePage() {
       });
     } else {
       // All faints resolved, proceed to next round!
-      const isTrickRoom = session.field_effects?.trickRoom === true;
-      
-      const activeStates = nextActive.map(id => combatants.find(c => c.id === id) || customOpponents.find(c => c.id === id)).filter(Boolean);
-      const nextTurnOrder = activeStates.map((c: any) => {
-        const score = getInitiativeScore(c, isTrickRoom, { session });
-        return { id: c.id, initiative: score };
-      }).sort((a: any, b: any) => b.initiative - a.initiative);
+      const activeStates = nextActive.map(id => combatants.find(c => c.id === id)).filter(Boolean);
 
       await updateSession(roomId, {
         active_pokemon_ids: nextActive,
@@ -887,7 +871,7 @@ export default function DMBattlePage() {
         replacement_info: null,
         round: (session.round || 1) + 1,
         current_turn_index: 0,
-        turn_order: nextTurnOrder
+        turn_order: buildTurnOrder(activeStates, session)
       });
     }
 
@@ -953,7 +937,7 @@ export default function DMBattlePage() {
   const previewData = calculateTurnPreview(
     activeCombatants,
     session.queued_actions || {},
-    session.field_effects?.trickRoom === true,
+    isSpeedReversed(session, activeCombatants),
     dmOverrides,
     session,
     combatants

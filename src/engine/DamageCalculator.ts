@@ -409,18 +409,3 @@ export function getEffectiveStat(
   
   return Math.floor(scaledBase * stageMultiplier * passiveMultiplier * fieldStatMultiplier);
 }
-
-export function getInitiativeScore(c: any, isTrickRoom: boolean = false, state?: any): number {
-  if (!c) return 0;
-  const isPara = c.status_conditions?.some((s: any) => ['paralyzed', 'paralysis'].includes((s.type || s || '').toLowerCase()));
-  const speed = getEffectiveStat(c, 'speed', state);
-  let finalSpeed = isPara ? Math.floor(speed * 0.5) : speed;
-  
-  // Stall / moves_last modifiers
-  if (checkDynamicProperty(c, state, 'moves_last') || 
-      ['stall'].includes(c.ability_id?.toLowerCase() || '') ||
-      ['lagging-tail', 'full-incense'].includes(c.held_item_id?.toLowerCase() || '')) {
-    finalSpeed -= 20000;
-  }
-  return isTrickRoom ? Math.max(1, 10000 - finalSpeed) : finalSpeed;
-}

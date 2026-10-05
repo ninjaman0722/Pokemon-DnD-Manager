@@ -1,5 +1,5 @@
 import { calculateTurnPreview } from './TurnPreviewCalculator';
-import { getInitiativeScore } from './DamageCalculator';
+import { buildTurnOrder, isSpeedReversed } from './turnOrder';
 import { RuleInterpreter, type InterpreterContext } from './RuleInterpreter';
 import {
   doesCombatantSuppressWeather,
@@ -20,7 +20,6 @@ import { TrainerSkillMechanics } from './data/skills';
 
 // Shared and sub-module imports
 import {
-  checkFieldProperty,
   applyInterpreterResult,
   applyActiveFormShifts,
   revertCombatantState,
@@ -59,7 +58,7 @@ export function resolveSingleStep(
   stepIndex: number
 ): StepResolutionResult {
   const engineContext = { session, battleEngine: { weather: session.field_effects?.weather || 'Clear', combatants: activeCombatants } };
-  const isTrickRoom = session?.field_effects?.trickRoom === true || checkFieldProperty(session, 'reverse_speed_order', activeCombatants);
+  const isTrickRoom = isSpeedReversed(session, activeCombatants);
   
   // 1. Get the current sorted preview actions for the queued actions in this session
   const { previewActions } = calculateTurnPreview(
@@ -293,7 +292,7 @@ export function resolveTurn(
   dmOverrides: Record<string, any>
 ): TurnResolutionResult {
   const engineContext = { session, battleEngine: { weather: session.field_effects?.weather || 'Clear', combatants: activeCombatants } };
-  const isTrickRoom = session?.field_effects?.trickRoom === true || checkFieldProperty(session, 'reverse_speed_order', activeCombatants);
+  const isTrickRoom = isSpeedReversed(session, activeCombatants);
   const { previewActions } = calculateTurnPreview(
     activeCombatants,
     session.queued_actions || {},
@@ -765,13 +764,7 @@ export function resolveTurn(
     sessionUpdates.phase = 'ACTION_SELECTION';
     sessionUpdates.round = (session.round || 1) + 1;
     
-    // Update turn order
-    const nextTurnOrder = activeStates.map((c: any) => {
-      const score = getInitiativeScore(c, isTrickRoom, { session });
-      return { id: c.id, initiative: score };
-    }).sort((a: any, b: any) => b.initiative - a.initiative);
-
-    sessionUpdates.turn_order = nextTurnOrder;
+    sessionUpdates.turn_order = buildTurnOrder(activeStates, session);
     sessionUpdates.current_turn_index = 0;
   }
 
