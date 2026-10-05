@@ -86,9 +86,11 @@ vi.mock('../../hooks/useTrainerManager', () => ({
 }));
 
 // Mock DB functions called statically
-vi.mock('../firebase/db', () => ({
+vi.mock('../../firebase/db', () => ({
   updatePokemon: vi.fn(),
-  updateTrainer: vi.fn()
+  updateTrainer: vi.fn(),
+  subscribeToDocument: vi.fn(() => () => {}),
+  subscribeToCollection: vi.fn(() => () => {})
 }));
 
 import { render, screen, fireEvent } from '@testing-library/react';
