@@ -2,7 +2,8 @@ import { getCustomPokemonList, getCustomItemsList, getCustomMovesList, getCustom
 
 // Global cache objects to optimize loading and prevent network issues
 const apiCache: Record<string, any> = {};
-let cachedCustomPokemon: any[] | null = null;
+// Custom Pokémon per campaign. Holds the promise so parallel lookups share one read.
+const customPokemonCache = new Map<string, Promise<any[]>>();
 
 export const fetchCached = async (url: string) => {
   if (apiCache[url]) return apiCache[url];
@@ -13,12 +14,18 @@ export const fetchCached = async (url: string) => {
   return data;
 };
 
-export const getCachedCustomPokemonList = async (campaignId: string) => {
-  if (cachedCustomPokemon) return cachedCustomPokemon;
-  const list = await getCustomPokemonList(campaignId);
-  cachedCustomPokemon = list;
+const getCachedCustomPokemonList = (campaignId: string) => {
+  let list = customPokemonCache.get(campaignId);
+  if (!list) {
+    list = getCustomPokemonList(campaignId);
+    list.catch(() => customPokemonCache.delete(campaignId));
+    customPokemonCache.set(campaignId, list);
+  }
   return list;
 };
+
+// Call after saving or deleting a custom Pokémon so the next lookup re-reads Firestore.
+export const clearCustomPokemonCache = (campaignId: string) => customPokemonCache.delete(campaignId);
 
 export const fetchMoveList = async (limit = 1000, campaignId?: string) => {
   try {

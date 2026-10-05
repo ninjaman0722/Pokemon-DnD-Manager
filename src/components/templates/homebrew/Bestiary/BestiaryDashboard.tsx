@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Search, Plus, Edit3, Trash2 } from 'lucide-react';
 import PokemonEditor from './PokemonEditor';
 import { getCustomPokemonList, deleteCustomPokemon } from '../../../../firebase/db';
+import { clearCustomPokemonCache } from '../../../../utils/pokeApi';
 import { Card } from '../../../atoms/Card';
 import { Typography } from '../../../atoms/Typography';
 import { Button } from '../../../atoms/Button';
@@ -42,6 +43,7 @@ export default function BestiaryDashboard({ campaignId }: { campaignId: string }
     if (pokemonToDelete && campaignId) {
       try {
         await deleteCustomPokemon(campaignId, pokemonToDelete.id);
+        clearCustomPokemonCache(campaignId);
         fetchPokemon();
       } catch (err) {
         console.error("Failed to delete custom pokemon", err);

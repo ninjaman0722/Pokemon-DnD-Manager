@@ -11,6 +11,7 @@ import { Button } from '../../../atoms/Button';
 import { Badge } from '../../../atoms/Badge';
 import { TYPE_COLORS } from '../../../../utils/constants';
 import { saveCustomPokemon } from '../../../../firebase/db';
+import { clearCustomPokemonCache } from '../../../../utils/pokeApi';
 
 const VERSION_PRIORITY = [
   'scarlet-violet', 'sword-shield', 'ultra-sun-ultra-moon', 'sun-moon', 
@@ -114,6 +115,7 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
     }
     try {
       await saveCustomPokemon(campaignId, pokemon);
+      clearCustomPokemonCache(campaignId);
       alert(initialPokemon 
         ? `Successfully saved changes to ${pokemon.name}!`
         : `Successfully published ${pokemon.name} to the campaign bestiary!`

@@ -147,7 +147,7 @@ export const useAuthStore = create<AuthState>((set) => {
           await updateProfile(cred.user, { displayName: payload.username.trim() });
 
           // 4. Save universal profile details to Firestore
-          if (db && Object.keys(db).length > 0 && typeof db.collection === 'function') {
+          if (db && Object.keys(db).length > 0) {
             await setDoc(doc(db, 'users', cred.user.uid), {
               uid: cred.user.uid,
               username: payload.username.trim(),
@@ -177,7 +177,7 @@ export const useAuthStore = create<AuthState>((set) => {
         const cred = await signInWithPopup(auth, provider);
 
         // Check if user document already exists in Firestore. If not, auto-generate username.
-        if (cred.user && db && Object.keys(db).length > 0 && typeof db.collection === 'function') {
+        if (cred.user && db && Object.keys(db).length > 0) {
           const userDocRef = doc(db, 'users', cred.user.uid);
           const userDoc = await getDoc(userDocRef);
 
@@ -251,7 +251,7 @@ export const useAuthStore = create<AuthState>((set) => {
         await updateProfile(user, { displayName: validated });
 
         // 2. Update Firestore profile document
-        if (db && Object.keys(db).length > 0 && typeof db.collection === 'function') {
+        if (db && Object.keys(db).length > 0) {
           await updateDoc(doc(db, 'users', user.uid), { username: validated });
         }
 
@@ -279,7 +279,7 @@ export const useAuthStore = create<AuthState>((set) => {
         await updateEmail(user, validated);
 
         // 2. Update Firestore Profile Document
-        if (db && Object.keys(db).length > 0 && typeof db.collection === 'function') {
+        if (db && Object.keys(db).length > 0) {
           await updateDoc(doc(db, 'users', user.uid), { email: validated });
         }
 

@@ -35,7 +35,7 @@ vi.mock('firebase/auth', () => {
 // Mock Firebase Firestore modular functions
 vi.mock('firebase/firestore', () => {
   return {
-    getFirestore: vi.fn(() => ({ collection: vi.fn() })),
+    getFirestore: vi.fn(() => ({ type: 'firestore' })), // the modular SDK's Firestore has no .collection
     collection: vi.fn(() => ({})),
     doc: vi.fn((_db, _coll, id) => ({ id })),
     setDoc: vi.fn(),
@@ -48,10 +48,9 @@ vi.mock('firebase/firestore', () => {
 });
 
 // Mock config with auth and db
-vi.mock('../../firebase/config', () => {
-  const mockDb = {
-    collection: vi.fn(),
-  };
+vi.mock('../../../firebase/config', () => {
+  // Shaped like the modular SDK's Firestore instance, which has no .collection method.
+  const mockDb = { type: 'firestore' };
   const mockAuth = {
     currentUser: null,
   };
