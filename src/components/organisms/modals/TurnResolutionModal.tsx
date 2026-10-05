@@ -5,7 +5,7 @@ import { Typography } from '../../atoms/Typography';
 import { Button } from '../../atoms/Button';
 
 import { TYPE_COLORS } from '../../../utils/constants';
-import { getCustomTypesList } from '../../../firebase/db';
+import { getCustomList } from '../../../firebase/db';
 
 // Helper to generate a consistent color for unknown types
 function getCustomTypeColor(type: string): string {
@@ -46,7 +46,7 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
     const loadCampaignData = async () => {
       if (roomId && isOpen) {
         try {
-          const customTypes = await getCustomTypesList(roomId);
+          const customTypes = await getCustomList(roomId, 'types');
           if (!isMounted) return;
           const colorMap: Record<string, string> = {};
           for (const ct of customTypes) {

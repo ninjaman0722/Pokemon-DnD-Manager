@@ -159,7 +159,6 @@ export const createSession = async (roomId: string, dmId: string) => {
     turn_order: [],
     current_turn_index: 0,
     combat_mode: 'simultaneous',
-    playback_history: [],
     field_effects: {
       weather: null,
       terrain: null,
@@ -211,10 +210,6 @@ export const getCustomList = async (campaignId: string, kind: CustomKind): Promi
 export const deleteCustom = async (campaignId: string, kind: CustomKind, docId: string) => {
   await deleteDoc(doc(db, 'campaigns', campaignId, `custom_${kind}`, docId));
 };
-
-// Kept only for DMBattlePage, TrainerBattlePanel and TurnResolutionModal (battle lane); switch them to getCustomList and delete these.
-export const getCustomAbilitiesList = (campaignId: string) => getCustomList(campaignId, 'abilities');
-export const getCustomTypesList = (campaignId: string) => getCustomList(campaignId, 'types');
 
 export const updateCampaignBlacklist = async (
   campaignId: string, 

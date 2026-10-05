@@ -117,9 +117,7 @@ vi.mock('../../firebase/db', () => ({
     cb(mockSessionData);
     return vi.fn();
   }),
-  getCustomList: vi.fn(async () => []),
-  getCustomAbilitiesList: vi.fn(async () => []),
-  getCustomTypesList: vi.fn(async () => [])
+  getCustomList: vi.fn(async () => [])
 }));
 
 // Mock sub-components where needed or rely on DOM rendering

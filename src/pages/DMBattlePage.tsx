@@ -4,7 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { 
   Activity, Loader2, AlertCircle
 } from 'lucide-react';
-import { subscribeToDocument, updateSession, updatePokemon, getCustomAbilitiesList } from '../firebase/db';
+import { subscribeToDocument, updateSession, updatePokemon, getCustomList } from '../firebase/db';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
 import { AbilityMechanics } from '../engine/data/abilities';
 import type { PokemonInstance, Trainer } from '../schema';
@@ -52,7 +52,7 @@ export default function DMBattlePage() {
     const campaignId = session?.campaign_id;
     if (!campaignId) return;
     let active = true;
-    getCustomAbilitiesList(campaignId).then(list => {
+    getCustomList(campaignId, 'abilities').then(list => {
       if (active) setCustomAbilities(list);
     }).catch(err => console.error("Failed to load custom abilities in DMBattlePage", err));
     return () => {

@@ -7,7 +7,7 @@ import { Typography } from '../../atoms/Typography';
 import { Badge } from '../../atoms/Badge';
 import { Modal } from '../../atoms/Modal';
 import { fetchMoveData } from '../../../utils/pokeApi';
-import { getCustomAbilitiesList } from '../../../firebase/db';
+import { getCustomList } from '../../../firebase/db';
 import { AlertCircle, X } from 'lucide-react';
 import type { PokemonInstance, Trainer } from '../../../schema';
 import { buildCombatants, getTargetOptions, SINGLE_TARGET_TYPES, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
@@ -45,7 +45,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
     const campaignId = session?.campaign_id;
     if (!campaignId) return;
     let active = true;
-    getCustomAbilitiesList(campaignId).then(list => {
+    getCustomList(campaignId, 'abilities').then(list => {
       if (active) setCustomAbilities(list);
     }).catch(err => console.error("Failed to load custom abilities in TrainerBattlePanel", err));
     return () => {
