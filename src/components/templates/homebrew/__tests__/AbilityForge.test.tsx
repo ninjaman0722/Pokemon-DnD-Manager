@@ -20,9 +20,9 @@ const mockSavedAbilities = [
 
 // Mock Firebase db actions
 vi.mock('../../../../firebase/db', () => ({
-  saveCustomAbility: vi.fn(async () => {}),
-  getCustomAbilitiesList: vi.fn(async () => mockSavedAbilities),
-  deleteCustomAbility: vi.fn(async () => {})
+  saveCustom: vi.fn(async () => {}),
+  getCustomList: vi.fn(async () => mockSavedAbilities),
+  deleteCustom: vi.fn(async () => {})
 }));
 
 // Mock DynamicRuleBuilder

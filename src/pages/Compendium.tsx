@@ -7,11 +7,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '../store/zustand/useAuthStore';
 import { useFirebaseSync } from '../hooks/useFirebaseSync';
-import { 
-  getCustomPokemonList, getCustomItemsList, getCustomMovesList, getCustomAbilitiesList,
-  updateCampaignBlacklist, updateCampaignSpawnRarity, updateCampaignItemEconomics,
-  updateCampaignBiomeOverride, updateCampaignMoveRestraint
-} from '../firebase/db';
+import { getCustomList, updateCampaignBlacklist, updateCampaignSpawnRarity, updateCampaignItemEconomics, updateCampaignBiomeOverride, updateCampaignMoveRestraint } from '../firebase/db';
 import { 
   fetchPokemonListWithIds, 
   fetchPokemonData, 
@@ -122,13 +118,13 @@ export default function Compendium() {
         }
 
         if (campaignId) {
-          const cp = await getCustomPokemonList(campaignId);
+          const cp = await getCustomList(campaignId, 'pokemon');
           setCustomPokemon(cp);
-          const ci = await getCustomItemsList(campaignId);
+          const ci = await getCustomList(campaignId, 'items');
           setCustomItems(ci);
-          const cm = await getCustomMovesList(campaignId);
+          const cm = await getCustomList(campaignId, 'moves');
           setCustomMoves(cm);
-          const ca = await getCustomAbilitiesList(campaignId);
+          const ca = await getCustomList(campaignId, 'abilities');
           setCustomAbilities(ca);
         }
       } catch (err) {

@@ -6,7 +6,7 @@ import { Typography } from '../../../atoms/Typography';
 import { Button } from '../../../atoms/Button';
 import { Input } from '../../../atoms/Input';
 import { Textarea } from '../../../atoms/Textarea';
-import { saveCustomAbility, getCustomAbilitiesList, deleteCustomAbility } from '../../../../firebase/db';
+import { saveCustom, getCustomList, deleteCustom } from '../../../../firebase/db';
 import { AbilityMechanics } from '../../../../engine/data/abilities';
 import { CustomAbilitySchema } from '../../../../schema';
 
@@ -515,7 +515,7 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
     if (!campaignId) return;
     setIsLoadingList(true);
     try {
-      const list = await getCustomAbilitiesList(campaignId);
+      const list = await getCustomList(campaignId, 'abilities');
       setCustomAbilities(list);
     } catch (err) {
       console.error("Failed to load custom abilities", err);
@@ -706,7 +706,7 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
     if (!campaignId) return;
     if (!confirm(`Are you sure you want to delete "${name}"? This cannot be undone.`)) return;
     try {
-      await deleteCustomAbility(campaignId, docId);
+      await deleteCustom(campaignId, 'abilities', docId);
       alert(`Deleted ability "${name}" successfully.`);
       fetchCustomAbilities();
       if (ability.id === docId) {
@@ -758,7 +758,7 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
         return;
       }
 
-      await saveCustomAbility(campaignId, cleanedAbility);
+      await saveCustom(campaignId, 'abilities', cleanedAbility);
       alert(`Successfully saved ability ${cleanedAbility.name} to campaign abilities!`);
       fetchCustomAbilities();
     } catch (error) {

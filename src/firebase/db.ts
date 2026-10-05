@@ -5,7 +5,6 @@ import type { PokemonInstance, Trainer, Campaign } from '../schema';
 // --- Campaigns ---
 
 export const createCampaign = async (name: string, dm_id: string) => {
-  if (!db) return;
   const colRef = collection(db, 'campaigns');
   const newDocRef = doc(colRef);
   await setDoc(newDocRef, {
@@ -17,7 +16,6 @@ export const createCampaign = async (name: string, dm_id: string) => {
 };
 
 export const joinCampaign = async (campaignId: string, playerId: string) => {
-  if (!db) return;
   const campaignRef = doc(db, 'campaigns', campaignId);
   await updateDoc(campaignRef, {
     player_ids: arrayUnion(playerId)
@@ -25,7 +23,6 @@ export const joinCampaign = async (campaignId: string, playerId: string) => {
 };
 
 export const leaveCampaign = async (campaignId: string, playerId: string) => {
-  if (!db) return;
   const campaignRef = doc(db, 'campaigns', campaignId);
   await updateDoc(campaignRef, {
     player_ids: arrayRemove(playerId)
@@ -33,12 +30,10 @@ export const leaveCampaign = async (campaignId: string, playerId: string) => {
 };
 
 export const updateCampaign = async (campaignId: string, updates: Partial<Campaign>) => {
-  if (!db) return;
   await updateDoc(doc(db, 'campaigns', campaignId), updates);
 };
 
 export const deleteCampaign = async (campaignId: string) => {
-  if (!db) return;
   // Cascading delete: Remove all trainers and pokemon in this campaign
   const trainersQ = query(collection(db, 'trainers'), where('campaign_id', '==', campaignId));
   const trainersSnap = await getDocs(trainersQ);
@@ -62,7 +57,6 @@ export const subscribeToDocument = (
   callback: (data: any) => void,
   onError?: (err: any) => void
 ) => {
-  if (!db) return () => {};
   const docRef = doc(db, collectionName, documentId);
   return onSnapshot(
     docRef, 
@@ -88,7 +82,6 @@ export const subscribeToCollection = (
   q?: any,
   onError?: (err: any) => void
 ) => {
-  if (!db) return () => {};
   const colRef = q ? q : collection(db, collectionName);
   return onSnapshot(
     colRef,
@@ -109,7 +102,6 @@ export const subscribeToCollection = (
 // --- Trainer Categories ---
 
 export const createTrainerCategory = async (name: string, campaignId: string, isDefault = false) => {
-  if (!db) return;
   const colRef = collection(db, 'trainer_categories');
   const newDocRef = doc(colRef);
   await setDoc(newDocRef, {
@@ -122,7 +114,6 @@ export const createTrainerCategory = async (name: string, campaignId: string, is
 };
 
 export const deleteTrainerCategory = async (categoryId: string) => {
-  if (!db) return;
   // Cascading delete: Remove all trainers in this category
   const q = query(collection(db, 'trainers'), where('categoryId', '==', categoryId));
   const snap = await getDocs(q);
@@ -136,7 +127,6 @@ export const deleteTrainerCategory = async (categoryId: string) => {
 // --- Trainers ---
 
 export const createTrainer = async (trainerData: Omit<Trainer, 'id'>) => {
-  if (!db) return;
   const colRef = collection(db, 'trainers');
   const newDocRef = doc(colRef);
   await setDoc(newDocRef, trainerData);
@@ -144,12 +134,10 @@ export const createTrainer = async (trainerData: Omit<Trainer, 'id'>) => {
 };
 
 export const updateTrainer = async (trainerId: string, updates: Partial<Trainer>) => {
-  if (!db) return;
   await updateDoc(doc(db, 'trainers', trainerId), updates);
 };
 
 export const deleteTrainer = async (trainerId: string) => {
-  if (!db) return;
   // Cascading delete: Remove all pokemon owned by this trainer
   const q = query(collection(db, 'pokemon_instances'), where('owner_id', '==', trainerId));
   const snap = await getDocs(q);
@@ -162,7 +150,6 @@ export const deleteTrainer = async (trainerId: string) => {
 // --- Sessions ---
 
 export const createSession = async (roomId: string, dmId: string) => {
-  if (!db) return;
   const sessionRef = doc(db, 'sessions', roomId);
   await setDoc(sessionRef, {
     id: roomId,
@@ -183,7 +170,6 @@ export const createSession = async (roomId: string, dmId: string) => {
 };
 
 export const updateSession = async (roomId: string, updates: any) => {
-  if (!db) return;
   const sessionRef = doc(db, 'sessions', roomId);
   await updateDoc(sessionRef, updates);
 };
@@ -191,7 +177,6 @@ export const updateSession = async (roomId: string, updates: any) => {
 // --- Pokemon Instances ---
 
 export const createPokemon = async (pokemonData: Omit<PokemonInstance, 'id'>) => {
-  if (!db) return;
   const colRef = collection(db, 'pokemon_instances');
   const newDocRef = doc(colRef);
   await setDoc(newDocRef, { ...pokemonData, id: newDocRef.id });
@@ -199,109 +184,44 @@ export const createPokemon = async (pokemonData: Omit<PokemonInstance, 'id'>) =>
 };
 
 export const updatePokemon = async (pokemonId: string, updates: Partial<PokemonInstance>) => {
-  if (!db) return;
   const pokemonRef = doc(db, 'pokemon_instances', pokemonId);
   await updateDoc(pokemonRef, updates);
 };
 
 export const deletePokemon = async (pokemonId: string) => {
-  if (!db) return;
   await deleteDoc(doc(db, 'pokemon_instances', pokemonId));
 };
 
 // --- Homebrew Engine & Custom Collections ---
 
-export const saveCustomPokemon = async (campaignId: string, pokemonData: any) => {
-  if (!db) return;
-  const colRef = collection(db, 'campaigns', campaignId, 'custom_pokemon');
-  const docId = pokemonData.name.toLowerCase().replace(/\s+/g, '-');
-  const docRef = doc(colRef, docId);
-  await setDoc(docRef, { ...pokemonData, id: docId });
+// Each kind lives in campaigns/{campaignId}/custom_{kind}, keyed by the slugged name.
+export type CustomKind = 'pokemon' | 'items' | 'moves' | 'abilities' | 'types' | 'conditions' | 'environments' | 'hazards' | 'skills';
+
+export const saveCustom = async (campaignId: string, kind: CustomKind, data: any) => {
+  const docId = data.name.toLowerCase().replace(/\s+/g, '-');
+  await setDoc(doc(db, 'campaigns', campaignId, `custom_${kind}`, docId), { ...data, id: docId });
   return docId;
 };
 
-export const saveCustomItem = async (campaignId: string, itemData: any) => {
-  if (!db) return;
-  const colRef = collection(db, 'campaigns', campaignId, 'custom_items');
-  const docId = itemData.name.toLowerCase().replace(/\s+/g, '-');
-  const docRef = doc(colRef, docId);
-  await setDoc(docRef, { ...itemData, id: docId });
-  return docId;
+export const getCustomList = async (campaignId: string, kind: CustomKind): Promise<any[]> => {
+  if (!campaignId) return [];
+  const snap = await getDocs(collection(db, 'campaigns', campaignId, `custom_${kind}`));
+  return snap.docs.map(d => d.data());
 };
 
-export const saveCustomMove = async (campaignId: string, moveData: any) => {
-  if (!db) return;
-  const colRef = collection(db, 'campaigns', campaignId, 'custom_moves');
-  const docId = moveData.name.toLowerCase().replace(/\s+/g, '-');
-  const docRef = doc(colRef, docId);
-  await setDoc(docRef, { ...moveData, id: docId });
-  return docId;
+export const deleteCustom = async (campaignId: string, kind: CustomKind, docId: string) => {
+  await deleteDoc(doc(db, 'campaigns', campaignId, `custom_${kind}`, docId));
 };
 
-export const saveCustomAbility = async (campaignId: string, abilityData: any) => {
-  if (!db) return;
-  const colRef = collection(db, 'campaigns', campaignId, 'custom_abilities');
-  const docId = abilityData.name.toLowerCase().replace(/\s+/g, '-');
-  const docRef = doc(colRef, docId);
-  await setDoc(docRef, { ...abilityData, id: docId });
-  return docId;
-};
-
-export const getCustomPokemonList = async (campaignId: string) => {
-  if (!db || !campaignId) return [];
-  const colRef = collection(db, 'campaigns', campaignId, 'custom_pokemon');
-  const snap = await getDocs(colRef);
-  return snap.docs.map(doc => doc.data());
-};
-
-export const getCustomItemsList = async (campaignId: string) => {
-  if (!db || !campaignId) return [];
-  const colRef = collection(db, 'campaigns', campaignId, 'custom_items');
-  const snap = await getDocs(colRef);
-  return snap.docs.map(doc => doc.data());
-};
-
-export const getCustomMovesList = async (campaignId: string) => {
-  if (!db || !campaignId) return [];
-  const colRef = collection(db, 'campaigns', campaignId, 'custom_moves');
-  const snap = await getDocs(colRef);
-  return snap.docs.map(doc => doc.data());
-};
-
-export const getCustomAbilitiesList = async (campaignId: string) => {
-  if (!db || !campaignId) return [];
-  const colRef = collection(db, 'campaigns', campaignId, 'custom_abilities');
-  const snap = await getDocs(colRef);
-  return snap.docs.map(doc => doc.data());
-};
-
-export const deleteCustomAbility = async (campaignId: string, docId: string) => {
-  if (!db) return;
-  await deleteDoc(doc(db, 'campaigns', campaignId, 'custom_abilities', docId));
-};
-
-export const deleteCustomMove = async (campaignId: string, docId: string) => {
-  if (!db) return;
-  await deleteDoc(doc(db, 'campaigns', campaignId, 'custom_moves', docId));
-};
-
-export const deleteCustomItem = async (campaignId: string, docId: string) => {
-  if (!db) return;
-  await deleteDoc(doc(db, 'campaigns', campaignId, 'custom_items', docId));
-};
-
-
-export const deleteCustomPokemon = async (campaignId: string, docId: string) => {
-  if (!db) return;
-  await deleteDoc(doc(db, 'campaigns', campaignId, 'custom_pokemon', docId));
-};
+// Kept only for DMBattlePage, TrainerBattlePanel and TurnResolutionModal (battle lane); switch them to getCustomList and delete these.
+export const getCustomAbilitiesList = (campaignId: string) => getCustomList(campaignId, 'abilities');
+export const getCustomTypesList = (campaignId: string) => getCustomList(campaignId, 'types');
 
 export const updateCampaignBlacklist = async (
   campaignId: string, 
   entityName: string, 
   rules: { teamBlocked: boolean; wildBlocked: boolean }
 ) => {
-  if (!db) return;
   const campaignRef = doc(db, 'campaigns', campaignId);
   await updateDoc(campaignRef, {
     [`blacklist.${entityName}`]: rules
@@ -313,7 +233,6 @@ export const updateCampaignSpawnRarity = async (
   slug: string,
   rarity: string
 ): Promise<void> => {
-  if (!db) return;
   const campaignRef = doc(db, 'campaigns', campaignId);
   await updateDoc(campaignRef, {
     [`spawnRarities.${slug}`]: rarity
@@ -325,7 +244,6 @@ export const updateCampaignBiomeOverride = async (
   slug: string,
   biomes: string[]
 ): Promise<void> => {
-  if (!db) return;
   const campaignRef = doc(db, 'campaigns', campaignId);
   await updateDoc(campaignRef, {
     [`biomeOverrides.${slug}`]: biomes
@@ -338,7 +256,6 @@ export const updateCampaignItemEconomics = async (
   cost: number,
   availability: string
 ): Promise<void> => {
-  if (!db) return;
   const campaignRef = doc(db, 'campaigns', campaignId);
   await updateDoc(campaignRef, {
     [`itemEconomics.${slug}`]: { cost, availability }
@@ -351,91 +268,8 @@ export const updateCampaignMoveRestraint = async (
   restricted: boolean,
   specialTraining: boolean
 ): Promise<void> => {
-  if (!db) return;
   const campaignRef = doc(db, 'campaigns', campaignId);
   await updateDoc(campaignRef, {
     [`moveRestraints.${slug}`]: { restricted, specialTraining }
   });
 };
-
-export const saveCustomType = async (campaignId: string, typeData: any) => {
-  if (!db) return;
-  const colRef = collection(db, 'campaigns', campaignId, 'custom_types');
-  const docId = typeData.name.toLowerCase().replace(/\s+/g, '-');
-  const docRef = doc(colRef, docId);
-  await setDoc(docRef, { ...typeData, id: docId });
-  return docId;
-};
-
-export const getCustomTypesList = async (campaignId: string) => {
-  if (!db || !campaignId) return [];
-  const colRef = collection(db, 'campaigns', campaignId, 'custom_types');
-  const snap = await getDocs(colRef);
-  return snap.docs.map(doc => doc.data());
-};
-
-export const saveCustomCondition = async (campaignId: string, conditionData: any) => {
-  if (!db) return;
-  const colRef = collection(db, 'campaigns', campaignId, 'custom_conditions');
-  const docId = conditionData.name.toLowerCase().replace(/\s+/g, '-');
-  const docRef = doc(colRef, docId);
-  await setDoc(docRef, { ...conditionData, id: docId });
-  return docId;
-};
-
-export const getCustomConditionsList = async (campaignId: string) => {
-  if (!db || !campaignId) return [];
-  const colRef = collection(db, 'campaigns', campaignId, 'custom_conditions');
-  const snap = await getDocs(colRef);
-  return snap.docs.map(doc => doc.data());
-};
-
-export const saveCustomEnvironment = async (campaignId: string, environmentData: any) => {
-  if (!db) return;
-  const colRef = collection(db, 'campaigns', campaignId, 'custom_environments');
-  const docId = environmentData.name.toLowerCase().replace(/\s+/g, '-');
-  const docRef = doc(colRef, docId);
-  await setDoc(docRef, { ...environmentData, id: docId });
-  return docId;
-};
-
-export const getCustomEnvironmentsList = async (campaignId: string) => {
-  if (!db || !campaignId) return [];
-  const colRef = collection(db, 'campaigns', campaignId, 'custom_environments');
-  const snap = await getDocs(colRef);
-  return snap.docs.map(doc => doc.data());
-};
-
-export const saveCustomHazard = async (campaignId: string, hazardData: any) => {
-  if (!db) return;
-  const colRef = collection(db, 'campaigns', campaignId, 'custom_hazards');
-  const docId = hazardData.name.toLowerCase().replace(/\s+/g, '-');
-  const docRef = doc(colRef, docId);
-  await setDoc(docRef, { ...hazardData, id: docId });
-  return docId;
-};
-
-export const getCustomHazardsList = async (campaignId: string) => {
-  if (!db || !campaignId) return [];
-  const colRef = collection(db, 'campaigns', campaignId, 'custom_hazards');
-  const snap = await getDocs(colRef);
-  return snap.docs.map(doc => doc.data());
-};
-
-export const saveCustomSkill = async (campaignId: string, skillData: any) => {
-  if (!db) return;
-  const colRef = collection(db, 'campaigns', campaignId, 'custom_skills');
-  const docId = skillData.name.toLowerCase().replace(/\s+/g, '-');
-  const docRef = doc(colRef, docId);
-  await setDoc(docRef, { ...skillData, id: docId });
-  return docId;
-};
-
-export const getCustomSkillsList = async (campaignId: string) => {
-  if (!db || !campaignId) return [];
-  const colRef = collection(db, 'campaigns', campaignId, 'custom_skills');
-  const snap = await getDocs(colRef);
-  return snap.docs.map(doc => doc.data());
-};
-
-

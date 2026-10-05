@@ -8,7 +8,7 @@ import { Input } from '../../../atoms/Input';
 import { Select } from '../../../atoms/Select';
 import { Textarea } from '../../../atoms/Textarea';
 import { ItemSprite } from '../../../atoms/ItemSprite';
-import { saveCustomItem, getCustomItemsList, deleteCustomItem } from '../../../../firebase/db';
+import { saveCustom, getCustomList, deleteCustom } from '../../../../firebase/db';
 import { ItemMechanics } from '../../../../engine/data/items';
 
 export default function ItemForge({ campaignId }: { campaignId: string }) {
@@ -59,7 +59,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
     if (!campaignId) return;
     setIsLoadingList(true);
     try {
-      const list = await getCustomItemsList(campaignId);
+      const list = await getCustomList(campaignId, 'items');
       setCustomItems(list);
     } catch (err) {
       console.error("Failed to load custom items", err);
@@ -92,7 +92,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
     if (!campaignId) return;
     if (!confirm(`Are you sure you want to delete item "${name}"? This cannot be undone.`)) return;
     try {
-      await deleteCustomItem(campaignId, docId);
+      await deleteCustom(campaignId, 'items', docId);
       alert(`Deleted item "${name}" successfully.`);
       fetchCustomItems();
       if (item.id === docId) {
@@ -171,7 +171,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
       return;
     }
     try {
-      await saveCustomItem(campaignId, item);
+      await saveCustom(campaignId, 'items', item);
       alert(`Successfully saved item ${item.name} to campaign armory!`);
       fetchCustomItems();
     } catch (error) {

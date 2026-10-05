@@ -8,7 +8,7 @@ import { Button } from '../../../atoms/Button';
 import { Input } from '../../../atoms/Input';
 import { NumberInput } from '../../../atoms/NumberInput';
 import { Textarea } from '../../../atoms/Textarea';
-import { saveCustomEnvironment, saveCustomHazard } from '../../../../firebase/db';
+import { saveCustom } from '../../../../firebase/db';
 
 export default function EnvironmentForge() {
   const [searchParams] = useSearchParams();
@@ -43,13 +43,13 @@ export default function EnvironmentForge() {
     setIsSaving(true);
     try {
       if (environment.category === 'hazard') {
-        await saveCustomHazard(campaignId, {
+        await saveCustom(campaignId, 'hazards', {
           name: environment.name,
           description: environment.description,
           triggers: environment.triggers
         });
       } else {
-        await saveCustomEnvironment(campaignId, {
+        await saveCustom(campaignId, 'environments', {
           name: environment.name,
           description: environment.description,
           triggers: environment.triggers,

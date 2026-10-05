@@ -7,7 +7,7 @@ import { Typography } from '../../../atoms/Typography';
 import { Button } from '../../../atoms/Button';
 import { Input } from '../../../atoms/Input';
 import { Textarea } from '../../../atoms/Textarea';
-import { saveCustomCondition } from '../../../../firebase/db';
+import { saveCustom } from '../../../../firebase/db';
 
 export default function ConditionClinic() {
   const [searchParams] = useSearchParams();
@@ -37,7 +37,7 @@ export default function ConditionClinic() {
     }
     setIsSaving(true);
     try {
-      await saveCustomCondition(campaignId, condition);
+      await saveCustom(campaignId, 'conditions', condition);
       alert(`Condition "${condition.name}" saved successfully!`);
     } catch (e) {
       console.error(e);

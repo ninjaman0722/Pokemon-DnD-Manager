@@ -1,4 +1,4 @@
-import { getCustomPokemonList, getCustomItemsList, getCustomMovesList, getCustomAbilitiesList, getCustomTypesList } from '../firebase/db';
+import { getCustomList } from '../firebase/db';
 
 // Global cache objects to optimize loading and prevent network issues
 const apiCache: Record<string, any> = {};
@@ -17,7 +17,7 @@ export const fetchCached = async (url: string) => {
 const getCachedCustomPokemonList = (campaignId: string) => {
   let list = customPokemonCache.get(campaignId);
   if (!list) {
-    list = getCustomPokemonList(campaignId);
+    list = getCustomList(campaignId, 'pokemon');
     list.catch(() => customPokemonCache.delete(campaignId));
     customPokemonCache.set(campaignId, list);
   }
@@ -34,7 +34,7 @@ export const fetchMoveList = async (limit = 1000, campaignId?: string) => {
 
     let list = officialMoves;
     if (campaignId) {
-      const customMoves = await getCustomMovesList(campaignId);
+      const customMoves = await getCustomList(campaignId, 'moves');
       const customNames = customMoves.map((m: any) => m.name);
       list = [...new Set([...customNames, ...officialMoves])];
     }
@@ -49,7 +49,7 @@ export const fetchMoveData = async (name: string, campaignId?: string) => {
   try {
     const cleanName = name.toLowerCase().trim();
     if (campaignId) {
-      const customMoves = await getCustomMovesList(campaignId);
+      const customMoves = await getCustomList(campaignId, 'moves');
       const customMove = customMoves.find((m: any) => m.name.toLowerCase() === cleanName || m.id.toLowerCase() === cleanName);
       if (customMove) {
         return {
@@ -99,7 +99,7 @@ export const fetchAbilityData = async (name: string, campaignId?: string) => {
   try {
     const cleanName = name.toLowerCase().trim();
     if (campaignId) {
-      const customAbilities = await getCustomAbilitiesList(campaignId);
+      const customAbilities = await getCustomList(campaignId, 'abilities');
       const customAbility = customAbilities.find((a: any) => a.name.toLowerCase() === cleanName || a.id.toLowerCase() === cleanName);
       if (customAbility) {
         return {
@@ -357,7 +357,7 @@ export const fetchItemList = async (limit = 2000, campaignId?: string) => {
 
     let list = officialItems;
     if (campaignId) {
-      const customItems = await getCustomItemsList(campaignId);
+      const customItems = await getCustomList(campaignId, 'items');
       const customNames = customItems.map((i: any) => i.name);
       list = [...new Set([...customNames, ...officialItems])];
     }
@@ -372,7 +372,7 @@ export const fetchItemData = async (name: string, campaignId?: string) => {
   try {
     const cleanName = name.toLowerCase().trim();
     if (campaignId) {
-      const customItems = await getCustomItemsList(campaignId);
+      const customItems = await getCustomList(campaignId, 'items');
       const customItem = customItems.find((i: any) => i.name.toLowerCase() === cleanName || i.id.toLowerCase() === cleanName);
       if (customItem) {
         return {
@@ -447,7 +447,7 @@ export const fetchTypes = async (campaignId?: string) => {
 
     let list = officialTypes;
     if (campaignId) {
-      const customTypes = await getCustomTypesList(campaignId);
+      const customTypes = await getCustomList(campaignId, 'types');
       const customNames = customTypes.map((t: any) => t.name.toLowerCase());
       list = [...new Set([...customNames, ...officialTypes])];
     }

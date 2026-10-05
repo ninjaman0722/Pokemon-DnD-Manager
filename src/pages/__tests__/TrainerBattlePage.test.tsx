@@ -117,9 +117,7 @@ vi.mock('../../firebase/db', () => ({
     cb(mockSessionData);
     return vi.fn();
   }),
-  getCustomPokemonList: vi.fn(async () => []),
-  getCustomItemsList: vi.fn(async () => []),
-  getCustomMovesList: vi.fn(async () => []),
+  getCustomList: vi.fn(async () => []),
   getCustomAbilitiesList: vi.fn(async () => []),
   getCustomTypesList: vi.fn(async () => [])
 }));

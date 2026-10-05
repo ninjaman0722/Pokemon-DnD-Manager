@@ -2,11 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fetchCached, fetchEvolutionTree } from '../pokeApi';
 
 vi.mock('../../firebase/db', () => ({
-  getCustomPokemonList: vi.fn(async () => []),
-  getCustomItemsList: vi.fn(async () => []),
-  getCustomMovesList: vi.fn(async () => []),
-  getCustomAbilitiesList: vi.fn(async () => []),
-  getCustomTypesList: vi.fn(async () => []),
+  getCustomList: vi.fn(async () => []),
 }));
 
 describe('pokeApi cache and evolution tree construction', () => {

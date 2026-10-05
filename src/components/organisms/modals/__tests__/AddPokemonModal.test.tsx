@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import AddPokemonModal from '../AddPokemonModal';
 import { fetchPokemonList, fetchPokemonData, fetchNatures } from '../../../../utils/pokeApi';
-import { getCustomPokemonList } from '../../../../firebase/db';
+import { getCustomList } from '../../../../firebase/db';
 
 vi.mock('../../../../utils/pokeApi', () => ({
   fetchPokemonList: vi.fn(),
@@ -17,7 +17,7 @@ vi.mock('../../../../hooks/useFirebaseSync', () => ({
 }));
 
 vi.mock('../../../../firebase/db', () => ({
-  getCustomPokemonList: vi.fn()
+  getCustomList: vi.fn()
 }));
 
 vi.mock('../../../../utils/pokemonUtils', () => ({
@@ -35,7 +35,7 @@ describe('AddPokemonModal', () => {
     
     (fetchPokemonList as any).mockResolvedValue(['pikachu', 'charmander', 'squirtle']);
     (fetchNatures as any).mockResolvedValue(['hardy', 'adamant']);
-    (getCustomPokemonList as any).mockResolvedValue([]);
+    (getCustomList as any).mockResolvedValue([]);
     
     (fetchPokemonData as any).mockResolvedValue({
       id: 'pikachu',

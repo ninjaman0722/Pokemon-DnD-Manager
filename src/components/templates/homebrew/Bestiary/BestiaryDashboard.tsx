@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Search, Plus, Edit3, Trash2 } from 'lucide-react';
 import PokemonEditor from './PokemonEditor';
-import { getCustomPokemonList, deleteCustomPokemon } from '../../../../firebase/db';
+import { getCustomList, deleteCustom } from '../../../../firebase/db';
 import { clearCustomPokemonCache } from '../../../../utils/pokeApi';
 import { Card } from '../../../atoms/Card';
 import { Typography } from '../../../atoms/Typography';
@@ -21,7 +21,7 @@ export default function BestiaryDashboard({ campaignId }: { campaignId: string }
 
   const fetchPokemon = async () => {
     try {
-      const list = await getCustomPokemonList(campaignId);
+      const list = await getCustomList(campaignId, 'pokemon');
       setCustomPokemon(list);
     } catch (err) {
       console.error("Failed to fetch custom pokemon list", err);
@@ -42,7 +42,7 @@ export default function BestiaryDashboard({ campaignId }: { campaignId: string }
   const handleConfirmDelete = async () => {
     if (pokemonToDelete && campaignId) {
       try {
-        await deleteCustomPokemon(campaignId, pokemonToDelete.id);
+        await deleteCustom(campaignId, 'pokemon', pokemonToDelete.id);
         clearCustomPokemonCache(campaignId);
         fetchPokemon();
       } catch (err) {

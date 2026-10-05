@@ -4,9 +4,9 @@ import ItemForge from '../Armory/ItemForge';
 
 // Mock Firebase db save action
 vi.mock('../../../../firebase/db', () => ({
-  saveCustomItem: vi.fn(async () => {}),
-  getCustomItemsList: vi.fn(async () => []),
-  deleteCustomItem: vi.fn(async () => {})
+  saveCustom: vi.fn(async () => {}),
+  getCustomList: vi.fn(async () => []),
+  deleteCustom: vi.fn(async () => {})
 }));
 
 // Mock DynamicRuleBuilder

@@ -10,7 +10,7 @@ import { Typography } from '../../../atoms/Typography';
 import { Button } from '../../../atoms/Button';
 import { Badge } from '../../../atoms/Badge';
 import { TYPE_COLORS } from '../../../../utils/constants';
-import { saveCustomPokemon } from '../../../../firebase/db';
+import { saveCustom } from '../../../../firebase/db';
 import { clearCustomPokemonCache } from '../../../../utils/pokeApi';
 
 const VERSION_PRIORITY = [
@@ -114,7 +114,7 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
       return;
     }
     try {
-      await saveCustomPokemon(campaignId, pokemon);
+      await saveCustom(campaignId, 'pokemon', pokemon);
       clearCustomPokemonCache(campaignId);
       alert(initialPokemon 
         ? `Successfully saved changes to ${pokemon.name}!`

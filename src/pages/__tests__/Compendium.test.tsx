@@ -369,28 +369,30 @@ vi.mock('../../utils/pokeApi', () => ({
 
 // Mock DB functions called statically
 vi.mock('../../firebase/db', () => ({
-  getCustomPokemonList: vi.fn(async () => [
+  getCustomList: vi.fn(async (_campaignId: string, kind: string) => (({
+    pokemon: [
     { id: 'pikachu-custom', name: 'CustomPikachu', types: ['electric'], base_stats: { hp: 40, attack: 60, defense: 50, 'special-attack': 50, 'special-defense': 50, speed: 100 }, height: 4, weight: 60, habitats: ['Forest'] }
-  ]),
-  getCustomItemsList: vi.fn(async () => [
+  ],
+    items: [
     { id: 'custom-ball', name: 'Custom Ball', category: 'standard-balls', cost: 500, availability: 'Standard Shop', effect_text: 'Custom Ball effect' }
-  ]),
-  getCustomMovesList: vi.fn(async () => [
+  ],
+    moves: [
     { id: 'custom-move', name: 'Custom Move', type: 'Fire', power: 80, accuracy: 100, pp: 15, effect_text: 'Custom Move effect' }
-  ]),
-  getCustomAbilitiesList: vi.fn(async () => [
+  ],
+    abilities: [
     { id: 'custom-ability', name: 'Custom Ability', effect_text: 'Custom Ability effect' }
-  ]),
-  getCustomConditionsList: vi.fn(async () => [
+  ],
+    conditions: [
     { id: 'custom-condition', name: 'Custom Condition', abbreviation: 'CST', color_hex: '#ef4444', is_volatile: false, cure_condition: 'Rest', catch_dc_modifier: -2, description: 'Custom Condition effect' }
-  ]),
-  getCustomEnvironmentsList: vi.fn(async () => [
+  ],
+    environments: [
     { id: 'custom-weather', name: 'Custom Weather', type: 'weather', duration: 5, description: 'Custom Weather effect' },
     { id: 'custom-lair-action', name: 'Custom Lair Action', type: 'lair_action', duration: 0, description: 'Custom Lair Action effect' }
-  ]),
-  getCustomHazardsList: vi.fn(async () => [
+  ],
+    hazards: [
     { id: 'custom-hazard', name: 'Custom Hazard', description: 'Custom Hazard effect' }
-  ]),
+  ]
+  } as Record<string, any[]>)[kind] || [])),
   updateCampaignBlacklist: vi.fn(async (campId, slug, rules) => {
     if (mockDbOverrides.updateCampaignBlacklist) {
       return mockDbOverrides.updateCampaignBlacklist(campId, slug, rules);

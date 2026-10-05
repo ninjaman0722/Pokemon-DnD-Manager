@@ -7,7 +7,7 @@ import { Typography } from '../../../atoms/Typography';
 import { Button } from '../../../atoms/Button';
 import { Input } from '../../../atoms/Input';
 import { Textarea } from '../../../atoms/Textarea';
-import { saveCustomSkill } from '../../../../firebase/db';
+import { saveCustom } from '../../../../firebase/db';
 
 export default function TrainerSkillTree() {
   const [searchParams] = useSearchParams();
@@ -40,7 +40,7 @@ export default function TrainerSkillTree() {
     }
     setIsSaving(true);
     try {
-      await saveCustomSkill(campaignId, skill);
+      await saveCustom(campaignId, 'skills', skill);
       alert(`Trainer Skill "${skill.name}" saved successfully!`);
     } catch (e) {
       console.error(e);

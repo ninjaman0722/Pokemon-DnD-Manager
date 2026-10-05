@@ -4,9 +4,9 @@ import MoveForge from '../Spellbook/MoveForge';
 
 // Mock Firebase db save action
 vi.mock('../../../../firebase/db', () => ({
-  saveCustomMove: vi.fn(async () => {}),
-  getCustomMovesList: vi.fn(async () => []),
-  deleteCustomMove: vi.fn(async () => {})
+  saveCustom: vi.fn(async () => {}),
+  getCustomList: vi.fn(async () => []),
+  deleteCustom: vi.fn(async () => {})
 }));
 
 // Mock DynamicRuleBuilder

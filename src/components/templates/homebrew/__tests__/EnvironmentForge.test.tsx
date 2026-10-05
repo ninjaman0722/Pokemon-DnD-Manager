@@ -9,8 +9,7 @@ vi.mock('react-router-dom', () => ({
 
 // Mock Firebase db save actions
 vi.mock('../../../../firebase/db', () => ({
-  saveCustomEnvironment: vi.fn(async () => {}),
-  saveCustomHazard: vi.fn(async () => {})
+  saveCustom: vi.fn(async () => {})
 }));
 
 // Mock DynamicRuleBuilder

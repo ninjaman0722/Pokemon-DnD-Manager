@@ -9,7 +9,7 @@ vi.mock('react-router-dom', () => ({
 
 // Mock Firebase db save action
 vi.mock('../../../../firebase/db', () => ({
-  saveCustomType: vi.fn(async () => {})
+  saveCustom: vi.fn(async () => {})
 }));
 
 describe('TypeForge Template', () => {

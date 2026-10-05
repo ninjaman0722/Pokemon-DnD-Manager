@@ -4,7 +4,7 @@ import PokemonEditor from '../Bestiary/PokemonEditor';
 
 // Mock Firebase db save action
 vi.mock('../../../../firebase/db', () => ({
-  saveCustomPokemon: vi.fn(async () => {})
+  saveCustom: vi.fn(async () => {})
 }));
 
 // Mock steps components

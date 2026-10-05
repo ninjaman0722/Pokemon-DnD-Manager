@@ -5,7 +5,7 @@ import { Card } from '../../../atoms/Card';
 import { Typography } from '../../../atoms/Typography';
 import { Button } from '../../../atoms/Button';
 import { Input } from '../../../atoms/Input';
-import { saveCustomType } from '../../../../firebase/db';
+import { saveCustom } from '../../../../firebase/db';
 
 const OFFICIAL_TYPES = [
   'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 
@@ -47,7 +47,7 @@ export default function TypeForge() {
     }
     setIsSaving(true);
     try {
-      await saveCustomType(campaignId, {
+      await saveCustom(campaignId, 'types', {
         name: typeName,
         color_hex: colorHex,
         weak_to: weaknesses,

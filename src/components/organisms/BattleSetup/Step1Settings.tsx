@@ -4,7 +4,7 @@ import { Card } from '../../atoms/Card';
 import { Typography } from '../../atoms/Typography';
 import { Button } from '../../atoms/Button';
 import type { Trainer } from '../../../schema';
-import { getCustomEnvironmentsList, getCustomHazardsList } from '../../../firebase/db';
+import { getCustomList } from '../../../firebase/db';
 import { Select } from '../../atoms/Select';
 import { NumberInput } from '../../atoms/NumberInput';
 
@@ -42,8 +42,8 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
   useEffect(() => {
     const fetchCustomData = async () => {
       if (!campaignId) return;
-      const envs = await getCustomEnvironmentsList(campaignId);
-      const haz = await getCustomHazardsList(campaignId);
+      const envs = await getCustomList(campaignId, 'environments');
+      const haz = await getCustomList(campaignId, 'hazards');
       
       setCustomWeathers(envs.filter(e => e.type === 'weather').map(e => e.name));
       setCustomTerrains(envs.filter(e => e.type === 'terrain').map(e => e.name));

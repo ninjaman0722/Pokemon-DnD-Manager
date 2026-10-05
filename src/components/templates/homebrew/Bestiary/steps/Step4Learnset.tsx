@@ -5,7 +5,7 @@ import { Card } from '../../../../atoms/Card';
 import { Typography } from '../../../../atoms/Typography';
 import { Button } from '../../../../atoms/Button';
 import { NumberInput } from '../../../../atoms/NumberInput';
-import { getCustomMovesList, getCustomAbilitiesList } from '../../../../../firebase/db';
+import { getCustomList } from '../../../../../firebase/db';
 
 export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) {
   const [newAbility, setNewAbility] = useState('');
@@ -40,8 +40,8 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
 
         if (campaignId) {
           const [customMoves, customAbilities] = await Promise.all([
-            getCustomMovesList(campaignId),
-            getCustomAbilitiesList(campaignId)
+            getCustomList(campaignId, 'moves'),
+            getCustomList(campaignId, 'abilities')
           ]);
           homebrewMoves = customMoves.map((m: any) => `${formatName(m.name)} [Homebrew]`);
           homebrewAbilities = customAbilities.map((a: any) => `${formatName(a.name)} [Homebrew]`);

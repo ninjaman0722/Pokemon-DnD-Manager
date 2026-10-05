@@ -8,7 +8,7 @@ import { Input } from '../../../atoms/Input';
 import { Select } from '../../../atoms/Select';
 import { NumberInput } from '../../../atoms/NumberInput';
 import { Textarea } from '../../../atoms/Textarea';
-import { saveCustomMove, getCustomMovesList, deleteCustomMove } from '../../../../firebase/db';
+import { saveCustom, getCustomList, deleteCustom } from '../../../../firebase/db';
 import { MoveMechanics } from '../../../../engine/data/MoveMechanics';
 
 const OFFICIAL_TYPES = [
@@ -71,7 +71,7 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
     if (!campaignId) return;
     setIsLoadingList(true);
     try {
-      const list = await getCustomMovesList(campaignId);
+      const list = await getCustomList(campaignId, 'moves');
       setCustomMoves(list);
     } catch (err) {
       console.error("Failed to load custom moves", err);
@@ -121,7 +121,7 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
     if (!campaignId) return;
     if (!confirm(`Are you sure you want to delete move "${name}"? This cannot be undone.`)) return;
     try {
-      await deleteCustomMove(campaignId, docId);
+      await deleteCustom(campaignId, 'moves', docId);
       alert(`Deleted move "${name}" successfully.`);
       fetchCustomMoves();
       if (move.id === docId) {
@@ -227,7 +227,7 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
       return;
     }
     try {
-      await saveCustomMove(campaignId, move);
+      await saveCustom(campaignId, 'moves', move);
       alert(`Successfully saved move ${move.name} to campaign spellbook!`);
       fetchCustomMoves();
     } catch (error) {

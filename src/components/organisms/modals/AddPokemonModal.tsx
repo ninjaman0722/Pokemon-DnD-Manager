@@ -3,7 +3,7 @@ import { Search, Loader2, Plus, Sparkles, ChevronDown, ChevronRight, ArrowLeft }
 import { fetchPokemonList, fetchPokemonData, fetchNatures, fetchMoveList, fetchItemList } from '../../../utils/pokeApi';
 import type { PokemonInstance } from '../../../schema';
 import { useFirebaseSync } from '../../../hooks/useFirebaseSync';
-import { getCustomPokemonList } from '../../../firebase/db';
+import { getCustomList } from '../../../firebase/db';
 import AutocompleteInput from '../../molecules/AutocompleteInput';
 import { Modal } from '../../atoms/Modal';
 import { Typography } from '../../atoms/Typography';
@@ -79,7 +79,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
       }
 
       if (campaignId) {
-        getCustomPokemonList(campaignId)
+        getCustomList(campaignId, 'pokemon')
           .then(list => {
             setCustomPokemon(list || []);
           })
