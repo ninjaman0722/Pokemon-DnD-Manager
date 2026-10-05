@@ -2,6 +2,7 @@ import React from 'react';
 import { Heart, Sword, Shield, Zap, ShieldAlert, Swords } from 'lucide-react';
 import { StatAdjustmentRow } from '../molecules/StatAdjustmentRow';
 import { NATURE_MODIFIERS } from '../../utils/constants';
+import { calculateAllStats } from '../../utils/pokemonUtils';
 import { Card } from '../atoms/Card';
 import { Typography } from '../atoms/Typography';
 import { Button } from '../atoms/Button';
@@ -31,16 +32,7 @@ export const PokemonStatsTab: React.FC<PokemonStatsTabProps> = ({
   setShowBaseStats
 }) => {
   const natureInfo = NATURE_MODIFIERS[nature || 'Hardy'] || { up: 'none', down: 'none' };
-  const getNatureMult = (stat: string) => (natureInfo.up === stat ? 1.1 : natureInfo.down === stat ? 0.9 : 1);
-
-  const currentStats = {
-    hp: Math.floor(((2 * baseStats.hp + 31) * level) / 100) + level + 10,
-    attack: Math.floor((Math.floor(((2 * baseStats.attack + 31) * level) / 100) + 5) * getNatureMult('attack')),
-    defense: Math.floor((Math.floor(((2 * baseStats.defense + 31) * level) / 100) + 5) * getNatureMult('defense')),
-    "special-attack": Math.floor((Math.floor(((2 * baseStats["special-attack"] + 31) * level) / 100) + 5) * getNatureMult('special-attack')),
-    "special-defense": Math.floor((Math.floor(((2 * baseStats["special-defense"] + 31) * level) / 100) + 5) * getNatureMult('special-defense')),
-    speed: Math.floor((Math.floor(((2 * baseStats.speed + 31) * level) / 100) + 5) * getNatureMult('speed')),
-  };
+  const currentStats = calculateAllStats(baseStats, level, nature);
 
   const renderRow = (label: string, key: keyof BaseStats, icon: React.ReactNode) => {
     const val = showBaseStats ? baseStats[key] : currentStats[key];
