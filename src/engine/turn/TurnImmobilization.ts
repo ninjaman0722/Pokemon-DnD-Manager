@@ -17,9 +17,10 @@ export function checkImmobilization(
 ): boolean {
   const actorLogName = actor.name || actor.species_id;
   let isImmobilized = false;
+  const engineContext = { session, battleEngine: { weather: session?.field_effects?.weather || 'Clear', combatants: activeStates } };
 
   // Legacy skip_every_other_turn check (Truant property fallback)
-  if (checkDynamicProperty(actor, session, 'skip_every_other_turn')) {
+  if (checkDynamicProperty(actor, engineContext, 'skip_every_other_turn')) {
     if (actor.truant_turn) {
       actor.truant_turn = false;
       if (!actor.status_conditions?.some((s: any) => s.type.toLowerCase() === 'loafing')) {
