@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Search, Loader2, Plus, X } from 'lucide-react';
-import { Card } from '../../../../atoms/Card';
-import { Typography } from '../../../../atoms/Typography';
-import { Button } from '../../../../atoms/Button';
-import { Input } from '../../../../atoms/Input';
-import { Modal } from '../../../../atoms/Modal';
-import { Badge } from '../../../../atoms/Badge';
-import { fetchPokemonList } from '../../../../../utils/pokeApi';
-import AutocompleteInput from '../../../../molecules/AutocompleteInput';
+import { Card } from '../../../../components/atoms/Card';
+import { Typography } from '../../../../components/atoms/Typography';
+import { Button } from '../../../../components/atoms/Button';
+import { Input } from '../../../../components/atoms/Input';
+import { Modal } from '../../../../components/atoms/Modal';
+import { Badge } from '../../../../components/atoms/Badge';
+import { fetchPokemonList } from '../../../../utils/pokeApi';
+import AutocompleteInput from '../../../../components/molecules/AutocompleteInput';
 
 const POKEMON_TYPES = [
   'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 

@@ -1,16 +1,16 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import ItemForge from '../Armory/ItemForge';
+import ItemForge from '../ItemForge';
 
 // Mock Firebase db save action
-vi.mock('../../../../firebase/db', () => ({
+vi.mock('../../../firebase/db', () => ({
   saveCustom: vi.fn(async () => {}),
   getCustomList: vi.fn(async () => []),
   deleteCustom: vi.fn(async () => {})
 }));
 
 // Mock DynamicRuleBuilder
-vi.mock('../../../organisms/DynamicRuleBuilder', () => ({
+vi.mock('../../../components/organisms/DynamicRuleBuilder', () => ({
   default: ({ rules, onChange }: any) => (
     <div data-testid="dynamic-rule-builder">
       <button onClick={() => onChange([...rules, { event: { id: 'on_turn_end' }, conditions: [], actions: [] }])}>Add Rule Mock</button>

@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import PokemonEditor from '../Bestiary/PokemonEditor';
 
 // Mock Firebase db save action
-vi.mock('../../../../firebase/db', () => ({
+vi.mock('../../../firebase/db', () => ({
   saveCustom: vi.fn(async () => {})
 }));
 

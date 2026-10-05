@@ -3,14 +3,14 @@ import { describe, it, expect, vi } from 'vitest';
 import MoveForge from '../Spellbook/MoveForge';
 
 // Mock Firebase db save action
-vi.mock('../../../../firebase/db', () => ({
+vi.mock('../../../firebase/db', () => ({
   saveCustom: vi.fn(async () => {}),
   getCustomList: vi.fn(async () => []),
   deleteCustom: vi.fn(async () => {})
 }));
 
 // Mock DynamicRuleBuilder
-vi.mock('../../../organisms/DynamicRuleBuilder', () => ({
+vi.mock('../../../components/organisms/DynamicRuleBuilder', () => ({
   default: () => <div data-testid="dynamic-rule-builder">Move Trigger Rules Mock</div>
 }));
 

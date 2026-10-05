@@ -1,18 +1,15 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { Save, CloudRain, Mountain, Scissors, Zap } from 'lucide-react';
-import DynamicRuleBuilder from '../../../organisms/DynamicRuleBuilder';
-import { Card } from '../../../atoms/Card';
-import { Typography } from '../../../atoms/Typography';
-import { Button } from '../../../atoms/Button';
-import { Input } from '../../../atoms/Input';
-import { NumberInput } from '../../../atoms/NumberInput';
-import { Textarea } from '../../../atoms/Textarea';
-import { saveCustom } from '../../../../firebase/db';
+import DynamicRuleBuilder from '../../components/organisms/DynamicRuleBuilder';
+import { Card } from '../../components/atoms/Card';
+import { Typography } from '../../components/atoms/Typography';
+import { Button } from '../../components/atoms/Button';
+import { Input } from '../../components/atoms/Input';
+import { NumberInput } from '../../components/atoms/NumberInput';
+import { Textarea } from '../../components/atoms/Textarea';
+import { saveCustom } from '../../firebase/db';
 
-export default function EnvironmentForge() {
-  const [searchParams] = useSearchParams();
-  const campaignId = searchParams.get('campaignId') || '';
+export default function EnvironmentForge({ campaignId }: { campaignId: string }) {
   const [isSaving, setIsSaving] = useState(false);
 
   const [environment, setEnvironment] = useState({

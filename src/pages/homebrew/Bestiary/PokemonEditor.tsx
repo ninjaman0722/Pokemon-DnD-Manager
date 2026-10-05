@@ -5,13 +5,13 @@ import Step2Biology from './steps/Step2Biology';
 import Step3Stats from './steps/Step3Stats';
 import Step4Learnset from './steps/Step4Learnset';
 import Step5Evolution from './steps/Step5Evolution';
-import { Card } from '../../../atoms/Card';
-import { Typography } from '../../../atoms/Typography';
-import { Button } from '../../../atoms/Button';
-import { Badge } from '../../../atoms/Badge';
-import { TYPE_COLORS } from '../../../../utils/constants';
-import { saveCustom } from '../../../../firebase/db';
-import { clearCustomPokemonCache } from '../../../../utils/pokeApi';
+import { Card } from '../../../components/atoms/Card';
+import { Typography } from '../../../components/atoms/Typography';
+import { Button } from '../../../components/atoms/Button';
+import { Badge } from '../../../components/atoms/Badge';
+import { TYPE_COLORS } from '../../../utils/constants';
+import { saveCustom } from '../../../firebase/db';
+import { clearCustomPokemonCache } from '../../../utils/pokeApi';
 
 const VERSION_PRIORITY = [
   'scarlet-violet', 'sword-shield', 'ultra-sun-ultra-moon', 'sun-moon', 

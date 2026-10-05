@@ -2,7 +2,7 @@ import { useState } from 'react';
 import MoveForge from './MoveForge';
 import TypeForge from './TypeForge';
 import AbilityForge from './AbilityForge';
-import { Button } from '../../../atoms/Button';
+import { Button } from '../../../components/atoms/Button';
 
 export default function SpellbookDashboard({ campaignId }: { campaignId: string }) {
   const [activeSubTab, setActiveSubTab] = useState<'moves' | 'abilities' | 'types'>('moves');
@@ -41,7 +41,7 @@ export default function SpellbookDashboard({ campaignId }: { campaignId: string 
 
       {activeSubTab === 'moves' && <MoveForge campaignId={campaignId} />}
       {activeSubTab === 'abilities' && <AbilityForge campaignId={campaignId} />}
-      {activeSubTab === 'types' && <TypeForge />}
+      {activeSubTab === 'types' && <TypeForge campaignId={campaignId} />}
     </div>
   );
 }

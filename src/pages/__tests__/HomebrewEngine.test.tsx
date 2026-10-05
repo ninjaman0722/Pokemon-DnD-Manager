@@ -6,19 +6,19 @@ vi.mock('react-router-dom', () => ({
 }));
 
 // Mock sub-dashboards with paths relative to this test file location
-vi.mock('../../components/templates/homebrew/Bestiary/BestiaryDashboard', () => ({
+vi.mock('../homebrew/Bestiary/BestiaryDashboard', () => ({
   default: () => <div data-testid="bestiary-dashboard">Bestiary Dashboard</div>
 }));
-vi.mock('../../components/templates/homebrew/Armory/ArmoryDashboard', () => ({
+vi.mock('../homebrew/ItemForge', () => ({
   default: () => <div data-testid="armory-dashboard">Armory Dashboard</div>
 }));
-vi.mock('../../components/templates/homebrew/Spellbook/SpellbookDashboard', () => ({
+vi.mock('../homebrew/Spellbook/SpellbookDashboard', () => ({
   default: () => <div data-testid="spellbook-dashboard">Spellbook Dashboard</div>
 }));
-vi.mock('../../components/templates/homebrew/WorldMap/WorldMapDashboard', () => ({
+vi.mock('../homebrew/EnvironmentForge', () => ({
   default: () => <div data-testid="worldmap-dashboard">WorldMap Dashboard</div>
 }));
-vi.mock('../../components/templates/homebrew/Rulebook/RulebookDashboard', () => ({
+vi.mock('../homebrew/Rulebook/RulebookDashboard', () => ({
   default: () => <div data-testid="rulebook-dashboard">Rulebook Dashboard</div>
 }));
 

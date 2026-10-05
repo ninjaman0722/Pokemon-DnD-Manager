@@ -1,25 +1,21 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import EnvironmentForge from '../WorldMap/EnvironmentForge';
+import EnvironmentForge from '../EnvironmentForge';
 
-// Mock routing
-vi.mock('react-router-dom', () => ({
-  useSearchParams: vi.fn(() => [new URLSearchParams('?campaignId=camp123'), vi.fn()]),
-}));
 
 // Mock Firebase db save actions
-vi.mock('../../../../firebase/db', () => ({
+vi.mock('../../../firebase/db', () => ({
   saveCustom: vi.fn(async () => {})
 }));
 
 // Mock DynamicRuleBuilder
-vi.mock('../../../organisms/DynamicRuleBuilder', () => ({
+vi.mock('../../../components/organisms/DynamicRuleBuilder', () => ({
   default: () => <div data-testid="dynamic-rule-builder">Environment Triggers Mock</div>
 }));
 
 describe('EnvironmentForge Template', () => {
   it('renders EnvironmentForge with initial values and allows setting category', () => {
-    render(<EnvironmentForge />);
+    render(<EnvironmentForge campaignId="camp123" />);
 
     // Name Input by default value
     const nameInput = screen.getByDisplayValue('New Environment Effect');
@@ -35,7 +31,7 @@ describe('EnvironmentForge Template', () => {
 
   it('triggers save callback for custom environment or hazard', async () => {
     const alertMock = vi.spyOn(window, 'alert').mockImplementation(() => {});
-    render(<EnvironmentForge />);
+    render(<EnvironmentForge campaignId="camp123" />);
 
     // Switch Category to Entry Hazard
     const hazardBtn = screen.getByRole('button', { name: /Entry Hazard/i });

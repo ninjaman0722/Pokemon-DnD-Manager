@@ -1,20 +1,17 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { Save, Shield, Zap, AlertTriangle } from 'lucide-react';
-import { Card } from '../../../atoms/Card';
-import { Typography } from '../../../atoms/Typography';
-import { Button } from '../../../atoms/Button';
-import { Input } from '../../../atoms/Input';
-import { saveCustom } from '../../../../firebase/db';
+import { Card } from '../../../components/atoms/Card';
+import { Typography } from '../../../components/atoms/Typography';
+import { Button } from '../../../components/atoms/Button';
+import { Input } from '../../../components/atoms/Input';
+import { saveCustom } from '../../../firebase/db';
 
 const OFFICIAL_TYPES = [
   'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 
   'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
 ];
 
-export default function TypeForge() {
-  const [searchParams] = useSearchParams();
-  const campaignId = searchParams.get('campaignId') || '';
+export default function TypeForge({ campaignId }: { campaignId: string }) {
   const [isSaving, setIsSaving] = useState(false);
 
   const [typeName, setTypeName] = useState('New Type');

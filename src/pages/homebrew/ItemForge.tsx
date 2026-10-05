@@ -1,15 +1,15 @@
 import { useState, useEffect } from 'react';
 import { Search, Save, Copy, Shield, Sword, Zap, Trash2, Plus } from 'lucide-react';
-import DynamicRuleBuilder from '../../../organisms/DynamicRuleBuilder';
-import { Button } from '../../../atoms/Button';
-import { Card } from '../../../atoms/Card';
-import { Typography } from '../../../atoms/Typography';
-import { Input } from '../../../atoms/Input';
-import { Select } from '../../../atoms/Select';
-import { Textarea } from '../../../atoms/Textarea';
-import { ItemSprite } from '../../../atoms/ItemSprite';
-import { saveCustom, getCustomList, deleteCustom } from '../../../../firebase/db';
-import { ItemMechanics } from '../../../../engine/data/items';
+import DynamicRuleBuilder from '../../components/organisms/DynamicRuleBuilder';
+import { Button } from '../../components/atoms/Button';
+import { Card } from '../../components/atoms/Card';
+import { Typography } from '../../components/atoms/Typography';
+import { Input } from '../../components/atoms/Input';
+import { Select } from '../../components/atoms/Select';
+import { Textarea } from '../../components/atoms/Textarea';
+import { ItemSprite } from '../../components/atoms/ItemSprite';
+import { saveCustom, getCustomList, deleteCustom } from '../../firebase/db';
+import { ItemMechanics } from '../../engine/data/items';
 
 export default function ItemForge({ campaignId }: { campaignId: string }) {
   const [customItems, setCustomItems] = useState<any[]>([]);

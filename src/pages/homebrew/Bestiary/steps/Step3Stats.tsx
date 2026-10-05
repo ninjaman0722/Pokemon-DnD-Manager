@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Activity, Zap, Shield, ShieldAlert, Heart, Swords } from 'lucide-react';
-import { Card } from '../../../../atoms/Card';
-import { Typography } from '../../../../atoms/Typography';
-import { NumberInput } from '../../../../atoms/NumberInput';
+import { Card } from '../../../../components/atoms/Card';
+import { Typography } from '../../../../components/atoms/Typography';
+import { NumberInput } from '../../../../components/atoms/NumberInput';
 import Slider from '@mui/material/Slider';
 
 export default function Step3Stats({ pokemon, setPokemon }: any) {

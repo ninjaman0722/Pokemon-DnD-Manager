@@ -2,19 +2,15 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import TypeForge from '../Spellbook/TypeForge';
 
-// Mock routing
-vi.mock('react-router-dom', () => ({
-  useSearchParams: vi.fn(() => [new URLSearchParams('?campaignId=camp123'), vi.fn()]),
-}));
 
 // Mock Firebase db save action
-vi.mock('../../../../firebase/db', () => ({
+vi.mock('../../../firebase/db', () => ({
   saveCustom: vi.fn(async () => {})
 }));
 
 describe('TypeForge Template', () => {
   it('renders TypeForge and handles input changes for name and color hex', () => {
-    const { container } = render(<TypeForge />);
+    const { container } = render(<TypeForge campaignId="camp123" />);
 
     // Name Input by default value
     const nameInput = screen.getByDisplayValue('New Type');
@@ -33,7 +29,7 @@ describe('TypeForge Template', () => {
 
   it('handles custom type matchups toggle clicks and saves', async () => {
     const alertMock = vi.spyOn(window, 'alert').mockImplementation(() => {});
-    render(<TypeForge />);
+    render(<TypeForge campaignId="camp123" />);
 
     // Click on Fire as weakness (Weaknesses / Defending Section) - handles duplicate buttons
     const fireWeakBtns = screen.getAllByRole('button', { name: /Fire/i });

@@ -19,14 +19,14 @@ const mockSavedAbilities = [
 ];
 
 // Mock Firebase db actions
-vi.mock('../../../../firebase/db', () => ({
+vi.mock('../../../firebase/db', () => ({
   saveCustom: vi.fn(async () => {}),
   getCustomList: vi.fn(async () => mockSavedAbilities),
   deleteCustom: vi.fn(async () => {})
 }));
 
 // Mock DynamicRuleBuilder
-vi.mock('../../../organisms/DynamicRuleBuilder', () => ({
+vi.mock('../../../components/organisms/DynamicRuleBuilder', () => ({
   default: ({ rules, onChange }: any) => (
     <div data-testid="dynamic-rule-builder">
       <button onClick={() => onChange([...rules, { event: { id: 'on_turn_start' }, conditions: [], actions: [] }])}>Add Reactive Rule</button>

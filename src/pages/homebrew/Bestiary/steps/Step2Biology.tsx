@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Target, Activity, Zap, Wind, Waves, Mountain } from 'lucide-react';
-import { Card } from '../../../../atoms/Card';
-import { Typography } from '../../../../atoms/Typography';
-import { NumberInput } from '../../../../atoms/NumberInput';
-import { Select } from '../../../../atoms/Select';
+import { Card } from '../../../../components/atoms/Card';
+import { Typography } from '../../../../components/atoms/Typography';
+import { NumberInput } from '../../../../components/atoms/NumberInput';
+import { Select } from '../../../../components/atoms/Select';
 import Slider from '@mui/material/Slider';
-import { calculateCatchMechanics } from '../../../../../utils/catchFormula';
+import { calculateCatchMechanics } from '../../../../utils/catchFormula';
 
 export default function Step2Biology({ pokemon, setPokemon }: any) {
   // Simulator State

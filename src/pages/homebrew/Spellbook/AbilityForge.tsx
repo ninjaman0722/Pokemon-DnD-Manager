@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Search, Save, Copy, Zap, ShieldAlert, Trash2, Plus, HelpCircle, ChevronDown, ChevronUp } from 'lucide-react';
-import DynamicRuleBuilder from '../../../organisms/DynamicRuleBuilder';
-import { Card } from '../../../atoms/Card';
-import { Typography } from '../../../atoms/Typography';
-import { Button } from '../../../atoms/Button';
-import { Input } from '../../../atoms/Input';
-import { Textarea } from '../../../atoms/Textarea';
-import { saveCustom, getCustomList, deleteCustom } from '../../../../firebase/db';
-import { AbilityMechanics } from '../../../../engine/data/abilities';
-import { CustomAbilitySchema } from '../../../../schema';
+import DynamicRuleBuilder from '../../../components/organisms/DynamicRuleBuilder';
+import { Card } from '../../../components/atoms/Card';
+import { Typography } from '../../../components/atoms/Typography';
+import { Button } from '../../../components/atoms/Button';
+import { Input } from '../../../components/atoms/Input';
+import { Textarea } from '../../../components/atoms/Textarea';
+import { saveCustom, getCustomList, deleteCustom } from '../../../firebase/db';
+import { AbilityMechanics } from '../../../engine/data/abilities';
+import { CustomAbilitySchema } from '../../../schema';
 
 export default function AbilityForge({ campaignId }: { campaignId: string }) {
   const [customAbilities, setCustomAbilities] = useState<any[]>([]);

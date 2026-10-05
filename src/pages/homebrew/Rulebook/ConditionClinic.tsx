@@ -1,17 +1,14 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { Save, Syringe, Zap, AlertTriangle } from 'lucide-react';
-import DynamicRuleBuilder from '../../../organisms/DynamicRuleBuilder';
-import { Card } from '../../../atoms/Card';
-import { Typography } from '../../../atoms/Typography';
-import { Button } from '../../../atoms/Button';
-import { Input } from '../../../atoms/Input';
-import { Textarea } from '../../../atoms/Textarea';
-import { saveCustom } from '../../../../firebase/db';
+import DynamicRuleBuilder from '../../../components/organisms/DynamicRuleBuilder';
+import { Card } from '../../../components/atoms/Card';
+import { Typography } from '../../../components/atoms/Typography';
+import { Button } from '../../../components/atoms/Button';
+import { Input } from '../../../components/atoms/Input';
+import { Textarea } from '../../../components/atoms/Textarea';
+import { saveCustom } from '../../../firebase/db';
 
-export default function ConditionClinic() {
-  const [searchParams] = useSearchParams();
-  const campaignId = searchParams.get('campaignId') || '';
+export default function ConditionClinic({ campaignId }: { campaignId: string }) {
   const [isSaving, setIsSaving] = useState(false);
 
   const [condition, setCondition] = useState({

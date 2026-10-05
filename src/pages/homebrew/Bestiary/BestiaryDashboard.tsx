@@ -1,15 +1,15 @@
 import { useState, useEffect } from 'react';
 import { Search, Plus, Edit3, Trash2 } from 'lucide-react';
 import PokemonEditor from './PokemonEditor';
-import { getCustomList, deleteCustom } from '../../../../firebase/db';
-import { clearCustomPokemonCache } from '../../../../utils/pokeApi';
-import { Card } from '../../../atoms/Card';
-import { Typography } from '../../../atoms/Typography';
-import { Button } from '../../../atoms/Button';
-import { Badge } from '../../../atoms/Badge';
-import { ConfirmModal } from '../../../atoms/ConfirmModal';
-import { Input } from '../../../atoms/Input';
-import { TYPE_COLORS } from '../../../../utils/constants';
+import { getCustomList, deleteCustom } from '../../../firebase/db';
+import { clearCustomPokemonCache } from '../../../utils/pokeApi';
+import { Card } from '../../../components/atoms/Card';
+import { Typography } from '../../../components/atoms/Typography';
+import { Button } from '../../../components/atoms/Button';
+import { Badge } from '../../../components/atoms/Badge';
+import { ConfirmModal } from '../../../components/atoms/ConfirmModal';
+import { Input } from '../../../components/atoms/Input';
+import { TYPE_COLORS } from '../../../utils/constants';
 
 export default function BestiaryDashboard({ campaignId }: { campaignId: string }) {
   const [view, setView] = useState<'list' | 'editor'>('list');

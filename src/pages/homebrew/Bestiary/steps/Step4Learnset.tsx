@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
 import { BookOpen, Plus, Trash2, ShieldAlert, X } from 'lucide-react';
-import AutocompleteInput from '../../../../molecules/AutocompleteInput';
-import { Card } from '../../../../atoms/Card';
-import { Typography } from '../../../../atoms/Typography';
-import { Button } from '../../../../atoms/Button';
-import { NumberInput } from '../../../../atoms/NumberInput';
-import { getCustomList } from '../../../../../firebase/db';
+import AutocompleteInput from '../../../../components/molecules/AutocompleteInput';
+import { Card } from '../../../../components/atoms/Card';
+import { Typography } from '../../../../components/atoms/Typography';
+import { Button } from '../../../../components/atoms/Button';
+import { NumberInput } from '../../../../components/atoms/NumberInput';
+import { getCustomList } from '../../../../firebase/db';
 
 export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) {
   const [newAbility, setNewAbility] = useState('');

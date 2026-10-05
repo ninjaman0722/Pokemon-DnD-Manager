@@ -44,7 +44,7 @@ Randomness when *creating* a Pokémon (nature, gender, shiny, starting moves) is
 
 ## 6. UI
 
-- **Folders:** `components/atoms` (no domain state), `molecules`, `organisms` (may use stores and Firebase), `templates`, `common`.
+- **Folders:** `components/atoms` (no domain state), `molecules`, `organisms` (may use stores and Firebase), `common`. Routed screens live in `pages/`; the homebrew editors (which write Firestore) live in `pages/homebrew/`.
 - **Inputs and text:** use the atom wrappers (`Input`, `Select`, `NumberInput`, `Textarea`, `Typography`), not raw `<input>`, `<select>`, or text in bare `<p>`/`<span>`. This applies to new code; older violations are tracked by `validate-standards`.
 - **Modals** use the `Modal` atom, which gives three exits: close button, Escape, and backdrop click. Icon-only buttons need an `aria-label`.
 - **Touch targets** are at least 44×44px on mobile, especially HP +/−, status checkboxes, stage resets, and roll answers.

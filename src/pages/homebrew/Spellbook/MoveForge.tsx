@@ -1,15 +1,15 @@
 import { useState, useEffect } from 'react';
 import { Search, Save, Copy, Zap, Swords, Map, Activity, Trash2, Plus } from 'lucide-react';
-import DynamicRuleBuilder from '../../../organisms/DynamicRuleBuilder';
-import { Card } from '../../../atoms/Card';
-import { Typography } from '../../../atoms/Typography';
-import { Button } from '../../../atoms/Button';
-import { Input } from '../../../atoms/Input';
-import { Select } from '../../../atoms/Select';
-import { NumberInput } from '../../../atoms/NumberInput';
-import { Textarea } from '../../../atoms/Textarea';
-import { saveCustom, getCustomList, deleteCustom } from '../../../../firebase/db';
-import { MoveMechanics } from '../../../../engine/data/MoveMechanics';
+import DynamicRuleBuilder from '../../../components/organisms/DynamicRuleBuilder';
+import { Card } from '../../../components/atoms/Card';
+import { Typography } from '../../../components/atoms/Typography';
+import { Button } from '../../../components/atoms/Button';
+import { Input } from '../../../components/atoms/Input';
+import { Select } from '../../../components/atoms/Select';
+import { NumberInput } from '../../../components/atoms/NumberInput';
+import { Textarea } from '../../../components/atoms/Textarea';
+import { saveCustom, getCustomList, deleteCustom } from '../../../firebase/db';
+import { MoveMechanics } from '../../../engine/data/MoveMechanics';
 
 const OFFICIAL_TYPES = [
   'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison',

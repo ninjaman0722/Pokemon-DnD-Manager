@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Layers, Plus, X, GitCommit, Settings2, Trash2, ArrowUpCircle } from 'lucide-react';
-import { Card } from '../../../../atoms/Card';
-import { Typography } from '../../../../atoms/Typography';
-import { Button } from '../../../../atoms/Button';
-import { Input } from '../../../../atoms/Input';
-import { NumberInput } from '../../../../atoms/NumberInput';
-import { Select } from '../../../../atoms/Select';
-import { fetchPokemonList, fetchItemList, fetchMoveList } from '../../../../../utils/pokeApi';
-import AutocompleteInput from '../../../../molecules/AutocompleteInput';
+import { Card } from '../../../../components/atoms/Card';
+import { Typography } from '../../../../components/atoms/Typography';
+import { Button } from '../../../../components/atoms/Button';
+import { Input } from '../../../../components/atoms/Input';
+import { NumberInput } from '../../../../components/atoms/NumberInput';
+import { Select } from '../../../../components/atoms/Select';
+import { fetchPokemonList, fetchItemList, fetchMoveList } from '../../../../utils/pokeApi';
+import AutocompleteInput from '../../../../components/molecules/AutocompleteInput';
 
 export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any) {
   

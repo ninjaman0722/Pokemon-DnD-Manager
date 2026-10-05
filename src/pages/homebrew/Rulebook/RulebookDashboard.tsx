@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import ConditionClinic from './ConditionClinic';
 import TrainerSkillTree from './TrainerSkillTree';
-import EnvironmentForge from '../WorldMap/EnvironmentForge';
-import { Button } from '../../../atoms/Button';
+import EnvironmentForge from '../EnvironmentForge';
+import { Button } from '../../../components/atoms/Button';
 
-export default function RulebookDashboard() {
+export default function RulebookDashboard({ campaignId }: { campaignId: string }) {
   const [activeSubTab, setActiveSubTab] = useState<'conditions' | 'skills' | 'environment'>('conditions');
 
   return (
@@ -39,9 +39,9 @@ export default function RulebookDashboard() {
         </div>
       </div>
 
-      {activeSubTab === 'conditions' && <ConditionClinic />}
-      {activeSubTab === 'skills' && <TrainerSkillTree />}
-      {activeSubTab === 'environment' && <EnvironmentForge />}
+      {activeSubTab === 'conditions' && <ConditionClinic campaignId={campaignId} />}
+      {activeSubTab === 'skills' && <TrainerSkillTree campaignId={campaignId} />}
+      {activeSubTab === 'environment' && <EnvironmentForge campaignId={campaignId} />}
     </div>
   );
 }
