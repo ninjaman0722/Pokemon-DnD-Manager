@@ -28,3 +28,10 @@ dist-ssr
 
 *storybook.log
 storybook-static
+
+# Junk
+*.bak
+desktop.ini
+playwright-report
+test-results
+vite.config.ts.timestamp-*
