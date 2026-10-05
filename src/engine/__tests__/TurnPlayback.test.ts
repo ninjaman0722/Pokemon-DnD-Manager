@@ -128,6 +128,21 @@ describe('Turn Resolver - full round resolution', () => {
     expect(result.sessionUpdates.replacement_queue.map((f: any) => f.pokemonId)).toEqual(['pika']);
   });
 
+  it('keeps a critical hit that knocks the target out (crit read from the preview, not its text)', () => {
+    const frail = { ...geodude, id: 'frail', name: 'Frail', types: ['normal'], ability_id: 'none', current_hp: 5 };
+    const session = {
+      round: 1,
+      active_pokemon_ids: ['pika', 'frail'],
+      queued_actions: { 'pika': { type: 'FIGHT', moveName: 'Thunder', targetIds: ['frail'] } },
+      field_effects: { weather: 'Clear' }
+    };
+
+    const result = resolveTurn([pika, frail], [pika, frail], session, { isCrit_pika_with_Thunder_on_frail: true });
+
+    expect(result.hpUpdates['frail']).toBe(0);
+    expect(result.logs.some(log => log.includes('Critical Hit!'))).toBe(true);
+  });
+
   it('should reset stat stages and clear volatile status conditions on switch-out', () => {
     const session = {
       round: 1,

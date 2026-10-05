@@ -507,13 +507,7 @@ export function executeMoveAction(
         continue;
       }
 
-      let isCrit = !!(res.resolutionText && res.resolutionText.includes('Critical'));
-      if (isCrit && isCombatantImmuneToCrits(target, engineContext)) {
-        isCrit = false;
-        if (res.resolutionText) {
-          res.resolutionText = res.resolutionText.replace('✨ Critical Hit!', '').replace('Critical', '').trim();
-        }
-      }
+      const isCrit = !!res.isCrit && !isCombatantImmuneToCrits(target, engineContext);
 
       const hasNoGuard = checkDynamicProperty(actor, engineContext, 'no_guard_active') || 
                          checkDynamicProperty(target, engineContext, 'no_guard_active');
@@ -1131,7 +1125,7 @@ export function executeMoveAction(
       }
 
       let damageLog = `💥 ${targetLogName} took ${dmg} damage.`;
-      if (res.resolutionText && res.resolutionText.includes('Critical')) {
+      if (isCrit) {
         damageLog = `✨ Critical Hit! ${damageLog}`;
       }
       if (res.multiplier > 1) {
@@ -1328,6 +1322,7 @@ export function executeMoveAction(
           targetName: dancerTarget ? (dancerTarget.name || dancerTarget.species_id) : '',
           expectedDamage: dancerExpectedDamage,
           multiplier: dancerMultiplier,
+          isCrit: false,
           resolutionText: ''
         }]
       };

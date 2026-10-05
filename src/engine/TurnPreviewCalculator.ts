@@ -33,6 +33,7 @@ export interface TargetResolution {
   expectedDamage: number;
   multiplier: number;
   isStab: boolean;
+  isCrit: boolean;
   chances: ChanceEvent[];
   resolutionText?: string;
 }
@@ -565,6 +566,7 @@ export function calculateTurnPreview(
           expectedDamage: damage,
           multiplier: typeMultiplier,
           isStab,
+          isCrit: willHit && isCrit,
           chances: hitChances,
           resolutionText
         });
