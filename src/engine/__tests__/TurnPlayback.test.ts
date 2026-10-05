@@ -143,6 +143,30 @@ describe('Turn Resolver - full round resolution', () => {
     expect(result.logs.some(log => log.includes('Critical Hit!'))).toBe(true);
   });
 
+  it('lets a Dancer copy of a Ground move hit a grounded Flying type (Iron Ball)', () => {
+    const quakeDance = { name: 'Quake Dance', power: 60, accuracy: 100, type: 'ground', category: 'physical', flags: ['dance'] };
+    const base = { level: 50, max_hp: 100, current_hp: 100, ability_id: 'none', status_conditions: [], stat_stages: {} };
+    const stats = (speed: number) => ({ hp: 80, attack: 80, defense: 80, 'special-attack': 80, 'special-defense': 80, speed });
+    const actor = { ...base, id: 'actor', name: 'Actor', side: 'player', types: ['normal'], base_stats: stats(100), moves_details: { 'Quake Dance': quakeDance } };
+    const dancer = {
+      ...base, id: 'dancer', name: 'Oricorio', side: 'player', types: ['normal'], base_stats: stats(90),
+      moves_details: { 'Quake Dance': quakeDance },
+      custom_ability: { name: 'Dancer', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'copy_move_by_flag', parameters: { move_flag: 'dance' } }] }] }
+    };
+    const bird = { ...base, id: 'bird', name: 'Pidgey', side: 'opponent', types: ['flying'], held_item_id: 'iron-ball', base_stats: stats(10), moves_details: {} };
+    const session = {
+      round: 1,
+      active_pokemon_ids: ['actor', 'dancer', 'bird'],
+      queued_actions: { 'actor': { type: 'FIGHT', moveName: 'Quake Dance', targetIds: ['bird'] } },
+      field_effects: { weather: 'Clear' }
+    };
+
+    const result = resolveTurn([actor, dancer, bird], [actor, dancer, bird], session, {});
+
+    expect(result.logs.some(log => log.includes('mirrored'))).toBe(true);
+    expect(result.hpUpdates['bird']).toBeLessThan(100);
+  });
+
   it('should reset stat stages and clear volatile status conditions on switch-out', () => {
     const session = {
       round: 1,

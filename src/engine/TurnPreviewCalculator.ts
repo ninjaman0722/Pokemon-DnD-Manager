@@ -1,6 +1,7 @@
 import { calculateBaseRawDamage } from './DamageCalculator';
 import { getEffectiveSpeed, getInitiativeScore, speedContext } from './turnOrder';
 import { getTypeMultiplier } from './TypeDictionary';
+import { translateAilment } from './PokeApiTranslator';
 import { getCombatantAccuracyMultiplier, getCombatantWeatherEvasion, checkDynamicProperty, getModifiedMovePriority, isCombatantImmuneToCrits } from './CombatantProperties';
 import { AbilityMechanics } from './data/abilities';
 import { ItemMechanics } from './data/items';
@@ -471,13 +472,7 @@ export function calculateTurnPreview(
 
             // Apply simulated secondary status to target
             if (dmOverrides[effectKey] === true) {
-              let statusType: string | null = null;
-              if (ailment === 'paralysis') statusType = 'Paralyzed';
-              else if (ailment === 'burn') statusType = 'Burned';
-              else if (ailment === 'poison') statusType = 'Poisoned';
-              else if (ailment === 'sleep') statusType = 'Asleep';
-              else if (ailment === 'freeze') statusType = 'Frozen';
-              else if (ailment === 'confusion') statusType = 'Confused';
+              const statusType = translateAilment(ailment);
 
               if (statusType) {
                 target.status_conditions = target.status_conditions || [];
