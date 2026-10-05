@@ -1,5 +1,5 @@
 import { calculateTurnPreview } from './TurnPreviewCalculator';
-import { buildTurnOrder, isSpeedReversed } from './turnOrder';
+import { buildTurnOrder, getEffectiveSpeed, isSpeedReversed, speedContext } from './turnOrder';
 import { RuleInterpreter, type InterpreterContext } from './RuleInterpreter';
 import {
   doesCombatantSuppressWeather,
@@ -29,9 +29,6 @@ import {
 import { checkImmobilization } from './turn/TurnImmobilization';
 import { executeMoveAction } from './turn/TurnMoveExecutor';
 
-export { checkFieldProperty } from './turn/TurnShared';
-export { resolveCleanupStep } from './turn/TurnCleanup';
-
 export interface TurnResolutionResult {
   logs: string[];
   hpUpdates: Record<string, number>;
@@ -39,250 +36,6 @@ export interface TurnResolutionResult {
   statStageUpdates: Record<string, Record<string, number>>;
   sessionUpdates: any;
   updatedCombatants?: any[];
-}
-
-export interface StepResolutionResult {
-  logs: string[];
-  hpUpdates: Record<string, number>;
-  statusUpdates: Record<string, any[]>;
-  statStageUpdates: Record<string, Record<string, number>>;
-  sessionUpdates: any;
-  updatedCombatants: any[];
-}
-
-export function resolveSingleStep(
-  activeCombatants: any[],
-  combatantsAll: any[],
-  session: any,
-  dmOverrides: Record<string, any>,
-  stepIndex: number
-): StepResolutionResult {
-  const engineContext = { session, battleEngine: { weather: session.field_effects?.weather || 'Clear', combatants: activeCombatants } };
-  const isTrickRoom = isSpeedReversed(session, activeCombatants);
-  
-  // 1. Get the current sorted preview actions for the queued actions in this session
-  const { previewActions } = calculateTurnPreview(
-    activeCombatants,
-    session.queued_actions || {},
-    isTrickRoom,
-    dmOverrides,
-    session,
-    combatantsAll
-  );
-
-  const nextLogs: string[] = [];
-  const hpUpdates: Record<string, number> = {};
-  const statusUpdates: Record<string, any[]> = {};
-  const statStageUpdates: Record<string, Record<string, number>> = {};
-  
-  const pendingFaints: any[] = [];
-  const pendingPivots: any[] = [];
-  const redirectMap: Record<string, string> = {};
-
-  const activeStates = JSON.parse(JSON.stringify(activeCombatants));
-  const findActive = (id: string) => activeStates.find((c: any) => c.id === id);
-  for (const c of activeStates) {
-    applyActiveFormShifts(c, session.field_effects?.weather || 'Clear', nextLogs, hpUpdates);
-  }
-  let nextActiveIds = [...(session.active_pokemon_ids || [])];
-  const switchedOutClones: any[] = [];
-
-  // If index is out of bounds of active preview actions, return immediately
-  if (stepIndex < 0 || stepIndex >= previewActions.length) {
-    return {
-      logs: [],
-      hpUpdates: {},
-      statusUpdates: {},
-      statStageUpdates: {},
-      sessionUpdates: {},
-      updatedCombatants: activeStates
-    };
-  }
-
-  const preview = previewActions[stepIndex];
-  const actor = findActive(preview.pokemonId);
-
-  if (actor && actor.current_hp > 0) {
-    const actorLogName = actor.name || actor.species_id;
-
-    // A-1. CURE STATUSES IF IMMUNE
-    if (actor.ability_id && actor.status_conditions) {
-      const logName = actor.name || actor.species_id;
-      const originalLength = actor.status_conditions.length;
-      actor.status_conditions = actor.status_conditions.filter((s: any) => !isImmuneToStatus(actor, s.type, engineContext));
-      if (actor.status_conditions.length < originalLength) {
-        statusUpdates[actor.id] = actor.status_conditions;
-        const abName = formatAbilityName(actor.ability?.name || actor.custom_ability?.name || actor.ability_id);
-        nextLogs.push(`🛡️ ${logName}'s ${abName} cured its status!`);
-      }
-    }
-
-    // A0. ON TURN START INTERCEPTIONS
-    if (actor.ability_id) {
-      const customRules = actor.custom_ability?.triggers || actor.ability?.triggers || [];
-      const rules = customRules.length > 0 ? customRules : (AbilityMechanics[actor.ability_id.toLowerCase()] || []);
-      if (rules.length > 0) {
-        const res = RuleInterpreter.evaluate('on_turn_start', rules, { attacker: actor, activeCombatants: activeStates, session });
-        applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
-      }
-    }
-    if (actor.held_item_id) {
-      const customRules = actor.held_item?.triggers || [];
-      const rules = customRules.length > 0 ? customRules : (ItemMechanics[actor.held_item_id.toLowerCase()] || []);
-      if (rules.length > 0) {
-        const res = RuleInterpreter.evaluate('on_turn_start', rules, { attacker: actor, activeCombatants: activeStates, session });
-        applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
-      }
-    }
-
-    // Volatile / Immobilized Check
-    let isImmobilized = false;
-
-    // Only run volatile/immobilization checks if executing a FIGHT action
-    if (preview.type === 'FIGHT') {
-      // Clear Destiny Bond if taking a new action
-      if (actor.status_conditions) {
-        actor.status_conditions = actor.status_conditions.filter((s: any) => s.type !== 'destiny_bond');
-        statusUpdates[actor.id] = actor.status_conditions;
-      }
-
-      isImmobilized = checkImmobilization(actor, activeStates, session, dmOverrides, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
-    }
-
-    if (!isImmobilized) {
-      if (preview.type === 'SWITCH' && preview.actionDetails.newPokemonId) {
-        const isGhost = actor.types?.some((t: string) => t.toLowerCase() === 'ghost');
-        const opponent = activeStates.find((c: any) => c.side !== actor.side);
-        const hasShadowTagSelf = doesCombatantTrapOpponents(actor, engineContext, opponent);
-        let isTrapped = false;
-        if (!isGhost && !hasShadowTagSelf && !checkDynamicProperty(actor, engineContext, 'can_bypass_trapping')) {
-          const shadowTagOpponent = activeStates.find((c: any) => doesCombatantTrapOpponents(c, engineContext, actor) && c.side !== actor.side);
-          if (shadowTagOpponent) {
-            isTrapped = true;
-            const oppName = shadowTagOpponent.name || shadowTagOpponent.species_id;
-            const abName = formatAbilityName(shadowTagOpponent.ability?.name || shadowTagOpponent.custom_ability?.name || shadowTagOpponent.ability_id || 'Shadow Tag');
-            nextLogs.push(`❌ ${actorLogName} is trapped by ${oppName}'s ${abName} and cannot switch!`);
-          }
-        }
-
-        if (!isTrapped) {
-          const newPokemon = combatantsAll.find(c => c.id === preview.actionDetails.newPokemonId);
-          const newName = newPokemon?.name || 'teammate';
-          nextLogs.push(`🏃 ${actorLogName} switched out for ${newName}!`);
-          redirectMap[actor.id] = preview.actionDetails.newPokemonId;
-          
-          nextActiveIds = nextActiveIds.filter((id: string) => id !== actor.id);
-          if (!nextActiveIds.includes(preview.actionDetails.newPokemonId)) {
-            nextActiveIds.push(preview.actionDetails.newPokemonId);
-          }
-
-          // Broadcast on_switch_out dynamically
-          const mockEngine = { combatants: activeStates };
-          const resultsSwitchOut = broadcastBattleEvent(mockEngine, 'on_switch_out', {
-            attacker: actor,
-            target: actor,
-            defender: actor
-          });
-          for (const res of resultsSwitchOut) {
-            nextLogs.push(...res.badges);
-            if (res.healingApplied) {
-              for (const heal of res.healingApplied) {
-                const target = activeStates.find((c: any) => c.id === heal.targetId) || combatantsAll.find((c: any) => c.id === heal.targetId);
-                if (target) {
-                  hpUpdates[target.id] = target.current_hp;
-                }
-              }
-            }
-          }
-          statusUpdates[actor.id] = actor.status_conditions;
-
-          // Revert transient state overrides
-          revertCombatantState(actor);
-          const origActor = combatantsAll.find(c => c.id === actor.id);
-          if (origActor) {
-            revertCombatantState(origActor);
-          }
-          switchedOutClones.push(actor);
-
-          // Clear stat stages for switched-out pokemon
-          statStageUpdates[actor.id] = { hp: 0, attack: 0, defense: 0, "special-attack": 0, "special-defense": 0, speed: 0, accuracy: 0, evasion: 0 };
-          actor.stat_stages = statStageUpdates[actor.id];
-
-          // Clear volatile statuses
-          if (actor.status_conditions) {
-            actor.status_conditions = actor.status_conditions.filter((s: any) => !s.is_volatile);
-            statusUpdates[actor.id] = actor.status_conditions;
-          }
-
-          // Apply entry hazards and abilities to entering pokemon
-          if (newPokemon) {
-            const enteringCloned = JSON.parse(JSON.stringify(newPokemon));
-            enteringCloned.side = actor.side;
-            
-            // Sync activeStates
-            const actorIdx = activeStates.findIndex((c: any) => c.id === actor.id);
-            if (actorIdx > -1) {
-              activeStates.splice(actorIdx, 1);
-            }
-            activeStates.push(enteringCloned);
-            
-            handleEntryFieldResolution(enteringCloned, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
-          }
-        }
-      } else if (preview.type === 'FIGHT' && preview.actionDetails.moveName) {
-        executeMoveAction(
-          actor,
-          preview.actionDetails.moveName,
-          preview,
-          activeStates,
-          combatantsAll,
-          session,
-          dmOverrides,
-          redirectMap,
-          nextActiveIds,
-          switchedOutClones,
-          pendingFaints,
-          pendingPivots,
-          hpUpdates,
-          statusUpdates,
-          statStageUpdates,
-          nextLogs,
-          true // isSingleStep
-        );
-      }
-    }
-  }
-
-  for (const c of activeStates) {
-    applyActiveFormShifts(c, session.field_effects?.weather || 'Clear', nextLogs, hpUpdates);
-  }
-
-  // Compile updates
-  const nextStepIndex = stepIndex + 1;
-  const isEndOfRound = nextStepIndex >= previewActions.length;
-
-  const sessionUpdates: any = {
-    active_pokemon_ids: nextActiveIds,
-    current_turn_index: nextStepIndex
-  };
-
-  const allReplacements = [...pendingFaints, ...pendingPivots];
-  if (allReplacements.length > 0) {
-    sessionUpdates.phase = 'REPLACEMENT';
-    sessionUpdates.replacement_queue = [...(session.replacement_queue || []), ...allReplacements];
-    sessionUpdates.replacement_info = sessionUpdates.replacement_queue[0];
-  } else if (isEndOfRound) {
-    sessionUpdates.execution_phase = 'cleanup';
-  }
-
-  return {
-    logs: nextLogs,
-    hpUpdates,
-    statusUpdates,
-    statStageUpdates,
-    sessionUpdates,
-    updatedCombatants: [...activeStates, ...switchedOutClones]
-  };
 }
 
 export function resolveTurn(
@@ -487,8 +240,7 @@ export function resolveTurn(
         hpUpdates,
         statusUpdates,
         statStageUpdates,
-        nextLogs,
-        false // isSingleStep
+        nextLogs
       );
     }
   }
@@ -497,7 +249,12 @@ export function resolveTurn(
   const hasWeatherSuppression = activeStates.some((c: any) => doesCombatantSuppressWeather(c, engineContext));
   const effectiveWeather = hasWeatherSuppression ? 'clear' : (session.field_effects?.weather || 'clear').toLowerCase();
 
-  for (const c of activeStates) {
+  // End-of-turn effects resolve in speed order (reversed under Trick Room)
+  const speedCtx = speedContext(session, activeStates);
+  const endOfTurnOrder = [...activeStates].sort((a: any, b: any) => getEffectiveSpeed(b, speedCtx) - getEffectiveSpeed(a, speedCtx));
+  if (isSpeedReversed(session, activeStates)) endOfTurnOrder.reverse();
+
+  for (const c of endOfTurnOrder) {
     if (c.current_hp === 0) continue;
 
     const logName = c.name || c.species_id;

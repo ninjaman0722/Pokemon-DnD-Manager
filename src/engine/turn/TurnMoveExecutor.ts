@@ -57,7 +57,6 @@ export function executeMoveAction(
   statusUpdates: Record<string, any[]>,
   statStageUpdates: Record<string, Record<string, number>>,
   nextLogs: string[],
-  isSingleStep: boolean,
   isDancerTriggered: boolean = false
 ) {
   const actorLogName = actor.name || actor.species_id;
@@ -527,7 +526,7 @@ export function executeMoveAction(
       const index = hitIndexMap[target.id];
 
       const hitKey = `willHit_${actor.id}_with_${moveName.replace(/ /g, '_')}_on_${target.id}_hit_${index}`;
-      const isHit = hasNoGuard ? true : (dmOverrides[hitKey] ?? (isSingleStep ? true : (dmOverrides[`willHit_${actor.id}_with_${moveName.replace(/ /g, '_')}_on_${target.id}`] ?? true)));
+      const isHit = hasNoGuard ? true : (dmOverrides[hitKey] ?? dmOverrides[`willHit_${actor.id}_with_${moveName.replace(/ /g, '_')}_on_${target.id}`] ?? true);
 
       if (!isHit) {
         nextLogs.push(`❌ The attack missed ${targetLogName}!`);
@@ -1353,7 +1352,6 @@ export function executeMoveAction(
         statusUpdates,
         statStageUpdates,
         nextLogs,
-        isSingleStep,
         true // isDancerTriggered
       );
     }

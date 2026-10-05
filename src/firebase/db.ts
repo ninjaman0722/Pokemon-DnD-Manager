@@ -172,7 +172,6 @@ export const createSession = async (roomId: string, dmId: string) => {
     turn_order: [],
     current_turn_index: 0,
     combat_mode: 'simultaneous',
-    execution_phase: 'planning',
     playback_history: [],
     field_effects: {
       weather: null,

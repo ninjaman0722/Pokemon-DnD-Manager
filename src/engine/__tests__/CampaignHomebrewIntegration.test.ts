@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveTurn, resolveCleanupStep } from '../TurnResolver';
+import { resolveTurn } from '../TurnResolver';
 import { WeatherMechanics, TerrainMechanics } from '../data/fields';
 
 import { MoveMechanics } from '../data/MoveMechanics';
@@ -43,7 +43,7 @@ describe('VTT Dynamic Campaign Homebrew Integration Tests', () => {
     delete TypeEffectiveness['nuclear'];
   });
 
-  it('should dynamically run custom weather rules in both resolveTurn and resolveCleanupStep', () => {
+  it('should dynamically run custom weather rules at turn end', () => {
     // 1. Register custom weather "acid-rain"
     // Acid rain deals 10 HP damage to any non-Poison Pokémon at turn end.
     WeatherMechanics['acid-rain'] = [
@@ -83,21 +83,11 @@ describe('VTT Dynamic Campaign Homebrew Integration Tests', () => {
     expect(resTurn.hpUpdates['arbok']).toBeUndefined(); // poison type did not take damage
     expect(resTurn.logs.some(l => l.toLowerCase().includes('pika is hurt by the acid rain!'))).toBe(true);
 
-    // Reset HP for next test
-    normalPika.current_hp = 100;
-    poisonArbok.current_hp = 100;
-
-    // Test resolveCleanupStep (step-by-step resolution)
-    const resCleanup = resolveCleanupStep([normalPika, poisonArbok], session);
-    expect(resCleanup.hpUpdates['pika']).toBe(90); // normal type took 10 damage
-    expect(resCleanup.hpUpdates['arbok']).toBeUndefined(); // poison type did not take damage
-    expect(resCleanup.logs.some(l => l.toLowerCase().includes('pika is hurt by the acid rain!'))).toBe(true);
-
     // Clean up
     delete WeatherMechanics['acid-rain'];
   });
 
-  it('should dynamically run custom terrain rules in both resolveTurn and resolveCleanupStep', () => {
+  it('should dynamically run custom terrain rules at turn end', () => {
     // 1. Register custom terrain "cyber-field"
     // Cyber Field restores 10 HP to Electric Pokémon at turn end.
     TerrainMechanics['cyber-field'] = [
@@ -136,16 +126,6 @@ describe('VTT Dynamic Campaign Homebrew Integration Tests', () => {
     expect(resTurn.hpUpdates['pika']).toBe(90); // Electric healed
     expect(resTurn.hpUpdates['rattata']).toBeUndefined(); // normal did not heal
     expect(resTurn.logs.some(l => l.toLowerCase().includes('cyber field boosted pika!'))).toBe(true);
-
-    // Reset HP for next test
-    normalPika.current_hp = 80;
-    normalRat.current_hp = 80;
-
-    // Test resolveCleanupStep
-    const resCleanup = resolveCleanupStep([normalPika, normalRat], session);
-    expect(resCleanup.hpUpdates['pika']).toBe(90); // Electric healed
-    expect(resCleanup.hpUpdates['rattata']).toBeUndefined(); // normal did not heal
-    expect(resCleanup.logs.some(l => l.toLowerCase().includes('cyber field boosted pika!'))).toBe(true);
 
     // Clean up
     delete TerrainMechanics['cyber-field'];
