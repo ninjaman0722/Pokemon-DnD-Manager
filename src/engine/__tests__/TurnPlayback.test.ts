@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { resolveSingleStep, resolveCleanupStep, resolveTurn } from '../TurnResolver';
+import { resolveTurn } from '../TurnResolver';
 import { calculateTurnPreview } from '../TurnPreviewCalculator';
 
-describe('Turn Resolver - Playback State Machine', () => {
+describe('Turn Resolver - full round resolution', () => {
   const pika = {
     id: 'pika',
     name: 'Pikachu',
@@ -63,7 +63,7 @@ describe('Turn Resolver - Playback State Machine', () => {
     }
   };
 
-  it('should resolve a single action step and advance current_turn_index', () => {
+  it('resolves both queued actions in order and starts the next round', () => {
     const session = {
       round: 1,
       active_pokemon_ids: ['pika', 'geo'],
@@ -74,36 +74,21 @@ describe('Turn Resolver - Playback State Machine', () => {
       field_effects: { weather: 'Clear' }
     };
 
-    // Step 0: Pikachu attacks Geodude
-    // Because Geodude is ground type, electric moves have no effect (type multiplier = 0)
-    const step0 = resolveSingleStep([pika, geodude], [pika, geodude], session, {}, 0);
+    // Pikachu attacks first; Geodude is Ground type, so Thunder has no effect
+    const result = resolveTurn([pika, geodude], [pika, geodude], session, {});
 
-    expect(step0.logs.length).toBeGreaterThan(0);
-    expect(step0.logs.some(log => log.includes('Pikachu used Thunder'))).toBe(true);
-    expect(step0.logs.some(log => log.includes('no effect') || log.includes('no effect...'))).toBe(true);
-    expect(step0.hpUpdates['geo']).toBe(120); // HP remains at 120 (no damage dealt due to ground immunity)
-    expect(step0.sessionUpdates.current_turn_index).toBe(1); // Pointer advanced to step 1
-    expect(step0.sessionUpdates.execution_phase).toBeUndefined(); // Not cleanup yet
-  });
+    const thunderIdx = result.logs.findIndex(log => log.includes('Pikachu used Thunder'));
+    const tackleIdx = result.logs.findIndex(log => log.includes('Geodude used Tackle'));
+    expect(thunderIdx).toBeGreaterThan(-1);
+    expect(tackleIdx).toBeGreaterThan(thunderIdx);
+    expect(result.logs.some(log => log.includes('no effect'))).toBe(true);
+    expect(result.hpUpdates['geo'] ?? 120).toBe(120); // no damage dealt due to ground immunity
+    expect(result.hpUpdates['pika']).toBeLessThan(100);
 
-  it('should transition to cleanup phase when the last action completes', () => {
-    const session = {
-      round: 1,
-      active_pokemon_ids: ['pika', 'geo'],
-      queued_actions: {
-        'pika': { type: 'FIGHT', moveName: 'Thunder', targetIds: ['geo'] },
-        'geo': { type: 'FIGHT', moveName: 'Tackle', targetIds: ['pika'] }
-      },
-      field_effects: { weather: 'Clear' }
-    };
-
-    // Step 1: Geodude attacks Pikachu (1 action remaining)
-    const step1 = resolveSingleStep([pika, geodude], [pika, geodude], session, {}, 1);
-
-    expect(step1.logs.length).toBeGreaterThan(0);
-    expect(step1.logs.some(log => log.includes('Geodude used Tackle'))).toBe(true);
-    expect(step1.sessionUpdates.current_turn_index).toBe(2); // Index is advanced to 2
-    expect(step1.sessionUpdates.execution_phase).toBe('cleanup'); // Execution phase becomes cleanup!
+    expect(result.sessionUpdates.round).toBe(2);
+    expect(result.sessionUpdates.phase).toBe('ACTION_SELECTION');
+    expect(result.sessionUpdates.current_turn_index).toBe(0);
+    expect(result.sessionUpdates.turn_order.map((t: any) => t.id)).toEqual(['pika', 'geo']);
   });
 
   it('should apply round cleanup ticks (leftovers, weather, statuses) and advance round', () => {
@@ -116,7 +101,7 @@ describe('Turn Resolver - Playback State Machine', () => {
     const hurtPika = { ...pika, current_hp: 50 };
     const hurtGeo = { ...geodude, current_hp: 50 }; // Rock type Geodude is immune to sandstorm
 
-    const cleanup = resolveCleanupStep([hurtPika, hurtGeo], session);
+    const cleanup = resolveTurn([hurtPika, hurtGeo], [hurtPika, hurtGeo], session, {});
 
     expect(cleanup.logs.length).toBeGreaterThan(0);
     expect(cleanup.logs.some(log => log.includes('buffeted by the sandstorm'))).toBe(true);
@@ -124,8 +109,62 @@ describe('Turn Resolver - Playback State Machine', () => {
     expect(cleanup.hpUpdates['geo']).toBeUndefined(); // Geodude immune
 
     expect(cleanup.sessionUpdates.round).toBe(2); // Round advanced
-    expect(cleanup.sessionUpdates.execution_phase).toBe('planning'); // Returned to planning
     expect(cleanup.sessionUpdates.phase).toBe('ACTION_SELECTION'); // Reset phase
+  });
+
+  it('registers a faint when end-of-turn weather knocks a Pokemon out', () => {
+    const session = {
+      round: 1,
+      active_pokemon_ids: ['pika', 'geo'],
+      field_effects: { weather: 'Sandstorm', terrain: 'None' }
+    };
+    const nearlyOut = { ...pika, current_hp: 3, side: 'player' };
+
+    const result = resolveTurn([nearlyOut, geodude], [nearlyOut, geodude], session, {});
+
+    expect(result.hpUpdates['pika']).toBe(0);
+    expect(result.logs.some(log => log.includes('Pikachu fainted'))).toBe(true);
+    expect(result.sessionUpdates.phase).toBe('REPLACEMENT');
+    expect(result.sessionUpdates.replacement_queue.map((f: any) => f.pokemonId)).toEqual(['pika']);
+  });
+
+  it('keeps a critical hit that knocks the target out (crit read from the preview, not its text)', () => {
+    const frail = { ...geodude, id: 'frail', name: 'Frail', types: ['normal'], ability_id: 'none', current_hp: 5 };
+    const session = {
+      round: 1,
+      active_pokemon_ids: ['pika', 'frail'],
+      queued_actions: { 'pika': { type: 'FIGHT', moveName: 'Thunder', targetIds: ['frail'] } },
+      field_effects: { weather: 'Clear' }
+    };
+
+    const result = resolveTurn([pika, frail], [pika, frail], session, { isCrit_pika_with_Thunder_on_frail: true });
+
+    expect(result.hpUpdates['frail']).toBe(0);
+    expect(result.logs.some(log => log.includes('Critical Hit!'))).toBe(true);
+  });
+
+  it('lets a Dancer copy of a Ground move hit a grounded Flying type (Iron Ball)', () => {
+    const quakeDance = { name: 'Quake Dance', power: 60, accuracy: 100, type: 'ground', category: 'physical', flags: ['dance'] };
+    const base = { level: 50, max_hp: 100, current_hp: 100, ability_id: 'none', status_conditions: [], stat_stages: {} };
+    const stats = (speed: number) => ({ hp: 80, attack: 80, defense: 80, 'special-attack': 80, 'special-defense': 80, speed });
+    const actor = { ...base, id: 'actor', name: 'Actor', side: 'player', types: ['normal'], base_stats: stats(100), moves_details: { 'Quake Dance': quakeDance } };
+    const dancer = {
+      ...base, id: 'dancer', name: 'Oricorio', side: 'player', types: ['normal'], base_stats: stats(90),
+      moves_details: { 'Quake Dance': quakeDance },
+      custom_ability: { name: 'Dancer', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'copy_move_by_flag', parameters: { move_flag: 'dance' } }] }] }
+    };
+    const bird = { ...base, id: 'bird', name: 'Pidgey', side: 'opponent', types: ['flying'], held_item_id: 'iron-ball', base_stats: stats(10), moves_details: {} };
+    const session = {
+      round: 1,
+      active_pokemon_ids: ['actor', 'dancer', 'bird'],
+      queued_actions: { 'actor': { type: 'FIGHT', moveName: 'Quake Dance', targetIds: ['bird'] } },
+      field_effects: { weather: 'Clear' }
+    };
+
+    const result = resolveTurn([actor, dancer, bird], [actor, dancer, bird], session, {});
+
+    expect(result.logs.some(log => log.includes('mirrored'))).toBe(true);
+    expect(result.hpUpdates['bird']).toBeLessThan(100);
   });
 
   it('should reset stat stages and clear volatile status conditions on switch-out', () => {
@@ -145,10 +184,10 @@ describe('Turn Resolver - Playback State Machine', () => {
       status_conditions: [{ type: 'paralyzed', is_volatile: false }, { type: 'confused', is_volatile: true }]
     };
 
-    const step = resolveSingleStep([boostedPika, geodude], [boostedPika, geodude], session, {
+    const step = resolveTurn([boostedPika, geodude], [boostedPika, geodude], session, {
       isFullyParalyzed_pika: false,
       willSnapOutOfConfusion_pika: true
-    }, 0);
+    });
 
     // Assert stat stages (including accuracy and evasion) reset to 0
     expect(step.statStageUpdates['pika']).toEqual({
@@ -173,22 +212,23 @@ describe('Turn Resolver - Playback State Machine', () => {
     const pikaWithPP = JSON.parse(JSON.stringify(pika));
     pikaWithPP.moves_details['Thunder'].pp = 10;
 
-    const step1 = resolveSingleStep([pikaWithPP, geodude], [pikaWithPP, geodude], session, {}, 0);
-    expect(step1.updatedCombatants[0].moves_details['Thunder'].pp).toBe(9);
+    const step1 = resolveTurn([pikaWithPP, geodude], [pikaWithPP, geodude], session, {});
+    expect(step1.updatedCombatants!.find(c => c.id === 'pika').moves_details['Thunder'].pp).toBe(9);
 
     // 2. Out of PP warning execution
     const pikaOutPP = JSON.parse(JSON.stringify(pika));
     pikaOutPP.moves_details['Thunder'].pp = 0;
 
-    const step2 = resolveSingleStep([pikaOutPP, geodude], [pikaOutPP, geodude], session, {}, 0);
+    const step2 = resolveTurn([pikaOutPP, geodude], [pikaOutPP, geodude], session, {});
     expect(step2.logs.some(log => log.includes('is out of PP for Thunder'))).toBe(true);
-    expect(step2.updatedCombatants[0].moves_details['Thunder'].pp).toBe(0); // Remains 0
+    expect(step2.updatedCombatants!.find(c => c.id === 'pika').moves_details['Thunder'].pp).toBe(0); // Remains 0
   });
 
   it('should execute cleanup ticks in speed order', () => {
     // We will place a fast pokemon with burn, and a slow pokemon with poison.
     // Burn and poison ticks must write to logs. Because the fast pokemon has higher Speed,
-    // its burn damage must be logged before the slow pokemon's poison damage!
+    // its burn damage must be logged before the slow pokemon's poison damage,
+    // even though the slow one is listed first.
     const session = {
       round: 1,
       active_pokemon_ids: ['fast', 'slow'],
@@ -213,7 +253,7 @@ describe('Turn Resolver - Playback State Machine', () => {
       status_conditions: [{ type: 'poisoned' }]
     };
 
-    const cleanup = resolveCleanupStep([fastPika, slowGeo], session);
+    const cleanup = resolveTurn([slowGeo, fastPika], [slowGeo, fastPika], session, {});
 
     // Verify both took damage
     expect(cleanup.hpUpdates['fast']).toBeLessThan(100);
@@ -283,7 +323,7 @@ describe('Turn Resolver - Playback State Machine', () => {
     expect(result.hpUpdates['bulbasaur']).toBeLessThan(100);
   });
 
-  it('should not skip remaining queued actions when a mid-round faint occurs in step-by-step playback (Bug #23)', () => {
+  it('should not skip remaining queued actions when a mid-round faint occurs (Bug #23)', () => {
     const lowHpTarget = {
       id: 'target',
       name: 'Target',
@@ -337,22 +377,6 @@ describe('Turn Resolver - Playback State Machine', () => {
       field_effects: { weather: 'Clear' }
     };
 
-    // Step 0: Pikachu attacks Target
-    const step0 = resolveSingleStep(
-      [attackerPika, attackerBulba, lowHpTarget],
-      [attackerPika, attackerBulba, lowHpTarget],
-      session,
-      {},
-      0
-    );
-
-    expect(step0.hpUpdates['target']).toBe(0); // Target fainted
-    expect(step0.sessionUpdates.phase).toBe('REPLACEMENT');
-    expect(step0.sessionUpdates.current_turn_index).toBe(1);
-
-    // Simulate replacement resolved (Option 1):
-    // Target fainted and is replaced by Graveler on the field.
-    // In double battles / multi-pokemon context, both are tracked on the side.
     const graveler = {
       id: 'graveler',
       name: 'Graveler',
@@ -367,32 +391,17 @@ describe('Turn Resolver - Playback State Machine', () => {
       types: ['rock', 'ground'],
       moves_details: {}
     };
+    const fighters = [attackerPika, attackerBulba, lowHpTarget, graveler];
+    session.active_pokemon_ids.push('graveler');
 
-    const faintedTarget = { ...lowHpTarget, current_hp: 0 };
+    // Pikachu KOs Target first; Bulbasaur's later attack on Target redirects to its ally Graveler.
+    const result = resolveTurn(fighters, fighters, session, {});
 
-    const nextSession = {
-      round: 1,
-      active_pokemon_ids: ['pika', 'bulba', 'target', 'graveler'],
-      queued_actions: session.queued_actions,
-      field_effects: { weather: 'Clear' },
-      phase: 'ACTION_SELECTION',
-      current_turn_index: 1,
-      execution_phase: 'playback'
-    };
-
-    // Step 1: Bulbasaur's turn. It attacks Target, which redirects to its active ally Graveler.
-    const step1 = resolveSingleStep(
-      [attackerPika, attackerBulba, faintedTarget, graveler],
-      [attackerPika, attackerBulba, faintedTarget, graveler],
-      nextSession,
-      {},
-      1
-    );
-
-    expect(step1.logs.some(log => log.includes('Bulbasaur used Vine Whip'))).toBe(true);
-    expect(step1.hpUpdates['graveler']).toBeLessThan(150); // Redirection happened
-    expect(step1.sessionUpdates.current_turn_index).toBe(2);
-    expect(step1.sessionUpdates.execution_phase).toBe('cleanup'); // Round is complete!
+    expect(result.hpUpdates['target']).toBe(0);
+    expect(result.logs.some(log => log.includes('Bulbasaur used Vine Whip'))).toBe(true);
+    expect(result.hpUpdates['graveler']).toBeLessThan(150); // Redirection happened
+    expect(result.sessionUpdates.phase).toBe('REPLACEMENT');
+    expect(result.sessionUpdates.replacement_queue.map((f: any) => f.pokemonId)).toEqual(['target']);
   });
 
   it('should map active highlight timeline indices correctly when a combatant faints or switches out (Bug #29)', () => {

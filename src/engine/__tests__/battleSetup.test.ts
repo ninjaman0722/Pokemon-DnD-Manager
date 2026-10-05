@@ -1,0 +1,117 @@
+import { describe, it, expect } from 'vitest';
+import { buildCombatants, getMultiHitRange, getTargetOptions, resolveReplacement } from '../battleSetup';
+import { calculateAttackDamage } from '../DamageCalculator';
+
+const mon = (id: string, extra: any = {}): any => ({
+  id,
+  name: id,
+  level: 50,
+  types: ['normal'],
+  ability_id: 'none',
+  current_hp: 100,
+  max_hp: 100,
+  base_stats: { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 },
+  stat_stages: {},
+  status_conditions: [],
+  moveset: ['tackle'],
+  ...extra
+});
+
+describe('buildCombatants', () => {
+  it('builds both teams plus custom/wild opponents with owner names and perks', () => {
+    const trainers: any[] = [{ id: 't1', name: 'Ash', active_perks: ['rallying-cry'] }];
+    const session = {
+      playerTeamIds: ['p1'],
+      opponentTeamIds: ['o1'],
+      customOpponents: [mon('wild1', { owner_id: 'wild' })],
+      turn_order: [{ id: 'p1', initiative: 120 }]
+    };
+    const pokemon = [mon('p1', { owner_id: 't1' }), mon('o1', { owner_id: 'gone', original_trainer: 'Gary' })];
+
+    const combatants = buildCombatants(session, pokemon, trainers, [], { tackle: { name: 'tackle', power: 40 } });
+
+    expect(combatants.map(c => [c.id, c.side, c.original_trainer])).toEqual([
+      ['p1', 'player', 'Ash'],
+      ['o1', 'opponent', 'Gary'],
+      ['wild1', 'opponent', 'Wild']
+    ]);
+    expect(combatants[0].initiative).toBe(120);
+    expect(combatants[0].active_perks).toEqual(['rallying-cry']);
+    expect(combatants[0].moves_details!.tackle.power).toBe(40);
+  });
+});
+
+describe('getTargetOptions', () => {
+  const attacker = mon('me', { side: 'player' });
+  const ally = mon('ally', { side: 'player' });
+  const foe = mon('foe', { side: 'opponent' });
+  const faintedFoe = mon('down', { side: 'opponent', current_hp: 0 });
+  const active = [attacker, ally, foe, faintedFoe];
+
+  it('offers only conscious opponents on the field for single-target moves', () => {
+    expect(getTargetOptions('selected-pokemon', attacker, active)).toEqual({ selfOrField: false, potentialIds: ['foe'], initialSelected: [] });
+  });
+
+  it('pre-selects everyone a spread move hits', () => {
+    expect(getTargetOptions('all-opponents', attacker, active).initialSelected).toEqual(['foe']);
+    expect(getTargetOptions('all-other-pokemon', attacker, active).initialSelected).toEqual(['ally', 'foe']);
+  });
+
+  it('flags self and field moves so they queue without picking', () => {
+    expect(getTargetOptions('entire-field', attacker, active).selfOrField).toBe(true);
+    expect(getTargetOptions('ally', attacker, active).potentialIds).toEqual(['ally']);
+  });
+});
+
+describe('getMultiHitRange', () => {
+  it('returns no multi-hit for normal moves', () => {
+    expect(getMultiHitRange('Tackle', mon('a')).isMultiHit).toBe(false);
+  });
+
+  it('fixes Water Shuriken at 3 hits for Ash-Greninja', () => {
+    expect(getMultiHitRange('Water Shuriken', mon('g', { species_id: 'greninja-ash' }))).toEqual({ isMultiHit: true, minHits: 3, maxHits: 3, hitCount: 3 });
+  });
+});
+
+describe('resolveReplacement', () => {
+  it('moves to the next faint while the queue still has entries', () => {
+    const session = {
+      active_pokemon_ids: ['a', 'b'],
+      replacement_queue: [{ pokemonId: 'a' }, { pokemonId: 'b' }]
+    };
+    const updates = resolveReplacement(session, 'c', [mon('c')]);
+    expect(updates).toMatchObject({ active_pokemon_ids: ['c', 'b'], phase: 'REPLACEMENT', replacement_info: { pokemonId: 'b' } });
+  });
+
+  it('starts the next round and keeps custom/wild opponents in the turn order', () => {
+    const session = {
+      round: 3,
+      active_pokemon_ids: ['fainted', 'wild1'],
+      replacement_queue: [{ pokemonId: 'fainted' }],
+      customOpponents: [mon('wild1', { base_stats: { speed: 200 } })],
+      field_effects: {}
+    };
+    // The trainer page only knows the campaign's Pokemon instances, not the session's custom opponents
+    const updates: any = resolveReplacement(session, 'fresh', [mon('fresh')]);
+
+    expect(updates.phase).toBe('ACTION_SELECTION');
+    expect(updates.round).toBe(4);
+    expect(updates.turn_order.map((t: any) => t.id)).toEqual(['wild1', 'fresh']);
+  });
+
+  it('returns null when nothing is waiting', () => {
+    expect(resolveReplacement({ active_pokemon_ids: [] }, 'x', [])).toBeNull();
+  });
+});
+
+describe('calculateAttackDamage', () => {
+  it('applies the critical-hit multiplier constant on a crit', () => {
+    const attacker = mon('a');
+    const target = mon('t');
+    const move = { category: 'physical', type: 'normal', power: 80 };
+    const normal = calculateAttackDamage(attacker, target, move, false);
+    const crit = calculateAttackDamage(attacker, target, move, true);
+    expect(normal.multiplier).toBe(1);
+    expect(crit.damage).toBe(Math.floor(normal.damage * 1.5));
+  });
+});

@@ -3,6 +3,7 @@ import { NATURE_MODIFIERS } from '../utils/constants';
 import { evaluateAllConditions } from './rules/RuleEvaluator';
 import { WeatherMechanics, TerrainMechanics, RoomMechanics } from './data/fields';
 import { MoveMechanics } from './data/MoveMechanics';
+import { getTypeMultiplier } from './TypeDictionary';
 import BattleConstants from './data/BattleConstants.json';
 import { evaluateMathExpression } from '../utils/formulaEvaluator';
 import FormulaConstants from './data/FormulaConstants.json';
@@ -169,41 +170,11 @@ export function calculateBaseRawDamage(
     ? getDynamicStabMultiplier(attacker, state, combatContext, BattleConstants.DEFAULT_STAB_MULTIPLIER) 
     : 1.0;
 
-  let weatherMultiplier = 1.0;
   const activeWeather = weather || state?.battleEngine?.weather || state?.session?.field_effects?.weather || '';
-  if (activeWeather) {
-    const w = activeWeather.toLowerCase();
-    const rules = WeatherMechanics[w] || [];
-    for (const rule of rules) {
-      if (rule.event?.id === 'passive') {
-        if (evaluateAllConditions(rule.conditions, attacker as any, combatContext as any)) {
-          for (const action of rule.actions) {
-            if (action.id === 'multiply_damage' && action.parameters?.multiplier !== undefined) {
-              weatherMultiplier *= parseFloat(action.parameters.multiplier);
-            }
-          }
-        }
-      }
-    }
-  }
+  const weatherMultiplier = fieldMultiplier(WeatherMechanics, activeWeather, 'multiply_damage', attacker, combatContext);
 
-  let terrainMultiplier = 1.0;
   const activeTerrain = state?.battleEngine?.terrain || state?.session?.field_effects?.terrain || '';
-  if (activeTerrain) {
-    const t = activeTerrain.toLowerCase();
-    const rules = TerrainMechanics[t] || [];
-    for (const rule of rules) {
-      if (rule.event?.id === 'passive') {
-        if (evaluateAllConditions(rule.conditions, attacker as any, combatContext as any)) {
-          for (const action of rule.actions) {
-            if (action.id === 'multiply_damage' && action.parameters?.multiplier !== undefined) {
-              terrainMultiplier *= parseFloat(action.parameters.multiplier);
-            }
-          }
-        }
-      }
-    }
-  }
+  const terrainMultiplier = fieldMultiplier(TerrainMechanics, activeTerrain, 'multiply_damage', attacker, combatContext);
 
   const passiveDamageMult = getPassiveDamageMultiplier(attacker, defender, move, state, typeMultiplier, isCrit);
 
@@ -355,72 +326,75 @@ export function getEffectiveStat(
   }
   
   const passiveMultiplier = getPassiveStatMultiplier(pokemon, state, targetStatName);
-  
-  let fieldStatMultiplier = 1.0;
-  const activeWeather = (state?.battleEngine?.weather || state?.session?.field_effects?.weather || state?.weather || '').toLowerCase();
-  if (activeWeather) {
-    const rules = WeatherMechanics[activeWeather] || [];
-    for (const rule of rules) {
-      if (rule.event?.id === 'passive') {
-        const engineContext = { session: state?.session || state, battleEngine: state?.battleEngine || state };
-        if (evaluateAllConditions(rule.conditions, pokemon as any, engineContext)) {
-          for (const action of rule.actions) {
-            if (action.id === 'multiply_stat') {
-              const normalize = (s: string) => {
-                const val = s.toLowerCase().trim();
-                if (val === 'special-attack' || val === 'special_attack' || val === 'sp. atk' || val === 'sp-atk' || val === 'sp.atk' || val === 'special attack') return 'spatk';
-                if (val === 'special-defense' || val === 'special_defense' || val === 'sp. def' || val === 'sp-def' || val === 'sp.def' || val === 'special defense') return 'spdef';
-                return val.replace(/[^a-z]/g, '');
-              };
-              if (normalize(action.parameters?.stat || '') === normalize(targetStatName) && action.parameters?.multiplier !== undefined) {
-                fieldStatMultiplier *= parseFloat(action.parameters.multiplier);
-              }
-            }
-          }
-        }
-      }
-    }
-  }
 
-  const activeTerrain = (state?.battleEngine?.terrain || state?.session?.field_effects?.terrain || state?.terrain || '').toLowerCase();
-  if (activeTerrain) {
-    const rules = TerrainMechanics[activeTerrain] || [];
-    for (const rule of rules) {
-      if (rule.event?.id === 'passive') {
-        const engineContext = { session: state?.session || state, battleEngine: state?.battleEngine || state };
-        if (evaluateAllConditions(rule.conditions, pokemon as any, engineContext)) {
-          for (const action of rule.actions) {
-            if (action.id === 'multiply_stat') {
-              const normalize = (s: string) => {
-                const val = s.toLowerCase().trim();
-                if (val === 'special-attack' || val === 'special_attack' || val === 'sp. atk' || val === 'sp-atk' || val === 'sp.atk' || val === 'special attack') return 'spatk';
-                if (val === 'special-defense' || val === 'special_defense' || val === 'sp. def' || val === 'sp-def' || val === 'sp.def' || val === 'special defense') return 'spdef';
-                return val.replace(/[^a-z]/g, '');
-              };
-              if (normalize(action.parameters?.stat || '') === normalize(targetStatName) && action.parameters?.multiplier !== undefined) {
-                fieldStatMultiplier *= parseFloat(action.parameters.multiplier);
-              }
-            }
-          }
-        }
-      }
-    }
-  }
+  const fieldContext = { session: state?.session || state, battleEngine: state?.battleEngine || state };
+  const isTargetStat = (p: any) => normalizeStatName(p?.stat || '') === normalizeStatName(targetStatName);
+  const activeWeather = state?.battleEngine?.weather || state?.session?.field_effects?.weather || state?.weather || '';
+  const activeTerrain = state?.battleEngine?.terrain || state?.session?.field_effects?.terrain || state?.terrain || '';
+  const fieldStatMultiplier =
+    fieldMultiplier(WeatherMechanics, activeWeather, 'multiply_stat', pokemon, fieldContext, isTargetStat) *
+    fieldMultiplier(TerrainMechanics, activeTerrain, 'multiply_stat', pokemon, fieldContext, isTargetStat);
   
   return Math.floor(scaledBase * stageMultiplier * passiveMultiplier * fieldStatMultiplier);
 }
 
-export function getInitiativeScore(c: any, isTrickRoom: boolean = false, state?: any): number {
-  if (!c) return 0;
-  const isPara = c.status_conditions?.some((s: any) => ['paralyzed', 'paralysis'].includes((s.type || s || '').toLowerCase()));
-  const speed = getEffectiveStat(c, 'speed', state);
-  let finalSpeed = isPara ? Math.floor(speed * 0.5) : speed;
-  
-  // Stall / moves_last modifiers
-  if (checkDynamicProperty(c, state, 'moves_last') || 
-      ['stall'].includes(c.ability_id?.toLowerCase() || '') ||
-      ['lagging-tail', 'full-incense'].includes(c.held_item_id?.toLowerCase() || '')) {
-    finalSpeed -= 20000;
+const normalizeStatName = (s: string) => {
+  const val = s.toLowerCase().trim();
+  if (val === 'special-attack' || val === 'special_attack' || val === 'sp. atk' || val === 'sp-atk' || val === 'sp.atk' || val === 'special attack') return 'spatk';
+  if (val === 'special-defense' || val === 'special_defense' || val === 'sp. def' || val === 'sp-def' || val === 'sp.def' || val === 'special defense') return 'spdef';
+  return val.replace(/[^a-z]/g, '');
+};
+
+/**
+ * Product of the `multiplier` on a weather's or terrain's passive actions with this id,
+ * for rules whose conditions hold for the Pokémon (and whose parameters pass `matches`).
+ */
+function fieldMultiplier(
+  mechanics: Record<string, any[]>,
+  fieldName: string,
+  actionId: string,
+  pokemon: any,
+  context: any,
+  matches: (params: any) => boolean = () => true
+): number {
+  let mult = 1.0;
+  if (!fieldName) return mult;
+  for (const rule of mechanics[fieldName.toLowerCase()] || []) {
+    if (rule.event?.id !== 'passive' || !evaluateAllConditions(rule.conditions, pokemon, context)) continue;
+    for (const action of rule.actions) {
+      if (action.id === actionId && action.parameters?.multiplier !== undefined && matches(action.parameters)) {
+        mult *= parseFloat(action.parameters.multiplier);
+      }
+    }
   }
-  return isTrickRoom ? Math.max(1, 10000 - finalSpeed) : finalSpeed;
+  return mult;
+}
+
+/**
+ * Damage one attack deals to one target, as the DM resolves it by hand (intercept flow):
+ * applies type changes (e.g. Aerilate), type effectiveness and the critical-hit multiplier.
+ */
+export function calculateAttackDamage(
+  attacker: AttackingStatsData,
+  target: DefendingStatsData,
+  move: { category: string; type: string; power: number },
+  isCrit: boolean,
+  state?: any
+): { damage: number; multiplier: number } {
+  const moveType = getModifiedMoveType(attacker, move.type, state);
+  const multiplier = getTypeMultiplier(moveType, target.types || []);
+  let damage = calculateBaseRawDamage(
+    attacker,
+    target,
+    { category: move.category, type: moveType, originalType: move.type, power: move.power },
+    multiplier,
+    1,
+    undefined,
+    isCrit,
+    state
+  );
+  if (isCrit) {
+    damage = Math.floor(damage * evaluateMathExpression(FormulaConstants.CRITICAL_HIT_MULTIPLIER.formula, {}));
+  }
+  return { damage, multiplier };
 }

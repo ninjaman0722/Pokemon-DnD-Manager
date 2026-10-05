@@ -11,6 +11,7 @@ import { InventoryGrid } from '../components/organisms/InventoryGrid';
 import { HoverSummarySidebar } from '../components/organisms/HoverSummarySidebar';
 
 import { fetchItemData } from '../utils/pokeApi';
+import { applyInventoryDelta } from '../utils/inventory';
 import { applyPokemonItemEffect, calculateGiveItemUpdates } from '../utils/pokemonUtils';
 
 import { TrainerListSidebar } from '../components/organisms/TrainerListSidebar';
@@ -246,31 +247,7 @@ const TrainerManager: React.FC = () => {
     await updatePokemon(id, updates);
 
     if (consumedItems && selectedTrainer && Object.keys(consumedItems).length > 0) {
-      const newInventory = structuredClone(selectedTrainer.inventory) || {};
-      for (const [itemKey, qty] of Object.entries(consumedItems)) {
-        if (qty > 0) {
-          if (newInventory[itemKey]) {
-            newInventory[itemKey].quantity -= qty;
-            if (newInventory[itemKey].quantity <= 0) {
-              delete newInventory[itemKey];
-            }
-          }
-        } else if (qty < 0) {
-          if (newInventory[itemKey]) {
-            newInventory[itemKey].quantity += Math.abs(qty);
-          } else {
-            try {
-              const itemData = await fetchItemData(itemKey);
-              newInventory[itemKey] = {
-                ...itemData,
-                quantity: Math.abs(qty)
-              };
-            } catch (err) {
-              console.error("Failed to restore item", err);
-            }
-          }
-        }
-      }
+      const newInventory = await applyInventoryDelta(selectedTrainer.inventory, consumedItems);
       await updateTrainer(selectedTrainer.id, { inventory: newInventory });
     }
   };

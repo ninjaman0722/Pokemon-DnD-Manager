@@ -24,7 +24,7 @@ function translateTarget(pokeApiTarget: string): string {
 /**
  * Translates a PokéAPI ailment string to our status name format.
  */
-function translateAilment(ailment: string): string | null {
+export function translateAilment(ailment: string): string | null {
   switch (ailment) {
     case 'paralysis': return 'Paralyzed';
     case 'burn': return 'Burned';

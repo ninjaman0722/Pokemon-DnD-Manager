@@ -40,6 +40,20 @@ import {
   handleFaintAbilities
 } from './TurnShared';
 
+/**
+ * Type effectiveness of a move on a target, using the campaign's custom types. A Ground move
+ * that Flying would block still lands when the target is grounded (Iron Ball, Gravity, ...).
+ */
+function getMoveTypeMultiplier(moveType: string, target: any, session: any, engineContext: any): number {
+  const customTypes = session?.customTypes || session?.custom_types || {};
+  const mult = getTypeMultiplier(moveType, target.types || [], customTypes);
+  if (moveType === 'ground' && mult === 0 && !isCombatantLevitating(target, engineContext)) {
+    const nonFlyingTypes = (target.types || []).filter((t: string) => t.toLowerCase() !== 'flying');
+    return getTypeMultiplier(moveType, nonFlyingTypes.length > 0 ? nonFlyingTypes : ['normal'], customTypes);
+  }
+  return mult;
+}
+
 export function executeMoveAction(
   actor: any,
   moveName: string,
@@ -57,7 +71,6 @@ export function executeMoveAction(
   statusUpdates: Record<string, any[]>,
   statStageUpdates: Record<string, Record<string, number>>,
   nextLogs: string[],
-  isSingleStep: boolean,
   isDancerTriggered: boolean = false
 ) {
   const actorLogName = actor.name || actor.species_id;
@@ -379,17 +392,7 @@ export function executeMoveAction(
           // Recalculate type multiplier and expected damage against the new ally target
           const moveData = actor.moves_details?.[moveName] || {};
           const moveType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext).toLowerCase();
-          
-          const customTypes = session?.customTypes || session?.custom_types || {};
-          let typeMult = getTypeMultiplier(moveType, target.types || [], customTypes);
-          if (moveType === 'ground' && typeMult === 0) {
-            const isFloating = isCombatantLevitating(target, engineContext);
-            if (!isFloating) {
-              const nonFlyingTypes = (target.types || []).filter((t: string) => t.toLowerCase() !== 'flying');
-              typeMult = getTypeMultiplier(moveType, nonFlyingTypes.length > 0 ? nonFlyingTypes : ['normal'], customTypes);
-            }
-          }
-          res.multiplier = typeMult;
+          res.multiplier = getMoveTypeMultiplier(moveType, target, session, engineContext);
           res.expectedDamage = calculateBaseRawDamage(actor, target, moveData, res.multiplier, 1, session.field_effects?.weather || 'Clear', false, engineContext);
         } else {
           const targetLogName = target.name || target.species_id;
@@ -508,13 +511,7 @@ export function executeMoveAction(
         continue;
       }
 
-      let isCrit = !!(res.resolutionText && res.resolutionText.includes('Critical'));
-      if (isCrit && isCombatantImmuneToCrits(target, engineContext)) {
-        isCrit = false;
-        if (res.resolutionText) {
-          res.resolutionText = res.resolutionText.replace('✨ Critical Hit!', '').replace('Critical', '').trim();
-        }
-      }
+      const isCrit = !!res.isCrit && !isCombatantImmuneToCrits(target, engineContext);
 
       const hasNoGuard = checkDynamicProperty(actor, engineContext, 'no_guard_active') || 
                          checkDynamicProperty(target, engineContext, 'no_guard_active');
@@ -527,7 +524,7 @@ export function executeMoveAction(
       const index = hitIndexMap[target.id];
 
       const hitKey = `willHit_${actor.id}_with_${moveName.replace(/ /g, '_')}_on_${target.id}_hit_${index}`;
-      const isHit = hasNoGuard ? true : (dmOverrides[hitKey] ?? (isSingleStep ? true : (dmOverrides[`willHit_${actor.id}_with_${moveName.replace(/ /g, '_')}_on_${target.id}`] ?? true)));
+      const isHit = hasNoGuard ? true : (dmOverrides[hitKey] ?? dmOverrides[`willHit_${actor.id}_with_${moveName.replace(/ /g, '_')}_on_${target.id}`] ?? true);
 
       if (!isHit) {
         nextLogs.push(`❌ The attack missed ${targetLogName}!`);
@@ -635,15 +632,7 @@ export function executeMoveAction(
 
       let wasAbsorbed = false;
       if (!attackerBypasses) {
-        const customTypes = session?.customTypes || session?.custom_types || {};
-        let typeMult = getTypeMultiplier(moveType, target.types || [], customTypes);
-        if (moveType === 'ground' && typeMult === 0) {
-          const isFloating = isCombatantLevitating(target, engineContext);
-          if (!isFloating) {
-            const nonFlyingTypes = (target.types || []).filter((t: string) => t.toLowerCase() !== 'flying');
-            typeMult = getTypeMultiplier(moveType, nonFlyingTypes.length > 0 ? nonFlyingTypes : ['normal'], customTypes);
-          }
-        }
+        const typeMult = getMoveTypeMultiplier(moveType, target, session, engineContext);
         const interception = evaluateTypeInterception(target, moveType, moveData.category || 'physical', typeMult, engineContext);
         if (interception.wasAbsorbed) {
           wasAbsorbed = true;
@@ -1132,7 +1121,7 @@ export function executeMoveAction(
       }
 
       let damageLog = `💥 ${targetLogName} took ${dmg} damage.`;
-      if (res.resolutionText && res.resolutionText.includes('Critical')) {
+      if (isCrit) {
         damageLog = `✨ Critical Hit! ${damageLog}`;
       }
       if (res.multiplier > 1) {
@@ -1317,9 +1306,8 @@ export function executeMoveAction(
       let dancerExpectedDamage = 0;
       
       if (dancerTarget && moveCategory !== 'status') {
-        const customTypes = session?.customTypes || session?.custom_types || {};
         const dancerMoveType = getModifiedMoveType(dancer, moveData.type || 'Normal', engineContext).toLowerCase();
-        dancerMultiplier = getTypeMultiplier(dancerMoveType, dancerTarget.types || [], customTypes);
+        dancerMultiplier = getMoveTypeMultiplier(dancerMoveType, dancerTarget, session, engineContext);
         dancerExpectedDamage = calculateBaseRawDamage(dancer, dancerTarget, moveData, dancerMultiplier, 1, session.field_effects?.weather || 'Clear', false, engineContext);
       }
       
@@ -1329,6 +1317,7 @@ export function executeMoveAction(
           targetName: dancerTarget ? (dancerTarget.name || dancerTarget.species_id) : '',
           expectedDamage: dancerExpectedDamage,
           multiplier: dancerMultiplier,
+          isCrit: false,
           resolutionText: ''
         }]
       };
@@ -1353,7 +1342,6 @@ export function executeMoveAction(
         statusUpdates,
         statStageUpdates,
         nextLogs,
-        isSingleStep,
         true // isDancerTriggered
       );
     }

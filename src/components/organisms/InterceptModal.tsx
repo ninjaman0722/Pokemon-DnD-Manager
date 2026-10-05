@@ -7,9 +7,7 @@ import { Button } from '../atoms/Button';
 import { Typography } from '../atoms/Typography';
 import { Sprite } from '../atoms/PokemonSprite';
 import type { Combatant } from './PokemonCombatCard';
-import { getTypeMultiplier } from '../../engine/TypeDictionary';
-import { calculateBaseRawDamage } from '../../engine/DamageCalculator';
-import { getModifiedMoveType } from '../../engine/CombatantProperties';
+import { calculateAttackDamage } from '../../engine/DamageCalculator';
 
 export interface InterceptAction {
   attacker: Combatant;
@@ -21,13 +19,12 @@ export interface InterceptAction {
     category: string;
     accuracy?: number;
   };
-  calculatedDamage: number;
-  multiplier: number;
 }
 
 interface InterceptModalProps {
   intercept: InterceptAction | null;
   allCombatants: Combatant[];
+  /** calculatedDamage already includes the critical-hit multiplier. */
   onResolve: (resolutions: Array<{ targetId: string; resolution: 'miss' | 'hit' | 'crit'; calculatedDamage: number; multiplier: number }>) => void;
 }
 
@@ -59,6 +56,7 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
   };
 
   const possibleTargets = allCombatants.filter(c => c.side === intercept.defender.side && c.current_hp > 0);
+  const calcState = { battleEngine: { combatants: allCombatants } };
 
   return (
     <Modal
@@ -145,30 +143,8 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
               if (!target) return null;
 
               const activeRes = targetResolutions[targetId] || 'hit';
-              const isCrit = activeRes === 'crit';
-              
-              const calcState = {
-                battleEngine: {
-                  combatants: allCombatants
-                }
-              };
-              const moveType = getModifiedMoveType(intercept.attacker, intercept.move.type, calcState);
-              const typeMult = getTypeMultiplier(moveType, target.types || []);
-
-              const rawDmg = calculateBaseRawDamage(
-                intercept.attacker,
-                target,
-                {
-                  category: intercept.move.category,
-                  type: moveType,
-                  originalType: intercept.move.type,
-                  power: intercept.move.power
-                },
-                typeMult,
-                1,
-                undefined,
-                isCrit,
-                calcState
+              const { damage, multiplier: typeMult } = calculateAttackDamage(
+                intercept.attacker, target, intercept.move, activeRes === 'crit', calcState
               );
 
               return (
@@ -193,7 +169,7 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
                     <div>
                       <Typography component="span" className="text-[var(--text-subtle)] block text-[10px] uppercase font-bold">Damage Output</Typography>
                       <Typography component="span" className="block font-black text-sm text-[var(--text-core)] mt-0.5">
-                        {activeRes === 'miss' ? '0 (Miss)' : activeRes === 'crit' ? Math.floor(rawDmg * 1.5) : rawDmg}
+                        {activeRes === 'miss' ? '0 (Miss)' : damage}
                       </Typography>
                     </div>
                   </div>
@@ -249,36 +225,14 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
                 const results = selectedTargetIds.map(targetId => {
                   const target = allCombatants.find(c => c.id === targetId)!;
                   const resolution = targetResolutions[targetId] || 'hit';
-                  const isCrit = resolution === 'crit';
-                  
-                  const calcState = {
-                    battleEngine: {
-                      combatants: allCombatants
-                    }
-                  };
-                  const moveType = getModifiedMoveType(intercept.attacker, intercept.move.type, calcState);
-                  const typeMult = getTypeMultiplier(moveType, target.types || []);
-
-                  const rawDmg = calculateBaseRawDamage(
-                    intercept.attacker,
-                    target,
-                    {
-                      category: intercept.move.category,
-                      type: moveType,
-                      originalType: intercept.move.type,
-                      power: intercept.move.power
-                    },
-                    typeMult,
-                    1,
-                    undefined,
-                    isCrit,
-                    calcState
+                  const { damage, multiplier } = calculateAttackDamage(
+                    intercept.attacker, target, intercept.move, resolution === 'crit', calcState
                   );
                   return {
                     targetId,
                     resolution,
-                    calculatedDamage: rawDmg,
-                    multiplier: typeMult
+                    calculatedDamage: damage,
+                    multiplier
                   };
                 });
                 onResolve(results);

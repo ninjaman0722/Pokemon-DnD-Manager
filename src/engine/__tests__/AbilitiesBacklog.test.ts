@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { calculateBaseRawDamage } from '../DamageCalculator';
-import { resolveTurn, resolveSingleStep } from '../TurnResolver';
+import { resolveTurn } from '../TurnResolver';
 import { calculateTurnPreview } from '../TurnPreviewCalculator';
 import { AbilityMechanics } from '../data/abilities';
 import { isImmuneToStatus, getPassiveActionParameters, getPassiveStatMultiplier, evaluateStatStageReduction, isTargetImmuneToPriority, getModifiedMovePriority, getPassiveDamageMultiplier, checkDynamicProperty } from '../CombatantProperties';
@@ -708,25 +708,25 @@ describe('Abilities Backlog Integration Tests', () => {
       };
 
       // 1. Justified on Dark hit -> Atk +1
-      const resJustified = resolveSingleStep([actor, justified], [actor, justified], session, {}, 0);
+      const resJustified = resolveTurn([actor, justified], [actor, justified], session, {});
       const activeJustified = resJustified.updatedCombatants?.find(c => c.id === 'justified');
       expect(activeJustified.stat_stages.attack).toBe(1);
 
       // 2. Rattled on Dark hit -> Speed +1
       session.queued_actions = { 'actor': { type: 'FIGHT', actionDetails: { moveName: 'Bite', targetIds: ['rattled'] } } };
-      const resRattled = resolveSingleStep([actor, rattled], [actor, rattled], session, {}, 0);
+      const resRattled = resolveTurn([actor, rattled], [actor, rattled], session, {});
       const activeRattled = resRattled.updatedCombatants?.find(c => c.id === 'rattled');
       expect(activeRattled.stat_stages.speed).toBe(1);
 
       // 3. Water Compaction on Water hit -> Def +2
       session.queued_actions = { 'actor': { type: 'FIGHT', actionDetails: { moveName: 'Water Gun', targetIds: ['watercomp'] } } };
-      const resWater = resolveSingleStep([actor, waterComp], [actor, waterComp], session, {}, 0);
+      const resWater = resolveTurn([actor, waterComp], [actor, waterComp], session, {});
       const activeWater = resWater.updatedCombatants?.find(c => c.id === 'watercomp');
       expect(activeWater.stat_stages.defense).toBe(2);
 
       // 4. Gooey on physical hit -> Actor Speed -1
       session.queued_actions = { 'actor': { type: 'FIGHT', actionDetails: { moveName: 'Bite', targetIds: ['gooey'] } } };
-      const resGooey = resolveSingleStep([actor, gooey], [actor, gooey], session, {}, 0);
+      const resGooey = resolveTurn([actor, gooey], [actor, gooey], session, {});
       const activeActor = resGooey.updatedCombatants?.find(c => c.id === 'actor');
       expect(activeActor.stat_stages.speed).toBe(-1);
     });
@@ -751,13 +751,13 @@ describe('Abilities Backlog Integration Tests', () => {
       };
 
       // 1. Berserk: HP drops from 60% to 40% (below 50%) -> Sp. Atk +1
-      const resBerserk = resolveSingleStep([actor, berserk], [actor, berserk], session, { 'expectedDamage_actor_Slash_berserk': 20 }, 0);
+      const resBerserk = resolveTurn([actor, berserk], [actor, berserk], session, { 'expectedDamage_actor_Slash_berserk': 20 });
       const activeBerserk = resBerserk.updatedCombatants?.find(c => c.id === 'berserk');
       expect(activeBerserk.stat_stages['special-attack']).toBe(1);
 
       // 2. Anger Shell: HP drops from 60% to 40% -> offenses/Speed +1, defenses -1
       session.queued_actions = { 'actor': { type: 'FIGHT', actionDetails: { moveName: 'Slash', targetIds: ['anger'] } } };
-      const resAnger = resolveSingleStep([actor, anger], [actor, anger], session, { 'expectedDamage_actor_Slash_anger': 20 }, 0);
+      const resAnger = resolveTurn([actor, anger], [actor, anger], session, { 'expectedDamage_actor_Slash_anger': 20 });
       const activeAnger = resAnger.updatedCombatants?.find(c => c.id === 'anger');
       expect(activeAnger.stat_stages.attack).toBe(1);
       expect(activeAnger.stat_stages['special-attack']).toBe(1);
@@ -839,7 +839,7 @@ describe('Abilities Backlog Integration Tests', () => {
       };
 
       // 1. Aftermath: faints from physical contact move -> deals 25% max HP damage to actor
-      const resAftermath = resolveSingleStep([actor, aftermath], [actor, aftermath], session, { 'expectedDamage_actor_Bite_aftermath': 10 }, 0);
+      const resAftermath = resolveTurn([actor, aftermath], [actor, aftermath], session, { 'expectedDamage_actor_Bite_aftermath': 10 });
       const activeActor1 = resAftermath.updatedCombatants?.find(c => c.id === 'actor');
       expect(activeActor1.current_hp).toBe(75); // 100 - 25% of 100
 
@@ -852,7 +852,7 @@ describe('Abilities Backlog Integration Tests', () => {
         queued_actions: { 'actor': { type: 'FIGHT', actionDetails: { moveName: 'Bite', targetIds: ['aftermath2'] } } },
         active_pokemon_ids: ['actor', 'aftermath2', 'wet']
       };
-      const resAftermathDamp = resolveSingleStep([actor, aftermath2, wetOpponent], [actor, aftermath2, wetOpponent], sessionDamp, { 'expectedDamage_actor_Bite_aftermath2': 10 }, 0);
+      const resAftermathDamp = resolveTurn([actor, aftermath2, wetOpponent], [actor, aftermath2, wetOpponent], sessionDamp, { 'expectedDamage_actor_Bite_aftermath2': 10 });
       const activeActorDamp = resAftermathDamp.updatedCombatants?.find(c => c.id === 'actor');
       expect(activeActorDamp.current_hp).toBe(100); // No damage dealt due to Damp!
 
@@ -864,13 +864,13 @@ describe('Abilities Backlog Integration Tests', () => {
         queued_actions: { 'actor': { type: 'FIGHT', actionDetails: { moveName: 'Seismic Toss', targetIds: ['aftermath3'] } } },
         active_pokemon_ids: ['actor', 'aftermath3']
       };
-      const resAftermathDirect = resolveSingleStep([actor, aftermath3], [actor, aftermath3], sessionDirect, { 'expectedDamage_actor_Seismic_Toss_aftermath3': 10 }, 0);
+      const resAftermathDirect = resolveTurn([actor, aftermath3], [actor, aftermath3], sessionDirect, { 'expectedDamage_actor_Seismic_Toss_aftermath3': 10 });
       const activeActorDirect = resAftermathDirect.updatedCombatants?.find(c => c.id === 'actor');
       expect(activeActorDirect.current_hp).toBe(100); // No damage dealt because Seismic Toss is direct damage!
 
       // 2. Innards Out: faints -> deals actor damage equal to fainted remaining HP (15)
       session.queued_actions = { 'actor': { type: 'FIGHT', actionDetails: { moveName: 'Bite', targetIds: ['innards'] } } };
-      const resInnards = resolveSingleStep([actor, innards], [actor, innards], session, { 'expectedDamage_actor_Bite_innards': 20 }, 0);
+      const resInnards = resolveTurn([actor, innards], [actor, innards], session, { 'expectedDamage_actor_Bite_innards': 20 });
       const activeActor2 = resInnards.updatedCombatants?.find(c => c.id === 'actor');
       expect(activeActor2.current_hp).toBe(85); // 100 - 15
     });
@@ -891,13 +891,13 @@ describe('Abilities Backlog Integration Tests', () => {
       const reserve = createMockPokemon('reserve', 'player', 'none');
 
       // 1. Regenerator: switch out -> restores 33% max HP
-      const resRegen = resolveSingleStep([actor], [actor, reserve], session, {}, 0);
+      const resRegen = resolveTurn([actor], [actor, reserve], session, {});
       const switchedRegen = resRegen.updatedCombatants?.find(c => c.id === 'actor');
       expect(switchedRegen.current_hp).toBe(83); // 50 + 33
 
       // 2. Natural Cure: switch out -> cures status
       session.queued_actions = { 'cure': { type: 'SWITCH', actionDetails: { newPokemonId: 'reserve' } } };
-      const resCure = resolveSingleStep([actorCure], [actorCure, reserve], session, {}, 0);
+      const resCure = resolveTurn([actorCure], [actorCure, reserve], session, {});
       const switchedCure = resCure.updatedCombatants?.find(c => c.id === 'cure');
       expect(switchedCure.status_conditions.length).toBe(0);
     });

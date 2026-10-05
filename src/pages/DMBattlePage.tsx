@@ -6,10 +6,7 @@ import {
 } from 'lucide-react';
 import { subscribeToDocument, updateSession, updatePokemon, getCustomAbilitiesList } from '../firebase/db';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
-import { MoveMechanics } from '../engine/data/MoveMechanics';
 import { AbilityMechanics } from '../engine/data/abilities';
-// @ts-ignore
-import { BattleEngine } from '../engine/BattleEngine';
 import type { PokemonInstance, Trainer } from '../schema';
 import { WEATHER_TYPES, TERRAIN_TYPES, ROOM_TYPES } from '../utils/battleConstants';
 import { PokemonCombatCard, type Combatant } from '../components/organisms/PokemonCombatCard';
@@ -24,8 +21,8 @@ import { Button } from '../components/atoms/Button';
 import { Sprite } from '../components/atoms/PokemonSprite';
 import { Select } from '../components/atoms/Select';
 import { fetchMoveData, fetchPokemonData } from '../utils/pokeApi';
-import { getTypeMultiplier } from '../engine/TypeDictionary';
-import { calculateBaseRawDamage, getInitiativeScore } from '../engine/DamageCalculator';
+import { buildTurnOrder, isSpeedReversed } from '../engine/turnOrder';
+import { buildCombatants, getMultiHitRange, getTargetOptions, resolveReplacement, SINGLE_TARGET_TYPES } from '../engine/battleSetup';
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
 import { calculateTurnPreview } from '../engine/TurnPreviewCalculator';
 import { resolveTurn } from '../engine/TurnResolver';
@@ -49,7 +46,6 @@ export default function DMBattlePage() {
   const { data: allPokemon, error: pokemonError } = useFirebaseCollection<PokemonInstance>('pokemon_instances');
   const { data: trainers = [], error: trainersError } = useFirebaseCollection<Trainer>('trainers');
 
-  const [engine, setEngine] = useState<any | null>(null);
   const [customAbilities, setCustomAbilities] = useState<any[]>([]);
 
   useEffect(() => {
@@ -95,144 +91,33 @@ export default function DMBattlePage() {
     hitCount: 5
   });
 
-
-
   const handleEnterTargetingMode = async (attackerId: string, moveName: string) => {
+    const attacker = activeCombatants.find(c => c.id === attackerId);
+    if (!attacker) return;
+
+    let targetType = 'selected-pokemon';
     try {
       const moveData = await fetchMoveData(moveName, roomId);
-      const targetType = moveData.target || 'selected-pokemon';
-      const attacker = combatants.find(c => c.id === attackerId);
-      if (!attacker) return;
-
-      const potentialOpponents = combatants.filter(c => c.side !== attacker.side && c.current_hp > 0).map(c => c.id);
-      const potentialAllies = combatants.filter(c => c.side === attacker.side && c.current_hp > 0).map(c => c.id);
-      const allOthers = combatants.filter(c => c.id !== attackerId && c.current_hp > 0).map(c => c.id);
-
-      let potentials: string[] = [];
-      let initialSelected: string[] = [];
-
-      switch (targetType) {
-        case 'selected-pokemon':
-        case 'specific-move':
-        case 'random-opponent':
-          potentials = potentialOpponents;
-          break;
-        case 'user-or-ally':
-          potentials = potentialAllies;
-          break;
-        case 'ally':
-          potentials = potentialAllies.filter(id => id !== attackerId);
-          break;
-        case 'all-opponents':
-          potentials = potentialOpponents;
-          initialSelected = [];
-          break;
-        case 'all-other-pokemon':
-          potentials = allOthers;
-          initialSelected = [];
-          break;
-        case 'user-and-allies':
-        case 'all-allies':
-          potentials = potentialAllies;
-          initialSelected = [];
-          break;
-        case 'user':
-        case 'users-field':
-        case 'opponents-field':
-        case 'entire-field':
-          await handleQueueAction(attackerId, {
-            type: 'FIGHT',
-            moveName: moveName,
-            targetIds: [attackerId]
-          });
-          return;
-        default:
-          potentials = potentialOpponents;
-          break;
-      }
-
-      const moveLower = moveName.toLowerCase().replace(/ /g, '-');
-      const rules = MoveMechanics[moveLower] || [];
-      const multiHitAction = rules.find(r => r.actions.some(a => a.id === 'multi_hit_move'))
-        ?.actions.find(a => a.id === 'multi_hit_move');
-      
-      let isMultiHit = false;
-      let minHits = 2;
-      let maxHits = 5;
-      let hitCount = 5;
-
-      if (moveLower === 'water-shuriken' && attacker?.species_id?.toLowerCase() === 'greninja-ash') {
-        isMultiHit = true;
-        minHits = 3;
-        maxHits = 3;
-        hitCount = 3;
-      } else if (multiHitAction) {
-        isMultiHit = true;
-        minHits = multiHitAction.parameters?.min_hits ?? 2;
-        maxHits = multiHitAction.parameters?.max_hits ?? 5;
-        if (attacker?.held_item_id?.toLowerCase() === 'loaded-dice' && maxHits === 5) {
-          minHits = Math.max(minHits, 4);
-        }
-        hitCount = maxHits;
-      }
-
-      setTargetingInfo({
-        isActive: true,
-        attackerId,
-        moveName,
-        targetType,
-        potentialIds: potentials,
-        selectedIds: initialSelected,
-        isMultiHit,
-        minHits,
-        maxHits,
-        hitCount
-      });
+      targetType = moveData.target || 'selected-pokemon';
     } catch (e) {
-      console.error("Failed to enter targeting mode", e);
-      const attacker = combatants.find(c => c.id === attackerId);
-      if (attacker) {
-        const potentialOpponents = combatants.filter(c => c.side !== attacker.side && c.current_hp > 0).map(c => c.id);
-        
-        const moveLower = moveName.toLowerCase().replace(/ /g, '-');
-        const rules = MoveMechanics[moveLower] || [];
-        const multiHitAction = rules.find(r => r.actions.some(a => a.id === 'multi_hit_move'))
-          ?.actions.find(a => a.id === 'multi_hit_move');
-        
-        let isMultiHit = false;
-        let minHits = 2;
-        let maxHits = 5;
-        let hitCount = 5;
-
-        if (moveLower === 'water-shuriken' && attacker?.species_id?.toLowerCase() === 'greninja-ash') {
-          isMultiHit = true;
-          minHits = 3;
-          maxHits = 3;
-          hitCount = 3;
-        } else if (multiHitAction) {
-          isMultiHit = true;
-          minHits = multiHitAction.parameters?.min_hits ?? 2;
-          maxHits = multiHitAction.parameters?.max_hits ?? 5;
-          if (attacker?.held_item_id?.toLowerCase() === 'loaded-dice' && maxHits === 5) {
-            minHits = Math.max(minHits, 4);
-          }
-          hitCount = maxHits;
-        }
-
-        setTargetingInfo({
-          isActive: true,
-          attackerId,
-          moveName,
-          targetType: 'selected-pokemon',
-          potentialIds: potentialOpponents,
-          selectedIds: [],
-          isMultiHit,
-          minHits,
-          maxHits,
-          hitCount
-        });
-      }
+      console.error("Failed to load move target type, defaulting to one opponent", e);
     }
+
+    const { selfOrField, potentialIds, initialSelected } = getTargetOptions(targetType, attacker, activeCombatants);
+    if (selfOrField) {
+      await handleQueueAction(attackerId, { type: 'FIGHT', moveName, targetIds: [attackerId] });
+      return;
+    }
+
+    setTargetingInfo({
+      isActive: true,
+      attackerId,
+      moveName,
+      targetType,
+      potentialIds,
+      selectedIds: initialSelected,
+      ...getMultiHitRange(moveName, attacker)
+    });
   };
 
   const handleCardClick = (cardId: string) => {
@@ -256,13 +141,7 @@ export default function DMBattlePage() {
       return;
     }
 
-    const isSingleTarget = [
-      'selected-pokemon',
-      'specific-move',
-      'random-opponent',
-      'user-or-ally',
-      'ally'
-    ].includes(targetingInfo.targetType);
+    const isSingleTarget = SINGLE_TARGET_TYPES.includes(targetingInfo.targetType);
 
     setTargetingInfo(prev => {
       if (isSingleTarget) {
@@ -345,117 +224,11 @@ export default function DMBattlePage() {
     }
   }, [activeCatch]);
 
-  const playerTeamIds: string[] = session?.playerTeamIds || [];
   const opponentTeamIds: string[] = session?.opponentTeamIds || [];
   const customOpponents: PokemonInstance[] = session?.customOpponents || [];
   const turnOrder = session?.turn_order || [];
 
-  const combatants: Combatant[] = [];
-
-  const getTrainerName = (ownerId: string, originalTrainer?: string) => {
-    if (!ownerId || ownerId === 'wild') return originalTrainer || 'Wild';
-    const trainer = trainers.find(t => t.id === ownerId);
-    return trainer ? trainer.name : (originalTrainer || 'Unknown Trainer');
-  };
-
-  playerTeamIds.forEach(id => {
-    const p = allPokemon.find(p => p.id === id);
-    if (p) {
-      const trainerName = getTrainerName(p.owner_id, p.original_trainer);
-      const ownerTrainer = trainers.find(t => t.id === p.owner_id);
-      const activePerks = ownerTrainer ? (ownerTrainer.active_perks || []) : [];
-      const moves_details: Record<string, any> = {};
-      (p.moveset || []).forEach(m => {
-        if (m) {
-          moves_details[m] = movesDetailsCache[m] || {
-            name: m,
-            power: 80,
-            accuracy: 100,
-            type: 'normal',
-            category: 'physical'
-          };
-        }
-      });
-      const cleanAbId = (p.ability_id || '').toLowerCase().trim();
-      const customAbility = customAbilities.find(
-        (a: any) => a.id.toLowerCase() === cleanAbId || a.name.toLowerCase() === cleanAbId
-      ) || null;
-      combatants.push({
-        ...p,
-        side: 'player',
-        original_trainer: trainerName,
-        initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0,
-        moves_details,
-        active_perks: activePerks,
-        custom_ability: customAbility
-      });
-    }
-  });
-
-  opponentTeamIds.forEach(id => {
-    const p = allPokemon.find(p => p.id === id);
-    if (p) {
-      const trainerName = getTrainerName(p.owner_id, p.original_trainer);
-      const ownerTrainer = trainers.find(t => t.id === p.owner_id);
-      const activePerks = ownerTrainer ? (ownerTrainer.active_perks || []) : [];
-      const moves_details: Record<string, any> = {};
-      (p.moveset || []).forEach(m => {
-        if (m) {
-          moves_details[m] = movesDetailsCache[m] || {
-            name: m,
-            power: 80,
-            accuracy: 100,
-            type: 'normal',
-            category: 'physical'
-          };
-        }
-      });
-      const cleanAbId = (p.ability_id || '').toLowerCase().trim();
-      const customAbility = customAbilities.find(
-        (a: any) => a.id.toLowerCase() === cleanAbId || a.name.toLowerCase() === cleanAbId
-      ) || null;
-      combatants.push({
-        ...p,
-        side: 'opponent',
-        original_trainer: trainerName,
-        initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0,
-        moves_details,
-        active_perks: activePerks,
-        custom_ability: customAbility
-      });
-    }
-  });
-
-  customOpponents.forEach(p => {
-    const trainerName = getTrainerName(p.owner_id || 'wild', p.original_trainer);
-    const ownerTrainer = p.owner_id ? trainers.find(t => t.id === p.owner_id) : null;
-    const activePerks = ownerTrainer ? (ownerTrainer.active_perks || []) : [];
-    const moves_details: Record<string, any> = {};
-    (p.moveset || []).forEach(m => {
-      if (m) {
-        moves_details[m] = movesDetailsCache[m] || {
-          name: m,
-          power: 80,
-          accuracy: 100,
-          type: 'normal',
-          category: 'physical'
-        };
-      }
-    });
-    const cleanAbId = (p.ability_id || '').toLowerCase().trim();
-    const customAbility = customAbilities.find(
-      (a: any) => a.id.toLowerCase() === cleanAbId || a.name.toLowerCase() === cleanAbId
-    ) || null;
-    combatants.push({
-      ...p,
-      side: 'opponent',
-      original_trainer: trainerName,
-      initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0,
-      moves_details,
-      active_perks: activePerks,
-      custom_ability: customAbility
-    });
-  });
+  const combatants: Combatant[] = buildCombatants(session, allPokemon, trainers, customAbilities, movesDetailsCache);
 
   const activePokemonIds: string[] = session?.active_pokemon_ids || [];
   
@@ -634,25 +407,17 @@ export default function DMBattlePage() {
     }
   }, [session, combatants.length, roomId]);
 
+  // Seed the turn order once the opening active Pokémon are on the field
   useEffect(() => {
-    if (combatants.length > 0 && !engine && session) {
-      const playerTeam = combatants.filter(c => c.side === 'player');
-      const opponentTeam = combatants.filter(c => c.side === 'opponent');
-      
-      const newEngine = new BattleEngine();
-      newEngine.initializeField(playerTeam, opponentTeam);
-      
-      if (!session.turn_order || session.turn_order.length === 0) {
-        updateSession(roomId!, { 
-          turn_order: newEngine.turnOrder,
-          current_turn_index: 0,
-          round: 1
-        });
-      }
-      
-      setEngine(newEngine);
-    }
-  }, [combatants.length, engine, roomId, session]);
+    if (!session || session.turn_order?.length > 0 || !session.active_pokemon_ids) return;
+    const initialOrder = buildTurnOrder(combatants.filter(c => session.active_pokemon_ids.includes(c.id)), session);
+    if (initialOrder.length === 0) return;
+    updateSession(roomId!, {
+      turn_order: initialOrder,
+      current_turn_index: 0,
+      round: session.round || 1
+    });
+  }, [combatants.length, roomId, session]);
 
   const anyError = sessionError || pokemonError || trainersError;
 
@@ -719,20 +484,6 @@ export default function DMBattlePage() {
   const triggerInterceptAction = async (attacker: Combatant, defender: Combatant, moveName: string) => {
     try {
       const moveDetails = await fetchMoveData(moveName, roomId);
-      
-      const typeMultiplier = getTypeMultiplier(moveDetails.type, defender.types || []);
-      
-      const rawDamage = calculateBaseRawDamage(
-        attacker,
-        defender,
-        {
-          category: moveDetails.category,
-          type: moveDetails.type,
-          power: moveDetails.power
-        },
-        typeMultiplier
-      );
-
       setActiveIntercept({
         attacker,
         defender,
@@ -742,22 +493,19 @@ export default function DMBattlePage() {
           type: moveDetails.type,
           category: moveDetails.category,
           accuracy: moveDetails.accuracy ?? 100
-        },
-        calculatedDamage: rawDamage,
-        multiplier: typeMultiplier
+        }
       });
     } catch (error) {
       console.error("Failed to intercept combat action:", error);
       setActiveIntercept({
         attacker,
         defender,
-        move: { name: moveName, power: 80, type: 'normal', category: 'physical', accuracy: 100 },
-        calculatedDamage: 30, 
-        multiplier: 1.0
+        move: { name: moveName, power: 80, type: 'normal', category: 'physical', accuracy: 100 }
       });
     }
   };
 
+  // calculatedDamage from the InterceptModal already includes the crit multiplier
   const handleResolveActions = async (resolutions: { targetId: string; resolution: 'miss' | 'hit' | 'crit'; calculatedDamage: number; multiplier: number }[]) => {
     if (!activeIntercept || !roomId) return;
     
@@ -773,7 +521,6 @@ export default function DMBattlePage() {
       } else {
         finalDamage = res.calculatedDamage;
         if (res.resolution === 'crit') {
-          finalDamage = Math.floor(finalDamage * 1.5);
           logText += 'A Critical Hit! ';
         }
         if (res.multiplier > 1) logText += "It's super effective! ";
@@ -846,50 +593,10 @@ export default function DMBattlePage() {
 
   const handleResolveReplacement = async (newPokemonId: string) => {
     if (!roomId || !session) return;
-    
-    // Get the queue of faints, fallback to replacement_info if no queue
-    const queue = [...(session.replacement_queue || [])];
-    const currentFaint = queue[0] || session.replacement_info;
-    if (!currentFaint) return;
-    
-    const faintId = currentFaint.pokemonId;
-    const nextActive = (session.active_pokemon_ids || []).map((id: string) => 
-      id === faintId ? newPokemonId : id
-    );
-    if (!nextActive.includes(newPokemonId)) {
-      nextActive.push(newPokemonId);
-    }
-    
-    const remainingQueue = queue.length > 0 ? queue.slice(1) : [];
-    
-    if (remainingQueue.length > 0) {
-      // More faints to resolve
-      await updateSession(roomId, {
-        active_pokemon_ids: nextActive,
-        phase: 'REPLACEMENT',
-        replacement_queue: remainingQueue,
-        replacement_info: remainingQueue[0]
-      });
-    } else {
-      // All faints resolved, proceed to next round!
-      const isTrickRoom = session.field_effects?.trickRoom === true;
-      
-      const activeStates = nextActive.map(id => combatants.find(c => c.id === id) || customOpponents.find(c => c.id === id)).filter(Boolean);
-      const nextTurnOrder = activeStates.map((c: any) => {
-        const score = getInitiativeScore(c, isTrickRoom, { session });
-        return { id: c.id, initiative: score };
-      }).sort((a: any, b: any) => b.initiative - a.initiative);
-
-      await updateSession(roomId, {
-        active_pokemon_ids: nextActive,
-        phase: 'ACTION_SELECTION',
-        replacement_queue: [],
-        replacement_info: null,
-        round: (session.round || 1) + 1,
-        current_turn_index: 0,
-        turn_order: nextTurnOrder
-      });
-    }
+    const currentFaint = session.replacement_queue?.[0] || session.replacement_info;
+    const updates = resolveReplacement(session, newPokemonId, combatants);
+    if (!updates) return;
+    await updateSession(roomId, updates);
 
     setActionLog(prev => [{
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -953,7 +660,7 @@ export default function DMBattlePage() {
   const previewData = calculateTurnPreview(
     activeCombatants,
     session.queued_actions || {},
-    session.field_effects?.trickRoom === true,
+    isSpeedReversed(session, activeCombatants),
     dmOverrides,
     session,
     combatants
@@ -1092,7 +799,7 @@ export default function DMBattlePage() {
               </div>
               <div className="flex gap-3 items-center flex-wrap">
                 {/* Quick Selection Helpers for Multi-Target Moves */}
-                {!['selected-pokemon', 'specific-move', 'random-opponent', 'user-or-ally', 'ally'].includes(targetingInfo.targetType) && !targetingInfo.isMultiHit && (
+                {!SINGLE_TARGET_TYPES.includes(targetingInfo.targetType) && !targetingInfo.isMultiHit && (
                   <div className="flex gap-1.5 bg-[var(--bg-surface)]/45 px-2.5 py-1 rounded-xl border border-white/5 shrink-0 items-center">
                     <Typography component="span" className="text-[10px] font-extrabold text-[var(--text-core)] uppercase tracking-wider mr-1">Quick Select:</Typography>
                     {targetingInfo.potentialIds.some(id => {

@@ -16,7 +16,8 @@ import { Button } from '../components/atoms/Button';
 import { AlertModal } from '../components/atoms/AlertModal';
 import { useAuthStore } from '../store/zustand/useAuthStore';
 import { TrainerBattlePanel } from '../components/organisms/battle/TrainerBattlePanel';
-import { getInitiativeScore } from '../engine/DamageCalculator';
+import { resolveReplacement } from '../engine/battleSetup';
+import { applyInventoryDelta } from '../utils/inventory';
 
 import EditPokemonModal from '../components/organisms/modals/EditPokemonModal';
 
@@ -136,52 +137,8 @@ const TrainerBattlePage: React.FC = () => {
 
   const handleResolveReplacement = async (newPokemonId: string) => {
     if (!roomId || !session) return;
-    
-    const queue = [...(session.replacement_queue || [])];
-    const currentFaint = queue[0] || session.replacement_info;
-    if (!currentFaint) return;
-    
-    const faintId = currentFaint.pokemonId;
-    const nextActive = (session.active_pokemon_ids || []).map((id: string) => 
-      id === faintId ? newPokemonId : id
-    );
-    if (!nextActive.includes(newPokemonId)) {
-      nextActive.push(newPokemonId);
-    }
-    
-    const remainingQueue = queue.length > 0 ? queue.slice(1) : [];
-    
-    if (remainingQueue.length > 0) {
-      await updateSession(roomId, {
-        active_pokemon_ids: nextActive,
-        phase: 'REPLACEMENT',
-        replacement_queue: remainingQueue,
-        replacement_info: remainingQueue[0]
-      });
-    } else {
-      const isTrickRoom = session.field_effects?.trickRoom === true;
-      
-      const activeStates = nextActive
-        .map(id => pokemonInstances.find(p => p.id === id))
-        .filter(Boolean);
-        
-      const nextTurnOrder = activeStates
-        .map((c: any) => {
-          const score = getInitiativeScore(c, isTrickRoom, { session });
-          return { id: c.id, initiative: score };
-        })
-        .sort((a: any, b: any) => b.initiative - a.initiative);
-
-      await updateSession(roomId, {
-        active_pokemon_ids: nextActive,
-        phase: 'ACTION_SELECTION',
-        replacement_queue: [],
-        replacement_info: null,
-        round: (session.round || 1) + 1,
-        current_turn_index: 0,
-        turn_order: nextTurnOrder
-      });
-    }
+    const updates = resolveReplacement(session, newPokemonId, pokemonInstances);
+    if (updates) await updateSession(roomId, updates);
   };
 
   const handleUpdateInventory = async (newInventory: any) => {
@@ -282,21 +239,7 @@ const TrainerBattlePage: React.FC = () => {
           onSave={async (id: string, updates: Partial<PokemonInstance>, consumedItems?: Record<string, number>) => {
             await updatePokemon(id, updates);
             if (consumedItems && Object.keys(consumedItems).length > 0) {
-              const newInventory = structuredClone(myTrainer.inventory) || {};
-              for (const [itemKey, qtyVal] of Object.entries(consumedItems)) {
-                const qty = qtyVal as number;
-                if (qty > 0) {
-                  if (newInventory[itemKey]) {
-                    newInventory[itemKey].quantity -= qty;
-                    if (newInventory[itemKey].quantity <= 0) delete newInventory[itemKey];
-                  }
-                } else if (qty < 0) {
-                  if (newInventory[itemKey]) newInventory[itemKey].quantity += Math.abs(qty);
-                  else {
-                    newInventory[itemKey] = { id: itemKey, name: itemKey.replace(/-/g, ' '), quantity: Math.abs(qty), category: 'other', sprite_url: '', effect_text: '' };
-                  }
-                }
-              }
+              const newInventory = await applyInventoryDelta(myTrainer.inventory, consumedItems);
               await updateTrainer(myTrainer.id, { inventory: newInventory });
             }
           }}

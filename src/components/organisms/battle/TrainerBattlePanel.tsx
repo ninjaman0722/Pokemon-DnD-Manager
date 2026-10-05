@@ -10,14 +10,7 @@ import { fetchMoveData } from '../../../utils/pokeApi';
 import { getCustomAbilitiesList } from '../../../firebase/db';
 import { AlertCircle, X } from 'lucide-react';
 import type { PokemonInstance, Trainer } from '../../../schema';
-
-export interface Combatant extends PokemonInstance {
-  side: 'player' | 'opponent';
-  initiative: number;
-  moves_details?: Record<string, any>;
-  active_perks?: any[];
-  custom_ability?: any;
-}
+import { buildCombatants, getTargetOptions, SINGLE_TARGET_TYPES, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
 
 interface TrainerBattlePanelProps {
   roomId: string;
@@ -82,67 +75,8 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
     selectedIds: []
   });
 
-  const getTrainerName = (ownerId: string, originalTrainer?: string) => {
-    if (!ownerId || ownerId === 'wild') return originalTrainer || 'Wild';
-    const trainer = trainers.find(t => t.id === ownerId);
-    return trainer ? trainer.name : (originalTrainer || 'Unknown Trainer');
-  };
-
   // 1. Resolve Combatants
-  const playerTeamIds: string[] = session?.playerTeamIds || [];
-  const opponentTeamIds: string[] = session?.opponentTeamIds || [];
-  const customOpponents: PokemonInstance[] = session?.customOpponents || [];
-  const turnOrder = session?.turn_order || [];
-
-  const combatants: Combatant[] = [];
-
-  playerTeamIds.forEach(id => {
-    const p = pokemonInstances.find(x => x.id === id);
-    if (p) {
-      const cleanAbId = (p.ability_id || '').toLowerCase().trim();
-      const customAbility = customAbilities.find(
-        (a: any) => a.id.toLowerCase() === cleanAbId || a.name.toLowerCase() === cleanAbId
-      ) || null;
-      combatants.push({
-        ...p,
-        side: 'player',
-        original_trainer: getTrainerName(p.owner_id, p.original_trainer),
-        initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0,
-        custom_ability: customAbility
-      } as any);
-    }
-  });
-
-  opponentTeamIds.forEach(id => {
-    const p = pokemonInstances.find(x => x.id === id);
-    if (p) {
-      const cleanAbId = (p.ability_id || '').toLowerCase().trim();
-      const customAbility = customAbilities.find(
-        (a: any) => a.id.toLowerCase() === cleanAbId || a.name.toLowerCase() === cleanAbId
-      ) || null;
-      combatants.push({
-        ...p,
-        side: 'opponent',
-        original_trainer: getTrainerName(p.owner_id, p.original_trainer),
-        initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0,
-        custom_ability: customAbility
-      } as any);
-    }
-  });
-
-  customOpponents.forEach(p => {
-    const cleanAbId = (p.ability_id || '').toLowerCase().trim();
-    const customAbility = customAbilities.find(
-      (a: any) => a.id.toLowerCase() === cleanAbId || a.name.toLowerCase() === cleanAbId
-    ) || null;
-    combatants.push({
-      ...p,
-      side: 'opponent',
-      original_trainer: getTrainerName(p.owner_id || 'wild', p.original_trainer),
-      initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0,
-      custom_ability: customAbility
-    } as any);
-  });
+  const combatants = buildCombatants(session, pokemonInstances, trainers, customAbilities, moveDetails);
 
   const activePokemonIds: string[] = session?.active_pokemon_ids || [];
   const activeCombatants = combatants.filter(c => activePokemonIds.includes(c.id));
@@ -265,54 +199,17 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
       const attacker = activeCombatants.find(c => c.id === attackerId);
       if (!attacker) return;
 
-      const potentialOpponents = activeCombatants.filter(c => c.side !== attacker.side && c.current_hp > 0).map(c => c.id);
-      const potentialAllies = activeCombatants.filter(c => c.side === attacker.side && c.current_hp > 0).map(c => c.id);
-      const allOthers = activeCombatants.filter(c => c.id !== attackerId && c.current_hp > 0).map(c => c.id);
-
-      let potentials: string[] = [];
-      let initialSelected: string[] = [];
-
-      switch (targetType) {
-        case 'selected-pokemon':
-        case 'specific-move':
-        case 'random-opponent':
-          potentials = potentialOpponents;
-          break;
-        case 'user-or-ally':
-          potentials = potentialAllies;
-          break;
-        case 'ally':
-          potentials = potentialAllies.filter(id => id !== attackerId);
-          break;
-        case 'all-opponents':
-          potentials = potentialOpponents;
-          initialSelected = potentialOpponents;
-          break;
-        case 'all-other-pokemon':
-          potentials = allOthers;
-          initialSelected = allOthers;
-          break;
-        case 'user-and-allies':
-        case 'all-allies':
-          potentials = potentialAllies;
-          initialSelected = potentialAllies;
-          break;
-        case 'user':
-        case 'users-field':
-        case 'opponents-field':
-        case 'entire-field':
-          // Auto-targets self / field immediately
-          await onQueueAction(attackerId, {
-            type: 'FIGHT',
-            moveName,
-            targetIds: [attackerId]
-          });
-          setActiveTab(null);
-          setSelectedActiveId(null);
-          return;
-        default:
-          potentials = potentialOpponents;
-          break;
+      const { selfOrField, potentialIds: potentials, initialSelected } = getTargetOptions(targetType, attacker, activeCombatants);
+      if (selfOrField) {
+        // Auto-targets self / field immediately
+        await onQueueAction(attackerId, {
+          type: 'FIGHT',
+          moveName,
+          targetIds: [attackerId]
+        });
+        setActiveTab(null);
+        setSelectedActiveId(null);
+        return;
       }
 
       // Pre-cache details
@@ -351,13 +248,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
 
     if (!targetingInfo.isActive || !targetingInfo.potentialIds.includes(cardId)) return;
 
-    const isSingleTarget = [
-      'selected-pokemon',
-      'specific-move',
-      'random-opponent',
-      'user-or-ally',
-      'ally'
-    ].includes(targetingInfo.targetType);
+    const isSingleTarget = SINGLE_TARGET_TYPES.includes(targetingInfo.targetType);
 
     setTargetingInfo(prev => {
       if (isSingleTarget) {

@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { evaluateFormula, evaluateRuleBlock, broadcastBattleEvent } from '../rules/RuleEvaluator';
-import { BattleEngine } from '../BattleEngine';
 
 describe('RuleEvaluator - Phase 5.4 Rule Engine', () => {
   const mockUser = {
@@ -152,7 +151,7 @@ describe('RuleEvaluator - Phase 5.4 Rule Engine', () => {
 
   describe('broadcastBattleEvent Integration', () => {
     it('should trigger custom ability rule block and apply mutations', () => {
-      const engine = new BattleEngine();
+      const engine: any = { combatants: [] };
       
       const charizardWithAbility = {
         ...mockUser,
