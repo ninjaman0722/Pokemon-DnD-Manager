@@ -1,8 +1,10 @@
-import { renderHook } from '@testing-library/react';
+import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useHomebrewSync } from '../useHomebrewSync';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { AbilityMechanics } from '../../engine/data/abilities';
+import { WeatherMechanics, TerrainMechanics } from '../../engine/data/fields';
+import { TypeEffectiveness } from '../../engine/TypeDictionary';
 
 vi.mock('../../firebase/config', () => ({
   db: { mock: true }
@@ -100,5 +102,36 @@ describe('useHomebrewSync Hook', () => {
     // Unmount hook
     unmount();
     expect(AbilityMechanics['overgrow']).toBeUndefined();
+  });
+
+  const snap = (type: string, id: string, data: any) => ({ docChanges: () => [{ type, doc: { id, data: () => data } }] });
+
+  it('maps custom types, follows renames and cleans up on unmount', () => {
+    const { unmount } = renderHook(() => useHomebrewSync('room_123'));
+    callbacks['custom_types'](snap('added', 't1', { name: 'Shadow', weak_to: ['Fairy'], strong_against: ['Psychic'], color_hex: '#333' }));
+    expect(TypeEffectiveness['shadow']).toMatchObject({ weak_to: ['fairy'], strong_against: ['psychic'], resistant_to: [], color_hex: '#333' });
+
+    callbacks['custom_types'](snap('modified', 't1', { name: 'Umbra' }));
+    expect(TypeEffectiveness['shadow']).toBeUndefined();
+    expect(TypeEffectiveness['umbra']).toBeDefined();
+
+    unmount();
+    expect(TypeEffectiveness['umbra']).toBeUndefined();
+  });
+
+  it('routes environments by type, returns their names and cleans up on unmount', () => {
+    const { result, unmount } = renderHook(() => useHomebrewSync('room_123'));
+    act(() => callbacks['custom_environments'](snap('added', 'e1', { name: 'Acid Rain', type: 'weather', triggers: ['t'] })));
+    expect(WeatherMechanics['acid rain']).toEqual(['t']);
+    expect(result.current.customWeathers).toEqual(['Acid Rain']);
+
+    act(() => callbacks['custom_environments'](snap('modified', 'e1', { name: 'Acid Rain', type: 'terrain', triggers: ['t'] })));
+    expect(WeatherMechanics['acid rain']).toBeUndefined();
+    expect(TerrainMechanics['acid rain']).toEqual(['t']);
+    expect(result.current.customWeathers).toEqual([]);
+    expect(result.current.customTerrains).toEqual(['Acid Rain']);
+
+    unmount();
+    expect(TerrainMechanics['acid rain']).toBeUndefined();
   });
 });
