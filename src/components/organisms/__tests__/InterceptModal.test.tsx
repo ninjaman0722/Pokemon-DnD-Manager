@@ -2,12 +2,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { InterceptModal } from '../InterceptModal';
 
-vi.mock('../../../engine/TypeDictionary', () => ({
-  getTypeMultiplier: vi.fn(() => 1)
-}));
-
 vi.mock('../../../engine/DamageCalculator', () => ({
-  calculateBaseRawDamage: vi.fn(() => 20)
+  calculateAttackDamage: vi.fn((_attacker: any, _target: any, _move: any, isCrit: boolean) => ({ damage: isCrit ? 30 : 20, multiplier: 1 }))
 }));
 
 describe('InterceptModal', () => {
@@ -59,9 +55,7 @@ describe('InterceptModal', () => {
   const interceptData = {
     attacker: dummyAttacker,
     defender: dummyDefender,
-    move: dummyMove,
-    calculatedDamage: 20,
-    multiplier: 1
+    move: dummyMove
   };
 
   const allCombatants = [dummyAttacker, dummyDefender, dummyTarget2];

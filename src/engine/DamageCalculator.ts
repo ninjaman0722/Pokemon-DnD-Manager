@@ -3,6 +3,7 @@ import { NATURE_MODIFIERS } from '../utils/constants';
 import { evaluateAllConditions } from './rules/RuleEvaluator';
 import { WeatherMechanics, TerrainMechanics, RoomMechanics } from './data/fields';
 import { MoveMechanics } from './data/MoveMechanics';
+import { getTypeMultiplier } from './TypeDictionary';
 import BattleConstants from './data/BattleConstants.json';
 import { evaluateMathExpression } from '../utils/formulaEvaluator';
 import FormulaConstants from './data/FormulaConstants.json';
@@ -408,4 +409,33 @@ export function getEffectiveStat(
   }
   
   return Math.floor(scaledBase * stageMultiplier * passiveMultiplier * fieldStatMultiplier);
+}
+
+/**
+ * Damage one attack deals to one target, as the DM resolves it by hand (intercept flow):
+ * applies type changes (e.g. Aerilate), type effectiveness and the critical-hit multiplier.
+ */
+export function calculateAttackDamage(
+  attacker: AttackingStatsData,
+  target: DefendingStatsData,
+  move: { category: string; type: string; power: number },
+  isCrit: boolean,
+  state?: any
+): { damage: number; multiplier: number } {
+  const moveType = getModifiedMoveType(attacker, move.type, state);
+  const multiplier = getTypeMultiplier(moveType, target.types || []);
+  let damage = calculateBaseRawDamage(
+    attacker,
+    target,
+    { category: move.category, type: moveType, originalType: move.type, power: move.power },
+    multiplier,
+    1,
+    undefined,
+    isCrit,
+    state
+  );
+  if (isCrit) {
+    damage = Math.floor(damage * evaluateMathExpression(FormulaConstants.CRITICAL_HIT_MULTIPLIER.formula, {}));
+  }
+  return { damage, multiplier };
 }
