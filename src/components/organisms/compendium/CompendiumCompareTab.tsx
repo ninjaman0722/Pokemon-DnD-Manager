@@ -5,7 +5,7 @@ import { Button } from '../../atoms/Button';
 import { Select } from '../../atoms/Select';
 import { Badge } from '../../atoms/Badge';
 import { fetchPokemonData } from '../../../utils/pokeApi';
-import { TYPE_COLORS } from '../../../constants/compendium';
+import { TYPE_COLORS } from '../../../utils/constants';
 import { Trash2 } from 'lucide-react';
 
 interface CompendiumCompareTabProps {
@@ -249,8 +249,7 @@ export const CompendiumCompareTab: React.FC<CompendiumCompareTabProps> = ({
                           <Typography variant="h3" className="font-extrabold text-sm capitalize truncate max-w-[11.25rem]">{p.name}</Typography>
                           <div className="flex gap-1 justify-center">
                             {p.types?.map((t: string) => {
-                              const normalizedType = t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
-                              const colorClass = TYPE_COLORS[normalizedType] || TYPE_COLORS.Normal;
+                              const colorClass = TYPE_COLORS[t.toLowerCase()] || TYPE_COLORS.normal;
                               return (
                                 <Badge 
                                   key={t} 

@@ -79,9 +79,9 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
             className="rounded-xl shadow-lg border border-[var(--color-hp-high)]/30 font-display font-medium"
             sx={{ 
               bgcolor: 'var(--color-hp-high)', 
-              color: '#052e16',
+              color: 'var(--color-on-success)',
               '& .MuiAlert-icon': {
-                color: '#052e16'
+                color: 'var(--color-on-success)'
               }
             }}
           >
@@ -117,9 +117,9 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
           className="rounded-xl shadow-lg border border-[var(--color-hp-high)]/30 font-display font-medium"
           sx={{ 
             bgcolor: 'var(--color-hp-high)', 
-            color: '#052e16',
+            color: 'var(--color-on-success)',
             '& .MuiAlert-icon': {
-              color: '#052e16'
+              color: 'var(--color-on-success)'
             }
           }}
         >

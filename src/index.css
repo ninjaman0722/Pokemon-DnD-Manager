@@ -126,6 +126,25 @@
     --color-gender-female: #f472b6;
     --bg-gender-male: rgba(30, 58, 138, 0.3);
     --bg-gender-female: rgba(131, 24, 67, 0.3);
+
+    /* Compendium condition cards (header colour, dark text on top of it) */
+    --color-condition-burn: #f97316;
+    --color-condition-freeze: #38bdf8;
+    --color-condition-paralysis: #eab308;
+    --color-condition-poison: #a855f7;
+    --color-condition-toxic: #c084fc;
+    --color-condition-sleep: #94a3b8;
+    --color-condition-confusion: #fb7185;
+    --color-condition-infatuation: #ec4899;
+    --color-condition-flinch: #cbd5e1;
+    --color-on-condition: #2e3440;
+
+    /* Dark text on the bright success-green share buttons */
+    --color-on-success: #052e16;
+
+    /* MUI slider thumb */
+    --slider-thumb-bg: #ffffff;
+    --shadow-slider-thumb: 0 0 10px rgba(0, 0, 0, 0.5);
   }
 
   /* =======================================================
@@ -336,14 +355,6 @@
   /* =======================================================
      Global Logic Overrides
      ======================================================= */
-  body[data-mode="light"] {
-    --pocket-icon-filter: brightness(0.15);
-    --color-gender-male: #1a44f0;
-    --color-gender-female: #e91ee9;
-    --bg-gender-male: rgba(219, 234, 254, 0.7);
-    --bg-gender-female: rgba(252, 231, 243, 0.98);
-  }
-
   body {
     background-color: var(--bg-surface);
     color: var(--text-core);

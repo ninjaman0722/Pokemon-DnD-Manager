@@ -6,7 +6,7 @@ import {
 import { Typography } from '../../atoms/Typography';
 import { Select } from '../../atoms/Select';
 import { Input } from '../../atoms/Input';
-import { TYPE_COLORS } from '../../../constants/compendium';
+import { TypeBadge } from '../../atoms/TypeBadge';
 import { fetchEvolutionTree } from '../../../utils/pokeApi';
 
 const TYPE_BG_GRADIENTS: Record<string, string> = {
@@ -29,12 +29,6 @@ const TYPE_BG_GRADIENTS: Record<string, string> = {
   steel: 'bg-gradient-to-br from-[var(--color-nord3)]/90 to-[var(--color-nord4)]/60',
   fairy: 'bg-gradient-to-br from-[var(--color-nord15)]/80 to-[var(--color-nord4)]/60'
 };
-
-const TypeBadge = ({ type }: { type: string }) => (
-  <span className={`px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider shadow-sm ${TYPE_COLORS[type?.toLowerCase()] || TYPE_COLORS.normal}`}>
-    {type}
-  </span>
-);
 
 const playAudioCry = (e: React.MouseEvent, id: string | number) => {
   e.stopPropagation();
@@ -217,7 +211,7 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
         <>
           {/* Header Graphic */}
           <div className={`relative pt-16 sm:pt-20 pb-20 px-6 shrink-0 ${gradientClass} border-b border-[var(--border-subtle)]`}>
-            <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: 'radial-gradient(#eceff4 1.5px, transparent 1.5px)', backgroundSize: '16px 16px' }}></div>
+            <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: 'radial-gradient(var(--color-white) 1.5px, transparent 1.5px)', backgroundSize: '16px 16px' }}></div>
             
             <div className="flex justify-between items-start text-white relative z-20">
               <div className="max-w-[70%]">

@@ -3,7 +3,7 @@ import { Badge } from '../atoms/Badge';
 import { Button } from '../atoms/Button';
 import { Typography } from '../atoms/Typography';
 import { Card } from '../atoms/Card';
-import { TYPE_COLORS, TYPE_HEX_COLORS } from '../../utils/constants';
+import { TYPE_COLORS, typeColor } from '../../utils/constants';
 
 interface MoveButtonProps {
   moveId: string | null;
@@ -45,13 +45,13 @@ export const MoveButton: React.FC<MoveButtonProps> = ({ moveId, onClick, classNa
   }
 
   const typeKey = moveData.type?.toLowerCase();
-  const typeColor = typeKey && TYPE_HEX_COLORS[typeKey] ? TYPE_HEX_COLORS[typeKey] : null;
+  const hasTypeColor = !!(typeKey && TYPE_COLORS[typeKey]);
 
-  const cardStyle: React.CSSProperties = typeColor
+  const cardStyle: React.CSSProperties = hasTypeColor
     ? {
-        border: `2px solid ${typeColor}2a`,
-        background: `linear-gradient(135deg, var(--bg-panel) 75%, ${typeColor}0d 100%)`,
-        boxShadow: `0 2px 8px ${typeColor}10`,
+        border: `2px solid ${typeColor(typeKey, 16)}`,
+        background: `linear-gradient(135deg, var(--bg-panel) 75%, ${typeColor(typeKey, 5)} 100%)`,
+        boxShadow: `0 2px 8px ${typeColor(typeKey, 6)}`,
       }
     : {};
 

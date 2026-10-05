@@ -330,7 +330,7 @@ export const Settings: React.FC = () => {
           icon={<Check size={18} />}
           sx={{
             bgcolor: toast.severity === 'success' ? 'var(--color-hp-high)' : 'var(--color-hp-low)',
-            color: '#ffffff'
+            color: 'var(--color-white)'
           }}
         >
           {toast.message}

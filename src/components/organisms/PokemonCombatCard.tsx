@@ -419,7 +419,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 										'& .MuiSlider-thumb': {
 											width: 20,
 											height: 20,
-											backgroundColor: '#ffffff',
+											backgroundColor: 'var(--slider-thumb-bg)',
 											border: '2px solid currentColor',
 											'&:hover, &.Mui-focusVisible, &.Mui-active': {
 												boxShadow: 'none',

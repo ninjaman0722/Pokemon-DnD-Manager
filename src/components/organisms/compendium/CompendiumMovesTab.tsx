@@ -1,7 +1,7 @@
 import React from 'react';
 import { Swords, Activity, Shield } from 'lucide-react';
 import { Typography } from '../../atoms/Typography';
-import { TYPE_COLORS } from '../../../constants/compendium';
+import { TypeBadge } from '../../atoms/TypeBadge';
 
 interface MoveEntry {
   name: string;
@@ -20,12 +20,6 @@ interface CompendiumMovesTabProps {
   handleToggleBlacklist: (name: string, type: 'team' | 'wild') => void;
   selectedEntityId?: string;
 }
-
-const TypeBadge = ({ type }: { type: string }) => (
-  <span className={`px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider shadow-sm ${TYPE_COLORS[type?.toLowerCase()] || TYPE_COLORS.normal}`}>
-    {type}
-  </span>
-);
 
 export const CompendiumMovesTab: React.FC<CompendiumMovesTabProps> = ({
   filteredMoves,

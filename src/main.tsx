@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { StrictMode, useEffect } from 'react';
+import { StrictMode, useEffect, useMemo } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ThemeProvider, StyledEngineProvider } from '@mui/material/styles';
 import { CssBaseline } from '@mui/material';
@@ -9,7 +9,6 @@ import './index.css';
 import App from './App.tsx';
 
 const AppWrapper = () => {
-  const activePreset = useThemeStore((state) => state.theme);
   const mode = useThemeStore((state) => state.mode);
   const initTheme = useThemeStore((state) => state.initTheme);
 
@@ -17,7 +16,7 @@ const AppWrapper = () => {
     initTheme();
   }, [initTheme]);
 
-  const dynamicMuiTheme = getDynamicTheme(mode, activePreset);
+  const dynamicMuiTheme = useMemo(() => getDynamicTheme(mode), [mode]);
 
   return (
     <ThemeProvider theme={dynamicMuiTheme}>

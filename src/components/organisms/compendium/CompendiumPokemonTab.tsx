@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeftRight } from 'lucide-react';
-import { TYPE_COLORS } from '../../../constants/compendium';
+import { TypeBadge } from '../../atoms/TypeBadge';
 import { Typography } from '../../atoms/Typography';
 
 interface PokemonItem {
@@ -23,12 +23,6 @@ interface CompendiumPokemonTabProps {
   onToggleCompare?: (mon: { id: string; name: string; slug: string }) => void;
   onOpenCompareTab?: () => void;
 }
-
-const TypeBadge = ({ type }: { type: string }) => (
-  <span className={`px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider shadow-sm ${TYPE_COLORS[type?.toLowerCase()] || TYPE_COLORS.normal}`}>
-    {type}
-  </span>
-);
 
 export const CompendiumPokemonTab: React.FC<CompendiumPokemonTabProps> = ({
   filteredPokemon,

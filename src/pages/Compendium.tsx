@@ -27,10 +27,8 @@ import { Badge } from '../components/atoms/Badge';
 import type { Campaign } from '../schema';
 
 // Import Constants
-import {
-  TYPE_LIST,
-  TYPE_COLORS
-} from '../constants/compendium';
+import { getTypeList } from '../constants/compendium';
+import { typeColor } from '../utils/constants';
 
 // Import Organism Components
 import { CompendiumPokemonTab } from '../components/organisms/compendium/CompendiumPokemonTab';
@@ -617,7 +615,7 @@ export default function Compendium() {
                     <Typography variant="label" className="mb-1 block">Filter by Type</Typography>
                     <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
                       <option value="All">All Types</option>
-                      {TYPE_LIST.map(t => <option key={t} value={t}>{t}</option>)}
+                      {getTypeList().map(t => <option key={t} value={t}>{t}</option>)}
                     </Select>
                   </div>
                 )}
@@ -662,14 +660,14 @@ export default function Compendium() {
                 Select Attack Type
               </Typography>
               <div className="grid grid-cols-2 gap-2 max-h-[25rem] overflow-y-auto pr-1">
-                {TYPE_LIST.map(t => (
+                {getTypeList().map(t => (
                   <button
                     key={t}
                     onClick={() => setSelectedAttackType(t)}
-                    style={{ backgroundColor: selectedAttackType === t ? TYPE_COLORS[t] : undefined }}
+                    style={{ backgroundColor: selectedAttackType === t ? typeColor(t) : undefined }}
                     className={`px-3 py-2 rounded-xl text-center text-xs font-bold border tracking-wider uppercase transition-all duration-300 ${selectedAttackType === t ? 'text-white border-transparent shadow-md scale-105' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--color-primary)]'}`}
                   >
-                    <Typography component="span" style={{ color: selectedAttackType !== t ? TYPE_COLORS[t] : 'white' }}>{t}</Typography>
+                    <Typography component="span" style={{ color: selectedAttackType !== t ? typeColor(t) : 'var(--color-white)' }}>{t}</Typography>
                   </button>
                 ))}
               </div>

@@ -83,7 +83,7 @@ const preview: Preview = {
         document.body.setAttribute("data-mode", mode);
       }
 
-      const muiTheme = getDynamicTheme(mode, activePreset);
+      const muiTheme = getDynamicTheme(mode);
 
       return (
         <StyledEngineProvider injectFirst>

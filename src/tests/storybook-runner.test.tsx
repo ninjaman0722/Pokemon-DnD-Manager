@@ -32,9 +32,8 @@ server.listen();
 const previewAnnotations = {
   decorators: [
     (Story) => {
-      const activePreset = useThemeStore.getState().theme;
       const mode = useThemeStore.getState().mode;
-      const muiTheme = getDynamicTheme(mode, activePreset);
+      const muiTheme = getDynamicTheme(mode);
 
       return (
         <StyledEngineProvider injectFirst>

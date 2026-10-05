@@ -3,7 +3,9 @@ import { Swords, Shield } from 'lucide-react';
 import { Card } from '../../atoms/Card';
 import { Typography } from '../../atoms/Typography';
 import { Select } from '../../atoms/Select';
-import { TYPE_COLORS, MATCHUPS, TYPE_LIST } from '../../../constants/compendium';
+import { getMatchups, getTypeList } from '../../../constants/compendium';
+import { getTypeMultiplier } from '../../../engine/TypeDictionary';
+import { typeColor } from '../../../utils/constants';
 
 interface CompendiumTypesTabProps {
   selectedAttackType: string;
@@ -21,35 +23,13 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
     }
   }, [selectedAttackType]);
 
-  // Type Matchup lookup helper
-  const selectedTypeMatchups = useMemo(() => {
-    return MATCHUPS[type1] || { double_to: [], half_to: [], zero_to: [] };
-  }, [type1]);
+  const typeList = getTypeList();
+  const selectedTypeMatchups = useMemo(() => getMatchups(type1), [type1]);
 
+  // Incoming damage multiplier from each attacking type against type1 (/ type2).
   const defenderMatchups = useMemo(() => {
-    const defenseMultipliers: Record<string, number> = {};
-    TYPE_LIST.forEach(atk => {
-      let mult1 = 1;
-      const match1 = MATCHUPS[atk];
-      if (match1) {
-        if (match1.double_to.includes(type1)) mult1 = 2;
-        if (match1.half_to.includes(type1)) mult1 = 0.5;
-        if (match1.zero_to.includes(type1)) mult1 = 0;
-      }
-
-      let mult2 = 1;
-      if (type2 && type2 !== 'None') {
-        if (match1) {
-          if (match1.double_to.includes(type2)) mult2 = 2;
-          if (match1.half_to.includes(type2)) mult2 = 0.5;
-          if (match1.zero_to.includes(type2)) mult2 = 0;
-        }
-      }
-
-      defenseMultipliers[atk] = mult1 * mult2;
-    });
-
-    return defenseMultipliers;
+    const defenderTypes = type2 && type2 !== 'None' ? [type1, type2] : [type1];
+    return Object.fromEntries(getTypeList().map(atk => [atk, getTypeMultiplier(atk, defenderTypes)]));
   }, [type1, type2]);
 
   return (
@@ -80,14 +60,14 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
           <div>
             <Typography variant="label" className="mb-1 block text-xs font-black uppercase opacity-60">Primary Type</Typography>
             <Select value={type1} onChange={(e) => setType1(e.target.value)} native className="min-h-[44px]">
-              {TYPE_LIST.map(t => <option key={t} value={t}>{t}</option>)}
+              {typeList.map(t => <option key={t} value={t}>{t}</option>)}
             </Select>
           </div>
           <div>
             <Typography variant="label" className="mb-1 block text-xs font-black uppercase opacity-60">Secondary Type</Typography>
             <Select value={type2} onChange={(e) => setType2(e.target.value)} native className="min-h-[44px]">
               <option value="None">None</option>
-              {TYPE_LIST.map(t => <option key={t} value={t}>{t}</option>)}
+              {typeList.map(t => <option key={t} value={t}>{t}</option>)}
             </Select>
           </div>
         </div>
@@ -106,7 +86,7 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
                 <div className="flex flex-wrap gap-2">
                   {selectedTypeMatchups.double_to.length > 0 ? (
                     selectedTypeMatchups.double_to.map(t => (
-                      <Typography component="span" key={t} style={{ backgroundColor: TYPE_COLORS[t] }} className="px-3 py-1 rounded-xl text-white font-bold text-xs tracking-wider uppercase shadow-sm">
+                      <Typography component="span" key={t} style={{ backgroundColor: typeColor(t) }} className="px-3 py-1 rounded-xl text-white font-bold text-xs tracking-wider uppercase shadow-sm">
                         {t}
                       </Typography>
                     ))
@@ -121,7 +101,7 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
                 <div className="flex flex-wrap gap-2">
                   {selectedTypeMatchups.half_to.length > 0 ? (
                     selectedTypeMatchups.half_to.map(t => (
-                      <Typography component="span" key={t} style={{ backgroundColor: TYPE_COLORS[t] }} className="px-3 py-1 rounded-xl text-white font-bold text-xs tracking-wider uppercase shadow-sm">
+                      <Typography component="span" key={t} style={{ backgroundColor: typeColor(t) }} className="px-3 py-1 rounded-xl text-white font-bold text-xs tracking-wider uppercase shadow-sm">
                         {t}
                       </Typography>
                     ))
@@ -136,7 +116,7 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
                 <div className="flex flex-wrap gap-2">
                   {selectedTypeMatchups.zero_to.length > 0 ? (
                     selectedTypeMatchups.zero_to.map(t => (
-                      <Typography component="span" key={t} style={{ backgroundColor: TYPE_COLORS[t] }} className="px-3 py-1 rounded-xl text-white font-bold text-xs tracking-wider uppercase shadow-sm">
+                      <Typography component="span" key={t} style={{ backgroundColor: typeColor(t) }} className="px-3 py-1 rounded-xl text-white font-bold text-xs tracking-wider uppercase shadow-sm">
                         {t}
                       </Typography>
                     ))
@@ -161,7 +141,7 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {Object.entries(defenderMatchups).map(([t, mult]) => (
                     <div key={t} className="flex justify-between items-center bg-black/20 p-2.5 rounded-xl border border-[var(--border-subtle)]">
-                      <Typography component="span" style={{ color: TYPE_COLORS[t] }} className="font-bold text-xs uppercase tracking-wider">{t}</Typography>
+                      <Typography component="span" style={{ color: typeColor(t) }} className="font-bold text-xs uppercase tracking-wider">{t}</Typography>
                       <Typography component="span" className={`font-mono font-black text-xs px-2 py-0.5 rounded ${mult >= 2 ? 'bg-[var(--color-danger)]/20 text-[var(--color-danger)]' : mult < 1 && mult > 0 ? 'bg-[var(--color-success)]/20 text-[var(--color-success)]' : mult === 0 ? 'bg-[var(--bg-surface)]/20 text-[var(--text-core)]' : 'bg-transparent text-[var(--text-core)]'}`}>
                         {mult === 0.25 ? '¼x' : mult === 0.5 ? '½x' : `${mult}x`}
                       </Typography>

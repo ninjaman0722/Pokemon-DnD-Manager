@@ -1,172 +1,14 @@
 import { createTheme } from '@mui/material/styles';
+import type { ThemeMode } from './store/zustand/useThemeStore';
 
-export type ThemePreset = 'nord' | 'volcano' | 'forest' | 'lavender' | 'pokedex';
-export type ThemeMode = 'light' | 'dim' | 'deep';
-
-interface PaletteColors {
-  primary: string;
-  secondary: string;
-  backgroundDefault: string;
-  backgroundPaper: string;
-  textPrimary: string;
-  textSecondary: string;
-  divider: string;
-}
-
-const themeColorMap: Record<ThemePreset, Record<ThemeMode, PaletteColors>> = {
-  nord: {
-    light: {
-      primary: 'hsl(213, 32%, 52%)',
-      secondary: 'hsl(311, 30%, 46%)',
-      backgroundDefault: 'hsl(220, 15%, 97%)',
-      backgroundPaper: '#ffffff',
-      textPrimary: '#2e3440',
-      textSecondary: '#4c566a',
-      divider: 'hsl(220, 10%, 88%)',
-    },
-    dim: { // Original Nord Dark
-      primary: 'hsl(193, 43%, 67%)',
-      secondary: 'hsl(311, 20%, 63%)',
-      backgroundDefault: 'hsl(220, 16%, 22%)',
-      backgroundPaper: 'hsl(220, 16%, 28%)',
-      textPrimary: '#eceff4',
-      textSecondary: '#d8dee9',
-      divider: 'hsl(220, 17%, 35%)',
-    },
-    deep: { // New Midnight Nord
-      primary: 'hsl(193, 43%, 67%)',
-      secondary: 'hsl(311, 20%, 63%)',
-      backgroundDefault: 'hsl(220, 16%, 8%)',
-      backgroundPaper: 'hsl(220, 16%, 13%)',
-      textPrimary: '#eceff4',
-      textSecondary: '#8fbcbb',
-      divider: 'hsl(220, 17%, 24%)',
-    }
-  },
-  volcano: {
-    light: {
-      primary: 'hsl(15, 85%, 45%)',
-      secondary: 'hsl(38, 90%, 45%)',
-      backgroundDefault: 'hsl(15, 25%, 97%)',
-      backgroundPaper: '#ffffff',
-      textPrimary: 'hsl(15, 25%, 15%)',
-      textSecondary: 'hsl(15, 20%, 35%)',
-      divider: 'hsl(15, 15%, 88%)',
-    },
-    dim: { // New Soft Volcano
-      primary: 'hsl(20, 90%, 58%)',
-      secondary: 'hsl(45, 95%, 55%)',
-      backgroundDefault: 'hsl(15, 12%, 22%)',
-      backgroundPaper: 'hsl(15, 12%, 28%)',
-      textPrimary: 'hsl(15, 15%, 95%)',
-      textSecondary: 'hsl(15, 10%, 75%)',
-      divider: 'hsl(15, 12%, 35%)',
-    },
-    deep: { // Original Volcano Dark
-      primary: 'hsl(20, 90%, 58%)',
-      secondary: 'hsl(45, 95%, 55%)',
-      backgroundDefault: 'hsl(15, 10%, 8%)',
-      backgroundPaper: 'hsl(15, 12%, 14%)',
-      textPrimary: 'hsl(15, 15%, 95%)',
-      textSecondary: 'hsl(15, 10%, 75%)',
-      divider: 'hsl(15, 12%, 24%)',
-    }
-  },
-  forest: {
-    light: {
-      primary: 'hsl(150, 70%, 36%)',
-      secondary: 'hsl(35, 80%, 44%)',
-      backgroundDefault: 'hsl(140, 20%, 97%)',
-      backgroundPaper: '#ffffff',
-      textPrimary: 'hsl(140, 30%, 15%)',
-      textSecondary: 'hsl(140, 20%, 35%)',
-      divider: 'hsl(140, 12%, 87%)',
-    },
-    dim: { // New Soft Forest
-      primary: 'hsl(150, 75%, 52%)',
-      secondary: 'hsl(40, 90%, 54%)',
-      backgroundDefault: 'hsl(140, 18%, 22%)',
-      backgroundPaper: 'hsl(140, 18%, 28%)',
-      textPrimary: 'hsl(140, 15%, 94%)',
-      textSecondary: 'hsl(140, 10%, 75%)',
-      divider: 'hsl(140, 18%, 35%)',
-    },
-    deep: { // Original Forest Dark
-      primary: 'hsl(150, 75%, 52%)',
-      secondary: 'hsl(40, 90%, 54%)',
-      backgroundDefault: 'hsl(140, 18%, 8%)',
-      backgroundPaper: 'hsl(140, 18%, 13%)',
-      textPrimary: 'hsl(140, 15%, 94%)',
-      textSecondary: 'hsl(140, 10%, 75%)',
-      divider: 'hsl(140, 18%, 23%)',
-    }
-  },
-  lavender: {
-    light: {
-      primary: 'hsl(265, 75%, 48%)',
-      secondary: 'hsl(175, 75%, 38%)',
-      backgroundDefault: 'hsl(260, 25%, 98%)',
-      backgroundPaper: '#ffffff',
-      textPrimary: 'hsl(260, 30%, 15%)',
-      textSecondary: 'hsl(260, 20%, 38%)',
-      divider: 'hsl(260, 12%, 88%)',
-    },
-    dim: { // New Soft Lavender
-      primary: 'hsl(265, 80%, 66%)',
-      secondary: 'hsl(175, 85%, 56%)',
-      backgroundDefault: 'hsl(260, 25%, 22%)',
-      backgroundPaper: 'hsl(260, 25%, 28%)',
-      textPrimary: 'hsl(260, 20%, 95%)',
-      textSecondary: 'hsl(260, 15%, 75%)',
-      divider: 'hsl(260, 25%, 35%)',
-    },
-    deep: { // Original Lavender Dark
-      primary: 'hsl(265, 80%, 66%)',
-      secondary: 'hsl(175, 85%, 56%)',
-      backgroundDefault: 'hsl(260, 25%, 8%)',
-      backgroundPaper: 'hsl(260, 25%, 13%)',
-      textPrimary: 'hsl(260, 20%, 95%)',
-      textSecondary: 'hsl(260, 15%, 75%)',
-      divider: 'hsl(260, 20%, 25%)',
-    }
-  },
-  pokedex: {
-    light: {
-      primary: 'hsl(354, 80%, 50%)',
-      secondary: 'hsl(45, 95%, 42%)',
-      backgroundDefault: 'hsl(220, 14%, 96%)',
-      backgroundPaper: '#ffffff',
-      textPrimary: '#111827',
-      textSecondary: '#4b5563',
-      divider: '#d1d5db',
-    },
-    dim: { // New Soft Pokedex
-      primary: 'hsl(354, 85%, 54%)',
-      secondary: 'hsl(52, 95%, 52%)',
-      backgroundDefault: 'hsl(0, 15%, 22%)',
-      backgroundPaper: 'hsl(0, 15%, 28%)',
-      textPrimary: 'hsl(0, 10%, 95%)',
-      textSecondary: 'hsl(0, 10%, 75%)',
-      divider: 'hsl(0, 15%, 35%)',
-    },
-    deep: { // Original Pokedex Dark
-      primary: 'hsl(354, 85%, 54%)',
-      secondary: 'hsl(52, 95%, 52%)',
-      backgroundDefault: 'hsl(0, 15%, 9%)',
-      backgroundPaper: 'hsl(0, 15%, 15%)',
-      textPrimary: 'hsl(0, 10%, 95%)',
-      textSecondary: 'hsl(0, 10%, 75%)',
-      divider: 'hsl(0, 15%, 26%)',
-    }
-  }
-};
-
-export const getDynamicTheme = (mode: ThemeMode, preset: ThemePreset) => {
-  const colors = themeColorMap[preset]?.[mode] || themeColorMap.nord[mode];
-  const muiMode = mode === 'light' ? 'light' : 'dark';
-
+// Colours live only in src/index.css. The palette points MUI at those CSS variables, and
+// nativeColor makes MUI derive its light/dark/contrast shades in CSS (relative colours) instead
+// of parsing the values in JS, so one theme serves every preset. Only light vs dark matters here.
+// MUI's own variables go on <body>, where data-theme/data-mode set the app's variables.
+export const getDynamicTheme = (mode: ThemeMode) => {
   return createTheme({
-    // 1. Breakpoints (Keep this right at the top)
+    cssVariables: { nativeColor: true, rootSelector: 'body' },
+
     breakpoints: {
       values: {
         xs: 0,
@@ -177,32 +19,26 @@ export const getDynamicTheme = (mode: ThemeMode, preset: ThemePreset) => {
       },
     },
 
-    // 2. Dynamic Palette mapping (Paste the new block here)
     palette: {
-      mode: muiMode,
-      primary: { main: colors.primary },
-      secondary: { main: colors.secondary },
+      mode: mode === 'light' ? 'light' : 'dark',
+      primary: { main: 'var(--color-primary)' },
+      secondary: { main: 'var(--color-secondary)' },
       background: {
-        default: colors.backgroundDefault,
-        paper: colors.backgroundPaper,
+        default: 'var(--bg-surface)',
+        paper: 'var(--bg-panel)',
       },
       text: {
-        primary: colors.textPrimary,
-        secondary: colors.textSecondary,
+        primary: 'var(--text-core)',
+        secondary: 'var(--text-subtle)',
       },
-      divider: colors.divider,
-      error: {
-        main: muiMode === 'dark' ? 'hsl(0, 85%, 60%)' : 'hsl(0, 75%, 45%)',
-      },
-      success: {
-        main: muiMode === 'dark' ? 'hsl(140, 75%, 55%)' : 'hsl(140, 70%, 40%)',
-      },
-      warning: {
-        main: muiMode === 'dark' ? 'hsl(60, 80%, 55%)' : 'hsl(60, 75%, 45%)',
-      },
+      divider: 'var(--border-subtle)',
+      error: { main: 'var(--color-danger)' },
+      success: { main: 'var(--color-success)' },
+      warning: { main: 'var(--color-warning)' },
+      info: { main: 'var(--color-info)' },
     },
 
-    // 3. Typography System
+    // Typography
     typography: {
       fontFamily: 'var(--font-display)',
       h1: { fontFamily: 'var(--font-display)', fontWeight: 900 },
@@ -215,7 +51,7 @@ export const getDynamicTheme = (mode: ThemeMode, preset: ThemePreset) => {
       },
     },
 
-    // 4. Overrides and Custom Styling
+    // Component overrides
     components: {
       MuiButton: {
         defaultProps: {
@@ -338,9 +174,9 @@ export const getDynamicTheme = (mode: ThemeMode, preset: ThemePreset) => {
           thumb: {
             width: 20,
             height: 20,
-            backgroundColor: '#fff',
+            backgroundColor: 'var(--slider-thumb-bg)',
             border: '2px solid currentColor',
-            boxShadow: '0 0 10px rgba(0,0,0,0.5)',
+            boxShadow: 'var(--shadow-slider-thumb)',
             '&:hover, &.Mui-focusVisible': {
               boxShadow: '0 0 0 8px color-mix(in srgb, var(--color-secondary) 16%, transparent)',
             },
@@ -400,6 +236,3 @@ export const getDynamicTheme = (mode: ThemeMode, preset: ThemePreset) => {
     },
   });
 };
-
-// Backwards compatibility export just in case
-export const theme = getDynamicTheme('dim', 'nord');

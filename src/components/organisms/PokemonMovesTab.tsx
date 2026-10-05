@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowUp, ArrowDown, X, Loader2, Search, Sparkles, Sword, Zap, Info } from 'lucide-react';
-import { TYPE_COLORS, TYPE_HEX_COLORS } from '../../utils/constants';
+import { TYPE_COLORS, typeColor } from '../../utils/constants';
 import type { InventoryItem } from '../../schema';
 import { Card } from '../atoms/Card';
 import { Typography } from '../atoms/Typography';
@@ -69,13 +69,13 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
           const isSelecting = selectingMoveSlot === index;
 
           const typeKey = mData?.type?.toLowerCase();
-          const typeColor = typeKey && TYPE_HEX_COLORS[typeKey] ? TYPE_HEX_COLORS[typeKey] : null;
+          const hasTypeColor = !!(typeKey && TYPE_COLORS[typeKey]);
 
-          const cardStyle: React.CSSProperties = typeColor
+          const cardStyle: React.CSSProperties = hasTypeColor
             ? {
-                border: isSelecting ? `2px solid ${typeColor}` : `1px solid ${typeColor}3a`,
-                background: `linear-gradient(135deg, var(--bg-surface) 60%, ${typeColor}18 100%)`,
-                boxShadow: isSelecting ? `0 0 20px ${typeColor}50` : `0 4px 12px ${typeColor}0a`,
+                border: isSelecting ? `2px solid ${typeColor(typeKey)}` : `1px solid ${typeColor(typeKey, 23)}`,
+                background: `linear-gradient(135deg, var(--bg-surface) 60%, ${typeColor(typeKey, 9)} 100%)`,
+                boxShadow: isSelecting ? `0 0 20px ${typeColor(typeKey, 31)}` : `0 4px 12px ${typeColor(typeKey, 4)}`,
               }
             : {};
 
@@ -85,9 +85,9 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
               padding="md"
               style={cardStyle}
               className={`flex flex-col gap-2 relative transition-all duration-300 cursor-pointer hover:-translate-y-0.5 hover:shadow-md ${
-                isSelecting && !typeColor 
+                isSelecting && !hasTypeColor 
                   ? 'border-[var(--color-primary)] shadow-[var(--shadow-card)]' 
-                  : !typeColor 
+                  : !hasTypeColor 
                     ? 'hover:border-[var(--border-subtle)]/80' 
                     : ''
               }`}

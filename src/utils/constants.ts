@@ -47,6 +47,13 @@ export const TYPE_COLORS: Record<string, string> = {
   fairy: '!bg-type-fairy !text-white !border-type-fairy/30 shadow-sm shadow-type-fairy/25',
 };
 
+// CSS colour for a type, from the --color-type-* variables in index.css. Pass a percentage for a
+// translucent tint. Only the 18 official types have a variable; check TYPE_COLORS[type] first.
+export const typeColor = (type: string, percent = 100) => {
+  const color = `var(--color-type-${type.toLowerCase()})`;
+  return percent === 100 ? color : `color-mix(in srgb, ${color} ${percent}%, transparent)`;
+};
+
 export const STATUS_COLORS: Record<string, string> = {
   fainted: '!bg-status-fnt !text-white !border-status-fnt/50',
   paralysis: '!bg-status-prz !text-white !border-status-prz/50',
@@ -55,67 +62,4 @@ export const STATUS_COLORS: Record<string, string> = {
   burned: '!bg-status-brn !text-white !border-status-brn/50',
   poisoned: '!bg-status-psn !text-white !border-status-psn/50',
   toxic: '!bg-status-tox !text-white !border-status-tox/50',
-};
-
-export const TYPE_CARD_STYLES: Record<string, string> = {
-  normal: 'border-type-normal/20 bg-gradient-to-br from-[var(--bg-surface)] to-type-normal/5 hover:border-type-normal/40',
-  fire: 'border-type-fire/20 bg-gradient-to-br from-[var(--bg-surface)] to-type-fire/5 hover:border-type-fire/40',
-  water: 'border-type-water/20 bg-gradient-to-br from-[var(--bg-surface)] to-type-water/5 hover:border-type-water/40',
-  electric: 'border-type-electric/25 bg-gradient-to-br from-[var(--bg-surface)] to-type-electric/5 hover:border-type-electric/40',
-  grass: 'border-type-grass/20 bg-gradient-to-br from-[var(--bg-surface)] to-type-grass/5 hover:border-type-grass/40',
-  ice: 'border-type-ice/20 bg-gradient-to-br from-[var(--bg-surface)] to-type-ice/5 hover:border-type-ice/40',
-  fighting: 'border-type-fighting/20 bg-gradient-to-br from-[var(--bg-surface)] to-type-fighting/5 hover:border-type-fighting/40',
-  poison: 'border-type-poison/20 bg-gradient-to-br from-[var(--bg-surface)] to-type-poison/5 hover:border-type-poison/40',
-  ground: 'border-type-ground/20 bg-gradient-to-br from-[var(--bg-surface)] to-type-ground/5 hover:border-type-ground/40',
-  flying: 'border-type-flying/20 bg-gradient-to-br from-[var(--bg-surface)] to-type-flying/5 hover:border-type-flying/40',
-  psychic: 'border-type-psychic/20 bg-gradient-to-br from-[var(--bg-surface)] to-type-psychic/5 hover:border-type-psychic/40',
-  bug: 'border-type-bug/20 bg-gradient-to-br from-[var(--bg-surface)] to-type-bug/5 hover:border-type-bug/40',
-  rock: 'border-type-rock/20 bg-gradient-to-br from-[var(--bg-surface)] to-type-rock/5 hover:border-type-rock/40',
-  ghost: 'border-type-ghost/20 bg-gradient-to-br from-[var(--bg-surface)] to-type-ghost/5 hover:border-type-ghost/40',
-  dragon: 'border-type-dragon/20 bg-gradient-to-br from-[var(--bg-surface)] to-type-dragon/5 hover:border-type-dragon/40',
-  dark: 'border-type-dark/20 bg-gradient-to-br from-[var(--bg-surface)] to-type-dark/5 hover:border-type-dark/40',
-  steel: 'border-type-steel/20 bg-gradient-to-br from-[var(--bg-surface)] to-type-steel/5 hover:border-type-steel/40',
-  fairy: 'border-type-fairy/20 bg-gradient-to-br from-[var(--bg-surface)] to-type-fairy/5 hover:border-type-fairy/40',
-};
-
-export const TYPE_GLOW_STYLES: Record<string, string> = {
-  normal: 'border-type-normal shadow-[0_0_15px] shadow-type-normal/40',
-  fire: 'border-type-fire shadow-[0_0_15px] shadow-type-fire/40',
-  water: 'border-type-water shadow-[0_0_15px] shadow-type-water/40',
-  electric: 'border-type-electric shadow-[0_0_15px] shadow-type-electric/45',
-  grass: 'border-type-grass shadow-[0_0_15px] shadow-type-grass/40',
-  ice: 'border-type-ice shadow-[0_0_15px] shadow-type-ice/45',
-  fighting: 'border-type-fighting shadow-[0_0_15px] shadow-type-fighting/40',
-  poison: 'border-type-poison shadow-[0_0_15px] shadow-type-poison/40',
-  ground: 'border-type-ground shadow-[0_0_15px] shadow-type-ground/40',
-  flying: 'border-type-flying shadow-[0_0_15px] shadow-type-flying/45',
-  psychic: 'border-type-psychic shadow-[0_0_15px] shadow-type-psychic/40',
-  bug: 'border-type-bug shadow-[0_0_15px] shadow-type-bug/40',
-  rock: 'border-type-rock shadow-[0_0_15px] shadow-type-rock/35',
-  ghost: 'border-type-ghost shadow-[0_0_15px] shadow-type-ghost/40',
-  dragon: 'border-type-dragon shadow-[0_0_15px] shadow-type-dragon/40',
-  dark: 'border-type-dark shadow-[0_0_15px] shadow-type-dark/50',
-  steel: 'border-type-steel shadow-[0_0_15px] shadow-type-steel/40',
-  fairy: 'border-type-fairy shadow-[0_0_15px] shadow-type-fairy/45',
-};
-
-export const TYPE_HEX_COLORS: Record<string, string> = {
-  normal: '#9ca3af',
-  fire: '#e87331',
-  water: '#588deb',
-  electric: '#f4cd2a',
-  grass: '#74c449',
-  ice: '#93d6d3',
-  fighting: '#bf2e29',
-  poison: '#a13ba0',
-  ground: '#dfbc64',
-  flying: '#a58cf0',
-  psychic: '#f65485',
-  bug: '#a4b61b',
-  rock: '#b49f35',
-  ghost: '#715695',
-  dragon: '#6d34fa',
-  dark: '#6e5645',
-  steel: '#b5b5cc',
-  fairy: '#d483ab',
 };

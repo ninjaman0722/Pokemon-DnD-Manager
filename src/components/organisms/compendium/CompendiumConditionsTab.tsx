@@ -18,8 +18,8 @@ export const CompendiumConditionsTab: React.FC = () => {
                 style={{ backgroundColor: c.color }}
               >
                  <div className="absolute inset-0 bg-white/10 mix-blend-overlay"></div>
-                 <Typography variant="h3" className="text-xl font-black text-[#2e3440] relative z-10">{c.name}</Typography>
-                 <Activity className="text-[#2e3440] relative z-10" size={24} />
+                 <Typography variant="h3" className="text-xl font-black text-[var(--color-on-condition)] relative z-10">{c.name}</Typography>
+                 <Activity className="text-[var(--color-on-condition)] relative z-10" size={24} />
               </div>
               <div className="p-6 flex-1 flex flex-col">
                 <div className="flex gap-2 mb-4">
