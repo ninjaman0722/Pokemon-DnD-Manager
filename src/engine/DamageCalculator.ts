@@ -386,7 +386,8 @@ export function calculateAttackDamage(
   target: DefendingStatsData,
   move: { category: string; type: string; power: number },
   isCrit: boolean,
-  state?: any
+  state?: any,
+  random: number = 1
 ): { damage: number; multiplier: number } {
   const moveType = getModifiedMoveType(attacker, move.type, state);
   const multiplier = getTypeMultiplier(moveType, target.types || []);
@@ -398,7 +399,8 @@ export function calculateAttackDamage(
     1,
     undefined,
     isCrit,
-    state
+    state,
+    random
   );
   if (isCrit) {
     damage = Math.floor(damage * evaluateMathExpression(FormulaConstants.CRITICAL_HIT_MULTIPLIER.formula, {}));

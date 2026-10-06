@@ -8,6 +8,7 @@ import { Typography } from '../atoms/Typography';
 import { Sprite } from '../atoms/PokemonSprite';
 import type { Combatant } from './PokemonCombatCard';
 import { calculateAttackDamage } from '../../engine/DamageCalculator';
+import { DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../../engine/rolls';
 
 export interface InterceptAction {
   attacker: Combatant;
@@ -31,11 +32,14 @@ interface InterceptModalProps {
 export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCombatants, onResolve }) => {
   const [selectedTargetIds, setSelectedTargetIds] = useState<string[]>([]);
   const [targetResolutions, setTargetResolutions] = useState<Record<string, 'miss' | 'hit' | 'crit'>>({});
+  // The table's damage roll (85-100) per target, as typed
+  const [damageRolls, setDamageRolls] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (intercept) {
       setSelectedTargetIds([intercept.defender.id]);
       setTargetResolutions({ [intercept.defender.id]: 'hit' });
+      setDamageRolls({});
     }
   }, [intercept]);
 
@@ -57,6 +61,20 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
 
   const possibleTargets = allCombatants.filter(c => c.side === intercept.defender.side && c.current_hp > 0);
   const calcState = { battleEngine: { combatants: allCombatants } };
+
+  const damageAt = (target: Combatant, roll: number) =>
+    calculateAttackDamage(intercept.attacker, target, intercept.move, targetResolutions[target.id] === 'crit', calcState, roll / 100);
+  const enteredRoll = (targetId: string): number | undefined => {
+    const n = Number(damageRolls[targetId]);
+    return damageRolls[targetId] && Number.isInteger(n) && n >= DAMAGE_ROLL_MIN && n <= DAMAGE_ROLL_MAX ? n : undefined;
+  };
+  /** A hit whose damage depends on the roll needs the DM's number before it can be applied. */
+  const needsRoll = (target: Combatant) =>
+    (targetResolutions[target.id] || 'hit') !== 'miss' && damageAt(target, DAMAGE_ROLL_MIN).damage !== damageAt(target, DAMAGE_ROLL_MAX).damage;
+  const missingRolls = selectedTargetIds.some(id => {
+    const t = allCombatants.find(c => c.id === id);
+    return t && needsRoll(t) && enteredRoll(id) === undefined;
+  });
 
   return (
     <Modal
@@ -143,9 +161,9 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
               if (!target) return null;
 
               const activeRes = targetResolutions[targetId] || 'hit';
-              const { damage, multiplier: typeMult } = calculateAttackDamage(
-                intercept.attacker, target, intercept.move, activeRes === 'crit', calcState
-              );
+              const roll = enteredRoll(targetId);
+              const { damage, multiplier: typeMult } = damageAt(target, roll ?? DAMAGE_ROLL_MAX);
+              const damageText = !needsRoll(target) || roll !== undefined ? String(damage) : `${damageAt(target, DAMAGE_ROLL_MIN).damage}–${damage}`;
 
               return (
                 <div key={targetId} className="bg-[var(--bg-panel)] rounded-xl border border-[var(--border-subtle)] p-3 flex justify-between items-center gap-4">
@@ -169,28 +187,42 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
                     <div>
                       <Typography component="span" className="text-[var(--text-subtle)] block text-[10px] uppercase font-bold">Damage Output</Typography>
                       <Typography component="span" className="block font-black text-sm text-[var(--text-core)] mt-0.5">
-                        {activeRes === 'miss' ? '0 (Miss)' : damage}
+                        {activeRes === 'miss' ? '0 (Miss)' : damageText}
                       </Typography>
                     </div>
                   </div>
 
-                  {/* Right: Individual Action toggles */}
-                  <div className="flex gap-1 shrink-0">
+                  {/* Right: Individual Action toggles, and the damage roll */}
+                  <div className="flex gap-1 shrink-0 flex-wrap justify-end items-center">
+                    {needsRoll(target) && (
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={DAMAGE_ROLL_MIN}
+                        max={DAMAGE_ROLL_MAX}
+                        placeholder={`${DAMAGE_ROLL_MIN}–${DAMAGE_ROLL_MAX}`}
+                        aria-label={`Damage roll on ${target.name} (${DAMAGE_ROLL_MIN}–${DAMAGE_ROLL_MAX})`}
+                        title="Roll for damage (85–100)"
+                        value={damageRolls[targetId] ?? ''}
+                        onChange={e => setDamageRolls(prev => ({ ...prev, [targetId]: e.target.value }))}
+                        className="min-h-[44px] w-24 px-2 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-core)] font-mono text-xs"
+                      />
+                    )}
                     <button
                       onClick={() => setTargetResolutions(prev => ({ ...prev, [targetId]: 'miss' }))}
-                      className={`px-3 py-1.5 rounded text-xs font-bold border cursor-pointer transition-all ${activeRes === 'miss' ? 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-white font-extrabold' : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-subtle)] hover:opacity-80'}`}
+                      className={`min-h-[44px] px-3 py-1.5 rounded text-xs font-bold border cursor-pointer transition-all ${activeRes === 'miss' ? 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-white font-extrabold' : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-subtle)] hover:opacity-80'}`}
                     >
                       Miss
                     </button>
                     <button
                       onClick={() => setTargetResolutions(prev => ({ ...prev, [targetId]: 'hit' }))}
-                      className={`px-3 py-1.5 rounded text-xs font-bold border cursor-pointer transition-all ${activeRes === 'hit' ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white font-extrabold' : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-subtle)] hover:opacity-80'}`}
+                      className={`min-h-[44px] px-3 py-1.5 rounded text-xs font-bold border cursor-pointer transition-all ${activeRes === 'hit' ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white font-extrabold' : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-subtle)] hover:opacity-80'}`}
                     >
                       Hit
                     </button>
                     <button
                       onClick={() => setTargetResolutions(prev => ({ ...prev, [targetId]: 'crit' }))}
-                      className={`px-3 py-1.5 rounded text-xs font-bold border cursor-pointer transition-all ${activeRes === 'crit' ? 'bg-[var(--color-danger)] border-[var(--color-danger)] text-white font-extrabold' : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-subtle)] hover:opacity-80'}`}
+                      className={`min-h-[44px] px-3 py-1.5 rounded text-xs font-bold border cursor-pointer transition-all ${activeRes === 'crit' ? 'bg-[var(--color-danger)] border-[var(--color-danger)] text-white font-extrabold' : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-subtle)] hover:opacity-80'}`}
                     >
                       Crit
                     </button>
@@ -221,13 +253,12 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
             </Button>
             <Button 
               variant="primary" 
+              disabled={missingRolls}
               onClick={() => {
                 const results = selectedTargetIds.map(targetId => {
                   const target = allCombatants.find(c => c.id === targetId)!;
                   const resolution = targetResolutions[targetId] || 'hit';
-                  const { damage, multiplier } = calculateAttackDamage(
-                    intercept.attacker, target, intercept.move, resolution === 'crit', calcState
-                  );
+                  const { damage, multiplier } = damageAt(target, enteredRoll(targetId) ?? DAMAGE_ROLL_MAX);
                   return {
                     targetId,
                     resolution,
@@ -239,7 +270,7 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
               }}
               className="flex-1 py-4 text-lg font-bold bg-gradient-to-r from-[var(--color-primary)] to-blue-400 border-none relative overflow-hidden group shadow-lg shadow-[var(--shadow-card)]/20"
             >
-              Apply Action Resolutions
+              {missingRolls ? 'Roll for damage first (85–100)' : 'Apply Action Resolutions'}
             </Button>
           </div>
         </div>

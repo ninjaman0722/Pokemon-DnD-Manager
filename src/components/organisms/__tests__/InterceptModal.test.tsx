@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { InterceptModal } from '../InterceptModal';
+import { calculateAttackDamage } from '../../../engine/DamageCalculator';
 
 vi.mock('../../../engine/DamageCalculator', () => ({
   calculateAttackDamage: vi.fn((_attacker: any, _target: any, _move: any, isCrit: boolean) => ({ damage: isCrit ? 30 : 20, multiplier: 1 }))
@@ -111,5 +112,22 @@ describe('InterceptModal', () => {
     expect(onResolveMock).toHaveBeenCalledWith([
       expect.objectContaining({ targetId: 'd1', resolution: 'miss', calculatedDamage: 20 })
     ]);
+  });
+
+  it('asks for the damage roll (85-100) and applies the damage at that roll', () => {
+    const original = vi.mocked(calculateAttackDamage).getMockImplementation()!;
+    vi.mocked(calculateAttackDamage).mockImplementation((_a: any, _t: any, _m: any, _crit: boolean, _s?: any, random = 1) => ({ damage: Math.floor(40 * random), multiplier: 1 }));
+    try {
+      render(<InterceptModal intercept={interceptData} allCombatants={allCombatants} onResolve={onResolveMock} />);
+      expect(screen.getByText('34–40')).toBeDefined();
+      const apply = screen.getByRole('button', { name: /Roll for damage first/i }) as HTMLButtonElement;
+      expect(apply.disabled).toBe(true);
+
+      fireEvent.change(screen.getByLabelText(/Damage roll on Charmander/i), { target: { value: '90' } });
+      fireEvent.click(screen.getByText('Apply Action Resolutions'));
+      expect(onResolveMock).toHaveBeenCalledWith([expect.objectContaining({ targetId: 'd1', resolution: 'hit', calculatedDamage: 36 })]);
+    } finally {
+      vi.mocked(calculateAttackDamage).mockImplementation(original);
+    }
   });
 });
