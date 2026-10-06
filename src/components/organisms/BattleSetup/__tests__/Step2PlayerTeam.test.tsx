@@ -47,7 +47,7 @@ describe('Step2PlayerTeam', () => {
     expect(screen.getByText('Pikachu')).toBeDefined();
     expect(screen.getByText('Bulbasaur')).toBeDefined();
     
-    const pikachuCard = screen.getByText('Pikachu').closest('div');
+    const pikachuCard = screen.getByRole('button', { name: /Pikachu/ });
     fireEvent.click(pikachuCard!);
     
     // Check if slot indicator appears
@@ -60,7 +60,7 @@ describe('Step2PlayerTeam', () => {
     // Initially Slot 1 should be visible
     expect(screen.getByText('Slot 1')).toBeDefined();
     
-    const pikachuCard = screen.getByText('Pikachu').closest('div');
+    const pikachuCard = screen.getByRole('button', { name: /Pikachu/ });
     fireEvent.click(pikachuCard!);
     
     // Should be deselected

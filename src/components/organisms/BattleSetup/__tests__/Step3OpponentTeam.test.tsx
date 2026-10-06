@@ -61,7 +61,7 @@ describe('Step3OpponentTeam', () => {
   it('allows selecting pokemon for TRAINER battle type', () => {
     render(<Wrapper />);
     
-    const squirtleCard = screen.getByText('Squirtle').closest('div');
+    const squirtleCard = screen.getByRole('button', { name: /Squirtle/ });
     fireEvent.click(squirtleCard!);
     
     expect(screen.getByText('Slot 1')).toBeDefined();
