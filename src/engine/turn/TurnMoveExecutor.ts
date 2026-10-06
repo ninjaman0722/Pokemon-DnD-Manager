@@ -749,8 +749,8 @@ export function executeMoveAction(
       if (dmg > 0) {
         const mockEngine = { combatants: activeStates };
         const resultsOnDamage = broadcastBattleEvent(mockEngine, 'on_damage_taken', {
-          attacker: target,
-          target: actor,
+          attacker: actor,
+          target: target,
           defender: target,
           move: moveData,
           damage_taken: dmg,
@@ -1095,8 +1095,8 @@ export function executeMoveAction(
           }
 
           const resultsOnDamageSecond = broadcastBattleEvent(mockEngine, 'on_damage_taken', {
-            attacker: target,
-            target: actor,
+            attacker: actor,
+            target: target,
             defender: target,
             move: moveData,
             damage_taken: secondDmg,

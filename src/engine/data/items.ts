@@ -717,7 +717,7 @@ export const ItemMechanics: Record<string, Rule[]> = {
         { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
       ],
       actions: [
-        { id: "deal_damage", parameters: { target: "target", damage_type: "Flat HP", amount: "[target.max_hp] / 8" } },
+        { id: "deal_damage", parameters: { target: "attacker", damage_type: "Flat HP", amount: "[target.max_hp] / 8" } },
         { id: "consume_held_item", parameters: { target: "self" } }
       ]
     },
@@ -729,7 +729,7 @@ export const ItemMechanics: Record<string, Rule[]> = {
         { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
       ],
       actions: [
-        { id: "deal_damage", parameters: { target: "target", damage_type: "Flat HP", amount: "[target.max_hp] / 4" } },
+        { id: "deal_damage", parameters: { target: "attacker", damage_type: "Flat HP", amount: "[target.max_hp] / 4" } },
         { id: "consume_held_item", parameters: { target: "self" } }
       ]
     }
@@ -910,7 +910,7 @@ export const ItemMechanics: Record<string, Rule[]> = {
         { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
       ],
       actions: [
-        { id: "deal_damage", parameters: { target: "target", damage_type: "Flat HP", amount: "[target.max_hp] / 8" } },
+        { id: "deal_damage", parameters: { target: "attacker", damage_type: "Flat HP", amount: "[target.max_hp] / 8" } },
         { id: "consume_held_item", parameters: { target: "self" } }
       ]
     },
@@ -922,7 +922,7 @@ export const ItemMechanics: Record<string, Rule[]> = {
         { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
       ],
       actions: [
-        { id: "deal_damage", parameters: { target: "target", damage_type: "Flat HP", amount: "[target.max_hp] / 4" } },
+        { id: "deal_damage", parameters: { target: "attacker", damage_type: "Flat HP", amount: "[target.max_hp] / 4" } },
         { id: "consume_held_item", parameters: { target: "self" } }
       ]
     }
@@ -936,7 +936,7 @@ export const ItemMechanics: Record<string, Rule[]> = {
         { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
       ],
       actions: [
-        { id: "deal_damage", parameters: { target: "target", damage_type: "Flat HP", amount: "[target.max_hp] / 8" } },
+        { id: "deal_damage", parameters: { target: "attacker", damage_type: "Flat HP", amount: "[target.max_hp] / 8" } },
         { id: "consume_held_item", parameters: { target: "self" } }
       ]
     },
@@ -948,7 +948,7 @@ export const ItemMechanics: Record<string, Rule[]> = {
         { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
       ],
       actions: [
-        { id: "deal_damage", parameters: { target: "target", damage_type: "Flat HP", amount: "[target.max_hp] / 4" } },
+        { id: "deal_damage", parameters: { target: "attacker", damage_type: "Flat HP", amount: "[target.max_hp] / 4" } },
         { id: "consume_held_item", parameters: { target: "self" } }
       ]
     }

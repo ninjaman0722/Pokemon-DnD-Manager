@@ -76,10 +76,10 @@ export const ENGINE_EVENTS = [
   { id: 'on_turn_start', label: 'On Turn Start' },
   { id: 'on_turn_end', label: 'On Turn End' },
   { id: 'on_enter_field', label: 'On Enter Field' },
-  { id: 'on_attack_hit', label: 'On Attack Hit', parameters: [{ id: 'move_type', label: 'Move Category', type: 'dynamic_list', list_source: 'move_category' }] },
+  { id: 'on_attack_hit', label: 'On Attack Hit', parameters: [{ id: 'move_type', label: 'Move Category', type: 'dynamic_list', list_source: 'move_category' }, { id: 'owner', label: 'Whose Rule (Attacker: when it hits; Target: when it is hit)', type: 'select', options: ['Attacker', 'Target'] }] },
   { id: 'on_hit_taken', label: 'After Taking a Hit (own rules; not when abilities are bypassed)', parameters: [{ id: 'hit_result', label: 'Hit Result', type: 'select', options: ['Any', 'Blocked', 'Damaged'] }] },
   { id: 'on_foe_ko', label: 'After Its Damaging Move KOs a Pokémon (battle continues)' },
-  { id: 'on_damage_taken', label: 'On Taking Damage', parameters: [{ id: 'damage_type', label: 'From Source', type: 'select', options: ['Any', 'Physical Attack', 'Special Attack', 'Weather/Hazard'] }] },
+  { id: 'on_damage_taken', label: 'On Taking Damage (own rules)', parameters: [{ id: 'damage_type', label: 'From Source', type: 'select', options: ['Any', 'Physical Attack', 'Special Attack', 'Weather/Hazard'] }] },
   {
     id: 'on_hp_drops_below',
     label: 'On HP Dropping Below %',
@@ -1335,6 +1335,26 @@ const ownedRules = (c: any): Rule[] => [
 ];
 
 /**
+ * Whether `combatant`'s rule belongs to this event, the way PS picks handlers: a hit's on_attack_hit rule is the
+ * attacker's (onSourceDamagingHit / onAfterMoveSecondarySelf: Poison Touch, Life Orb, Shell Bell) unless the rule
+ * says it is the target's (`owner: target`, PS onDamagingHit: Static, Justified...); on_damage_taken is the
+ * damaged Pokémon's. Bystanders never react. Older rules without `owner` that test check_is_target are the target's.
+ */
+function ownsEventRule(rule: Rule, combatant: any, eventName: string, context: EvaluationContext): boolean {
+  if (eventName === 'on_attack_hit') {
+    const asksTarget = (rule.conditions || []).some(c => c.id === 'check_is_target' || c.id === 'check_is_defender');
+    const owner = norm(rule.event?.parameters?.owner) || (asksTarget ? 'target' : 'attacker');
+    const holder = owner === 'target' ? eventTargetOf(context) : context.attacker;
+    return !!holder && holder.id === combatant.id;
+  }
+  if (eventName === 'on_damage_taken') {
+    const damaged = context.defender || context.target;
+    return !!damaged && damaged.id === combatant.id;
+  }
+  return true;
+}
+
+/**
  * Central event broadcaster. Gathers rules from combatants and moves,
  * checks matches, and applies state mutations.
  */
@@ -1348,7 +1368,8 @@ export function broadcastBattleEvent(
 
   for (const combatant of engine.combatants) {
     for (const rule of ownedRules(combatant)) {
-      if (rule.event?.id !== eventName || !checkEventParameters(rule.event, fullContext, combatant)) continue;
+      if (rule.event?.id !== eventName || !ownsEventRule(rule, combatant, eventName, fullContext)) continue;
+      if (!checkEventParameters(rule.event, fullContext, combatant)) continue;
       if (!claimOnce(rule, combatant)) continue;
       results.push(evaluateRuleBlock(rule, combatant, fullContext));
     }

@@ -147,13 +147,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_attack_hit",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
-        {
-          "id": "check_is_target",
-          "parameters": {}
-        },
         {
           "id": "check_critical",
           "parameters": {}
@@ -1281,13 +1279,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_attack_hit",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
-        {
-          "id": "check_is_target",
-          "parameters": {}
-        },
         {
           "id": "check_move_flag",
           "parameters": {
@@ -1303,7 +1299,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
             "target": "attacker",
             "status_name": "infatuated",
             "chance": 30,
-            "is_secondary": true
+            "is_secondary": false
           }
         }
       ]
@@ -1890,13 +1886,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_attack_hit",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
-        {
-          "id": "check_is_target",
-          "parameters": {}
-        },
         {
           "id": "check_move_flag",
           "parameters": {
@@ -1912,7 +1906,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
             "target": "attacker",
             "status_name": "Poisoned",
             "chance": 10,
-            "is_secondary": true
+            "is_secondary": false
           }
         },
         {
@@ -1921,7 +1915,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
             "target": "attacker",
             "status_name": "Paralyzed",
             "chance": 10,
-            "is_secondary": true
+            "is_secondary": false
           }
         },
         {
@@ -1930,7 +1924,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
             "target": "attacker",
             "status_name": "Asleep",
             "chance": 10,
-            "is_secondary": true
+            "is_secondary": false
           }
         }
       ]
@@ -2057,13 +2051,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_attack_hit",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
-        {
-          "id": "check_is_target",
-          "parameters": {}
-        },
         {
           "id": "check_move_flag",
           "parameters": {
@@ -2079,7 +2071,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
             "target": "attacker",
             "status_name": "burned",
             "chance": 30,
-            "is_secondary": true
+            "is_secondary": false
           }
         }
       ]
@@ -2454,13 +2446,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_attack_hit",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
-        {
-          "id": "check_is_target",
-          "parameters": {}
-        },
         {
           "id": "check_move_flag",
           "parameters": {
@@ -3587,13 +3577,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_attack_hit",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
-        {
-          "id": "check_is_target",
-          "parameters": {}
-        },
         {
           "id": "check_move_type",
           "parameters": {
@@ -4873,13 +4861,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_attack_hit",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
-        {
-          "id": "check_is_target",
-          "parameters": {}
-        },
         {
           "id": "check_move_flag",
           "parameters": {
@@ -4895,7 +4881,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
             "target": "attacker",
             "status_name": "poisoned",
             "chance": 30,
-            "is_secondary": true
+            "is_secondary": false
           }
         }
       ]
@@ -4925,10 +4911,6 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "parameters": {}
       },
       "conditions": [
-        {
-          "id": "check_is_attacker",
-          "parameters": {}
-        },
         {
           "id": "check_move_flag",
           "parameters": {
@@ -5458,13 +5440,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_attack_hit",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
-        {
-          "id": "check_is_target",
-          "parameters": {}
-        },
         {
           "id": "check_move_type",
           "parameters": {
@@ -6571,13 +6551,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_attack_hit",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
-        {
-          "id": "check_is_target",
-          "parameters": {}
-        }
       ],
       "actions": [
         {
@@ -6659,13 +6637,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_attack_hit",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
-        {
-          "id": "check_is_target",
-          "parameters": {}
-        },
         {
           "id": "check_move_flag",
           "parameters": {
@@ -6681,7 +6657,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
             "target": "attacker",
             "status_name": "paralyzed",
             "chance": 30,
-            "is_secondary": true
+            "is_secondary": false
           }
         }
       ]
@@ -7179,13 +7155,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_attack_hit",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
-        {
-          "id": "check_is_target",
-          "parameters": {}
-        },
         {
           "id": "check_move_flag",
           "parameters": {
@@ -7659,6 +7633,10 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       },
       "conditions": [
         {
+          "id": "check_is_attacker",
+          "parameters": {}
+        },
+        {
           "id": "check_status",
           "parameters": {
             "target": "self",
@@ -7909,13 +7887,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_attack_hit",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
-        {
-          "id": "check_is_target",
-          "parameters": {}
-        },
         {
           "id": "check_move_type",
           "parameters": {
@@ -7962,13 +7938,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_attack_hit",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
-        {
-          "id": "check_is_target",
-          "parameters": {}
-        },
         {
           "id": "check_move_category",
           "parameters": {
