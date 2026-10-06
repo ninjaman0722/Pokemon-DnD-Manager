@@ -13,6 +13,7 @@ import { Button } from '../../../atoms/Button';
 import { showAlert } from '../../../../store/zustand/useDialogStore';
 import { Slider } from '../../../atoms/Slider';
 import AutocompleteInput from '../../../molecules/AutocompleteInput';
+import { PokeballSelect } from '../../../molecules/PokeballSelect';
 
 interface EditPokemonProfileProps {
   pokemon: PokemonInstance;
@@ -50,6 +51,49 @@ interface EditPokemonProfileProps {
   setConsumedItems: React.Dispatch<React.SetStateAction<Record<string, number>>>;
 }
 
+const MANUAL_STATUSES: [string, string][] = [
+  ['Burned', 'BRN'], ['Frozen', 'FRZ'], ['Paralyzed', 'PAR'], ['Poisoned', 'PSN'], ['Badly Poisoned', 'TOX'], ['Asleep', 'SLP'],
+];
+
+/** Status picker: curing items from the bag, plus (DM only) a manual override. */
+const StatusSelect: React.FC<{
+  value: string;
+  cures: any[];
+  onChange: (status: string) => void;
+  onUseItem: (itemKey: string) => void;
+  allowManual?: boolean;
+}> = ({ value, cures, onChange, onUseItem, allowManual }) => (
+  <Select
+    value={value}
+    onChange={(e) => {
+      const val = e.target.value;
+      if (val.startsWith('item:')) {
+        const [, itemKey, newStatus] = val.split(':');
+        onChange(newStatus);
+        onUseItem(itemKey);
+      } else if (allowManual) {
+        onChange(val);
+      }
+    }}
+    className={value !== 'None' ? '!bg-[var(--color-status-brn)]/20 !border-[var(--color-status-brn)]/50 !text-[var(--color-status-brn)]' : ''}
+  >
+    <option value="None">Healthy</option>
+    {value !== 'None' && <option value={value}>Current: {value}</option>}
+    {cures.length > 0 && (
+      <optgroup label="Use Trainer Item">
+        {cures.map(item => (
+          <option key={item.id} value={`item:${item.id}:None`}>Use {item.name} (Heal)</option>
+        ))}
+      </optgroup>
+    )}
+    {allowManual && (
+      <optgroup label="Manual Override">
+        {MANUAL_STATUSES.map(([s, abbr]) => <option key={s} value={s}>{s} ({abbr})</option>)}
+      </optgroup>
+    )}
+  </Select>
+);
+
 export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
   pokemon, isPlayerView, canEvolve, setIsEvolutionWizardOpen, onClose,
   nickname, setNickname, level, setLevel, friendship, setFriendship,
@@ -57,6 +101,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
   heldItem, setHeldItem, currentHp, setCurrentHp, currentStats,
   hpHealers, statusCures, allItems, allItemsList, consumedItems, setConsumedItems
 }) => {
+  const consumeItem = (key: string, delta = 1) => setConsumedItems(prev => ({ ...prev, [key]: (prev[key] || 0) + delta }));
   const hpColor = currentHp < currentStats.hp * 0.2 ? 'text-[var(--color-hp-low)]' : currentHp < currentStats.hp * 0.5 ? 'text-[var(--color-hp-med)]' : 'text-[var(--color-hp-high)]';
   const hpBg = currentHp < currentStats.hp * 0.2 ? 'var(--color-hp-low)' : currentHp < currentStats.hp * 0.5 ? 'var(--color-hp-med)' : 'var(--color-hp-high)';
 
@@ -172,7 +217,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
                         }
 
                         setCurrentHp(prev => Math.min(prev + healAmount, currentStats.hp));
-                        setConsumedItems(prev => ({ ...prev, [val]: (prev[val] || 0) + 1 }));
+                        consumeItem(val);
                       }
                     }
                   }}
@@ -232,28 +277,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
             <Card variant="surface" padding="md" className="space-y-4" elevation={1}>
               <div>
                 <Typography variant="label" className="mb-1 block">Status Condition</Typography>
-                <Select
-                  value={status}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val.startsWith('item:')) {
-                      const [, itemKey, newStatus] = val.split(':');
-                      setStatus(newStatus);
-                      setConsumedItems(prev => ({ ...prev, [itemKey]: (prev[itemKey] || 0) + 1 }));
-                    }
-                  }}
-                  className={`${status !== 'None' ? '!bg-[var(--color-status-brn)]/20 !border-[var(--color-status-brn)]/50 !text-[var(--color-status-brn)]' : ''}`}
-                >
-                  <option value="None">Healthy</option>
-                  {status !== 'None' && <option value={status}>Current: {status}</option>}
-                  {statusCures.length > 0 && (
-                    <optgroup label="Use Trainer Item">
-                      {statusCures.map(item => (
-                        <option key={item.id} value={`item:${item.id}:None`}>Use {item.name} (Heal)</option>
-                      ))}
-                    </optgroup>
-                  )}
-                </Select>
+                <StatusSelect value={status} cures={statusCures} onChange={setStatus} onUseItem={consumeItem} />
               </div>
 
               <div>
@@ -264,11 +288,11 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
                     const val = e.target.value;
                     if (heldItem && allItems.includes(heldItem.toLowerCase().replace(/\s/g, '-')) || heldItem === pokemon.held_item_id) {
                       const oldItemKey = heldItem.toLowerCase().replace(/\s/g, '-');
-                      setConsumedItems(prev => ({ ...prev, [oldItemKey]: (prev[oldItemKey] || 0) - 1 }));
+                      consumeItem(oldItemKey, -1);
                     }
                     if (val) {
                       setHeldItem(val);
-                      setConsumedItems(prev => ({ ...prev, [val]: (prev[val] || 0) + 1 }));
+                      consumeItem(val);
                     } else {
                       setHeldItem('');
                     }
@@ -335,23 +359,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
             <div className="flex flex-col gap-4">
               <div>
                 <Typography variant="label" className="mb-1 block">Pokéball</Typography>
-                <Select value={pokeball} onChange={e => setPokeball(e.target.value)} className="font-bold w-full">
-                  <option value="poke-ball">Poké Ball</option>
-                  <option value="great-ball">Great Ball</option>
-                  <option value="ultra-ball">Ultra Ball</option>
-                  <option value="master-ball">Master Ball</option>
-                  <option value="premier-ball">Premier Ball</option>
-                  <option value="heal-ball">Heal Ball</option>
-                  <option value="net-ball">Net Ball</option>
-                  <option value="nest-ball">Nest Ball</option>
-                  <option value="dive-ball">Dive Ball</option>
-                  <option value="dusk-ball">Dusk Ball</option>
-                  <option value="timer-ball">Timer Ball</option>
-                  <option value="quick-ball">Quick Ball</option>
-                  <option value="repeat-ball">Repeat Ball</option>
-                  <option value="luxury-ball">Luxury Ball</option>
-                  <option value="cherish-ball">Cherish Ball</option>
-                </Select>
+                <PokeballSelect value={pokeball} onChange={setPokeball} className="font-bold w-full" />
               </div>
               <div className="flex items-center pt-1 pb-1">
                 <label className="flex items-center gap-3 cursor-pointer group select-none">
@@ -372,38 +380,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
 
             <div>
               <Typography variant="label" className="mb-1 block">Status Condition</Typography>
-              <Select
-                value={status}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val.startsWith('item:')) {
-                    const [, itemKey, newStatus] = val.split(':');
-                    setStatus(newStatus);
-                    setConsumedItems(prev => ({ ...prev, [itemKey]: (prev[itemKey] || 0) + 1 }));
-                  } else {
-                    setStatus(val);
-                  }
-                }}
-                className={`${status !== 'None' ? '!bg-[var(--color-status-brn)]/20 !border-[var(--color-status-brn)]/50 !text-[var(--color-status-brn)]' : ''}`}
-              >
-                <option value="None">Healthy</option>
-                {status !== 'None' && <option value={status}>Current: {status}</option>}
-                {statusCures.length > 0 && (
-                  <optgroup label="Use Trainer Item">
-                    {statusCures.map(item => (
-                      <option key={item.id} value={`item:${item.id}:None`}>Use {item.name} (Heal)</option>
-                    ))}
-                  </optgroup>
-                )}
-                <optgroup label="Manual Override">
-                  <option value="Burned">Burned (BRN)</option>
-                  <option value="Frozen">Frozen (FRZ)</option>
-                  <option value="Paralyzed">Paralyzed (PAR)</option>
-                  <option value="Poisoned">Poisoned (PSN)</option>
-                  <option value="Badly Poisoned">Badly Poisoned (TOX)</option>
-                  <option value="Asleep">Asleep (SLP)</option>
-                </optgroup>
-              </Select>
+              <StatusSelect value={status} cures={statusCures} onChange={setStatus} onUseItem={consumeItem} allowManual />
             </div>
 
             <div>

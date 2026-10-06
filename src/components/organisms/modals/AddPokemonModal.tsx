@@ -11,6 +11,7 @@ import { Input } from '../../atoms/Input';
 import { NumberInput } from '../../atoms/NumberInput';
 import { Button } from '../../atoms/Button';
 import { Select } from '../../atoms/Select';
+import { PokeballSelect } from '../../molecules/PokeballSelect';
 import { Sprite } from '../../atoms/PokemonSprite';
 import { calculateMaxHp } from '../../../utils/pokemonUtils';
 
@@ -465,26 +466,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                     { !hidePokeballSelection && (
                       <div>
                         <Typography variant="label" className="mb-2 block">Pokéball</Typography>
-                        <Select
-                          value={stagedPokemon.pokeball || 'poke-ball'}
-                          onChange={e => updateStagedPokemon({ pokeball: e.target.value })}
-                        >
-                          <option value="poke-ball">Poké Ball</option>
-                          <option value="great-ball">Great Ball</option>
-                          <option value="ultra-ball">Ultra Ball</option>
-                          <option value="master-ball">Master Ball</option>
-                          <option value="premier-ball">Premier Ball</option>
-                          <option value="heal-ball">Heal Ball</option>
-                          <option value="net-ball">Net Ball</option>
-                          <option value="nest-ball">Nest Ball</option>
-                          <option value="dive-ball">Dive Ball</option>
-                          <option value="dusk-ball">Dusk Ball</option>
-                          <option value="timer-ball">Timer Ball</option>
-                          <option value="quick-ball">Quick Ball</option>
-                          <option value="repeat-ball">Repeat Ball</option>
-                          <option value="luxury-ball">Luxury Ball</option>
-                          <option value="cherish-ball">Cherish Ball</option>
-                        </Select>
+                        <PokeballSelect value={stagedPokemon.pokeball || 'poke-ball'} onChange={(pokeball) => updateStagedPokemon({ pokeball })} />
                       </div>
                     )}
                     <div>
