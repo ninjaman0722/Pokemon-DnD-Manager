@@ -6,6 +6,7 @@ import { Input } from '../atoms/Input';
 import { Button } from '../atoms/Button';
 import { Typography } from '../atoms/Typography';
 import { useDynamicList } from '../../hooks/useDynamicList';
+import { Checkbox } from '../atoms/Checkbox';
 
 interface DynamicRuleBuilderProps {
   rules: any[];
@@ -165,11 +166,9 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
 
       case 'boolean':
         return (
-          <input 
-            type="checkbox"
+          <Checkbox
             checked={!!value}
             onChange={(e) => onChangeCallback(e.target.checked)}
-            className="w-4 h-4 rounded border-[var(--border-subtle)] text-[var(--color-primary)] focus:ring-[var(--color-primary)] bg-[var(--bg-surface)] cursor-pointer"
           />
         );
 

@@ -8,6 +8,7 @@ import { Select } from '../../atoms/Select';
 import { Input } from '../../atoms/Input';
 import { TypeBadge } from '../../atoms/TypeBadge';
 import { fetchEvolutionTree } from '../../../utils/pokeApi';
+import { Checkbox } from '../../atoms/Checkbox';
 
 const TYPE_BG_GRADIENTS: Record<string, string> = {
   normal: 'bg-gradient-to-br from-[var(--color-nord3)] to-[var(--color-nord1)]',
@@ -394,8 +395,7 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
                                   const isChecked = activeBiomes.includes(biome);
                                   return (
                                     <label key={biome} className="flex items-center gap-2 text-xs font-bold cursor-pointer select-none">
-                                      <input
-                                        type="checkbox"
+                                      <Checkbox
                                         checked={isChecked}
                                         onChange={() => {
                                           const entitySlug = selectedEntity.slug || selectedEntity.name?.toLowerCase().trim().replace(/\s+/g, '-');
@@ -418,20 +418,18 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
                                   return (
                                     <>
                                       <label className="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer select-none">
-                                        <input
-                                          type="checkbox"
+                                        <Checkbox
                                           checked={!!selectedEntity.teamBlocked}
                                           onChange={() => onToggleBlacklist(entitySlug, 'team')}
-                                          className="rounded border-[var(--border-subtle)] text-[var(--color-danger)] focus:ring-0"
+                                          color="danger"
                                         />
                                         Ban Team Build
                                       </label>
                                       <label className="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer select-none">
-                                        <input
-                                          type="checkbox"
+                                        <Checkbox
                                           checked={!!selectedEntity.wildBlocked}
                                           onChange={() => onToggleBlacklist(entitySlug, 'wild')}
-                                          className="rounded border-[var(--border-subtle)] text-[var(--color-warning)] focus:ring-0"
+                                          color="warning"
                                         />
                                         Ban Wild Spawn
                                       </label>
@@ -581,24 +579,22 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
                   return (
                     <div className="flex flex-col gap-2">
                       <label className="flex items-center gap-2 text-xs font-bold cursor-pointer select-none">
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={!!currentRestraint.restricted}
                           onChange={(e) => {
                             if (onUpdateMoveRestraint) onUpdateMoveRestraint(moveSlug, e.target.checked, !!currentRestraint.specialTraining);
                           }}
-                          className="rounded border-[var(--border-subtle)] text-[var(--color-danger)] focus:ring-0"
+                          color="danger"
                         />
                         Restrict Move Globally
                       </label>
                       <label className="flex items-center gap-2 text-xs font-bold cursor-pointer select-none">
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={!!currentRestraint.specialTraining}
                           onChange={(e) => {
                             if (onUpdateMoveRestraint) onUpdateMoveRestraint(moveSlug, !!currentRestraint.restricted, e.target.checked);
                           }}
-                          className="rounded border-[var(--border-subtle)] text-[var(--color-warning)] focus:ring-0"
+                          color="warning"
                         />
                         Require Special Training
                       </label>

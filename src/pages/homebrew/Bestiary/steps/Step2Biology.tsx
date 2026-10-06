@@ -6,6 +6,7 @@ import { NumberInput } from '../../../../components/atoms/NumberInput';
 import { Select } from '../../../../components/atoms/Select';
 import { Slider } from '../../../../components/atoms/Slider';
 import { calculateCatchMechanics } from '../../../../utils/catchFormula';
+import { Checkbox } from '../../../../components/atoms/Checkbox';
 
 export default function Step2Biology({ pokemon, setPokemon }: any) {
   // Simulator State
@@ -147,14 +148,12 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                 {/* Fly Speed */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-black/10 p-3 rounded-lg border border-[var(--border-subtle)]">
                   <label className="flex items-center gap-3 cursor-pointer">
-                    <input 
-                      type="checkbox" 
+                    <Checkbox
                       checked={!!tm.fly_enabled}
                       onChange={(e) => setPokemon({
                         ...pokemon,
                         tabletop_mechanics: { ...tm, fly_enabled: e.target.checked }
                       })}
-                      className="rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--color-primary)] focus:ring-[var(--color-primary)]"
                     />
                     <div className="flex items-center gap-2">
                       <Wind size={16} className="text-cyan-400" />
@@ -180,14 +179,12 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                 {/* Swim Speed */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-black/10 p-3 rounded-lg border border-[var(--border-subtle)]">
                   <label className="flex items-center gap-3 cursor-pointer">
-                    <input 
-                      type="checkbox" 
+                    <Checkbox
                       checked={!!tm.swim_enabled}
                       onChange={(e) => setPokemon({
                         ...pokemon,
                         tabletop_mechanics: { ...tm, swim_enabled: e.target.checked }
                       })}
-                      className="rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--color-primary)] focus:ring-[var(--color-primary)]"
                     />
                     <div className="flex items-center gap-2">
                       <Waves size={16} className="text-[var(--color-primary)]" />
@@ -213,14 +210,12 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                 {/* Burrow Speed */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-black/10 p-3 rounded-lg border border-[var(--border-subtle)]">
                   <label className="flex items-center gap-3 cursor-pointer">
-                    <input 
-                      type="checkbox" 
+                    <Checkbox
                       checked={!!tm.burrow_enabled}
                       onChange={(e) => setPokemon({
                         ...pokemon,
                         tabletop_mechanics: { ...tm, burrow_enabled: e.target.checked }
                       })}
-                      className="rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--color-primary)] focus:ring-[var(--color-primary)]"
                     />
                     <div className="flex items-center gap-2">
                       <Mountain size={16} className="text-yellow-600" />
@@ -330,12 +325,11 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                 {/* Toggles */}
                 <div className="flex gap-2 flex-wrap text-xs bg-black/10 p-2 rounded-lg border border-[var(--border-subtle)]">
                   <label className="flex items-center gap-1.5 cursor-pointer select-none">
-                    <input 
-                      type="checkbox" 
+                    <Checkbox
                       checked={simIsShiny}
                       onChange={(e) => setSimIsShiny(e.target.checked)}
                       aria-label="Shiny status modifier"
-                      className="rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--color-hp-med)] focus:ring-0 focus-visible:ring-2 focus-visible:ring-[var(--color-hp-med)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)] focus-visible:outline-none"
+                      color="warning"
                     />
                     <Typography component="span" className="font-semibold text-[var(--color-hp-med)]">✨ Shiny (x3)</Typography>
                   </label>
@@ -343,12 +337,11 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                   <Typography component="span" className="opacity-35">|</Typography>
 
                   <label className="flex items-center gap-1.5 cursor-pointer select-none">
-                    <input 
-                      type="checkbox" 
+                    <Checkbox
                       checked={simIsUltraBeast}
                       onChange={(e) => setSimIsUltraBeast(e.target.checked)}
                       aria-label="Ultra Beast status modifier"
-                      className="rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--color-hp-low)] focus:ring-0 focus-visible:ring-2 focus-visible:ring-[var(--color-hp-low)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)] focus-visible:outline-none"
+                      color="danger"
                     />
                     <Typography component="span" className="font-semibold text-purple-400">👾 Ultra Beast</Typography>
                   </label>

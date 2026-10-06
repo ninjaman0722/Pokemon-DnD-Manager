@@ -40,7 +40,9 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(({
       ref={ref}
       sx={{
         color: 'var(--border-subtle)',
-        padding: '8px',
+        // 12px padding around the 20px icon = a 44px touch target; the negative margin keeps the old 36px footprint.
+        padding: '12px',
+        margin: '-4px',
         '&.Mui-checked': {
           color: selectedColor,
         },

@@ -124,6 +124,14 @@ export default function Compendium() {
   const [isDetailDrawerOpen, setIsDetailDrawerOpen] = useState(false);
   const [isModPanelOpen, setIsModPanelOpen] = useState(false);
 
+  // Escape closes the moderation drawer.
+  useEffect(() => {
+    if (!isModPanelOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsModPanelOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isModPanelOpen]);
+
   // Type Matchup Calculator State
   const [selectedAttackType, setSelectedAttackType] = useState('Fire');
 
@@ -710,7 +718,7 @@ export default function Compendium() {
 
       {/* Moderation Panel Drawer */}
       {isModPanelOpen && isDM && (
-        <div className="fixed inset-0 z-50 overflow-hidden flex justify-end">
+        <div className="fixed inset-0 z-50 overflow-hidden flex justify-end" role="dialog" aria-modal="true" aria-label="Moderation Summary">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" onClick={() => setIsModPanelOpen(false)} />
           
           <div className="relative w-full max-w-lg bg-[var(--bg-panel)] h-full shadow-2xl flex flex-col justify-between border-l border-[var(--border-subtle)] animate-in slide-in-from-right duration-300">
@@ -723,7 +731,7 @@ export default function Compendium() {
                 </Typography>
                 <Typography variant="caption" color="subtle" className="mt-0.5 block">Manage banned species, items, and spells in this campaign.</Typography>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => setIsModPanelOpen(false)} className="w-10 h-10 rounded-full p-0 flex items-center justify-center border border-[var(--border-subtle)]">
+              <Button variant="ghost" size="sm" onClick={() => setIsModPanelOpen(false)} aria-label="Close" className="w-11 h-11 rounded-full p-0 flex items-center justify-center border border-[var(--border-subtle)]">
                 <X size={18} />
               </Button>
             </div>

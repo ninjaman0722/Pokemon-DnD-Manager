@@ -767,6 +767,14 @@ describe('Compendium E2E Suite', () => {
       });
     });
 
+    it('T1.27b: Escape closes the Moderation Panel drawer', async () => {
+      render(<Compendium />);
+      fireEvent.click(screen.getByRole('button', { name: /Moderation Panel/i }));
+      await waitFor(() => expect(screen.getByText('Moderation Summary')).toBeDefined());
+      fireEvent.keyDown(window, { key: 'Escape' });
+      await waitFor(() => expect(screen.queryByText('Moderation Summary')).toBeNull());
+    });
+
     it('T1.28: DMs can edit or remove a spawn rarity override from the moderation summary panel', async () => {
       mockCampaignData.spawnRarities['pikachu'] = 'Legendary';
       render(<Compendium />);

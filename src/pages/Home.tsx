@@ -11,6 +11,7 @@ import { Input } from '../components/atoms/Input';
 import { Modal } from '../components/atoms/Modal';
 import { showAlert, showConfirm, showPrompt } from '../store/zustand/useDialogStore';
 import { useAuthStore } from '../store/zustand/useAuthStore';
+import { Checkbox } from '../components/atoms/Checkbox';
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
@@ -377,8 +378,7 @@ const Home: React.FC = () => {
             <div>
               <Typography variant="label" className="mb-3 block">Player Permissions</Typography>
               <div className="flex items-center gap-3 bg-[var(--bg-surface)] p-3 rounded-xl border border-[var(--border-subtle)]">
-                <input
-                  type="checkbox"
+                <Checkbox
                   id="canOrganizeBox"
                   checked={settingsPermissions.canOrganizeBox}
                   onChange={(e) => setSettingsPermissions({ ...settingsPermissions, canOrganizeBox: e.target.checked })}
