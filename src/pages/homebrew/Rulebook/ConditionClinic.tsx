@@ -147,7 +147,7 @@ export default function ConditionClinic({ campaignId }: { campaignId: string }) 
                   value={condition.description}
                   onChange={(e) => setCondition({...condition, description: e.target.value})}
                   rows={2}
-                  placeholder="e.g., The target is bleeding and takes 1d4 damage at the end of their turn."
+                  placeholder="e.g., The target is bleeding and loses 1/16 of its max HP at the end of each turn."
                 />
               </div>
 

@@ -203,13 +203,9 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
                 </div>
 
                 <div>
-                  <Typography variant="caption" className="text-[var(--color-primary)] font-bold mb-1 block uppercase tracking-wider">Formula Functions & Dice</Typography>
+                  <Typography variant="caption" className="text-[var(--color-primary)] font-bold mb-1 block uppercase tracking-wider">Formula Functions</Typography>
                   <Typography variant="caption" className="mb-2 block">Standard mathematical operators (+, -, *, /) and parentheses are supported, alongside specialized helpers:</Typography>
                   <div className="space-y-2 font-mono text-[11px] bg-black/15 p-2 rounded border border-[var(--border-subtle)]/40">
-                    <div>
-                      <code className="text-[var(--color-success)] font-bold">1d6</code> / <code className="text-[var(--color-success)] font-bold">2d8 + 3</code> :
-                      <Typography component="span" className="text-[var(--text-subtle)] font-sans ml-2">Standard D&D dice rolling (evaluated in real-time)</Typography>
-                    </div>
                     <div>
                       <code className="text-[var(--color-success)] font-bold">min(a, b)</code> :
                       <Typography component="span" className="text-[var(--text-subtle)] font-sans ml-2">Returns the smaller of two values</Typography>
@@ -235,7 +231,7 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
                     <div>💡 <strong>Level-Scaled Flat Damage:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-yellow-200">[user.level] * 2</code></div>
                     <div>💡 <strong>Stat-Dependent Healing:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-yellow-200">[user.special-attack] * 0.5</code></div>
                     <div>💡 <strong>Complex Threshold Boost:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-yellow-200">max(5, [user.level] * 3)</code></div>
-                    <div>💡 <strong>Dice recoil with base power scaling:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-yellow-200">1d6 + ([move.base_power] / 10)</code></div>
+                    <div>💡 <strong>Recoil scaled by base power:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-yellow-200">[user.max_hp] / 16 + ([move.base_power] / 10)</code></div>
                   </div>
                 </div>
               </div>

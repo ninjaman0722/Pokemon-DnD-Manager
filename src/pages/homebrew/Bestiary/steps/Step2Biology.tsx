@@ -253,7 +253,7 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                 Catch DC Proving Ground
               </Typography>
               <Typography variant="caption" color="subtle" className="mb-6 block leading-normal">
-                This simulator runs our high-fidelity, fourth-root VTT catch mechanics engine. It calculates target base DCs, ball multipliers, status conditions, shininess, and yields the final D&D modifier applied to the player's catch roll!
+                This simulator runs our high-fidelity, fourth-root VTT catch mechanics engine. It calculates target base DCs, ball multipliers, status conditions, shininess, and yields the modifier applied to the player's d20 catch roll.
               </Typography>
 
               <div className="space-y-4">

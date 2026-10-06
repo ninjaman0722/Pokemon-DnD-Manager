@@ -35,7 +35,7 @@ export const NoActions: Story = {
             id: 'master-ball',
             name: 'Master Ball',
             category: 'standard-balls',
-            effect_text: 'Catches any wild Pokémon without fail. Do not roll 4 d20s.',
+            effect_text: 'Catches any wild Pokémon without fail.',
             quantity: 1,
             sprite_url: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/master-ball.png',
         },
