@@ -4,7 +4,8 @@ import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
 import { Typography } from '../atoms/Typography';
 import { Input } from '../atoms/Input';
-import { slugify, type HomebrewWorkspaceState } from '../../hooks/useHomebrewWorkspace';
+import type { HomebrewWorkspaceState } from '../../hooks/useHomebrewWorkspace';
+import { slugify } from '../../utils/slug';
 
 interface HomebrewWorkspaceProps<T extends { id: string; name: string }> {
   title: React.ReactNode;

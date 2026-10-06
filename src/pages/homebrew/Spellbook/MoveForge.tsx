@@ -8,7 +8,8 @@ import { Input } from '../../../components/atoms/Input';
 import { Select } from '../../../components/atoms/Select';
 import { NumberInput } from '../../../components/atoms/NumberInput';
 import { Textarea } from '../../../components/atoms/Textarea';
-import { useHomebrewWorkspace, slugify, titleCase } from '../../../hooks/useHomebrewWorkspace';
+import { useHomebrewWorkspace } from '../../../hooks/useHomebrewWorkspace';
+import { slugify, titleCase } from '../../../utils/slug';
 import { MoveMechanics } from '../../../engine/data/MoveMechanics';
 
 const OFFICIAL_TYPES = [

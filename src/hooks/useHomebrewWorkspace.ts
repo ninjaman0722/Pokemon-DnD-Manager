@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { saveCustom, getCustomList, deleteCustom } from '../firebase/db';
 import { showAlert, showConfirm } from '../store/zustand/useDialogStore';
+import { slugify } from '../utils/slug';
 
 type CustomKind = Parameters<typeof saveCustom>[1];
 
-export const slugify = (name: string) => name.toLowerCase().trim().replace(/\s+/g, '-');
-export const titleCase = (slug: string) =>
-  slug.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 
 export interface HomebrewWorkspaceOptions<T> {
   campaignId: string;

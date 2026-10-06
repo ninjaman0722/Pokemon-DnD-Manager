@@ -8,7 +8,8 @@ import { Input } from '../../../components/atoms/Input';
 import { Textarea } from '../../../components/atoms/Textarea';
 import { AbilityMechanics } from '../../../engine/data/abilities';
 import { CustomAbilitySchema } from '../../../schema';
-import { useHomebrewWorkspace, slugify, titleCase } from '../../../hooks/useHomebrewWorkspace';
+import { useHomebrewWorkspace } from '../../../hooks/useHomebrewWorkspace';
+import { slugify, titleCase } from '../../../utils/slug';
 import { extractAbilityProperties, buildAbilityDocument } from '../../../utils/abilityProperties';
 
 // The engine properties (critical_immunity, magic_guard, ...) are derived from the triggers at save time,

@@ -7,7 +7,8 @@ import { Input } from '../../components/atoms/Input';
 import { Select } from '../../components/atoms/Select';
 import { Textarea } from '../../components/atoms/Textarea';
 import { ItemSprite } from '../../components/atoms/ItemSprite';
-import { useHomebrewWorkspace, slugify, titleCase } from '../../hooks/useHomebrewWorkspace';
+import { useHomebrewWorkspace } from '../../hooks/useHomebrewWorkspace';
+import { slugify, titleCase } from '../../utils/slug';
 import { ItemMechanics } from '../../engine/data/items';
 
 const CATEGORIES = [

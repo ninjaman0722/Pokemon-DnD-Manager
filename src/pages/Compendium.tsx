@@ -29,6 +29,7 @@ import type { Campaign } from '../schema';
 // Import Constants
 import { getTypeList } from '../constants/compendium';
 import { typeColor } from '../utils/constants';
+import { slugify, titleCase } from '../utils/slug';
 
 // Import Organism Components
 import { CompendiumPokemonTab } from '../components/organisms/compendium/CompendiumPokemonTab';
@@ -40,6 +41,37 @@ import { CompendiumTypesTab } from '../components/organisms/compendium/Compendiu
 import { CompendiumWeatherTab } from '../components/organisms/compendium/CompendiumWeatherTab';
 import { CompendiumCompareTab } from '../components/organisms/compendium/CompendiumCompareTab';
 import { CompendiumDetailDrawer } from '../components/organisms/compendium/CompendiumDetailDrawer';
+
+type Blacklist = Record<string, { teamBlocked: boolean; wildBlocked: boolean }>;
+
+const blockedIn = (blacklist: Blacklist, slug: string) => {
+  const entry = blacklist[slug] || { teamBlocked: false, wildBlocked: false };
+  return { teamBlocked: entry.teamBlocked, wildBlocked: entry.wildBlocked };
+};
+
+const sourceMatches = (isCustom: boolean | undefined, filter: string) =>
+  filter === 'all' || (filter === 'homebrew' && !!isCustom) || (filter === 'official' && !isCustom);
+
+const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
+
+/** Players see banned entries at the bottom; the DM sees the plain order. */
+const bannedLast = <T extends { teamBlocked: boolean; wildBlocked: boolean; name: string; id?: number }>(isDM: boolean, then: (a: T, b: T) => number) =>
+  (a: T, b: T) => {
+    if (!isDM) {
+      const aBanned = a.teamBlocked || a.wildBlocked;
+      const bBanned = b.teamBlocked || b.wildBlocked;
+      if (aBanned !== bBanned) return aBanned ? 1 : -1;
+    }
+    return then(a, b);
+  };
+
+/** Campaign custom entries merged with the official name list (a custom entry overrides the official one of the same name). */
+const mergeByName = <C extends { name: string }>(customs: C[], officialNames: string[], blacklist: Blacklist) =>
+  [...new Set([...customs.map(c => c.name), ...officialNames])].map(name => {
+    const custom = customs.find(c => c.name.toLowerCase() === name.toLowerCase());
+    const slug = slugify(name);
+    return { name: custom ? custom.name : titleCase(name), slug, isCustom: !!custom, custom, ...blockedIn(blacklist, slug) };
+  });
 
 export default function Compendium() {
   const [searchParams] = useSearchParams();
@@ -273,8 +305,7 @@ export default function Compendium() {
   // Master Pokémon processing
   const filteredPokemon = useMemo(() => {
     const customList = customPokemon.map((cp: any, idx: number) => {
-      const slug = cp.slug || cp.name.toLowerCase().trim().replace(/\s+/g, '-');
-      const blEntry = blacklist[slug] || { teamBlocked: false, wildBlocked: false };
+      const slug = cp.slug || slugify(cp.name);
       return {
         id: 9000 + idx,
         name: cp.name,
@@ -282,155 +313,53 @@ export default function Compendium() {
         sprite: cp.sprite_url || 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png',
         types: cp.types || ['normal'],
         isCustom: true,
-        teamBlocked: blEntry.teamBlocked,
-        wildBlocked: blEntry.wildBlocked
+        ...blockedIn(blacklist, slug)
       };
     });
 
     const officialList = pokemonList.map(item => {
-      const slug = item.slug || item.name.toLowerCase().trim().replace(/\s+/g, '-');
-      const blEntry = blacklist[slug] || { teamBlocked: false, wildBlocked: false };
-
-      return {
-        ...item,
-        slug,
-        teamBlocked: blEntry.teamBlocked,
-        wildBlocked: blEntry.wildBlocked
-      };
+      const slug = item.slug || slugify(item.name);
+      return { ...item, slug, ...blockedIn(blacklist, slug) };
     });
 
     const combined = [...customList, ...officialList.filter(o => !customList.some(c => c.slug === o.slug))];
 
     return combined
-      .filter(p => {
-        const matchText = p.name.toLowerCase().includes(searchQuery.toLowerCase().trim());
-        const matchSource = sourceFilter === 'all' || 
-                            (sourceFilter === 'homebrew' && p.isCustom) || 
-                            (sourceFilter === 'official' && !p.isCustom);
-        const matchType = typeFilter === 'All' || p.types.some((t: string) => t.toLowerCase() === typeFilter.toLowerCase());
-        return matchText && matchSource && matchType;
-      })
-      .sort((a, b) => {
-        if (!isDM) {
-          const aBanned = a.teamBlocked || a.wildBlocked;
-          const bBanned = b.teamBlocked || b.wildBlocked;
-          if (aBanned && !bBanned) return 1;
-          if (!aBanned && bBanned) return -1;
-        }
-        return (a.id || 0) - (b.id || 0);
-      });
+      .filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase().trim()) &&
+        sourceMatches(p.isCustom, sourceFilter) &&
+        (typeFilter === 'All' || p.types.some((t: string) => t.toLowerCase() === typeFilter.toLowerCase())))
+      .sort(bannedLast(isDM, (a, b) => (a.id || 0) - (b.id || 0)));
   }, [pokemonList, customPokemon, blacklist, searchQuery, sourceFilter, typeFilter, isDM]);
 
   // Master Items processing
   const filteredItems = useMemo(() => {
-    const combined = [...new Set([...customItems.map(i => i.name), ...itemsList])];
-
-    return combined.map(name => {
-      const custom = customItems.find(i => i.name.toLowerCase() === name.toLowerCase());
-      const normalizedName = name.toLowerCase().trim().replace(/\s+/g, '-');
-      const blEntry = blacklist[normalizedName] || { teamBlocked: false, wildBlocked: false };
-      const econ = campaign?.itemEconomics?.[normalizedName];
-
-      return {
-        name: custom ? custom.name : name.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
-        slug: normalizedName,
-        isCustom: !!custom,
-        category: custom ? custom.category : 'official',
-        teamBlocked: blEntry.teamBlocked,
-        wildBlocked: blEntry.wildBlocked,
-        availability: econ?.availability,
-        cost: econ?.cost
-      };
-    })
-    .filter(i => {
-      const matchText = i.name.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchSource = sourceFilter === 'all' || 
-                          (sourceFilter === 'homebrew' && i.isCustom) || 
-                          (sourceFilter === 'official' && !i.isCustom);
-      const matchCategory = categoryFilter === 'All' || i.category === categoryFilter;
-      return matchText && matchSource && matchCategory;
-    })
-    .sort((a, b) => {
-      if (!isDM) {
-        const aBanned = a.teamBlocked || a.wildBlocked;
-        const bBanned = b.teamBlocked || b.wildBlocked;
-        if (aBanned && !bBanned) return 1;
-        if (!aBanned && bBanned) return -1;
-      }
-      return a.name.localeCompare(b.name);
-    });
+    return mergeByName(customItems, itemsList, blacklist)
+      .map(({ custom, ...entry }) => {
+        const econ = campaign?.itemEconomics?.[entry.slug];
+        return { ...entry, category: custom ? custom.category : 'official', availability: econ?.availability, cost: econ?.cost };
+      })
+      .filter(i => i.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+        sourceMatches(i.isCustom, sourceFilter) &&
+        (categoryFilter === 'All' || i.category === categoryFilter))
+      .sort(bannedLast(isDM, byName));
   }, [itemsList, customItems, blacklist, campaign?.itemEconomics, searchQuery, sourceFilter, categoryFilter, isDM]);
 
   // Master Moves processing
   const filteredMoves = useMemo(() => {
-    const combined = [...new Set([...customMoves.map(m => m.name), ...movesList])];
-
-    return combined.map(name => {
-      const custom = customMoves.find(m => m.name.toLowerCase() === name.toLowerCase());
-      const normalizedName = name.toLowerCase().trim().replace(/\s+/g, '-');
-      const blEntry = blacklist[normalizedName] || { teamBlocked: false, wildBlocked: false };
-
-      return {
-        name: custom ? custom.name : name.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
-        slug: normalizedName,
-        isCustom: !!custom,
-        type: custom ? custom.type : 'Normal',
-        teamBlocked: blEntry.teamBlocked,
-        wildBlocked: blEntry.wildBlocked
-      };
-    })
-    .filter(m => {
-      const matchText = m.name.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchSource = sourceFilter === 'all' || 
-                          (sourceFilter === 'homebrew' && m.isCustom) || 
-                          (sourceFilter === 'official' && !m.isCustom);
-      const matchType = typeFilter === 'All' || m.type === typeFilter;
-      return matchText && matchSource && matchType;
-    })
-    .sort((a, b) => {
-      if (!isDM) {
-        const aBanned = a.teamBlocked || a.wildBlocked;
-        const bBanned = b.teamBlocked || b.wildBlocked;
-        if (aBanned && !bBanned) return 1;
-        if (!aBanned && bBanned) return -1;
-      }
-      return a.name.localeCompare(b.name);
-    });
+    return mergeByName(customMoves, movesList, blacklist)
+      .map(({ custom, ...entry }) => ({ ...entry, type: custom ? custom.type : 'Normal' }))
+      .filter(m => m.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+        sourceMatches(m.isCustom, sourceFilter) &&
+        (typeFilter === 'All' || m.type === typeFilter))
+      .sort(bannedLast(isDM, byName));
   }, [movesList, customMoves, blacklist, searchQuery, sourceFilter, typeFilter, isDM]);
 
   // Master Abilities processing
   const filteredAbilities = useMemo(() => {
-    const combined = [...new Set([...customAbilities.map(a => a.name), ...abilitiesList])];
-
-    return combined.map(name => {
-      const custom = customAbilities.find(a => a.name.toLowerCase() === name.toLowerCase());
-      const normalizedName = name.toLowerCase().trim().replace(/\s+/g, '-');
-      const blEntry = blacklist[normalizedName] || { teamBlocked: false, wildBlocked: false };
-
-      return {
-        name: custom ? custom.name : name.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
-        slug: normalizedName,
-        isCustom: !!custom,
-        teamBlocked: blEntry.teamBlocked,
-        wildBlocked: blEntry.wildBlocked
-      };
-    })
-    .filter(a => {
-      const matchText = a.name.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchSource = sourceFilter === 'all' || 
-                          (sourceFilter === 'homebrew' && a.isCustom) || 
-                          (sourceFilter === 'official' && !a.isCustom);
-      return matchText && matchSource;
-    })
-    .sort((a, b) => {
-      if (!isDM) {
-        const aBanned = a.teamBlocked || a.wildBlocked;
-        const bBanned = b.teamBlocked || b.wildBlocked;
-        if (aBanned && !bBanned) return 1;
-        if (!aBanned && bBanned) return -1;
-      }
-      return a.name.localeCompare(b.name);
-    });
+    return mergeByName(customAbilities, abilitiesList, blacklist)
+      .map(({ custom: _custom, ...entry }) => entry)
+      .filter(a => a.name.toLowerCase().includes(searchQuery.toLowerCase()) && sourceMatches(a.isCustom, sourceFilter))
+      .sort(bannedLast(isDM, byName));
   }, [abilitiesList, customAbilities, blacklist, searchQuery, sourceFilter, isDM]);
 
   // Summary counts of banned elements inside the moderation list
