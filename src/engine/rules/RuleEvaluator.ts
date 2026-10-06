@@ -33,7 +33,8 @@ import {
   hasStatus,
   normalizeStatKey,
   setStatStageValue,
-  weatherMatches
+  weatherMatches,
+  moveHasFlag
 } from './ruleHelpers';
 import { getAbilityTriggers, getItemTriggers } from './triggers';
 
@@ -589,9 +590,8 @@ export function evaluateCondition(cond: { id: string; parameters?: Record<string
     case 'check_move_flag': {
       const move = moveOf(context) || {};
       const expected = norm(params.flag_value);
-      const flags: string[] = move.flags || [];
-      let has = flags.some(f => norm(f) === expected);
-      if (expected === 'contact' && flags.length === 0 && norm(move.category || move.damage_class) === 'physical') has = true;
+      let has = moveHasFlag(move, expected);
+      if (expected === 'contact' && !(move.flags || []).length && norm(move.category || move.damage_class) === 'physical') has = true;
       return is(op, has);
     }
 

@@ -22,7 +22,7 @@ import {
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
 import moveGroups from '../data/moveGroups.json';
-import { weatherMatches } from '../rules/ruleHelpers';
+import { weatherMatches, moveHasFlag } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { translateMoveToRules } from '../PokeApiTranslator';
 import { getTypeMultiplier } from '../TypeDictionary';
@@ -421,8 +421,7 @@ export function executeMoveAction(
       }
 
       // Powder move block check
-      const hasPowderFlag = moveData.flags?.includes('powder') || 
-                            ['sleep-powder', 'poison-powder', 'stun-spore', 'spore', 'rage-powder', 'cotton-spore', 'powder'].includes(moveName.toLowerCase().replace(/[\s_]+/g, '-'));
+      const hasPowderFlag = moveHasFlag({ ...moveData, name: moveName }, 'powder');
       if (hasPowderFlag) {
         const isTargetGrass = target.types?.some((t: string) => t.toLowerCase() === 'grass');
         const hasPowderImmunity = isTargetGrass || 
@@ -439,8 +438,7 @@ export function executeMoveAction(
       }
 
       // Sound move block check
-      const hasSoundFlag = moveData.flags?.includes('sound') ||
-                           ['boomburst', 'bug-buzz', 'clanging-scales', 'clangorous-soul', 'disarming-voice', 'echoed-voice', 'growl', 'hyper-voice', 'metal-sound', 'noble-roar', 'overdrive', 'parting-shot', 'perish-song', 'relic-song', 'roar', 'round', 'screech', 'sing', 'snarl', 'snore', 'sparkling-aria', 'uproar'].includes(moveName.toLowerCase().replace(/[\s_]+/g, '-'));
+      const hasSoundFlag = moveHasFlag({ ...moveData, name: moveName }, 'sound');
       if (hasSoundFlag) {
         if (checkDynamicProperty(target, engineContext, 'soundproof_immunity')) {
           const abName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Soundproof');
@@ -455,13 +453,10 @@ export function executeMoveAction(
 
       // Bullet/Ball/Bomb move block check
       const moveNameLower = moveName.toLowerCase().replace(/[\s_]+/g, '-');
-      const moveFlags = moveData.flags || [];
-      
-      const isBullet = moveFlags.includes('bullet') || moveNameLower.startsWith('bullet-') || 
-                       ['bullet-seed', 'octazooka', 'rock-wrecker', 'searing-shot', 'zap-cannon', 'barrage', 'beak-blast', 'pollen-puff'].includes(moveNameLower);
-      const isBall = moveNameLower.includes('ball') || moveNameLower.includes('sphere') || 
-                     ['aura-sphere', 'focus-blast'].includes(moveNameLower);
-      const isBomb = moveNameLower.includes('bomb');
+      // Official ball/bomb moves come from PokeAPI without flags, so their names still count.
+      const isBullet = moveHasFlag({ ...moveData, name: moveName }, 'bullet') || moveNameLower.startsWith('bullet-');
+      const isBall = moveHasFlag({ ...moveData, name: moveName }, 'ball') || moveNameLower.includes('ball') || moveNameLower.includes('sphere');
+      const isBomb = moveHasFlag(moveData, 'bomb') || moveNameLower.includes('bomb');
 
       let isBulletproofBlocked = false;
       let blockReason = '';
@@ -1146,7 +1141,7 @@ export function executeMoveAction(
       const isParentalBond = parentalBondActs.length > 0;
       const isDamaging = (moveData.category || 'physical').toLowerCase() !== 'status';
       const isMultiHitMove = moveData.rules?.some((r: any) => r.actions?.some((a: any) => a.id === 'multi_hit_move')) ||
-                             ['double-slap', 'comet-punch', 'rock-blast', 'icicle-spear', 'spike-cannon', 'bullet-seed', 'pin-missile', 'water-shuriken', 'fury-swipes', 'fury-attack', 'bonemerang', 'double-kick', 'gear-grind', 'dual-wingbeat', 'surging-strikes'].includes(moveName.toLowerCase().replace(/[\s_]+/g, '-'));
+                             moveHasFlag({ ...moveData, name: moveName }, 'multihit');
       const isTwoTurn = moveData.rules?.some((r: any) => r.actions?.some((a: any) => a.id === 'two_turn_move'));
 
       if (isParentalBond && isDamaging && !isMultiHitMove && !isTwoTurn && !actor.parental_bond_hitting && target.current_hp > 0) {

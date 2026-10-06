@@ -1,5 +1,6 @@
 // Small shared helpers for the rule engine and the turn pipeline. They import only data, so anything can use them.
 import { WeatherMechanics } from '../data/fields';
+import moveGroups from '../data/moveGroups.json';
 
 export const STAT_STAGE_KEYS = ['attack', 'defense', 'special-attack', 'special-defense', 'speed', 'accuracy', 'evasion'];
 
@@ -81,3 +82,12 @@ export function canonicalWeather(name: string): string {
 }
 
 export const weatherMatches = (active: string, expected: string) => canonicalWeather(active) === canonicalWeather(expected);
+
+/** 'Sleep Powder', 'sleep_powder' -> 'sleep-powder' */
+export const moveSlug = (move: any) => String(move?.id || move?.name || move || '').toLowerCase().trim().replace(/[\s_]+/g, '-');
+
+/** A move has a flag when its data says so, or when it is listed under that flag in moveGroups.json (official moves). */
+export function moveHasFlag(move: any, flag: string): boolean {
+  if ((move?.flags || []).some((f: string) => String(f).toLowerCase() === flag)) return true;
+  return ((moveGroups as Record<string, string[]>)[flag] || []).includes(moveSlug(move));
+}

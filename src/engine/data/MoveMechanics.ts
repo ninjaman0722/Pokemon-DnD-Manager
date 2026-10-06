@@ -4463,5 +4463,15 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "conditions": [],
       "actions": []
     }
+  ],
+  "grassy-glide": [
+    {
+      "event": { "id": "passive", "parameters": {} },
+      "conditions": [
+        { "id": "check_terrain", "parameters": { "operator": "Equal To", "value": "Grassy" } },
+        { "id": "check_grounded", "parameters": { "target": "self" } }
+      ],
+      "actions": [{ "id": "modify_priority", "parameters": { "amount": 1 } }]
+    }
   ]
 };

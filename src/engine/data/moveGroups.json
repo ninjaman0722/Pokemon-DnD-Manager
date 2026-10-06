@@ -76,5 +76,10 @@
   "ohko": ["fissure", "horn-drill", "guillotine", "sheer-cold"],
   "self_destruct": ["self-destruct", "explosion", "misty-explosion"],
   "ability_overwrite": ["gastro-acid", "worry-seed", "simple-beam"],
-  "ability_swap": ["role-play", "skill-swap", "entrainment", "doodle"]
+  "ability_swap": ["role-play", "skill-swap", "entrainment", "doodle"],
+  "heal": [
+    "recover", "roost", "soft-boiled", "milk-drink", "slack-off", "heal-pulse", "synthesis",
+    "moonlight", "morning-sun", "giga-drain", "drain-punch", "horn-leech", "mega-drain", "absorb",
+    "oblivion-wing", "draining-kiss", "floral-healing", "strength-sap", "wish", "rest"
+  ]
 }

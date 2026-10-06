@@ -4717,6 +4717,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "prankster": [
     {
       "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "prankster_active",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
         "id": "on_turn_start",
         "parameters": {}
       },
@@ -7236,6 +7249,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "triage": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "triage_active",
+          "parameters": {}
+        }
+      ]
+    },
     {
       "event": {
         "id": "on_turn_start",

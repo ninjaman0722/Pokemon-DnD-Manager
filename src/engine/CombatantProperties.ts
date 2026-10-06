@@ -4,7 +4,7 @@ import { WeatherMechanics, TerrainMechanics, RoomMechanics } from './data/fields
 import { MoveMechanics } from './data/MoveMechanics';
 import { StatusMechanics } from './data/statuses';
 import { TypeEffectiveness } from './TypeDictionary';
-import { weatherMatches } from './rules/ruleHelpers';
+import { weatherMatches, moveHasFlag, moveSlug } from './rules/ruleHelpers';
 import { getAbilityTriggers, getItemTriggers, abilityHas } from './rules/triggers';
 
 export interface TypeInterceptionResult {
@@ -1431,40 +1431,24 @@ export function getModifiedMovePriority(pokemon: any, move: any, state?: any): n
     }
   };
 
-  // Gale Wings (+1 to Flying-type moves at full HP)
-  if ((move.type || '').toLowerCase() === 'flying' && pokemon && pokemon.current_hp !== undefined && pokemon.current_hp === pokemon.max_hp) {
-    if (checkDynamicProperty(pokemon, null, 'gale_wings_active') || checkDynamicProperty(pokemon, engineContext, 'gale_wings_active') || pokemon.ability_id?.toLowerCase() === 'gale-wings') {
-      priority += 1;
-    }
+  // Priority bonuses are passive rules. *_active flags gate on the move here; modify_priority rules
+  // (on the user's ability/item, or on the move's own rules, e.g. Grassy Glide) gate with their conditions.
+  const has = (prop: string) => checkDynamicProperty(pokemon, engineContext, prop);
+  if ((move.type || '').toLowerCase() === 'flying') {
+    if (pokemon && pokemon.current_hp === pokemon.max_hp && has('gale_wings_active')) priority += 1;
   }
+  if ((move.category || '').toLowerCase() === 'status' && has('prankster_active')) priority += 1;
+  const isHealingMove = moveHasFlag(move, 'heal') ||
+    (move.triggers || []).some((r: any) => r.actions?.some((a: any) => a.id === 'restore_hp'));
+  if (isHealingMove && has('triage_active')) priority += 3;
 
-  // Prankster (+1 to status moves)
-  if ((move.category || '').toLowerCase() === 'status') {
-    if (checkDynamicProperty(pokemon, null, 'prankster_active') || checkDynamicProperty(pokemon, engineContext, 'prankster_active') || pokemon.ability_id?.toLowerCase() === 'prankster') {
-      priority += 1;
-    }
+  const ctx = { ...engineContext, attacker: pokemon, move, isEvaluatingPassive: true };
+  for (const p of getPassiveActionParameters(pokemon, { ...engineContext, move }, 'modify_priority')) {
+    priority += Number(p.parameters?.amount) || 0;
   }
-
-  // Triage (+3 to healing moves)
-  const isHealingMove = (
-    (move.flags || []).includes('heal') ||
-    ['recover', 'roost', 'soft-boiled', 'milk-drink', 'slack-off', 'heal-pulse', 'synthesis', 'moonlight', 'morning-sun', 'giga-drain', 'drain-punch', 'horn-leech', 'mega-drain', 'absorb', 'oblivion-wing', 'draining-kiss', 'floral-healing', 'strength-sap', 'wish', 'rest'].includes((move.id || move.name || '').toLowerCase().replace(/[\s_]+/g, '-')) ||
-    (move.triggers || []).some((r: any) => r.actions?.some((a: any) => a.id === 'restore_hp'))
-  );
-  if (isHealingMove) {
-    if (checkDynamicProperty(pokemon, null, 'triage_active') || checkDynamicProperty(pokemon, engineContext, 'triage_active') || pokemon.ability_id?.toLowerCase() === 'triage') {
-      priority += 3;
-    }
-  }
-
-  // Grassy Glide (+1 priority in Grassy Terrain for grounded Pokémon)
-  const isGrassyGlide = (move.id || move.name || '').toLowerCase().replace(/[\s_]+/g, '-') === 'grassy-glide';
-  if (isGrassyGlide) {
-    const terrain = (engineContext.session?.field_effects?.terrain || '').toLowerCase();
-    const isGrounded = pokemon && !isCombatantLevitating(pokemon, engineContext);
-    if (terrain === 'grassy' && isGrounded) {
-      priority += 1;
-    }
+  for (const rule of [...(MoveMechanics[moveSlug(move)] || []), ...(move.triggers || [])]) {
+    if (rule.event?.id !== 'passive' || !evaluateAllConditions(rule.conditions, pokemon, ctx)) continue;
+    for (const a of rule.actions || []) if (a.id === 'modify_priority') priority += Number(a.parameters?.amount) || 0;
   }
 
   return priority;

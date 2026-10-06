@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { runRules, type Rule } from '../rules/RuleEvaluator';
-import { checkDynamicProperty } from '../CombatantProperties';
+import { checkDynamicProperty, getModifiedMovePriority } from '../CombatantProperties';
 import { weatherMatches } from '../rules/ruleHelpers';
 import { abilityHas } from '../rules/triggers';
 import { WeatherMechanics } from '../data/fields';
@@ -82,6 +82,28 @@ describe('homebrew parity for engine properties', () => {
 
     it('suppress_ability on a status (Gastro Acid) silences the holder', () => {
       expect(runsAbility(mon('a', { ability_id: 'sheer-force', status_conditions: [{ type: 'gastro-acid' }] }))).toBe(false);
+    });
+  });
+
+  describe('priority', () => {
+    const full = { current_hp: 100, max_hp: 100 };
+    it('official Prankster/Triage and homebrew abilities built only from prankster_active / triage_active match', () => {
+      const status = { name: 'Thunder Wave', category: 'status', priority: 0 };
+      const heal = { name: 'Recover', category: 'physical', priority: 0 }; // non-status so only Triage applies
+      expect(getModifiedMovePriority(mon('a', { ability_id: 'prankster' }), status)).toBe(1);
+      expect(getModifiedMovePriority(mon('a', { ability_id: 'homebrew', custom_ability: homebrew(passive('prankster_active')) }), status)).toBe(1);
+      expect(getModifiedMovePriority(mon('a', { ability_id: 'triage' }), heal)).toBe(3);
+      expect(getModifiedMovePriority(mon('a', { ability_id: 'homebrew', custom_ability: homebrew(passive('triage_active')) }), heal)).toBe(3);
+      expect(getModifiedMovePriority(mon('a', { ...full, ability_id: 'gale-wings' }), { name: 'Brave Bird', type: 'Flying', priority: 0 })).toBe(1);
+    });
+
+    it('modify_priority: Grassy Glide in grassy terrain, and a homebrew move with the same rule', () => {
+      const grassy = { session: { field_effects: { terrain: 'Grassy' } } };
+      const user = mon('a');
+      expect(getModifiedMovePriority(user, { name: 'Grassy Glide', priority: 0 }, grassy)).toBe(1);
+      expect(getModifiedMovePriority(user, { name: 'Grassy Glide', priority: 0 }, { session: { field_effects: {} } })).toBe(0);
+      const homebrewMove = { name: 'Vine Dash', priority: 0, triggers: [{ ...passive('modify_priority', { amount: 1 }), conditions: [{ id: 'check_terrain', parameters: { value: 'Grassy' } }] }] };
+      expect(getModifiedMovePriority(user, homebrewMove, grassy)).toBe(1);
     });
   });
 
