@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ENTRY_HAZARDS } from '../../../utils/battleConstants';
 import { fieldOptions } from '../../../engine/fieldOptions';
 import { Card } from '../../atoms/Card';
+import { Checkbox } from '../../atoms/Checkbox';
 import { Typography } from '../../atoms/Typography';
 import { Button } from '../../atoms/Button';
 import type { Trainer } from '../../../schema';
@@ -265,11 +266,9 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
             <div className="space-y-3">
               {allHazards.map(hazard => (
                 <label key={`p-${hazard}`} className="flex items-center gap-3 cursor-pointer group">
-                  <input 
-                    type="checkbox" 
+                  <Checkbox
                     checked={!!fieldSettings.playerHazards[hazard]} 
-                    onChange={(e) => onHazardChange('player', hazard, e.target.checked)} 
-                    className="w-4 h-4 rounded border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--color-primary)] focus:ring-[var(--color-primary)]" 
+                    onChange={(e) => onHazardChange('player', hazard, e.target.checked)}
                   />
                   <Typography variant="body" as="span" className="text-[var(--text-core)] opacity-70 group-hover:opacity-100 transition-colors">{hazard}</Typography>
                 </label>
@@ -282,11 +281,10 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
             <div className="space-y-3">
               {allHazards.map(hazard => (
                 <label key={`o-${hazard}`} className="flex items-center gap-3 cursor-pointer group">
-                  <input 
-                    type="checkbox" 
+                  <Checkbox
                     checked={!!fieldSettings.opponentHazards[hazard]} 
-                    onChange={(e) => onHazardChange('opponent', hazard, e.target.checked)} 
-                    className="w-4 h-4 rounded border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--color-hp-low)] focus:ring-[var(--color-hp-low)]" 
+                    onChange={(e) => onHazardChange('opponent', hazard, e.target.checked)}
+                    color="danger"
                   />
                   <Typography variant="body" as="span" className="text-[var(--text-core)] opacity-70 group-hover:opacity-100 transition-colors">{hazard}</Typography>
                 </label>

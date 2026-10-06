@@ -12,6 +12,8 @@ const OFFICIAL_TYPES = [
   'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
 ];
 
+const STATUSES = ['burn', 'paralysis', 'freeze', 'poison', 'sleep'];
+
 export default function TypeForge({ campaignId }: { campaignId: string }) {
   const [isSaving, setIsSaving] = useState(false);
 
@@ -25,6 +27,7 @@ export default function TypeForge({ campaignId }: { campaignId: string }) {
   const [superEffective, setSuperEffective] = useState<string[]>([]);
   const [notVeryEffective, setNotVeryEffective] = useState<string[]>([]);
   const [noEffect, setNoEffect] = useState<string[]>([]);
+  const [statusImmunities, setStatusImmunities] = useState<string[]>([]);
 
   const handleToggle = (list: string[], setList: Function, type: string) => {
     if (list.includes(type)) {
@@ -53,7 +56,8 @@ export default function TypeForge({ campaignId }: { campaignId: string }) {
         immune_to: immunities,
         strong_against: superEffective,
         weak_against: notVeryEffective,
-        no_effect_against: noEffect
+        no_effect_against: noEffect,
+        status_immunities: statusImmunities
       });
       showAlert(`Type "${typeName}" saved successfully!`);
     } catch (e) {
@@ -119,6 +123,19 @@ export default function TypeForge({ campaignId }: { campaignId: string }) {
                     />
                   </div>
                 </div>
+              </div>
+            </Card>
+
+            <Card variant="panel" padding="lg" elevation={1}>
+              <Typography variant="h3" className="mb-1">Status Immunities</Typography>
+              <Typography variant="caption" color="subtle" className="mb-3 block">Pokémon of this type can never get these (like Fire can't be burned).</Typography>
+              <div className="flex flex-wrap gap-2">
+                {STATUSES.map(s => (
+                  <Button key={s} variant={statusImmunities.includes(s) ? 'primary' : 'outline'} aria-pressed={statusImmunities.includes(s)}
+                    onClick={() => handleToggle(statusImmunities, setStatusImmunities, s)} className="capitalize">
+                    {s}
+                  </Button>
+                ))}
               </div>
             </Card>
 

@@ -23,6 +23,7 @@ const toTypeRelation = (data: any) => ({
   weak_against: lower(data.weak_against),
   no_effect_against: lower(data.no_effect_against),
   color_hex: data.color_hex,
+  status_immunities: lower(data.status_immunities),
 });
 
 export function useHomebrewSync(roomId: string | undefined) {

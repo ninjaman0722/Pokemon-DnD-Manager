@@ -1597,7 +1597,7 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
   const hasCorrosion = bypassesTypeImmunity || (attacker ? checkDynamicProperty(attacker, state, 'corrosion_active') : false);
 
   // Type immunities (Fire can't be burned...) come from the type's status_immunities; Corrosion bypasses the poison ones
-  const statusKey = ({ poisoned: 'poison', badlypoisoned: 'poison', burned: 'burn', paralyzed: 'paralysis', frozen: 'freeze' } as Record<string, string>)[st] || st;
+  const statusKey = ({ poisoned: 'poison', badlypoisoned: 'poison', burned: 'burn', paralyzed: 'paralysis', frozen: 'freeze', asleep: 'sleep' } as Record<string, string>)[st] || st;
   const typeImmune = (combatant.types || []).some((t: string) =>
     (TypeEffectiveness[t.toLowerCase()]?.status_immunities || []).includes(statusKey));
   if (typeImmune && !(statusKey === 'poison' && hasCorrosion)) return true;

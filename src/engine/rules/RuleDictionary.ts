@@ -368,6 +368,7 @@ export const ACTIONS: RuleActionDef[] = [
   // Field (room / terrain / weather) properties
   { id: 'reverse_speed_order', label: 'Reverse Speed Order', parameters: [] },
   { id: 'suppress_held_items', label: 'Suppress Held Items', parameters: [] },
+  { id: 'choice_lock', label: 'Lock Into First Move (Choice)', parameters: [] },
   { id: 'swap_defenses', label: 'Swap Defense and Sp. Def', parameters: [] },
   { id: 'counts_as', label: 'Weather Counts As', parameters: [{ id: 'weather', label: 'Weather', type: 'dynamic_list', list_source: 'weather' }] },
   // Move mechanics (on a move's own rules; the move executor reads them)

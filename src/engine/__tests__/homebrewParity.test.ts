@@ -150,6 +150,10 @@ describe('homebrew parity for engine properties', () => {
       TypeEffectiveness['magma'] = { weak_to: [], resistant_to: [], immune_to: [], status_immunities: ['burn'] };
       expect(isImmuneToStatus(mon('a', { types: ['Magma'] }), 'Burned')).toBe(true);
     });
+    it('a homebrew type can be immune to sleep (status name "asleep")', () => {
+      TypeEffectiveness['magma'] = { weak_to: [], resistant_to: [], immune_to: [], status_immunities: ['sleep'] };
+      expect(isImmuneToStatus(mon('a', { types: ['Magma'] }), 'Asleep')).toBe(true);
+    });
   });
 
   describe('secondary effects', () => {

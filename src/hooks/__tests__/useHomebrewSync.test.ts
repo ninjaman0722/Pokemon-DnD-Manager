@@ -108,8 +108,8 @@ describe('useHomebrewSync Hook', () => {
 
   it('maps custom types, follows renames and cleans up on unmount', () => {
     const { unmount } = renderHook(() => useHomebrewSync('room_123'));
-    callbacks['custom_types'](snap('added', 't1', { name: 'Shadow', weak_to: ['Fairy'], strong_against: ['Psychic'], color_hex: '#333' }));
-    expect(TypeEffectiveness['shadow']).toMatchObject({ weak_to: ['fairy'], strong_against: ['psychic'], resistant_to: [], color_hex: '#333' });
+    callbacks['custom_types'](snap('added', 't1', { name: 'Shadow', weak_to: ['Fairy'], strong_against: ['Psychic'], color_hex: '#333', status_immunities: ['Sleep'] }));
+    expect(TypeEffectiveness['shadow']).toMatchObject({ weak_to: ['fairy'], strong_against: ['psychic'], resistant_to: [], color_hex: '#333', status_immunities: ['sleep'] });
 
     callbacks['custom_types'](snap('modified', 't1', { name: 'Umbra' }));
     expect(TypeEffectiveness['shadow']).toBeUndefined();

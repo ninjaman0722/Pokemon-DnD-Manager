@@ -13,7 +13,7 @@ import { TrainerPartyRoster } from '../components/organisms/TrainerPartyRoster';
 import { Card } from '../components/atoms/Card';
 import { Typography } from '../components/atoms/Typography';
 import { Button } from '../components/atoms/Button';
-import { AlertModal } from '../components/molecules/AlertModal';
+import { showAlert } from '../store/zustand/useDialogStore';
 import { useAuthStore } from '../store/zustand/useAuthStore';
 import { TrainerBattlePanel } from '../components/organisms/battle/TrainerBattlePanel';
 import { resolveReplacement } from '../engine/battleSetup';
@@ -34,7 +34,6 @@ const TrainerBattlePage: React.FC = () => {
 
   const campaignId = isLive ? (session?.campaign_id || '') : (searchParams.get('campaignId') || '');
 
-  const [alertModal, setAlertModal] = useState<{ isOpen: boolean, title?: string, message: string } | null>(null);
 
   const [activeTab, setActiveTab] = useState<'BATTLE' | 'PARTY' | 'BAG' | 'PC' | 'PROFILE'>(isLive ? 'BATTLE' : 'PARTY');
   const user = useAuthStore((state) => state.user);
@@ -152,12 +151,12 @@ const TrainerBattlePage: React.FC = () => {
 
     const result = applyPokemonItemEffect(targetPokemon, myTrainer.inventory || {}, itemKey, item);
     if (result.error) {
-      setAlertModal({ isOpen: true, title: result.error.title, message: result.error.message });
+      showAlert(result.error.message, result.error.title);
       return;
     }
 
     if (result.infoMessage) {
-      setAlertModal({ isOpen: true, title: "Learned Move", message: result.infoMessage });
+      showAlert(result.infoMessage, 'Learned Move');
     }
 
     if (result.pokemonUpdates) {
@@ -417,14 +416,6 @@ const TrainerBattlePage: React.FC = () => {
         </div>
       </nav>
 
-      {alertModal && (
-        <AlertModal
-          isOpen={alertModal.isOpen}
-          onClose={() => setAlertModal(null)}
-          title={alertModal.title}
-          message={alertModal.message}
-        />
-      )}
 
     </div>
   );

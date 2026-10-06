@@ -9,7 +9,7 @@ vi.mock('react-router-dom', () => ({
 
 // Mock useDynamicList hook
 vi.mock('../../../hooks/useDynamicList', () => ({
-  useDynamicList: vi.fn(() => ['Sunny', 'Rainy', 'Electric Terrain'])
+  useDynamicList: vi.fn(() => ['Sun', 'Rain', 'Electric'])
 }));
 
 describe('DynamicRuleBuilder', () => {
@@ -17,7 +17,7 @@ describe('DynamicRuleBuilder', () => {
     {
       event: { id: 'on_combat_start', parameters: {} },
       conditions: [
-        { id: 'weather_is', parameters: { weather: 'Sunny' } }
+        { id: 'weather_is', parameters: { weather: 'Sun' } }
       ],
       actions: [
         { id: 'deal_damage', parameters: { target: 'attacker', amount: 10 } }

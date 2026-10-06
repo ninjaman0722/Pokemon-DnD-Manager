@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { Modal } from '../../atoms/Modal';
+import { Checkbox } from '../../atoms/Checkbox';
 import { Typography } from '../../atoms/Typography';
 import { Button } from '../../atoms/Button';
 
@@ -232,11 +233,10 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                                       key={event.key} 
                                       className="flex items-center gap-2 px-2.5 py-1 bg-[var(--bg-surface)]/60 border border-[var(--border-subtle)] rounded-lg text-[10px] transition-colors cursor-pointer text-[var(--text-core)] hover:text-white font-sans"
                                     >
-                                      <input
-                                        type="checkbox"
+                                      <Checkbox
                                         checked={!!dmOverrides[event.key]}
                                         onChange={(e) => onOverrideChange(event.key, e.target.checked)}
-                                        className="form-checkbox h-3.5 w-3.5 bg-[var(--bg-surface)] border-[var(--border-subtle)] rounded text-amber-500 focus:ring-amber-500 cursor-pointer"
+                                        color="warning"
                                       />
                                       <Typography component="span" className="capitalize leading-none font-bold flex items-center gap-1">
                                         {event.type === 'Accuracy Check' ? 'Hit?' : event.type === 'Critical Check' ? 'Critical Hit?' : event.label.split('?')[0] + '?'}
@@ -292,12 +292,11 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                             isGroupDisabled ? 'opacity-40 cursor-not-allowed' : ''
                           }`}
                         >
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={!!dmOverrides[event.key]}
                             disabled={!!isGroupDisabled}
                             onChange={(e) => onOverrideChange(event.key, e.target.checked)}
-                            className="form-checkbox h-4 w-4 bg-[var(--bg-surface)] border-[var(--border-subtle)] rounded text-amber-500 focus:ring-amber-500 cursor-pointer disabled:cursor-not-allowed"
+                            color="warning"
                           />
                           <Typography component="span" className="capitalize flex-1 leading-tight text-[var(--text-core)] font-sans">
                             {event.label}

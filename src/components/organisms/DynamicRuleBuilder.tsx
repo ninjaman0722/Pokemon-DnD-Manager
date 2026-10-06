@@ -361,6 +361,14 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
                   rule.event.parameters, 
                   (newParams) => updateRule(ruleIdx, 'event', { ...rule.event, parameters: newParams })
                 )}
+                <label className="flex items-center gap-1 mt-1 w-fit cursor-pointer">
+                  <Checkbox
+                    checked={!!rule.once}
+                    onChange={(e) => updateRule(ruleIdx, 'once', e.target.checked || undefined)}
+                    inputProps={{ 'aria-label': 'Once per battle' }}
+                  />
+                  <Typography variant="label" className="text-xs text-[var(--text-subtle)]">Once per battle</Typography>
+                </label>
               </div>
             </div>
 
