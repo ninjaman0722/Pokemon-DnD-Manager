@@ -6,14 +6,19 @@ import { Card } from '../atoms/Card';
 import { Typography } from '../atoms/Typography';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
-import { Select } from '../atoms/Select';
 import { showAlert, showConfirm } from '../../store/zustand/useDialogStore';
 import { usePokemonSlotMove } from '../../hooks/usePokemonSlotMove';
 import {
   ChevronLeft, ChevronRight, Plus, Edit2, Check,
-  ArrowUpDown, Copy, Trash2, FolderSync, X, Paintbrush, ArrowDown
+  ArrowUpDown, Copy, Trash2, Paintbrush, ArrowDown
 } from 'lucide-react';
 import { PCBoxPaintbrushToolbar } from '../molecules/PCBoxPaintbrushToolbar';
+import { PCBoxWallpaperDesigner } from './pcbox/PCBoxWallpaperDesigner';
+import { PCBoxSortWizard } from './pcbox/PCBoxSortWizard';
+import { PCBoxGroupBar } from './pcbox/PCBoxGroupBar';
+import { BASE_COLORS } from './pcbox/wallpaperOptions';
+import { usePCBoxGroup } from '../../hooks/usePCBoxGroup';
+import { sortBoxes, type BoxSortKey } from '../../utils/pcBoxSort';
 
 interface PCBoxGridProps {
   trainer: Trainer;
@@ -21,28 +26,6 @@ interface PCBoxGridProps {
   onTrainerUpdate: (updates: Partial<Trainer>) => Promise<void>;
 }
 
-const BASE_COLORS = [
-  { id: 'default', label: 'Default Theme', bgClass: 'bg-[var(--bg-panel)] border-[var(--border-subtle)] text-[var(--text-core)]' },
-  { id: 'red', label: 'Magma Red', bgClass: 'bg-gradient-to-br from-red-950/80 to-red-900/60 border-[var(--color-danger)]/40 text-[var(--color-danger)]' },
-  { id: 'green', label: 'Forest Green', bgClass: 'bg-gradient-to-br from-emerald-950/80 to-green-950/60 border-[var(--color-success)]/40 text-[var(--color-success)]' },
-  { id: 'blue', label: 'Ocean Blue', bgClass: 'bg-gradient-to-br from-cyan-950/80 to-blue-950/60 border-cyan-700/40 text-cyan-100' },
-  { id: 'purple', label: 'Misty Purple', bgClass: 'bg-gradient-to-br from-indigo-950/80 to-violet-950/60 border-indigo-700/40 text-indigo-100' },
-  { id: 'pink', label: 'Cyber Pink', bgClass: 'bg-gradient-to-br from-purple-950/90 to-fuchsia-950/80 border-fuchsia-600/40 text-fuchsia-100' },
-  { id: 'orange', label: 'Amber Orange', bgClass: 'bg-gradient-to-br from-amber-950/80 to-orange-950/60 border-orange-700/40 text-orange-100' }
-];
-
-const TEXTURE_PATTERNS = [
-  { id: 'none', label: 'Plain Gradient' },
-  { id: 'dots', label: 'Retro Dots' },
-  { id: 'stripes', label: 'Retro Scanlines' },
-  { id: 'grid', label: 'Synthwave Grid' }
-];
-
-const STYLE_EFFECTS = [
-  { id: 'solid', label: 'Clean Border' },
-  { id: 'glow', label: 'Outer Glow' },
-  { id: 'cyber', label: 'Glowing Cyber Brackets' }
-];
 
 export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTrainerUpdate }) => {
   const heldPokemon = useDragStore((state) => state.heldPokemon);
@@ -58,8 +41,6 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
     style: 'solid'
   });
 
-  const [multiSelectMode, setMultiSelectMode] = useState(false);
-  const [selectedItems, setSelectedItems] = useState<Array<{ pokemonId: string; originBoxId: string; originIndex: number }>>([]);
 
   // Modals visibility
   const [showSortWizard, setShowSortWizard] = useState(false);
@@ -68,8 +49,6 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
   const [isShuffling, setIsShuffling] = useState(false);
 
   // Sorting selections
-  const [sortBoxesSelection, setSortBoxesSelection] = useState<Record<string, boolean>>({});
-  const [sortKeySelection, setSortKeySelection] = useState<'name' | 'level' | 'bst' | 'type'>('name');
 
   // Unified PC Box Design Studio Draft State
   const [tempBoxDesign, setTempBoxDesign] = useState<WallpaperDesign>({
@@ -89,6 +68,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
   // Ensure we always have at least one box
   const boxes: PCBox[] = trainer.pc_boxes?.length > 0 ? trainer.pc_boxes : [{ boxID: 'default', boxName: 'Box 1', pokemon: Array(30).fill(null) }];
   const moveSlot = usePokemonSlotMove({ ...trainer, pc_boxes: boxes }, allPokemon, onTrainerUpdate);
+  const group = usePCBoxGroup(boxes, currentBoxIndex, onTrainerUpdate);
   const currentBox = boxes[currentBoxIndex] || boxes[0];
   const slots = Array.from({ length: 30 }).map((_, i) => currentBox.pokemon[i] || null);
 
@@ -212,67 +192,12 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
     setShowWallpaperDesigner(false);
   };
 
-  const handleOpenSortWizard = () => {
-    const initialSelection: Record<string, boolean> = {};
-    boxes.forEach(b => {
-      initialSelection[b.boxID] = b.boxID === currentBox.boxID;
-    });
-    setSortBoxesSelection(initialSelection);
-    setShowSortWizard(true);
-  };
-
-  const handleSelectAllBoxes = () => {
-    const allSelected = boxes.every(b => sortBoxesSelection[b.boxID]);
-    const nextSelection: Record<string, boolean> = {};
-    boxes.forEach(b => {
-      nextSelection[b.boxID] = !allSelected;
-    });
-    setSortBoxesSelection(nextSelection);
-  };
-
-  const handleExecuteSortWizard = async () => {
-    const selectedBoxIds = Object.keys(sortBoxesSelection).filter(id => sortBoxesSelection[id]);
-    if (selectedBoxIds.length === 0) {
+  const handleExecuteSortWizard = async (boxIds: string[], key: BoxSortKey) => {
+    if (boxIds.length === 0) {
       showAlert("Please select at least one box to sort.", "No Boxes Selected");
       return;
     }
-
-    const newBoxes = structuredClone(boxes);
-
-    selectedBoxIds.forEach(boxId => {
-      const box = newBoxes.find(b => b.boxID === boxId);
-      if (box) {
-        const pokemonIds = box.pokemon.filter((id): id is string => id !== null);
-
-        const pokemonData = pokemonIds.map(id => {
-          const p = allPokemon.find(x => x.id === id);
-          return { id, p };
-        }).filter((item): item is { id: string; p: PokemonInstance } => item.p !== undefined);
-
-        pokemonData.sort((a, b) => {
-          if (sortKeySelection === 'name') {
-            return a.p.name.localeCompare(b.p.name);
-          } else if (sortKeySelection === 'level') {
-            return b.p.level - a.p.level;
-          } else if (sortKeySelection === 'bst') {
-            const getBST = (pkm: PokemonInstance) =>
-              Object.values(pkm.base_stats).reduce((sum, v) => sum + v, 0);
-            return getBST(b.p) - getBST(a.p);
-          } else if (sortKeySelection === 'type') {
-            const typeA = a.p.types[0] || '';
-            const typeB = b.p.types[0] || '';
-            return typeA.localeCompare(typeB);
-          }
-          return 0;
-        });
-
-        const sortedSlots = Array(30).fill(null);
-        pokemonData.forEach((item, idx) => {
-          sortedSlots[idx] = item.id;
-        });
-        box.pokemon = sortedSlots;
-      }
-    });
+    const newBoxes = sortBoxes(boxes, boxIds, key, allPokemon);
 
     setIsShuffling(true);
 
@@ -295,71 +220,15 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
       return;
     }
 
-    // If multi-select is active and clicking inside the active box
-    if (multiSelectMode && destinationType === 'BOX') {
+    // Multi-select: clicking a Pokémon toggles it, clicking an empty slot drops the group there.
+    if (group.active && destinationType === 'BOX') {
       const pId = slots[index];
-
-      if (pId) {
-        // Toggle selection
-        const isAlreadySelected = selectedItems.some(item => item.pokemonId === pId);
-        if (isAlreadySelected) {
-          setSelectedItems(selectedItems.filter(item => item.pokemonId !== pId));
-        } else {
-          setSelectedItems([...selectedItems, { pokemonId: pId, originBoxId: currentBox.boxID, originIndex: index }]);
-        }
-      } else {
-        // Clicked an EMPTY slot: Execute Fill-and-Drop!
-        if (selectedItems.length === 0) return;
-        await handleGroupFillAndDrop(index);
-      }
+      if (pId) group.toggle(pId, index);
+      else await group.fillAndDrop(index);
       return;
     }
 
     await moveSlot(destinationType === 'BOX' ? { type: 'BOX', index, boxId: currentBox.boxID } : { type: 'ROSTER', index });
-  };
-
-  const handleGroupFillAndDrop = async (startSlotIdx: number) => {
-    const newBoxes = structuredClone(boxes);
-    const targetBox = newBoxes[currentBoxIndex];
-
-    // Gather available empty slots in the current box, starting from the clicked index and wrapping around
-    const emptySlots: number[] = [];
-
-    // Search forward from clicked index to 29
-    for (let i = startSlotIdx; i < 30; i++) {
-      if (targetBox.pokemon[i] === null) emptySlots.push(i);
-    }
-    // Search from 0 to startSlotIdx - 1
-    if (emptySlots.length < selectedItems.length) {
-      for (let i = 0; i < startSlotIdx; i++) {
-        if (targetBox.pokemon[i] === null) emptySlots.push(i);
-      }
-    }
-
-    if (emptySlots.length < selectedItems.length) {
-      showAlert(`This box only has ${emptySlots.length} empty slot(s), but you are dropping ${selectedItems.length} Pokémon.`, "Insufficient Space");
-      return;
-    }
-
-    // Move selected Pokémon (skipping occupied indices and mapping consecutive indexes)
-    selectedItems.forEach((item, idx) => {
-      // 1. Remove from origin box
-      const originBox = newBoxes.find(b => b.boxID === item.originBoxId);
-      if (originBox) {
-        originBox.pokemon[item.originIndex] = null;
-      }
-      // 2. Place in destination empty slot
-      const destSlot = emptySlots[idx];
-      targetBox.pokemon[destSlot] = item.pokemonId;
-    });
-
-    try {
-      await onTrainerUpdate({ pc_boxes: newBoxes });
-      setSelectedItems([]);
-      setMultiSelectMode(false);
-    } catch (err) {
-      console.error("Failed to execute group fill and drop", err);
-    }
   };
 
   const handleAddBox = async () => {
@@ -394,56 +263,6 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
     newBoxes[currentBoxIndex].boxName = editNameValue;
     await onTrainerUpdate({ pc_boxes: newBoxes });
     setIsEditingName(false);
-  };
-
-  const handleMoveGroupToBox = async (targetBoxIndex: number) => {
-    if (targetBoxIndex === currentBoxIndex) return;
-    const destinationBox = boxes[targetBoxIndex];
-    if (!destinationBox) return;
-
-    const newBoxes = structuredClone(boxes);
-    const targetPCBox = newBoxes[targetBoxIndex];
-
-    const freeSlots: number[] = [];
-    targetPCBox.pokemon.forEach((id, idx) => {
-      if (id === null) freeSlots.push(idx);
-    });
-
-    if (freeSlots.length < selectedItems.length) {
-      showAlert(`The destination box only has ${freeSlots.length} slot(s) free, but you selected ${selectedItems.length} Pokémon.`, "Insufficient Box Space");
-      return;
-    }
-
-    selectedItems.forEach((item, idx) => {
-      const originBox = newBoxes.find(b => b.boxID === item.originBoxId);
-      if (originBox) {
-        originBox.pokemon[item.originIndex] = null;
-      }
-      const destSlot = freeSlots[idx];
-      targetPCBox.pokemon[destSlot] = item.pokemonId;
-    });
-
-    await onTrainerUpdate({ pc_boxes: newBoxes });
-    setSelectedItems([]);
-    setMultiSelectMode(false);
-  };
-
-  const handleReleaseGroup = async () => {
-    if (!await showConfirm(
-      `Are you sure you want to permanently release all ${selectedItems.length} selected Pokémon? Releasing them removes them completely from this trainer's custody. This action cannot be undone.`,
-      { title: "Release Pokémon Group", confirmText: "Release Pokémon", isDangerous: true },
-    )) return;
-    const newBoxes = structuredClone(boxes);
-    selectedItems.forEach(item => {
-      const originBox = newBoxes.find(b => b.boxID === item.originBoxId);
-      if (originBox) {
-        originBox.pokemon[item.originIndex] = null;
-      }
-    });
-
-    await onTrainerUpdate({ pc_boxes: newBoxes });
-    setSelectedItems([]);
-    setMultiSelectMode(false);
   };
 
   // --- WALLPAPER AND CSS RESOLVERS ---
@@ -594,225 +413,26 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
           handleApplyWallpaperDesign={handleApplyWallpaperDesign}
         />
       ) : showWallpaperDesigner ? (
-        <Card variant="panel"
-          padding="sm"
-          className="bg-[var(--bg-panel)] border-2 border-[var(--bg-panel)]/30 shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 rounded-xl animate-in slide-in-from-top-4 duration-200 z-30 relative" elevation={1}>
-          <div className="flex items-center gap-2">
-            <Paintbrush size={16} className="text-[var(--text-core)] animate-pulse" />
-            <Typography variant="body" className="font-bold text-[var(--text-core)] text-sm">Box Wallpaper Designer</Typography>
-            <Typography variant="caption" className="text-[var(--text-subtle)] hidden lg:inline-block ml-1 font-medium text-xs">Live box theme editor</Typography>
-          </div>
-
-          <div className="flex items-center gap-3.5 flex-wrap">
-            {/* 1. Base Theme Color */}
-            <div className="flex items-center gap-1.5">
-              <Typography variant="label" className="text-[var(--text-core)]">Color:</Typography>
-              <Select
-                value={tempBoxDesign.color}
-                onChange={(e) => setTempBoxDesign({ ...tempBoxDesign, color: e.target.value })}
-                fullWidth={false}
-                className="font-bold text-xs h-8"
-              >
-                {BASE_COLORS.map(c => (
-                  <option key={c.id} value={c.id}>{c.label}</option>
-                ))}
-              </Select>
-            </div>
-
-            {/* 2. Texture Pattern */}
-            <div className="flex items-center gap-1.5">
-              <Typography variant="label" className="text-[var(--text-core)]">Texture:</Typography>
-              <Select
-                value={tempBoxDesign.texture}
-                onChange={(e) => setTempBoxDesign({ ...tempBoxDesign, texture: e.target.value })}
-                fullWidth={false}
-                className="font-bold text-xs h-8"
-              >
-                {TEXTURE_PATTERNS.map(t => (
-                  <option key={t.id} value={t.id}>{t.label}</option>
-                ))}
-              </Select>
-            </div>
-
-            {/* 3. Style Effect */}
-            <div className="flex items-center gap-1.5">
-              <Typography variant="label" className="text-[var(--text-core)]">Style:</Typography>
-              <Select
-                value={tempBoxDesign.style}
-                onChange={(e) => setTempBoxDesign({ ...tempBoxDesign, style: e.target.value })}
-                fullWidth={false}
-                className="font-bold text-xs h-8"
-              >
-                {STYLE_EFFECTS.map(s => (
-                  <option key={s.id} value={s.id}>{s.label}</option>
-                ))}
-              </Select>
-            </div>
-
-            {/* Transition to Slot Painting */}
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setShowWallpaperDesigner(false);
-                setPaintbrushActive(true);
-              }}
-              className="h-8 px-2.5 bg-[var(--bg-surface)]/40 border border-[var(--border-subtle)] text-[var(--text-core)] text-xs font-bold hover:bg-[var(--bg-surface)]/30 flex items-center gap-1 cursor-pointer"
-            >
-              🎨 Paint Slots
-            </Button>
-
-            {/* Unified Reset Dropdown */}
-            <div className="relative">
-              <Button
-                variant="action"
-                size="sm"
-                onClick={() => setShowResetDropdown(!showResetDropdown)}
-                className="h-8 px-2.5 bg-[var(--bg-surface)]/40 border border-[var(--border-subtle)] text-[var(--text-core)] text-xs font-bold hover:bg-[var(--bg-surface)]/30 flex items-center gap-1 cursor-pointer"
-                title="Reset customization options"
-              >
-                Reset... <Typography component="span" className="text-[10px] opacity-70">▼</Typography>
-              </Button>
-
-              {showResetDropdown && (
-                <div className="absolute top-9 right-0 w-44 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] shadow-2xl p-2 z-50 space-y-1 animate-in fade-in zoom-in-95 duration-100">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleResetBoxWallpaper();
-                      setShowResetDropdown(false);
-                    }}
-                    className="w-full text-left px-2.5 py-1.5 text-xs [var(--color-primary)] hover:bg-[var(--bg-surface)]/30 hover:text-[var(--color-primary)] rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    Reset Theme
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleClearPaintedSlots();
-                      setShowResetDropdown(false);
-                    }}
-                    className="w-full text-left px-2.5 py-1.5 text-xs text-[var(--color-danger)] hover:bg-[var(--color-danger)]/20 hover:text-[var(--color-danger)] rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    Clear Slots
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleResetEntireBox();
-                      setShowResetDropdown(false);
-                    }}
-                    className="w-full text-left px-2.5 py-1.5 text-xs text-[var(--color-danger)] bg-[var(--color-danger)]/30 hover:bg-[var(--color-danger)]/50 rounded-lg transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    Reset Everything
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Cancel Button */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleCancelCustomization}
-              className="h-8 px-3 border border-[var(--border-subtle)] text-xs text-[var(--text-subtle)] hover:bg-[var(--bg-raised)] cursor-pointer"
-            >
-              Cancel
-            </Button>
-
-            {/* Apply Button */}
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={handleApplyWallpaperDesign}
-              className="h-8 px-4 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white font-bold text-xs shadow-md border-0 cursor-pointer"
-            >
-              Apply Design
-            </Button>
-          </div>
-        </Card>
+        <PCBoxWallpaperDesigner
+          design={tempBoxDesign}
+          onChange={setTempBoxDesign}
+          onPaintSlots={() => {
+            setShowWallpaperDesigner(false);
+            setPaintbrushActive(true);
+          }}
+          onResetTheme={handleResetBoxWallpaper}
+          onClearSlots={handleClearPaintedSlots}
+          onResetEverything={handleResetEntireBox}
+          onCancel={handleCancelCustomization}
+          onApply={handleApplyWallpaperDesign}
+        />
       ) : showSortWizard ? (
-        <Card variant="panel"
-          padding="sm"
-          className="bg-[var(--bg-panel)] border-2 border-[var(--bg-panel)]/30 shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 rounded-xl animate-in slide-in-from-top-4 duration-200 z-30 relative" elevation={1}>
-          <div className="flex items-center gap-2">
-            <ArrowUpDown size={16} className="text-[var(--color-primary)] animate-pulse" />
-            <Typography variant="body" className="font-bold text-[var(--text-core)] text-sm">Sort Wizard</Typography>
-            <Typography variant="caption" className="text-[var(--text-subtle)] hidden lg:inline-block ml-1 font-medium text-xs">Organize multiple boxes at once</Typography>
-          </div>
-
-          <div className="flex items-center gap-3.5 flex-wrap">
-            {/* 1. Inline Box Selector Chips */}
-            <div className="flex items-center gap-1.5 overflow-x-auto max-w-[17.5rem] lg:max-w-[25rem] xl:max-w-[31.25rem] no-scrollbar py-0.5">
-              {/* Select All Toggle Pill */}
-              <button
-                type="button"
-                onClick={handleSelectAllBoxes}
-                className={`h-7 px-2.5 rounded-lg border text-[10px] font-black uppercase tracking-wider transition-all duration-150 cursor-pointer select-none flex items-center justify-center
-                  ${boxes.every(b => sortBoxesSelection[b.boxID])
-                    ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/30 text-[var(--text-core)] shadow-[var(--shadow-card)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]/20 text-[var(--text-core)] hover:border-[var(--border-subtle)] hover:text-[var(--text-core)]'}`}
-              >
-                All
-              </button>
-
-              {boxes.map((b) => {
-                const isSelected = !!sortBoxesSelection[b.boxID];
-                return (
-                  <button
-                    key={`sort-chip-${b.boxID}`}
-                    type="button"
-                    onClick={() => setSortBoxesSelection({ ...sortBoxesSelection, [b.boxID]: !isSelected })}
-                    className={`h-7 px-2.5 rounded-lg border text-[10px] font-black uppercase tracking-wider transition-all duration-150 cursor-pointer select-none whitespace-nowrap flex items-center justify-center
-                      ${isSelected
-                        ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/30 text-[var(--text-core)] shadow-[var(--shadow-card)] scale-[0.98]'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]/10 text-[var(--text-core)] hover:border-[var(--border-subtle)] hover:text-[var(--text-core)]'}`}
-                  >
-                    {b.boxName}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* 2. Sort Parameter */}
-            <div className="flex items-center gap-1.5">
-              <Typography variant="label" className="text-[var(--text-core)]">Sort By:</Typography>
-              <Select
-                value={sortKeySelection}
-                onChange={(e) => setSortKeySelection(e.target.value as any)}
-                fullWidth={false}
-                className="font-bold text-xs h-8"
-              >
-                <option value="name">Name (A-Z)</option>
-                <option value="level">Level (High-Low)</option>
-                <option value="bst">BST Total (High-Low)</option>
-                <option value="type">Primary Type</option>
-              </Select>
-            </div>
-
-            {/* Cancel Button */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setShowSortWizard(false);
-              }}
-              className="h-8 px-3 border border-[var(--border-subtle)] text-xs text-[var(--text-subtle)] hover:bg-[var(--bg-raised)] cursor-pointer"
-            >
-              Cancel
-            </Button>
-
-            {/* Execute Sort Button */}
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={handleExecuteSortWizard}
-              className="h-8 px-4 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white font-bold text-xs shadow-md border-0 cursor-pointer"
-            >
-              Execute Sort
-            </Button>
-          </div>
-        </Card>
+        <PCBoxSortWizard
+          boxes={boxes}
+          currentBoxId={currentBox.boxID}
+          onCancel={() => setShowSortWizard(false)}
+          onSort={handleExecuteSortWizard}
+        />
       ) : (
         <Card variant="surface" padding="sm" className="flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 shadow-sm border border-[var(--border-subtle)]" elevation={1}>
           {/* Sort and Wallpaper Designer launchers */}
@@ -821,7 +441,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
             <Button
               variant="action"
               size="sm"
-              onClick={handleOpenSortWizard}
+              onClick={() => setShowSortWizard(true)}
               className="h-8 px-3 text-xs flex items-center gap-1.5 border border-[var(--border-subtle)] rounded-lg hover:bg-[var(--bg-raised)] bg-[var(--bg-surface)] font-bold text-[var(--text-core)] cursor-pointer"
             >
               <ArrowUpDown size={12} className="text-[var(--color-primary)]" />
@@ -844,13 +464,10 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
           <Button
             variant="outline"
             size="sm"
-            onClick={() => {
-              setMultiSelectMode(!multiSelectMode);
-              setSelectedItems([]);
-            }}
-            className={`h-8 px-3 text-xs uppercase font-black tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${multiSelectMode ? '!bg-[var(--color-primary)]/20 !border-[var(--color-primary)] !text-[var(--color-primary)] shadow-[var(--shadow-card)]' : 'opacity-70 hover:opacity-100'}`}
+            onClick={group.toggleActive}
+            className={`h-8 px-3 text-xs uppercase font-black tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${group.active ? '!bg-[var(--color-primary)]/20 !border-[var(--color-primary)] !text-[var(--color-primary)] shadow-[var(--shadow-card)]' : 'opacity-70 hover:opacity-100'}`}
           >
-            <Copy size={12} /> {multiSelectMode ? 'Cancel Multi' : 'Select Group'}
+            <Copy size={12} /> {group.active ? 'Cancel Multi' : 'Select Group'}
           </Button>
         </Card>
       )}
@@ -887,7 +504,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
               heldPokemon?.origin?.type === 'BOX' &&
               heldPokemon?.origin?.boxId === currentBox.boxID;
 
-            const isSelected = selectedItems.some(item => item.pokemonId === pokemonId);
+            const isSelected = group.selected.some(item => item.pokemonId === pokemonId);
 
             const slotOverride = isCustomizing ? tempBoxDesign.slots?.[index] : boxWallpaperDesign.slots?.[index];
 
@@ -974,14 +591,14 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
                 </div>
 
                 {/* Selection Checkbox Overlay */}
-                {multiSelectMode && p && (
+                {group.active && p && (
                   <div className={`absolute top-1 left-1 w-4 h-4 rounded border flex items-center justify-center transition-all z-20 ${isSelected ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white shadow-md scale-105' : 'bg-black/40 border-white/20'}`}>
                     {isSelected && <Check size={10} className="stroke-[4px]" />}
                   </div>
                 )}
 
                 {/* Active Group Placement Indicator on Empty Slots */}
-                {multiSelectMode && !p && selectedItems.length > 0 && (
+                {group.active && !p && group.selected.length > 0 && (
                   <div className="absolute inset-0 bg-[var(--color-primary)]/10 border-2 border-dashed border-[var(--color-primary)]/40 rounded-xl opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all shadow-[var(--shadow-card)] z-20">
                     <ArrowDown size={14} className="text-[var(--color-primary)] animate-bounce" />
                   </div>
@@ -993,53 +610,15 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
       </Card>
 
       {/* 4. Sliding Group Operations Action Bar */}
-      {multiSelectMode && selectedItems.length > 0 && (
-        <Card variant="panel" padding="sm" className="bg-gradient-to-r from-blue-950 to-indigo-950 border-[var(--color-primary)] shadow-[var(--shadow-card)] flex items-center justify-between gap-4 shrink-0 px-4 py-3 border-2 animate-in slide-in-from-bottom-6 duration-200" elevation={1}>
-          <div className="flex items-center gap-2">
-            <div className="bg-[var(--color-primary)]/20 text-[var(--color-primary)] px-2.5 py-1 rounded-lg border border-[var(--color-primary)]/40 font-mono font-bold text-xs">
-              {selectedItems.length} SELECTED
-            </div>
-            <Typography variant="caption" className="text-white/60 hidden sm:block">Click an empty slot to place them starting there!</Typography>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            {/* Move selected to box selection */}
-            <div className="flex items-center gap-1">
-              <FolderSync size={14} className="opacity-70 text-cyan-400" />
-              <Select
-                onChange={(e) => {
-                  const targetIdx = parseInt(e.target.value);
-                  if (!isNaN(targetIdx)) handleMoveGroupToBox(targetIdx);
-                  e.target.value = ''; // Reset select
-                }}
-                fullWidth={false}
-                className="font-bold text-xs h-8"
-              >
-                <option value="">Move Group To...</option>
-                {boxes.map((b, idx) => (
-                  idx !== currentBoxIndex ? <option key={b.boxID} value={idx}>{b.boxName}</option> : null
-                ))}
-              </Select>
-            </div>
-
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleReleaseGroup}
-              className="h-8 px-3 text-xs bg-[var(--color-danger)]/40 hover:bg-[var(--color-danger)]/30 text-[var(--color-danger)] border border-[var(--color-danger)]/40 font-bold hover:text-[var(--color-danger)] flex items-center gap-1.5"
-            >
-              <Trash2 size={12} /> Release Selected
-            </Button>
-
-            <button
-              onClick={() => setSelectedItems([])}
-              className="text-white/40 hover:text-white transition-colors p-1"
-              title="Clear Selection"
-            >
-              <X size={16} />
-            </button>
-          </div>
-        </Card>
+      {group.active && group.selected.length > 0 && (
+        <PCBoxGroupBar
+          count={group.selected.length}
+          boxes={boxes}
+          currentBoxIndex={currentBoxIndex}
+          onMoveToBox={group.moveToBox}
+          onRelease={group.release}
+          onClear={group.clear}
+        />
       )}
 
       {/* 5. Active Party Row */}
