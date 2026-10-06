@@ -50,17 +50,42 @@ export function resolveTurn(
   session: any,
   dmOverrides: Record<string, any>
 ): TurnResolutionResult {
+  // Switch-ins first: leads at battle start and Pokémon sent in after a faint enter before this turn's moves
+  const entered = JSON.parse(JSON.stringify(activeCombatants));
+  const entry = recordRolls(dmOverrides, () => resolvePendingEntries(entered, session));
   // The preview only orders actions and picks targets; it must not ask for rolls itself.
   const { previewActions } = calculateTurnPreview(
-    activeCombatants,
+    entered,
     session.queued_actions || {},
-    isSpeedReversed(session, activeCombatants),
+    isSpeedReversed(session, entered),
     dmOverrides,
     session,
     combatantsAll
   );
-  const { result, rolls } = recordRolls(dmOverrides, () => runTurn(previewActions, activeCombatants, combatantsAll, session, dmOverrides));
-  return { ...result, rolls };
+  const { result, rolls } = recordRolls(dmOverrides, () => runTurn(previewActions, entered, combatantsAll, session, dmOverrides, entry.result));
+  return { ...result, rolls: [...entry.rolls, ...rolls.filter(r => !entry.rolls.some(e => e.key === r.key))] };
+}
+
+type EntryResult = Pick<TurnResolutionResult, 'logs' | 'hpUpdates' | 'statusUpdates' | 'statStageUpdates'>;
+
+/**
+ * Switch-in effects for the active Pokémon that haven't entered the field yet (no turns_on_field: the leads at battle
+ * start, a replacement sent in after a faint, a Pokémon the DM deployed): hazards, then their on_enter_field rules
+ * (Intimidate, Download, weather and terrain setters, Trace, Imposter...). PS sim/battle.ts runAction 'start' switches
+ * every lead in, and sim/battle-actions.ts runSwitch runs all their SwitchIn handlers in one speed-sorted pass
+ * (fieldEvent('SwitchIn'); Trick Room reverses it), so the slower weather setter's weather stays.
+ */
+export function resolvePendingEntries(activeStates: any[], session: any): EntryResult {
+  const out: EntryResult = { logs: [], hpUpdates: {}, statusUpdates: {}, statStageUpdates: {} };
+  const pending = activeStates.filter(c => c.current_hp > 0 && c.turns_on_field === undefined);
+  if (pending.length === 0) return out;
+  const ctx = speedContext(session, activeStates);
+  pending.sort((a, b) => getEffectiveSpeed(b, ctx) - getEffectiveSpeed(a, ctx));
+  if (isSpeedReversed(session, activeStates)) pending.reverse();
+  for (const c of pending) {
+    handleEntryFieldResolution(c, activeStates, session, out.hpUpdates, out.statusUpdates, out.statStageUpdates, out.logs);
+  }
+  return out;
 }
 
 /** resolveTurn on copies, so nothing on the page changes: use its `rolls` to ask the DM before executing. */
@@ -74,14 +99,15 @@ function runTurn(
   activeCombatants: any[],
   combatantsAll: any[],
   session: any,
-  dmOverrides: Record<string, any>
+  dmOverrides: Record<string, any>,
+  entry: EntryResult
 ): Omit<TurnResolutionResult, 'rolls'> {
   const engineContext = { session, battleEngine: { weather: session.field_effects?.weather || 'Clear', combatants: activeCombatants } };
 
-  const nextLogs: string[] = [];
-  const hpUpdates: Record<string, number> = {};
-  const statusUpdates: Record<string, any[]> = {};
-  const statStageUpdates: Record<string, Record<string, number>> = {};
+  const nextLogs: string[] = [...entry.logs];
+  const hpUpdates: Record<string, number> = { ...entry.hpUpdates };
+  const statusUpdates: Record<string, any[]> = { ...entry.statusUpdates };
+  const statStageUpdates: Record<string, Record<string, number>> = { ...entry.statStageUpdates };
   
   const pendingFaints: any[] = [];
   const pendingPivots: any[] = [];

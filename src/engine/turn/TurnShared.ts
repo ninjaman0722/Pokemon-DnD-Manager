@@ -465,7 +465,7 @@ export function handleEntryFieldResolution(
 
   // Initialize active turns on field
   inCombatant.turns_on_field = 0;
-  inCombatant.slow_start_ended_log = false;
+  delete inCombatant.slow_start_ended_log;
 
   const side = inCombatant.side || 'player';
   const engineContext = {

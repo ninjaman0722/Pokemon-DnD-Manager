@@ -256,24 +256,6 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           }
         }
       ]
-    },
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "anticipation_shudder",
-          "parameters": {
-            "log_text": "😰 [name] shuddered with Anticipation!",
-            "check_super_effective": "True",
-            "check_ohko": "True",
-            "check_self_destruct": "True"
-          }
-        }
-      ]
     }
   ],
   "arena-trap": [
@@ -1623,16 +1605,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "download": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "on_enter_field",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Download is active!"
-          }
+          "id": "download_boost",
+          "parameters": {}
         }
       ]
     }
@@ -2309,16 +2289,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "frisk": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "on_enter_field",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Frisk is active!"
-          }
+          "id": "frisk_opponents",
+          "parameters": {}
         }
       ]
     }
@@ -3485,21 +3463,6 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "intimidate": [
     {
       "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s presence is intimidating!"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
         "id": "on_enter_field",
         "parameters": {}
       },
@@ -3510,7 +3473,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {
             "target": "all_enemies",
             "stat": "Attack",
-            "stages": -1
+            "stages": -1,
+            "source": "intimidate"
           }
         }
       ]

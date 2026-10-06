@@ -21,7 +21,8 @@ describe('VTT Weather, Terrain, and Hazards Integration Tests', () => {
 
   describe('1. Entry Hazards', () => {
     it('should damage grounded Pokémon on Spikes, but NOT levitating ones', () => {
-      const active = createMockPokemon('active', 'player', 'none');
+      // On the field since an earlier turn, so it doesn't enter again (turns_on_field)
+      const active = createMockPokemon('active', 'player', 'none', { turns_on_field: 1 });
       const benchedGrounded = createMockPokemon('grounded', 'player', 'none', { current_hp: 100 });
       const benchedLevitating = createMockPokemon('floater', 'player', 'levitate');
       benchedLevitating.ability = {
@@ -46,6 +47,7 @@ describe('VTT Weather, Terrain, and Hazards Integration Tests', () => {
 
       // 2. Levitating pokemon switches in
       session.queued_actions['active'] = { pokemonId: 'active', type: 'SWITCH' as const, newPokemonId: 'floater' };
+      active.turns_on_field = 1; // the first switch-out cleared it on the original
       const res2 = resolveTurn([active], [active, benchedLevitating], session, {});
       expect(res2.hpUpdates['floater']).toBeUndefined(); // No damage!
       expect(res2.logs.some(l => l.includes("from Spikes"))).toBe(false);

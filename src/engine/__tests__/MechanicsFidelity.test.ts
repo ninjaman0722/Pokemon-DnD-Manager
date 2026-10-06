@@ -343,6 +343,7 @@ describe('VTT Pokémon RPG Mechanics Fidelity Integration Tests', () => {
       const target = createMockPokemon('target', 'opponent');
       target.held_item_id = 'white-herb';
       target.stat_stages = { attack: -1, defense: 0, 'special-attack': 0, 'special-defense': 0, speed: 0 };
+      target.turns_on_field = 1; // on the field since an earlier turn, so no switch-in check
 
       // Simulate a turn ending/starting with no active drop occurring
       const session = {

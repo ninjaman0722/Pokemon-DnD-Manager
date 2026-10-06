@@ -1363,8 +1363,9 @@ function ownsEventRule(rule: Rule, combatant: any, eventName: string, context: E
     const damaged = context.defender || context.target;
     return !!damaged && damaged.id === combatant.id;
   }
-  // PS onAfterMoveSecondarySelf (Life Orb, Shell Bell): the move's user only
-  if (eventName === 'on_after_move') return !!context.attacker && context.attacker.id === combatant.id;
+  // PS onAfterMoveSecondarySelf (Life Orb, Shell Bell), onStart/onSwitchIn (Intimidate, Drizzle) and onSwitchOut
+  // (Regenerator): the move's user, the Pokémon entering, the Pokémon leaving
+  if (['on_after_move', 'on_enter_field', 'on_switch_out'].includes(eventName)) return !!context.attacker && context.attacker.id === combatant.id;
   return true;
 }
 
