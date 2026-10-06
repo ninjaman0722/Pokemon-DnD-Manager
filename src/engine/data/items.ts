@@ -313,7 +313,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
         { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } }
       ],
       actions: [
-        { id: "focus_critical_rate", parameters: { target: "self" } },
+        // PS data/items.ts lansatberry onEat: pokemon.addVolatile('focusenergy') (crit stage +2)
+        { id: "apply_status", parameters: { target: "self", status_name: "Focus Energy" } },
         { id: "consume_held_item", parameters: { target: "self" } }
       ]
     }

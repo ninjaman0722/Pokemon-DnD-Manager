@@ -78,6 +78,24 @@ describe('Recoil and drain are a share of the damage dealt (PS applyRecoilDamage
     const res = turn([attacker, mon('target', 'opponent')], [['attacker', 'scale-shot', ['target', 'target', 'target']]]);
     expect(hp(res, 'attacker')).toBe(200 - 20);
   });
+
+  it('Shell Bell heals int(totalDamage / 8) once per move, and a Big Root effect does not boost it (PS shellbell, bigroot onTryHeal)', () => {
+    // 25 BP: int(22 * 25 / 50) + 2 = 13 per hit, 39 in total -> int(39 / 8) = 4. The second run adds Big Root's
+    // draining_boost through a homebrew ability (one Pokémon can't hold both items).
+    const bigRootAbility = { name: 'Root', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'draining_boost', parameters: {} }] }] };
+    for (const extra of [{}, { ability_id: 'root', custom_ability: bigRootAbility }]) {
+      const attacker = mon('attacker', 'player', { current_hp: 100, held_item_id: 'shell-bell', ...extra, moves_details: move('scale-shot', 'dragon', 'physical', 25) });
+      const res = turn([attacker, mon('target', 'opponent')], [['attacker', 'scale-shot', ['target', 'target', 'target']]]);
+      expect(hp(res, 'target')).toBe(200 - 39);
+      expect(hp(res, 'attacker')).toBe(104);
+    }
+  });
+
+  it('Big Root boosts drain: Giga Drain 18 -> modify(18, 5324/4096) = 23 (PS bigroot onTryHeal chainModify([5324, 4096]))', () => {
+    const attacker = mon('attacker', 'player', { current_hp: 100, held_item_id: 'big-root', moves_details: move('giga-drain', 'grass', 'special', 75) });
+    const res = turn([attacker, mon('target', 'opponent')], [['attacker', 'giga-drain', ['target']]]);
+    expect(hp(res, 'attacker')).toBe(100 + 23);
+  });
 });
 
 describe('Critical hits (PS getDamage critRatio / critMult [0, 24, 8, 2, 1], willCrit)', () => {

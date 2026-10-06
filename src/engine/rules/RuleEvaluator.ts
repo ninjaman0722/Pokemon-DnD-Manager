@@ -843,7 +843,8 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
             const parsedPct = parseFloat(formula);
             const pct = !isNaN(parsedPct) ? parsedPct : evaluateFormula(formula, user, t, context);
             heal = (params.rounding === 'Floor' ? Math.floor : Math.round)((dealt * pct) / 100);
-            const boosts = getPassiveActionParameters(t, null, 'draining_boost'); // Big Root: PS bigroot onTryHeal chainModify([5324, 4096])
+            // Big Root: PS bigroot onTryHeal chainModify([5324, 4096]), for drain heals (a move's per-hit drain), not Shell Bell
+            const boosts = context.eventId === 'on_attack_hit' ? getPassiveActionParameters(t, null, 'draining_boost') : [];
             if (boosts.length > 0) {
               const m = parseFloat(boosts[0].parameters?.multiplier);
               heal = psModify(heal, isNaN(m) ? 5324 / 4096 : m);
