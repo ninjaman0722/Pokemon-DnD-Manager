@@ -1482,8 +1482,7 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
     'badlypoisoned': 'poison'
   };
 
-  const isComatose = checkDynamicProperty(combatant, state, 'comatose_status_treatment') ||
-                     ['comatose'].includes((combatant.ability_id || '').toLowerCase());
+  const isComatose = checkDynamicProperty(combatant, state, 'comatose_status_treatment');
   if (isComatose) return true;
 
   // Evaluate dynamic status immunity rules
@@ -1595,32 +1594,13 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
     }
   }
 
-  const hasCorrosion = bypassesTypeImmunity || (attacker ? (
-    checkDynamicProperty(attacker, state, 'corrosion_active') ||
-    ['corrosion'].includes((attacker.ability_id || attacker.ability?.name || '').toLowerCase().replace(/[^a-z0-9]/g, ''))
-  ) : false);
+  const hasCorrosion = bypassesTypeImmunity || (attacker ? checkDynamicProperty(attacker, state, 'corrosion_active') : false);
 
-  if (['poison', 'poisoned', 'badlypoisoned'].includes(st)) {
-    const hasPoisonOrSteelType = (combatant.types || []).some((t: string) => ['poison', 'steel'].includes(t.toLowerCase()));
-    if (hasPoisonOrSteelType && !hasCorrosion) {
-      return true;
-    }
-  }
-  if (['burn', 'burned'].includes(st)) {
-    if ((combatant.types || []).some((t: string) => t.toLowerCase() === 'fire')) {
-      return true;
-    }
-  }
-  if (['paralysis', 'paralyzed'].includes(st)) {
-    if ((combatant.types || []).some((t: string) => t.toLowerCase() === 'electric')) {
-      return true;
-    }
-  }
-  if (['frozen', 'freeze'].includes(st)) {
-    if ((combatant.types || []).some((t: string) => t.toLowerCase() === 'ice')) {
-      return true;
-    }
-  }
+  // Type immunities (Fire can't be burned...) come from the type's status_immunities; Corrosion bypasses the poison ones
+  const statusKey = ({ poisoned: 'poison', badlypoisoned: 'poison', burned: 'burn', paralyzed: 'paralysis', frozen: 'freeze' } as Record<string, string>)[st] || st;
+  const typeImmune = (combatant.types || []).some((t: string) =>
+    (TypeEffectiveness[t.toLowerCase()]?.status_immunities || []).includes(statusKey));
+  if (typeImmune && !(statusKey === 'poison' && hasCorrosion)) return true;
   
   return false;
 }

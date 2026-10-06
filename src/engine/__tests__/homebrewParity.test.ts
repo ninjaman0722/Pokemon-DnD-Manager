@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { runRules, type Rule } from '../rules/RuleEvaluator';
-import { checkDynamicProperty, getModifiedMovePriority } from '../CombatantProperties';
+import { checkDynamicProperty, getModifiedMovePriority, isImmuneToStatus } from '../CombatantProperties';
+import { TypeEffectiveness } from '../TypeDictionary';
 import { weatherMatches } from '../rules/ruleHelpers';
 import { abilityHas } from '../rules/triggers';
 import { getInitiativeScore } from '../turnOrder';
@@ -137,6 +138,17 @@ describe('homebrew parity for engine properties', () => {
       expect(getMultiHitRange('bullet-seed', mon('a', { held_item_id: 'loaded-dice' })).minHits).toBe(4);
       expect(getMultiHitRange('bullet-seed', mon('a', { held_item_id: 'homebrew', custom_held_item: homebrew(passive('multi_hit_min', { min_hits: 4 })) })).minHits).toBe(4);
       expect(getMultiHitRange('bullet-seed', mon('a')).minHits).toBe(2);
+    });
+  });
+
+  describe('type status immunities', () => {
+    afterEach(() => { delete TypeEffectiveness['magma']; });
+    it('official Fire types resist burns; a homebrew type built only from status_immunities does too', () => {
+      expect(isImmuneToStatus(mon('a', { types: ['Fire'] }), 'Burned')).toBe(true);
+      expect(isImmuneToStatus(mon('a', { types: ['Steel'] }), 'badly poisoned')).toBe(true);
+      expect(isImmuneToStatus(mon('a', { types: ['Magma'] }), 'Burned')).toBe(false);
+      TypeEffectiveness['magma'] = { weak_to: [], resistant_to: [], immune_to: [], status_immunities: ['burn'] };
+      expect(isImmuneToStatus(mon('a', { types: ['Magma'] }), 'Burned')).toBe(true);
     });
   });
 
