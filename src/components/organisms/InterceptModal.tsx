@@ -25,11 +25,13 @@ export interface InterceptAction {
 interface InterceptModalProps {
   intercept: InterceptAction | null;
   allCombatants: Combatant[];
+  /** The session's field (weather, terrain), so the damage matches the resolver's. */
+  fieldEffects?: { weather?: string; terrain?: string };
   /** calculatedDamage already includes the critical-hit multiplier. */
   onResolve: (resolutions: Array<{ targetId: string; resolution: 'miss' | 'hit' | 'crit'; calculatedDamage: number; multiplier: number }>) => void;
 }
 
-export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCombatants, onResolve }) => {
+export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCombatants, fieldEffects, onResolve }) => {
   const [selectedTargetIds, setSelectedTargetIds] = useState<string[]>([]);
   const [targetResolutions, setTargetResolutions] = useState<Record<string, 'miss' | 'hit' | 'crit'>>({});
   // The table's damage roll (85-100) per target, as typed
@@ -60,7 +62,7 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
   };
 
   const possibleTargets = allCombatants.filter(c => c.side === intercept.defender.side && c.current_hp > 0);
-  const calcState = { battleEngine: { combatants: allCombatants } };
+  const calcState = { battleEngine: { weather: fieldEffects?.weather || 'Clear', terrain: fieldEffects?.terrain || '', combatants: allCombatants } };
 
   const damageAt = (target: Combatant, roll: number) =>
     calculateAttackDamage(intercept.attacker, target, intercept.move, targetResolutions[target.id] === 'crit', calcState, roll / 100);

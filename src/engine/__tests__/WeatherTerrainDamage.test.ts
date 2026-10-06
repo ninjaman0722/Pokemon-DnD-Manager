@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { calculateBaseRawDamage } from '../DamageCalculator';
+import { calculateAttackDamage, calculateBaseRawDamage } from '../DamageCalculator';
 import { resolveTurn } from '../TurnResolver';
 import { calculateTurnPreview } from '../TurnPreviewCalculator';
 import { WeatherMechanics, TerrainMechanics } from '../data/fields';
@@ -149,6 +149,11 @@ describe('Weather and terrain in move damage (PS sim/battle-actions.ts getDamage
       const water = setup('Heavy Rain');
       const res2 = resolveTurn([water.a, water.t], [water.a, water.t], water.session, { isCrit_a_with_Surf_on_t: false, damageRoll_a_with_Surf_on_t: 100 });
       expect(300 - res2.hpUpdates['t']).toBe(61);
+    });
+
+    it('the intercept modal (calculateAttackDamage) gets the same rain boost from the field it is given', () => {
+      const a = mon('a', 'player'); const t = mon('t', 'opponent');
+      expect(calculateAttackDamage(a, t, surf, false, field('Rain', '', [a, t])).damage).toBe(61);
     });
 
     it('the preview shows the 85-100 range with the weather applied', () => {

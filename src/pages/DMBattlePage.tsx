@@ -1140,6 +1140,7 @@ export default function DMBattlePage() {
       <InterceptModal 
         intercept={activeIntercept} 
         allCombatants={combatants}
+        fieldEffects={session?.field_effects}
         onResolve={handleResolveActions} 
       />
 
