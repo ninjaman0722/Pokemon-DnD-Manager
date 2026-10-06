@@ -295,48 +295,39 @@ export default function DMBattlePage() {
     const prefetchFormStats = async () => {
       if (combatants.length === 0) return;
       
-      const getFormChangeTarget = (combatant: any): string | null => {
-        const abTriggers = getAbilityTriggers(combatant);
-        
-        for (const trigger of abTriggers) {
-          const changeFormAct = trigger.actions?.find((a: any) => a.id === 'change_form');
-          if (changeFormAct && changeFormAct.parameters?.species_id) {
-            const targetForm = changeFormAct.parameters.species_id.toLowerCase().trim();
-            if ((combatant.species_id || '').toLowerCase().trim() !== targetForm) {
-              return targetForm;
-            }
-          }
-        }
-        return null;
+      // Every form a change_form rule can move this combatant into: an explicit species, or base species + suffix
+      const getFormChangeTargets = (combatant: any): string[] => {
+        const base = combatant.form_base?.species_id || combatant.species_id || '';
+        const forms = getAbilityTriggers(combatant)
+          .flatMap((trigger: any) => trigger.actions || [])
+          .filter((a: any) => a.id === 'change_form')
+          .map((a: any) => String(a.parameters?.species_id || (a.parameters?.form_suffix ? `${base}${a.parameters.form_suffix}` : '')).toLowerCase().trim())
+          .filter((form: string) => form && form !== base.toLowerCase().trim());
+        return [...new Set(forms)];
       };
 
       for (const cbt of combatants) {
         if (!active) break;
         const combatant = cbt as any;
-        const targetForm = getFormChangeTarget(combatant);
-        if (targetForm && (!combatant.form_stats || !combatant.form_stats[targetForm])) {
+        const missing = getFormChangeTargets(combatant).filter(form => !combatant.form_stats?.[form]);
+        if (missing.length === 0) continue;
+        const formStatsObj = { ...(combatant.form_stats || {}) };
+        for (const targetForm of missing) {
           try {
             const data = await fetchPokemonData(targetForm, combatant.level || 5, roomId);
-            if (data && active) {
-              const isCustom = customOpponents.some(c => c.id === combatant.id);
-              const formStatsObj = {
-                ...(combatant.form_stats || {}),
-                [targetForm]: {
-                  base_stats: data.base_stats,
-                  types: data.types || [],
-                  sprite_url: data.sprite_url || ''
-                }
-              };
-              if (isCustom) {
-                const newCustoms = customOpponents.map(c => c.id === combatant.id ? { ...c, form_stats: formStatsObj } : c);
-                await updateSession(roomId!, { customOpponents: newCustoms });
-              } else {
-                await updatePokemon(combatant.id, { form_stats: formStatsObj } as any);
-              }
+            if (data) {
+              formStatsObj[targetForm] = { base_stats: data.base_stats, types: data.types || [], sprite_url: data.sprite_url || '' };
             }
           } catch (e) {
             console.error("Failed to prefetch form stats for", targetForm, e);
           }
+        }
+        if (!active) break;
+        if (customOpponents.some(c => c.id === combatant.id)) {
+          const newCustoms = customOpponents.map(c => c.id === combatant.id ? { ...c, form_stats: formStatsObj } : c);
+          await updateSession(roomId!, { customOpponents: newCustoms });
+        } else {
+          await updatePokemon(combatant.id, { form_stats: formStatsObj } as any);
         }
       }
     };
@@ -635,6 +626,9 @@ export default function DMBattlePage() {
           original_stats: c.original_stats !== undefined ? c.original_stats : null,
           original_types: c.original_types !== undefined ? c.original_types : null,
           original_sprite: c.original_sprite !== undefined ? c.original_sprite : null,
+          species_id: c.species_id,
+          form_base: c.form_base ?? null,
+          once_rules_fired: c.once_rules_fired ?? null,
           illusion_active: c.illusion_active !== undefined ? c.illusion_active : null,
           just_switched_in: c.just_switched_in !== undefined ? c.just_switched_in : null
         } as any);

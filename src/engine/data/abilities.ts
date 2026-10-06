@@ -1568,6 +1568,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
             "field": "disguise_busted",
             "operator": "False"
           }
+        },
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Not Equal To",
+            "form_suffix": "-busted"
+          }
         }
       ],
       "actions": [

@@ -12,6 +12,7 @@ import Step3OpponentTeam from '../components/organisms/BattleSetup/Step3Opponent
 import Step4Review from '../components/organisms/BattleSetup/Step4Review';
 import { Typography } from '../components/atoms/Typography';
 import { Button } from '../components/atoms/Button';
+import { revertForm } from '../engine/formChange';
 
 const STEPS = ['Trainers & Field', 'Player Roster', 'Opponent Roster', 'Review'];
 
@@ -108,7 +109,7 @@ const BattleSetup: React.FC = () => {
       // Revert transient state overrides for selected Pokémon from any previous battles
       for (const id of [...playerTeamIds, ...opponentTeamIds]) {
         const pkmn = pokemonInstances.find(p => p.id === id) as any;
-        if (pkmn && (pkmn.original_stats || pkmn.original_ability_id || pkmn.original_types || pkmn.original_sprite || pkmn.cannot_battle_bond)) {
+        if (pkmn && (pkmn.original_stats || pkmn.original_ability_id || pkmn.original_types || pkmn.original_sprite || pkmn.form_base || pkmn.once_rules_fired)) {
           const updates: any = {};
           if (pkmn.original_stats) {
             updates.base_stats = pkmn.original_stats;
@@ -126,11 +127,14 @@ const BattleSetup: React.FC = () => {
             updates.sprite_url = pkmn.original_sprite;
             updates.original_sprite = null;
           }
-          if (pkmn.species_id === 'greninja-ash') {
-            updates.species_id = 'greninja';
+          if (pkmn.form_base) {
+            const reverted = { ...pkmn, ...updates };
+            revertForm(reverted);
+            Object.assign(updates, { species_id: reverted.species_id, base_stats: reverted.base_stats, types: reverted.types, sprite_url: reverted.sprite_url ?? null, form_base: null });
+            if (reverted.stats) updates.stats = reverted.stats;
           }
-          if (pkmn.cannot_battle_bond) {
-            updates.cannot_battle_bond = null;
+          if (pkmn.once_rules_fired) {
+            updates.once_rules_fired = null;
           }
           await updatePokemon(id, updates);
         }
