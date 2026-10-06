@@ -497,6 +497,75 @@ export function getPassiveActionParameters(combatant: any, state: any, actionId:
 }
 
 
+const lettersOnly = (s: any) => String(s ?? '').toLowerCase().replace(/[^a-z]/g, '');
+
+const STATUS_CANON: Record<string, string> = {
+  asleep: 'sleep', paralyzed: 'paralysis', poisoned: 'poison', confused: 'confusion', infatuated: 'infatuation', taunted: 'taunt'
+};
+const canonStatus = (s: any) => { const v = String(s || '').trim().toLowerCase(); return STATUS_CANON[v] || v; };
+
+// The editor's Immunity block stores { immunity_type, ... }; these are the properties each kind provides.
+const IMMUNITY_TYPE_PROPERTY: Record<string, string> = {
+  'critical hits': 'critical_immunity',
+  'indirect/passive damage': 'magic_guard',
+  'opponent status moves': 'status_move_immunity',
+  'powder moves': 'powder_immunity',
+  'ground moves': 'levitate_ground_immune',
+  'sandstorm damage': 'sandstorm_immune',
+  'explosions': 'damp_explosion_block',
+  'bulletproof': 'bulletproof_immunity',
+  'intimidate': 'block_intimidate'
+};
+const MOVE_ATTRIBUTE_PROPERTY: Record<string, string> = {
+  'powder moves': 'powder_immunity',
+  'explosions': 'damp_explosion_block',
+  'bullet, ball, and bomb moves': 'bulletproof_immunity',
+  'bullet/ball/bomb moves': 'bulletproof_immunity',
+  'bulletproof': 'bulletproof_immunity',
+  'bullet moves': 'bullet_move_immunity',
+  'ball moves': 'ball_move_immunity',
+  'bomb moves': 'bomb_move_immunity'
+};
+
+/**
+ * The parameters with which `action` provides the property `actionId`, or null if it doesn't.
+ * Besides a same-id action: immunity (by immunity_type), block_status (status_immunity_X),
+ * ignore_stat_drops (stat_drop_immunity_X / _all) and intimidate_boost (intimidate_boost_X).
+ * Official data and the homebrew editor both write these shapes, so they stay.
+ */
+function actionProvides(action: any, actionId: string): Record<string, any> | null {
+  const p = action.parameters || {};
+  if (action.id === actionId) return p;
+  const without = (...keys: string[]) => { const c = { ...p }; keys.forEach(k => delete c[k]); return c; };
+  const status = actionId.startsWith('status_immunity_') ? canonStatus(actionId.slice('status_immunity_'.length)) : null;
+  const stat = actionId === 'stat_drop_immunity_all' ? 'all' : actionId.startsWith('stat_drop_immunity_') ? actionId.slice('stat_drop_immunity_'.length).toLowerCase() : null;
+  const statusOk = (s: any) => status !== null && (String(s || '').toLowerCase() === 'all' || canonStatus(s) === status);
+  const statOk = (s: any) => {
+    const v = String(s || '').toLowerCase();
+    return stat !== null && (v === 'all' || (stat !== 'all' && v === stat));
+  };
+
+  switch (action.id) {
+    case 'immunity': {
+      const type = String(p.immunity_type || '').toLowerCase();
+      if (type === 'status conditions') return statusOk(p.status) ? without('status', 'immunity_type') : null;
+      if (type === 'stat changes') return statOk(p.stat) ? without('stat', 'immunity_type') : null;
+      if (type === 'move attribute') return MOVE_ATTRIBUTE_PROPERTY[String(p.attribute || '').toLowerCase()] === actionId ? p : null;
+      if (type === 'move type') return String(p.element_type || '').toLowerCase() === 'ground' && actionId === 'levitate_ground_immune' ? p : null;
+      if (type === 'ability effects') return String(p.ability_name || '').toLowerCase() === 'intimidate' && actionId === 'block_intimidate' ? p : null;
+      return IMMUNITY_TYPE_PROPERTY[type] === actionId ? p : null;
+    }
+    case 'block_status':
+      return statusOk(p.status) ? without('status') : null;
+    case 'ignore_stat_drops':
+      return statOk(p.stat) ? p : null;
+    case 'intimidate_boost':
+      return actionId.startsWith('intimidate_boost_') && lettersOnly(p.stat) === lettersOnly(actionId.slice('intimidate_boost_'.length)) ? p : null;
+    default:
+      return null;
+  }
+}
+
 export function checkDynamicProperty(
   combatant: any, 
   state: any, 
@@ -519,26 +588,9 @@ export function checkDynamicProperty(
 
   // Direct array checks for status_immunities
   if (actionId.startsWith('status_immunity_')) {
-    const targetStatus = actionId.replace('status_immunity_', '').toLowerCase();
-    const normalizeStatus = (s: string) => {
-      const map: Record<string, string> = {
-        'asleep': 'sleep',
-        'paralyzed': 'paralysis',
-        'poisoned': 'poison',
-        'confused': 'confusion',
-        'infatuated': 'infatuation',
-        'taunted': 'taunt'
-      };
-      const val = s.trim().toLowerCase();
-      return map[val] || val;
-    };
-    const checkArray = (arr: any) => {
-      if (!Array.isArray(arr)) return false;
-      return arr.some(x => {
-        const valStr = String(x).toLowerCase();
-        return valStr === 'all' || normalizeStatus(valStr) === normalizeStatus(targetStatus);
-      });
-    };
+    const targetStatus = canonStatus(actionId.replace('status_immunity_', ''));
+    const checkArray = (arr: any) => Array.isArray(arr) &&
+      arr.some(x => String(x).toLowerCase() === 'all' || canonStatus(x) === targetStatus);
     if (checkArray(combatant.ability?.status_immunities)) return true;
     if (checkArray(combatant.custom_ability?.status_immunities)) return true;
     if (!combatant.held_item_consumed && !isMagicRoomActive(state)) {
@@ -655,321 +707,24 @@ export function checkDynamicProperty(
   if (allTriggers.length === 0) return false;
 
   for (const rule of allTriggers) {
-    if (rule.event?.id === 'passive') {
-      // Pre-screen if this rule contains any action that could match actionId
-      let hasMatchingAction = false;
-      for (const action of rule.actions || []) {
-        if (action.id === actionId) {
-          hasMatchingAction = true;
-          break;
-        }
-        if (action.id === 'block_status' && actionId.startsWith('status_immunity_')) {
-          const statusParam = (action.parameters?.status || '').toLowerCase();
-          if (statusParam === 'all') {
-            hasMatchingAction = true;
-            break;
-          }
-          const cleanActionId = actionId.replace('status_immunity_', '').toLowerCase();
-          const normalizeStatus = (s: string) => {
-            const map: Record<string, string> = {
-              'asleep': 'sleep',
-              'paralyzed': 'paralysis',
-              'poisoned': 'poison',
-              'confused': 'confusion',
-              'infatuated': 'infatuation',
-              'taunted': 'taunt'
-            };
-            const val = s.trim().toLowerCase();
-            return map[val] || val;
-          };
-          if (normalizeStatus(statusParam) === normalizeStatus(cleanActionId)) {
-            hasMatchingAction = true;
-            break;
-          }
-        }
-        if (action.id === 'ignore_stat_drops') {
-          const statParam = (action.parameters?.stat || '').toLowerCase();
-          if (actionId === 'stat_drop_immunity_all') {
-            if (statParam === 'all') {
-              hasMatchingAction = true;
-              break;
-            }
-          } else if (actionId.startsWith('stat_drop_immunity_')) {
-            const targetStat = actionId.replace('stat_drop_immunity_', '').toLowerCase();
-            if (statParam === 'all' || statParam === targetStat) {
-              hasMatchingAction = true;
-              break;
-            }
-          }
-        }
-        if (action.id === 'immunity') {
-          const type = (action.parameters?.immunity_type || '').toLowerCase();
-          if (type === 'critical hits' && actionId === 'critical_immunity') {
-            hasMatchingAction = true;
-            break;
-          }
-          if (type === 'status conditions' && actionId.startsWith('status_immunity_')) {
-            const statusParam = (action.parameters?.status || '').toLowerCase();
-            if (statusParam === 'all') {
-              hasMatchingAction = true;
-              break;
-            }
-            const cleanActionId = actionId.replace('status_immunity_', '').toLowerCase();
-            const normalizeStatus = (s: string) => {
-              const map: Record<string, string> = {
-                'asleep': 'sleep',
-                'paralyzed': 'paralysis',
-                'poisoned': 'poison',
-                'confused': 'confusion',
-                'infatuated': 'infatuation',
-                'taunted': 'taunt'
-              };
-              const val = s.trim().toLowerCase();
-              return map[val] || val;
-            };
-            if (normalizeStatus(statusParam) === normalizeStatus(cleanActionId)) {
-              hasMatchingAction = true;
-              break;
-            }
-          }
-          if (type === 'stat changes') {
-            const statParam = (action.parameters?.stat || '').toLowerCase();
-            if (actionId === 'stat_drop_immunity_all') {
-              if (statParam === 'all') {
-                hasMatchingAction = true;
-                break;
-              }
-            } else if (actionId.startsWith('stat_drop_immunity_')) {
-              const targetStat = actionId.replace('stat_drop_immunity_', '').toLowerCase();
-              if (statParam === 'all' || statParam === targetStat) {
-                hasMatchingAction = true;
-                break;
-              }
-            }
-          }
-          if (type === 'indirect/passive damage' && actionId === 'magic_guard') {
-            hasMatchingAction = true;
-            break;
-          }
-          if (type === 'opponent status moves' && actionId === 'status_move_immunity') {
-            hasMatchingAction = true;
-            break;
-          }
-          if ((type === 'powder moves' || (type === 'move attribute' && (action.parameters?.attribute || '').toLowerCase() === 'powder moves')) && actionId === 'powder_immunity') {
-            hasMatchingAction = true;
-            break;
-          }
-          if ((type === 'ground moves' || (type === 'move type' && (action.parameters?.element_type || '').toLowerCase() === 'ground')) && actionId === 'levitate_ground_immune') {
-            hasMatchingAction = true;
-            break;
-          }
-          if (type === 'sandstorm damage' && actionId === 'sandstorm_immune') {
-            hasMatchingAction = true;
-            break;
-          }
-          if ((type === 'explosions' || (type === 'move attribute' && (action.parameters?.attribute || '').toLowerCase() === 'explosions')) && actionId === 'damp_explosion_block') {
-            hasMatchingAction = true;
-            break;
-          }
-          if ((type === 'bulletproof' || (type === 'move attribute' && ['bullet, ball, and bomb moves', 'bullet/ball/bomb moves', 'bulletproof'].includes((action.parameters?.attribute || '').toLowerCase()))) && actionId === 'bulletproof_immunity') {
-            hasMatchingAction = true;
-            break;
-          }
-          if (type === 'move attribute') {
-            const attr = (action.parameters?.attribute || '').toLowerCase();
-            if (attr === 'bullet moves' && actionId === 'bullet_move_immunity') {
-              hasMatchingAction = true;
-              break;
-            }
-            if (attr === 'ball moves' && actionId === 'ball_move_immunity') {
-              hasMatchingAction = true;
-              break;
-            }
-            if (attr === 'bomb moves' && actionId === 'bomb_move_immunity') {
-              hasMatchingAction = true;
-              break;
-            }
-          }
-          if ((type === 'intimidate' || (type === 'ability effects' && (action.parameters?.ability_name || '').toLowerCase() === 'intimidate')) && actionId === 'block_intimidate') {
-            hasMatchingAction = true;
-            break;
-          }
-        }
-        if (action.id === 'intimidate_boost' && actionId.startsWith('intimidate_boost_')) {
-          const statParam = (action.parameters?.stat || '').toLowerCase().replace(/[^a-z]/g, '');
-          const targetStat = actionId.replace('intimidate_boost_', '').toLowerCase().replace(/[^a-z]/g, '');
-          if (statParam === targetStat) {
-            hasMatchingAction = true;
-            break;
-          }
-        }
-      }
+    if (rule.event?.id !== 'passive') continue;
+    const provided = (rule.actions || []).map((a: any) => actionProvides(a, actionId)).filter(Boolean) as Record<string, any>[];
+    if (provided.length === 0) continue;
 
-      if (!hasMatchingAction) {
-        continue;
-      }
-
-      const baseContext = state ? (state.battleEngine ? state : { battleEngine: state }) : { battleEngine: {} };
-      const context = {
-        attacker: combatant,
-        target: baseContext.target || baseContext.defender,
-        defender: baseContext.defender || baseContext.target,
-        move: baseContext.move,
-        ...baseContext,
-        ...customContext,
-        isEvaluatingPassive: true
-      };
-      if (evaluateAllConditions(rule.conditions, combatant, context)) {
-        for (const action of rule.actions || []) {
-          let matched = false;
-          let paramsToCheck = action.parameters;
-
-          // 1. Direct ID match
-          if (action.id === actionId) {
-            matched = true;
-          }
-          else if (action.id === 'immunity') {
-            const type = (action.parameters?.immunity_type || '').toLowerCase();
-            if (type === 'critical hits' && actionId === 'critical_immunity') {
-              matched = true;
-            } else if (type === 'status conditions' && actionId.startsWith('status_immunity_')) {
-              const statusParam = (action.parameters?.status || '').toLowerCase();
-              if (statusParam === 'all') {
-                matched = true;
-                paramsToCheck = { ...action.parameters };
-                delete paramsToCheck.status;
-                delete paramsToCheck.immunity_type;
-              } else {
-                const cleanActionId = actionId.replace('status_immunity_', '').toLowerCase();
-                const normalizeStatus = (s: string) => {
-                  const map: Record<string, string> = {
-                    'asleep': 'sleep',
-                    'paralyzed': 'paralysis',
-                    'poisoned': 'poison',
-                    'confused': 'confusion',
-                    'infatuated': 'infatuation',
-                    'taunted': 'taunt'
-                  };
-                  const val = s.trim().toLowerCase();
-                  return map[val] || val;
-                };
-                if (normalizeStatus(statusParam) === normalizeStatus(cleanActionId)) {
-                  matched = true;
-                  paramsToCheck = { ...action.parameters };
-                  delete paramsToCheck.status;
-                  delete paramsToCheck.immunity_type;
-                }
-              }
-            } else if (type === 'stat changes') {
-              const statParam = (action.parameters?.stat || '').toLowerCase();
-              if (actionId === 'stat_drop_immunity_all') {
-                if (statParam === 'all') {
-                  matched = true;
-                }
-              } else if (actionId.startsWith('stat_drop_immunity_')) {
-                const targetStat = actionId.replace('stat_drop_immunity_', '').toLowerCase();
-                if (statParam === 'all' || statParam === targetStat) {
-                  matched = true;
-                  paramsToCheck = { ...action.parameters };
-                  delete paramsToCheck.stat;
-                  delete paramsToCheck.immunity_type;
-                }
-              }
-            } else if (type === 'indirect/passive damage' && actionId === 'magic_guard') {
-              matched = true;
-            } else if (type === 'opponent status moves' && actionId === 'status_move_immunity') {
-              matched = true;
-            } else if ((type === 'powder moves' || (type === 'move attribute' && (action.parameters?.attribute || '').toLowerCase() === 'powder moves')) && actionId === 'powder_immunity') {
-              matched = true;
-            } else if ((type === 'ground moves' || (type === 'move type' && (action.parameters?.element_type || '').toLowerCase() === 'ground')) && actionId === 'levitate_ground_immune') {
-              matched = true;
-            } else if (type === 'sandstorm damage' && actionId === 'sandstorm_immune') {
-              matched = true;
-            } else if ((type === 'explosions' || (type === 'move attribute' && (action.parameters?.attribute || '').toLowerCase() === 'explosions')) && actionId === 'damp_explosion_block') {
-              matched = true;
-            } else if ((type === 'bulletproof' || (type === 'move attribute' && ['bullet, ball, and bomb moves', 'bullet/ball/bomb moves', 'bulletproof'].includes((action.parameters?.attribute || '').toLowerCase()))) && actionId === 'bulletproof_immunity') {
-              matched = true;
-            } else if (type === 'move attribute' && (action.parameters?.attribute || '').toLowerCase() === 'bullet moves' && actionId === 'bullet_move_immunity') {
-              matched = true;
-            } else if (type === 'move attribute' && (action.parameters?.attribute || '').toLowerCase() === 'ball moves' && actionId === 'ball_move_immunity') {
-              matched = true;
-            } else if (type === 'move attribute' && (action.parameters?.attribute || '').toLowerCase() === 'bomb moves' && actionId === 'bomb_move_immunity') {
-              matched = true;
-            } else if ((type === 'intimidate' || (type === 'ability effects' && (action.parameters?.ability_name || '').toLowerCase() === 'intimidate')) && actionId === 'block_intimidate') {
-              matched = true;
-            }
-          }
-          // 2. block_status mapping (action.id is 'block_status', actionId is 'status_immunity_XXX')
-          else if (action.id === 'block_status' && actionId.startsWith('status_immunity_')) {
-            const statusParam = (action.parameters?.status || '').toLowerCase();
-            if (statusParam === 'all') {
-              matched = true;
-              paramsToCheck = { ...action.parameters };
-              delete paramsToCheck.status;
-            } else {
-              const cleanActionId = actionId.replace('status_immunity_', '').toLowerCase();
-              const normalizeStatus = (s: string) => {
-                const map: Record<string, string> = {
-                  'asleep': 'sleep',
-                  'paralyzed': 'paralysis',
-                  'poisoned': 'poison',
-                  'confused': 'confusion',
-                  'infatuated': 'infatuation',
-                  'taunted': 'taunt'
-                };
-                const val = s.trim().toLowerCase();
-                return map[val] || val;
-              };
-              if (normalizeStatus(statusParam) === normalizeStatus(cleanActionId)) {
-                matched = true;
-                paramsToCheck = { ...action.parameters };
-                delete paramsToCheck.status;
-              }
-            }
-          }
-          // 4. ignore_stat_drops mapping (action.id is 'ignore_stat_drops', actionId is 'stat_drop_immunity_all' or 'stat_drop_immunity_XXX')
-          else if (action.id === 'ignore_stat_drops') {
-            const statParam = (action.parameters?.stat || '').toLowerCase();
-            if (actionId === 'stat_drop_immunity_all') {
-              if (statParam === 'all') {
-                matched = true;
-              }
-            } else if (actionId.startsWith('stat_drop_immunity_')) {
-              const targetStat = actionId.replace('stat_drop_immunity_', '').toLowerCase();
-              if (statParam === 'all' || statParam === targetStat) {
-                matched = true;
-              }
-            }
-          }
-          // 5. intimidate_boost mapping (action.id is 'intimidate_boost', actionId is 'intimidate_boost_XXX')
-          else if (action.id === 'intimidate_boost' && actionId.startsWith('intimidate_boost_')) {
-            const statParam = (action.parameters?.stat || '').toLowerCase().replace(/[^a-z]/g, '');
-            const targetStat = actionId.replace('intimidate_boost_', '').toLowerCase().replace(/[^a-z]/g, '');
-            if (statParam === targetStat) {
-              matched = true;
-            }
-          }
-
-          if (matched) {
-            // Check parameters if specified
-            if (expectedParams) {
-              let match = true;
-              for (const [k, v] of Object.entries(expectedParams)) {
-                // Ignore case and special characters for things like 'Sp. Atk' vs 'special-attack'
-                const normalize = (str: string) => String(str || '').toLowerCase().replace(/[^a-z]/g, '');
-                if (normalize(paramsToCheck?.[k]) !== normalize(v)) {
-                  match = false;
-                  break;
-                }
-              }
-              if (match) return true;
-            } else {
-              return true;
-            }
-          }
-        }
-      }
-    }
+    const baseContext = state ? (state.battleEngine ? state : { battleEngine: state }) : { battleEngine: {} };
+    const context = {
+      attacker: combatant,
+      target: baseContext.target || baseContext.defender,
+      defender: baseContext.defender || baseContext.target,
+      move: baseContext.move,
+      ...baseContext,
+      ...customContext,
+      isEvaluatingPassive: true
+    };
+    if (!evaluateAllConditions(rule.conditions, combatant, context)) continue;
+    if (!expectedParams) return true;
+    // Compare ignoring case and punctuation ('Sp. Atk' vs 'special-attack')
+    if (provided.some(params => Object.entries(expectedParams).every(([k, v]) => lettersOnly(params[k]) === lettersOnly(v)))) return true;
   }
   return false;
 }
@@ -1318,20 +1073,16 @@ export function doesCombatantSuppressWeather(combatant: any, state?: any, target
   return checkDynamicProperty(combatant, state, 'suppress_weather', undefined, { target });
 }
 
+/** Accuracy/evasion stage multiplier: +1 is 4/3, -1 is 3/4, up to +-6. */
+const accEvaStageMultiplier = (stage: number) => (stage >= 0 ? (stage + 3) / 3 : 3 / (3 - stage));
+
 export function getCombatantAccuracyMultiplier(combatant: any, state?: any): number {
   if (!combatant) return 1.0;
   let mult = getPassiveStatMultiplier(combatant, state, 'accuracy');
   if (combatant.ability?.accuracy_multiplier !== undefined) mult *= combatant.ability.accuracy_multiplier;
   if (combatant.custom_ability?.accuracy_multiplier !== undefined) mult *= combatant.custom_ability.accuracy_multiplier;
 
-  const stage = combatant.stat_stages?.accuracy || 0;
-  let stageMult = 1.0;
-  if (stage > 0) {
-    stageMult = (stage + 3) / 3;
-  } else if (stage < 0) {
-    stageMult = 3 / (Math.abs(stage) + 3);
-  }
-  return mult * stageMult;
+  return mult * accEvaStageMultiplier(combatant.stat_stages?.accuracy || 0);
 }
 
 export function getCombatantWeatherEvasion(combatant: any, weather: string, state?: any): number {
@@ -1343,24 +1094,7 @@ export function getCombatantWeatherEvasion(combatant: any, weather: string, stat
   }
 
   const mult = getPassiveStatMultiplier(combatant, state, 'evasion');
-  const stage = combatant.stat_stages?.evasion || 0;
-  let stageMult = 1.0;
-  if (stage > 0) {
-    stageMult = (stage + 3) / 3;
-  } else if (stage < 0) {
-    stageMult = 3 / (Math.abs(stage) + 3);
-  }
-  return (1 / mult) * (1 / stageMult);
-}
-
-export function isCombatantImmuneToCrits(combatant: any, state?: any): boolean {
-  if (!combatant) return false;
-  return checkDynamicProperty(combatant, state, 'critical_immunity');
-}
-
-export function hasSturdySurvival(combatant: any, state?: any): boolean {
-  if (!combatant) return false;
-  return checkDynamicProperty(combatant, state, 'survive_fatal_hit');
+  return 1 / (mult * accEvaStageMultiplier(combatant.stat_stages?.evasion || 0));
 }
 
 /**
@@ -1392,11 +1126,6 @@ export function getContactRecoilPercent(combatant: any, _state?: any): number {
     }
   }
   return 0;
-}
-
-export function hasShieldDustEffect(combatant: any, state?: any): boolean {
-  if (!combatant) return false;
-  return checkDynamicProperty(combatant, state, 'shield_dust_effect');
 }
 
 export function doesCombatantTrapOpponents(combatant: any, state?: any, target?: any): boolean {

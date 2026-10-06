@@ -12,7 +12,6 @@ vi.mock('../CombatantProperties', async (importOriginal) => {
     isCombatantLevitating: vi.fn(original.isCombatantLevitating),
     isImmuneToStatus: vi.fn(original.isImmuneToStatus),
     doesAttackerBypassAbilities: vi.fn(original.doesAttackerBypassAbilities),
-    hasShieldDustEffect: vi.fn(original.hasShieldDustEffect),
     evaluateStatStageReduction: vi.fn(original.evaluateStatStageReduction),
     getPassiveActionParameters: vi.fn(original.getPassiveActionParameters),
   };

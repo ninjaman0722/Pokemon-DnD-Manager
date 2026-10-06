@@ -12,12 +12,10 @@ import {
   checkDynamicProperty,
   hasColorChange,
   getContactRecoilPercent,
-  hasSturdySurvival,
   resolveCustomAbilityLog,
   getPassiveActionParameters,
   getModifiedMoveType,
-  isTargetImmuneToPriority,
-  isCombatantImmuneToCrits
+  isTargetImmuneToPriority
 } from '../CombatantProperties';
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
@@ -491,7 +489,7 @@ export function executeMoveAction(
         continue;
       }
 
-      const isCrit = !!res.isCrit && !isCombatantImmuneToCrits(target, engineContext);
+      const isCrit = !!res.isCrit && !checkDynamicProperty(target, engineContext, 'critical_immunity');
 
       const hasNoGuard = checkDynamicProperty(actor, engineContext, 'no_guard_active') || 
                          checkDynamicProperty(target, engineContext, 'no_guard_active');
@@ -632,7 +630,7 @@ export function executeMoveAction(
       const previousHp = target.current_hp;
       const expectedDamageKey = `expectedDamage_${actor.id}_${moveName.replace(/ /g, '_')}_${target.id}`;
       let dmg = dmOverrides[expectedDamageKey] ?? res.expectedDamage;
-      const hasSturdy = hasSturdySurvival(target, engineContext) && !attackerBypasses;
+      const hasSturdy = checkDynamicProperty(target, engineContext, 'survive_fatal_hit') && !attackerBypasses;
 
       // Eiscue Ice Face (de-hardcoded)
       if (checkDynamicProperty(target, engineContext, 'ice_face_active') && !target.species_id.endsWith('-noice') && (moveData.category || 'physical').toLowerCase() === 'physical' && !attackerBypasses) {
@@ -732,7 +730,7 @@ export function executeMoveAction(
             ability: null,
             custom_ability: null
           };
-          if (hasSturdySurvival(mockCombatantWithOnlyItem, engineContext)) {
+          if (checkDynamicProperty(mockCombatantWithOnlyItem, engineContext, 'survive_fatal_hit')) {
             survivedViaItem = true;
             targetItemName = target.held_item_id.replace(/-/g, ' ');
           }

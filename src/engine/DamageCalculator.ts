@@ -1,4 +1,4 @@
-import { getPassiveStatMultiplier, getPassiveDamageMultiplier, checkDynamicProperty, getDynamicStabMultiplier, getModifiedMoveType, isCombatantImmuneToCrits, getMovePassiveParams } from './CombatantProperties';
+import { getPassiveStatMultiplier, getPassiveDamageMultiplier, checkDynamicProperty, getDynamicStabMultiplier, getModifiedMoveType, getMovePassiveParams } from './CombatantProperties';
 import { NATURE_MODIFIERS } from '../utils/constants';
 import { evaluateAllConditions } from './rules/RuleEvaluator';
 import { WeatherMechanics, TerrainMechanics, RoomMechanics } from './data/fields';
@@ -116,7 +116,7 @@ export function calculateBaseRawDamage(
   if (checkDynamicProperty(attacker, state, 'always_critical', undefined, combatContext)) {
     isCrit = true;
   }
-  if (isCrit && isCombatantImmuneToCrits(defender, state)) {
+  if (isCrit && checkDynamicProperty(defender, state, 'critical_immunity')) {
     isCrit = false;
   }
   

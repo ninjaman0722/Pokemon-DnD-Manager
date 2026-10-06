@@ -2,7 +2,7 @@ import { calculateBaseRawDamage } from './DamageCalculator';
 import { getEffectiveSpeed, getInitiativeScore, speedContext } from './turnOrder';
 import { getTypeMultiplier } from './TypeDictionary';
 import { translateAilment } from './PokeApiTranslator';
-import { getCombatantAccuracyMultiplier, getCombatantWeatherEvasion, checkDynamicProperty, getModifiedMovePriority, isCombatantImmuneToCrits } from './CombatantProperties';
+import { getCombatantAccuracyMultiplier, getCombatantWeatherEvasion, checkDynamicProperty, getModifiedMovePriority } from './CombatantProperties';
 import { evaluateMathExpression } from '../utils/formulaEvaluator';
 import FormulaConstants from './data/FormulaConstants.json';
 import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
@@ -385,7 +385,7 @@ export function calculateTurnPreview(
         if (willHit) {
           // Critical Check
           const engineContext = { session, battleEngine: { weather: session?.field_effects?.weather || 'Clear', combatants } };
-          const isImmune = isCombatantImmuneToCrits(target, engineContext);
+          const isImmune = checkDynamicProperty(target, engineContext, 'critical_immunity');
           const baseCritPercent = isImmune ? 0 : 6.25;
           const abName = target.custom_ability?.name || target.ability?.name || 'ability';
           const label = isImmune 

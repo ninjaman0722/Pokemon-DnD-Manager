@@ -19,7 +19,6 @@ import {
   getModifiedMovePriority,
   getModifiedMoveType,
   getPassiveActionParameters,
-  hasShieldDustEffect,
   isCombatantLevitating,
   isImmuneToStatus,
   resolveCustomAbilityLog
@@ -730,7 +729,7 @@ function secondaryApplies(params: Record<string, any>, chance: number, user: Com
   if (params.is_secondary !== true) return Math.random() * 100 <= chance;
   const state = engineState(context);
   if (checkDynamicProperty(user, state, 'suppress_secondary_effects')) return false;
-  if (!doesAttackerBypassAbilities(user, state) && hasShieldDustEffect(t, state)) {
+  if (!doesAttackerBypassAbilities(user, state) && checkDynamicProperty(t, state, 'shield_dust_effect')) {
     result.badges.push(`🛡️ ${nameOf(t)}'s ${t.ability?.name || t.custom_ability?.name || 'Shield Dust'} blocked the secondary effect!`);
     return false;
   }
