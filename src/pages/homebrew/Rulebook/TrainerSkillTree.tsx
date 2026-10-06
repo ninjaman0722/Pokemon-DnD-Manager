@@ -153,7 +153,8 @@ export default function TrainerSkillTree({ campaignId }: { campaignId: string })
                     </div>
                   </div>
                   
-                  <DynamicRuleBuilder 
+                  <DynamicRuleBuilder
+                    campaignId={campaignId}
                     rules={skill.triggers} 
                     onChange={(newRules: any[]) => setSkill({...skill, triggers: newRules})} 
                   />

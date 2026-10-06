@@ -29,6 +29,7 @@ describe('DynamicRuleBuilder', () => {
     const onChange = vi.fn();
     render(
       <DynamicRuleBuilder
+        campaignId="camp1"
         rules={mockRules}
         onChange={onChange}
       />
@@ -48,6 +49,7 @@ describe('DynamicRuleBuilder', () => {
     const onChange = vi.fn();
     render(
       <DynamicRuleBuilder
+        campaignId="camp1"
         rules={mockRules}
         onChange={onChange}
       />
@@ -64,6 +66,7 @@ describe('DynamicRuleBuilder', () => {
     const onChange = vi.fn();
     const { container } = render(
       <DynamicRuleBuilder
+        campaignId="camp1"
         rules={mockRules}
         onChange={onChange}
       />
@@ -92,6 +95,7 @@ describe('DynamicRuleBuilder', () => {
     const onChange = vi.fn();
     const { container } = render(
       <DynamicRuleBuilder
+        campaignId="camp1"
         rules={rules}
         onChange={onChange}
       />
@@ -116,6 +120,7 @@ describe('DynamicRuleBuilder', () => {
     const onChange = vi.fn();
     const { container } = render(
       <DynamicRuleBuilder
+        campaignId="camp1"
         rules={rules}
         onChange={onChange}
       />

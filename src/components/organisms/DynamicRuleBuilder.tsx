@@ -1,7 +1,4 @@
-// @ts-nocheck
-import React from 'react';
 import { Plus, X, Zap, Target, Filter } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
 import { EVENTS, CONDITIONS, ACTIONS, TARGETS, VARIABLES } from '../../engine/rules/RuleDictionary';
 import AutocompleteInput from '../molecules/AutocompleteInput';
 import { Select } from '../atoms/Select';
@@ -13,22 +10,19 @@ import { useDynamicList } from '../../hooks/useDynamicList';
 interface DynamicRuleBuilderProps {
   rules: any[];
   onChange: (rules: any[]) => void;
-  campaignId?: string;
+  campaignId: string;
 }
 
 export default function DynamicRuleBuilder({ rules, onChange, campaignId }: DynamicRuleBuilderProps) {
-  const [searchParams] = useSearchParams();
-  const fallbackCampaignId = searchParams.get('campaignId') || '';
-  const activeCampaignId = campaignId || fallbackCampaignId;
 
   // Retrieve data-driven lists dynamically using our unified hook
-  const weatherList = useDynamicList('weather', activeCampaignId);
-  const statusList = useDynamicList('status', activeCampaignId);
-  const typeList = useDynamicList('type', activeCampaignId);
-  const itemList = useDynamicList('item', activeCampaignId);
-  const hazardList = useDynamicList('hazard', activeCampaignId);
-  const moveCategoryList = useDynamicList('move_category', activeCampaignId);
-  const terrainList = useDynamicList('terrain', activeCampaignId);
+  const weatherList = useDynamicList('weather', campaignId);
+  const statusList = useDynamicList('status', campaignId);
+  const typeList = useDynamicList('type', campaignId);
+  const itemList = useDynamicList('item', campaignId);
+  const hazardList = useDynamicList('hazard', campaignId);
+  const moveCategoryList = useDynamicList('move_category', campaignId);
+  const terrainList = useDynamicList('terrain', campaignId);
 
   const getDynamicList = (source) => {
     switch (source) {
@@ -315,7 +309,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
           
           return (
             <div key={param.id} className="flex flex-col gap-1 min-w-[5rem]">
-              <Typography variant="overline" className="text-[10px] text-[var(--text-subtle)] font-bold uppercase tracking-wider">{param.label}</Typography>
+              <Typography variant="label" className="text-[10px] text-[var(--text-subtle)] font-bold uppercase tracking-wider">{param.label}</Typography>
               {renderedInput}
             </div>
           );
@@ -348,7 +342,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1">
-                  <Typography variant="overline" className="text-xs font-bold text-[var(--text-subtle)] uppercase tracking-widest">When</Typography>
+                  <Typography variant="label" className="text-xs font-bold text-[var(--text-subtle)] uppercase tracking-widest">When</Typography>
                   <div className="flex-1 w-full max-w-sm">
                     <AutocompleteInput 
                       value={eventSchema ? eventSchema.label : rule.event.id}
@@ -394,7 +388,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
                       {gIndex > 0 && (
                         <div className="flex items-center gap-2 my-3 pl-3">
                           <div className="h-px bg-[var(--border-subtle)] flex-1"></div>
-                          <Typography variant="overline" className="text-xs font-bold text-[var(--text-subtle)] uppercase tracking-widest px-2">OR</Typography>
+                          <Typography variant="label" className="text-xs font-bold text-[var(--text-subtle)] uppercase tracking-widest px-2">OR</Typography>
                           <div className="h-px bg-[var(--border-subtle)] flex-1"></div>
                         </div>
                       )}
@@ -410,7 +404,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
                               </div>
                               <div className="flex-1">
                                 <div className="flex items-center gap-2 mb-1">
-                                  <Typography variant="overline" className="text-xs font-bold text-[var(--text-subtle)] uppercase tracking-widest">
+                                  <Typography variant="label" className="text-xs font-bold text-[var(--text-subtle)] uppercase tracking-widest">
                                     {gIndex === 0 && itemIdx === 0 ? 'If' : itemIdx === 0 ? 'Or If' : 'And'}
                                   </Typography>
                                   <div className="flex-1 w-full max-w-sm">
@@ -488,7 +482,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
-                      <Typography variant="overline" className="text-xs font-bold text-[var(--text-subtle)] uppercase tracking-widest">{actIdx === 0 ? 'Do' : 'Then'}</Typography>
+                      <Typography variant="label" className="text-xs font-bold text-[var(--text-subtle)] uppercase tracking-widest">{actIdx === 0 ? 'Do' : 'Then'}</Typography>
                       <div className="flex-1 w-full max-w-sm">
                         <AutocompleteInput 
                           value={actSchema ? actSchema.label : act.id}

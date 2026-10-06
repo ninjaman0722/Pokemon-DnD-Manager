@@ -175,7 +175,8 @@ export default function EnvironmentForge({ campaignId }: { campaignId: string })
                 </div>
                 
                 {/* DYNAMIC RULE BUILDER COMPONENT */}
-                <DynamicRuleBuilder 
+                <DynamicRuleBuilder
+                  campaignId={campaignId}
                   rules={environment.triggers} 
                   onChange={(newRules: any[]) => setEnvironment({...environment, triggers: newRules})} 
                 />

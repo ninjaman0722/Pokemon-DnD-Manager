@@ -170,6 +170,7 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
           <Typography variant="caption" color="subtle" className="mb-4 block">Advanced Node Builder: Define passive engine properties or reactive event actions for this ability.</Typography>
 
           <DynamicRuleBuilder
+            campaignId={campaignId}
             rules={ability.triggers}
             onChange={(newRules: any[]) => setAbility({ ...ability, triggers: newRules })}
           />

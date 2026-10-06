@@ -215,7 +215,8 @@ export default function ConditionClinic({ campaignId }: { campaignId: string }) 
                   </div>
                 </div>
                 
-                <DynamicRuleBuilder 
+                <DynamicRuleBuilder
+                  campaignId={campaignId}
                   rules={condition.triggers} 
                   onChange={(newRules: any[]) => setCondition({...condition, triggers: newRules})} 
                 />

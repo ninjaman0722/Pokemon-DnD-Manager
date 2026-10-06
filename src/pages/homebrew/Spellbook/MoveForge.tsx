@@ -331,6 +331,7 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
         </div>
 
         <DynamicRuleBuilder
+          campaignId={campaignId}
           rules={draft.triggers}
           onChange={(newRules: any[]) => setDraft({ ...draft, triggers: newRules })}
         />
