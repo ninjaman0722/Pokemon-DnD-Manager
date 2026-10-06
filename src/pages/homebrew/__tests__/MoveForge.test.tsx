@@ -1,5 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
+import { saveCustom } from '../../../firebase/db';
+import { useDialogStore } from '../../../store/zustand/useDialogStore';
 import MoveForge from '../Spellbook/MoveForge';
 
 // Mock Firebase db save action
@@ -45,15 +47,15 @@ describe('MoveForge Template', () => {
   });
 
   it('triggers save callback successfully', async () => {
-    const alertMock = vi.spyOn(window, 'alert').mockImplementation(() => {});
     render(<MoveForge campaignId="camp123" />);
 
     const saveBtn = screen.getByRole('button', { name: /Save to Campaign/i });
     fireEvent.click(saveBtn);
 
     await waitFor(() => {
-      expect(alertMock).toHaveBeenCalled();
+      expect(saveCustom).toHaveBeenCalledWith('camp123', 'moves', expect.objectContaining({ id: expect.any(String) }));
+      expect(useDialogStore.getState().dialog?.title).toBe('Saved');
     });
-    alertMock.mockRestore();
+    useDialogStore.getState().close(null);
   });
 });

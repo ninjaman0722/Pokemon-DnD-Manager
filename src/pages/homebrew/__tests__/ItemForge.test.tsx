@@ -1,5 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
+import { saveCustom } from '../../../firebase/db';
+import { useDialogStore } from '../../../store/zustand/useDialogStore';
 import ItemForge from '../ItemForge';
 
 // Mock Firebase db save action
@@ -42,7 +44,6 @@ describe('ItemForge Template', () => {
   });
 
   it('triggers dynamic rules builder callbacks and allows saving', async () => {
-    const windowAlertMock = vi.spyOn(window, 'alert').mockImplementation(() => {});
     render(<ItemForge campaignId="camp123" />);
 
     // Rules builder test
@@ -54,8 +55,9 @@ describe('ItemForge Template', () => {
     fireEvent.click(saveBtn);
 
     await waitFor(() => {
-      expect(windowAlertMock).toHaveBeenCalled();
+      expect(saveCustom).toHaveBeenCalledWith('camp123', 'items', expect.objectContaining({ id: 'new-custom-item', triggers: [expect.objectContaining({ event: { id: 'on_turn_end' } })] }));
+      expect(useDialogStore.getState().dialog?.title).toBe('Saved');
     });
-    windowAlertMock.mockRestore();
+    useDialogStore.getState().close(null);
   });
 });
