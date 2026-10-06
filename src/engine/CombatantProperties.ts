@@ -1,12 +1,11 @@
 import { evaluateAllConditions, evaluateFormula, broadcastBattleEvent } from './rules/RuleEvaluator';
-import { AbilityMechanics } from './data/abilities';
-import { ItemMechanics } from './data/items';
 import { TrainerSkillMechanics } from './data/skills';
 import { WeatherMechanics, TerrainMechanics, RoomMechanics } from './data/fields';
 import { MoveMechanics } from './data/MoveMechanics';
 import { StatusMechanics } from './data/statuses';
 import { TypeEffectiveness } from './TypeDictionary';
 import { weatherMatches } from './rules/ruleHelpers';
+import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
 
 export interface TypeInterceptionResult {
   wasAbsorbed: boolean;
@@ -458,16 +457,12 @@ export function getPassiveActionParameters(combatant: any, state: any, actionId:
   const results: any[] = [];
   
   // 1. Ability triggers
-  const abId = combatant.ability_id?.toLowerCase() || '';
-  const fallbackAbTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-  const abTriggers = combatant.custom_ability?.triggers || combatant.ability?.triggers || fallbackAbTriggers;
+  const abTriggers = getAbilityTriggers(combatant);
 
   // 2. Held item triggers
   const itemsSuppressed = isMagicRoomActive(state);
   const includeItems = !combatant.held_item_consumed && !itemsSuppressed;
-  const itemId = combatant.held_item_id?.toLowerCase() || '';
-  const fallbackItemTriggers = itemId ? (ItemMechanics[itemId] || []) : [];
-  const itemTriggers = combatant.custom_held_item?.triggers || combatant.held_item?.triggers || fallbackItemTriggers;
+  const itemTriggers = getItemTriggers(combatant);
 
   const allTriggers = [
     ...(abTriggers || []),
@@ -622,15 +617,12 @@ export function checkDynamicProperty(
     (isNeutralizingGasActive && abId !== 'neutralizing-gas')
   ) && abId !== 'battle-bond';
 
-  const fallbackAbTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-  const abTriggers = isAbilitySuppressed ? [] : (combatant.custom_ability?.triggers || combatant.ability?.triggers || fallbackAbTriggers);
+  const abTriggers = isAbilitySuppressed ? [] : (getAbilityTriggers(combatant));
 
   // 2. Held item triggers
   const itemsSuppressed = isMagicRoomActive(state);
   const includeItems = !combatant.held_item_consumed && !itemsSuppressed;
-  const itemId = combatant.held_item_id?.toLowerCase() || '';
-  const fallbackItemTriggers = itemId ? (ItemMechanics[itemId] || []) : [];
-  const itemTriggers = combatant.custom_held_item?.triggers || combatant.held_item?.triggers || fallbackItemTriggers;
+  const itemTriggers = getItemTriggers(combatant);
 
   // 3. Trainer Skill/Perk triggers
   const trainerPerks = combatant.active_perks || [];
@@ -1001,16 +993,12 @@ export function getPassiveStatMultiplier(combatant: any, state: any, statName: s
   let finalMultiplier = 1;
 
   // 1. Check ability triggers
-  const abId = combatant.ability_id?.toLowerCase() || '';
-  const fallbackAbTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-  const abTriggers = combatant.custom_ability?.triggers || combatant.ability?.triggers || fallbackAbTriggers;
+  const abTriggers = getAbilityTriggers(combatant);
 
   // 2. Check held item triggers
   const itemsSuppressed = isMagicRoomActive(state);
   const includeItems = !combatant.held_item_consumed && !itemsSuppressed;
-  const itemId = combatant.held_item_id?.toLowerCase() || '';
-  const fallbackItemTriggers = itemId ? (ItemMechanics[itemId] || []) : [];
-  const itemTriggers = combatant.custom_held_item?.triggers || combatant.held_item?.triggers || fallbackItemTriggers;
+  const itemTriggers = getItemTriggers(combatant);
 
   // 3. Status condition triggers
   const statusConditions = combatant.status_conditions || [];
@@ -1067,7 +1055,7 @@ export function getPassiveStatMultiplier(combatant: any, state: any, statName: s
 
   for (const other of otherActiveCombatants) {
     const abId = (other.ability_id || '').toLowerCase().trim();
-    const abTriggers = other.custom_ability?.triggers || other.ability?.triggers || AbilityMechanics[abId] || [];
+    const abTriggers = getAbilityTriggers(other);
     
     for (const trigger of abTriggers) {
       if ((trigger.event?.id || trigger.event) === 'passive') {
@@ -1153,13 +1141,9 @@ export function getPassiveStatMultiplier(combatant: any, state: any, statName: s
 export function getDynamicStabMultiplier(combatant: any, _state: any, context: any, defaultStab: number): number {
   if (!combatant) return defaultStab;
   
-  const abId = combatant.ability_id?.toLowerCase() || '';
-  const fallbackAbTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-  const abTriggers = combatant.custom_ability?.triggers || combatant.ability?.triggers || fallbackAbTriggers;
+  const abTriggers = getAbilityTriggers(combatant);
   
-  const itemId = combatant.held_item_id?.toLowerCase() || '';
-  const fallbackItemTriggers = itemId ? (ItemMechanics[itemId] || []) : [];
-  const itemTriggers = combatant.custom_held_item?.triggers || combatant.held_item?.triggers || fallbackItemTriggers;
+  const itemTriggers = getItemTriggers(combatant);
   
   const trainerPerks = combatant.active_perks || [];
   const skillTriggers = trainerPerks.flatMap((perkName: string) => {
@@ -1216,9 +1200,7 @@ export function getPassiveDamageMultiplier(
     const attackerBypasses = attacker && doesAttackerBypassAbilities(attacker, state);
 
     // 1. Process Ability Triggers
-    const abId = entity.ability_id?.toLowerCase() || '';
-    const fallbackTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-    const triggers = entity.custom_ability?.triggers || entity.ability?.triggers || fallbackTriggers;
+    const triggers = getAbilityTriggers(entity);
     if (triggers && !(attackerBypasses && isBypassableAbility)) {
       for (const rule of triggers) {
         if (rule.event?.id === 'passive' || rule.event?.id === 'on_damage_calculation') {
@@ -1251,9 +1233,7 @@ export function getPassiveDamageMultiplier(
     // 2. Process Held Item Triggers
     const itemsSuppressed = isMagicRoomActive(state);
     const includeItems = !entity.held_item_consumed && !itemsSuppressed;
-    const itemId = entity.held_item_id?.toLowerCase() || '';
-    const fallbackItemTriggers = itemId ? (ItemMechanics[itemId] || []) : [];
-    const itemTriggers = entity.custom_held_item?.triggers || entity.held_item?.triggers || fallbackItemTriggers;
+    const itemTriggers = getItemTriggers(entity);
     if (includeItems && itemTriggers) {
       for (const rule of itemTriggers) {
         if (rule.event?.id === 'passive' || rule.event?.id === 'on_damage_calculation') {
@@ -1411,9 +1391,7 @@ export function getContactRecoilPercent(combatant: any, _state?: any): number {
   if (combatant.ability?.contact_recoil_percent !== undefined) return combatant.ability.contact_recoil_percent;
   if (combatant.custom_ability?.contact_recoil_percent !== undefined) return combatant.custom_ability.contact_recoil_percent;
 
-  const abId = combatant.ability_id?.toLowerCase() || '';
-  const fallbackTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-  const triggers = combatant.custom_ability?.triggers || combatant.ability?.triggers || fallbackTriggers;
+  const triggers = getAbilityTriggers(combatant);
   if (triggers && triggers.length > 0) {
     for (const rule of triggers) {
       if (rule.event?.id === 'passive') {
@@ -1576,16 +1554,12 @@ function checkDynamicAbsorption(combatant: any, state: any, incomingType: string
   if (!combatant) return { wasAbsorbed: false };
   
   // 1. Abilities
-  const abId = combatant.ability_id?.toLowerCase() || '';
-  const fallbackAbTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-  const abTriggers = combatant.custom_ability?.triggers || combatant.ability?.triggers || fallbackAbTriggers;
+  const abTriggers = getAbilityTriggers(combatant);
 
   // 2. Held Items
   const itemsSuppressed = isMagicRoomActive(state);
   const includeItems = !combatant.held_item_consumed && !itemsSuppressed;
-  const itemId = combatant.held_item_id?.toLowerCase() || '';
-  const fallbackItemTriggers = itemId ? (ItemMechanics[itemId] || []) : [];
-  const itemTriggers = combatant.custom_held_item?.triggers || combatant.held_item?.triggers || fallbackItemTriggers;
+  const itemTriggers = getItemTriggers(combatant);
 
   // 3. Trainer Skills
   const trainerPerks = combatant.active_perks || [];
@@ -1664,7 +1638,7 @@ export function evaluateTypeInterception(
   if (absorbResult.wasAbsorbed) return absorbResult;
   
   // Generic Wonder Guard / Immunity check via rules
-  const triggers = target.custom_ability?.triggers || target.ability?.triggers || (target.ability_id ? AbilityMechanics[target.ability_id.toLowerCase()] : []);
+  const triggers = getAbilityTriggers(target);
   if (triggers) {
     for (const rule of triggers) {
       // Legacy wonder_guard_shield check
@@ -1714,10 +1688,8 @@ export function evaluateStatStageReduction(
   const s = stat.toLowerCase();
 
   // Gather rules and evaluate on_stat_reduction event
-  const abId = target.ability_id?.toLowerCase() || '';
-  const fallbackTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-  const abTriggers = target.custom_ability?.triggers || target.ability?.triggers || fallbackTriggers;
-  const itemTriggers = (!target.held_item_consumed) ? (target.custom_held_item?.triggers || target.held_item?.triggers || ItemMechanics[target.held_item_id?.toLowerCase()]) : [];
+  const abTriggers = getAbilityTriggers(target);
+  const itemTriggers = getItemTriggers(target);
   const rules = [...(abTriggers || []), ...(itemTriggers || [])];
 
   if (rules && rules.length > 0) {
@@ -1819,10 +1791,8 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
   // Evaluate dynamic status immunity rules
   if (typeof combatantOrAbilityId !== 'string') {
     const checkStatusRules = (c: any) => {
-      const abId = c.ability_id?.toLowerCase() || '';
-      const fallbackTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-      const abTriggers = c.custom_ability?.triggers || c.ability?.triggers || fallbackTriggers;
-      const itemTriggers = (!c.held_item_consumed) ? (c.custom_held_item?.triggers || c.held_item?.triggers || ItemMechanics[c.held_item_id?.toLowerCase()]) : [];
+      const abTriggers = getAbilityTriggers(c);
+      const itemTriggers = getItemTriggers(c);
       const rules = [...(abTriggers || []), ...(itemTriggers || [])];
 
       if (rules && rules.length > 0) {

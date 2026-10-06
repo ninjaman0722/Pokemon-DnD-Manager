@@ -3,10 +3,9 @@ import { getEffectiveSpeed, getInitiativeScore, speedContext } from './turnOrder
 import { getTypeMultiplier } from './TypeDictionary';
 import { translateAilment } from './PokeApiTranslator';
 import { getCombatantAccuracyMultiplier, getCombatantWeatherEvasion, checkDynamicProperty, getModifiedMovePriority, isCombatantImmuneToCrits } from './CombatantProperties';
-import { AbilityMechanics } from './data/abilities';
-import { ItemMechanics } from './data/items';
 import { evaluateMathExpression } from '../utils/formulaEvaluator';
 import FormulaConstants from './data/FormulaConstants.json';
+import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
 
 export interface SimulatedAction {
   pokemonId: string;
@@ -606,8 +605,7 @@ export function calculateTurnPreview(
   // Scan all combatants for generic ability/item chance overrides (Turn-End, Passive, etc.)
   for (const c of simulatedCombatants) {
     const abId = c.ability_id?.toLowerCase() || '';
-    const fallbackTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-    const abTriggers = c.custom_ability?.triggers || c.ability?.triggers || fallbackTriggers;
+    const abTriggers = getAbilityTriggers(c);
     if (abTriggers && abTriggers.length > 0) {
       for (let ruleIndex = 0; ruleIndex < abTriggers.length; ruleIndex++) {
         const rule = abTriggers[ruleIndex];
@@ -680,7 +678,7 @@ export function calculateTurnPreview(
 
     // Scan held items
     const itemId = c.held_item_id?.toLowerCase() || '';
-    const itemTriggers = (!c.held_item_consumed) ? (c.custom_held_item?.triggers || c.held_item?.triggers || ItemMechanics[itemId] || []) : [];
+    const itemTriggers = getItemTriggers(c);
     if (itemTriggers && itemTriggers.length > 0) {
       for (let ruleIndex = 0; ruleIndex < itemTriggers.length; ruleIndex++) {
         const rule = itemTriggers[ruleIndex];
