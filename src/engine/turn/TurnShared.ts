@@ -10,30 +10,6 @@ import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
 import { weatherMatches } from '../rules/ruleHelpers';
 import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics } from '../data/fields';
 
-export function getSpAtk(stages: any): number {
-  return stages['special-attack'] ?? stages['special_attack'] ?? stages['sp-atk'] ?? stages['sp. atk'] ?? 0;
-}
-
-export function setSpAtk(stages: any, val: number) {
-  if (stages['special-attack'] !== undefined) stages['special-attack'] = val;
-  else if (stages['special_attack'] !== undefined) stages['special_attack'] = val;
-  else if (stages['sp-atk'] !== undefined) stages['sp-atk'] = val;
-  else if (stages['sp. atk'] !== undefined) stages['sp. atk'] = val;
-  else stages['special-attack'] = val;
-}
-
-export function getSpDef(stages: any): number {
-  return stages['special-defense'] ?? stages['special_defense'] ?? stages['sp-def'] ?? stages['sp. def'] ?? 0;
-}
-
-export function setSpDef(stages: any, val: number) {
-  if (stages['special-defense'] !== undefined) stages['special-defense'] = val;
-  else if (stages['special_defense'] !== undefined) stages['special_defense'] = val;
-  else if (stages['sp-def'] !== undefined) stages['sp-def'] = val;
-  else if (stages['sp. def'] !== undefined) stages['sp. def'] = val;
-  else stages['special-defense'] = val;
-}
-
 export function getMoveAction(moveName: string, actionId: string) {
   const moveLower = moveName.toLowerCase().replace(/ /g, '-').replace(/'/g, '');
   const rules = MoveMechanics[moveLower] || [];

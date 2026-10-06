@@ -20,16 +20,12 @@ import {
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
 import moveGroups from '../data/moveGroups.json';
-import { weatherMatches, moveHasFlag } from '../rules/ruleHelpers';
+import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { translateMoveToRules } from '../PokeApiTranslator';
 import { getTypeMultiplier } from '../TypeDictionary';
 
 import {
-  getSpAtk,
-  setSpAtk,
-  getSpDef,
-  setSpDef,
   getMoveAction,
   applyRuleUpdates,
   checkAndTriggerHPMilestones,
@@ -274,14 +270,14 @@ export function executeMoveAction(
         if (statBoost) {
           const stages = { ...(actor.stat_stages || {}) };
           if (statBoost === 'special-attack') {
-            setSpAtk(stages, Math.min(6, getSpAtk(stages) + 1));
+            setStatStageValue(stages, 'special-attack', Math.min(6, getStatStageValue(stages, 'special-attack') + 1));
             nextLogs.push(`📈 ${actorLogName}'s Special Attack rose!`);
           } else if (statBoost === 'defense') {
             stages.defense = Math.min(6, (stages.defense || 0) + 1);
             nextLogs.push(`📈 ${actorLogName}'s Defense rose!`);
           } else if (statBoost === 'geomancy_special') {
-            setSpAtk(stages, Math.min(6, getSpAtk(stages) + 2));
-            setSpDef(stages, Math.min(6, getSpDef(stages) + 2));
+            setStatStageValue(stages, 'special-attack', Math.min(6, getStatStageValue(stages, 'special-attack') + 2));
+            setStatStageValue(stages, 'special-defense', Math.min(6, getStatStageValue(stages, 'special-defense') + 2));
             stages.speed = Math.min(6, (stages.speed || 0) + 2);
             nextLogs.push(`📈 ${actorLogName}'s Special Attack, Special Defense, and Speed rose sharply!`);
           }
@@ -1054,12 +1050,12 @@ export function executeMoveAction(
           const userStages = { ...(actor.stat_stages || {}) };
           const targetStages = { ...(target.stat_stages || {}) };
           const tmpAtk = userStages.attack || 0;
-          const tmpSpAtk = getSpAtk(userStages);
+          const tmpSpAtk = getStatStageValue(userStages, 'special-attack');
           
           userStages.attack = targetStages.attack || 0;
-          setSpAtk(userStages, getSpAtk(targetStages));
+          setStatStageValue(userStages, 'special-attack', getStatStageValue(targetStages, 'special-attack'));
           targetStages.attack = tmpAtk;
-          setSpAtk(targetStages, tmpSpAtk);
+          setStatStageValue(targetStages, 'special-attack', tmpSpAtk);
           
           actor.stat_stages = userStages;
           target.stat_stages = targetStages;
@@ -1070,12 +1066,12 @@ export function executeMoveAction(
           const userStages = { ...(actor.stat_stages || {}) };
           const targetStages = { ...(target.stat_stages || {}) };
           const tmpDef = userStages.defense || 0;
-          const tmpSpDef = getSpDef(userStages);
+          const tmpSpDef = getStatStageValue(userStages, 'special-defense');
           
           userStages.defense = targetStages.defense || 0;
-          setSpDef(userStages, getSpDef(targetStages));
+          setStatStageValue(userStages, 'special-defense', getStatStageValue(targetStages, 'special-defense'));
           targetStages.defense = tmpDef;
-          setSpDef(targetStages, tmpSpDef);
+          setStatStageValue(targetStages, 'special-defense', tmpSpDef);
           
           actor.stat_stages = userStages;
           target.stat_stages = targetStages;

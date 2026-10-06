@@ -17,8 +17,8 @@ export function normalizeStatKey(stat: string): string {
 
 // Stored stat_stages may use an older key spelling; read and write whichever one is present.
 const LEGACY_STAGE_KEYS: Record<string, string[]> = {
-  'special-attack': ['special-attack', 'special_attack', 'sp-atk'],
-  'special-defense': ['special-defense', 'special_defense', 'sp-def'],
+  'special-attack': ['special-attack', 'special_attack', 'sp-atk', 'sp. atk'],
+  'special-defense': ['special-defense', 'special_defense', 'sp-def', 'sp. def'],
   attack: ['attack', 'atk'],
   defense: ['defense', 'def'],
   speed: ['speed', 'spe']
