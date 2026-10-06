@@ -1,5 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
+import { saveCustom } from '../../../firebase/db';
+import { useDialogStore } from '../../../store/zustand/useDialogStore';
 import AbilityForge from '../Spellbook/AbilityForge';
 
 const mockSavedAbilities = [
@@ -52,16 +54,16 @@ describe('AbilityForge Template', () => {
   });
 
   it('allows saving the ability and alerts user', async () => {
-    const alertMock = vi.spyOn(window, 'alert').mockImplementation(() => {});
     render(<AbilityForge campaignId="camp123" />);
 
     const saveBtn = screen.getByRole('button', { name: /Save to Campaign/i });
     fireEvent.click(saveBtn);
 
     await waitFor(() => {
-      expect(alertMock).toHaveBeenCalled();
+      expect(saveCustom).toHaveBeenCalledWith('camp123', 'abilities', { id: 'new-custom-ability', name: 'New Custom Ability', description: '', triggers: [] });
+      expect(useDialogStore.getState().dialog?.title).toBe('Saved');
     });
-    alertMock.mockRestore();
+    useDialogStore.getState().close(null);
   });
 
   it('loads an existing custom ability, extracts properties, and locks ID', async () => {
@@ -93,11 +95,10 @@ describe('AbilityForge Template', () => {
     const duplicateBtn = screen.getByRole('button', { name: /Duplicate as Copy/i });
     expect(duplicateBtn).toBeDefined();
 
-    // Click "Duplicate as Copy" and mock the alert
-    const alertMock = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    // Click "Duplicate as Copy"
     fireEvent.click(duplicateBtn);
-    expect(alertMock).toHaveBeenCalled();
-    alertMock.mockRestore();
+    expect(useDialogStore.getState().dialog?.title).toBe('Duplicated');
+    useDialogStore.getState().close(null);
 
     // Verify it switched back to Create Mode
     expect(screen.getByText(/Creating New Custom Ability Draft/i)).toBeDefined();
