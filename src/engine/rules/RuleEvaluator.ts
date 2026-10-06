@@ -497,9 +497,10 @@ export function evaluateCondition(cond: { id: string; parameters?: Record<string
     case 'check_move_type': {
       const move = moveOf(context);
       if (!move) return false;
-      const expected = norm(params.value);
-      if (params.move_property === 'Category') return is(op, norm(move.category) === expected);
-      return is(op, norm(getModifiedMoveType(context.attacker, move.type || 'Normal', context)) === expected);
+      // value may list several types: 'Bug,Ghost,Dark' matches any of them
+      const expected = String(params.value || '').split(',').map(norm);
+      if (params.move_property === 'Category') return is(op, expected.includes(norm(move.category)));
+      return is(op, expected.includes(norm(getModifiedMoveType(context.attacker, move.type || 'Normal', context))));
     }
 
     case 'check_original_move_type': {
@@ -669,7 +670,8 @@ export function evaluateCondition(cond: { id: string; parameters?: Record<string
     }
 
     default:
-      return true;
+      // Unknown ids are a data error; failing closed keeps a typo from making an effect always apply
+      return false;
   }
 }
 

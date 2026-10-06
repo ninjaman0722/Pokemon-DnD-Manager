@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { runRules, broadcastBattleEvent, type Rule } from '../rules/RuleEvaluator';
+import { runRules, broadcastBattleEvent, evaluateAllConditions, type Rule } from '../rules/RuleEvaluator';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
 import { ItemMechanics } from '../data/items';
 import { StatusMechanics } from '../data/statuses';
@@ -61,6 +61,22 @@ describe('rule engine (merged RuleEvaluator)', () => {
     expect(getAbilityTriggers(c)).toBe(AbilityMechanics['speed-boost']);
     expect(getItemTriggers(c)).toBe(ItemMechanics['leftovers']);
     expect(getItemTriggers({ ...c, held_item_consumed: true })).toEqual([]);
+  });
+
+  it('an unknown condition id fails instead of passing (Technician used to boost every move)', () => {
+    const c = mon('a');
+    const rule: Rule = { event: { id: 'on_turn_end' }, conditions: [{ id: 'check_no_such_thing', parameters: {} }], actions: [{ id: 'display_badge', parameters: { text: 'yes' } }] };
+    expect(runRules('on_turn_end', [rule], { attacker: c, activeCombatants: [c], session: {} }).logs).toEqual([]);
+    const tech = AbilityMechanics['technician'].find(r => r.conditions?.some((x: any) => x.id === 'check_move_bp'))!;
+    expect(evaluateAllConditions(tech.conditions, c, { attacker: c, move: { power: 90 } } as any)).toBe(false);
+    expect(evaluateAllConditions(tech.conditions, c, { attacker: c, move: { power: 40 } } as any)).toBe(true);
+  });
+
+  it('check_move_type takes a comma list (Rattled: Bug, Ghost or Dark)', () => {
+    const c = mon('a');
+    const cond = [{ id: 'check_move_type', parameters: { value: 'Bug,Ghost,Dark' } }];
+    expect(evaluateAllConditions(cond, c, { attacker: c, move: { type: 'Ghost' } } as any)).toBe(true);
+    expect(evaluateAllConditions(cond, c, { attacker: c, move: { type: 'Fire' } } as any)).toBe(false);
   });
 
   it('broadcast ignores a consumed held item', () => {

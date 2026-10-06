@@ -129,7 +129,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {}
         },
         {
-          "id": "check_moving_last",
+          "id": "check_is_last",
           "parameters": {}
         }
       ],
@@ -3781,8 +3781,10 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {}
         },
         {
-          "id": "check_target_status",
+          "id": "check_status",
           "parameters": {
+            "target": "target",
+            "operator": "Specific Status",
             "status_value": "Poisoned"
           }
         }
@@ -4149,7 +4151,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {}
         },
         {
-          "id": "check_type_multiplier",
+          "id": "check_move_effectiveness",
           "parameters": {
             "operator": "Greater Than",
             "value": 1
@@ -5198,9 +5200,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {}
         },
         {
-          "id": "check_move_type_group",
+          "id": "check_move_type",
           "parameters": {
-            "types": "Bug,Ghost,Dark"
+            "value": "Bug,Ghost,Dark"
           }
         }
       ],
@@ -6946,7 +6948,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {}
         },
         {
-          "id": "check_move_base_power",
+          "id": "check_move_bp",
           "parameters": {
             "operator": "Less Than or Equal To",
             "value": 60
@@ -7132,7 +7134,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {}
         },
         {
-          "id": "check_type_multiplier",
+          "id": "check_move_effectiveness",
           "parameters": {
             "operator": "Less Than",
             "value": 1

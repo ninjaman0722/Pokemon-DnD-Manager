@@ -370,5 +370,21 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'suppress_held_items', label: 'Suppress Held Items', parameters: [] },
   { id: 'swap_defenses', label: 'Swap Defense and Sp. Def', parameters: [] },
   { id: 'counts_as', label: 'Weather Counts As', parameters: [{ id: 'weather', label: 'Weather', type: 'dynamic_list', list_source: 'weather' }] },
+  // Move mechanics (on a move's own rules; the move executor reads them)
+  { id: 'multi_hit_move', label: 'Multi-Hit Move', parameters: [{ id: 'min_hits', label: 'Min Hits', type: 'number', default: 2 }, { id: 'max_hits', label: 'Max Hits', type: 'number', default: 5 }] },
+  { id: 'charge_move', label: 'Two-Turn Charge Move', parameters: [{ id: 'charge_turns', label: 'Charge Turns', type: 'number', default: 1 }, { id: 'semi_invulnerable', label: 'Semi-Invulnerable State', type: 'string' }] },
+  { id: 'recharge_move', label: 'Must Recharge Next Turn', parameters: [] },
+  { id: 'ohko_move', label: 'One-Hit KO Move', parameters: [{ id: 'base_accuracy', label: 'Base Accuracy', type: 'number', default: 30 }] },
+  { id: 'fixed_damage_move', label: 'Fixed Damage Move', parameters: [{ id: 'damage_type', label: 'Damage Type', type: 'string' }, { id: 'value', label: 'Value', type: 'number' }] },
+  { id: 'self_destruct_move', label: 'User Faints', parameters: [] },
+  { id: 'recoil_half_hp_move', label: 'User Loses Half Max HP', parameters: [] },
+  { id: 'pivot_move', label: 'Switch Out After Use', parameters: [{ id: 'pivot_type', label: 'Pivot Type', type: 'string' }] },
+  { id: 'phaze_move', label: 'Force Target to Switch', parameters: [] },
+  { id: 'bypass_protection', label: 'Bypasses Protect', parameters: [] },
+  { id: 'bypass_semi_invulnerability', label: 'Hits Semi-Invulnerable Targets', parameters: [{ id: 'bypasses', label: 'State (flying, underground...)', type: 'string' }] },
+  { id: 'scatter_hazard_move', label: 'Sets a Hazard', parameters: [{ id: 'hazard', label: 'Hazard', type: 'dynamic_list', list_source: 'hazard' }] },
+  { id: 'swap_stats_move', label: 'Swap Stats', parameters: [{ id: 'swap_type', label: 'Swap Type', type: 'string' }] },
+  { id: 'substitute_move', label: 'Create a Substitute', parameters: [{ id: 'hp_cost_percent', label: 'HP Cost %', type: 'number', default: 25 }] },
+  { id: 'heal', label: 'Heal (move)', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }, { id: 'amount', label: 'Amount (e.g. 50%)', type: 'string' }] },
   ...ENGINE_PROPERTY_ACTIONS
 ];
