@@ -137,18 +137,19 @@ describe('The program never rolls', () => {
     expect(missed.logs.some(l => l.includes('missed'))).toBe(true);
   });
 
-  it("uses the DM's damage roll (85-100), floored once at the end of the formula", () => {
+  it("uses the DM's damage roll (85-100) at PS's step (sim/battle.ts randomizer, after crit, before STAB)", () => {
     const attacker = mon('attacker', 'player', { moves_details: { Tackle: { name: 'Tackle', type: 'normal', category: 'physical', power: 40, accuracy: 100 } } });
     const target = mon('target', 'opponent');
     const session = { active_pokemon_ids: ['attacker', 'target'], queued_actions: { attacker: fight('attacker', 'Tackle', ['target']) } };
     const answers = (roll: number) => ({ isCrit_attacker_with_Tackle_on_target: false, damageRoll_attacker_with_Tackle_on_target: roll });
 
-    // Level 50, 40 power, Attack = Defense, STAB 1.5: ((22 * 40 / 50) + 2) = 19.6 -> 19.6 * roll * 1.5, floored
+    // PS getDamage/modifyDamage, Level 50, 40 power, Attack = Defense: int(int(22 * 40 * A / A) / 50) + 2 = 17 + 2 = 19
+    // randomizer: int(int(19 * roll) / 100); then STAB modify(x, 1.5) = int((x * 6144 + 2047) / 4096)
     const hpAfter = (roll: number) =>
       resolveTurn([attacker, target], [attacker, target], session, answers(roll)).hpUpdates['target'];
-    expect(200 - hpAfter(100)).toBe(Math.floor(19.6 * 1.0 * 1.5)); // 29
-    expect(200 - hpAfter(85)).toBe(Math.floor(19.6 * 0.85 * 1.5)); // 24
-    expect(200 - hpAfter(93)).toBe(Math.floor(19.6 * 0.93 * 1.5)); // 27
+    expect(200 - hpAfter(100)).toBe(28); // 19 -> int(28.99) = 28
+    expect(200 - hpAfter(85)).toBe(24);  // int(16.15) = 16 -> int(24.49) = 24
+    expect(200 - hpAfter(93)).toBe(25);  // int(17.67) = 17 -> int(25.99) = 25
 
     // An out-of-range answer doesn't count: the roll stays pending
     const bad = { ...answers(84) };

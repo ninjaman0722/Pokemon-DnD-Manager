@@ -10,12 +10,12 @@ const NONE: Record<FieldKind, string> = { weather: 'Clear', terrain: 'None', roo
 
 const titleCase = (s: string) => s.replace(/\b\w/g, c => c.toUpperCase());
 
-// Sunny Day, Rain Dance... are a counts_as rule plus a copy of another weather's rules: list only the base.
+// Sunny Day, Rain Dance... are only a counts_as rule (they share their base weather's rules): list only the base.
 function isAlias(rules: Rule[]): boolean {
   const target = rules.flatMap(r => r.actions || []).find(a => a.id === 'counts_as')?.parameters?.weather;
   if (!target) return false;
   const rest = rules.filter(r => !r.actions?.some(a => a.id === 'counts_as'));
-  return JSON.stringify(rest) === JSON.stringify(WeatherMechanics[String(target).toLowerCase()]);
+  return rest.length === 0 || JSON.stringify(rest) === JSON.stringify(WeatherMechanics[String(target).toLowerCase()]);
 }
 
 // Computed at import, before useHomebrewSync adds campaign entries to the registries.

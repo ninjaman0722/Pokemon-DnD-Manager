@@ -17,12 +17,16 @@ export const StatusMechanics: Record<string, Rule[]> = {
             property_name: "ignore_status_effect",
             expected_params: { status: "burn", effect: "attack_penalty" }
           }
+        },
+        {
+          id: "check_move_name",
+          parameters: { operator: "Not Equal To", value: "Facade" }
         }
       ],
       actions: [
         {
-          id: "multiply_stat",
-          parameters: { stat: "Attack", multiplier: 0.5 }
+          id: "multiply_damage",
+          parameters: { multiplier: 0.5 }
         }
       ]
     },
@@ -57,12 +61,16 @@ export const StatusMechanics: Record<string, Rule[]> = {
             property_name: "ignore_status_effect",
             expected_params: { status: "burn", effect: "attack_penalty" }
           }
+        },
+        {
+          id: "check_move_name",
+          parameters: { operator: "Not Equal To", value: "Facade" }
         }
       ],
       actions: [
         {
-          id: "multiply_stat",
-          parameters: { stat: "Attack", multiplier: 0.5 }
+          id: "multiply_damage",
+          parameters: { multiplier: 0.5 }
         }
       ]
     },

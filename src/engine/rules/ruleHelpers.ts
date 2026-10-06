@@ -1,5 +1,6 @@
 // Small shared helpers for the rule engine and the turn pipeline. They import only data, so anything can use them.
 import { WeatherMechanics } from '../data/fields';
+import type { Rule } from './RuleEvaluator';
 import moveGroups from '../data/moveGroups.json';
 
 export const STAT_STAGE_KEYS = ['attack', 'defense', 'special-attack', 'special-defense', 'speed', 'accuracy', 'evasion'];
@@ -82,6 +83,24 @@ function canonicalWeather(name: string): string {
 }
 
 export const weatherMatches = (active: string, expected: string) => canonicalWeather(active) === canonicalWeather(expected);
+
+/**
+ * A weather's rules plus those of the weather it counts_as (and so on), for its damage modifiers and move failures:
+ * a homebrew weather that only counts_as sun boosts Fire like sun. Not for end-of-turn effects (Snow counts as hail
+ * but deals no damage).
+ */
+export function weatherRuleChain(name: string): Rule[] {
+  const rules: Rule[] = [];
+  const seen = new Set<string>();
+  let current = String(name || '').toLowerCase().trim();
+  while (current && !seen.has(current)) {
+    seen.add(current);
+    const own = WeatherMechanics[current] || [];
+    rules.push(...own);
+    current = String(own.flatMap(r => r.actions || []).find(a => a.id === 'counts_as')?.parameters?.weather || '').toLowerCase().trim();
+  }
+  return rules;
+}
 
 /** 'Sleep Powder', 'sleep_powder' -> 'sleep-powder' */
 export const moveSlug = (move: any) => String(move?.name || move?.id || move || '').toLowerCase().trim().replace(/[\s_]+/g, '-');

@@ -627,7 +627,7 @@ describe('Abilities Backlog Integration Tests', () => {
 
       // 1. Technician: BP <= 60 scales by 1.5x
       const techDmg = calculateBaseRawDamage(techAttacker, defender, smallMove, 1, 1, 'clear', false, {});
-      expect(techDmg).toBe(29); // 19.2 * 1.5 = 28.8 -> Math.floor(28.8) = 28 but pre-floor multiplication resolves to 29!
+      expect(techDmg).toBe(28); // PS data/abilities.ts technician onBasePower: BP 60 -> int(22 * 60 / 50) + 2 = 28 (Atk = Def)
 
       // 2. Multiscale: 0.5x damage taken at 100% HP
       const normalTake = calculateBaseRawDamage(attacker, defender, smallMove, 1, 1, 'clear', false, {});
@@ -914,7 +914,10 @@ describe('Abilities Backlog Integration Tests', () => {
       const normalSlashDmg = calculateBaseRawDamage(normalAttacker, normalDefender, slashMove, 1.0, 1.0, 'clear', false, {});
       // For Aerilate, Slash type is converted to flying, and damage is boosted by 1.2x
       const aerilateSlashDmg = calculateBaseRawDamage(aerilateAttacker, normalDefender, slashMove, 1.0, 1.0, 'clear', false, {});
-      expect(aerilateSlashDmg).toBe(59);
+      // Our engine applies Aerilate's 1.2x as a final modifier: 32 -> STAB 48 -> modify(48, 1.2) = 58.
+      // PS (data/abilities.ts aerilate onBasePower chainModify([4915, 4096])) boosts base power instead and gets 57;
+      // ability/item damage modifiers all sit at the final step here (see DOCS/SHOWDOWN_REFERENCE.md differences).
+      expect(aerilateSlashDmg).toBe(58);
 
       // 2. Fur Coat halves physical damage taken
       const furCoatSlashDmg = calculateBaseRawDamage(normalAttacker, furCoatDefender, slashMove, 1.0, 1.0, 'clear', false, {});
@@ -964,7 +967,8 @@ describe('Abilities Backlog Integration Tests', () => {
         }
       };
       const breakFairyDmg = calculateBaseRawDamage(normalAttacker, normalDefender, fairyMove, 1.0, 1.0, 'clear', false, stateWithAuraAndBreak);
-      expect(breakFairyDmg).toBe(Math.floor(standardFairyDmg * 0.75));
+      // Final modifier with PS modify() rounding: int((37 * 3072 + 2047) / 4096) = 28 (27.75 rounds up)
+      expect(breakFairyDmg).toBe(28);
     });
   });
 

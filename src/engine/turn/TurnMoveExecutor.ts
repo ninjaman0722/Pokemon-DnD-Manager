@@ -1,8 +1,6 @@
 import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
-import { calculateBaseRawDamage, isFixedDamageMove } from '../DamageCalculator';
+import { calculateBaseRawDamage, isFixedDamageMove, weatherBlocksMove } from '../DamageCalculator';
 import { rollFor, moveRollKey, BASE_CRIT_CHANCE, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
-import { evaluateMathExpression } from '../../utils/formulaEvaluator';
-import FormulaConstants from '../data/FormulaConstants.json';
 import {
   doesAttackerBypassAbilities,
   isCombatantLevitating,
@@ -78,6 +76,7 @@ export function executeMoveAction(
     session,
     battleEngine: {
       weather: session.field_effects?.weather || 'Clear',
+      terrain: session.field_effects?.terrain || '',
       combatants: activeStates
     }
   };
@@ -183,6 +182,13 @@ export function executeMoveAction(
   }
 
   nextLogs.push(`⚔️ ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`);
+
+  // Extreme weather stops a move before it runs (PS data/conditions.ts desolateland / primordialsea onTryMove)
+  const weatherFailure = weatherBlocksMove(actor, { ...moveData, name: moveData.name || moveName }, engineContext);
+  if (weatherFailure) {
+    nextLogs.push(weatherFailure);
+    return;
+  }
 
   // Libero / Protean type-change
   const isLiberoProtean = checkDynamicProperty(actor, engineContext, 'type_change_on_move_use') ||
@@ -634,11 +640,11 @@ export function executeMoveAction(
         { chance: BASE_CRIT_CHANCE },
         dmOverrides
       );
-      // The DM can type the damage outright; otherwise it's the formula with the table's damage roll (85-100)
+      // The DM can type the damage outright (final damage); otherwise it's the formula with the table's damage roll (85-100)
       const expectedDamageKey = `expectedDamage_${actor.id}_${moveName.replace(/ /g, '_')}_${target.id}`;
       let dmg: number = dmOverrides[expectedDamageKey];
       if (dmg === undefined) {
-        const damageAt = (roll: number) => calculateBaseRawDamage(actor, target, calcMove, res.multiplier, 1, undefined, false, undefined, roll / 100);
+        const damageAt = (roll: number) => calculateBaseRawDamage(actor, target, calcMove, res.multiplier, 1, undefined, isCrit, engineContext, roll / 100);
         dmg = damageAt(DAMAGE_ROLL_MAX);
         if (rollsDamage && damageAt(DAMAGE_ROLL_MIN) !== dmg) {
           const roll: number = rollFor(
@@ -650,7 +656,6 @@ export function executeMoveAction(
           dmg = damageAt(roll);
         }
       }
-      if (isCrit) dmg = Math.floor(dmg * evaluateMathExpression(FormulaConstants.CRITICAL_HIT_MULTIPLIER.formula, {}));
       const hasSturdy = checkDynamicProperty(target, engineContext, 'survive_fatal_hit') && !attackerBypasses;
 
       // Damage shields (Disguise, Ice Face): the first blocked hit does no damage. The form change, if any, is an on_hit_taken rule.

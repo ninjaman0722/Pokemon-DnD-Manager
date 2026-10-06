@@ -8,6 +8,8 @@ import BattleConstants from './data/BattleConstants.json';
 import { evaluateMathExpression } from '../utils/formulaEvaluator';
 import FormulaConstants from './data/FormulaConstants.json';
 import { rollFor } from './rolls';
+import { StatusMechanics } from './data/statuses';
+import { weatherRuleChain } from './rules/ruleHelpers';
 
 interface AttackingStatsData {
   level: number;
@@ -35,26 +37,25 @@ interface MoveDataForDamage {
   [key: string]: any;
 }
 
-/**
- * Standard official Pokemon damage formula (excluding RNG/Variance which is handled by DM's dice roll)
- * Base Raw Damage = (((2 * Level / 5 + 2) * Power * (A / D)) / 50 + 2) * Type Multiplier * STAB * Item/Ability Multipliers * Weather Multiplier
- * 
- * @param attacker - The attacking Pokemon's stats and details
- * @param defender - The defending Pokemon's stats and details
- * @param move - The move being used
- * @param typeMultiplier - The calculated type effectiveness multiplier (default 1)
- * @param otherMultipliers - Any additional multipliers from items, abilities (default 1)
- * @param weather - Dynamic field weather condition
- * @param isCritical - If the move is a critical hit
- * @param state - The optional battle state/session context
- * @returns The raw base damage (rounded down as per official mechanics)
- */
 /** Moves whose damage ignores the damage formula (Seismic Toss, Psywave, OHKO moves): no damage roll or crit. */
 export function isFixedDamageMove(move: { id?: string; name?: string }): boolean {
   const rules = MoveMechanics[(move.id || move.name || '').toLowerCase().trim().replace(/[\s_]+/g, '-')] || [];
   return rules.some(r => r.actions.some(a => a.id === 'fixed_damage_move' || a.id === 'ohko_move'));
 }
 
+/**
+ * Damage of one hit, following PS sim/battle-actions.ts getDamage + modifyDamage step by step:
+ * base power (terrain onBasePower) -> int(int(int(2L/5+2) * BP * A) / D) / 50) + 2 -> weather -> crit (x1.5)
+ * -> damage roll -> STAB -> type effectiveness -> burn -> final modifiers (items/abilities) -> at least 1.
+ * The preview, the resolver and the intercept modal all use this one function.
+ *
+ * @param typeMultiplier - type effectiveness (0 = immune)
+ * @param otherMultipliers - an extra final modifier from the caller (default 1)
+ * @param weather - the field weather, when `state` doesn't carry it
+ * @param isCritical - a critical hit: ignores the attacker's drops and the target's boosts, then x1.5
+ * @param state - { session, battleEngine: { weather, terrain, combatants } }: field effects and auras
+ * @param random - the damage roll as a fraction, 0.85-1 (the DM's roll / 100)
+ */
 export function calculateBaseRawDamage(
   attacker: AttackingStatsData | null | undefined, 
   defender: DefendingStatsData | null | undefined, 
@@ -114,6 +115,7 @@ export function calculateBaseRawDamage(
   
   let isCrit = isCritical;
   const combatContext = { 
+    session: state?.session,
     battleEngine: state?.battleEngine || state || {}, 
     attacker, 
     target: defender, 
@@ -169,36 +171,113 @@ export function calculateBaseRawDamage(
   // Prevent division by zero
   if (defenseStat <= 0) defenseStat = 1;
 
-  // 3. Check for STAB (Same Type Attack Bonus)
+  // 3. STAB (Same Type Attack Bonus). The typeless "???" type never gets STAB.
   const attackerTypes = attacker.types ? attacker.types.map(t => t.toLowerCase()) : [];
   const modifiedMoveType = getModifiedMoveType(attacker, move.type || 'Normal', state);
-  const isStab = modifiedMoveType && attackerTypes.includes(modifiedMoveType.toLowerCase());
+  const isTypeless = ['none', '???', 'typeless', ''].includes(String(modifiedMoveType || '').toLowerCase());
+  const isStab = !isTypeless && attackerTypes.includes(modifiedMoveType.toLowerCase());
   const stabMultiplier = isStab 
     ? getDynamicStabMultiplier(attacker, state, combatContext, BattleConstants.DEFAULT_STAB_MULTIPLIER) 
     : 1.0;
 
-  const activeWeather = weather || state?.battleEngine?.weather || state?.session?.field_effects?.weather || '';
-  const weatherMultiplier = fieldMultiplier(WeatherMechanics, activeWeather, 'multiply_damage', attacker, combatContext);
+  // 4. The damage formula in PS order and rounding (sim/battle-actions.ts getDamage + modifyDamage).
+  // BasePower event (after the crit is decided): terrain onBasePower in data/moves.ts *terrain conditions.
+  const activeTerrain = String(state?.battleEngine?.terrain || state?.session?.field_effects?.terrain || '').toLowerCase().replace(/ terrain$/, '');
+  const basePower = Math.max(1, psModify(power, chainModifiers(
+    fieldModifiers(TerrainMechanics[activeTerrain] || [], 'multiply_base_power', attacker, combatContext))));
 
-  const activeTerrain = state?.battleEngine?.terrain || state?.session?.field_effects?.terrain || '';
-  const terrainMultiplier = fieldMultiplier(TerrainMechanics, activeTerrain, 'multiply_damage', attacker, combatContext);
+  // int(int(int(2 * L / 5 + 2) * BP * A) / D) / 50) + 2
+  const level = attacker.level || 50;
+  let damage = tr(tr(tr(tr(2 * level / 5 + 2) * basePower * attackStat) / defenseStat) / 50) + 2;
 
+  // Weather (runEvent WeatherModifyDamage; data/conditions.ts raindance/sunnyday/...). counts_as weathers share the rules.
+  const activeWeather = effectiveWeather(state, weather);
+  damage = psModify(damage, chainModifiers(fieldModifiers(weatherRuleChain(activeWeather), 'multiply_damage', attacker, combatContext)));
+
+  // Critical hit: not a modifier, a plain truncation
+  if (isCrit) damage = tr(damage * evaluateMathExpression(FormulaConstants.CRITICAL_HIT_MULTIPLIER.formula, {}));
+
+  // Damage roll (sim/battle.ts randomizer): int(int(damage * (85..100)) / 100)
+  damage = tr(tr(damage * Math.round(random * 100)) / 100);
+
+  if (!isTypeless) damage = psModify(damage, stabMultiplier);
+
+  // Type effectiveness: doubled per weakness, halved (truncated) per resistance
+  if (typeMultiplier > 1 && Number.isInteger(Math.log2(typeMultiplier))) {
+    for (let m = typeMultiplier; m > 1; m /= 2) damage *= 2;
+  } else if (typeMultiplier < 1 && Number.isInteger(Math.log2(typeMultiplier))) {
+    for (let m = typeMultiplier; m < 1; m *= 2) damage = tr(damage / 2);
+  } else if (typeMultiplier !== 1) {
+    damage = tr(damage * typeMultiplier); // a custom type chart's non-power-of-two multiplier
+  }
+
+  // Burn (and any status's damage penalty): modify(damage, 0.5) after type effectiveness
+  damage = psModify(damage, chainModifiers(statusDamageModifiers(attacker, combatContext)));
+
+  // Final modifiers (runEvent ModifyDamage: Life Orb, Expert Belt, ... and the caller's multiplier)
   const passiveDamageMult = getPassiveDamageMultiplier(attacker, defender, move, state, typeMultiplier, isCrit);
+  damage = psModify(damage, chainModifiers([otherMultipliers, passiveDamageMult]));
 
-  // 4. Core Formula (Data-Driven)
-  const otherMult = otherMultipliers * weatherMultiplier * terrainMultiplier * passiveDamageMult;
-  const finalDamage = evaluateMathExpression(FormulaConstants.DAMAGE_FORMULA.formula, {
-    level: attacker.level || 50,
-    power: power,
-    attack: attackStat,
-    defense: defenseStat,
-    random,
-    stab: stabMultiplier,
-    type: typeMultiplier,
-    other: otherMult
-  });
+  // Gen 6+: at least 1 damage after the final modifiers, then 16-bit truncation
+  if (!damage) return 1;
+  return damage % 65536;
+}
 
-  return Math.floor(finalDamage);
+/** PS dex.trunc for the non-negative numbers the damage formula uses. */
+const tr = (n: number) => Math.floor(n);
+
+/** PS sim/battle.ts modify: apply a multiplier in 4096ths, rounding x.5 down. */
+export function psModify(value: number, multiplier: number): number {
+  const modifier = tr(multiplier * 4096);
+  return tr((tr(value * modifier) + 2048 - 1) / 4096);
+}
+
+/** PS sim/battle.ts chainModify, folded over several modifiers: ((M * M') + 0x800) >> 12, from 1x. */
+function chainModifiers(multipliers: number[]): number {
+  let mod = 4096;
+  for (const m of multipliers) {
+    if (m === 1) continue;
+    mod = (mod * tr(m * 4096) + 2048) >> 12;
+  }
+  return mod / 4096;
+}
+
+/** A rule multiplier: a number, or a fraction such as '5325/4096' (PS's exact terrain boost). */
+function parseMultiplier(value: unknown): number {
+  const frac = String(value ?? '').trim().match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
+  return frac ? Number(frac[1]) / Number(frac[2]) : parseFloat(String(value));
+}
+
+/** The weather on the field, or '' while a Pokémon suppresses it (Cloud Nine, Air Lock: PS field.suppressingWeather). */
+export function effectiveWeather(state: any, weather?: string): string {
+  const active = weather || state?.battleEngine?.weather || state?.session?.field_effects?.weather || '';
+  const combatants = state?.battleEngine?.combatants || [];
+  if (combatants.some((c: any) => c?.current_hp > 0 && checkDynamicProperty(c, state, 'suppress_weather'))) return '';
+  return String(active).toLowerCase().trim();
+}
+
+/** The status penalties on the attacker's damage (burn): `multiply_damage` on its statuses' passive rules. */
+function statusDamageModifiers(attacker: any, context: any): number[] {
+  const rules = (attacker.status_conditions || []).flatMap((s: any) => StatusMechanics[String(s.type || s || '').toLowerCase()] || []);
+  return fieldModifiers(rules, 'multiply_damage', attacker, context);
+}
+
+/**
+ * Why a weather makes a move fail before it runs (PS desolateland / primordialsea onTryMove), or null.
+ * Data: a passive `block_move` action on the weather's rules (or a weather it counts as), gated by conditions.
+ */
+export function weatherBlocksMove(attacker: any, move: any, state: any): string | null {
+  const context = { session: state?.session, battleEngine: state?.battleEngine || {}, attacker, move };
+  for (const rule of weatherRuleChain(effectiveWeather(state))) {
+    if (rule.event?.id !== 'passive' || !evaluateAllConditions(rule.conditions, attacker, context)) continue;
+    const block = rule.actions.find((a: any) => a.id === 'block_move');
+    if (block) {
+      return String(block.parameters?.log_text || "❌ [attacker]'s [move] failed because of the weather!")
+        .replace(/\[attacker\]/g, attacker?.name || attacker?.species_id || '')
+        .replace(/\[move\]/g, String(move?.name || move?.id || 'move').replace(/-/g, ' '));
+    }
+  }
+  return null;
 }
 
 function checkWonderRoomSwap(state: any): boolean {
@@ -339,8 +418,8 @@ export function getEffectiveStat(
   const activeWeather = state?.battleEngine?.weather || state?.session?.field_effects?.weather || state?.weather || '';
   const activeTerrain = state?.battleEngine?.terrain || state?.session?.field_effects?.terrain || state?.terrain || '';
   const fieldStatMultiplier =
-    fieldMultiplier(WeatherMechanics, activeWeather, 'multiply_stat', pokemon, fieldContext, isTargetStat) *
-    fieldMultiplier(TerrainMechanics, activeTerrain, 'multiply_stat', pokemon, fieldContext, isTargetStat);
+    product(fieldModifiers(WeatherMechanics[String(activeWeather).toLowerCase()] || [], 'multiply_stat', pokemon, fieldContext, isTargetStat)) *
+    product(fieldModifiers(TerrainMechanics[String(activeTerrain).toLowerCase()] || [], 'multiply_stat', pokemon, fieldContext, isTargetStat));
   
   return Math.floor(scaledBase * stageMultiplier * passiveMultiplier * fieldStatMultiplier);
 }
@@ -353,29 +432,30 @@ const normalizeStatName = (s: string) => {
 };
 
 /**
- * Product of the `multiplier` on a weather's or terrain's passive actions with this id,
- * for rules whose conditions hold for the Pokémon (and whose parameters pass `matches`).
+ * The `multiplier`s on these rules' passive actions with this id, for rules whose conditions hold for the
+ * Pokémon (and whose parameters pass `matches`), in data order.
  */
-function fieldMultiplier(
-  mechanics: Record<string, any[]>,
-  fieldName: string,
+function fieldModifiers(
+  rules: any[],
   actionId: string,
   pokemon: any,
   context: any,
   matches: (params: any) => boolean = () => true
-): number {
-  let mult = 1.0;
-  if (!fieldName) return mult;
-  for (const rule of mechanics[fieldName.toLowerCase()] || []) {
+): number[] {
+  const mods: number[] = [];
+  for (const rule of rules) {
     if (rule.event?.id !== 'passive' || !evaluateAllConditions(rule.conditions, pokemon, context)) continue;
     for (const action of rule.actions) {
       if (action.id === actionId && action.parameters?.multiplier !== undefined && matches(action.parameters)) {
-        mult *= parseFloat(action.parameters.multiplier);
+        const m = parseMultiplier(action.parameters.multiplier);
+        if (!isNaN(m)) mods.push(m);
       }
     }
   }
-  return mult;
+  return mods;
 }
+
+const product = (mods: number[]) => mods.reduce((a, b) => a * b, 1);
 
 /**
  * Damage one attack deals to one target, as the DM resolves it by hand (intercept flow):
@@ -391,7 +471,7 @@ export function calculateAttackDamage(
 ): { damage: number; multiplier: number } {
   const moveType = getModifiedMoveType(attacker, move.type, state);
   const multiplier = getTypeMultiplier(moveType, target.types || []);
-  let damage = calculateBaseRawDamage(
+  const damage = calculateBaseRawDamage(
     attacker,
     target,
     { category: move.category, type: moveType, originalType: move.type, power: move.power },
@@ -402,8 +482,5 @@ export function calculateAttackDamage(
     state,
     random
   );
-  if (isCrit) {
-    damage = Math.floor(damage * evaluateMathExpression(FormulaConstants.CRITICAL_HIT_MULTIPLIER.formula, {}));
-  }
   return { damage, multiplier };
 }

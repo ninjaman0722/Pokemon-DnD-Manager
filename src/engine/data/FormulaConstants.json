@@ -1,8 +1,4 @@
 {
-  "DAMAGE_FORMULA": {
-    "formula": "((2 * level / 5 + 2) * power * attack / defense / 50 + 2) * random * stab * type * other",
-    "description": "Calculates the core damage dealt by an attack, combining attacker level, move power, attacking and defending stats, and type/STAB/weather multipliers."
-  },
   "STAT_HP_FORMULA": {
     "formula": "floor((2 * base + 31) * level / 100) + level + 10",
     "description": "Calculates the final maximum HP stat for a Pokémon based on its base HP and level."

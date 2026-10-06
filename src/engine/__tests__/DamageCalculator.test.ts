@@ -58,19 +58,18 @@ describe('DamageCalculator Engine', () => {
 
   describe('calculateBaseRawDamage', () => {
     it('should calculate correct damage for a physical move', () => {
-      // Level = 50, Attacker Attack scaled = 120, Defender Defense scaled = 70
-      // Power = 75
-      // STAB: (22 * 75 * (120/70) / 50 + 2) * 1.5 = 87
+      // PS sim/battle-actions.ts getDamage + modifyDamage. Atk 120, Def 70, BP 75, Lv 50:
+      // int(int(int(22 * 75 * 120) / 70) / 50) + 2 = int(int(198000 / 70) / 50) + 2 = int(2828 / 50) + 2 = 58
+      // roll 100: 58; STAB modify(58, 1.5) = int((58 * 6144 + 2047) / 4096) = 87
       const damage = calculateBaseRawDamage(mockAttacker, mockDefender, mockPhysicalMove, 1, 1);
       expect(damage).toBe(87);
     });
 
     it('should calculate correct damage for a special move', () => {
-      // Level = 50, Attacker Sp.Atk scaled = 120, Defender Sp.Def scaled = 70
-      // Power = 90
-      // STAB: (22 * 90 * (120/70) / 50 + 2) * 1.5 = 104
+      // PS getDamage: int(int(22 * 90 * 120 / 70) / 50) + 2 = int(3394 / 50) + 2 = 69
+      // STAB modify(69, 1.5) = int((69 * 6144 + 2047) / 4096) = int(103.99) = 103 (103.5 rounds down: PS modify)
       const damage = calculateBaseRawDamage(mockAttacker, mockDefender, mockSpecialMove, 1, 1);
-      expect(damage).toBe(104);
+      expect(damage).toBe(103);
     });
 
     it('should calculate correct damage for a move using "power" instead of "base_power"', () => {
@@ -80,9 +79,9 @@ describe('DamageCalculator Engine', () => {
         category: 'special',
         power: 110
       };
-      // Base = (22 * 110 * (120/70))/50 + 2 * 1.5 = 127
+      // PS getDamage: int(int(22 * 110 * 120 / 70) / 50) + 2 = int(4148 / 50) + 2 = 84; STAB modify(84, 1.5) = int(126.49) = 126
       const damage = calculateBaseRawDamage(mockAttacker, mockDefender, mockMoveWithPower, 1, 1);
-      expect(damage).toBe(127);
+      expect(damage).toBe(126);
     });
 
     it('should apply STAB correctly even if attacker types have mixed/upper capitalization', () => {
@@ -95,9 +94,9 @@ describe('DamageCalculator Engine', () => {
     });
 
     it('should apply type multiplier correctly', () => {
-      // Fire vs Grass (2x effective)
+      // Fire vs Grass (2x effective). PS modifyDamage: 58 -> STAB 87 -> doubled after STAB = 174
       const damage = calculateBaseRawDamage(mockAttacker, mockDefender, mockPhysicalMove, 2, 1);
-      expect(damage).toBe(175);
+      expect(damage).toBe(174);
     });
 
     it('should return 0 damage for status moves', () => {
@@ -106,8 +105,9 @@ describe('DamageCalculator Engine', () => {
     });
 
     it('should apply other multipliers correctly (e.g. Choice Band)', () => {
+      // Final modifier (PS runEvent ModifyDamage): modify(87, 1.5) = int((87 * 6144 + 2047) / 4096) = 130
       const damage = calculateBaseRawDamage(mockAttacker, mockDefender, mockPhysicalMove, 1, 1.5);
-      expect(damage).toBe(131);
+      expect(damage).toBe(130);
     });
   });
 

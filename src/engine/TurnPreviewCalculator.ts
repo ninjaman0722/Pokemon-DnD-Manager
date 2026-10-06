@@ -1,10 +1,8 @@
-import { calculateBaseRawDamage } from './DamageCalculator';
+import { calculateBaseRawDamage, weatherBlocksMove } from './DamageCalculator';
 import { getEffectiveSpeed, getInitiativeScore, speedContext } from './turnOrder';
 import { getTypeMultiplier } from './TypeDictionary';
 import { translateAilment } from './PokeApiTranslator';
 import { checkDynamicProperty, getModifiedMovePriority, getAbilityStatusOverrideKey } from './CombatantProperties';
-import { evaluateMathExpression } from '../utils/formulaEvaluator';
-import FormulaConstants from './data/FormulaConstants.json';
 import { moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from './rolls';
 
 interface SimulatedAction {
@@ -299,14 +297,23 @@ export function calculateTurnPreview(
         const willHit = dmOverrides[moveRollKey('willHit', id, moveName, targetId)] ?? true;
         const isCrit = willHit && dmOverrides[moveRollKey('isCrit', id, moveName, targetId, hitIndex)] === true;
 
-        // Damage estimate: the range over the damage roll, or the DM's typed damage / answered roll
+        // Damage estimate: the range over the damage roll, or the DM's typed damage / answered roll.
+        // Same function and field state as the resolver (TurnMoveExecutor).
         const typeMultiplier = getTypeMultiplier(move.type, target.types || []);
         const calcMove = { id: move.id || moveName, name: move.name || moveName, category: move.category, type: move.type, power: move.power || move.base_power || 0 };
+        const fieldState = {
+          session,
+          battleEngine: {
+            weather: session?.field_effects?.weather || 'Clear',
+            terrain: session?.field_effects?.terrain || '',
+            combatants: simulatedCombatants.filter((c: any) => combatants.some(a => a.id === c.id))
+          }
+        };
+        const weatherFailure = weatherBlocksMove(actor, calcMove, fieldState);
         const damageAt = (roll: number) => {
           const typed = dmOverrides[`expectedDamage_${id}_${moveName.replace(/ /g, '_')}_${targetId}`];
-          let dmg = typed ?? calculateBaseRawDamage(actor, target, calcMove, typeMultiplier, 1, undefined, false, undefined, roll / 100);
-          if (isCrit) dmg = Math.floor(dmg * evaluateMathExpression(FormulaConstants.CRITICAL_HIT_MULTIPLIER.formula, {}));
-          return willHit ? dmg : 0;
+          const dmg = typed ?? calculateBaseRawDamage(actor, target, calcMove, typeMultiplier, 1, undefined, isCrit, fieldState, roll / 100);
+          return willHit && !weatherFailure ? dmg : 0;
         };
         const answeredRoll = dmOverrides[moveRollKey('damageRoll', id, moveName, targetId, hitIndex)];
         const damage = damageAt(typeof answeredRoll === 'number' ? answeredRoll : DAMAGE_ROLL_MAX);
@@ -316,7 +323,9 @@ export function calculateTurnPreview(
         const isStab = move.type && attackerTypes.includes(move.type.toLowerCase());
 
         let resolutionText: string | undefined = undefined;
-        if (!willHit) {
+        if (weatherFailure) {
+          resolutionText = weatherFailure;
+        } else if (!willHit) {
           resolutionText = '❌ Missed!';
         } else {
           target.current_hp = Math.max(0, target.current_hp - damage);

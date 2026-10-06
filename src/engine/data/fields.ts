@@ -225,52 +225,6 @@ export const WeatherMechanics: Record<string, Rule[]> = {
           }
         }
       ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Fire"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 1.5
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Water"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 0.5
-          }
-        }
-      ]
     }
   ],
   "sunny-day": [
@@ -288,52 +242,6 @@ export const WeatherMechanics: Record<string, Rule[]> = {
           }
         }
       ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Fire"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 1.5
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Water"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 0.5
-          }
-        }
-      ]
     }
   ],
   "sunshine": [
@@ -348,52 +256,6 @@ export const WeatherMechanics: Record<string, Rule[]> = {
           "id": "counts_as",
           "parameters": {
             "weather": "sun"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Fire"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 1.5
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Water"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 0.5
           }
         }
       ]
@@ -425,38 +287,22 @@ export const WeatherMechanics: Record<string, Rule[]> = {
           "id": "check_move_type",
           "parameters": {
             "operator": "Equal To",
-            "value": "Fire"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 1.5
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
             "value": "Water"
           }
+        },
+        {
+          "id": "check_move_category",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "status"
+          }
         }
       ],
       "actions": [
         {
-          "id": "multiply_damage",
+          "id": "block_move",
           "parameters": {
-            "multiplier": 0
+            "log_text": "☀️ [attacker]'s [move] evaporated in the harsh sunlight!"
           }
         }
       ]
@@ -525,52 +371,6 @@ export const WeatherMechanics: Record<string, Rule[]> = {
           }
         }
       ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Water"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 1.5
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Fire"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 0.5
-          }
-        }
-      ]
     }
   ],
   "rain-dance": [
@@ -585,52 +385,6 @@ export const WeatherMechanics: Record<string, Rule[]> = {
           "id": "counts_as",
           "parameters": {
             "weather": "rain"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Water"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 1.5
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Fire"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 0.5
           }
         }
       ]
@@ -662,38 +416,22 @@ export const WeatherMechanics: Record<string, Rule[]> = {
           "id": "check_move_type",
           "parameters": {
             "operator": "Equal To",
-            "value": "Water"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 1.5
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
             "value": "Fire"
           }
+        },
+        {
+          "id": "check_move_category",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "status"
+          }
         }
       ],
       "actions": [
         {
-          "id": "multiply_damage",
+          "id": "block_move",
           "parameters": {
-            "multiplier": 0
+            "log_text": "🌧️ [attacker]'s [move] fizzled out in the heavy rain!"
           }
         }
       ]
@@ -751,7 +489,44 @@ export const TerrainMechanics: Record<string, Rule[]> = {
         {
           "id": "check_grounded",
           "parameters": {
-            "target": "self"
+            "target": "target"
+          }
+        },
+        {
+          "id": "check_status",
+          "parameters": {
+            "target": "target",
+            "operator": "Not Equal To",
+            "status_value": "semi_invulnerable_underground"
+          }
+        },
+        {
+          "id": "check_move_name",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "Earthquake,Bulldoze,Magnitude"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_base_power",
+          "parameters": {
+            "multiplier": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_grounded",
+          "parameters": {
+            "target": "attacker"
           }
         },
         {
@@ -764,9 +539,9 @@ export const TerrainMechanics: Record<string, Rule[]> = {
       ],
       "actions": [
         {
-          "id": "multiply_damage",
+          "id": "multiply_base_power",
           "parameters": {
-            "multiplier": 1.3
+            "multiplier": "5325/4096"
           }
         }
       ]
@@ -782,7 +557,7 @@ export const TerrainMechanics: Record<string, Rule[]> = {
         {
           "id": "check_grounded",
           "parameters": {
-            "target": "self"
+            "target": "attacker"
           }
         },
         {
@@ -795,9 +570,9 @@ export const TerrainMechanics: Record<string, Rule[]> = {
       ],
       "actions": [
         {
-          "id": "multiply_damage",
+          "id": "multiply_base_power",
           "parameters": {
-            "multiplier": 1.3
+            "multiplier": "5325/4096"
           }
         }
       ]
@@ -835,7 +610,7 @@ export const TerrainMechanics: Record<string, Rule[]> = {
         {
           "id": "check_grounded",
           "parameters": {
-            "target": "self"
+            "target": "attacker"
           }
         },
         {
@@ -848,9 +623,9 @@ export const TerrainMechanics: Record<string, Rule[]> = {
       ],
       "actions": [
         {
-          "id": "multiply_damage",
+          "id": "multiply_base_power",
           "parameters": {
-            "multiplier": 1.3
+            "multiplier": "5325/4096"
           }
         }
       ]
@@ -888,7 +663,7 @@ export const TerrainMechanics: Record<string, Rule[]> = {
         {
           "id": "check_grounded",
           "parameters": {
-            "target": "self"
+            "target": "target"
           }
         },
         {
@@ -901,7 +676,7 @@ export const TerrainMechanics: Record<string, Rule[]> = {
       ],
       "actions": [
         {
-          "id": "multiply_damage",
+          "id": "multiply_base_power",
           "parameters": {
             "multiplier": 0.5
           }

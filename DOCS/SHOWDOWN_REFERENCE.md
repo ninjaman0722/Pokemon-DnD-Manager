@@ -46,3 +46,9 @@ git -C ~/Projects/reference/pokemon-showdown pull --depth 1
 
 - **Rolls:** every chance event is rolled by the table and entered by the DM (PROJECT_STANDARDS §1).
 - **Catching:** uses the d20 DC + modifier system (`src/utils/catchFormula.ts`), not the official capture formula. This is Kendon's choice for the tabletop.
+
+## Known gaps (not deliberate; fix when touched)
+
+- **Damage modifier placement:** `calculateBaseRawDamage` follows PS `getDamage`/`modifyDamage` order and rounding for base power (terrain `multiply_base_power`), weather, crit, the damage roll, STAB, type, burn (status `multiply_damage`) and the final step. Ability/item `multiply_damage` rules (Technician, Aerilate, auras, Life Orb, Filter...) all apply at the final step, while PS puts some at BasePower or Modify(Sp)Atk; results can differ by 1 HP.
+- **Stats:** `getEffectiveStat` floors once over stage x passive x field multipliers; PS floors the staged stat and then chain-modifies Modify(Sp)Atk/Def.
+- **DM-typed damage** (`expectedDamage_*`) is final damage: no crit or roll is applied to it.
