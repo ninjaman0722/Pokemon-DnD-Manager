@@ -6,6 +6,7 @@ import { WeatherMechanics, TerrainMechanics, RoomMechanics } from './data/fields
 import { MoveMechanics } from './data/MoveMechanics';
 import { StatusMechanics } from './data/statuses';
 import { TypeEffectiveness } from './TypeDictionary';
+import { weatherMatches } from './rules/ruleHelpers';
 
 export interface TypeInterceptionResult {
   wasAbsorbed: boolean;
@@ -1132,8 +1133,7 @@ export function getPassiveStatMultiplier(combatant: any, state: any, statName: s
   });
   if (isAttackOrSpDef) {
     const weather = (state?.battleEngine?.weather || state?.session?.field_effects?.weather || state?.weather || '').toLowerCase();
-    const isSun = weather.includes('sun') || weather.includes('drought');
-    if (isSun) {
+    if (weatherMatches(weather, 'sun')) {
       const engine = state?.battleEngine || state;
       const combatants = engine?.combatants || [];
       const hasFlowerGiftActive = combatants.some((c: any) => 

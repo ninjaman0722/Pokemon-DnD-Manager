@@ -7,6 +7,7 @@ import {
 
 import { MoveMechanics } from '../data/MoveMechanics';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
+import { weatherMatches } from '../rules/ruleHelpers';
 import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics } from '../data/fields';
 
 export function getSpAtk(stages: any): number {
@@ -178,7 +179,7 @@ export function applyActiveFormShifts(c: any, weather: string, nextLogs: string[
   };
 
   // Restore Ice Face dynamically if in Snow/Hail and species is broken (-noice)
-  if (checkDynamicProperty(c, engineContext, 'ice_face_active') && c.species_id.endsWith('-noice') && ['snow', 'hail'].includes(weather.toLowerCase())) {
+  if (checkDynamicProperty(c, engineContext, 'ice_face_active') && c.species_id.endsWith('-noice') && weatherMatches(weather, 'hail')) {
     c.species_id = c.species_id.replace('-noice', '');
     if (c.original_stats !== undefined) {
       c.base_stats = { ...c.original_stats };

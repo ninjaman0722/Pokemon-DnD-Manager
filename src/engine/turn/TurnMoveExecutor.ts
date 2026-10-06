@@ -20,7 +20,8 @@ import {
   isCombatantImmuneToCrits
 } from '../CombatantProperties';
 
-import { AbilityMechanics } from '../data/abilities';
+import { getAbilityTriggers } from '../rules/triggers';
+import { weatherMatches } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { translateMoveToRules } from '../PokeApiTranslator';
 import { getTypeMultiplier } from '../TypeDictionary';
@@ -118,11 +119,7 @@ export function executeMoveAction(
 
   const findActive = (id: string) => activeStates.find((c: any) => c.id === id);
 
-  const isChoiceLocked = checkDynamicProperty(actor, engineContext, 'choice_lock_active') ||
-    ['gorilla-tactics'].includes((actor.ability_id || '').toLowerCase()) ||
-    actor.held_item_id?.toLowerCase().startsWith('choice-') ||
-    actor.custom_ability?.triggers?.some((t: any) => t.actions?.some((a: any) => a.id === 'choice_lock')) ||
-    actor.custom_held_item?.triggers?.some((t: any) => t.actions?.some((a: any) => a.id === 'choice_lock'));
+  const isChoiceLocked = checkDynamicProperty(actor, engineContext, 'choice_lock');
 
   if (isChoiceLocked) {
     const normMove = moveName.toLowerCase().replace(/[\s_-]+/g, '');
@@ -207,21 +204,16 @@ export function executeMoveAction(
   }
 
   // Evaluate rules for active ability on on_using_move event
-  const abId = actor.ability_id?.toLowerCase() || '';
-  const fallbackAbTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-  const abTriggers = actor.custom_ability?.triggers || actor.ability?.triggers || fallbackAbTriggers;
-  if (abTriggers && abTriggers.length > 0) {
-    const res = runRules('on_using_move', abTriggers, {
-      attacker: actor,
-      target: null,
-      defender: null,
-      activeCombatants: activeStates,
-      move: moveData,
-      session,
-      actionDetails: { move: moveData }
-    });
-    applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
-  }
+  const usingMoveRes = runRules('on_using_move', getAbilityTriggers(actor), {
+    attacker: actor,
+    target: null,
+    defender: null,
+    activeCombatants: activeStates,
+    move: moveData,
+    session,
+    actionDetails: { move: moveData }
+  });
+  applyRuleUpdates(usingMoveRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
 
   // Gulp Missile entry (de-hardcoded)
   if (checkDynamicProperty(actor, engineContext, 'gulp_missile_active') && ['surf', 'dive'].includes(moveName.toLowerCase().replace(/ /g, '-'))) {
@@ -257,17 +249,10 @@ export function executeMoveAction(
       statusUpdates[actor.id] = actor.status_conditions;
     } else {
       // Turn 1: Check bypass conditions
-      const weather = (session.field_effects?.weather || 'Clear').toLowerCase();
-      const isSunny = weather === 'sun' || weather === 'sunny';
-      const isRainy = weather === 'rain' || weather === 'rainy';
       const hasPowerHerb = actor.held_item_id?.toLowerCase() === 'power-herb' && !actor.held_item_consumed;
 
       const bypassWeather = chargeAction.parameters?.bypass_weather;
-      let isBypassed = false;
-      if (bypassWeather) {
-        if (bypassWeather === 'sun' && isSunny) isBypassed = true;
-        else if (bypassWeather === 'rain' && isRainy) isBypassed = true;
-      }
+      let isBypassed = !!bypassWeather && weatherMatches(session.field_effects?.weather || 'Clear', bypassWeather);
       if (!isBypassed && hasPowerHerb) {
         isBypassed = true;
         actor.held_item_id = null;

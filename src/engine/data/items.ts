@@ -213,7 +213,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
       event: { id: "passive", parameters: {} },
       conditions: [],
       actions: [
-        { id: "multiply_stat", parameters: { stat: "Sp. Atk", multiplier: 1.5 } }
+        { id: "multiply_stat", parameters: { stat: "Sp. Atk", multiplier: 1.5 } },
+        { id: "choice_lock", parameters: {} }
       ]
     }
   ],
@@ -222,7 +223,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
       event: { id: "passive", parameters: {} },
       conditions: [],
       actions: [
-        { id: "multiply_stat", parameters: { stat: "Speed", multiplier: 1.5 } }
+        { id: "multiply_stat", parameters: { stat: "Speed", multiplier: 1.5 } },
+        { id: "choice_lock", parameters: {} }
       ]
     }
   ],
@@ -231,7 +233,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
       event: { id: "passive", parameters: {} },
       conditions: [],
       actions: [
-        { id: "multiply_stat", parameters: { stat: "Attack", multiplier: 1.5 } }
+        { id: "multiply_stat", parameters: { stat: "Attack", multiplier: 1.5 } },
+        { id: "choice_lock", parameters: {} }
       ]
     }
   ],

@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { runRules, type Rule } from '../rules/RuleEvaluator';
+import { checkDynamicProperty } from '../CombatantProperties';
+import { weatherMatches } from '../rules/ruleHelpers';
+import { WeatherMechanics } from '../data/fields';
+import { AbilityMechanics } from '../data/abilities';
 
 // PROJECT_STANDARDS §2: a homebrew ability built only from a property behaves like the official one.
 const mon = (id: string, extra: Record<string, any> = {}): any => ({
@@ -30,6 +34,29 @@ describe('homebrew parity for engine properties', () => {
     it('homebrew: an ability with only cannot_be_copied is skipped too; one without it is copied', () => {
       expect(trace(mon('foe', { side: 'opponent', ability_id: 'homebrew', custom_ability: homebrew(passive('cannot_be_copied')) }))).toBe('trace');
       expect(trace(mon('foe', { side: 'opponent', ability_id: 'blaze' }))).toBe('blaze');
+    });
+  });
+
+  describe('choice_lock', () => {
+    it('official Choice items and Gorilla Tactics lock, and so does a homebrew item built only from choice_lock', () => {
+      expect(checkDynamicProperty(mon('a', { held_item_id: 'choice-scarf' }), null, 'choice_lock')).toBe(true);
+      expect(checkDynamicProperty(mon('a', { ability_id: 'gorilla-tactics' }), null, 'choice_lock')).toBe(true);
+      expect(checkDynamicProperty(mon('a', { held_item_id: 'homebrew', custom_held_item: homebrew(passive('choice_lock')) }), null, 'choice_lock')).toBe(true);
+      expect(checkDynamicProperty(mon('a', { held_item_id: 'leftovers' }), null, 'choice_lock')).toBe(false);
+    });
+  });
+
+  describe('weather counts_as', () => {
+    afterEach(() => { delete WeatherMechanics['scorching sun']; });
+    it('official Sunshine counts as sun, and so does a homebrew weather built only from counts_as', () => {
+      expect(weatherMatches('Sunshine', 'sun')).toBe(true);
+      expect(weatherMatches('Snow', 'hail')).toBe(true);
+      expect(weatherMatches('Scorching Sun', 'sun')).toBe(false);
+      WeatherMechanics['scorching sun'] = [passive('counts_as', { weather: 'sun' })];
+      expect(weatherMatches('Scorching Sun', 'sun')).toBe(true);
+      const c = mon('a', { ability_id: 'dry-skin', current_hp: 100 });
+      runRules('on_turn_end', AbilityMechanics['dry-skin'], { attacker: c, activeCombatants: [c], session: { field_effects: { weather: 'Scorching Sun' } } });
+      expect(c.current_hp).toBe(88);
     });
   });
 
