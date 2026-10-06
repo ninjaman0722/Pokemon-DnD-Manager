@@ -11,6 +11,8 @@ import { Textarea } from '../../../components/atoms/Textarea';
 import { useHomebrewWorkspace } from '../../../hooks/useHomebrewWorkspace';
 import { slugify, titleCase } from '../../../utils/slug';
 import { MoveMechanics } from '../../../engine/data/MoveMechanics';
+import { getPsMove } from '../../../engine/psMoves';
+import { Checkbox } from '../../../components/atoms/Checkbox';
 
 const OFFICIAL_TYPES = [
   'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison',
@@ -53,11 +55,30 @@ const BLANK_MOVE = {
   accuracy: 100,
   pp: 35,
   priority: 0,
+  // PS move flags (data/moves.ts): what Protect, contact abilities, Iron Fist, Soundproof... react to
+  flags: ['contact', 'protect'] as string[],
   description: '',
   tabletop_mechanics: DEFAULT_MECHANICS,
   triggers: [] as any[]
 };
 type MoveDraft = typeof BLANK_MOVE;
+
+/** The PS flags a DM can tick on a homebrew move, with what reads them. */
+const MOVE_FLAGS = [
+  { value: 'contact', label: 'Contact (Rough Skin, Static, Tough Claws)' },
+  { value: 'protect', label: 'Blocked by Protect' },
+  { value: 'punch', label: 'Punch (Iron Fist)' },
+  { value: 'bite', label: 'Bite (Strong Jaw)' },
+  { value: 'slicing', label: 'Slicing (Sharpness)' },
+  { value: 'sound', label: 'Sound (Soundproof)' },
+  { value: 'pulse', label: 'Pulse (Mega Launcher)' },
+  { value: 'bullet', label: 'Ball / Bomb (Bulletproof)' },
+  { value: 'powder', label: 'Powder (Grass types, Overcoat)' },
+  { value: 'wind', label: 'Wind (Wind Rider)' },
+  { value: 'dance', label: 'Dance (Dancer)' },
+  { value: 'heal', label: 'Healing (Triage)' },
+  { value: 'recoil', label: 'Recoil (Reckless)' }
+];
 
 const BASE_IDS = Object.keys(MoveMechanics);
 
@@ -70,6 +91,8 @@ const normalizeMove = (raw: any): MoveDraft => ({
   accuracy: raw.accuracy || 100,
   pp: raw.pp || 20,
   priority: raw.priority || 0,
+  // Moves saved before flags existed: Protect blocks them and physical ones make contact (as fetchMoveData loads them)
+  flags: raw.flags ?? ['protect', ...((raw.category || 'physical') === 'physical' ? ['contact'] : [])],
   description: raw.description || raw.effect_text || '',
   tabletop_mechanics: raw.tabletop_mechanics || DEFAULT_MECHANICS,
   triggers: raw.triggers || []
@@ -86,6 +109,7 @@ const moveFromApi = (data: any) => {
     accuracy: data.accuracy || 100,
     pp: data.pp || 20,
     priority: data.priority || 0,
+    flags: getPsMove(data.name)?.flags || [],
     description: data.effect_entries?.find((e: any) => e.language.name === 'en')?.short_effect ||
       data.flavor_text_entries?.find((e: any) => e.language.name === 'en')?.flavor_text || '',
     triggers: MoveMechanics[data.name] || []
@@ -238,6 +262,26 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
             <Button variant="ghost" size="sm" onClick={() => setDraft({ ...draft, priority: draft.priority - 1 })} className="border border-[var(--border-subtle)]">-</Button>
             <Typography component="span" className="w-8 text-center font-mono font-bold text-lg">{draft.priority > 0 ? `+${draft.priority}` : draft.priority}</Typography>
             <Button variant="ghost" size="sm" onClick={() => setDraft({ ...draft, priority: draft.priority + 1 })} className="border border-[var(--border-subtle)]">+</Button>
+          </div>
+        </Card>
+
+        <Card variant="surface" padding="sm" className="mt-4" elevation={1}>
+          <Typography variant="h4" className="mb-1">Move Flags</Typography>
+          <Typography variant="caption" color="subtle" className="block mb-2">What abilities, items and Protect react to (Showdown's move flags).</Typography>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+            {MOVE_FLAGS.map(f => (
+              <label key={f.value} className="flex items-center gap-1 min-h-[44px] cursor-pointer">
+                <Checkbox
+                  checked={draft.flags.includes(f.value)}
+                  onChange={(e) => setDraft({
+                    ...draft,
+                    flags: e.target.checked ? [...draft.flags, f.value] : draft.flags.filter(x => x !== f.value)
+                  })}
+                  inputProps={{ 'aria-label': f.label }}
+                />
+                <Typography component="span" className="text-sm">{f.label}</Typography>
+              </label>
+            ))}
           </div>
         </Card>
       </div>

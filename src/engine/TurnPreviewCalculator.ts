@@ -1,8 +1,10 @@
 import { calculateBaseRawDamage, calculateConfusionDamage, weatherBlocksMove } from './DamageCalculator';
 import { getEffectiveSpeed, getInitiativeScore, speedContext } from './turnOrder';
 import { getTypeMultiplier } from './TypeDictionary';
-import { translateAilment } from './PokeApiTranslator';
-import { checkDynamicProperty, getModifiedMovePriority, getAbilityStatusOverrideKey } from './CombatantProperties';
+import { moveSecondaryStatus } from './ShowdownMoveRules';
+import { withShowdownData } from './psMoves';
+import { moveHasFlag } from './rules/ruleHelpers';
+import { checkDynamicProperty, getModifiedMovePriority, getAbilityStatusOverrideKey, getCritChance } from './CombatantProperties';
 import { moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from './rolls';
 
 interface SimulatedAction {
@@ -46,13 +48,12 @@ function simulateHitStatuses(actor: any, target: any, move: any, moveName: strin
       c.status_conditions.push({ type: status, turns_active: 0 });
     }
   };
-  const ailment = move.meta?.ailment?.name || move.ailment?.name;
   const effectKey = `willApplyEffect_${actor.id}_${(move.name || moveName).replace(/ /g, '_')}_on_${target.id}`;
-  const statusType = ailment && ailment !== 'none' ? translateAilment(ailment) : null;
+  const statusType = moveSecondaryStatus(move);
   if (statusType && dmOverrides[effectKey] === true) addStatus(target, statusType);
 
   const targetAbility = (target.ability_id || '').toLowerCase().replace(/[^a-z]/g, '');
-  if (move.category !== 'physical' || !targetAbility) return;
+  if (!moveHasFlag(move, 'contact') || !targetAbility) return;
   const contactStatuses: Record<string, string[]> = {
     static: ['Paralyzed'], flamebody: ['Burned'], poisonpoint: ['Poisoned'], cutecharm: ['Confused'],
     effectspore: ['Poisoned', 'Paralyzed', 'Asleep']
@@ -92,7 +93,7 @@ export function calculateTurnPreview(
       priority = 10;
     } else {
       const moveName = action.moveName || 'Tackle';
-      const move = c.moves_details?.[moveName] || { name: moveName, priority: 0 };
+      const move = withShowdownData({ name: moveName, ...(c.moves_details?.[moveName] || {}) });
       priority = getModifiedMovePriority(c, move, engineContext);
     }
 
@@ -261,18 +262,19 @@ export function calculateTurnPreview(
     // C. SIMULATE FIGHT ACTIONS (Damage, Matchups, Contact Abilities, and Secondary Ailments)
     if (action.type === 'FIGHT' && action.moveName) {
       const moveName = action.moveName;
-      const move = (actor.moves_details?.[moveName] || {
-        name: moveName,
+      const move = withShowdownData({ name: moveName, ...(actor.moves_details?.[moveName] || {
         power: 80,
         accuracy: 100,
         type: 'normal',
         category: 'physical'
-      }) as any;
+      }) }) as any;
       (actionPreview as any).moveType = move.type || 'normal';
       (actionPreview as any).moveCategory = move.category || 'physical';
 
       const targetIds = action.targetIds || [];
       const hitIndexMap: Record<string, number> = {};
+      // PS spreadHit: more than one live target (see TurnMoveExecutor)
+      const isSpreadHit = new Set(targetIds.filter((t: string) => (findSimulated(t)?.current_hp ?? 0) > 0)).size > 1 && !moveHasFlag(move, 'multihit');
 
       for (const originalTargetId of targetIds) {
         let resolvedTargetId = originalTargetId;
@@ -297,12 +299,14 @@ export function calculateTurnPreview(
 
         const hitIndex = hitIndexMap[targetId] = (hitIndexMap[targetId] ?? -1) + 1;
         const willHit = dmOverrides[moveRollKey('willHit', id, moveName, targetId)] ?? true;
-        const isCrit = willHit && dmOverrides[moveRollKey('isCrit', id, moveName, targetId, hitIndex)] === true;
+        // Same crit chance as the resolver: a sure crit (Frost Breath, stage 4) needs no answer
+        const critAnswer = dmOverrides[moveRollKey('isCrit', id, moveName, targetId, hitIndex)];
+        const isCrit = willHit && (critAnswer !== undefined ? critAnswer === true : getCritChance(actor, target, move, { session, battleEngine: { combatants: simulatedCombatants } }) >= 100);
 
         // Damage estimate: the range over the damage roll, or the DM's typed damage / answered roll.
         // Same function and field state as the resolver (TurnMoveExecutor).
         const typeMultiplier = getTypeMultiplier(move.type, target.types || []);
-        const calcMove = { id: move.id || moveName, name: move.name || moveName, category: move.category, type: move.type, power: move.power || move.base_power || 0 };
+        const calcMove = { id: move.id || moveName, name: move.name || moveName, category: move.category, type: move.type, power: move.power || move.base_power || 0, spreadHit: isSpreadHit };
         const fieldState = {
           session,
           battleEngine: {

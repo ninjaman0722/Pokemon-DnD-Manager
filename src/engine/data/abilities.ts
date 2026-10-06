@@ -6051,10 +6051,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       },
       "conditions": [
         {
+          "id": "check_is_attacker",
+          "parameters": {}
+        },
+        {
           "id": "check_move_flag",
           "parameters": {
             "operator": "Equal To",
-            "flag_value": "slice"
+            "flag_value": "slicing"
           }
         }
       ],
@@ -6110,10 +6114,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {}
         },
         {
-          "id": "check_move_flag",
+          "id": "check_move_secondary",
           "parameters": {
-            "operator": "Equal To",
-            "flag_value": "secondary"
+            "operator": "Equal To"
           }
         }
       ],
@@ -6903,15 +6906,15 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "super-luck": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "boost_critical_stage",
           "parameters": {
-            "text": "[name]'s Super Luck is active!"
+            "stages": 1
           }
         }
       ]

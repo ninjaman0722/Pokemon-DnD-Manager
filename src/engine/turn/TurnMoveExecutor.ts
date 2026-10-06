@@ -1,6 +1,6 @@
 import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
 import { calculateBaseRawDamage, isFixedDamageMove, weatherBlocksMove } from '../DamageCalculator';
-import { rollFor, moveRollKey, BASE_CRIT_CHANCE, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
+import { rollFor, moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 import {
   doesAttackerBypassAbilities,
   isCombatantLevitating,
@@ -13,6 +13,7 @@ import {
   checkDynamicProperty,
   hasColorChange,
   getContactRecoilPercent,
+  getCritChance,
   resolveCustomAbilityLog,
   getPassiveActionParameters,
   getModifiedMoveType,
@@ -23,9 +24,10 @@ import {
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
 import moveGroups from '../data/moveGroups.json';
-import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue } from '../rules/ruleHelpers';
+import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, MAJOR_STATUSES } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
-import { translateMoveToRules } from '../PokeApiTranslator';
+import { showdownMoveRules, mergeMoveRules } from '../ShowdownMoveRules';
+import { withShowdownData, getPsMove } from '../psMoves';
 import { getTypeMultiplier } from '../TypeDictionary';
 
 import {
@@ -158,18 +160,18 @@ export function executeMoveAction(
 
   if (isDamped) return;
 
-  const moveData = actor.moves_details?.[moveName] || {
-    name: moveName,
+  const moveData = withShowdownData({ name: moveName, ...(actor.moves_details?.[moveName] || {
     power: 80,
     accuracy: 100,
     type: 'normal',
     category: 'physical'
-  } as any;
+  }) } as any);
+  const isStatusCategory = (moveData.category || 'physical').toLowerCase() === 'status';
 
+  // Homebrew moves run their own rules; official moves run their PS effects plus the MoveMechanics entry
   const customRules = moveData.triggers || [];
-  let rules = customRules.length > 0 ? customRules : translateMoveToRules(moveData);
   const moveNameKey = moveName.toLowerCase().trim().replace(/[\s_]+/g, '-');
-  if (rules.length === 0) rules = MoveMechanics[moveNameKey] || [];
+  const rules = customRules.length > 0 ? customRules : mergeMoveRules(showdownMoveRules(moveData), MoveMechanics[moveNameKey] || []);
   const moveWithTriggers = { ...moveData, triggers: rules };
 
   if (actor.moves_details?.[moveName]) {
@@ -347,6 +349,13 @@ export function executeMoveAction(
     targetInitialHp[combatant.id] = combatant.current_hp;
   }
 
+  // PS sim/battle-actions.ts trySpreadMoveHit: `spreadHit` when the move starts with more than one live target
+  // (a multi-hit move hitting one target several times is not a spread move)
+  const liveTargetIds = new Set(preview.targetResolutions.map((r: any) => r.targetId).filter((id: string) => (findActive(id)?.current_hp ?? 0) > 0));
+  const isSpreadHit = liveTargetIds.size > 1 && !moveHasFlag(moveData, 'multihit');
+  let totalDamage = 0; // PS move.totalDamage, for recoil and Shell Bell
+  let moveConnected = false;
+
   if (!skipResolutions) {
     for (const res of preview.targetResolutions) {
       let resolvedTargetId = res.targetId;
@@ -443,12 +452,12 @@ export function executeMoveAction(
         }
       }
 
-      // Bullet/Ball/Bomb move block check
+      // Bulletproof (bulletproof_immunity) blocks PS flags.bullet moves only. The homebrew ball/bomb immunities
+      // also match a 'ball' / 'bomb' flag or name.
       const moveNameLower = moveName.toLowerCase().replace(/[\s_]+/g, '-');
-      // Official ball/bomb moves come from PokeAPI without flags, so their names still count.
-      const isBullet = moveHasFlag({ ...moveData, name: moveName }, 'bullet') || moveNameLower.startsWith('bullet-');
-      const isBall = moveHasFlag({ ...moveData, name: moveName }, 'ball') || moveNameLower.includes('ball') || moveNameLower.includes('sphere');
-      const isBomb = moveHasFlag(moveData, 'bomb') || moveNameLower.includes('bomb');
+      const isBullet = moveHasFlag({ ...moveData, name: moveName }, 'bullet');
+      const isBall = moveHasFlag({ ...moveData, name: moveName }, 'ball') || moveNameLower.includes('ball');
+      const isBomb = moveHasFlag({ ...moveData, name: moveName }, 'bomb') || moveNameLower.includes('bomb');
 
       let isBulletproofBlocked = false;
       let blockReason = '';
@@ -459,16 +468,10 @@ export function executeMoveAction(
       )) {
         isBulletproofBlocked = true;
         blockReason = 'bullet';
-      } else if (isBall && (
-        checkDynamicProperty(target, engineContext, 'bulletproof_immunity') || 
-        checkDynamicProperty(target, engineContext, 'ball_move_immunity')
-      )) {
+      } else if (isBall && checkDynamicProperty(target, engineContext, 'ball_move_immunity')) {
         isBulletproofBlocked = true;
         blockReason = 'ball';
-      } else if (isBomb && (
-        checkDynamicProperty(target, engineContext, 'bulletproof_immunity') || 
-        checkDynamicProperty(target, engineContext, 'bomb_move_immunity')
-      )) {
+      } else if (isBomb && checkDynamicProperty(target, engineContext, 'bomb_move_immunity')) {
         isBulletproofBlocked = true;
         blockReason = 'bomb';
       }
@@ -532,16 +535,34 @@ export function executeMoveAction(
         continue;
       }
 
-      // Check for target protective conditions
-      const isProtected = target.status_conditions?.some((s: any) => s.type.toLowerCase().includes('protected'));
-      const moveBypassesProtect = getMoveAction(moveName, 'bypass_protection') !== null;
-      if (isProtected && !moveBypassesProtect) {
+      // Protect family (PS data/moves.ts <move>.condition.onTryHit + sim/battle.ts checkMoveBypassesProtect): only moves
+      // with the protect flag are stopped; King's Shield, Obstruct, Silk Trap and Burning Bulwark let Status moves
+      // through. A contact move is punished: Spiky Shield 1/8 max HP, Baneful Bunker poison, Burning Bulwark burn,
+      // King's Shield Atk -1, Obstruct Def -2, Silk Trap Spe -1, all on the attacker.
+      const protection = target.status_conditions?.find((s: any) => s.type.toLowerCase().includes('protected'));
+      const protectKind = String(protection?.type || '').toLowerCase().replace(/[^a-z]/g, '');
+      const letsStatusThrough = ['kingsshield', 'obstruct', 'silktrap', 'burningbulwark'].some(k => protectKind.includes(k));
+      const blockedByProtect = !!protection && target.id !== actor.id && moveHasFlag(moveData, 'protect') &&
+        getMoveAction(moveName, 'bypass_protection') === null && !(letsStatusThrough && isStatusCategory);
+      if (blockedByProtect) {
         nextLogs.push(`🛡️ ${targetLogName} protected itself!`);
-        // Apply protective contact punishment to actor
-        const userProtect = target.status_conditions?.find((s: any) => s.type.toLowerCase().includes('protected'));
-        if (userProtect && (moveData.category || 'physical').toLowerCase() === 'physical') {
-          const type = userProtect.type.toLowerCase();
-          if (type.includes('spiky-shield') || type.includes('spiky shield')) {
+        if (moveHasFlag(moveData, 'contact')) {
+          const lowerStat = (stat: string, by: number, label: string) => {
+            const stages = { ...(actor.stat_stages || {}) };
+            setStatStageValue(stages, stat, Math.max(-6, getStatStageValue(stages, stat) - by));
+            actor.stat_stages = stages;
+            statStageUpdates[actor.id] = stages;
+            nextLogs.push(`📉 ${actorLogName}'s ${label}`);
+          };
+          const inflict = (status: string, log: string) => {
+            if (isImmuneToStatus(actor, status, engineContext)) return;
+            actor.status_conditions = actor.status_conditions || [];
+            if (actor.status_conditions.some((s: any) => MAJOR_STATUSES.includes(s.type.toLowerCase()))) return;
+            actor.status_conditions.push({ type: status, turns_active: 0 });
+            statusUpdates[actor.id] = actor.status_conditions;
+            nextLogs.push(log);
+          };
+          if (protectKind.includes('spikyshield')) {
             const spikeDmg = Math.max(1, Math.floor(actor.max_hp / 8));
             actor.current_hp = Math.max(0, actor.current_hp - spikeDmg);
             hpUpdates[actor.id] = actor.current_hp;
@@ -550,36 +571,26 @@ export function executeMoveAction(
               nextLogs.push(`💀 ${actorLogName} fainted!`);
               addPendingFaint(actor.id, actorLogName, actor.side, actor.owner_id);
             }
-          } else if (type.includes('baneful-bunker') || type.includes('baneful bunker')) {
-            const isImmune = isImmuneToStatus(actor, 'Poisoned', engineContext);
-            if (!isImmune) {
-              actor.status_conditions = actor.status_conditions || [];
-              if (!actor.status_conditions.some((s: any) => s.type.toLowerCase() === 'poisoned')) {
-                actor.status_conditions.push({ type: 'Poisoned', turns_active: 0 });
-                statusUpdates[actor.id] = actor.status_conditions;
-                nextLogs.push(`🤮 ${actorLogName} was poisoned by Baneful Bunker!`);
-              }
-            }
-          } else if (type.includes('kings-shield') || type.includes('king\'s shield') || type.includes('king-s-shield')) {
-            const stages = { ...(actor.stat_stages || {}) };
-            stages.attack = Math.max(-6, (stages.attack || 0) - 1);
-            actor.stat_stages = stages;
-            statStageUpdates[actor.id] = stages;
-            nextLogs.push(`📉 ${actorLogName}'s Attack fell from King's Shield!`);
-          } else if (type.includes('silk-trap') || type.includes('silk trap')) {
-            const stages = { ...(actor.stat_stages || {}) };
-            stages.speed = Math.max(-6, (stages.speed || 0) - 1);
-            actor.stat_stages = stages;
-            statStageUpdates[actor.id] = stages;
-            nextLogs.push(`📉 ${actorLogName}'s Speed fell from Silk Trap!`);
-          } else if (type.includes('obstruct')) {
-            const stages = { ...(actor.stat_stages || {}) };
-            stages.defense = Math.max(-6, (stages.defense || 0) - 2);
-            actor.stat_stages = stages;
-            statStageUpdates[actor.id] = stages;
-            nextLogs.push(`📉 ${actorLogName}'s Defense fell harshly from Obstruct!`);
+          } else if (protectKind.includes('banefulbunker')) {
+            inflict('Poisoned', `🤮 ${actorLogName} was poisoned by Baneful Bunker!`);
+          } else if (protectKind.includes('burningbulwark')) {
+            inflict('Burned', `🔥 ${actorLogName} was burned by Burning Bulwark!`);
+          } else if (protectKind.includes('kingsshield')) {
+            lowerStat('attack', 1, "Attack fell from King's Shield!");
+          } else if (protectKind.includes('silktrap')) {
+            lowerStat('speed', 1, 'Speed fell from Silk Trap!');
+          } else if (protectKind.includes('obstruct')) {
+            lowerStat('defense', 2, 'Defense fell harshly from Obstruct!');
           }
         }
+        continue;
+      }
+
+      // PS sim/battle-actions.ts hitStepTryImmunity: since Gen 7 Dark types are immune to a Prankster-boosted
+      // (status) move from a foe
+      if (isStatusCategory && target.side !== actor.side && checkDynamicProperty(actor, engineContext, 'prankster_active') &&
+          (target.types || []).some((t: string) => t.toLowerCase() === 'dark')) {
+        nextLogs.push(`❌ It doesn't affect ${targetLogName}... (Dark types are immune to Prankster moves)`);
         continue;
       }
 
@@ -632,12 +643,13 @@ export function executeMoveAction(
       if (wasAbsorbed) continue;
 
       const previousHp = target.current_hp;
-      const calcMove = { id: moveData.id || moveName, name: moveData.name || moveName, category: moveData.category, type: moveData.type, power: moveData.power || moveData.base_power || 0 };
+      // PS modifyDamage spreadModifier: 0.75 when the move has more than one target (spreadHit)
+      const calcMove = { id: moveData.id || moveName, name: moveData.name || moveName, category: moveData.category, type: moveData.type, power: moveData.power || moveData.base_power || 0, spreadHit: isSpreadHit };
       const rollsDamage = (moveData.category || 'physical').toLowerCase() !== 'status' && !isFixedDamageMove(calcMove);
       const isCrit = rollsDamage && !checkDynamicProperty(target, engineContext, 'critical_immunity') && rollFor(
         moveRollKey('isCrit', actor.id, moveName, target.id, index),
         `${moveLabel} lands a critical hit on ${targetLogName}${hitLabel}?`,
-        { chance: BASE_CRIT_CHANCE },
+        { chance: getCritChance(actor, target, moveData, engineContext) },
         dmOverrides
       );
       // The DM can type the damage outright (final damage); otherwise it's the formula with the table's damage roll (85-100)
@@ -717,8 +729,10 @@ export function executeMoveAction(
       }
 
       // Substitute Redirection Check
+      let hpLost = 0; // PS: damage dealt is what the target (or its Substitute) actually lost
       if (target.substitute_hp !== undefined && target.substitute_hp > 0) {
         const subDmg = Math.min(target.substitute_hp, dmg);
+        hpLost = subDmg;
         target.substitute_hp = Math.max(0, target.substitute_hp - subDmg);
         nextLogs.push(`🛡️ The Substitute took the hit! (-${subDmg} HP)`);
         if (target.substitute_hp === 0) {
@@ -728,8 +742,18 @@ export function executeMoveAction(
         }
         dmg = 0; // Target itself takes no damage
       } else {
+        hpLost = Math.min(dmg, target.current_hp);
         target.current_hp = Math.max(0, target.current_hp - dmg);
         hpUpdates[target.id] = target.current_hp;
+      }
+      totalDamage += hpLost;
+      moveConnected = true;
+
+      // PS data/moves.ts feint/shadowforce... `breaksProtect` (sim/battle-actions.ts hitStepBreakProtect): lifts the target's protection
+      if (getPsMove(moveData)?.breaksProtect && target.status_conditions?.some((s: any) => s.type.toLowerCase().includes('protected'))) {
+        target.status_conditions = target.status_conditions.filter((s: any) => !s.type.toLowerCase().includes('protected'));
+        statusUpdates[target.id] = target.status_conditions;
+        nextLogs.push(`💥 ${targetLogName} fell for the feint! Its protection broke.`);
       }
 
       // Illusion break on direct damage
@@ -781,11 +805,10 @@ export function executeMoveAction(
         }
       }
 
-      // Perish Body check on contact
+      // Perish Body check on contact (PS data/abilities.ts perishbody onDamagingHit: checkMoveMakesContact)
       if (dmg > 0 && !attackerBypasses) {
-        const isPhysical = (moveData.category || 'physical').toLowerCase() === 'physical';
         const hasPerishBody = checkDynamicProperty(target, engineContext, 'perish_body_contact_trigger');
-        if (isPhysical && hasPerishBody) {
+        if (moveHasFlag(moveData, 'contact') && hasPerishBody) {
           const targetPerish = target.status_conditions?.some((s: any) => s.type.toLowerCase().includes('perish'));
           const actorPerish = actor.status_conditions?.some((s: any) => s.type.toLowerCase().includes('perish'));
           if (!targetPerish && !actorPerish) {
@@ -843,11 +866,11 @@ export function executeMoveAction(
         }
       }
 
-      // Contact Recoil (Rough Skin)
-      if (dmg > 0 && target.current_hp > 0 && !attackerBypasses) {
-        const isPhysical = (moveData.category || 'physical').toLowerCase() === 'physical';
+      // Contact Recoil (Rough Skin, Iron Barbs, Rocky Helmet): PS data/abilities.ts roughskin onDamagingHit,
+      // `checkMoveMakesContact`; not breakable, so Mold Breaker doesn't stop it, and it fires when the hit KOs the holder
+      if (dmg > 0) {
         const recoilPercent = getContactRecoilPercent(target, engineContext);
-        if (isPhysical && recoilPercent > 0) {
+        if (moveHasFlag(moveData, 'contact') && recoilPercent > 0) {
           const recoil = Math.max(1, Math.floor(actor.max_hp * recoilPercent));
           actor.current_hp = Math.max(0, actor.current_hp - recoil);
           hpUpdates[actor.id] = actor.current_hp;
@@ -1036,13 +1059,13 @@ export function executeMoveAction(
         target: target,
         defender: target,
         move: moveWithTriggers,
-        damage_dealt: dmg,
+        damage_dealt: hpLost,
         damage_taken: dmg,
         isCritical: isCrit,
         dmOverrides,
         actionDetails: {
           moveCategory: moveData.category || 'Any',
-          damageDealt: dmg,
+          damageDealt: hpLost,
           moveName: moveName,
           move: moveWithTriggers,
           isCritical: isCrit
@@ -1062,7 +1085,7 @@ export function executeMoveAction(
       const parentalBondActs = getPassiveActionParameters(actor, engineContext, 'multi_hit_parental_bond');
       const isParentalBond = parentalBondActs.length > 0;
       const isDamaging = (moveData.category || 'physical').toLowerCase() !== 'status';
-      const isMultiHitMove = moveData.rules?.some((r: any) => r.actions?.some((a: any) => a.id === 'multi_hit_move')) ||
+      const isMultiHitMove = rules.some((r: any) => r.actions?.some((a: any) => a.id === 'multi_hit_move')) ||
                              moveHasFlag({ ...moveData, name: moveName }, 'multihit');
       const isTwoTurn = moveData.rules?.some((r: any) => r.actions?.some((a: any) => a.id === 'two_turn_move'));
 
@@ -1082,6 +1105,7 @@ export function executeMoveAction(
           const targetHpBeforeSecond = target.current_hp;
           if (target.substitute_hp !== undefined && target.substitute_hp > 0) {
             const subDmg = Math.min(target.substitute_hp, secondDmg);
+            totalDamage += subDmg;
             target.substitute_hp = Math.max(0, target.substitute_hp - subDmg);
             nextLogs.push(`🛡️ The Substitute took the hit! (-${subDmg} HP)`);
             if (target.substitute_hp === 0) {
@@ -1090,6 +1114,7 @@ export function executeMoveAction(
               nextLogs.push(`💥 ${targetLogName}'s Substitute faded!`);
             }
           } else {
+            totalDamage += Math.min(secondDmg, target.current_hp);
             target.current_hp = Math.max(0, target.current_hp - secondDmg);
             hpUpdates[target.id] = target.current_hp;
           }
@@ -1164,6 +1189,26 @@ export function executeMoveAction(
     }
   }
 
+  // Once per move, after every hit (PS sim/battle-actions.ts useMoveInner: selfBoost, then AfterMoveSecondarySelf;
+  // hitStepMoveHitLoop: applyRecoilDamage(move.totalDamage)): the move's own self drops / selfBoost / recoil and
+  // the user's Life Orb / Shell Bell
+  if (moveConnected) {
+    const actorHpBefore = actor.current_hp;
+    const afterResults = broadcastBattleEvent({ combatants: activeStates }, 'on_after_move', {
+      attacker: actor,
+      target: findActive(preview.targetResolutions[0]?.targetId) || actor,
+      move: moveWithTriggers,
+      damage_dealt: totalDamage,
+      dmOverrides,
+      actionDetails: { moveCategory: moveData.category || 'Any', damageDealt: totalDamage, moveName, move: moveWithTriggers }
+    });
+    for (const r of afterResults) applyRuleUpdates(r, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+    if (actorHpBefore > 0 && actor.current_hp === 0) {
+      nextLogs.push(`💀 ${actorLogName} fainted!`);
+      addPendingFaint(actor.id, actorLogName, actor.side, actor.owner_id);
+    }
+  }
+
   // Consume Charged status on Electric move use
   if (actor.status_conditions && moveData.type?.toLowerCase() === 'electric') {
     const originalLength = actor.status_conditions.length;
@@ -1177,14 +1222,11 @@ export function executeMoveAction(
   // Dancer check (Copy Move By Flag)
   const dancers = activeStates.filter((c: any) => {
     if (c.id === actor.id || c.current_hp <= 0) return false;
-    if (checkDynamicProperty(c, engineContext, 'dancer_active')) {
-      const isDanceMove = moveName.toLowerCase().includes('dance') || (moveData.name || '').toLowerCase().includes('dance') || (moveData.flags && moveData.flags.includes('dance'));
-      if (isDanceMove) return true;
-    }
+    if (checkDynamicProperty(c, engineContext, 'dancer_active') && moveHasFlag(moveData, 'dance')) return true;
     const copyActions = getPassiveActionParameters(c, engineContext, 'copy_move_by_flag');
     return copyActions.some(act => {
       const flag = (act.parameters?.move_flag || '').toLowerCase().trim();
-      return moveName.toLowerCase().includes(flag) || (moveData.name || '').toLowerCase().includes(flag) || (moveData.flags && moveData.flags.includes(flag));
+      return !!flag && moveHasFlag(moveData, flag);
     });
   });
   if (dancers.length > 0 && !isDancerTriggered) {

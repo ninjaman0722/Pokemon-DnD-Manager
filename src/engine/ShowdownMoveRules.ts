@@ -1,0 +1,97 @@
+import type { Rule } from './rules/RuleEvaluator';
+import { getPsMove, type PsEffect, type PsMove } from './psMoves';
+import { normalizeStatKey } from './rules/ruleHelpers';
+
+/** PS status ids (data/conditions.ts) -> our status names. */
+const PS_STATUS: Record<string, string> = {
+  brn: 'Burned', par: 'Paralyzed', frz: 'Frozen', psn: 'Poisoned', tox: 'Badly Poisoned', slp: 'Asleep'
+};
+/** PS volatiles the engine has a status for. Others (partiallytrapped, leechseed, taunt...) need their own conditions. */
+const PS_VOLATILE: Record<string, string> = {
+  confusion: 'Confused', flinch: 'Flinched', focusenergy: 'Focus Energy', dragoncheer: 'Dragon Cheer'
+};
+/** PS boost ids -> our stat names. */
+const PS_STAT: Record<string, string> = {
+  atk: 'Attack', def: 'Defense', spa: 'Special Attack', spd: 'Special Defense', spe: 'Speed', accuracy: 'Accuracy', evasion: 'Evasion'
+};
+/** PS targets whose primary effects land on the user. */
+const SELF_TARGETS = ['self', 'allySide', 'allyTeam', 'allies', 'adjacentAllyOrSelf'];
+
+const percentOf = ([n, d]: [number, number]) => (100 * n) / d;
+const statusOf = (e: PsEffect) => (e.status && PS_STATUS[e.status]) || (e.volatileStatus && PS_VOLATILE[e.volatileStatus]) || null;
+
+/** The actions of one PS hit effect (moveHit's moveData: boosts, status, volatileStatus) on `target`. */
+function effectActions(e: PsEffect, target: string, chance: number, isSecondary: boolean): any[] {
+  const actions: any[] = [];
+  for (const [stat, stages] of Object.entries(e.boosts || {})) {
+    actions.push({ id: 'modify_stat', parameters: { target, stat: PS_STAT[stat] || stat, stages, chance, is_secondary: isSecondary } });
+  }
+  const status = statusOf(e);
+  if (status) actions.push({ id: 'apply_status', parameters: { target, status_name: status, chance, is_secondary: isSecondary } });
+  return actions;
+}
+
+/**
+ * The rules of an official move's effects, from its Showdown data (sim/battle-actions.ts):
+ * - on_attack_hit, per hit and target: primary boosts/status/volatile on the move's target (or the user for
+ *   self-targeting moves), `heal`, `drain` (spreadDamage: round(damage x drain), per hit), and each of
+ *   `secondaries` (secondaries(): their own chance; `secondary.self` lands on the user). Only these are
+ *   `is_secondary`, so Sheer Force removes them and Shield Dust blocks them, never `self` drops.
+ * - on_after_move, once per move: `self` boosts (selfDrops: once unless the move is multi-hit), `selfBoost`
+ *   (useMoveInner, after all hits: Scale Shot), and `recoil` on the move's total damage (applyRecoilDamage).
+ * Homebrew moves carry their own rules (triggers) instead.
+ */
+export function showdownMoveRules(move: any): Rule[] {
+  const ps: PsMove | undefined = move?.ps || getPsMove(move);
+  if (!ps) return [];
+  const onHit: any[] = [];
+  const afterMove: any[] = [];
+  const primaryTarget = SELF_TARGETS.includes(ps.target) ? 'self' : 'target';
+
+  onHit.push(...effectActions(ps, primaryTarget, 100, false));
+  if (ps.heal) onHit.push({ id: 'restore_hp', parameters: { target: primaryTarget, heal_type: 'Percent Max HP', amount: String(percentOf(ps.heal)) } });
+  if (ps.drain) onHit.push({ id: 'restore_hp', parameters: { target: 'self', heal_type: 'Percent Damage Dealt', amount: String(percentOf(ps.drain)) } });
+
+  for (const sec of ps.secondaries || []) {
+    const chance = sec.chance ?? 100;
+    onHit.push(...effectActions(sec, 'target', chance, true));
+    if (sec.self) onHit.push(...effectActions(sec.self, 'self', chance, true));
+  }
+
+  if (ps.self) (ps.multihit ? onHit : afterMove).push(...effectActions(ps.self, 'self', ps.self.chance ?? 100, false));
+  if (ps.selfBoost) afterMove.push(...effectActions(ps.selfBoost, 'self', 100, false));
+  if (ps.recoil) afterMove.push({ id: 'deal_damage', parameters: { target: 'self', damage_type: 'Percent Damage Dealt', amount: String(percentOf(ps.recoil)), source: 'recoil' } });
+
+  const rules: Rule[] = [];
+  if (onHit.length) rules.push({ event: { id: 'on_attack_hit', parameters: { move_type: 'Any' } }, conditions: [], actions: onHit });
+  if (afterMove.length) rules.push({ event: { id: 'on_after_move', parameters: {} }, conditions: [], actions: afterMove });
+  return rules;
+}
+
+/** What an action does, for spotting the same effect in two rule sets: its id, target and stat or status. */
+const effectKey = (a: any) => {
+  const p = a.parameters || {};
+  return [a.id, p.target || '', p.stat ? normalizeStatKey(p.stat) : '', String(p.status_name || '').toLowerCase(), p.heal_type || p.damage_type || ''].join('|');
+};
+
+/**
+ * An official move's rules: its PS effects, plus the MoveMechanics entry's rules (engine actions such as
+ * charge/pivot/hazards, conditional effects), minus any MoveMechanics action that repeats a PS effect.
+ */
+export function mergeMoveRules(psRules: Rule[], mechanicsRules: Rule[]): Rule[] {
+  const fromPs = new Set(psRules.flatMap(r => r.actions || []).map(effectKey));
+  const extra = mechanicsRules
+    .map(r => ({ ...r, actions: (r.actions || []).filter(a => !fromPs.has(effectKey(a))) }))
+    .filter((r, i) => r.actions.length > 0 || (mechanicsRules[i].actions || []).length === 0);
+  return [...psRules, ...extra];
+}
+
+/** The status a move's first secondary effect inflicts on its target (the preview reads the same roll answer). */
+export function moveSecondaryStatus(move: any): string | null {
+  const ps: PsMove | undefined = move?.ps || getPsMove(move);
+  for (const sec of ps?.secondaries || []) {
+    const status = statusOf(sec);
+    if (status) return status;
+  }
+  return null;
+}

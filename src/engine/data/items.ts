@@ -476,8 +476,11 @@ export const ItemMechanics: Record<string, Rule[]> = {
   ],
   "life-orb": [
     {
-      event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
-      conditions: [],
+      // PS data/items.ts lifeorb onAfterMoveSecondarySelf: once per move, damaging moves only
+      event: { id: "on_after_move", parameters: {} },
+      conditions: [
+        { id: "check_move_category", parameters: { operator: "Not Equal To", value: "status" } }
+      ],
       actions: [
         { id: "deal_damage", parameters: { target: "self", damage_type: "Percent Max HP", amount: "10" } }
       ]
@@ -1041,12 +1044,13 @@ export const ItemMechanics: Record<string, Rule[]> = {
   ],
   "shell-bell": [
     {
-      event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+      // PS data/items.ts shellbell onAfterMoveSecondarySelf: heal(move.totalDamage / 8), truncated, once per move
+      event: { id: "on_after_move", parameters: {} },
       conditions: [
         { id: "check_move_bp", parameters: { operator: "Greater Than", value: 0 } }
       ],
       actions: [
-        { id: "restore_hp", parameters: { target: "self", heal_type: "Percent of Damage Dealt", amount: "12.5" } }
+        { id: "restore_hp", parameters: { target: "self", heal_type: "Percent of Damage Dealt", amount: "12.5", rounding: "Floor" } }
       ]
     }
   ],
@@ -1067,6 +1071,20 @@ export const ItemMechanics: Record<string, Rule[]> = {
       conditions: [
         { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "farfetchd" }, group: 0 },
         { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "farfetch-d" }, group: 1 }
+      ],
+      actions: [
+        { id: "focus_critical_rate", parameters: { target: "self" } }
+      ]
+    }
+  ],
+  // PS data/items.ts leek onModifyCritRatio: +2 for Farfetch'd (any form) and Sirfetch'd
+  "leek": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "farfetchd" }, group: 0 },
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "farfetchd-galar" }, group: 1 },
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "sirfetchd" }, group: 2 }
       ],
       actions: [
         { id: "focus_critical_rate", parameters: { target: "self" } }

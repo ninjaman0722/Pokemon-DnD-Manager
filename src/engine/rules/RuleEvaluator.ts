@@ -9,7 +9,8 @@ import { TrainerSkillMechanics } from '../data/skills';
 import { MoveMechanics } from '../data/MoveMechanics';
 import moveGroups from '../data/moveGroups.json';
 import { applyFormChange, type FormChange } from '../formChange';
-import { calculateConfusionDamage, getEffectiveStat } from '../DamageCalculator';
+import { calculateConfusionDamage, getEffectiveStat, psModify } from '../DamageCalculator';
+import { getPsMove } from '../psMoves';
 import { getTypeMultiplier } from '../TypeDictionary';
 import {
   checkDynamicProperty,
@@ -77,6 +78,7 @@ export const ENGINE_EVENTS = [
   { id: 'on_turn_end', label: 'On Turn End' },
   { id: 'on_enter_field', label: 'On Enter Field' },
   { id: 'on_attack_hit', label: 'On Attack Hit', parameters: [{ id: 'move_type', label: 'Move Category', type: 'dynamic_list', list_source: 'move_category' }, { id: 'owner', label: 'Whose Rule (Attacker: when it hits; Target: when it is hit)', type: 'select', options: ['Attacker', 'Target'] }] },
+  { id: 'on_after_move', label: "After the User's Move Hits (once per move; damage = the move's total)" },
   { id: 'on_hit_taken', label: 'After Taking a Hit (own rules; not when abilities are bypassed)', parameters: [{ id: 'hit_result', label: 'Hit Result', type: 'select', options: ['Any', 'Blocked', 'Damaged'] }] },
   { id: 'on_foe_ko', label: 'After Its Damaging Move KOs a Pokémon (battle continues)' },
   { id: 'on_damage_taken', label: 'On Taking Damage (own rules)', parameters: [{ id: 'damage_type', label: 'From Source', type: 'select', options: ['Any', 'Physical Attack', 'Special Attack', 'Weather/Hazard'] }] },
@@ -122,7 +124,8 @@ export const ENGINE_CONDITIONS = [
     label: 'Move Has Flag',
     parameters: [
       { id: 'operator', label: 'Has Flag', type: 'select', options: ['Equal To', 'Not Equal To'] },
-      { id: 'flag_value', label: 'Flag', type: 'select', options: ['contact', 'slice', 'punch', 'bite', 'sound', 'ballistics', 'pulse', 'wind', 'charge', 'recharge', 'protect', 'reflectable', 'snatch', 'mirror', 'gravity', 'defrost', 'distance', 'heal', 'authentic', 'powder', 'mental'] }
+      // PS move flags (data/moves.ts `flags`), plus recoil / multihit / secondary, which PS reads from other move fields
+      { id: 'flag_value', label: 'Flag', type: 'select', options: ['contact', 'protect', 'punch', 'bite', 'slicing', 'sound', 'bullet', 'pulse', 'wind', 'dance', 'powder', 'heal', 'charge', 'recharge', 'reflectable', 'snatch', 'mirror', 'gravity', 'defrost', 'distance', 'bypasssub', 'nonsky', 'recoil', 'multihit', 'secondary'] }
     ]
   },
   { id: 'check_move_bp', label: 'Move Base Power Is', parameters: [{ id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'value', label: 'Base Power', type: 'number', default: 60 }] },
@@ -301,6 +304,11 @@ export function evaluateFormula(formula: string, user: CombatantState, target?: 
  */
 function hpAmount(kind: unknown, amount: unknown, user: CombatantState, t: CombatantState, context: EvaluationContext): number {
   const str = String(amount ?? '0').trim();
+  // Recoil: PS sim/battle-actions.ts applyRecoilDamage, clampIntRange(round(damageDealt * recoil), 1); none without damage
+  if (kind === 'Percent Damage Dealt' || kind === 'Percent of Damage Dealt') {
+    const dealt = context.damage_dealt ?? context.actionDetails?.damageDealt ?? 0;
+    return dealt > 0 ? Math.max(1, Math.round((dealt * evaluateFormula(str, user, t, context, true)) / 100)) : 0;
+  }
   const frac = str.match(/^(\d+)\s*\/\s*(\d+)$/);
   if (frac) return Math.floor((t.max_hp || 0) * Number(frac[1]) / Number(frac[2]));
   if (kind === 'Percent Max HP') return Math.floor(((t.max_hp || 0) * evaluateFormula(str, user, t, context, true)) / 100);
@@ -584,11 +592,8 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
     }
 
     case 'check_move_flag': {
-      const move = moveOf(context) || {};
-      const expected = norm(params.flag_value);
-      let has = moveHasFlag(move, expected);
-      if (expected === 'contact' && !(move.flags || []).length && norm(move.category || move.damage_class) === 'physical') has = true;
-      return is(op, has);
+      // PS flags only (sim/battle.ts checkMoveMakesContact: `!!move.flags['contact']`); no category fallback
+      return is(op, moveHasFlag(moveOf(context) || {}, norm(params.flag_value)));
     }
 
     case 'check_move_bp': {
@@ -597,13 +602,10 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
     }
 
     case 'check_move_secondary': {
+      // PS data/abilities.ts sheerforce: a move with `secondaries` (self drops don't count); homebrew: is_secondary actions
       const move = moveOf(context) || {};
-      const hasSecondary = !!(
-        move.rules?.some((r: any) => r.actions?.some((a: any) => a.parameters?.is_secondary === true)) ||
-        (move.meta?.ailment && move.meta.ailment.name !== 'none') ||
-        move.stat_changes?.length > 0 ||
-        move.meta?.flinch_chance > 0
-      );
+      const hasSecondary = !!(getPsMove(move)?.hasSecondary ||
+        [...(move.rules || []), ...(move.triggers || [])].some((r: any) => r.actions?.some((a: any) => a.parameters?.is_secondary === true)));
       return is(op, hasSecondary);
     }
 
@@ -836,14 +838,15 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         for (const t of targets) {
           let heal: number;
           if (isDmgPercent) {
+            // PS sim/battle.ts spreadDamage drain: round(damage * drain); `rounding: Floor` for heal(x) callers (Shell Bell)
             const dealt = context.damage_dealt ?? context.actionDetails?.damageDealt ?? context.actionDetails?.damageTaken ?? 0;
             const parsedPct = parseFloat(formula);
             const pct = !isNaN(parsedPct) ? parsedPct : evaluateFormula(formula, user, t, context);
-            heal = Math.floor((dealt * pct) / 100);
-            const boosts = getPassiveActionParameters(t, null, 'draining_boost'); // Big Root
+            heal = (params.rounding === 'Floor' ? Math.floor : Math.round)((dealt * pct) / 100);
+            const boosts = getPassiveActionParameters(t, null, 'draining_boost'); // Big Root: PS bigroot onTryHeal chainModify([5324, 4096])
             if (boosts.length > 0) {
               const m = parseFloat(boosts[0].parameters?.multiplier);
-              heal = Math.floor(heal * (isNaN(m) ? 1.3 : m));
+              heal = psModify(heal, isNaN(m) ? 5324 / 4096 : m);
             }
           } else {
             heal = hpAmount(params.heal_type, formula, user, t, context);
@@ -1359,6 +1362,8 @@ function ownsEventRule(rule: Rule, combatant: any, eventName: string, context: E
     const damaged = context.defender || context.target;
     return !!damaged && damaged.id === combatant.id;
   }
+  // PS onAfterMoveSecondarySelf (Life Orb, Shell Bell): the move's user only
+  if (eventName === 'on_after_move') return !!context.attacker && context.attacker.id === combatant.id;
   return true;
 }
 
@@ -1383,9 +1388,9 @@ export function broadcastBattleEvent(
     }
   }
 
-  // The move's own rules (homebrew moves) run for its user when it connects
+  // The move's own rules (official PS effects, MoveMechanics, homebrew triggers) run for its user when it connects
   const mover = fullContext.attacker || fullContext.target;
-  if (eventName === 'on_attack_hit' && fullContext.move?.triggers && mover) {
+  if ((eventName === 'on_attack_hit' || eventName === 'on_after_move') && fullContext.move?.triggers && mover) {
     for (const rule of fullContext.move.triggers) {
       if (rule.event?.id === eventName && checkEventParameters(rule.event, fullContext, mover)) {
         results.push(evaluateRuleBlock(rule, mover, fullContext));

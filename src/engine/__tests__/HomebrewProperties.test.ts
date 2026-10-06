@@ -167,7 +167,8 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
       expect(rolls.some(r => r.key.startsWith('isCrit_'))).toBe(false);
       const plain = createMockPokemon('target', 'opponent');
       const control = resolveTurn([actor, plain], [actor, plain], { queued_actions: queuedActions, active_pokemon_ids: ['actor', 'target'] }, {});
-      expect(control.rolls.find(r => r.key === 'isCrit_actor_with_Slash_on_target')?.label).toContain('(4.17%)');
+      // PS data/moves.ts slash "critRatio: 2" -> sim/battle-actions.ts getDamage critMult[2] = 8 -> 12.5%
+      expect(control.rolls.find(r => r.key === 'isCrit_actor_with_Slash_on_target')?.label).toContain('(12.5%)');
     });
   });
 

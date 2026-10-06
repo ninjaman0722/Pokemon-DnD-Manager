@@ -98,9 +98,6 @@ export function moveRollKey(kind: 'willHit' | 'isCrit' | 'damageRoll', actorId: 
   return `${kind}_${actorId}_with_${moveName.replace(/ /g, '_')}_on_${targetId}${hitIndex > 0 ? `_hit_${hitIndex}` : ''}`;
 }
 
-/** Official critical hit chance at stage 0 (1 in 24). */
-export const BASE_CRIT_CHANCE = 100 / 24;
-
 /** Damage roll range (the official 85-100% random factor). */
 export const DAMAGE_ROLL_MIN = 85;
 export const DAMAGE_ROLL_MAX = 100;

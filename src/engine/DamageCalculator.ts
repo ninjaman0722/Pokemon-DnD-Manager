@@ -190,6 +190,9 @@ export function calculateBaseRawDamage(
   const level = attacker.level || 50;
   let damage = tr(tr(tr(tr(2 * level / 5 + 2) * basePower * attackStat) / defenseStat) / 50) + 2;
 
+  // Spread move (PS modifyDamage: `if (move.spreadHit) baseDamage = modify(baseDamage, 0.75)`), before weather
+  if (move.spreadHit) damage = psModify(damage, 0.75);
+
   // Weather (runEvent WeatherModifyDamage; data/conditions.ts raindance/sunnyday/...). counts_as weathers share the rules.
   const activeWeather = effectiveWeather(state, weather);
   damage = psModify(damage, chainModifiers(fieldModifiers(weatherRuleChain(activeWeather), 'multiply_damage', attacker, combatContext)));

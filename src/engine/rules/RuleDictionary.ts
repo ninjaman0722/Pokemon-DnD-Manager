@@ -94,7 +94,7 @@ export const ACTIONS: RuleActionDef[] = [
     label: 'Deal Damage',
     parameters: [
       { id: 'target', label: 'To', type: 'target_selector' },
-      { id: 'damage_type', label: 'Damage Type', type: 'select', options: ['Flat HP', 'Percent Max HP'] },
+      { id: 'damage_type', label: 'Damage Type', type: 'select', options: ['Flat HP', 'Percent Max HP', 'Percent of Damage Dealt'] },
       { id: 'amount', label: 'Amount', type: 'dynamic_string' }, // Allows typing '1/16' or '[user.level]'
       { id: 'only_if_status', label: 'Only if Target Status is', type: 'string', placeholder: 'e.g. sleep (optional)' },
       { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name] took damage!' }
@@ -106,7 +106,8 @@ export const ACTIONS: RuleActionDef[] = [
     parameters: [
       { id: 'target', label: 'To', type: 'target_selector' },
       { id: 'heal_type', label: 'Heal Type', type: 'select', options: ['Flat HP', 'Percent Max HP', 'Percent of Damage Dealt'] },
-      { id: 'amount', label: 'Amount', type: 'dynamic_string' }
+      { id: 'amount', label: 'Amount', type: 'dynamic_string' },
+      { id: 'rounding', label: 'Rounding (% of damage dealt)', type: 'select', options: ['Round', 'Floor'] }
     ]
   },
   {
@@ -357,6 +358,8 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'gluttony_active', label: 'Eat Pinch Berries Early (Gluttony)', parameters: [{ id: 'threshold', label: 'Threshold (%)', type: 'number', default: 50 }] },
   { id: 'ripen_active', label: 'Doubled Berry Effects (Ripen)', parameters: [] },
   { id: 'always_critical', label: 'Always Critical Hit', parameters: [] },
+  { id: 'boost_critical_stage', label: 'Raise Critical-Hit Stage (Scope Lens, Super Luck)', parameters: [{ id: 'stages', label: 'Stages', type: 'number', default: 1 }] },
+  { id: 'focus_critical_rate', label: 'Critical-Hit Stage +2 (Leek, Lucky Punch)', parameters: [] },
   { id: 'bypass_hazard', label: 'Ignore Entry Hazard', parameters: [{ id: 'hazard', label: 'Hazard', type: 'dynamic_list', list_source: 'hazard' }] },
   { id: 'status_immunity_all', label: 'Immune to All Statuses', parameters: [] },
   { id: 'block_status', label: 'Block Status', parameters: [{ id: 'status', label: 'Status (or "all")', type: 'string' }] },

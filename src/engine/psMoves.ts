@@ -46,13 +46,22 @@ export function getPsMove(move: any): PsMove | undefined {
   return PS_MOVES[toPsId(move.id)] || PS_MOVES[toPsId(move.name)];
 }
 
+/** The fields withShowdownData lays over an official move. */
+export interface ShowdownFields {
+  priority?: number;
+  flags?: string[];
+  critRatio?: number;
+  willCrit?: boolean;
+  ps?: PsMove;
+}
+
 /**
  * An official move with Showdown's mechanics laid over it: PS is the source of truth for priority, flags,
  * crit ratio / always-crit and (under `ps`) the effect fields the translator turns into rules. Names, text,
  * type, power, accuracy and PP stay as loaded (PokéAPI; `npm run check:ps-data` cross-checks them against PS).
  * Homebrew moves (`custom: true`) keep their own fields. Safe to call twice.
  */
-export function withShowdownData<T extends Record<string, any>>(move: T): T {
+export function withShowdownData<T extends Record<string, any>>(move: T): T & ShowdownFields {
   const ps = getPsMove(move);
   if (!ps) return move;
   return {

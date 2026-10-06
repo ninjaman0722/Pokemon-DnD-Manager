@@ -2,6 +2,7 @@
 import { WeatherMechanics } from '../data/fields';
 import type { Rule } from './RuleEvaluator';
 import moveGroups from '../data/moveGroups.json';
+import { getPsMove, type PsMove } from '../psMoves';
 
 export const STAT_STAGE_KEYS = ['attack', 'defense', 'special-attack', 'special-defense', 'speed', 'accuracy', 'evasion'];
 
@@ -73,7 +74,7 @@ export function hasStatus(combatant: any, expected: string): boolean {
 }
 
 export const MAJOR_STATUSES = ['asleep', 'frozen', 'paralyzed', 'poisoned', 'badly poisoned', 'burned'];
-export const VOLATILE_STATUSES = ['confused', 'flinch', 'infatuated'];
+export const VOLATILE_STATUSES = ['confused', 'flinch', 'infatuated', 'focus energy', 'dragon cheer'];
 
 /** A weather's canonical name: what its rules say it counts_as (Sunshine counts as sun), else its own name. */
 function canonicalWeather(name: string): string {
@@ -105,10 +106,24 @@ export function weatherRuleChain(name: string): Rule[] {
 /** 'Sleep Powder', 'sleep_powder' -> 'sleep-powder' */
 export const moveSlug = (move: any) => String(move?.name || move?.id || move || '').toLowerCase().trim().replace(/[\s_]+/g, '-');
 
-/** A move has a flag when its data says so, or when it is listed under that flag in moveGroups.json (official moves).
- *  Names compare without separators, so 'Self Destruct', 'self-destruct' and 'selfdestruct' all match. */
+/** Flags PS has no flag for, derived from the move's PS fields (Reckless: move.recoil || move.hasCrashDamage; ...). */
+const PS_DERIVED_FLAGS: Record<string, (ps: PsMove) => boolean> = {
+  recoil: ps => !!(ps.recoil || ps.hasCrashDamage),
+  multihit: ps => !!ps.multihit,
+  secondary: ps => !!ps.hasSecondary,
+  ohko: ps => !!ps.ohko
+};
+
+/**
+ * A move has a flag when its own data says so (homebrew flags; official moves carry their PS flags after
+ * withShowdownData), when it is an official move whose PS data has it (PS `flags`, or a derived one above), or
+ * when it is listed under that name in moveGroups.json (groups PS has no flag for: ohko, direct_damage...).
+ * Names compare without separators, so 'Self Destruct', 'self-destruct' and 'selfdestruct' all match.
+ */
 export function moveHasFlag(move: any, flag: string): boolean {
   if ((move?.flags || []).some((f: string) => String(f).toLowerCase() === flag)) return true;
+  const ps = getPsMove(move);
+  if (ps && (ps.flags.includes(flag) || PS_DERIVED_FLAGS[flag]?.(ps))) return true;
   const bare = (s: string) => s.replace(/-/g, '');
   const id = bare(moveSlug(move));
   return ((moveGroups as Record<string, string[]>)[flag] || []).some(m => bare(m) === id);

@@ -20,13 +20,7 @@ AbilityMechanics['thick-fat'] = [
   }
 ];
 
-AbilityMechanics['sharpness'] = [
-  {
-    event: { id: 'passive', parameters: {} },
-    conditions: [{ id: 'check_move_flag', parameters: { operator: 'Equal To', flag_value: 'slice' } }],
-    actions: [{ id: 'multiply_damage', parameters: { multiplier: 1.5 } }]
-  }
-];
+// Sharpness uses its real data (PS data/abilities.ts sharpness: flags.slicing)
 
 describe('Abilities Backlog Integration Tests', () => {
 
@@ -44,7 +38,7 @@ describe('Abilities Backlog Integration Tests', () => {
     status_conditions: [] as any[],
     moves_details: {
       'Flamethrower': { name: 'Flamethrower', type: 'fire', category: 'special', base_power: 90, flags: ['protect', 'mirror'] },
-      'Slash': { name: 'Slash', type: 'normal', category: 'physical', base_power: 70, flags: ['contact', 'slice'] },
+      'Slash': { name: 'Slash', type: 'normal', category: 'physical', base_power: 70, flags: ['contact', 'slicing'] },
       'Thunderbolt': { name: 'Thunderbolt', type: 'electric', category: 'special', base_power: 90, flags: ['protect'] }
     } as Record<string, any>,
     custom_ability: undefined as any,
@@ -73,7 +67,7 @@ describe('Abilities Backlog Integration Tests', () => {
       const standardAttacker = createMockPokemon('standardAttacker', 'player', 'none');
       const sharpnessAttacker = createMockPokemon('sharpnessAttacker', 'player', 'sharpness');
       const defender = createMockPokemon('defender', 'opponent', 'none');
-      const slicingMove = { name: 'Slash', type: 'normal', category: 'physical', base_power: 70, flags: ['contact', 'slice'] };
+      const slicingMove = { name: 'Slash', type: 'normal', category: 'physical', base_power: 70, flags: ['contact', 'slicing'] };
 
       // Calculate benchmark damage from standard attacker
       const standardDamage = calculateBaseRawDamage(standardAttacker, defender, slicingMove, 1, 1, 'Clear', false, {});
@@ -195,7 +189,7 @@ describe('Abilities Backlog Integration Tests', () => {
       const standardAttacker = createMockPokemon('standardAttacker', 'player', 'none', { types: ['normal'] });
       const adaptabilityAttacker = createMockPokemon('adaptabilityAttacker', 'player', 'adaptability', { types: ['normal'] });
       const defender = createMockPokemon('defender', 'opponent', 'none');
-      const normalMove = { name: 'Slash', type: 'normal', category: 'physical', base_power: 70, flags: ['contact', 'slice'] };
+      const normalMove = { name: 'Slash', type: 'normal', category: 'physical', base_power: 70, flags: ['contact', 'slicing'] };
 
       // Base STAB calculation (1.5x)
       const baseDamage = calculateBaseRawDamage(standardAttacker, defender, normalMove, 1, 1, 'Clear', false, {});
@@ -1149,7 +1143,7 @@ describe('Abilities Backlog Integration Tests', () => {
 
     it('should boost Attack and drop accuracy for Hustle', () => {
       const pkmn = createMockPokemon('hustlePkmn', 'player', 'hustle');
-      const move = { name: 'Slash', type: 'normal', category: 'physical', base_power: 70, flags: ['contact', 'slice'] };
+      const move = { name: 'Slash', type: 'normal', category: 'physical', base_power: 70, flags: ['contact', 'slicing'] };
       const state = { battleEngine: { combatants: [pkmn] }, move };
       
       const attackMult = getPassiveStatMultiplier(pkmn, state, 'attack');
@@ -1566,9 +1560,9 @@ describe('Abilities Backlog Integration Tests', () => {
       expect(grassyPrio).toBe(1);
       expect(isTargetImmuneToPriority(opponent, bruxish, opponent.moves_details['Grassy Glide'], sessionGrassy)).toBe(true);
 
-      // 2. Spread move Surf (is_aoe: true) should NOT be blocked
+      // 2. PS data/abilities.ts dazzling onFoeTryMove blocks spread moves too (only 'foeSide' / 'all' targets pass)
       const surfMove = { name: 'Surf', type: 'water', category: 'special', priority: 1, is_aoe: true };
-      expect(isTargetImmuneToPriority(opponent, bruxish, surfMove, sessionGrassy)).toBe(false);
+      expect(isTargetImmuneToPriority(opponent, bruxish, surfMove, sessionGrassy)).toBe(true);
 
       // 3. Field hazard move Spikes should NOT be blocked
       const spikesMove = { name: 'Spikes', type: 'ground', category: 'status', priority: 1 };

@@ -50,8 +50,9 @@ for (const id of ids) {
   };
   const pk = {
     type: a.type?.name,
-    power: a.power,
-    accuracy: a.accuracy,
+    // Newer PokéAPI entries use 0 where older ones (and PS) have no power / no accuracy check
+    power: a.power || null,
+    accuracy: a.accuracy || null,
     pp: a.pp,
     priority: a.priority,
     crit: meta.crit_rate ?? 0,

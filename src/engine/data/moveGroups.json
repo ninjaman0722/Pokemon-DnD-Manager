@@ -1,97 +1,51 @@
 {
-  "powder": [
-    "sleep-powder",
-    "poison-powder",
-    "stun-spore",
-    "spore",
-    "rage-powder",
-    "cotton-spore",
-    "powder"
-  ],
-  "sound": [
-    "boomburst",
-    "bug-buzz",
-    "clanging-scales",
-    "clangorous-soul",
-    "disarming-voice",
-    "echoed-voice",
-    "growl",
-    "hyper-voice",
-    "metal-sound",
-    "noble-roar",
-    "overdrive",
-    "parting-shot",
-    "perish-song",
-    "relic-song",
-    "roar",
-    "round",
-    "screech",
-    "sing",
-    "snarl",
-    "snore",
-    "sparkling-aria",
-    "uproar"
-  ],
-  "bullet": [
-    "bullet-seed",
-    "octazooka",
-    "rock-wrecker",
-    "searing-shot",
-    "zap-cannon",
-    "barrage",
-    "beak-blast",
-    "pollen-puff"
-  ],
-  "ball": [
-    "aura-sphere",
-    "focus-blast"
-  ],
-  "multihit": [
-    "double-slap",
-    "comet-punch",
-    "rock-blast",
-    "icicle-spear",
-    "spike-cannon",
-    "bullet-seed",
-    "pin-missile",
-    "water-shuriken",
-    "fury-swipes",
-    "fury-attack",
-    "bonemerang",
-    "double-kick",
-    "gear-grind",
-    "dual-wingbeat",
-    "surging-strikes"
-  ],
   "ice_recovery_weather": [
     "snow",
     "hail"
   ],
   "direct_damage": [
-    "bide", "comeuppance", "counter", "dragon-rage", "endeavor", "final-gambit",
-    "guardian-of-alola", "metal-burst", "mirror-coat", "natures-madness",
-    "night-shade", "psywave", "ruination", "seismic-toss", "shadow-half",
-    "sonic-boom", "super-fang"
+    "bide",
+    "comeuppance",
+    "counter",
+    "dragon-rage",
+    "endeavor",
+    "final-gambit",
+    "guardian-of-alola",
+    "metal-burst",
+    "mirror-coat",
+    "natures-madness",
+    "night-shade",
+    "psywave",
+    "ruination",
+    "seismic-toss",
+    "shadow-half",
+    "sonic-boom",
+    "super-fang"
   ],
-  "ohko": ["fissure", "horn-drill", "guillotine", "sheer-cold"],
-  "self_destruct": ["self-destruct", "explosion", "misty-explosion"],
-  "ability_overwrite": ["gastro-acid", "worry-seed", "simple-beam"],
-  "ability_swap": ["role-play", "skill-swap", "entrainment", "doodle"],
-  "spread": [
-    "surf", "earthquake", "explosion", "self-destruct", "discharge", "lava-plume", "boomburst",
-    "sludge-wave", "bulldoze", "heat-wave", "rock-slide", "blizzard", "growl", "leer", "tail-whip",
-    "string-shot", "sweet-scent", "icy-wind", "electroweb"
+  "ohko": [
+    "fissure",
+    "horn-drill",
+    "guillotine",
+    "sheer-cold"
   ],
-  "field": [
-    "spikes", "stealth-rock", "sticky-web", "toxic-spikes", "tailwind", "light-screen", "reflect",
-    "aurora-veil", "haze", "mist", "safeguard", "mud-sport", "water-sport", "grassy-terrain",
-    "electric-terrain", "psychic-terrain", "misty-terrain", "sunny-day", "rain-dance", "sandstorm",
-    "hail", "snowscape"
+  "self_destruct": [
+    "self-destruct",
+    "explosion",
+    "misty-explosion"
   ],
-  "ignores_priority_block": ["pursuit", "metronome"],
-  "heal": [
-    "recover", "roost", "soft-boiled", "milk-drink", "slack-off", "heal-pulse", "synthesis",
-    "moonlight", "morning-sun", "giga-drain", "drain-punch", "horn-leech", "mega-drain", "absorb",
-    "oblivion-wing", "draining-kiss", "floral-healing", "strength-sap", "wish", "rest"
+  "ability_overwrite": [
+    "gastro-acid",
+    "worry-seed",
+    "simple-beam"
+  ],
+  "ability_swap": [
+    "role-play",
+    "skill-swap",
+    "entrainment",
+    "doodle"
+  ],
+  "ignores_priority_block": [
+    "pursuit",
+    "metronome"
   ]
 }

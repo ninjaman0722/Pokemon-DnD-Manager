@@ -5,6 +5,7 @@ import { MoveMechanics } from './data/MoveMechanics';
 import { StatusMechanics } from './data/statuses';
 import { TypeEffectiveness } from './TypeDictionary';
 import { weatherMatches, moveHasFlag, moveSlug } from './rules/ruleHelpers';
+import { getPsMove, toPsId } from './psMoves';
 import { getAbilityTriggers, getItemTriggers, abilityHas } from './rules/triggers';
 
 interface TypeInterceptionResult {
@@ -1147,7 +1148,7 @@ export function getModifiedMovePriority(pokemon: any, move: any, state?: any): n
     return move.callingMovePriority !== undefined ? move.callingMovePriority : move.calling_move_priority;
   }
 
-  let priority = move.priority !== undefined ? move.priority : 0;
+  let priority = move.priority ?? getPsMove(move)?.priority ?? 0;
 
   const engineContext = state?.battleEngine ? state : {
     session: state?.session || state,
@@ -1173,6 +1174,31 @@ export function getModifiedMovePriority(pokemon: any, move: any, state?: any): n
   }
 
   return priority;
+}
+
+/** PS sim/battle-actions.ts getDamage, Gen 7+: the 1-in-N crit chance per crit stage (stage 0 never crits). */
+const CRIT_MULT = [0, 24, 8, 2, 1];
+
+/**
+ * A hit's critical-hit chance in %, per PS getDamage: willCrit moves always crit; otherwise the stage is the
+ * move's critRatio (default 1; Stone Edge 2) plus ModifyCritRatio bonuses, clamped to 0-4, then 1/[0,24,8,2,1].
+ * Bonuses: `boost_critical_stage` passives (+`stages`, default 1: Scope Lens, Razor Claw, Super Luck),
+ * `focus_critical_rate` passives (+2: Leek/Stick, Lucky Punch), the Focus Energy status (+2) and Dragon Cheer
+ * (+2 for Dragon types, else +1). An always_critical passive (Merciless) is a sure crit.
+ */
+export function getCritChance(attacker: any, target: any, move: any, state?: any): number {
+  if (!move) return 100 / CRIT_MULT[1];
+  if (move.willCrit ?? getPsMove(move)?.willCrit) return 100;
+  const context = { ...(state?.battleEngine ? state : { battleEngine: state || {} }), attacker, target, defender: target, move };
+  if (checkDynamicProperty(attacker, context, 'always_critical', undefined, context)) return 100;
+  let stage = move.critRatio ?? getPsMove(move)?.critRatio ?? 1;
+  for (const act of getPassiveActionParameters(attacker, context, 'boost_critical_stage')) stage += Number(act.parameters?.stages) || 1;
+  stage += 2 * getPassiveActionParameters(attacker, context, 'focus_critical_rate').length;
+  const statuses = (attacker?.status_conditions || []).map((s: any) => String(s.type || '').toLowerCase());
+  if (statuses.includes('focus energy')) stage += 2;
+  if (statuses.includes('dragon cheer')) stage += (attacker.types || []).some((t: string) => t.toLowerCase() === 'dragon') ? 2 : 1;
+  stage = Math.max(0, Math.min(4, stage));
+  return stage === 0 ? 0 : 100 / CRIT_MULT[stage];
 }
 
 /**
@@ -1201,17 +1227,14 @@ export function isTargetImmuneToPriority(attacker: any, target: any, move: any, 
 
   const engine = state?.battleEngine || state || {};
 
-  // 3. Spread/AoE Moves (like Surf, Earthquake, Explosion) target field geometry rather than a slot
-  const isSpreadMove = move.is_aoe === true || 
-                       move.tabletop_mechanics?.is_aoe === true ||
-                       (move.tabletop_mechanics?.aoe_shape && move.tabletop_mechanics.aoe_shape !== 'none') ||
-                       moveHasFlag(move, 'spread');
-  if (isSpreadMove) {
-    return false;
-  }
-
-  // 4. Field-targeting Hazard/Side Moves (like Spikes, Sticky Web) target the field side rather than a combatant
-  if (moveHasFlag(move, 'field')) {
+  // 2. PS data/abilities.ts dazzling/queenlymajesty/armortail onFoeTryMove: moves aimed at the foe's side
+  // ('foeSide': hazards) and at the whole field ('all', except Perish Song, Flower Shield, Rototiller) are not
+  // blocked; spread moves are. Homebrew moves use the PokéAPI-style target names.
+  const psTarget = getPsMove(move)?.target;
+  const fieldTarget = psTarget
+    ? psTarget === 'self' || psTarget === 'foeSide' || (psTarget === 'all' && !['perishsong', 'flowershield', 'rototiller'].includes(toPsId(move.id || move.name)))
+    : ['user', 'opponents-field', 'users-field', 'entire-field'].includes(String(move.target || ''));
+  if (fieldTarget) {
     return false;
   }
   

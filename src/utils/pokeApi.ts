@@ -1,4 +1,5 @@
 import { getCustomList } from '../firebase/db';
+import { withShowdownData } from '../engine/psMoves';
 
 // Global cache objects to optimize loading and prevent network issues
 const apiCache: Record<string, any> = {};
@@ -52,15 +53,21 @@ export const fetchMoveData = async (name: string, campaignId?: string) => {
       const customMoves = await getCustomList(campaignId, 'moves');
       const customMove = customMoves.find((m: any) => m.name.toLowerCase() === cleanName || m.id.toLowerCase() === cleanName);
       if (customMove) {
+        // Homebrew moves keep their own mechanics. Moves saved before the flags field existed keep the old
+        // behaviour: Protect blocks them and physical ones make contact.
+        const legacyFlags = ['protect', ...(String(customMove.category).toLowerCase() === 'physical' ? ['contact'] : [])];
         return {
           id: customMove.id,
           name: customMove.name,
+          custom: true,
           type: customMove.type,
           category: customMove.category,
-          power: customMove.power,
+          power: customMove.power ?? customMove.base_power,
           accuracy: customMove.accuracy,
           pp: customMove.pp,
-          effect_text: customMove.effect_text,
+          priority: customMove.priority || 0,
+          flags: customMove.flags ?? legacyFlags,
+          effect_text: customMove.effect_text ?? customMove.description,
           target: customMove.target || 'selected-pokemon',
           triggers: customMove.triggers || []
         };
@@ -75,7 +82,9 @@ export const fetchMoveData = async (name: string, campaignId?: string) => {
       effectText = effectText.replace(/\$effect_chance%?/g, `${data.effect_chance}%`);
     }
 
-    return {
+    // PokéAPI gives names, text, type, power, accuracy and PP; Showdown gives the mechanics (priority, flags,
+    // crit ratio, self/secondary effects, recoil, drain): see src/engine/psMoves.ts
+    return withShowdownData({
       id: data.name,
       name: data.name.replace(/-/g, ' '),
       type: data.type.name,
@@ -83,12 +92,10 @@ export const fetchMoveData = async (name: string, campaignId?: string) => {
       power: data.power,
       accuracy: data.accuracy,
       pp: data.pp,
+      priority: data.priority || 0,
       effect_text: effectText,
-      target: data.target?.name || 'selected-pokemon',
-      meta: data.meta,
-      stat_changes: data.stat_changes,
-      flags: data.flags?.map((f: any) => f.name) || []
-    };
+      target: data.target?.name || 'selected-pokemon'
+    });
   } catch (error) {
     console.error("Error fetching move data:", error);
     throw error;
