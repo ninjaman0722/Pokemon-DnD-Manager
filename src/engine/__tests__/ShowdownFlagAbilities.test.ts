@@ -50,6 +50,13 @@ describe('flag-based power abilities (PS onBasePower on move.flags)', () => {
     expect(boost('tough-claws', 'tackle')).toBeCloseTo(1.3);
     expect(boost('tough-claws', 'earthquake')).toBe(1);
   });
+  it("Wind Rider makes its holder immune to wind moves (PS windrider onTryHit, target !== source), not its own Hurricane", () => {
+    const holder = mon('a', 'player', { ability_id: 'wind-rider' });
+    const foe = mon('b', 'opponent');
+    const state = { battleEngine: { combatants: [holder, foe] } };
+    expect(getPassiveDamageMultiplier(foe, holder, official('hurricane', 'special', 'flying'), state)).toBe(0);
+    expect(getPassiveDamageMultiplier(holder, foe, official('hurricane', 'special', 'flying'), state)).toBe(1);
+  });
 });
 
 describe('priority abilities (PS onModifyPriority)', () => {
