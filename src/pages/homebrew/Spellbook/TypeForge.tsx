@@ -5,6 +5,7 @@ import { Typography } from '../../../components/atoms/Typography';
 import { Button } from '../../../components/atoms/Button';
 import { Input } from '../../../components/atoms/Input';
 import { saveCustom } from '../../../firebase/db';
+import { showAlert } from '../../../store/zustand/useDialogStore';
 
 const OFFICIAL_TYPES = [
   'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 
@@ -35,11 +36,11 @@ export default function TypeForge({ campaignId }: { campaignId: string }) {
 
   const handleSave = async () => {
     if (!campaignId) {
-      alert('Error: No active campaign detected.');
+      showAlert('Error: No active campaign detected.');
       return;
     }
     if (!typeName.trim()) {
-      alert('Error: Type name cannot be empty.');
+      showAlert('Error: Type name cannot be empty.');
       return;
     }
     setIsSaving(true);
@@ -54,10 +55,10 @@ export default function TypeForge({ campaignId }: { campaignId: string }) {
         weak_against: notVeryEffective,
         no_effect_against: noEffect
       });
-      alert(`Type "${typeName}" saved successfully!`);
+      showAlert(`Type "${typeName}" saved successfully!`);
     } catch (e) {
       console.error(e);
-      alert('Failed to save custom type.');
+      showAlert('Failed to save custom type.');
     } finally {
       setIsSaving(false);
     }

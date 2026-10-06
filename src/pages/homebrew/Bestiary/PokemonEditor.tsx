@@ -12,6 +12,7 @@ import { Badge } from '../../../components/atoms/Badge';
 import { TYPE_COLORS } from '../../../utils/constants';
 import { saveCustom } from '../../../firebase/db';
 import { clearCustomPokemonCache } from '../../../utils/pokeApi';
+import { showAlert } from '../../../store/zustand/useDialogStore';
 
 const VERSION_PRIORITY = [
   'scarlet-violet', 'sword-shield', 'ultra-sun-ultra-moon', 'sun-moon', 
@@ -110,20 +111,20 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
   
   const handlePublish = async () => {
     if (!campaignId) {
-      alert("Error: No campaign context. Please enter the homebrew engine from within a campaign.");
+      showAlert("Error: No campaign context. Please enter the homebrew engine from within a campaign.");
       return;
     }
     try {
       await saveCustom(campaignId, 'pokemon', pokemon);
       clearCustomPokemonCache(campaignId);
-      alert(initialPokemon 
+      showAlert(initialPokemon 
         ? `Successfully saved changes to ${pokemon.name}!`
         : `Successfully published ${pokemon.name} to the campaign bestiary!`
       );
       if (onClose) onClose();
     } catch (error) {
       console.error(error);
-      alert("Failed to publish to campaign. See console.");
+      showAlert("Failed to publish to campaign. See console.");
     }
   };
 

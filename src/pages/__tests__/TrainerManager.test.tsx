@@ -24,7 +24,6 @@ const mockToggleCategory = vi.fn();
 const mockNewCategory = vi.fn();
 const mockSaveTrainerProfile = vi.fn();
 const mockSetSelectedTrainerId = vi.fn();
-const mockSetAlertModal = vi.fn();
 
 // Mock useTrainerManager matching the relative path of the module
 vi.mock('../../hooks/useTrainerManager', () => ({
@@ -42,12 +41,6 @@ vi.mock('../../hooks/useTrainerManager', () => ({
     setEditingPokemonId: vi.fn(),
     editForm: { name: 'Ash Ketchum', role: 'Trainer', money: 1500, user_id: 'trainer1' },
     setEditForm: vi.fn(),
-    promptModal: null,
-    setPromptModal: vi.fn(),
-    confirmModal: null,
-    setConfirmModal: vi.fn(),
-    alertModal: null,
-    setAlertModal: mockSetAlertModal,
     timeOfDay: 'day',
     weather: 'clear',
     campaign: { id: 'camp123', name: 'Kanto Adventure', timeOfDay: 'day', weather: 'clear' },

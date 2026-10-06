@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { ConfirmModal } from '../ConfirmModal';
-import { Button } from '../Button';
+import { Button } from '../../atoms/Button';
 
 const meta: Meta<typeof ConfirmModal> = {
-    title: 'Atoms/Modals/ConfirmModal',
+    title: 'Molecules/Modals/ConfirmModal',
     component: ConfirmModal,
     tags: ['autodocs'],
 };

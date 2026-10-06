@@ -8,6 +8,7 @@ import { Input } from '../../components/atoms/Input';
 import { NumberInput } from '../../components/atoms/NumberInput';
 import { Textarea } from '../../components/atoms/Textarea';
 import { saveCustom } from '../../firebase/db';
+import { showAlert } from '../../store/zustand/useDialogStore';
 
 export default function EnvironmentForge({ campaignId }: { campaignId: string }) {
   const [isSaving, setIsSaving] = useState(false);
@@ -30,11 +31,11 @@ export default function EnvironmentForge({ campaignId }: { campaignId: string })
 
   const handleSave = async () => {
     if (!campaignId) {
-      alert('Error: No active campaign detected.');
+      showAlert('Error: No active campaign detected.');
       return;
     }
     if (!environment.name.trim()) {
-      alert('Error: Environment name cannot be empty.');
+      showAlert('Error: Environment name cannot be empty.');
       return;
     }
     setIsSaving(true);
@@ -54,10 +55,10 @@ export default function EnvironmentForge({ campaignId }: { campaignId: string })
           type: environment.category
         });
       }
-      alert(`Environment effect "${environment.name}" saved successfully!`);
+      showAlert(`Environment effect "${environment.name}" saved successfully!`);
     } catch (e) {
       console.error(e);
-      alert('Failed to save environment effect.');
+      showAlert('Failed to save environment effect.');
     } finally {
       setIsSaving(false);
     }

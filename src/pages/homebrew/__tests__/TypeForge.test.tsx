@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import TypeForge from '../Spellbook/TypeForge';
+import { useDialogStore } from '../../../store/zustand/useDialogStore';
 
 
 // Mock Firebase db save action
@@ -28,7 +29,6 @@ describe('TypeForge Template', () => {
   });
 
   it('handles custom type matchups toggle clicks and saves', async () => {
-    const alertMock = vi.spyOn(window, 'alert').mockImplementation(() => {});
     render(<TypeForge campaignId="camp123" />);
 
     // Click on Fire as weakness (Weaknesses / Defending Section) - handles duplicate buttons
@@ -41,8 +41,8 @@ describe('TypeForge Template', () => {
     fireEvent.click(saveBtn);
 
     await waitFor(() => {
-      expect(alertMock).toHaveBeenCalled();
+      expect(useDialogStore.getState().dialog?.kind).toBe('alert');
     });
-    alertMock.mockRestore();
+    useDialogStore.getState().close(null);
   });
 });

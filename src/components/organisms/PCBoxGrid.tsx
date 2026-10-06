@@ -7,8 +7,7 @@ import { Typography } from '../atoms/Typography';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
 import { Select } from '../atoms/Select';
-import { AlertModal } from '../atoms/AlertModal';
-import { ConfirmModal } from '../atoms/ConfirmModal';
+import { showAlert, showConfirm } from '../../store/zustand/useDialogStore';
 import {
   ChevronLeft, ChevronRight, Plus, Edit2, Check,
   ArrowUpDown, Copy, Trash2, FolderSync, X, Paintbrush, ArrowDown
@@ -51,7 +50,6 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
   const [currentBoxIndex, setCurrentBoxIndex] = useState(0);
   const [isEditingName, setIsEditingName] = useState(false);
   const [editNameValue, setEditNameValue] = useState('');
-  const [alertModal, setAlertModal] = useState<{ isOpen: boolean, title?: string, message: string } | null>(null);
 
   // Custom states for the new upgrades
   const [boxWallpaperDesign, setBoxWallpaperDesign] = useState<WallpaperDesign>({
@@ -62,14 +60,12 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
 
   const [multiSelectMode, setMultiSelectMode] = useState(false);
   const [selectedItems, setSelectedItems] = useState<Array<{ pokemonId: string; originBoxId: string; originIndex: number }>>([]);
-  const [showReleaseConfirm, setShowReleaseConfirm] = useState(false);
 
   // Modals visibility
   const [showSortWizard, setShowSortWizard] = useState(false);
   const [showWallpaperDesigner, setShowWallpaperDesigner] = useState(false);
   const [showResetDropdown, setShowResetDropdown] = useState(false);
   const [isShuffling, setIsShuffling] = useState(false);
-  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
   // Sorting selections
   const [sortBoxesSelection, setSortBoxesSelection] = useState<Record<string, boolean>>({});
@@ -205,20 +201,14 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
     setShowWallpaperDesigner(true);
   };
 
-  const handleCancelCustomization = () => {
+  const handleCancelCustomization = async () => {
     const hasUnsavedChanges = JSON.stringify(tempBoxDesign) !== JSON.stringify(boxWallpaperDesign);
-    if (hasUnsavedChanges) {
-      setShowCancelConfirm(true);
-    } else {
-      setPaintbrushActive(false);
-      setShowWallpaperDesigner(false);
-    }
-  };
-
-  const handleConfirmCancelCustomization = () => {
+    if (hasUnsavedChanges && !await showConfirm(
+      "Are you sure you want to discard your unsaved PC Box customizations? Exiting now will lose all temporary wallpaper edits and slot paintbrush changes.",
+      { title: "Discard Unsaved Design Changes?", confirmText: "Discard Changes", cancelText: "Keep Editing", isDangerous: true },
+    )) return;
     setPaintbrushActive(false);
     setShowWallpaperDesigner(false);
-    setShowCancelConfirm(false);
   };
 
   const handleOpenSortWizard = () => {
@@ -242,11 +232,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
   const handleExecuteSortWizard = async () => {
     const selectedBoxIds = Object.keys(sortBoxesSelection).filter(id => sortBoxesSelection[id]);
     if (selectedBoxIds.length === 0) {
-      setAlertModal({
-        isOpen: true,
-        title: "No Boxes Selected",
-        message: "Please select at least one box to sort."
-      });
+      showAlert("Please select at least one box to sort.", "No Boxes Selected");
       return;
     }
 
@@ -387,7 +373,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
     const cleanParty = activeParty.filter(id => id !== null);
 
     if (cleanParty.length > 6) {
-      setAlertModal({ isOpen: true, title: "Party Full", message: "Party is full!" });
+      showAlert("Party is full!", "Party Full");
       setHeldPokemon(null);
       return;
     }
@@ -419,11 +405,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
     }
 
     if (emptySlots.length < selectedItems.length) {
-      setAlertModal({
-        isOpen: true,
-        title: "Insufficient Space",
-        message: `This box only has ${emptySlots.length} empty slot(s), but you are dropping ${selectedItems.length} Pokémon.`
-      });
+      showAlert(`This box only has ${emptySlots.length} empty slot(s), but you are dropping ${selectedItems.length} Pokémon.`, "Insufficient Space");
       return;
     }
 
@@ -463,11 +445,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
     // Safety check: is it empty?
     const isEmpty = currentBox.pokemon.every(id => id === null);
     if (!isEmpty) {
-      setAlertModal({
-        isOpen: true,
-        title: "Box Not Empty",
-        message: "You can only delete a box if it is completely empty of Pokémon."
-      });
+      showAlert("You can only delete a box if it is completely empty of Pokémon.", "Box Not Empty");
       return;
     }
 
@@ -500,11 +478,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
     });
 
     if (freeSlots.length < selectedItems.length) {
-      setAlertModal({
-        isOpen: true,
-        title: "Insufficient Box Space",
-        message: `The destination box only has ${freeSlots.length} slot(s) free, but you selected ${selectedItems.length} Pokémon.`
-      });
+      showAlert(`The destination box only has ${freeSlots.length} slot(s) free, but you selected ${selectedItems.length} Pokémon.`, "Insufficient Box Space");
       return;
     }
 
@@ -522,7 +496,11 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
     setMultiSelectMode(false);
   };
 
-  const handleConfirmReleaseGroup = async () => {
+  const handleReleaseGroup = async () => {
+    if (!await showConfirm(
+      `Are you sure you want to permanently release all ${selectedItems.length} selected Pokémon? Releasing them removes them completely from this trainer's custody. This action cannot be undone.`,
+      { title: "Release Pokémon Group", confirmText: "Release Pokémon", isDangerous: true },
+    )) return;
     const newBoxes = structuredClone(boxes);
     selectedItems.forEach(item => {
       const originBox = newBoxes.find(b => b.boxID === item.originBoxId);
@@ -534,7 +512,6 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
     await onTrainerUpdate({ pc_boxes: newBoxes });
     setSelectedItems([]);
     setMultiSelectMode(false);
-    setShowReleaseConfirm(false);
   };
 
   // --- WALLPAPER AND CSS RESOLVERS ---
@@ -1116,7 +1093,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setShowReleaseConfirm(true)}
+              onClick={handleReleaseGroup}
               className="h-8 px-3 text-xs bg-[var(--color-danger)]/40 hover:bg-[var(--color-danger)]/30 text-[var(--color-danger)] border border-[var(--color-danger)]/40 font-bold hover:text-[var(--color-danger)] flex items-center gap-1.5"
             >
               <Trash2 size={12} /> Release Selected
@@ -1173,39 +1150,6 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
           })}
         </div>
       </Card>
-
-
-      {/* Alert and Confirmation Dialogs */}
-      {alertModal && (
-        <AlertModal
-          isOpen={alertModal.isOpen}
-          onClose={() => setAlertModal(null)}
-          title={alertModal.title}
-          message={alertModal.message}
-        />
-      )}
-
-      <ConfirmModal
-        isOpen={showCancelConfirm}
-        onClose={() => setShowCancelConfirm(false)}
-        onConfirm={handleConfirmCancelCustomization}
-        title="Discard Unsaved Design Changes?"
-        message="Are you sure you want to discard your unsaved PC Box customizations? Exiting now will lose all temporary wallpaper edits and slot paintbrush changes."
-        confirmText="Discard Changes"
-        cancelText="Keep Editing"
-        isDangerous={true}
-      />
-
-      <ConfirmModal
-        isOpen={showReleaseConfirm}
-        onClose={() => setShowReleaseConfirm(false)}
-        onConfirm={handleConfirmReleaseGroup}
-        title="Release Pokémon Group"
-        message={`Are you sure you want to permanently release all ${selectedItems.length} selected Pokémon? Releasing them removes them completely from this trainer's custody. This action cannot be undone.`}
-        confirmText="Release Pokémon"
-        cancelText="Cancel"
-        isDangerous={true}
-      />
 
     </div>
   );

@@ -13,6 +13,7 @@ import Compendium from './pages/Compendium';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import CampaignNavigation from './components/organisms/CampaignNavigation';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import { DialogHost } from './components/organisms/DialogHost';
 
 const App: React.FC = () => {
   return (
@@ -104,6 +105,7 @@ const App: React.FC = () => {
             </Routes>
           </ErrorBoundary>
         </main>
+        <DialogHost />
       </div>
     </Router>
   );

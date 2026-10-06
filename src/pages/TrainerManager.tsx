@@ -22,9 +22,7 @@ import { Card } from '../components/atoms/Card';
 import { Typography } from '../components/atoms/Typography';
 import { Button } from '../components/atoms/Button';
 import { Modal } from '../components/atoms/Modal';
-import { ConfirmModal } from '../components/atoms/ConfirmModal';
-import { AlertModal } from '../components/atoms/AlertModal';
-import { Input } from '../components/atoms/Input';
+import { showAlert, showConfirm } from '../store/zustand/useDialogStore';
 import { useTrainerManager } from '../hooks/useTrainerManager';
 import { useDragStore } from '../store/zustand/useDragStore';
 
@@ -72,7 +70,6 @@ const TrainerManager: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const campaignId = searchParams.get('campaignId') || '';
-  const [promptValue, setPromptValue] = useState("");
   const heldPokemon = useDragStore((state) => state.heldPokemon);
   const setHeldPokemon = useDragStore((state) => state.setHeldPokemon);
 
@@ -96,11 +93,7 @@ const TrainerManager: React.FC = () => {
       await updatePokemon(p.id, updates);
       count++;
     }
-    setAlertModal({
-      isOpen: true,
-      title: "Pokémon Center Heal Complete",
-      message: `🏥 Successfully fully healed HP, PP, and status conditions for all ${count} Pokémon in this campaign!`
-    });
+    showAlert(`🏥 Successfully fully healed HP, PP, and status conditions for all ${count} Pokémon in this campaign!`, "Pokémon Center Heal Complete");
   };
 
   const handleLongRestAll = async () => {
@@ -121,11 +114,7 @@ const TrainerManager: React.FC = () => {
       await updatePokemon(p.id, updates);
       count++;
     }
-    setAlertModal({
-      isOpen: true,
-      title: "Long Rest Complete",
-      message: `🏕️ The party took a Long Rest. All ${count} Pokémon were fully healed and moves PP restored!`
-    });
+    showAlert(`🏕️ The party took a Long Rest. All ${count} Pokémon were fully healed and moves PP restored!`, "Long Rest Complete");
   };
 
   const handleShortRestAll = async () => {
@@ -146,11 +135,7 @@ const TrainerManager: React.FC = () => {
       await updatePokemon(p.id, updates);
       count++;
     }
-    setAlertModal({
-      isOpen: true,
-      title: "Short Rest Complete",
-      message: `🔋 The party took a Short Rest. All ${count} Pokémon recovered 50% of their max HP and restored PP for all moves!`
-    });
+    showAlert(`🔋 The party took a Short Rest. All ${count} Pokémon recovered 50% of their max HP and restored PP for all moves!`, "Short Rest Complete");
   };
 
   const {
@@ -192,13 +177,7 @@ const TrainerManager: React.FC = () => {
     handleNewCategory,
     handleDeleteCategory,
     handleNewTrainer,
-    handleDeleteTrainer,
-    promptModal,
-    setPromptModal,
-    confirmModal,
-    setConfirmModal,
-    alertModal,
-    setAlertModal
+    handleDeleteTrainer
   } = useTrainerManager(campaignId);
 
 
@@ -229,17 +208,10 @@ const TrainerManager: React.FC = () => {
   const handleRemovePokemon = async (e: React.MouseEvent, pokemonId: string) => {
     e.stopPropagation();
     if (!selectedTrainer) return;
-    setConfirmModal({
-      isOpen: true,
-      title: "Release Pokémon",
-      message: "Release this Pokémon?",
-      isDangerous: true,
-      onConfirm: async () => {
-        await deletePokemon(pokemonId);
-        await updateTrainer(selectedTrainer.id, {
-          active_party: selectedTrainer.active_party.filter(id => id !== pokemonId)
-        });
-      }
+    if (!await showConfirm("Release this Pokémon?", { title: "Release Pokémon", isDangerous: true })) return;
+    await deletePokemon(pokemonId);
+    await updateTrainer(selectedTrainer.id, {
+      active_party: selectedTrainer.active_party.filter(id => id !== pokemonId)
     });
   };
 
@@ -265,12 +237,12 @@ const TrainerManager: React.FC = () => {
 
     const result = applyPokemonItemEffect(targetPokemon, selectedTrainer.inventory || {}, itemKey, item);
     if (result.error) {
-      setAlertModal({ isOpen: true, title: result.error.title, message: result.error.message });
+      showAlert(result.error.message, result.error.title);
       return;
     }
 
     if (result.infoMessage) {
-      setAlertModal({ isOpen: true, title: "Learned Move", message: result.infoMessage });
+      showAlert(result.infoMessage, "Learned Move");
     }
 
     if (result.pokemonUpdates) {
@@ -361,7 +333,7 @@ const TrainerManager: React.FC = () => {
     const cleanParty = newParty.filter(id => id !== null);
 
     if (cleanParty.length > 6) {
-      setAlertModal({ isOpen: true, title: "Party Full", message: "Party is full!" });
+      showAlert("Party is full!", "Party Full");
       setHeldPokemon(null);
       return;
     }
@@ -536,54 +508,6 @@ const TrainerManager: React.FC = () => {
           />
         </div>
       </div>
-
-      <Modal isOpen={!!promptModal} onClose={() => { setPromptModal(null); setPromptValue(''); }} title={promptModal?.title}>
-        <div className="space-y-4">
-          <Input
-            autoFocus
-            value={promptValue}
-            onChange={(e) => setPromptValue(e.target.value)}
-            placeholder={promptModal?.placeholder}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                promptModal?.onSubmit(promptValue);
-                setPromptModal(null);
-                setPromptValue('');
-              }
-            }}
-          />
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" onClick={() => { setPromptModal(null); setPromptValue(''); }}>Cancel</Button>
-            <Button variant="primary" onClick={() => {
-              promptModal?.onSubmit(promptValue);
-              setPromptModal(null);
-              setPromptValue('');
-            }}>
-              Confirm
-            </Button>
-          </div>
-        </div>
-      </Modal>
-
-      {confirmModal && (
-        <ConfirmModal
-          isOpen={confirmModal.isOpen}
-          onClose={() => setConfirmModal(null)}
-          title={confirmModal.title}
-          message={confirmModal.message}
-          onConfirm={confirmModal.onConfirm}
-          isDangerous={confirmModal.isDangerous}
-        />
-      )}
-
-      {alertModal && (
-        <AlertModal
-          isOpen={alertModal.isOpen}
-          onClose={() => setAlertModal(null)}
-          title={alertModal.title}
-          message={alertModal.message}
-        />
-      )}
 
       {isSettingsOpen && (
         <Modal

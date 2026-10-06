@@ -9,8 +9,7 @@ import { Typography } from '../components/atoms/Typography';
 import { Button } from '../components/atoms/Button';
 import { Input } from '../components/atoms/Input';
 import { Modal } from '../components/atoms/Modal';
-import { ConfirmModal } from '../components/atoms/ConfirmModal';
-import { AlertModal } from '../components/atoms/AlertModal';
+import { showAlert, showConfirm, showPrompt } from '../store/zustand/useDialogStore';
 import { useAuthStore } from '../store/zustand/useAuthStore';
 
 const Home: React.FC = () => {
@@ -20,11 +19,6 @@ const Home: React.FC = () => {
   const [newCampaignName, setNewCampaignName] = useState('');
   const [joinCampaignId, setJoinCampaignId] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  const [promptModal, setPromptModal] = useState<{ isOpen: boolean, title: string, placeholder: string, onSubmit: (val: string) => void } | null>(null);
-  const [promptValue, setPromptValue] = useState("");
-  const [confirmModal, setConfirmModal] = useState<{ isOpen: boolean, title?: string, message: string, onConfirm: () => void, isDangerous?: boolean } | null>(null);
-  const [alertModal, setAlertModal] = useState<{ isOpen: boolean, title?: string, message: string } | null>(null);
 
   // New state variables for Campaign Settings
   const [selectedSettingsCampaign, setSelectedSettingsCampaign] = useState<Campaign | null>(null);
@@ -57,32 +51,19 @@ const Home: React.FC = () => {
   };
 
   const handleDeleteCampaign = async (campaign: Campaign) => {
-    setPromptModal({
-      isOpen: true,
-      title: "Delete Campaign",
-      placeholder: `Type "${campaign.name}" to confirm`,
-      onSubmit: async (val: string) => {
-        if (val === campaign.name) {
-          await deleteCampaign(campaign.id);
-        } else {
-          setAlertModal({ isOpen: true, title: "Error", message: "Campaign name did not match." });
-        }
-      }
-    });
+    const val = await showPrompt("Delete Campaign", `Type "${campaign.name}" to confirm`);
+    if (val === null) return;
+    if (val === campaign.name) {
+      await deleteCampaign(campaign.id);
+    } else {
+      showAlert("Campaign name did not match.", "Error");
+    }
   };
 
   const handleLeaveCampaign = async (campaignId: string) => {
-    setConfirmModal({
-      isOpen: true,
-      title: "Leave Campaign",
-      message: "Are you sure you want to leave this campaign?",
-      isDangerous: true,
-      onConfirm: async () => {
-        if (user) {
-          await leaveCampaign(campaignId, user.uid);
-        }
-      }
-    });
+    if (await showConfirm("Are you sure you want to leave this campaign?", { title: "Leave Campaign", isDangerous: true }) && user) {
+      await leaveCampaign(campaignId, user.uid);
+    }
   };
 
   const handleSaveCampaignSettings = async () => {
@@ -375,33 +356,6 @@ const Home: React.FC = () => {
 
       </main>
 
-      <Modal isOpen={!!promptModal} onClose={() => { setPromptModal(null); setPromptValue(''); }} title={promptModal?.title}>
-        <div className="space-y-4">
-          <Input
-            autoFocus
-            value={promptValue}
-            onChange={(e) => setPromptValue(e.target.value)}
-            placeholder={promptModal?.placeholder}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                promptModal?.onSubmit(promptValue);
-                setPromptModal(null);
-                setPromptValue('');
-              }
-            }}
-          />
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" onClick={() => { setPromptModal(null); setPromptValue(''); }}>Cancel</Button>
-            <Button variant="primary" onClick={() => {
-              promptModal?.onSubmit(promptValue);
-              setPromptModal(null);
-              setPromptValue('');
-            }}>
-              Confirm
-            </Button>
-          </div>
-        </div>
-      </Modal>
 
       {selectedSettingsCampaign && (
         <Modal
@@ -456,27 +410,6 @@ const Home: React.FC = () => {
           </div>
         </Modal>
       )}
-
-      {confirmModal && (
-        <ConfirmModal
-          isOpen={confirmModal.isOpen}
-          onClose={() => setConfirmModal(null)}
-          title={confirmModal.title}
-          message={confirmModal.message}
-          onConfirm={confirmModal.onConfirm}
-          isDangerous={confirmModal.isDangerous}
-        />
-      )}
-
-      {alertModal && (
-        <AlertModal
-          isOpen={alertModal.isOpen}
-          onClose={() => setAlertModal(null)}
-          title={alertModal.title}
-          message={alertModal.message}
-        />
-      )}
-
     </div>
   );
 };

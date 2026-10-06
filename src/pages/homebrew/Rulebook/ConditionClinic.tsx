@@ -7,6 +7,7 @@ import { Button } from '../../../components/atoms/Button';
 import { Input } from '../../../components/atoms/Input';
 import { Textarea } from '../../../components/atoms/Textarea';
 import { saveCustom } from '../../../firebase/db';
+import { showAlert } from '../../../store/zustand/useDialogStore';
 
 export default function ConditionClinic({ campaignId }: { campaignId: string }) {
   const [isSaving, setIsSaving] = useState(false);
@@ -25,20 +26,20 @@ export default function ConditionClinic({ campaignId }: { campaignId: string }) 
 
   const handleSave = async () => {
     if (!campaignId) {
-      alert('Error: No active campaign detected.');
+      showAlert('Error: No active campaign detected.');
       return;
     }
     if (!condition.name.trim()) {
-      alert('Error: Condition name cannot be empty.');
+      showAlert('Error: Condition name cannot be empty.');
       return;
     }
     setIsSaving(true);
     try {
       await saveCustom(campaignId, 'conditions', condition);
-      alert(`Condition "${condition.name}" saved successfully!`);
+      showAlert(`Condition "${condition.name}" saved successfully!`);
     } catch (e) {
       console.error(e);
-      alert('Failed to save custom condition.');
+      showAlert('Failed to save custom condition.');
     } finally {
       setIsSaving(false);
     }

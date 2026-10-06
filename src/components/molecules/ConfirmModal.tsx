@@ -1,7 +1,7 @@
 import React from 'react';
-import { Modal } from './Modal';
-import { Typography } from './Typography';
-import { Button } from './Button';
+import { Modal } from '../atoms/Modal';
+import { Typography } from '../atoms/Typography';
+import { Button } from '../atoms/Button';
 import { HelpCircle } from 'lucide-react';
 
 interface ConfirmModalProps {

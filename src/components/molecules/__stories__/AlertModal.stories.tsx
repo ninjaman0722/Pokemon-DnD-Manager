@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { AlertModal } from '../AlertModal';
-import { Button } from '../Button';
+import { Button } from '../../atoms/Button';
 
 const meta: Meta<typeof AlertModal> = {
-    title: 'Atoms/Modals/AlertModal',
+    title: 'Molecules/Modals/AlertModal',
     component: AlertModal,
     tags: ['autodocs'],
 };

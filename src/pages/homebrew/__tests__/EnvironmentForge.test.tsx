@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import EnvironmentForge from '../EnvironmentForge';
+import { useDialogStore } from '../../../store/zustand/useDialogStore';
 
 
 // Mock Firebase db save actions
@@ -30,7 +31,6 @@ describe('EnvironmentForge Template', () => {
   });
 
   it('triggers save callback for custom environment or hazard', async () => {
-    const alertMock = vi.spyOn(window, 'alert').mockImplementation(() => {});
     render(<EnvironmentForge campaignId="camp123" />);
 
     // Switch Category to Entry Hazard
@@ -42,8 +42,8 @@ describe('EnvironmentForge Template', () => {
     fireEvent.click(saveBtn);
 
     await waitFor(() => {
-      expect(alertMock).toHaveBeenCalled();
+      expect(useDialogStore.getState().dialog?.kind).toBe('alert');
     });
-    alertMock.mockRestore();
+    useDialogStore.getState().close(null);
   });
 });

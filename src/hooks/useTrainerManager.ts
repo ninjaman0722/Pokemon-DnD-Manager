@@ -3,6 +3,7 @@ import { useFirebaseCollection } from './useFirebaseCollection';
 import { useFirebaseSync } from './useFirebaseSync';
 import type { TrainerCategory, Trainer, PokemonInstance, Campaign } from '../schema';
 import { DEFAULT_TIME_OPTIONS, DEFAULT_WEATHER_OPTIONS } from '../constants/trainer';
+import { showAlert, showConfirm, showPrompt } from '../store/zustand/useDialogStore';
 import { createTrainerCategory, deleteTrainerCategory, createTrainer, deleteTrainer, updateTrainer, updateCampaign } from '../firebase/db';
 
 export const useTrainerManager = (campaignId: string) => {
@@ -13,9 +14,6 @@ export const useTrainerManager = (campaignId: string) => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingPokemonId, setEditingPokemonId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({ name: '', role: '', money: 0, user_id: '' });
-  const [promptModal, setPromptModal] = useState<{ isOpen: boolean, title: string, placeholder: string, onSubmit: (val: string) => void } | null>(null);
-  const [confirmModal, setConfirmModal] = useState<{ isOpen: boolean, title?: string, message: string, onConfirm: () => void, isDangerous?: boolean } | null>(null);
-  const [alertModal, setAlertModal] = useState<{ isOpen: boolean, title?: string, message: string } | null>(null);
 
   const [timeOfDay, setTimeOfDay] = useState('day');
   const [weather, setWeather] = useState('clear');
@@ -87,80 +85,53 @@ export const useTrainerManager = (campaignId: string) => {
   };
 
   const handleNewCategory = async () => {
-    if (!campaignId) return setAlertModal({ isOpen: true, title: "Error", message: "No campaign ID found." });
-    setPromptModal({
-      isOpen: true,
-      title: "New Category",
-      placeholder: "Enter new category name...",
-      onSubmit: async (name: string) => {
-        if (name?.trim()) {
-          try {
-            await createTrainerCategory(name.trim(), campaignId);
-          } catch (err) {
-            console.error("Failed to create trainer category:", err);
-            setAlertModal({ isOpen: true, title: "Error", message: "Failed to create category. Check console." });
-          }
-        }
-      }
-    });
+    if (!campaignId) return showAlert("No campaign ID found.", "Error");
+    const name = await showPrompt("New Category", "Enter new category name...");
+    if (!name?.trim()) return;
+    try {
+      await createTrainerCategory(name.trim(), campaignId);
+    } catch (err) {
+      console.error("Failed to create trainer category:", err);
+      showAlert("Failed to create category. Check console.", "Error");
+    }
   };
 
   const handleDeleteCategory = async (id: string, name: string) => {
-    setConfirmModal({
-      isOpen: true,
-      title: "Delete Category",
-      message: `Delete category "${name}"? All trainers must be reassigned or deleted first.`,
-      isDangerous: true,
-      onConfirm: async () => {
-        await deleteTrainerCategory(id);
-      }
-    });
+    if (await showConfirm(`Delete category "${name}"? All trainers must be reassigned or deleted first.`, { title: "Delete Category", isDangerous: true })) {
+      await deleteTrainerCategory(id);
+    }
   };
 
   const handleNewTrainer = async (categoryId: string) => {
-    if (!campaignId) return setAlertModal({ isOpen: true, title: "Error", message: "No campaign ID found." });
-    setPromptModal({
-      isOpen: true,
-      title: "New Trainer",
-      placeholder: "Enter new trainer name...",
-      onSubmit: async (name: string) => {
-        if (name?.trim()) {
-          try {
-            const newTrainer: Omit<Trainer, 'id'> = {
-              name: name.trim(),
-              role: 'Trainer',
-              categoryId,
-              campaign_id: campaignId,
-              is_dm: false,
-              money: 0,
-              inventory: {},
-              active_party: [],
-              pc_boxes: [{ boxID: crypto.randomUUID(), boxName: 'Box 1', pokemon: Array(30).fill(null) }],
-              active_perks: []
-            };
-            const id = await createTrainer(newTrainer);
-            if (id) setSelectedTrainerId(id);
-          } catch (err) {
-            console.error("Failed to create trainer:", err);
-            setAlertModal({ isOpen: true, title: "Error", message: "Failed to create trainer. Check console." });
-          }
-        }
-      }
-    });
+    if (!campaignId) return showAlert("No campaign ID found.", "Error");
+    const name = await showPrompt("New Trainer", "Enter new trainer name...");
+    if (!name?.trim()) return;
+    try {
+      const newTrainer: Omit<Trainer, 'id'> = {
+        name: name.trim(),
+        role: 'Trainer',
+        categoryId,
+        campaign_id: campaignId,
+        is_dm: false,
+        money: 0,
+        inventory: {},
+        active_party: [],
+        pc_boxes: [{ boxID: crypto.randomUUID(), boxName: 'Box 1', pokemon: Array(30).fill(null) }],
+        active_perks: []
+      };
+      const id = await createTrainer(newTrainer);
+      if (id) setSelectedTrainerId(id);
+    } catch (err) {
+      console.error("Failed to create trainer:", err);
+      showAlert("Failed to create trainer. Check console.", "Error");
+    }
   };
 
   const handleDeleteTrainer = async (e: React.MouseEvent, id: string, name: string) => {
     e.stopPropagation();
-    setConfirmModal({
-      isOpen: true,
-      title: "Delete Trainer",
-      message: `Delete trainer "${name}"?`,
-      isDangerous: true,
-      onConfirm: async () => {
-        await deleteTrainer(id);
-        if (selectedTrainerId === id) setSelectedTrainerId(null);
-      }
-    });
+    if (!await showConfirm(`Delete trainer "${name}"?`, { title: "Delete Trainer", isDangerous: true })) return;
+    await deleteTrainer(id);
+    if (selectedTrainerId === id) setSelectedTrainerId(null);
   };
 
   const handleUpdateCampaignPermissions = async (checked: boolean) => {
@@ -222,12 +193,6 @@ export const useTrainerManager = (campaignId: string) => {
     handleDeleteCategory,
     handleNewTrainer,
     handleDeleteTrainer,
-    handleUpdateCampaignPermissions,
-    promptModal,
-    setPromptModal,
-    confirmModal,
-    setConfirmModal,
-    alertModal,
-    setAlertModal
+    handleUpdateCampaignPermissions
   };
 };

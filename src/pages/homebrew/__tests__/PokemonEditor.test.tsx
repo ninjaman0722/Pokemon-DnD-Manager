@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import PokemonEditor from '../Bestiary/PokemonEditor';
+import { useDialogStore } from '../../../store/zustand/useDialogStore';
 
 // Mock Firebase db save action
 vi.mock('../../../firebase/db', () => ({
@@ -67,15 +68,14 @@ describe('PokemonEditor Template', () => {
   });
 
   it('triggers save callback when clicking save', async () => {
-    const alertMock = vi.spyOn(window, 'alert').mockImplementation(() => {});
     render(<PokemonEditor campaignId="camp123" />);
 
     const saveBtn = screen.getByRole('button', { name: /Publish to Campaign/i });
     fireEvent.click(saveBtn);
 
     await waitFor(() => {
-      expect(alertMock).toHaveBeenCalled();
+      expect(useDialogStore.getState().dialog?.kind).toBe('alert');
     });
-    alertMock.mockRestore();
+    useDialogStore.getState().close(null);
   });
 });

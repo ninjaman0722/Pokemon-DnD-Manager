@@ -7,7 +7,7 @@ import { Card } from '../../../components/atoms/Card';
 import { Typography } from '../../../components/atoms/Typography';
 import { Button } from '../../../components/atoms/Button';
 import { Badge } from '../../../components/atoms/Badge';
-import { ConfirmModal } from '../../../components/atoms/ConfirmModal';
+import { showConfirm } from '../../../store/zustand/useDialogStore';
 import { Input } from '../../../components/atoms/Input';
 import { TYPE_COLORS } from '../../../utils/constants';
 
@@ -16,8 +16,6 @@ export default function BestiaryDashboard({ campaignId }: { campaignId: string }
   const [editingPokemon, setEditingPokemon] = useState<any | null>(null);
   const [customPokemon, setCustomPokemon] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [pokemonToDelete, setPokemonToDelete] = useState<any | null>(null);
 
   const fetchPokemon = async () => {
     try {
@@ -34,20 +32,19 @@ export default function BestiaryDashboard({ campaignId }: { campaignId: string }
     }
   }, [campaignId]);
 
-  const handleDeleteClick = (pokemon: any) => {
-    setPokemonToDelete(pokemon);
-    setIsDeleting(true);
-  };
-
-  const handleConfirmDelete = async () => {
-    if (pokemonToDelete && campaignId) {
-      try {
-        await deleteCustom(campaignId, 'pokemon', pokemonToDelete.id);
-        clearCustomPokemonCache(campaignId);
-        fetchPokemon();
-      } catch (err) {
-        console.error("Failed to delete custom pokemon", err);
-      }
+  const handleDeleteClick = async (pokemon: any) => {
+    if (!campaignId) return;
+    const ok = await showConfirm(
+      `Are you sure you want to permanently delete the custom species ${pokemon.name || ''} from this campaign's bestiary? This action cannot be undone.`,
+      { title: "Delete Custom Species", confirmText: "Delete Species", isDangerous: true },
+    );
+    if (!ok) return;
+    try {
+      await deleteCustom(campaignId, 'pokemon', pokemon.id);
+      clearCustomPokemonCache(campaignId);
+      fetchPokemon();
+    } catch (err) {
+      console.error("Failed to delete custom pokemon", err);
     }
   };
 
@@ -236,20 +233,6 @@ export default function BestiaryDashboard({ campaignId }: { campaignId: string }
           </Card>
         )}
       </div>
-
-      <ConfirmModal
-        isOpen={isDeleting}
-        onClose={() => {
-          setIsDeleting(false);
-          setPokemonToDelete(null);
-        }}
-        onConfirm={handleConfirmDelete}
-        title="Delete Custom Species"
-        message={`Are you sure you want to permanently delete the custom species ${pokemonToDelete?.name || ''} from this campaign's bestiary? This action cannot be undone.`}
-        confirmText="Delete Species"
-        cancelText="Cancel"
-        isDangerous={true}
-      />
     </div>
   );
 }

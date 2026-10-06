@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useTrainerManager } from '../useTrainerManager';
 import { useFirebaseCollection } from '../useFirebaseCollection';
 import { createTrainerCategory, createTrainer } from '../../firebase/db';
+import { useDialogStore } from '../../store/zustand/useDialogStore';
 
 vi.mock('../useFirebaseCollection', () => ({
   useFirebaseCollection: vi.fn(() => ({ data: [], loading: false }))
@@ -60,39 +61,35 @@ describe('useTrainerManager', () => {
     expect(result.current.trainerParty[0].name).toBe('pikachu');
   });
 
-  it('can open modal for new category', () => {
+  it('prompts for a new category name', async () => {
     const { result } = renderHook(() => useTrainerManager('campaign123'));
-    
-    act(() => {
-      result.current.handleNewCategory();
+
+    let done: Promise<unknown>;
+    act(() => { done = result.current.handleNewCategory(); });
+
+    expect(useDialogStore.getState().dialog?.kind).toBe('prompt');
+
+    await act(async () => {
+      useDialogStore.getState().close('Gym Leaders');
+      await done;
     });
-    
-    expect(result.current.promptModal?.isOpen).toBe(true);
-    
-    act(() => {
-      if (result.current.promptModal?.onSubmit) {
-        result.current.promptModal.onSubmit('Gym Leaders');
-      }
-    });
-    
+
     expect(createTrainerCategory).toHaveBeenCalledWith('Gym Leaders', 'campaign123');
   });
 
-  it('can open modal for new trainer', async () => {
+  it('prompts for a new trainer name and selects it', async () => {
     const { result } = renderHook(() => useTrainerManager('campaign123'));
-    
-    act(() => {
-      result.current.handleNewTrainer('cat1');
-    });
-    
-    expect(result.current.promptModal?.isOpen).toBe(true);
-    
+
+    let done: Promise<unknown>;
+    act(() => { done = result.current.handleNewTrainer('cat1'); });
+
+    expect(useDialogStore.getState().dialog?.kind).toBe('prompt');
+
     await act(async () => {
-      if (result.current.promptModal?.onSubmit) {
-        await result.current.promptModal.onSubmit('Gary');
-      }
+      useDialogStore.getState().close('Gary');
+      await done;
     });
-    
+
     expect(createTrainer).toHaveBeenCalled();
     expect(result.current.selectedTrainerId).toBe('new-trainer-id');
   });

@@ -13,7 +13,7 @@ import { TrainerPartyRoster } from '../components/organisms/TrainerPartyRoster';
 import { Card } from '../components/atoms/Card';
 import { Typography } from '../components/atoms/Typography';
 import { Button } from '../components/atoms/Button';
-import { AlertModal } from '../components/atoms/AlertModal';
+import { AlertModal } from '../components/molecules/AlertModal';
 import { useAuthStore } from '../store/zustand/useAuthStore';
 import { TrainerBattlePanel } from '../components/organisms/battle/TrainerBattlePanel';
 import { resolveReplacement } from '../engine/battleSetup';

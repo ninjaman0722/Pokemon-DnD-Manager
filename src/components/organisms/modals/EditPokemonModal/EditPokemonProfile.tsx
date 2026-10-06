@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { X, Heart } from 'lucide-react';
 import type { PokemonInstance } from '../../../../schema';
 import { Sprite } from '../../../atoms/PokemonSprite';
@@ -10,7 +10,7 @@ import { NumberInput } from '../../../atoms/NumberInput';
 import { Card } from '../../../atoms/Card';
 import { TYPE_COLORS } from '../../../../utils/constants';
 import { Button } from '../../../atoms/Button';
-import { AlertModal } from '../../../atoms/AlertModal';
+import { showAlert } from '../../../../store/zustand/useDialogStore';
 import { Slider } from '@mui/material';
 import AutocompleteInput from '../../../molecules/AutocompleteInput';
 
@@ -57,8 +57,6 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
   heldItem, setHeldItem, currentHp, setCurrentHp, currentStats,
   hpHealers, statusCures, allItems, allItemsList, consumedItems, setConsumedItems
 }) => {
-  const [alertModal, setAlertModal] = useState<{ isOpen: boolean, title?: string, message: string } | null>(null);
-
   const hpColor = currentHp < currentStats.hp * 0.2 ? 'text-[var(--color-hp-low)]' : currentHp < currentStats.hp * 0.5 ? 'text-[var(--color-hp-med)]' : 'text-[var(--color-hp-high)]';
   const hpBg = currentHp < currentStats.hp * 0.2 ? 'var(--color-hp-low)' : currentHp < currentStats.hp * 0.5 ? 'var(--color-hp-med)' : 'var(--color-hp-high)';
 
@@ -151,11 +149,11 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
                         const isFainted = currentHp === 0;
 
                         if (isFainted && !isRevive) {
-                          setAlertModal({ isOpen: true, title: "Cannot Use Item", message: "This item cannot be used on a fainted Pokémon." });
+                          showAlert("This item cannot be used on a fainted Pokémon.", "Cannot Use Item");
                           return;
                         }
                         if (!isFainted && isRevive) {
-                          setAlertModal({ isOpen: true, title: "No Effect", message: "It had no effect. The Pokémon is not fainted." });
+                          showAlert("It had no effect. The Pokémon is not fainted.", "No Effect");
                           return;
                         }
 
@@ -486,14 +484,6 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
         )}
       </div>
 
-      {alertModal && (
-        <AlertModal
-          isOpen={alertModal.isOpen}
-          onClose={() => setAlertModal(null)}
-          title={alertModal.title}
-          message={alertModal.message}
-        />
-      )}
     </div>
   );
 };
