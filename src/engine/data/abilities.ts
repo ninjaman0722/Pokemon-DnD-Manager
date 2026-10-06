@@ -5650,7 +5650,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "parameters": {}
       },
       "conditions": [],
-      "actions": []
+      "actions": [
+        {
+          "id": "secondary_chance_multiplier",
+          "parameters": {
+            "multiplier": 2
+          }
+        }
+      ]
     }
   ],
   "shadow-shield": [
@@ -5740,6 +5747,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "sheer-force": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "suppress_secondary_effects",
+          "parameters": {}
+        }
+      ]
+    },
     {
       "event": {
         "id": "passive",

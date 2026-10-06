@@ -1,0 +1,65 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { runRules, type Rule } from '../rules/RuleEvaluator';
+
+// PROJECT_STANDARDS §2: a homebrew ability built only from a property behaves like the official one.
+const mon = (id: string, extra: Record<string, any> = {}): any => ({
+  id, name: id, species_id: id, side: 'player', types: ['Normal'], level: 50,
+  current_hp: 100, max_hp: 100, stat_stages: {}, status_conditions: [],
+  base_stats: { hp: 80, attack: 80, defense: 80, 'special-attack': 80, 'special-defense': 80, speed: 80 },
+  ...extra
+});
+const passive = (id: string, parameters: Record<string, any> = {}): Rule => ({ event: { id: 'passive' }, conditions: [], actions: [{ id, parameters }] });
+const homebrew = (...rules: Rule[]) => ({ id: 'homebrew', name: 'Homebrew', triggers: rules });
+
+describe('homebrew parity for engine properties', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  describe('cannot_be_copied', () => {
+    const trace = (opponent: any) => {
+      const tracer = mon('tracer', { ability_id: 'trace' });
+      runRules('on_enter_field', [{ event: { id: 'on_enter_field' }, actions: [{ id: 'copy_ability', parameters: { target_selector: 'opponent' } }] }],
+        { attacker: tracer, activeCombatants: [tracer, opponent], session: {} });
+      return tracer.ability_id;
+    };
+
+    it('official: Trace cannot copy Trace or Battle Bond', () => {
+      expect(trace(mon('foe', { side: 'opponent', ability_id: 'trace' }))).toBe('trace');
+      expect(trace(mon('foe', { side: 'opponent', ability_id: 'battle-bond' }))).toBe('trace');
+    });
+
+    it('homebrew: an ability with only cannot_be_copied is skipped too; one without it is copied', () => {
+      expect(trace(mon('foe', { side: 'opponent', ability_id: 'homebrew', custom_ability: homebrew(passive('cannot_be_copied')) }))).toBe('trace');
+      expect(trace(mon('foe', { side: 'opponent', ability_id: 'blaze' }))).toBe('blaze');
+    });
+  });
+
+  describe('secondary effects', () => {
+    const poisonOnHit = (owner: any, foe: any, chance = 100) => runRules('on_attack_hit', [{
+      event: { id: 'on_attack_hit' },
+      actions: [{ id: 'apply_status', parameters: { target: 'target', status_name: 'poisoned', chance, is_secondary: true } }]
+    }], { attacker: owner, target: foe, activeCombatants: [owner, foe], session: {} });
+
+    it('suppress_secondary_effects: official Sheer Force and a homebrew copy both drop secondary effects', () => {
+      for (const owner of [mon('a', { ability_id: 'sheer-force' }), mon('a', { ability_id: 'homebrew', custom_ability: homebrew(passive('suppress_secondary_effects')) })]) {
+        const foe = mon('foe', { side: 'opponent' });
+        poisonOnHit(owner, foe);
+        expect(foe.status_conditions).toEqual([]);
+      }
+      const foe = mon('foe', { side: 'opponent' });
+      poisonOnHit(mon('a'), foe);
+      expect(foe.status_conditions.map((s: any) => s.type)).toEqual(['poisoned']);
+    });
+
+    it('secondary_chance_multiplier: official Serene Grace and a homebrew copy both double the chance', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.7); // a 70 roll: misses 50%, hits 100%
+      for (const owner of [mon('a', { ability_id: 'serene-grace' }), mon('a', { ability_id: 'homebrew', custom_ability: homebrew(passive('secondary_chance_multiplier', { multiplier: 2 })) })]) {
+        const foe = mon('foe', { side: 'opponent' });
+        poisonOnHit(owner, foe, 50);
+        expect(foe.status_conditions.map((s: any) => s.type)).toEqual(['poisoned']);
+      }
+      const foe = mon('foe', { side: 'opponent' });
+      poisonOnHit(mon('a'), foe, 50);
+      expect(foe.status_conditions).toEqual([]);
+    });
+  });
+});

@@ -337,6 +337,8 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'moody_trigger', label: 'Moody Stat Shuffle', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }] },
   // Passive properties the engine reads (put them on a 'passive' rule)
   { id: 'cannot_be_copied', label: 'Cannot Be Copied (Trace, Receiver...)', parameters: [] },
+  { id: 'suppress_secondary_effects', label: 'No Secondary Effects on Own Attacks (Sheer Force)', parameters: [] },
+  { id: 'secondary_chance_multiplier', label: 'Multiply Secondary Effect Chance (Serene Grace)', parameters: [{ id: 'multiplier', label: 'Multiplier', type: 'number', default: 2 }] },
   { id: 'cheek_pouch_active', label: 'Extra Heal When Eating a Berry (Cheek Pouch)', parameters: [] },
   { id: 'gluttony_active', label: 'Eat Pinch Berries Early (Gluttony)', parameters: [{ id: 'threshold', label: 'Threshold (%)', type: 'number', default: 50 }] },
   { id: 'ripen_active', label: 'Doubled Berry Effects (Ripen)', parameters: [] },
