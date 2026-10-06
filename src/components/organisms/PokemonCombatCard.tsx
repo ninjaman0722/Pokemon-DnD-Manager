@@ -10,7 +10,7 @@ import { Card } from '../atoms/Card';
 import { Sprite } from '../atoms/PokemonSprite';
 import { Typography } from '../atoms/Typography';
 import { NumberInput } from '../atoms/NumberInput';
-import { Slider } from '@mui/material';
+import { Slider } from '../atoms/Slider';
 import { ConditionToggle } from '../molecules/ConditionToggle';
 import { fetchMoveData } from '../../utils/pokeApi';
 import { STATUS_COLORS, TYPE_COLORS } from '../../utils/constants';
@@ -399,33 +399,11 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 									min={0}
 									max={combatant.max_hp}
 									value={optimisticHp}
-									onChange={(_, val) => handleHpSliderChange(val as number)}
-									sx={{
-										color: optimisticHp < combatant.max_hp * 0.2 ? 'var(--color-hp-low)' : optimisticHp < combatant.max_hp * 0.5 ? 'var(--color-hp-med)' : 'var(--color-hp-high)',
-										height: 8,
-										padding: '8px 0',
-										'& .MuiSlider-track': {
-											border: 'none',
-											borderRadius: 4,
-											height: 8,
-											transition: 'none !important',
-										},
-										'& .MuiSlider-rail': {
-											backgroundColor: 'rgba(0,0,0,0.3)',
-											opacity: 1,
-											borderRadius: 4,
-											height: 8,
-										},
-										'& .MuiSlider-thumb': {
-											width: 20,
-											height: 20,
-											backgroundColor: 'var(--slider-thumb-bg)',
-											border: '2px solid currentColor',
-											'&:hover, &.Mui-focusVisible, &.Mui-active': {
-												boxShadow: 'none',
-											},
-										},
-									}}
+									onChange={handleHpSliderChange}
+									color={optimisticHp < combatant.max_hp * 0.2 ? 'var(--color-hp-low)' : optimisticHp < combatant.max_hp * 0.5 ? 'var(--color-hp-med)' : 'var(--color-hp-high)'}
+									thickness={8}
+									thumbSize={20}
+									aria-label="HP"
 								/>
 							</div>
 						</div>

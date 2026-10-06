@@ -11,7 +11,7 @@ import { Card } from '../../../atoms/Card';
 import { TYPE_COLORS } from '../../../../utils/constants';
 import { Button } from '../../../atoms/Button';
 import { showAlert } from '../../../../store/zustand/useDialogStore';
-import { Slider } from '@mui/material';
+import { Slider } from '../../../atoms/Slider';
 import AutocompleteInput from '../../../molecules/AutocompleteInput';
 
 interface EditPokemonProfileProps {
@@ -190,59 +190,15 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
             </div>
           </div>
           <Slider
+            variant="bar"
             min={0}
             max={currentStats.hp}
             value={currentHp}
-            onChange={(_, val) => !isPlayerView && setCurrentHp(val as number)}
+            onChange={(val) => !isPlayerView && setCurrentHp(val)}
             disabled={isPlayerView}
-            sx={{
-              color: hpBg,
-              height: 10,
-              padding: '10px 0',
-              cursor: isPlayerView ? 'default' : 'ew-resize',
-              '&:hover .MuiSlider-track, &:active .MuiSlider-track': {
-                filter: isPlayerView ? 'none' : 'brightness(1.15)',
-              },
-              '& .MuiSlider-track': {
-                border: 'none',
-                backgroundColor: hpBg,
-                borderRadius: 5,
-                height: 10,
-                transition: 'none !important',
-                cursor: isPlayerView ? 'default' : 'ew-resize',
-              },
-              '& .MuiSlider-rail': {
-                backgroundColor: 'rgba(0,0,0,0.4)',
-                opacity: 1,
-                borderRadius: 5,
-                height: 10,
-                cursor: isPlayerView ? 'default' : 'ew-resize',
-              },
-              '& .MuiSlider-thumb': {
-                width: 16,
-                height: 16,
-                backgroundColor: 'transparent',
-                border: 'none',
-                boxShadow: 'none',
-                transition: 'none !important',
-                display: isPlayerView ? 'none' : 'flex',
-                cursor: 'ew-resize',
-                '&:hover, &.Mui-focusVisible, &.Mui-active': {
-                  boxShadow: 'none',
-                  backgroundColor: 'transparent',
-                },
-              },
-              '&.Mui-disabled': {
-                color: hpBg,
-                '& .MuiSlider-track': {
-                  backgroundColor: hpBg,
-                  transition: 'none !important',
-                },
-                '& .MuiSlider-thumb': {
-                  display: 'none',
-                }
-              }
-            }}
+            color={hpBg}
+            thickness={10}
+            aria-label="Current HP"
           />
         </Card>
         {/* Profile Data */}

@@ -144,6 +144,7 @@
 
     /* MUI slider thumb */
     --slider-thumb-bg: #ffffff;
+    --slider-rail-dark: rgba(0, 0, 0, 0.4);
     --shadow-slider-thumb: 0 0 10px rgba(0, 0, 0, 0.5);
   }
 

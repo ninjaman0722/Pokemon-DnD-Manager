@@ -9,27 +9,27 @@ describe('Badge Atom Component', () => {
   });
 
   it('applies type variant styles correctly', () => {
-    const { container } = render(<Badge variant="type">Fire</Badge>);
-    const chip = container.querySelector('.MuiChip-root');
+    render(<Badge variant="type">Fire</Badge>);
+    const chip = screen.getByTestId('badge');
     expect(chip).toHaveClass('uppercase');
     expect(chip).toHaveClass('font-black');
   });
 
   it('applies custom type color styles correctly', () => {
     const customColor = 'bg-red-500 text-white';
-    const { container } = render(
+    render(
       <Badge variant="type" color={customColor}>
         Fire
       </Badge>
     );
-    const chip = container.querySelector('.MuiChip-root');
+    const chip = screen.getByTestId('badge');
     expect(chip).toHaveClass('bg-red-500');
     expect(chip).toHaveClass('text-white');
   });
 
   it('applies status variant classes correctly', () => {
-    const { container } = render(<Badge variant="status">Burned</Badge>);
-    const chip = container.querySelector('.MuiChip-root');
+    render(<Badge variant="status">Burned</Badge>);
+    const chip = screen.getByTestId('badge');
     expect(chip).toHaveClass('text-[var(--color-status-brn)]');
   });
 });

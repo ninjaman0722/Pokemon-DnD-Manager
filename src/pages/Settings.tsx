@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Snackbar, InputAdornment } from '@mui/material';
+import { Alert, InputAdornment } from '@mui/material';
+import { Toast } from '../components/molecules/Toast';
 import { Card } from '../components/atoms/Card';
 import { Button } from '../components/atoms/Button';
 import { Input } from '../components/atoms/Input';
 import { Typography } from '../components/atoms/Typography';
 import { useAuthStore } from '../store/zustand/useAuthStore';
-import { ArrowLeft, User, Mail, Lock, Check } from 'lucide-react';
+import { ArrowLeft, User, Mail, Lock } from 'lucide-react';
 
 const Settings: React.FC = () => {
   const navigate = useNavigate();
@@ -31,12 +32,8 @@ const Settings: React.FC = () => {
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
-  // Success Feedback Toast State
-  const [toast, setToast] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({
-    open: false,
-    message: '',
-    severity: 'success'
-  });
+  // Success toast message (null = hidden)
+  const [toast, setToast] = useState<string | null>(null);
 
   const handleUpdateUsername = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,11 +44,7 @@ const Settings: React.FC = () => {
         throw new Error("New username is identical to current username.");
       }
       await updateUsername(newUsername.trim());
-      setToast({
-        open: true,
-        message: "Universal username updated successfully!",
-        severity: 'success'
-      });
+      setToast("Universal username updated successfully!");
     } catch (err: any) {
       setUsernameError(err.message || "Failed to update username.");
     } finally {
@@ -68,11 +61,7 @@ const Settings: React.FC = () => {
         throw new Error("New email is identical to current email.");
       }
       await updateEmail(newEmail.trim());
-      setToast({
-        open: true,
-        message: "Email address updated successfully!",
-        severity: 'success'
-      });
+      setToast("Email address updated successfully!");
     } catch (err: any) {
       setEmailError(err.message || "Failed to update email.");
     } finally {
@@ -94,11 +83,7 @@ const Settings: React.FC = () => {
       await updatePassword(newPassword);
       setNewPassword('');
       setConfirmPassword('');
-      setToast({
-        open: true,
-        message: "Account password updated successfully!",
-        severity: 'success'
-      });
+      setToast("Account password updated successfully!");
     } catch (err: any) {
       setPasswordError(err.message || "Failed to update password.");
     } finally {
@@ -315,27 +300,7 @@ const Settings: React.FC = () => {
 
       </div>
 
-      {/* Snackbar feedback notification toast */}
-      <Snackbar
-        open={toast.open}
-        autoHideDuration={4000}
-        onClose={() => setToast({ ...toast, open: false })}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert
-          onClose={() => setToast({ ...toast, open: false })}
-          severity={toast.severity}
-          variant="filled"
-          className="rounded-xl font-medium text-sm flex items-center shadow-lg"
-          icon={<Check size={18} />}
-          sx={{
-            bgcolor: toast.severity === 'success' ? 'var(--color-hp-high)' : 'var(--color-hp-low)',
-            color: 'var(--color-white)'
-          }}
-        >
-          {toast.message}
-        </Alert>
-      </Snackbar>
+      <Toast open={toast !== null} message={toast ?? ''} duration={4000} onClose={() => setToast(null)} />
     </div>
   );
 };

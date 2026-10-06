@@ -4,7 +4,7 @@ import { Card } from '../../../../components/atoms/Card';
 import { Typography } from '../../../../components/atoms/Typography';
 import { NumberInput } from '../../../../components/atoms/NumberInput';
 import { Select } from '../../../../components/atoms/Select';
-import Slider from '@mui/material/Slider';
+import { Slider } from '../../../../components/atoms/Slider';
 import { calculateCatchMechanics } from '../../../../utils/catchFormula';
 
 export default function Step2Biology({ pokemon, setPokemon }: any) {
@@ -284,24 +284,15 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                       {simHpPercent}%
                     </Typography>
                   </div>
-                  <Slider 
-                    min={1} 
-                    max={100} 
-                    value={simHpPercent} 
-                    onChange={(_, val) => setSimHpPercent(val as number)}
-                    sx={{
-                      color: 'var(--color-hp-low)',
-                      height: 5,
-                      padding: '10px 0',
-                      '& .MuiSlider-track': { border: 'none' },
-                      '& .MuiSlider-thumb': {
-                        width: 14, height: 14,
-                        backgroundColor: 'white',
-                        border: '2px solid currentColor',
-                        '&:hover, &.Mui-focusVisible, &.Mui-active': { boxShadow: 'none' }
-                      },
-                      '& .MuiSlider-rail': { opacity: 0.2 }
-                    }}
+                  <Slider
+                    min={1}
+                    max={100}
+                    value={simHpPercent}
+                    onChange={setSimHpPercent}
+                    color="var(--color-hp-low)"
+                    thickness={5}
+                    thumbSize={14}
+                    aria-label="Simulated HP percent"
                   />
                 </Card>
 

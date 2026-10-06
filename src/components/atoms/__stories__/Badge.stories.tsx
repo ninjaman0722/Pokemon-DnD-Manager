@@ -32,7 +32,7 @@ export const Type: Story = {
 export const CssCheck: Story = {
   args: { children: 'Fire', variant: 'type' },
   play: async ({ canvasElement }) => {
-    const chip = canvasElement.querySelector('.MuiChip-root');
+    const chip = canvasElement.querySelector('[data-testid="badge"]');
     await expect(chip).toBeTruthy();
     await expect(getComputedStyle(chip!).borderRadius).toBe('9999px');
   },

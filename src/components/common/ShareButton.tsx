@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Snackbar, Alert, IconButton } from '@mui/material';
+import { IconButton } from '@mui/material';
+import { Toast } from '../molecules/Toast';
 import { Share2 } from 'lucide-react';
 import { Button } from '../atoms/Button';
 import { Typography } from '../atoms/Typography';
@@ -41,14 +42,6 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
     }
   };
 
-  const handleCloseSnackbar = (
-    _event?: React.SyntheticEvent | Event,
-    reason?: string
-  ) => {
-    if (reason === 'clickaway') return;
-    setSnackbarOpen(false);
-  };
-
   if (variant === 'icon') {
     return (
       <>
@@ -65,29 +58,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
         >
           <Share2 className="w-5 h-5 text-[var(--color-primary)]" />
         </IconButton>
-
-        <Snackbar
-          open={snackbarOpen}
-          autoHideDuration={3000}
-          onClose={handleCloseSnackbar}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        >
-          <Alert 
-            onClose={handleCloseSnackbar} 
-            severity="success" 
-            variant="filled"
-            className="rounded-xl shadow-lg border border-[var(--color-hp-high)]/30 font-display font-medium"
-            sx={{ 
-              bgcolor: 'var(--color-hp-high)', 
-              color: 'var(--color-on-success)',
-              '& .MuiAlert-icon': {
-                color: 'var(--color-on-success)'
-              }
-            }}
-          >
-            Link copied to clipboard!
-          </Alert>
-        </Snackbar>
+        <Toast open={snackbarOpen} message="Link copied to clipboard!" onClose={() => setSnackbarOpen(false)} />
       </>
     );
   }
@@ -103,29 +74,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
         <Share2 className="w-4 h-4 text-[var(--color-primary)] group-hover:scale-110 transition-transform duration-300" />
         <Typography variant="body" as="span">Share</Typography>
       </Button>
-
-      <Snackbar
-        open={snackbarOpen}
-        autoHideDuration={3000}
-        onClose={handleCloseSnackbar}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert 
-          onClose={handleCloseSnackbar} 
-          severity="success" 
-          variant="filled"
-          className="rounded-xl shadow-lg border border-[var(--color-hp-high)]/30 font-display font-medium"
-          sx={{ 
-            bgcolor: 'var(--color-hp-high)', 
-            color: 'var(--color-on-success)',
-            '& .MuiAlert-icon': {
-              color: 'var(--color-on-success)'
-            }
-          }}
-        >
-          Link copied to clipboard!
-        </Alert>
-      </Snackbar>
+        <Toast open={snackbarOpen} message="Link copied to clipboard!" onClose={() => setSnackbarOpen(false)} />
     </>
   );
 };

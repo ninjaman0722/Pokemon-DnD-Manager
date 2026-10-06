@@ -3,7 +3,7 @@ import { Activity, Zap, Shield, ShieldAlert, Heart, Swords } from 'lucide-react'
 import { Card } from '../../../../components/atoms/Card';
 import { Typography } from '../../../../components/atoms/Typography';
 import { NumberInput } from '../../../../components/atoms/NumberInput';
-import Slider from '@mui/material/Slider';
+import { Slider } from '../../../../components/atoms/Slider';
 
 export default function Step3Stats({ pokemon, setPokemon }: any) {
   const [simLevel, setSimLevel] = useState(50);
@@ -73,31 +73,11 @@ export default function Step3Stats({ pokemon, setPokemon }: any) {
                     min={1}
                     max={255}
                     value={val}
-                    onChange={(_, newVal) => handleStatChange(stat.key, newVal as number)}
-                    sx={{
-                      color: stat.key === 'hp' ? 'var(--color-hp)' :
-                        stat.key === 'attack' ? 'var(--color-attack)' :
-                          stat.key === 'defense' ? 'var(--color-defense)' :
-                            stat.key === 'special-attack' ? 'var(--color-special-attack)' :
-                              stat.key === 'special-defense' ? 'var(--color-special-defense)' : 'var(--color-speed)',
-                      height: 6,
-                      flex: 1,
-                      '& .MuiSlider-track': {
-                        border: 'none',
-                      },
-                      '& .MuiSlider-thumb': {
-                        width: 14,
-                        height: 14,
-                        backgroundColor: 'white',
-                        border: '2px solid currentColor',
-                        '&:hover, &.Mui-focusVisible, &.Mui-active': {
-                          boxShadow: 'none',
-                        },
-                      },
-                      '& .MuiSlider-rail': {
-                        opacity: 0.28,
-                      },
-                    }}
+                    onChange={(newVal) => handleStatChange(stat.key, newVal)}
+                    color={`var(--color-${stat.key})`}
+                    thumbSize={14}
+                    className="flex-1"
+                    aria-label={stat.label}
                   />
 
                   <NumberInput
@@ -140,26 +120,9 @@ export default function Step3Stats({ pokemon, setPokemon }: any) {
               min={1}
               max={100}
               value={simLevel}
-              onChange={(_, val) => setSimLevel(val as number)}
-              sx={{
-                color: 'var(--color-primary)',
-                height: 6,
-                '& .MuiSlider-track': {
-                  border: 'none',
-                },
-                '& .MuiSlider-thumb': {
-                  width: 16,
-                  height: 16,
-                  backgroundColor: 'white',
-                  border: '2px solid currentColor',
-                  '&:hover, &.Mui-focusVisible, &.Mui-active': {
-                    boxShadow: 'none',
-                  },
-                },
-                '& .MuiSlider-rail': {
-                  opacity: 0.28,
-                },
-              }}
+              onChange={setSimLevel}
+              color="var(--color-primary)"
+              aria-label="Simulated level"
             />
           </Card>
 
