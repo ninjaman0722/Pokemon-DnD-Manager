@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { RuleInterpreter } from '../RuleInterpreter';
-import type { Rule, InterpreterContext } from '../RuleInterpreter';
+import { runRules } from '../rules/RuleEvaluator';
+import type { Rule } from '../rules/RuleEvaluator';
 import * as CombatantProperties from '../CombatantProperties';
 
 // Mock CombatantProperties to control dynamic check outcomes
@@ -12,16 +12,15 @@ vi.mock('../CombatantProperties', async (importOriginal) => {
     isCombatantLevitating: vi.fn(original.isCombatantLevitating),
     isImmuneToStatus: vi.fn(original.isImmuneToStatus),
     doesAttackerBypassAbilities: vi.fn(original.doesAttackerBypassAbilities),
-    hasShieldDustEffect: vi.fn(original.hasShieldDustEffect),
     evaluateStatStageReduction: vi.fn(original.evaluateStatStageReduction),
     getPassiveActionParameters: vi.fn(original.getPassiveActionParameters),
   };
 });
 
-describe('RuleInterpreter', () => {
+describe('runRules', () => {
   let mockAttacker: any;
   let mockTarget: any;
-  let mockContext: InterpreterContext;
+  let mockContext: any;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -83,7 +82,7 @@ describe('RuleInterpreter', () => {
         ],
       };
 
-      const result = RuleInterpreter.evaluate('on_attack_hit', [rule], mockContext);
+      const result = runRules('on_attack_hit', [rule], mockContext);
       expect(result.hpUpdates['target-1']).toBe(90);
       expect(result.logs[0]).toContain('Squirtle took 10 damage');
     });
@@ -100,7 +99,7 @@ describe('RuleInterpreter', () => {
         ],
       };
 
-      const result = RuleInterpreter.evaluate('on_attack_hit', [rule], mockContext);
+      const result = runRules('on_attack_hit', [rule], mockContext);
       expect(result.hpUpdates['target-1']).toBeUndefined();
       expect(result.logs.length).toBe(0);
     });
@@ -120,7 +119,7 @@ describe('RuleInterpreter', () => {
       // Set move category to Special
       mockContext.move = { category: 'Special' };
 
-      const result = RuleInterpreter.evaluate('on_attack_hit', [rule], mockContext);
+      const result = runRules('on_attack_hit', [rule], mockContext);
       expect(result.hpUpdates['target-1']).toBeUndefined();
     });
   });
@@ -138,7 +137,7 @@ describe('RuleInterpreter', () => {
         actions: [{ id: 'display_badge', parameters: { text: 'Pika!' } }],
       };
 
-      const result = RuleInterpreter.evaluate('on_attack_hit', [rule], mockContext);
+      const result = runRules('on_attack_hit', [rule], mockContext);
       expect(result.logs[0]).toBe('Pika!');
     });
 
@@ -155,7 +154,7 @@ describe('RuleInterpreter', () => {
         actions: [{ id: 'display_badge', parameters: { text: 'It is raining!' } }],
       };
 
-      const result = RuleInterpreter.evaluate('on_attack_hit', [rule], mockContext);
+      const result = runRules('on_attack_hit', [rule], mockContext);
       expect(result.logs[0]).toBe('It is raining!');
     });
 
@@ -172,7 +171,7 @@ describe('RuleInterpreter', () => {
         actions: [{ id: 'display_badge', parameters: { text: 'Low HP!' } }],
       };
 
-      const result = RuleInterpreter.evaluate('on_attack_hit', [rule], mockContext);
+      const result = runRules('on_attack_hit', [rule], mockContext);
       expect(result.logs[0]).toBe('Low HP!');
     });
 
@@ -189,7 +188,7 @@ describe('RuleInterpreter', () => {
         actions: [{ id: 'display_badge', parameters: { text: 'Attack Boosted!' } }],
       };
 
-      const result = RuleInterpreter.evaluate('on_attack_hit', [rule], mockContext);
+      const result = runRules('on_attack_hit', [rule], mockContext);
       expect(result.logs[0]).toBe('Attack Boosted!');
     });
 
@@ -206,7 +205,7 @@ describe('RuleInterpreter', () => {
         actions: [{ id: 'display_badge', parameters: { text: 'Grounded!' } }],
       };
 
-      const result = RuleInterpreter.evaluate('on_attack_hit', [rule], mockContext);
+      const result = runRules('on_attack_hit', [rule], mockContext);
       expect(result.logs[0]).toBe('Grounded!');
     });
 
@@ -224,7 +223,7 @@ describe('RuleInterpreter', () => {
 
       mockContext.dmOverrides = { 'test_chance_attacker-1': true };
 
-      const result = RuleInterpreter.evaluate('on_attack_hit', [rule], mockContext);
+      const result = runRules('on_attack_hit', [rule], mockContext);
       expect(result.logs[0]).toBe('Lucky!');
     });
   });
@@ -243,7 +242,7 @@ describe('RuleInterpreter', () => {
         ],
       };
 
-      const result = RuleInterpreter.evaluate('on_attack_hit', [rule], mockContext);
+      const result = runRules('on_attack_hit', [rule], mockContext);
       expect(result.hpUpdates['attacker-1']).toBe(75);
       expect(result.logs[0]).toContain('Pikachu restored 25 HP');
     });
@@ -268,7 +267,7 @@ describe('RuleInterpreter', () => {
         ],
       };
 
-      const result = RuleInterpreter.evaluate('on_attack_hit', [rule], mockContext);
+      const result = runRules('on_attack_hit', [rule], mockContext);
       expect(result.statStageUpdates['attacker-1'].attack).toBe(-2);
       expect(result.logs[0]).toContain('inverted');
     });
@@ -293,7 +292,7 @@ describe('RuleInterpreter', () => {
         ],
       };
 
-      const result = RuleInterpreter.evaluate('on_attack_hit', [rule], mockContext);
+      const result = runRules('on_attack_hit', [rule], mockContext);
       expect(result.statStageUpdates['attacker-1'].attack).toBe(2);
       expect(result.logs[0]).toContain('doubled');
     });
@@ -312,8 +311,8 @@ describe('RuleInterpreter', () => {
         ],
       };
 
-      const result = RuleInterpreter.evaluate('on_attack_hit', [rule], mockContext);
-      expect(result.statusUpdates['target-1']).toEqual([{ type: 'Paralyzed', turns_active: 0 }]);
+      const result = runRules('on_attack_hit', [rule], mockContext);
+      expect(result.statusUpdates['target-1']).toEqual([{ type: 'Paralyzed', turns_active: 0, is_volatile: false }]);
       expect(result.logs[0]).toContain('afflicted with Paralyzed');
     });
 
@@ -331,7 +330,7 @@ describe('RuleInterpreter', () => {
         ],
       };
 
-      const result = RuleInterpreter.evaluate('on_attack_hit', [rule], mockContext);
+      const result = runRules('on_attack_hit', [rule], mockContext);
       expect(result.statusUpdates['target-1']).toBeUndefined();
       expect(result.logs[0]).toContain('prevented Paralyzed');
     });
@@ -348,7 +347,7 @@ describe('RuleInterpreter', () => {
         ],
       };
 
-      const result = RuleInterpreter.evaluate('on_attack_hit', [rule], mockContext);
+      const result = runRules('on_attack_hit', [rule], mockContext);
       expect(mockContext.session.field_effects.weather).toBe('Rain');
       expect(result.logs[0]).toContain('summoned Rain');
     });
@@ -367,7 +366,7 @@ describe('RuleInterpreter', () => {
         ],
       };
 
-      const result = RuleInterpreter.evaluate('on_attack_hit', [rule], mockContext);
+      const result = runRules('on_attack_hit', [rule], mockContext);
       expect(result.statusUpdates['target-1']).toEqual([]);
       expect(result.logs[0]).toContain('cured');
     });
@@ -392,7 +391,7 @@ describe('RuleInterpreter', () => {
         ],
       };
 
-      const result = RuleInterpreter.evaluate('on_attack_hit', [rule], mockContext);
+      const result = runRules('on_attack_hit', [rule], mockContext);
       expect(mockAttacker.species_id).toBe('mega-pikachu');
       expect(mockAttacker.max_hp).toBe(120);
       expect(mockAttacker.stats.attack).toBe(100);
@@ -401,21 +400,22 @@ describe('RuleInterpreter', () => {
       expect(result.logs[0]).toBe('Pikachu Mega Evolved!');
     });
 
-    it('executes on_ko_stat_boost (Beast Boost)', () => {
+    it('executes boost_highest_stat (Beast Boost)', () => {
       mockAttacker.base_stats = { attack: 130, defense: 90, 'special-attack': 95, 'special-defense': 95, speed: 103 };
       mockAttacker.stat_stages = { attack: 0 };
+      vi.mocked(CombatantProperties.getPassiveActionParameters).mockReturnValue([]);
       const rule: Rule = {
         event: { id: 'on_attack_hit', parameters: {} },
         conditions: [],
         actions: [
           {
-            id: 'on_ko_stat_boost',
+            id: 'boost_highest_stat',
             parameters: { target: 'attacker' },
           },
         ],
       };
 
-      const result = RuleInterpreter.evaluate('on_attack_hit', [rule], mockContext);
+      const result = runRules('on_attack_hit', [rule], mockContext);
       expect(result.statStageUpdates['attacker-1'].attack).toBe(1);
       expect(result.logs[0]).toContain('Beast Boost raised its highest stat, Attack');
     });

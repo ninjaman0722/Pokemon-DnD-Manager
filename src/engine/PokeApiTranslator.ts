@@ -1,7 +1,7 @@
-import type { Rule } from './RuleInterpreter';
+import type { Rule } from './rules/RuleEvaluator';
 
 /**
- * Translates a PokéAPI move's target to our RuleInterpreter target space.
+ * Translates a PokéAPI move's target to the rule engine's target space.
  */
 function translateTarget(pokeApiTarget: string): string {
   if (!pokeApiTarget) return 'target';

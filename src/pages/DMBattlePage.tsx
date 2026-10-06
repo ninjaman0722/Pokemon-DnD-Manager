@@ -6,9 +6,8 @@ import {
 } from 'lucide-react';
 import { subscribeToDocument, updateSession, updatePokemon, getCustomList } from '../firebase/db';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
-import { AbilityMechanics } from '../engine/data/abilities';
 import type { PokemonInstance, Trainer } from '../schema';
-import { WEATHER_TYPES, TERRAIN_TYPES, ROOM_TYPES } from '../utils/battleConstants';
+import { fieldOptions } from '../engine/fieldOptions';
 import { PokemonCombatCard, type Combatant } from '../components/organisms/PokemonCombatCard';
 import { InterceptModal, type InterceptAction } from '../components/organisms/InterceptModal';
 import { Typography } from '../components/atoms/Typography';
@@ -26,6 +25,7 @@ import { buildCombatants, getMultiHitRange, getTargetOptions, resolveReplacement
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
 import { calculateTurnPreview } from '../engine/TurnPreviewCalculator';
 import { resolveTurn } from '../engine/TurnResolver';
+import { getAbilityTriggers } from '../engine/rules/triggers';
 // removed MUI imports
 
 
@@ -39,9 +39,9 @@ export default function DMBattlePage() {
 
   const { customWeathers, customTerrains, customRooms } = useHomebrewSync(roomId);
 
-  const allWeather = [...WEATHER_TYPES, ...customWeathers];
-  const allTerrain = [...TERRAIN_TYPES, ...customTerrains];
-  const allRooms = [...ROOM_TYPES, ...customRooms];
+  const allWeather = fieldOptions('weather', customWeathers);
+  const allTerrain = fieldOptions('terrain', customTerrains);
+  const allRooms = fieldOptions('room', customRooms);
 
   const { data: allPokemon, error: pokemonError } = useFirebaseCollection<PokemonInstance>('pokemon_instances');
   const { data: trainers = [], error: trainersError } = useFirebaseCollection<Trainer>('trainers');
@@ -296,8 +296,7 @@ export default function DMBattlePage() {
       if (combatants.length === 0) return;
       
       const getFormChangeTarget = (combatant: any): string | null => {
-        const abId = (combatant.ability_id || '').toLowerCase().trim();
-        const abTriggers = combatant.custom_ability?.triggers || combatant.ability?.triggers || AbilityMechanics[abId] || [];
+        const abTriggers = getAbilityTriggers(combatant);
         
         for (const trigger of abTriggers) {
           const changeFormAct = trigger.actions?.find((a: any) => a.id === 'change_form');

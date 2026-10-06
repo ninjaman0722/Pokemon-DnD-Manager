@@ -385,11 +385,12 @@ describe('VTT Pokémon RPG Mechanics Fidelity Integration Tests', () => {
   });
 
   describe('7. Anger Shell Limit Enforcements', () => {
-    it('should trigger Anger Shell only once per battle', () => {
+    it('a homebrew rule marked once (like Anger Shell) triggers only once per battle', () => {
       const target = createMockPokemon('target', 'opponent', 'none', { current_hp: 100, max_hp: 100 });
       target.custom_ability = {
         triggers: [
           {
+            once: true,
             event: { id: 'on_hp_drops_below', parameters: { threshold: 50 } },
             conditions: [],
             actions: [
@@ -399,9 +400,6 @@ describe('VTT Pokémon RPG Mechanics Fidelity Integration Tests', () => {
           }
         ]
       };
-      // Enable anger shell
-      target.ability_id = 'anger-shell';
-
       // 1. Initial drop below 50%
       target.current_hp = 40;
       const engine = { combatants: [target] };
@@ -413,7 +411,7 @@ describe('VTT Pokémon RPG Mechanics Fidelity Integration Tests', () => {
       });
       
       expect(res1[0].statModifications.some(m => m.stat === 'attack' && m.stages === 1)).toBe(true);
-      expect(target.anger_shell_triggered).toBe(true);
+      expect(target.once_rules_fired).toHaveLength(1);
 
       // Reset stages for test tracking
       target.stat_stages.attack = 0;

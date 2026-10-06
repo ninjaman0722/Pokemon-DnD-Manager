@@ -1,5 +1,6 @@
 import { MoveMechanics } from './data/MoveMechanics';
 import { buildTurnOrder } from './turnOrder';
+import { getMovePassiveParams } from './CombatantProperties';
 import type { PokemonInstance, Trainer } from '../schema';
 
 /** A Pokémon as it sits in a battle: instance data plus side, owner name and resolved move/ability data. */
@@ -114,14 +115,15 @@ export function getMultiHitRange(moveName: string, attacker: any) {
   const multiHitAction = rules.find(r => r.actions.some(a => a.id === 'multi_hit_move'))
     ?.actions.find(a => a.id === 'multi_hit_move');
 
-  if (moveLower === 'water-shuriken' && attacker?.species_id?.toLowerCase() === 'greninja-ash') {
-    return { isMultiHit: true, minHits: 3, maxHits: 3, hitCount: 3 };
-  }
+  // A move_override with a fixed hit count (Water Shuriken as Ash-Greninja) wins
+  const fixedHits = getMovePassiveParams(attacker, { name: moveName }, null, 'move_override').find(p => p.hits)?.hits;
+  if (fixedHits) return { isMultiHit: true, minHits: fixedHits, maxHits: fixedHits, hitCount: fixedHits };
   if (multiHitAction) {
     let minHits = multiHitAction.parameters?.min_hits ?? 2;
     const maxHits = multiHitAction.parameters?.max_hits ?? 5;
-    if (attacker?.held_item_id?.toLowerCase() === 'loaded-dice' && maxHits === 5) {
-      minHits = Math.max(minHits, 4);
+    // multi_hit_min (Loaded Dice) raises the floor of 2-5 hit moves
+    if (maxHits === 5) {
+      for (const p of getMovePassiveParams(attacker, { name: moveName }, null, 'multi_hit_min')) minHits = Math.max(minHits, p.min_hits || 0);
     }
     return { isMultiHit: true, minHits, maxHits, hitCount: maxHits };
   }

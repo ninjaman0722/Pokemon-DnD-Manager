@@ -2,13 +2,12 @@ import { calculateBaseRawDamage } from './DamageCalculator';
 import { getEffectiveSpeed, getInitiativeScore, speedContext } from './turnOrder';
 import { getTypeMultiplier } from './TypeDictionary';
 import { translateAilment } from './PokeApiTranslator';
-import { getCombatantAccuracyMultiplier, getCombatantWeatherEvasion, checkDynamicProperty, getModifiedMovePriority, isCombatantImmuneToCrits } from './CombatantProperties';
-import { AbilityMechanics } from './data/abilities';
-import { ItemMechanics } from './data/items';
+import { getCombatantAccuracyMultiplier, getCombatantWeatherEvasion, checkDynamicProperty, getModifiedMovePriority } from './CombatantProperties';
 import { evaluateMathExpression } from '../utils/formulaEvaluator';
 import FormulaConstants from './data/FormulaConstants.json';
+import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
 
-export interface SimulatedAction {
+interface SimulatedAction {
   pokemonId: string;
   type: 'FIGHT' | 'SWITCH' | 'ITEM' | 'RUN';
   moveName?: string;
@@ -17,7 +16,7 @@ export interface SimulatedAction {
   applyEffect?: boolean;
 }
 
-export interface ChanceEvent {
+interface ChanceEvent {
   key: string;
   label: string;
   chance: number;
@@ -28,7 +27,7 @@ export interface ChanceEvent {
   dependsOn?: string;
 }
 
-export interface TargetResolution {
+interface TargetResolution {
   targetId: string;
   targetName: string;
   expectedDamage: number;
@@ -39,7 +38,7 @@ export interface TargetResolution {
   resolutionText?: string;
 }
 
-export interface PreviewAction {
+interface PreviewAction {
   pokemonId: string;
   pokemonName: string;
   type: 'FIGHT' | 'SWITCH' | 'ITEM' | 'RUN';
@@ -386,7 +385,7 @@ export function calculateTurnPreview(
         if (willHit) {
           // Critical Check
           const engineContext = { session, battleEngine: { weather: session?.field_effects?.weather || 'Clear', combatants } };
-          const isImmune = isCombatantImmuneToCrits(target, engineContext);
+          const isImmune = checkDynamicProperty(target, engineContext, 'critical_immunity');
           const baseCritPercent = isImmune ? 0 : 6.25;
           const abName = target.custom_ability?.name || target.ability?.name || 'ability';
           const label = isImmune 
@@ -606,8 +605,7 @@ export function calculateTurnPreview(
   // Scan all combatants for generic ability/item chance overrides (Turn-End, Passive, etc.)
   for (const c of simulatedCombatants) {
     const abId = c.ability_id?.toLowerCase() || '';
-    const fallbackTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-    const abTriggers = c.custom_ability?.triggers || c.ability?.triggers || fallbackTriggers;
+    const abTriggers = getAbilityTriggers(c);
     if (abTriggers && abTriggers.length > 0) {
       for (let ruleIndex = 0; ruleIndex < abTriggers.length; ruleIndex++) {
         const rule = abTriggers[ruleIndex];
@@ -680,7 +678,7 @@ export function calculateTurnPreview(
 
     // Scan held items
     const itemId = c.held_item_id?.toLowerCase() || '';
-    const itemTriggers = (!c.held_item_consumed) ? (c.custom_held_item?.triggers || c.held_item?.triggers || ItemMechanics[itemId] || []) : [];
+    const itemTriggers = getItemTriggers(c);
     if (itemTriggers && itemTriggers.length > 0) {
       for (let ruleIndex = 0; ruleIndex < itemTriggers.length; ruleIndex++) {
         const rule = itemTriggers[ruleIndex];

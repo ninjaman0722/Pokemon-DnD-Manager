@@ -1,4 +1,4 @@
-import type { Rule } from '../RuleInterpreter';
+import type { Rule } from '../rules/RuleEvaluator';
 
 export const StatusMechanics: Record<string, Rule[]> = {
   "burn": [
@@ -144,7 +144,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
       actions: [
         {
           id: "deal_damage",
-          parameters: { target: "self", damage_type: "Percent Max HP", amount: "([user.max_hp] * [status.turns_active]) / 16" }
+          parameters: { target: "self", damage_type: "Flat HP", amount: "([user.max_hp] * [status.turns_active]) / 16" }
         },
         {
           id: "display_badge",
@@ -168,7 +168,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
       actions: [
         {
           id: "deal_damage",
-          parameters: { target: "self", damage_type: "Percent Max HP", amount: "([user.max_hp] * [status.turns_active]) / 16" }
+          parameters: { target: "self", damage_type: "Flat HP", amount: "([user.max_hp] * [status.turns_active]) / 16" }
         },
         {
           id: "display_badge",
@@ -557,5 +557,15 @@ export const StatusMechanics: Record<string, Rule[]> = {
         }
       ]
     }
+  ],
+  // Ability suppression (Gastro Acid, Core Enforcer): the holder's ability rules stop running
+  "gastro-acid": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "suppress_ability", parameters: {} }] }
+  ],
+  "core-enforcer": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "suppress_ability", parameters: {} }] }
+  ],
+  "ability-suppressed": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "suppress_ability", parameters: {} }] }
   ]
 };

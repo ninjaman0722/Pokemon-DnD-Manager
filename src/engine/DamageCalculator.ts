@@ -1,4 +1,4 @@
-import { getPassiveStatMultiplier, getPassiveDamageMultiplier, checkDynamicProperty, getDynamicStabMultiplier, getModifiedMoveType, isCombatantImmuneToCrits } from './CombatantProperties';
+import { getPassiveStatMultiplier, getPassiveDamageMultiplier, checkDynamicProperty, getDynamicStabMultiplier, getModifiedMoveType, getMovePassiveParams } from './CombatantProperties';
 import { NATURE_MODIFIERS } from '../utils/constants';
 import { evaluateAllConditions } from './rules/RuleEvaluator';
 import { WeatherMechanics, TerrainMechanics, RoomMechanics } from './data/fields';
@@ -8,7 +8,7 @@ import BattleConstants from './data/BattleConstants.json';
 import { evaluateMathExpression } from '../utils/formulaEvaluator';
 import FormulaConstants from './data/FormulaConstants.json';
 
-export interface AttackingStatsData {
+interface AttackingStatsData {
   level: number;
   types?: string[];
   base_stats: Record<string, number>;
@@ -17,7 +17,7 @@ export interface AttackingStatsData {
   [key: string]: any;
 }
 
-export interface DefendingStatsData {
+interface DefendingStatsData {
   level: number;
   types?: string[];
   base_stats: Record<string, number>;
@@ -26,7 +26,7 @@ export interface DefendingStatsData {
   [key: string]: any;
 }
 
-export interface MoveDataForDamage {
+interface MoveDataForDamage {
   category: string;
   type: string;
   base_power?: number;
@@ -116,15 +116,14 @@ export function calculateBaseRawDamage(
   if (checkDynamicProperty(attacker, state, 'always_critical', undefined, combatContext)) {
     isCrit = true;
   }
-  if (isCrit && isCombatantImmuneToCrits(defender, state)) {
+  if (isCrit && checkDynamicProperty(defender, state, 'critical_immunity')) {
     isCrit = false;
   }
   
   // Support both custom homebrew moves (base_power) and official database moves (power)
   let power = move.base_power !== undefined ? move.base_power : move.power;
-  if ((move.name || move.id || '').toLowerCase().replace(/[\s_-]+/g, '-') === 'water-shuriken' && attacker.species_id?.toLowerCase() === 'greninja-ash') {
-    power = 20;
-  }
+  const powerOverride = getMovePassiveParams(attacker, move, state, 'move_override').find(p => p.base_power)?.base_power;
+  if (powerOverride) power = powerOverride;
   if (!power || power === 0) return 0; // Status moves or missing power
 
   const attackerHasUnaware = checkDynamicProperty(attacker, state, 'ignore_stat_stages', { target: 'opponent' }, combatContext);

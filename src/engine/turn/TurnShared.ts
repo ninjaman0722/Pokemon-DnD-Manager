@@ -1,5 +1,4 @@
-import { broadcastBattleEvent, evaluateAllConditions } from '../rules/RuleEvaluator';
-import { RuleInterpreter } from '../RuleInterpreter';
+import { broadcastBattleEvent, evaluateAllConditions, runRules } from '../rules/RuleEvaluator';
 import {
   formatAbilityName,
   checkDynamicProperty,
@@ -7,33 +6,9 @@ import {
 } from '../CombatantProperties';
 
 import { MoveMechanics } from '../data/MoveMechanics';
-import { AbilityMechanics } from '../data/abilities';
-import { ItemMechanics } from '../data/items';
+import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
+import { weatherMatches } from '../rules/ruleHelpers';
 import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics } from '../data/fields';
-
-export function getSpAtk(stages: any): number {
-  return stages['special-attack'] ?? stages['special_attack'] ?? stages['sp-atk'] ?? stages['sp. atk'] ?? 0;
-}
-
-export function setSpAtk(stages: any, val: number) {
-  if (stages['special-attack'] !== undefined) stages['special-attack'] = val;
-  else if (stages['special_attack'] !== undefined) stages['special_attack'] = val;
-  else if (stages['sp-atk'] !== undefined) stages['sp-atk'] = val;
-  else if (stages['sp. atk'] !== undefined) stages['sp. atk'] = val;
-  else stages['special-attack'] = val;
-}
-
-export function getSpDef(stages: any): number {
-  return stages['special-defense'] ?? stages['special_defense'] ?? stages['sp-def'] ?? stages['sp. def'] ?? 0;
-}
-
-export function setSpDef(stages: any, val: number) {
-  if (stages['special-defense'] !== undefined) stages['special-defense'] = val;
-  else if (stages['special_defense'] !== undefined) stages['special_defense'] = val;
-  else if (stages['sp-def'] !== undefined) stages['sp-def'] = val;
-  else if (stages['sp. def'] !== undefined) stages['sp. def'] = val;
-  else stages['special-defense'] = val;
-}
 
 export function getMoveAction(moveName: string, actionId: string) {
   const moveLower = moveName.toLowerCase().replace(/ /g, '-').replace(/'/g, '');
@@ -83,7 +58,8 @@ export function checkFieldProperty(session: any, propertyName: string, activeCom
   return false;
 }
 
-export function applyInterpreterResult(
+/** Merges a rule result (runRules shape, or broadcastBattleEvent's) into the turn's logs and update maps. */
+export function applyRuleUpdates(
   result: any,
   hpUpdates: any,
   statusUpdates: any,
@@ -93,7 +69,7 @@ export function applyInterpreterResult(
 ) {
   if (!result) return;
 
-  // 1. Handle old RuleInterpreter format (logs, hpUpdates, statusUpdates, statStageUpdates)
+  // 1. runRules results (logs, hpUpdates, statusUpdates, statStageUpdates)
   if (result.logs) {
     nextLogs.push(...result.logs);
   }
@@ -131,29 +107,15 @@ export function applyInterpreterResult(
     }
   }
 
-  // 2. Handle new RuleEvaluator format (badges, damageDealt, healingApplied, statModifications, statusApplications, formChanges)
+  // 2. broadcastBattleEvent results (badges plus intents it has already applied to the combatants)
   if (result.badges && result.badges.length > 0) {
     nextLogs.push(...result.badges);
   }
 
   if (activeCombatants) {
-    if (result.damageDealt) {
-      for (const dmg of result.damageDealt) {
-        const c = activeCombatants.find(x => x.id === dmg.targetId);
-        if (c) {
-          hpUpdates[c.id] = c.current_hp;
-        }
-      }
-    }
-    if (result.healingApplied) {
-      for (const heal of result.healingApplied) {
-        const c = activeCombatants.find(x => x.id === heal.targetId);
-        if (c) {
-          hpUpdates[c.id] = c.current_hp;
-          const targetLogName = c.name || c.species_id;
-          nextLogs.push(`💚 ${targetLogName} restored ${heal.amount} HP!`);
-        }
-      }
+    for (const change of [...(result.damageDealt || []), ...(result.healingApplied || []), ...(result.formChanges || [])]) {
+      const c = activeCombatants.find(x => x.id === change.targetId);
+      if (c) hpUpdates[c.id] = c.current_hp;
     }
     if (result.statModifications) {
       for (const mod of result.statModifications) {
@@ -171,14 +133,6 @@ export function applyInterpreterResult(
             type: s.type,
             turns_active: s.turns_active !== undefined ? s.turns_active : 0
           }));
-        }
-      }
-    }
-    if (result.formChanges) {
-      for (const fc of result.formChanges) {
-        const c = activeCombatants.find(x => x.id === fc.targetId);
-        if (c) {
-          hpUpdates[c.id] = c.current_hp;
         }
       }
     }
@@ -201,7 +155,7 @@ export function applyActiveFormShifts(c: any, weather: string, nextLogs: string[
   };
 
   // Restore Ice Face dynamically if in Snow/Hail and species is broken (-noice)
-  if (checkDynamicProperty(c, engineContext, 'ice_face_active') && c.species_id.endsWith('-noice') && ['snow', 'hail'].includes(weather.toLowerCase())) {
+  if (checkDynamicProperty(c, engineContext, 'ice_face_active') && c.species_id.endsWith('-noice') && weatherMatches(weather, 'hail')) {
     c.species_id = c.species_id.replace('-noice', '');
     if (c.original_stats !== undefined) {
       c.base_stats = { ...c.original_stats };
@@ -287,8 +241,7 @@ export function checkAndTriggerHPMilestones(
         isBlocked = true;
       }
     }
-    const customRules = c.held_item?.triggers || [];
-    const rules = isBlocked ? [] : (customRules.length > 0 ? customRules : (ItemMechanics[originalItem.toLowerCase()] || []));
+    const rules = isBlocked ? [] : getItemTriggers(c);
 
     if (rules.length > 0) {
       const rulesToRun = rules.filter((r: any) => {
@@ -307,8 +260,8 @@ export function checkAndTriggerHPMilestones(
       });
 
       if (rulesToRun.length > 0) {
-        const res = RuleInterpreter.evaluate('on_hp_drops_below', rulesToRun, { attacker: c, activeCombatants: activeStates, session });
-        applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+        const res = runRules('on_hp_drops_below', rulesToRun, { attacker: c, activeCombatants: activeStates, session });
+        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
 
         if (c.held_item_consumed && isBerry) {
           if (checkDynamicProperty(c, engineContext, 'cheek_pouch_active')) {
@@ -350,42 +303,22 @@ export function checkAndTriggerHPMilestones(
 
   // 3. Ability HP Drops (e.g. Berserk, Anger Shell)
   if (isTargetOfMoveDamage) {
-    const abId = c.ability_id?.toLowerCase() || '';
-    if (abId) {
-      if (abId === 'anger-shell' && c.anger_shell_triggered) {
-        return;
-      }
-      const customAbilityRules = c.custom_ability?.triggers || c.ability?.triggers || [];
-      const abRules = customAbilityRules.length > 0 ? customAbilityRules : (AbilityMechanics[abId] || []);
+    const rulesToRun = getAbilityTriggers(c).filter((r: any) => {
+      if (r.event?.id !== 'on_hp_drops_below') return false;
+      const isDeferred = r.event.parameters?.defer_until_move_ends === 'True';
+      if (isDeferred !== !!forceDeferred) return false;
+      const threshold = r.event.parameters?.threshold || 50;
+      return prevPct !== undefined ? prevPct > threshold && pct <= threshold : pct <= threshold;
+    });
 
-      if (abRules.length > 0) {
-        const rulesToRun = abRules.filter((r: any) => {
-          if (r.event?.id === 'on_hp_drops_below') {
-            const isDeferred = r.event.parameters?.defer_until_move_ends === 'True';
-            if (isDeferred !== !!forceDeferred) return false;
-
-            const threshold = r.event.parameters?.threshold || 50;
-            if (prevPct !== undefined) {
-              return prevPct > threshold && pct <= threshold;
-            }
-            return pct <= threshold;
-          }
-          return false;
-        });
-
-        if (rulesToRun.length > 0) {
-          if (abId === 'anger-shell') {
-            c.anger_shell_triggered = true;
-          }
-          const res = RuleInterpreter.evaluate('on_hp_drops_below', rulesToRun, {
-            attacker: c,
-            activeCombatants: activeStates,
-            session,
-            move: move
-          });
-          applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
-        }
-      }
+    if (rulesToRun.length > 0) {
+      const res = runRules('on_hp_drops_below', rulesToRun, {
+        attacker: c,
+        activeCombatants: activeStates,
+        session,
+        move: move
+      });
+      applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
     }
   }
 }
@@ -410,7 +343,7 @@ export function checkAndTriggerStatDropMilestones(
     const hasCompetitive = checkDynamicProperty(c, engineContext, 'competitive_trigger');
 
     if (hasDefiant) {
-      const res = RuleInterpreter.evaluate('on_stat_drop', [
+      const res = runRules('on_stat_drop', [
         {
           event: { id: 'on_stat_drop', parameters: {} },
           conditions: [],
@@ -432,11 +365,11 @@ export function checkAndTriggerStatDropMilestones(
         activeCombatants: activeStates,
         session
       });
-      applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+      applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
     }
 
     if (hasCompetitive) {
-      const res = RuleInterpreter.evaluate('on_stat_drop', [
+      const res = runRules('on_stat_drop', [
         {
           event: { id: 'on_stat_drop', parameters: {} },
           conditions: [],
@@ -458,51 +391,33 @@ export function checkAndTriggerStatDropMilestones(
         activeCombatants: activeStates,
         session
       });
-      applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+      applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
     }
 
     // Evaluate custom on_stat_drop triggers from the combatant's ability
-    const abId = c.ability_id?.toLowerCase() || '';
-    const fallbackTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-    const abTriggers = c.custom_ability?.triggers || c.ability?.triggers || fallbackTriggers;
-    const customOnStatDropRules = abTriggers.filter((r: any) => r.event?.id === 'on_stat_drop');
-    if (customOnStatDropRules.length > 0) {
-      const res = RuleInterpreter.evaluate('on_stat_drop', customOnStatDropRules, {
-        attacker: c,
-        target: c,
-        activeCombatants: activeStates,
-        session
-      });
-      applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
-    }
+    const res = runRules('on_stat_drop', getAbilityTriggers(c), {
+      attacker: c,
+      target: c,
+      activeCombatants: activeStates,
+      session
+    });
+    applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
   }
 
   // 2. White Herb (only on active stat drops)
   if (c.stat_was_lowered) {
     delete c.stat_was_lowered;
-
-    if (c.held_item_id && !c.held_item_consumed) {
-      const originalItem = c.held_item_id.toLowerCase();
-      const customRules = c.held_item?.triggers || [];
-      const rules = customRules.length > 0 ? customRules : (ItemMechanics[originalItem] || []);
-
-      if (rules.length > 0) {
-        const rulesToRun = rules.filter((r: any) => r.event?.id === 'on_stat_drop');
-        if (rulesToRun.length > 0) {
-          const res = RuleInterpreter.evaluate('on_stat_drop', rulesToRun, {
-            attacker: c,
-            target: c,
-            activeCombatants: activeStates,
-            session
-          });
-          applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
-        }
-      }
-    }
+    const res = runRules('on_stat_drop', getItemTriggers(c), {
+      attacker: c,
+      target: c,
+      activeCombatants: activeStates,
+      session
+    });
+    applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
   }
 }
 
-export function getActiveHazardsForSide(side: 'player' | 'opponent', session: any): string[] {
+function getActiveHazardsForSide(side: 'player' | 'opponent', session: any): string[] {
   const hazardsObj = side === 'player' ? session?.field_effects?.playerHazards : session?.field_effects?.opponentHazards;
   if (!hazardsObj) return [];
   return Object.entries(hazardsObj)
@@ -662,8 +577,8 @@ export function handleEntryFieldResolution(
     }
     const rules = HazardMechanics[hazard.toLowerCase()];
     if (rules && rules.length > 0) {
-      const res = RuleInterpreter.evaluate('on_enter_field', rules, { attacker: inCombatant, activeCombatants: activeStates, session, isHazard: true });
-      applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
+      const res = runRules('on_enter_field', rules, { attacker: inCombatant, activeCombatants: activeStates, session, isHazard: true });
+      applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
     }
   }
 
@@ -680,7 +595,7 @@ export function handleEntryFieldResolution(
       session
     });
     for (const res of results) {
-      applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+      applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
     }
   }
 
@@ -781,6 +696,6 @@ export function handleFaintAbilities(
   });
 
   for (const res of results) {
-    applyInterpreterResult(res, hpUpdates || {}, {}, statStageUpdates, nextLogs, activeCombatants);
+    applyRuleUpdates(res, hpUpdates || {}, {}, statStageUpdates, nextLogs, activeCombatants);
   }
 }

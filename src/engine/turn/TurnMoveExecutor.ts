@@ -1,5 +1,4 @@
-import { broadcastBattleEvent } from '../rules/RuleEvaluator';
-import { RuleInterpreter } from '../RuleInterpreter';
+import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
 import { calculateBaseRawDamage } from '../DamageCalculator';
 import {
   doesAttackerBypassAbilities,
@@ -13,26 +12,22 @@ import {
   checkDynamicProperty,
   hasColorChange,
   getContactRecoilPercent,
-  hasSturdySurvival,
   resolveCustomAbilityLog,
   getPassiveActionParameters,
   getModifiedMoveType,
-  isTargetImmuneToPriority,
-  isCombatantImmuneToCrits
+  isTargetImmuneToPriority
 } from '../CombatantProperties';
 
-import { AbilityMechanics } from '../data/abilities';
+import { getAbilityTriggers, abilityHas } from '../rules/triggers';
+import moveGroups from '../data/moveGroups.json';
+import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { translateMoveToRules } from '../PokeApiTranslator';
 import { getTypeMultiplier } from '../TypeDictionary';
 
 import {
-  getSpAtk,
-  setSpAtk,
-  getSpDef,
-  setSpDef,
   getMoveAction,
-  applyInterpreterResult,
+  applyRuleUpdates,
   checkAndTriggerHPMilestones,
   checkAndTriggerStatDropMilestones,
   revertCombatantState,
@@ -119,11 +114,7 @@ export function executeMoveAction(
 
   const findActive = (id: string) => activeStates.find((c: any) => c.id === id);
 
-  const isChoiceLocked = checkDynamicProperty(actor, engineContext, 'choice_lock_active') ||
-    ['gorilla-tactics'].includes((actor.ability_id || '').toLowerCase()) ||
-    actor.held_item_id?.toLowerCase().startsWith('choice-') ||
-    actor.custom_ability?.triggers?.some((t: any) => t.actions?.some((a: any) => a.id === 'choice_lock')) ||
-    actor.custom_held_item?.triggers?.some((t: any) => t.actions?.some((a: any) => a.id === 'choice_lock'));
+  const isChoiceLocked = checkDynamicProperty(actor, engineContext, 'choice_lock');
 
   if (isChoiceLocked) {
     const normMove = moveName.toLowerCase().replace(/[\s_-]+/g, '');
@@ -208,21 +199,16 @@ export function executeMoveAction(
   }
 
   // Evaluate rules for active ability on on_using_move event
-  const abId = actor.ability_id?.toLowerCase() || '';
-  const fallbackAbTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-  const abTriggers = actor.custom_ability?.triggers || actor.ability?.triggers || fallbackAbTriggers;
-  if (abTriggers && abTriggers.length > 0) {
-    const res = RuleInterpreter.evaluate('on_using_move', abTriggers, {
-      attacker: actor,
-      target: null,
-      defender: null,
-      activeCombatants: activeStates,
-      move: moveData,
-      session,
-      actionDetails: { move: moveData }
-    });
-    applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
-  }
+  const usingMoveRes = runRules('on_using_move', getAbilityTriggers(actor), {
+    attacker: actor,
+    target: null,
+    defender: null,
+    activeCombatants: activeStates,
+    move: moveData,
+    session,
+    actionDetails: { move: moveData }
+  });
+  applyRuleUpdates(usingMoveRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
 
   // Gulp Missile entry (de-hardcoded)
   if (checkDynamicProperty(actor, engineContext, 'gulp_missile_active') && ['surf', 'dive'].includes(moveName.toLowerCase().replace(/ /g, '-'))) {
@@ -258,17 +244,10 @@ export function executeMoveAction(
       statusUpdates[actor.id] = actor.status_conditions;
     } else {
       // Turn 1: Check bypass conditions
-      const weather = (session.field_effects?.weather || 'Clear').toLowerCase();
-      const isSunny = weather === 'sun' || weather === 'sunny';
-      const isRainy = weather === 'rain' || weather === 'rainy';
       const hasPowerHerb = actor.held_item_id?.toLowerCase() === 'power-herb' && !actor.held_item_consumed;
 
       const bypassWeather = chargeAction.parameters?.bypass_weather;
-      let isBypassed = false;
-      if (bypassWeather) {
-        if (bypassWeather === 'sun' && isSunny) isBypassed = true;
-        else if (bypassWeather === 'rain' && isRainy) isBypassed = true;
-      }
+      let isBypassed = !!bypassWeather && weatherMatches(session.field_effects?.weather || 'Clear', bypassWeather);
       if (!isBypassed && hasPowerHerb) {
         isBypassed = true;
         actor.held_item_id = null;
@@ -291,14 +270,14 @@ export function executeMoveAction(
         if (statBoost) {
           const stages = { ...(actor.stat_stages || {}) };
           if (statBoost === 'special-attack') {
-            setSpAtk(stages, Math.min(6, getSpAtk(stages) + 1));
+            setStatStageValue(stages, 'special-attack', Math.min(6, getStatStageValue(stages, 'special-attack') + 1));
             nextLogs.push(`📈 ${actorLogName}'s Special Attack rose!`);
           } else if (statBoost === 'defense') {
             stages.defense = Math.min(6, (stages.defense || 0) + 1);
             nextLogs.push(`📈 ${actorLogName}'s Defense rose!`);
           } else if (statBoost === 'geomancy_special') {
-            setSpAtk(stages, Math.min(6, getSpAtk(stages) + 2));
-            setSpDef(stages, Math.min(6, getSpDef(stages) + 2));
+            setStatStageValue(stages, 'special-attack', Math.min(6, getStatStageValue(stages, 'special-attack') + 2));
+            setStatStageValue(stages, 'special-defense', Math.min(6, getStatStageValue(stages, 'special-defense') + 2));
             stages.speed = Math.min(6, (stages.speed || 0) + 2);
             nextLogs.push(`📈 ${actorLogName}'s Special Attack, Special Defense, and Speed rose sharply!`);
           }
@@ -436,8 +415,7 @@ export function executeMoveAction(
       }
 
       // Powder move block check
-      const hasPowderFlag = moveData.flags?.includes('powder') || 
-                            ['sleep-powder', 'poison-powder', 'stun-spore', 'spore', 'rage-powder', 'cotton-spore', 'powder'].includes(moveName.toLowerCase().replace(/[\s_]+/g, '-'));
+      const hasPowderFlag = moveHasFlag({ ...moveData, name: moveName }, 'powder');
       if (hasPowderFlag) {
         const isTargetGrass = target.types?.some((t: string) => t.toLowerCase() === 'grass');
         const hasPowderImmunity = isTargetGrass || 
@@ -454,8 +432,7 @@ export function executeMoveAction(
       }
 
       // Sound move block check
-      const hasSoundFlag = moveData.flags?.includes('sound') ||
-                           ['boomburst', 'bug-buzz', 'clanging-scales', 'clangorous-soul', 'disarming-voice', 'echoed-voice', 'growl', 'hyper-voice', 'metal-sound', 'noble-roar', 'overdrive', 'parting-shot', 'perish-song', 'relic-song', 'roar', 'round', 'screech', 'sing', 'snarl', 'snore', 'sparkling-aria', 'uproar'].includes(moveName.toLowerCase().replace(/[\s_]+/g, '-'));
+      const hasSoundFlag = moveHasFlag({ ...moveData, name: moveName }, 'sound');
       if (hasSoundFlag) {
         if (checkDynamicProperty(target, engineContext, 'soundproof_immunity')) {
           const abName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Soundproof');
@@ -470,13 +447,10 @@ export function executeMoveAction(
 
       // Bullet/Ball/Bomb move block check
       const moveNameLower = moveName.toLowerCase().replace(/[\s_]+/g, '-');
-      const moveFlags = moveData.flags || [];
-      
-      const isBullet = moveFlags.includes('bullet') || moveNameLower.startsWith('bullet-') || 
-                       ['bullet-seed', 'octazooka', 'rock-wrecker', 'searing-shot', 'zap-cannon', 'barrage', 'beak-blast', 'pollen-puff'].includes(moveNameLower);
-      const isBall = moveNameLower.includes('ball') || moveNameLower.includes('sphere') || 
-                     ['aura-sphere', 'focus-blast'].includes(moveNameLower);
-      const isBomb = moveNameLower.includes('bomb');
+      // Official ball/bomb moves come from PokeAPI without flags, so their names still count.
+      const isBullet = moveHasFlag({ ...moveData, name: moveName }, 'bullet') || moveNameLower.startsWith('bullet-');
+      const isBall = moveHasFlag({ ...moveData, name: moveName }, 'ball') || moveNameLower.includes('ball') || moveNameLower.includes('sphere');
+      const isBomb = moveHasFlag(moveData, 'bomb') || moveNameLower.includes('bomb');
 
       let isBulletproofBlocked = false;
       let blockReason = '';
@@ -511,7 +485,7 @@ export function executeMoveAction(
         continue;
       }
 
-      const isCrit = !!res.isCrit && !isCombatantImmuneToCrits(target, engineContext);
+      const isCrit = !!res.isCrit && !checkDynamicProperty(target, engineContext, 'critical_immunity');
 
       const hasNoGuard = checkDynamicProperty(actor, engineContext, 'no_guard_active') || 
                          checkDynamicProperty(target, engineContext, 'no_guard_active');
@@ -538,20 +512,15 @@ export function executeMoveAction(
         continue;
       }
 
-      // Move-Ability Failure Safeguards for Battle Bond
-      const actorAb = (actor.ability_id || '').toLowerCase().trim();
-      const targetAb = (target.ability_id || '').toLowerCase().trim();
+      // Abilities that can't be overwritten (unsuppressable) or copied/swapped (cannot_be_copied), e.g. Battle Bond
       const mNameClean = moveName.toLowerCase().replace(/[\s_-]+/g, '-');
-      const isTargetBattleBond = targetAb === 'battle-bond';
-      const isActorBattleBond = actorAb === 'battle-bond';
-
-      if (isTargetBattleBond && ['gastro-acid', 'worry-seed', 'simple-beam'].includes(mNameClean)) {
-        nextLogs.push(`❌ The move ${moveName} failed against ${targetLogName}'s Battle Bond!`);
+      if (moveGroups.ability_overwrite.includes(mNameClean) && abilityHas(target, 'unsuppressable')) {
+        nextLogs.push(`❌ The move ${moveName} failed against ${targetLogName}'s ${formatAbilityName(target.ability_id)}!`);
         continue;
       }
-
-      if ((isTargetBattleBond || isActorBattleBond) && ['role-play', 'skill-swap', 'entrainment', 'doodle'].includes(mNameClean)) {
-        nextLogs.push(`❌ The move ${moveName} failed due to Battle Bond!`);
+      const lockedHolder = [target, actor].find(c => abilityHas(c, 'cannot_be_copied'));
+      if (moveGroups.ability_swap.includes(mNameClean) && lockedHolder) {
+        nextLogs.push(`❌ The move ${moveName} failed due to ${formatAbilityName(lockedHolder.ability_id)}!`);
         continue;
       }
 
@@ -657,7 +626,7 @@ export function executeMoveAction(
       const previousHp = target.current_hp;
       const expectedDamageKey = `expectedDamage_${actor.id}_${moveName.replace(/ /g, '_')}_${target.id}`;
       let dmg = dmOverrides[expectedDamageKey] ?? res.expectedDamage;
-      const hasSturdy = hasSturdySurvival(target, engineContext) && !attackerBypasses;
+      const hasSturdy = checkDynamicProperty(target, engineContext, 'survive_fatal_hit') && !attackerBypasses;
 
       // Eiscue Ice Face (de-hardcoded)
       if (checkDynamicProperty(target, engineContext, 'ice_face_active') && !target.species_id.endsWith('-noice') && (moveData.category || 'physical').toLowerCase() === 'physical' && !attackerBypasses) {
@@ -757,7 +726,7 @@ export function executeMoveAction(
             ability: null,
             custom_ability: null
           };
-          if (hasSturdySurvival(mockCombatantWithOnlyItem, engineContext)) {
+          if (checkDynamicProperty(mockCombatantWithOnlyItem, engineContext, 'survive_fatal_hit')) {
             survivedViaItem = true;
             targetItemName = target.held_item_id.replace(/-/g, ' ');
           }
@@ -824,7 +793,7 @@ export function executeMoveAction(
           }
         });
         for (const r of resultsOnDamage) {
-          applyInterpreterResult(r, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+          applyRuleUpdates(r, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
         }
 
         // Electromorphosis check
@@ -880,7 +849,7 @@ export function executeMoveAction(
         const displayName = formatAbilityName(targetBaseSpecies);
         if (target.species_id.endsWith('-gulping')) {
           nextLogs.push(`💥 ${displayName} spit its Gulp Missile! Deals flat ${spitDmg} recoil damage.`);
-          const statRes = RuleInterpreter.evaluate('on_stat_drop', [
+          const statRes = runRules('on_stat_drop', [
             {
               event: { id: 'on_stat_drop', parameters: {} },
               conditions: [],
@@ -902,10 +871,10 @@ export function executeMoveAction(
             activeCombatants: activeStates,
             session
           });
-          applyInterpreterResult(statRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+          applyRuleUpdates(statRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
         } else {
           nextLogs.push(`💥 ${displayName} spit its Gorging Missile! Deals flat ${spitDmg} recoil damage.`);
-          const statusRes = RuleInterpreter.evaluate('on_stat_drop', [
+          const statusRes = runRules('on_stat_drop', [
             {
               event: { id: 'on_stat_drop', parameters: {} },
               conditions: [],
@@ -926,7 +895,7 @@ export function executeMoveAction(
             activeCombatants: activeStates,
             session
           });
-          applyInterpreterResult(statusRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+          applyRuleUpdates(statusRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
         }
         
         if (actor.current_hp === 0) {
@@ -990,8 +959,7 @@ export function executeMoveAction(
       const phazeAction = getMoveAction(moveName, 'phaze_move');
       if (phazeAction) {
         const isAnchored = checkDynamicProperty(target, engineContext, 'suction_cups_anchored') ||
-                           checkDynamicProperty(target, engineContext, 'block_forced_switch') ||
-                           ['guard-dog', 'suction-cups'].includes((target.ability_id || '').toLowerCase());
+                           checkDynamicProperty(target, engineContext, 'block_forced_switch');
         if (isAnchored) {
           const abName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Suction Cups');
           const msg = resolveCustomAbilityLog(target, 'suction_cups_block', "But [name] is anchored by its [ability] and cannot be dragged out!", {
@@ -1082,12 +1050,12 @@ export function executeMoveAction(
           const userStages = { ...(actor.stat_stages || {}) };
           const targetStages = { ...(target.stat_stages || {}) };
           const tmpAtk = userStages.attack || 0;
-          const tmpSpAtk = getSpAtk(userStages);
+          const tmpSpAtk = getStatStageValue(userStages, 'special-attack');
           
           userStages.attack = targetStages.attack || 0;
-          setSpAtk(userStages, getSpAtk(targetStages));
+          setStatStageValue(userStages, 'special-attack', getStatStageValue(targetStages, 'special-attack'));
           targetStages.attack = tmpAtk;
-          setSpAtk(targetStages, tmpSpAtk);
+          setStatStageValue(targetStages, 'special-attack', tmpSpAtk);
           
           actor.stat_stages = userStages;
           target.stat_stages = targetStages;
@@ -1098,12 +1066,12 @@ export function executeMoveAction(
           const userStages = { ...(actor.stat_stages || {}) };
           const targetStages = { ...(target.stat_stages || {}) };
           const tmpDef = userStages.defense || 0;
-          const tmpSpDef = getSpDef(userStages);
+          const tmpSpDef = getStatStageValue(userStages, 'special-defense');
           
           userStages.defense = targetStages.defense || 0;
-          setSpDef(userStages, getSpDef(targetStages));
+          setStatStageValue(userStages, 'special-defense', getStatStageValue(targetStages, 'special-defense'));
           targetStages.defense = tmpDef;
-          setSpDef(targetStages, tmpSpDef);
+          setStatStageValue(targetStages, 'special-defense', tmpSpDef);
           
           actor.stat_stages = userStages;
           target.stat_stages = targetStages;
@@ -1152,7 +1120,7 @@ export function executeMoveAction(
         }
       });
       for (const res of results) {
-        applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
       }
 
       checkAndTriggerHPMilestones(target, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, targetHpBeforeHitRules, true, pendingPivots, false, moveWithTriggers);
@@ -1166,7 +1134,7 @@ export function executeMoveAction(
       const isParentalBond = parentalBondActs.length > 0;
       const isDamaging = (moveData.category || 'physical').toLowerCase() !== 'status';
       const isMultiHitMove = moveData.rules?.some((r: any) => r.actions?.some((a: any) => a.id === 'multi_hit_move')) ||
-                             ['double-slap', 'comet-punch', 'rock-blast', 'icicle-spear', 'spike-cannon', 'bullet-seed', 'pin-missile', 'water-shuriken', 'fury-swipes', 'fury-attack', 'bonemerang', 'double-kick', 'gear-grind', 'dual-wingbeat', 'surging-strikes'].includes(moveName.toLowerCase().replace(/[\s_]+/g, '-'));
+                             moveHasFlag({ ...moveData, name: moveName }, 'multihit');
       const isTwoTurn = moveData.rules?.some((r: any) => r.actions?.some((a: any) => a.id === 'two_turn_move'));
 
       if (isParentalBond && isDamaging && !isMultiHitMove && !isTwoTurn && !actor.parental_bond_hitting && target.current_hp > 0) {
@@ -1215,7 +1183,7 @@ export function executeMoveAction(
             }
           });
           for (const r of resultsOnDamageSecond) {
-            applyInterpreterResult(r, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+            applyRuleUpdates(r, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
           }
 
           checkAndTriggerHPMilestones(target, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, targetHpBeforeSecond, true, pendingPivots, false, moveData);

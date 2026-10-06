@@ -1,4 +1,4 @@
-import type { Rule } from '../RuleInterpreter';
+import type { Rule } from '../rules/RuleEvaluator';
 
 export const MoveMechanics: Record<string, Rule[]> = {
   "psyshock": [
@@ -3333,6 +3333,11 @@ export const MoveMechanics: Record<string, Rule[]> = {
           }
         }
       ]
+    },
+    {
+      "event": { "id": "passive", "parameters": {} },
+      "conditions": [{ "id": "check_species", "parameters": { "target": "self", "species_id": "greninja-ash" } }],
+      "actions": [{ "id": "move_override", "parameters": { "base_power": 20, "hits": 3 } }]
     }
   ],
   "powder": [
@@ -4462,6 +4467,16 @@ export const MoveMechanics: Record<string, Rule[]> = {
       },
       "conditions": [],
       "actions": []
+    }
+  ],
+  "grassy-glide": [
+    {
+      "event": { "id": "passive", "parameters": {} },
+      "conditions": [
+        { "id": "check_terrain", "parameters": { "operator": "Equal To", "value": "Grassy" } },
+        { "id": "check_grounded", "parameters": { "target": "self" } }
+      ],
+      "actions": [{ "id": "modify_priority", "parameters": { "amount": 1 } }]
     }
   ]
 };

@@ -1,9 +1,8 @@
 import { StatusMechanics } from '../data/statuses';
-import { RuleInterpreter } from '../RuleInterpreter';
-import { applyInterpreterResult } from './TurnShared';
+import { applyRuleUpdates } from './TurnShared';
 import { checkDynamicProperty, resolveCustomAbilityLog, formatAbilityName } from '../CombatantProperties';
-import { AbilityMechanics } from '../data/abilities';
-import { ItemMechanics } from '../data/items';
+import { runRules } from '../rules/RuleEvaluator';
+import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
 
 export function checkImmobilization(
   actor: any,
@@ -40,13 +39,9 @@ export function checkImmobilization(
   }
 
   // Evaluate custom on_before_move_execution rules for the actor (e.g. Truant)
-  const abId = actor.ability_id?.toLowerCase() || '';
-  const fallbackRules = abId ? (AbilityMechanics[abId] || []) : [];
-  const actorRules = actor.custom_ability?.triggers || actor.ability?.triggers || fallbackRules;
-  const itemTriggers = (!actor.held_item_consumed) ? (actor.custom_held_item?.triggers || actor.held_item?.triggers || ItemMechanics[actor.held_item_id?.toLowerCase()]) : [];
-  const allRules = [...(actorRules || []), ...(itemTriggers || [])];
+  const allRules = [...getAbilityTriggers(actor), ...getItemTriggers(actor)];
   
-  if (allRules && allRules.length > 0) {
+  if (allRules.length > 0) {
     const beforeMoveRules = allRules.filter((r: any) => r.event?.id === 'on_before_move_execution');
     if (beforeMoveRules.length > 0) {
       const ctx = {
@@ -57,9 +52,9 @@ export function checkImmobilization(
         session,
         dmOverrides
       };
-      const res = RuleInterpreter.evaluate('on_before_move_execution', beforeMoveRules, ctx);
-      if ((res as any).blockMove || res.skipTurn) {
-        applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+      const res = runRules('on_before_move_execution', beforeMoveRules, ctx);
+      if (res.blockMove || res.skipTurn) {
+        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
         if (res.statusUpdates[actor.id] !== undefined) {
           actor.status_conditions = res.statusUpdates[actor.id];
           statusUpdates[actor.id] = actor.status_conditions;
@@ -92,11 +87,11 @@ export function checkImmobilization(
           dmOverrides,
           actionDetails
         };
-        const res = RuleInterpreter.evaluate('on_before_move', rules, ctx);
+        const res = runRules('on_before_move', rules, ctx);
         if (res.skipTurn) {
           isImmobilized = true;
         }
-        applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
         if (res.statusUpdates[actor.id] !== undefined) {
           actor.status_conditions = res.statusUpdates[actor.id];
           statusUpdates[actor.id] = actor.status_conditions;

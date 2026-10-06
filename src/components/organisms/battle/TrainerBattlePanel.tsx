@@ -11,6 +11,7 @@ import { getCustomList } from '../../../firebase/db';
 import { AlertCircle, X } from 'lucide-react';
 import type { PokemonInstance, Trainer } from '../../../schema';
 import { buildCombatants, getTargetOptions, SINGLE_TARGET_TYPES, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
+import { checkDynamicProperty } from '../../../engine/CombatantProperties';
 
 interface TrainerBattlePanelProps {
   roomId: string;
@@ -711,12 +712,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                       const detail = moveDetails[m];
 
                       const pkmnAny = pkmn as any;
-                      const hasChoiceLockTrigger = 
-                        pkmnAny.ability_id === 'gorilla-tactics' ||
-                        pkmnAny.held_item_id?.toLowerCase().startsWith('choice-') ||
-                        pkmnAny.custom_ability?.triggers?.some((t: any) => t.actions?.some((a: any) => a.id === 'choice_lock')) ||
-                        pkmnAny.custom_held_item?.triggers?.some((t: any) => t.actions?.some((a: any) => a.id === 'choice_lock')) ||
-                        pkmnAny.choice_lock_active;
+                      const hasChoiceLockTrigger = checkDynamicProperty(pkmnAny, null, 'choice_lock');
 
                       const isLocked = !!(
                         pkmnAny.first_move_used &&

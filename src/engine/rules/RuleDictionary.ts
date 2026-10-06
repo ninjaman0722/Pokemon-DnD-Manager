@@ -1,12 +1,12 @@
 import { ENGINE_PROPERTY_ACTIONS } from '../CombatantProperties';
 import { ENGINE_EVENTS, ENGINE_CONDITIONS } from './RuleEvaluator';
 
-export interface OptionDef {
+interface OptionDef {
   id: string;
   label: string;
 }
 
-export interface ParameterDef {
+interface ParameterDef {
   id: string;
   label: string;
   type: 'select' | 'target_selector' | 'number' | 'string' | 'dynamic_string' | 'type_selector' | 'dynamic_list';
@@ -22,19 +22,19 @@ export interface ParameterDef {
   };
 }
 
-export interface RuleEventDef {
+interface RuleEventDef {
   id: string;
   label: string;
   parameters?: ParameterDef[];
 }
 
-export interface RuleConditionDef {
+interface RuleConditionDef {
   id: string;
   label: string;
   parameters?: ParameterDef[];
 }
 
-export interface RuleActionDef {
+interface RuleActionDef {
   id: string;
   label: string;
   parameters?: ParameterDef[];
@@ -331,5 +331,60 @@ export const ACTIONS: RuleActionDef[] = [
     label: 'Trap Opponents',
     parameters: []
   },
+  // Turn effects for statuses and abilities
+  { id: 'skip_turn', label: 'Skip Turn (status checks)', parameters: [] },
+  { id: 'confusion_self_damage', label: 'Confusion Self-Damage', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }] },
+  { id: 'moody_trigger', label: 'Moody Stat Shuffle', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }] },
+  // Passive properties the engine reads (put them on a 'passive' rule)
+  { id: 'cannot_be_copied', label: 'Cannot Be Copied (Trace, Receiver...)', parameters: [] },
+  { id: 'suppress_secondary_effects', label: 'No Secondary Effects on Own Attacks (Sheer Force)', parameters: [] },
+  { id: 'secondary_chance_multiplier', label: 'Multiply Secondary Effect Chance (Serene Grace)', parameters: [{ id: 'multiplier', label: 'Multiplier', type: 'number', default: 2 }] },
+  { id: 'suppress_field_abilities', label: 'Suppress Other Abilities on the Field (Neutralizing Gas)', parameters: [] },
+  { id: 'unsuppressable', label: 'Cannot Be Suppressed or Overwritten (Battle Bond)', parameters: [] },
+  { id: 'modify_priority', label: 'Modify Move Priority (gate with conditions, e.g. Grassy Glide)', parameters: [{ id: 'amount', label: 'Amount', type: 'number', default: 1 }] },
+  { id: 'move_override', label: 'Override Move Power / Hits (gate with conditions)', parameters: [{ id: 'base_power', label: 'Base Power', type: 'number' }, { id: 'hits', label: 'Fixed Hits', type: 'number' }] },
+  { id: 'multi_hit_min', label: 'Minimum Hits for 2-5 Hit Moves (Loaded Dice)', parameters: [{ id: 'min_hits', label: 'Min Hits', type: 'number', default: 4 }] },
+  { id: 'prankster_active', label: '+1 Priority on Status Moves (Prankster)', parameters: [] },
+  { id: 'triage_active', label: '+3 Priority on Healing Moves (Triage)', parameters: [] },
+  { id: 'suppress_ability', label: 'Suppress Holder\'s Ability (status, e.g. Gastro Acid)', parameters: [] },
+  { id: 'cheek_pouch_active', label: 'Extra Heal When Eating a Berry (Cheek Pouch)', parameters: [] },
+  { id: 'gluttony_active', label: 'Eat Pinch Berries Early (Gluttony)', parameters: [{ id: 'threshold', label: 'Threshold (%)', type: 'number', default: 50 }] },
+  { id: 'ripen_active', label: 'Doubled Berry Effects (Ripen)', parameters: [] },
+  { id: 'gulp_missile_active', label: 'Gulp Missile Forms', parameters: [] },
+  { id: 'ice_face_active', label: 'Ice Face Forms', parameters: [] },
+  { id: 'always_critical', label: 'Always Critical Hit', parameters: [] },
+  { id: 'bypass_hazard', label: 'Ignore Entry Hazard', parameters: [{ id: 'hazard', label: 'Hazard', type: 'dynamic_list', list_source: 'hazard' }] },
+  { id: 'status_immunity_all', label: 'Immune to All Statuses', parameters: [] },
+  { id: 'block_status', label: 'Block Status', parameters: [{ id: 'status', label: 'Status (or "all")', type: 'string' }] },
+  { id: 'ignore_stat_drops', label: 'Ignore Stat Drops', parameters: [{ id: 'stat', label: 'Stat (or "all")', type: 'string' }] },
+  { id: 'ignore_stat_stages', label: 'Ignore Stat Stages', parameters: [] },
+  { id: 'powder_immunity', label: 'Powder Move Immunity', parameters: [] },
+  { id: 'can_bypass_trapping', label: 'Can Always Switch Out', parameters: [] },
+  { id: 'moves_last', label: 'Moves Last in Its Bracket', parameters: [] },
+  { id: 'mold_breaker_immune', label: 'Not Bypassed by Mold Breaker (auras)', parameters: [] },
+  { id: 'draining_boost', label: 'Boost Draining Heals (Big Root)', parameters: [{ id: 'multiplier', label: 'Multiplier', type: 'number', default: 1.3 }] },
+  { id: 'is_grounded', label: 'Always Grounded', parameters: [] },
+  { id: 'override_defending_stat', label: 'Hit the Target\'s Other Defense', parameters: [{ id: 'stat', label: 'Stat', type: 'select', options: ['defense', 'special-defense'] }] },
+  // Field (room / terrain / weather) properties
+  { id: 'reverse_speed_order', label: 'Reverse Speed Order', parameters: [] },
+  { id: 'suppress_held_items', label: 'Suppress Held Items', parameters: [] },
+  { id: 'swap_defenses', label: 'Swap Defense and Sp. Def', parameters: [] },
+  { id: 'counts_as', label: 'Weather Counts As', parameters: [{ id: 'weather', label: 'Weather', type: 'dynamic_list', list_source: 'weather' }] },
+  // Move mechanics (on a move's own rules; the move executor reads them)
+  { id: 'multi_hit_move', label: 'Multi-Hit Move', parameters: [{ id: 'min_hits', label: 'Min Hits', type: 'number', default: 2 }, { id: 'max_hits', label: 'Max Hits', type: 'number', default: 5 }] },
+  { id: 'charge_move', label: 'Two-Turn Charge Move', parameters: [{ id: 'charge_turns', label: 'Charge Turns', type: 'number', default: 1 }, { id: 'semi_invulnerable', label: 'Semi-Invulnerable State', type: 'string' }] },
+  { id: 'recharge_move', label: 'Must Recharge Next Turn', parameters: [] },
+  { id: 'ohko_move', label: 'One-Hit KO Move', parameters: [{ id: 'base_accuracy', label: 'Base Accuracy', type: 'number', default: 30 }] },
+  { id: 'fixed_damage_move', label: 'Fixed Damage Move', parameters: [{ id: 'damage_type', label: 'Damage Type', type: 'string' }, { id: 'value', label: 'Value', type: 'number' }] },
+  { id: 'self_destruct_move', label: 'User Faints', parameters: [] },
+  { id: 'recoil_half_hp_move', label: 'User Loses Half Max HP', parameters: [] },
+  { id: 'pivot_move', label: 'Switch Out After Use', parameters: [{ id: 'pivot_type', label: 'Pivot Type', type: 'string' }] },
+  { id: 'phaze_move', label: 'Force Target to Switch', parameters: [] },
+  { id: 'bypass_protection', label: 'Bypasses Protect', parameters: [] },
+  { id: 'bypass_semi_invulnerability', label: 'Hits Semi-Invulnerable Targets', parameters: [{ id: 'bypasses', label: 'State (flying, underground...)', type: 'string' }] },
+  { id: 'scatter_hazard_move', label: 'Sets a Hazard', parameters: [{ id: 'hazard', label: 'Hazard', type: 'dynamic_list', list_source: 'hazard' }] },
+  { id: 'swap_stats_move', label: 'Swap Stats', parameters: [{ id: 'swap_type', label: 'Swap Type', type: 'string' }] },
+  { id: 'substitute_move', label: 'Create a Substitute', parameters: [{ id: 'hp_cost_percent', label: 'HP Cost %', type: 'number', default: 25 }] },
+  { id: 'heal', label: 'Heal (move)', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }, { id: 'amount', label: 'Amount (e.g. 50%)', type: 'string' }] },
   ...ENGINE_PROPERTY_ACTIONS
 ];

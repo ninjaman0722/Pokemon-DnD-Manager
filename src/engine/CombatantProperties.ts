@@ -1,13 +1,13 @@
-import { evaluateAllConditions, evaluateFormula, RuleEvaluatorRegistry } from './rules/RuleEvaluator';
-import { AbilityMechanics } from './data/abilities';
-import { ItemMechanics } from './data/items';
+import { evaluateAllConditions, evaluateFormula, broadcastBattleEvent } from './rules/RuleEvaluator';
 import { TrainerSkillMechanics } from './data/skills';
 import { WeatherMechanics, TerrainMechanics, RoomMechanics } from './data/fields';
 import { MoveMechanics } from './data/MoveMechanics';
 import { StatusMechanics } from './data/statuses';
 import { TypeEffectiveness } from './TypeDictionary';
+import { weatherMatches, moveHasFlag, moveSlug } from './rules/ruleHelpers';
+import { getAbilityTriggers, getItemTriggers, abilityHas } from './rules/triggers';
 
-export interface TypeInterceptionResult {
+interface TypeInterceptionResult {
   wasAbsorbed: boolean;
   healPercent?: number;
   activateFlag?: string;
@@ -457,16 +457,12 @@ export function getPassiveActionParameters(combatant: any, state: any, actionId:
   const results: any[] = [];
   
   // 1. Ability triggers
-  const abId = combatant.ability_id?.toLowerCase() || '';
-  const fallbackAbTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-  const abTriggers = combatant.custom_ability?.triggers || combatant.ability?.triggers || fallbackAbTriggers;
+  const abTriggers = getAbilityTriggers(combatant);
 
   // 2. Held item triggers
   const itemsSuppressed = isMagicRoomActive(state);
   const includeItems = !combatant.held_item_consumed && !itemsSuppressed;
-  const itemId = combatant.held_item_id?.toLowerCase() || '';
-  const fallbackItemTriggers = itemId ? (ItemMechanics[itemId] || []) : [];
-  const itemTriggers = combatant.custom_held_item?.triggers || combatant.held_item?.triggers || fallbackItemTriggers;
+  const itemTriggers = getItemTriggers(combatant);
 
   const allTriggers = [
     ...(abTriggers || []),
@@ -501,6 +497,75 @@ export function getPassiveActionParameters(combatant: any, state: any, actionId:
 }
 
 
+const lettersOnly = (s: any) => String(s ?? '').toLowerCase().replace(/[^a-z]/g, '');
+
+const STATUS_CANON: Record<string, string> = {
+  asleep: 'sleep', paralyzed: 'paralysis', poisoned: 'poison', confused: 'confusion', infatuated: 'infatuation', taunted: 'taunt'
+};
+const canonStatus = (s: any) => { const v = String(s || '').trim().toLowerCase(); return STATUS_CANON[v] || v; };
+
+// The editor's Immunity block stores { immunity_type, ... }; these are the properties each kind provides.
+const IMMUNITY_TYPE_PROPERTY: Record<string, string> = {
+  'critical hits': 'critical_immunity',
+  'indirect/passive damage': 'magic_guard',
+  'opponent status moves': 'status_move_immunity',
+  'powder moves': 'powder_immunity',
+  'ground moves': 'levitate_ground_immune',
+  'sandstorm damage': 'sandstorm_immune',
+  'explosions': 'damp_explosion_block',
+  'bulletproof': 'bulletproof_immunity',
+  'intimidate': 'block_intimidate'
+};
+const MOVE_ATTRIBUTE_PROPERTY: Record<string, string> = {
+  'powder moves': 'powder_immunity',
+  'explosions': 'damp_explosion_block',
+  'bullet, ball, and bomb moves': 'bulletproof_immunity',
+  'bullet/ball/bomb moves': 'bulletproof_immunity',
+  'bulletproof': 'bulletproof_immunity',
+  'bullet moves': 'bullet_move_immunity',
+  'ball moves': 'ball_move_immunity',
+  'bomb moves': 'bomb_move_immunity'
+};
+
+/**
+ * The parameters with which `action` provides the property `actionId`, or null if it doesn't.
+ * Besides a same-id action: immunity (by immunity_type), block_status (status_immunity_X),
+ * ignore_stat_drops (stat_drop_immunity_X / _all) and intimidate_boost (intimidate_boost_X).
+ * Official data and the homebrew editor both write these shapes, so they stay.
+ */
+function actionProvides(action: any, actionId: string): Record<string, any> | null {
+  const p = action.parameters || {};
+  if (action.id === actionId) return p;
+  const without = (...keys: string[]) => { const c = { ...p }; keys.forEach(k => delete c[k]); return c; };
+  const status = actionId.startsWith('status_immunity_') ? canonStatus(actionId.slice('status_immunity_'.length)) : null;
+  const stat = actionId === 'stat_drop_immunity_all' ? 'all' : actionId.startsWith('stat_drop_immunity_') ? actionId.slice('stat_drop_immunity_'.length).toLowerCase() : null;
+  const statusOk = (s: any) => status !== null && (String(s || '').toLowerCase() === 'all' || canonStatus(s) === status);
+  const statOk = (s: any) => {
+    const v = String(s || '').toLowerCase();
+    return stat !== null && (v === 'all' || (stat !== 'all' && v === stat));
+  };
+
+  switch (action.id) {
+    case 'immunity': {
+      const type = String(p.immunity_type || '').toLowerCase();
+      if (type === 'status conditions') return statusOk(p.status) ? without('status', 'immunity_type') : null;
+      if (type === 'stat changes') return statOk(p.stat) ? without('stat', 'immunity_type') : null;
+      if (type === 'move attribute') return MOVE_ATTRIBUTE_PROPERTY[String(p.attribute || '').toLowerCase()] === actionId ? p : null;
+      if (type === 'move type') return String(p.element_type || '').toLowerCase() === 'ground' && actionId === 'levitate_ground_immune' ? p : null;
+      if (type === 'ability effects') return String(p.ability_name || '').toLowerCase() === 'intimidate' && actionId === 'block_intimidate' ? p : null;
+      return IMMUNITY_TYPE_PROPERTY[type] === actionId ? p : null;
+    }
+    case 'block_status':
+      return statusOk(p.status) ? without('status') : null;
+    case 'ignore_stat_drops':
+      return statOk(p.stat) ? p : null;
+    case 'intimidate_boost':
+      return actionId.startsWith('intimidate_boost_') && lettersOnly(p.stat) === lettersOnly(actionId.slice('intimidate_boost_'.length)) ? p : null;
+    default:
+      return null;
+  }
+}
+
 export function checkDynamicProperty(
   combatant: any, 
   state: any, 
@@ -523,26 +588,9 @@ export function checkDynamicProperty(
 
   // Direct array checks for status_immunities
   if (actionId.startsWith('status_immunity_')) {
-    const targetStatus = actionId.replace('status_immunity_', '').toLowerCase();
-    const normalizeStatus = (s: string) => {
-      const map: Record<string, string> = {
-        'asleep': 'sleep',
-        'paralyzed': 'paralysis',
-        'poisoned': 'poison',
-        'confused': 'confusion',
-        'infatuated': 'infatuation',
-        'taunted': 'taunt'
-      };
-      const val = s.trim().toLowerCase();
-      return map[val] || val;
-    };
-    const checkArray = (arr: any) => {
-      if (!Array.isArray(arr)) return false;
-      return arr.some(x => {
-        const valStr = String(x).toLowerCase();
-        return valStr === 'all' || normalizeStatus(valStr) === normalizeStatus(targetStatus);
-      });
-    };
+    const targetStatus = canonStatus(actionId.replace('status_immunity_', ''));
+    const checkArray = (arr: any) => Array.isArray(arr) &&
+      arr.some(x => String(x).toLowerCase() === 'all' || canonStatus(x) === targetStatus);
     if (checkArray(combatant.ability?.status_immunities)) return true;
     if (checkArray(combatant.custom_ability?.status_immunities)) return true;
     if (!combatant.held_item_consumed && !isMagicRoomActive(state)) {
@@ -600,36 +648,23 @@ export function checkDynamicProperty(
   }
   
   // 1. Ability triggers
-  const abId = combatant.ability_id?.toLowerCase() || '';
-  const abilityStatusConditions = combatant.status_conditions || [];
-
-  // Check if Neutralizing Gas is active on the field (excluding this combatant)
-  const isNeutralizingGasActive = state?.battleEngine?.combatants?.some((c: any) => 
-    c.current_hp > 0 && 
-    c.id !== combatant.id && 
-    (c.ability_id?.toLowerCase() === 'neutralizing-gas' || c.custom_ability?.name?.toLowerCase() === 'neutralizing-gas')
-  ) || state?.combatants?.some((c: any) => 
-    c.current_hp > 0 && 
-    c.id !== combatant.id && 
-    (c.ability_id?.toLowerCase() === 'neutralizing-gas' || c.custom_ability?.name?.toLowerCase() === 'neutralizing-gas')
+  // Suppressed by a status whose rules say suppress_ability (Gastro Acid), or by another active Pokémon whose
+  // ability has suppress_field_abilities (Neutralizing Gas); unsuppressable abilities (Battle Bond) are immune.
+  const others = state?.battleEngine?.combatants || state?.combatants || [];
+  const isAbilitySuppressed = !abilityHas(combatant, 'unsuppressable') && (
+    (combatant.status_conditions || []).some((s: any) =>
+      (StatusMechanics[(s.type || s || '').toLowerCase()] || []).some(r => r.actions?.some(a => a.id === 'suppress_ability'))
+    ) ||
+    (!abilityHas(combatant, 'suppress_field_abilities') &&
+      others.some((c: any) => c.current_hp > 0 && c.id !== combatant.id && abilityHas(c, 'suppress_field_abilities')))
   );
 
-  const isAbilitySuppressed = (
-    abilityStatusConditions.some((s: any) => 
-      ['gastro-acid', 'ability-suppressed', 'core-enforcer'].includes((s.type || s || '').toLowerCase())
-    ) || 
-    (isNeutralizingGasActive && abId !== 'neutralizing-gas')
-  ) && abId !== 'battle-bond';
-
-  const fallbackAbTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-  const abTriggers = isAbilitySuppressed ? [] : (combatant.custom_ability?.triggers || combatant.ability?.triggers || fallbackAbTriggers);
+  const abTriggers = isAbilitySuppressed ? [] : (getAbilityTriggers(combatant));
 
   // 2. Held item triggers
   const itemsSuppressed = isMagicRoomActive(state);
   const includeItems = !combatant.held_item_consumed && !itemsSuppressed;
-  const itemId = combatant.held_item_id?.toLowerCase() || '';
-  const fallbackItemTriggers = itemId ? (ItemMechanics[itemId] || []) : [];
-  const itemTriggers = combatant.custom_held_item?.triggers || combatant.held_item?.triggers || fallbackItemTriggers;
+  const itemTriggers = getItemTriggers(combatant);
 
   // 3. Trainer Skill/Perk triggers
   const trainerPerks = combatant.active_perks || [];
@@ -672,321 +707,24 @@ export function checkDynamicProperty(
   if (allTriggers.length === 0) return false;
 
   for (const rule of allTriggers) {
-    if (rule.event?.id === 'passive') {
-      // Pre-screen if this rule contains any action that could match actionId
-      let hasMatchingAction = false;
-      for (const action of rule.actions || []) {
-        if (action.id === actionId) {
-          hasMatchingAction = true;
-          break;
-        }
-        if (action.id === 'block_status' && actionId.startsWith('status_immunity_')) {
-          const statusParam = (action.parameters?.status || '').toLowerCase();
-          if (statusParam === 'all') {
-            hasMatchingAction = true;
-            break;
-          }
-          const cleanActionId = actionId.replace('status_immunity_', '').toLowerCase();
-          const normalizeStatus = (s: string) => {
-            const map: Record<string, string> = {
-              'asleep': 'sleep',
-              'paralyzed': 'paralysis',
-              'poisoned': 'poison',
-              'confused': 'confusion',
-              'infatuated': 'infatuation',
-              'taunted': 'taunt'
-            };
-            const val = s.trim().toLowerCase();
-            return map[val] || val;
-          };
-          if (normalizeStatus(statusParam) === normalizeStatus(cleanActionId)) {
-            hasMatchingAction = true;
-            break;
-          }
-        }
-        if (action.id === 'ignore_stat_drops') {
-          const statParam = (action.parameters?.stat || '').toLowerCase();
-          if (actionId === 'stat_drop_immunity_all') {
-            if (statParam === 'all') {
-              hasMatchingAction = true;
-              break;
-            }
-          } else if (actionId.startsWith('stat_drop_immunity_')) {
-            const targetStat = actionId.replace('stat_drop_immunity_', '').toLowerCase();
-            if (statParam === 'all' || statParam === targetStat) {
-              hasMatchingAction = true;
-              break;
-            }
-          }
-        }
-        if (action.id === 'immunity') {
-          const type = (action.parameters?.immunity_type || '').toLowerCase();
-          if (type === 'critical hits' && actionId === 'critical_immunity') {
-            hasMatchingAction = true;
-            break;
-          }
-          if (type === 'status conditions' && actionId.startsWith('status_immunity_')) {
-            const statusParam = (action.parameters?.status || '').toLowerCase();
-            if (statusParam === 'all') {
-              hasMatchingAction = true;
-              break;
-            }
-            const cleanActionId = actionId.replace('status_immunity_', '').toLowerCase();
-            const normalizeStatus = (s: string) => {
-              const map: Record<string, string> = {
-                'asleep': 'sleep',
-                'paralyzed': 'paralysis',
-                'poisoned': 'poison',
-                'confused': 'confusion',
-                'infatuated': 'infatuation',
-                'taunted': 'taunt'
-              };
-              const val = s.trim().toLowerCase();
-              return map[val] || val;
-            };
-            if (normalizeStatus(statusParam) === normalizeStatus(cleanActionId)) {
-              hasMatchingAction = true;
-              break;
-            }
-          }
-          if (type === 'stat changes') {
-            const statParam = (action.parameters?.stat || '').toLowerCase();
-            if (actionId === 'stat_drop_immunity_all') {
-              if (statParam === 'all') {
-                hasMatchingAction = true;
-                break;
-              }
-            } else if (actionId.startsWith('stat_drop_immunity_')) {
-              const targetStat = actionId.replace('stat_drop_immunity_', '').toLowerCase();
-              if (statParam === 'all' || statParam === targetStat) {
-                hasMatchingAction = true;
-                break;
-              }
-            }
-          }
-          if (type === 'indirect/passive damage' && actionId === 'magic_guard') {
-            hasMatchingAction = true;
-            break;
-          }
-          if (type === 'opponent status moves' && actionId === 'status_move_immunity') {
-            hasMatchingAction = true;
-            break;
-          }
-          if ((type === 'powder moves' || (type === 'move attribute' && (action.parameters?.attribute || '').toLowerCase() === 'powder moves')) && actionId === 'powder_immunity') {
-            hasMatchingAction = true;
-            break;
-          }
-          if ((type === 'ground moves' || (type === 'move type' && (action.parameters?.element_type || '').toLowerCase() === 'ground')) && actionId === 'levitate_ground_immune') {
-            hasMatchingAction = true;
-            break;
-          }
-          if (type === 'sandstorm damage' && actionId === 'sandstorm_immune') {
-            hasMatchingAction = true;
-            break;
-          }
-          if ((type === 'explosions' || (type === 'move attribute' && (action.parameters?.attribute || '').toLowerCase() === 'explosions')) && actionId === 'damp_explosion_block') {
-            hasMatchingAction = true;
-            break;
-          }
-          if ((type === 'bulletproof' || (type === 'move attribute' && ['bullet, ball, and bomb moves', 'bullet/ball/bomb moves', 'bulletproof'].includes((action.parameters?.attribute || '').toLowerCase()))) && actionId === 'bulletproof_immunity') {
-            hasMatchingAction = true;
-            break;
-          }
-          if (type === 'move attribute') {
-            const attr = (action.parameters?.attribute || '').toLowerCase();
-            if (attr === 'bullet moves' && actionId === 'bullet_move_immunity') {
-              hasMatchingAction = true;
-              break;
-            }
-            if (attr === 'ball moves' && actionId === 'ball_move_immunity') {
-              hasMatchingAction = true;
-              break;
-            }
-            if (attr === 'bomb moves' && actionId === 'bomb_move_immunity') {
-              hasMatchingAction = true;
-              break;
-            }
-          }
-          if ((type === 'intimidate' || (type === 'ability effects' && (action.parameters?.ability_name || '').toLowerCase() === 'intimidate')) && actionId === 'block_intimidate') {
-            hasMatchingAction = true;
-            break;
-          }
-        }
-        if (action.id === 'intimidate_boost' && actionId.startsWith('intimidate_boost_')) {
-          const statParam = (action.parameters?.stat || '').toLowerCase().replace(/[^a-z]/g, '');
-          const targetStat = actionId.replace('intimidate_boost_', '').toLowerCase().replace(/[^a-z]/g, '');
-          if (statParam === targetStat) {
-            hasMatchingAction = true;
-            break;
-          }
-        }
-      }
+    if (rule.event?.id !== 'passive') continue;
+    const provided = (rule.actions || []).map((a: any) => actionProvides(a, actionId)).filter(Boolean) as Record<string, any>[];
+    if (provided.length === 0) continue;
 
-      if (!hasMatchingAction) {
-        continue;
-      }
-
-      const baseContext = state ? (state.battleEngine ? state : { battleEngine: state }) : { battleEngine: {} };
-      const context = {
-        attacker: combatant,
-        target: baseContext.target || baseContext.defender,
-        defender: baseContext.defender || baseContext.target,
-        move: baseContext.move,
-        ...baseContext,
-        ...customContext,
-        isEvaluatingPassive: true
-      };
-      if (evaluateAllConditions(rule.conditions, combatant, context)) {
-        for (const action of rule.actions || []) {
-          let matched = false;
-          let paramsToCheck = action.parameters;
-
-          // 1. Direct ID match
-          if (action.id === actionId) {
-            matched = true;
-          }
-          else if (action.id === 'immunity') {
-            const type = (action.parameters?.immunity_type || '').toLowerCase();
-            if (type === 'critical hits' && actionId === 'critical_immunity') {
-              matched = true;
-            } else if (type === 'status conditions' && actionId.startsWith('status_immunity_')) {
-              const statusParam = (action.parameters?.status || '').toLowerCase();
-              if (statusParam === 'all') {
-                matched = true;
-                paramsToCheck = { ...action.parameters };
-                delete paramsToCheck.status;
-                delete paramsToCheck.immunity_type;
-              } else {
-                const cleanActionId = actionId.replace('status_immunity_', '').toLowerCase();
-                const normalizeStatus = (s: string) => {
-                  const map: Record<string, string> = {
-                    'asleep': 'sleep',
-                    'paralyzed': 'paralysis',
-                    'poisoned': 'poison',
-                    'confused': 'confusion',
-                    'infatuated': 'infatuation',
-                    'taunted': 'taunt'
-                  };
-                  const val = s.trim().toLowerCase();
-                  return map[val] || val;
-                };
-                if (normalizeStatus(statusParam) === normalizeStatus(cleanActionId)) {
-                  matched = true;
-                  paramsToCheck = { ...action.parameters };
-                  delete paramsToCheck.status;
-                  delete paramsToCheck.immunity_type;
-                }
-              }
-            } else if (type === 'stat changes') {
-              const statParam = (action.parameters?.stat || '').toLowerCase();
-              if (actionId === 'stat_drop_immunity_all') {
-                if (statParam === 'all') {
-                  matched = true;
-                }
-              } else if (actionId.startsWith('stat_drop_immunity_')) {
-                const targetStat = actionId.replace('stat_drop_immunity_', '').toLowerCase();
-                if (statParam === 'all' || statParam === targetStat) {
-                  matched = true;
-                  paramsToCheck = { ...action.parameters };
-                  delete paramsToCheck.stat;
-                  delete paramsToCheck.immunity_type;
-                }
-              }
-            } else if (type === 'indirect/passive damage' && actionId === 'magic_guard') {
-              matched = true;
-            } else if (type === 'opponent status moves' && actionId === 'status_move_immunity') {
-              matched = true;
-            } else if ((type === 'powder moves' || (type === 'move attribute' && (action.parameters?.attribute || '').toLowerCase() === 'powder moves')) && actionId === 'powder_immunity') {
-              matched = true;
-            } else if ((type === 'ground moves' || (type === 'move type' && (action.parameters?.element_type || '').toLowerCase() === 'ground')) && actionId === 'levitate_ground_immune') {
-              matched = true;
-            } else if (type === 'sandstorm damage' && actionId === 'sandstorm_immune') {
-              matched = true;
-            } else if ((type === 'explosions' || (type === 'move attribute' && (action.parameters?.attribute || '').toLowerCase() === 'explosions')) && actionId === 'damp_explosion_block') {
-              matched = true;
-            } else if ((type === 'bulletproof' || (type === 'move attribute' && ['bullet, ball, and bomb moves', 'bullet/ball/bomb moves', 'bulletproof'].includes((action.parameters?.attribute || '').toLowerCase()))) && actionId === 'bulletproof_immunity') {
-              matched = true;
-            } else if (type === 'move attribute' && (action.parameters?.attribute || '').toLowerCase() === 'bullet moves' && actionId === 'bullet_move_immunity') {
-              matched = true;
-            } else if (type === 'move attribute' && (action.parameters?.attribute || '').toLowerCase() === 'ball moves' && actionId === 'ball_move_immunity') {
-              matched = true;
-            } else if (type === 'move attribute' && (action.parameters?.attribute || '').toLowerCase() === 'bomb moves' && actionId === 'bomb_move_immunity') {
-              matched = true;
-            } else if ((type === 'intimidate' || (type === 'ability effects' && (action.parameters?.ability_name || '').toLowerCase() === 'intimidate')) && actionId === 'block_intimidate') {
-              matched = true;
-            }
-          }
-          // 2. block_status mapping (action.id is 'block_status', actionId is 'status_immunity_XXX')
-          else if (action.id === 'block_status' && actionId.startsWith('status_immunity_')) {
-            const statusParam = (action.parameters?.status || '').toLowerCase();
-            if (statusParam === 'all') {
-              matched = true;
-              paramsToCheck = { ...action.parameters };
-              delete paramsToCheck.status;
-            } else {
-              const cleanActionId = actionId.replace('status_immunity_', '').toLowerCase();
-              const normalizeStatus = (s: string) => {
-                const map: Record<string, string> = {
-                  'asleep': 'sleep',
-                  'paralyzed': 'paralysis',
-                  'poisoned': 'poison',
-                  'confused': 'confusion',
-                  'infatuated': 'infatuation',
-                  'taunted': 'taunt'
-                };
-                const val = s.trim().toLowerCase();
-                return map[val] || val;
-              };
-              if (normalizeStatus(statusParam) === normalizeStatus(cleanActionId)) {
-                matched = true;
-                paramsToCheck = { ...action.parameters };
-                delete paramsToCheck.status;
-              }
-            }
-          }
-          // 4. ignore_stat_drops mapping (action.id is 'ignore_stat_drops', actionId is 'stat_drop_immunity_all' or 'stat_drop_immunity_XXX')
-          else if (action.id === 'ignore_stat_drops') {
-            const statParam = (action.parameters?.stat || '').toLowerCase();
-            if (actionId === 'stat_drop_immunity_all') {
-              if (statParam === 'all') {
-                matched = true;
-              }
-            } else if (actionId.startsWith('stat_drop_immunity_')) {
-              const targetStat = actionId.replace('stat_drop_immunity_', '').toLowerCase();
-              if (statParam === 'all' || statParam === targetStat) {
-                matched = true;
-              }
-            }
-          }
-          // 5. intimidate_boost mapping (action.id is 'intimidate_boost', actionId is 'intimidate_boost_XXX')
-          else if (action.id === 'intimidate_boost' && actionId.startsWith('intimidate_boost_')) {
-            const statParam = (action.parameters?.stat || '').toLowerCase().replace(/[^a-z]/g, '');
-            const targetStat = actionId.replace('intimidate_boost_', '').toLowerCase().replace(/[^a-z]/g, '');
-            if (statParam === targetStat) {
-              matched = true;
-            }
-          }
-
-          if (matched) {
-            // Check parameters if specified
-            if (expectedParams) {
-              let match = true;
-              for (const [k, v] of Object.entries(expectedParams)) {
-                // Ignore case and special characters for things like 'Sp. Atk' vs 'special-attack'
-                const normalize = (str: string) => String(str || '').toLowerCase().replace(/[^a-z]/g, '');
-                if (normalize(paramsToCheck?.[k]) !== normalize(v)) {
-                  match = false;
-                  break;
-                }
-              }
-              if (match) return true;
-            } else {
-              return true;
-            }
-          }
-        }
-      }
-    }
+    const baseContext = state ? (state.battleEngine ? state : { battleEngine: state }) : { battleEngine: {} };
+    const context = {
+      attacker: combatant,
+      target: baseContext.target || baseContext.defender,
+      defender: baseContext.defender || baseContext.target,
+      move: baseContext.move,
+      ...baseContext,
+      ...customContext,
+      isEvaluatingPassive: true
+    };
+    if (!evaluateAllConditions(rule.conditions, combatant, context)) continue;
+    if (!expectedParams) return true;
+    // Compare ignoring case and punctuation ('Sp. Atk' vs 'special-attack')
+    if (provided.some(params => Object.entries(expectedParams).every(([k, v]) => lettersOnly(params[k]) === lettersOnly(v)))) return true;
   }
   return false;
 }
@@ -1000,16 +738,12 @@ export function getPassiveStatMultiplier(combatant: any, state: any, statName: s
   let finalMultiplier = 1;
 
   // 1. Check ability triggers
-  const abId = combatant.ability_id?.toLowerCase() || '';
-  const fallbackAbTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-  const abTriggers = combatant.custom_ability?.triggers || combatant.ability?.triggers || fallbackAbTriggers;
+  const abTriggers = getAbilityTriggers(combatant);
 
   // 2. Check held item triggers
   const itemsSuppressed = isMagicRoomActive(state);
   const includeItems = !combatant.held_item_consumed && !itemsSuppressed;
-  const itemId = combatant.held_item_id?.toLowerCase() || '';
-  const fallbackItemTriggers = itemId ? (ItemMechanics[itemId] || []) : [];
-  const itemTriggers = combatant.custom_held_item?.triggers || combatant.held_item?.triggers || fallbackItemTriggers;
+  const itemTriggers = getItemTriggers(combatant);
 
   // 3. Status condition triggers
   const statusConditions = combatant.status_conditions || [];
@@ -1066,7 +800,7 @@ export function getPassiveStatMultiplier(combatant: any, state: any, statName: s
 
   for (const other of otherActiveCombatants) {
     const abId = (other.ability_id || '').toLowerCase().trim();
-    const abTriggers = other.custom_ability?.triggers || other.ability?.triggers || AbilityMechanics[abId] || [];
+    const abTriggers = getAbilityTriggers(other);
     
     for (const trigger of abTriggers) {
       if ((trigger.event?.id || trigger.event) === 'passive') {
@@ -1132,8 +866,7 @@ export function getPassiveStatMultiplier(combatant: any, state: any, statName: s
   });
   if (isAttackOrSpDef) {
     const weather = (state?.battleEngine?.weather || state?.session?.field_effects?.weather || state?.weather || '').toLowerCase();
-    const isSun = weather.includes('sun') || weather.includes('drought');
-    if (isSun) {
+    if (weatherMatches(weather, 'sun')) {
       const engine = state?.battleEngine || state;
       const combatants = engine?.combatants || [];
       const hasFlowerGiftActive = combatants.some((c: any) => 
@@ -1153,13 +886,9 @@ export function getPassiveStatMultiplier(combatant: any, state: any, statName: s
 export function getDynamicStabMultiplier(combatant: any, _state: any, context: any, defaultStab: number): number {
   if (!combatant) return defaultStab;
   
-  const abId = combatant.ability_id?.toLowerCase() || '';
-  const fallbackAbTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-  const abTriggers = combatant.custom_ability?.triggers || combatant.ability?.triggers || fallbackAbTriggers;
+  const abTriggers = getAbilityTriggers(combatant);
   
-  const itemId = combatant.held_item_id?.toLowerCase() || '';
-  const fallbackItemTriggers = itemId ? (ItemMechanics[itemId] || []) : [];
-  const itemTriggers = combatant.custom_held_item?.triggers || combatant.held_item?.triggers || fallbackItemTriggers;
+  const itemTriggers = getItemTriggers(combatant);
   
   const trainerPerks = combatant.active_perks || [];
   const skillTriggers = trainerPerks.flatMap((perkName: string) => {
@@ -1208,17 +937,12 @@ export function getPassiveDamageMultiplier(
 
   const processEntity = (entity: any) => {
     const isDefender = defender && entity.id === defender.id;
-    // Mold Breaker does NOT bypass aura abilities (fairy-aura, dark-aura, aura-break)
-    const isBypassableAbility = isDefender && 
-                                entity.ability_id !== 'fairy-aura' && 
-                                entity.ability_id !== 'dark-aura' && 
-                                entity.ability_id !== 'aura-break';
+    // Mold Breaker does NOT bypass mold_breaker_immune abilities (the auras)
+    const isBypassableAbility = isDefender && !abilityHas(entity, 'mold_breaker_immune');
     const attackerBypasses = attacker && doesAttackerBypassAbilities(attacker, state);
 
     // 1. Process Ability Triggers
-    const abId = entity.ability_id?.toLowerCase() || '';
-    const fallbackTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-    const triggers = entity.custom_ability?.triggers || entity.ability?.triggers || fallbackTriggers;
+    const triggers = getAbilityTriggers(entity);
     if (triggers && !(attackerBypasses && isBypassableAbility)) {
       for (const rule of triggers) {
         if (rule.event?.id === 'passive' || rule.event?.id === 'on_damage_calculation') {
@@ -1251,9 +975,7 @@ export function getPassiveDamageMultiplier(
     // 2. Process Held Item Triggers
     const itemsSuppressed = isMagicRoomActive(state);
     const includeItems = !entity.held_item_consumed && !itemsSuppressed;
-    const itemId = entity.held_item_id?.toLowerCase() || '';
-    const fallbackItemTriggers = itemId ? (ItemMechanics[itemId] || []) : [];
-    const itemTriggers = entity.custom_held_item?.triggers || entity.held_item?.triggers || fallbackItemTriggers;
+    const itemTriggers = getItemTriggers(entity);
     if (includeItems && itemTriggers) {
       for (const rule of itemTriggers) {
         if (rule.event?.id === 'passive' || rule.event?.id === 'on_damage_calculation') {
@@ -1351,20 +1073,16 @@ export function doesCombatantSuppressWeather(combatant: any, state?: any, target
   return checkDynamicProperty(combatant, state, 'suppress_weather', undefined, { target });
 }
 
+/** Accuracy/evasion stage multiplier: +1 is 4/3, -1 is 3/4, up to +-6. */
+const accEvaStageMultiplier = (stage: number) => (stage >= 0 ? (stage + 3) / 3 : 3 / (3 - stage));
+
 export function getCombatantAccuracyMultiplier(combatant: any, state?: any): number {
   if (!combatant) return 1.0;
   let mult = getPassiveStatMultiplier(combatant, state, 'accuracy');
   if (combatant.ability?.accuracy_multiplier !== undefined) mult *= combatant.ability.accuracy_multiplier;
   if (combatant.custom_ability?.accuracy_multiplier !== undefined) mult *= combatant.custom_ability.accuracy_multiplier;
 
-  const stage = combatant.stat_stages?.accuracy || 0;
-  let stageMult = 1.0;
-  if (stage > 0) {
-    stageMult = (stage + 3) / 3;
-  } else if (stage < 0) {
-    stageMult = 3 / (Math.abs(stage) + 3);
-  }
-  return mult * stageMult;
+  return mult * accEvaStageMultiplier(combatant.stat_stages?.accuracy || 0);
 }
 
 export function getCombatantWeatherEvasion(combatant: any, weather: string, state?: any): number {
@@ -1376,24 +1094,7 @@ export function getCombatantWeatherEvasion(combatant: any, weather: string, stat
   }
 
   const mult = getPassiveStatMultiplier(combatant, state, 'evasion');
-  const stage = combatant.stat_stages?.evasion || 0;
-  let stageMult = 1.0;
-  if (stage > 0) {
-    stageMult = (stage + 3) / 3;
-  } else if (stage < 0) {
-    stageMult = 3 / (Math.abs(stage) + 3);
-  }
-  return (1 / mult) * (1 / stageMult);
-}
-
-export function isCombatantImmuneToCrits(combatant: any, state?: any): boolean {
-  if (!combatant) return false;
-  return checkDynamicProperty(combatant, state, 'critical_immunity');
-}
-
-export function hasSturdySurvival(combatant: any, state?: any): boolean {
-  if (!combatant) return false;
-  return checkDynamicProperty(combatant, state, 'survive_fatal_hit');
+  return 1 / (mult * accEvaStageMultiplier(combatant.stat_stages?.evasion || 0));
 }
 
 /**
@@ -1411,9 +1112,7 @@ export function getContactRecoilPercent(combatant: any, _state?: any): number {
   if (combatant.ability?.contact_recoil_percent !== undefined) return combatant.ability.contact_recoil_percent;
   if (combatant.custom_ability?.contact_recoil_percent !== undefined) return combatant.custom_ability.contact_recoil_percent;
 
-  const abId = combatant.ability_id?.toLowerCase() || '';
-  const fallbackTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-  const triggers = combatant.custom_ability?.triggers || combatant.ability?.triggers || fallbackTriggers;
+  const triggers = getAbilityTriggers(combatant);
   if (triggers && triggers.length > 0) {
     for (const rule of triggers) {
       if (rule.event?.id === 'passive') {
@@ -1427,11 +1126,6 @@ export function getContactRecoilPercent(combatant: any, _state?: any): number {
     }
   }
   return 0;
-}
-
-export function hasShieldDustEffect(combatant: any, state?: any): boolean {
-  if (!combatant) return false;
-  return checkDynamicProperty(combatant, state, 'shield_dust_effect');
 }
 
 export function doesCombatantTrapOpponents(combatant: any, state?: any, target?: any): boolean {
@@ -1463,57 +1157,45 @@ export function getModifiedMovePriority(pokemon: any, move: any, state?: any): n
     }
   };
 
-  // Gale Wings (+1 to Flying-type moves at full HP)
-  if ((move.type || '').toLowerCase() === 'flying' && pokemon && pokemon.current_hp !== undefined && pokemon.current_hp === pokemon.max_hp) {
-    if (checkDynamicProperty(pokemon, null, 'gale_wings_active') || checkDynamicProperty(pokemon, engineContext, 'gale_wings_active') || pokemon.ability_id?.toLowerCase() === 'gale-wings') {
-      priority += 1;
-    }
+  // Priority bonuses are passive rules. *_active flags gate on the move here; modify_priority rules
+  // (on the user's ability/item, or on the move's own rules, e.g. Grassy Glide) gate with their conditions.
+  const has = (prop: string) => checkDynamicProperty(pokemon, engineContext, prop);
+  if ((move.type || '').toLowerCase() === 'flying') {
+    if (pokemon && pokemon.current_hp === pokemon.max_hp && has('gale_wings_active')) priority += 1;
   }
+  if ((move.category || '').toLowerCase() === 'status' && has('prankster_active')) priority += 1;
+  const isHealingMove = moveHasFlag(move, 'heal') ||
+    (move.triggers || []).some((r: any) => r.actions?.some((a: any) => a.id === 'restore_hp'));
+  if (isHealingMove && has('triage_active')) priority += 3;
 
-  // Prankster (+1 to status moves)
-  if ((move.category || '').toLowerCase() === 'status') {
-    if (checkDynamicProperty(pokemon, null, 'prankster_active') || checkDynamicProperty(pokemon, engineContext, 'prankster_active') || pokemon.ability_id?.toLowerCase() === 'prankster') {
-      priority += 1;
-    }
-  }
-
-  // Triage (+3 to healing moves)
-  const isHealingMove = (
-    (move.flags || []).includes('heal') ||
-    ['recover', 'roost', 'soft-boiled', 'milk-drink', 'slack-off', 'heal-pulse', 'synthesis', 'moonlight', 'morning-sun', 'giga-drain', 'drain-punch', 'horn-leech', 'mega-drain', 'absorb', 'oblivion-wing', 'draining-kiss', 'floral-healing', 'strength-sap', 'wish', 'rest'].includes((move.id || move.name || '').toLowerCase().replace(/[\s_]+/g, '-')) ||
-    (move.triggers || []).some((r: any) => r.actions?.some((a: any) => a.id === 'restore_hp'))
-  );
-  if (isHealingMove) {
-    if (checkDynamicProperty(pokemon, null, 'triage_active') || checkDynamicProperty(pokemon, engineContext, 'triage_active') || pokemon.ability_id?.toLowerCase() === 'triage') {
-      priority += 3;
-    }
-  }
-
-  // Grassy Glide (+1 priority in Grassy Terrain for grounded Pokémon)
-  const isGrassyGlide = (move.id || move.name || '').toLowerCase().replace(/[\s_]+/g, '-') === 'grassy-glide';
-  if (isGrassyGlide) {
-    const terrain = (engineContext.session?.field_effects?.terrain || '').toLowerCase();
-    const isGrounded = pokemon && !isCombatantLevitating(pokemon, engineContext);
-    if (terrain === 'grassy' && isGrounded) {
-      priority += 1;
-    }
+  for (const p of getMovePassiveParams(pokemon, move, engineContext, 'modify_priority')) {
+    priority += Number(p.amount) || 0;
   }
 
   return priority;
 }
 
+/**
+ * Parameters of a passive action that applies to this use of the move: from the move's own passive rules
+ * (official MoveMechanics or the homebrew move's triggers) and the user's ability/item passives, when their
+ * conditions pass with the move in context. E.g. Grassy Glide's modify_priority, Water Shuriken's move_override.
+ */
+export function getMovePassiveParams(user: any, move: any, state: any, actionId: string): any[] {
+  if (!move) return [];
+  const ctx = { ...(state?.battleEngine ? state : { battleEngine: state || {} }), attacker: user, move, isEvaluatingPassive: true };
+  const out = getPassiveActionParameters(user, ctx, actionId).map(p => p.parameters || {});
+  for (const rule of [...(MoveMechanics[moveSlug(move)] || []), ...(move.triggers || [])]) {
+    if (rule.event?.id !== 'passive' || !evaluateAllConditions(rule.conditions, user, ctx)) continue;
+    for (const a of rule.actions || []) if (a.id === actionId) out.push(a.parameters || {});
+  }
+  return out;
+}
+
 export function isTargetImmuneToPriority(attacker: any, target: any, move: any, state?: any): boolean {
   if (!attacker || !target || !move) return false;
 
-  // 1. If it targets self, it is never blocked
-  if (move.target_type === 'self' || move.tabletop_mechanics?.range_type === 'self' || (move.name || '').toLowerCase() === 'metronome') {
-    return false;
-  }
-
-  const moveNameLower = (move.name || move.id || '').toLowerCase().replace(/[\s_-]+/g, '');
-
-  // 2. Pursuit is never blocked
-  if (moveNameLower === 'pursuit') {
+  // 1. Self-targeting moves and the ignores_priority_block group (Pursuit, Metronome) are never blocked
+  if (move.target_type === 'self' || move.tabletop_mechanics?.range_type === 'self' || moveHasFlag(move, 'ignores_priority_block')) {
     return false;
   }
 
@@ -1523,14 +1205,13 @@ export function isTargetImmuneToPriority(attacker: any, target: any, move: any, 
   const isSpreadMove = move.is_aoe === true || 
                        move.tabletop_mechanics?.is_aoe === true ||
                        (move.tabletop_mechanics?.aoe_shape && move.tabletop_mechanics.aoe_shape !== 'none') ||
-                       ['surf', 'earthquake', 'explosion', 'selfdestruct', 'discharge', 'lavaplume', 'boomburst', 'sludgewave', 'bulldoze', 'heatwave', 'rockslide', 'blizzard', 'growl', 'leer', 'tailwhip', 'stringshot', 'sweetscent', 'icywind', 'electroweb'].includes(moveNameLower);
+                       moveHasFlag(move, 'spread');
   if (isSpreadMove) {
     return false;
   }
 
   // 4. Field-targeting Hazard/Side Moves (like Spikes, Sticky Web) target the field side rather than a combatant
-  const isFieldMove = ['spikes', 'stealthrock', 'stickyweb', 'toxicspikes', 'tailwind', 'lightscreen', 'reflect', 'auroraveil', 'haze', 'mist', 'safeguard', 'mudsport', 'watersport', 'grassyterrain', 'electricterrain', 'psychicterrain', 'mistyterrain', 'sunnyday', 'raindance', 'sandstorm', 'hail', 'snowscape'].includes(moveNameLower);
-  if (isFieldMove) {
+  if (moveHasFlag(move, 'field')) {
     return false;
   }
   
@@ -1540,10 +1221,7 @@ export function isTargetImmuneToPriority(attacker: any, target: any, move: any, 
     combatants
   };
   
-  const broadcast = RuleEvaluatorRegistry.broadcastBattleEvent;
-  if (!broadcast) return false;
-
-  const beforeMoveResults = broadcast(mockEngine, 'on_before_move_execution', {
+  const beforeMoveResults = broadcastBattleEvent(mockEngine, 'on_before_move_execution', {
     attacker: attacker,
     target: target,
     defender: target,
@@ -1570,25 +1248,16 @@ export function isCombatantLevitating(combatant: any, state?: any): boolean {
   return hasGroundImmuneType || false;
 }
 
-export function isCombatantSandstormImmune(combatant: any, state?: any): boolean {
-  if (!combatant) return false;
-  return checkDynamicProperty(combatant, state, 'sandstorm_immune');
-}
-
 function checkDynamicAbsorption(combatant: any, state: any, incomingType: string): TypeInterceptionResult {
   if (!combatant) return { wasAbsorbed: false };
   
   // 1. Abilities
-  const abId = combatant.ability_id?.toLowerCase() || '';
-  const fallbackAbTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-  const abTriggers = combatant.custom_ability?.triggers || combatant.ability?.triggers || fallbackAbTriggers;
+  const abTriggers = getAbilityTriggers(combatant);
 
   // 2. Held Items
   const itemsSuppressed = isMagicRoomActive(state);
   const includeItems = !combatant.held_item_consumed && !itemsSuppressed;
-  const itemId = combatant.held_item_id?.toLowerCase() || '';
-  const fallbackItemTriggers = itemId ? (ItemMechanics[itemId] || []) : [];
-  const itemTriggers = combatant.custom_held_item?.triggers || combatant.held_item?.triggers || fallbackItemTriggers;
+  const itemTriggers = getItemTriggers(combatant);
 
   // 3. Trainer Skills
   const trainerPerks = combatant.active_perks || [];
@@ -1667,7 +1336,7 @@ export function evaluateTypeInterception(
   if (absorbResult.wasAbsorbed) return absorbResult;
   
   // Generic Wonder Guard / Immunity check via rules
-  const triggers = target.custom_ability?.triggers || target.ability?.triggers || (target.ability_id ? AbilityMechanics[target.ability_id.toLowerCase()] : []);
+  const triggers = getAbilityTriggers(target);
   if (triggers) {
     for (const rule of triggers) {
       // Legacy wonder_guard_shield check
@@ -1717,10 +1386,8 @@ export function evaluateStatStageReduction(
   const s = stat.toLowerCase();
 
   // Gather rules and evaluate on_stat_reduction event
-  const abId = target.ability_id?.toLowerCase() || '';
-  const fallbackTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-  const abTriggers = target.custom_ability?.triggers || target.ability?.triggers || fallbackTriggers;
-  const itemTriggers = (!target.held_item_consumed) ? (target.custom_held_item?.triggers || target.held_item?.triggers || ItemMechanics[target.held_item_id?.toLowerCase()]) : [];
+  const abTriggers = getAbilityTriggers(target);
+  const itemTriggers = getItemTriggers(target);
   const rules = [...(abTriggers || []), ...(itemTriggers || [])];
 
   if (rules && rules.length > 0) {
@@ -1815,17 +1482,14 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
     'badlypoisoned': 'poison'
   };
 
-  const isComatose = checkDynamicProperty(combatant, state, 'comatose_status_treatment') ||
-                     ['comatose'].includes((combatant.ability_id || '').toLowerCase());
+  const isComatose = checkDynamicProperty(combatant, state, 'comatose_status_treatment');
   if (isComatose) return true;
 
   // Evaluate dynamic status immunity rules
   if (typeof combatantOrAbilityId !== 'string') {
     const checkStatusRules = (c: any) => {
-      const abId = c.ability_id?.toLowerCase() || '';
-      const fallbackTriggers = abId ? (AbilityMechanics[abId] || []) : [];
-      const abTriggers = c.custom_ability?.triggers || c.ability?.triggers || fallbackTriggers;
-      const itemTriggers = (!c.held_item_consumed) ? (c.custom_held_item?.triggers || c.held_item?.triggers || ItemMechanics[c.held_item_id?.toLowerCase()]) : [];
+      const abTriggers = getAbilityTriggers(c);
+      const itemTriggers = getItemTriggers(c);
       const rules = [...(abTriggers || []), ...(itemTriggers || [])];
 
       if (rules && rules.length > 0) {
@@ -1930,32 +1594,13 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
     }
   }
 
-  const hasCorrosion = bypassesTypeImmunity || (attacker ? (
-    checkDynamicProperty(attacker, state, 'corrosion_active') ||
-    ['corrosion'].includes((attacker.ability_id || attacker.ability?.name || '').toLowerCase().replace(/[^a-z0-9]/g, ''))
-  ) : false);
+  const hasCorrosion = bypassesTypeImmunity || (attacker ? checkDynamicProperty(attacker, state, 'corrosion_active') : false);
 
-  if (['poison', 'poisoned', 'badlypoisoned'].includes(st)) {
-    const hasPoisonOrSteelType = (combatant.types || []).some((t: string) => ['poison', 'steel'].includes(t.toLowerCase()));
-    if (hasPoisonOrSteelType && !hasCorrosion) {
-      return true;
-    }
-  }
-  if (['burn', 'burned'].includes(st)) {
-    if ((combatant.types || []).some((t: string) => t.toLowerCase() === 'fire')) {
-      return true;
-    }
-  }
-  if (['paralysis', 'paralyzed'].includes(st)) {
-    if ((combatant.types || []).some((t: string) => t.toLowerCase() === 'electric')) {
-      return true;
-    }
-  }
-  if (['frozen', 'freeze'].includes(st)) {
-    if ((combatant.types || []).some((t: string) => t.toLowerCase() === 'ice')) {
-      return true;
-    }
-  }
+  // Type immunities (Fire can't be burned...) come from the type's status_immunities; Corrosion bypasses the poison ones
+  const statusKey = ({ poisoned: 'poison', badlypoisoned: 'poison', burned: 'burn', paralyzed: 'paralysis', frozen: 'freeze' } as Record<string, string>)[st] || st;
+  const typeImmune = (combatant.types || []).some((t: string) =>
+    (TypeEffectiveness[t.toLowerCase()]?.status_immunities || []).includes(statusKey));
+  if (typeImmune && !(statusKey === 'poison' && hasCorrosion)) return true;
   
   return false;
 }
@@ -2105,17 +1750,5 @@ export function getAbilityStatusOverrideKey(
   return `willTriggerAbilityStatus_${cleanAb}_${cleanStatus}_${targetId}_on_${attackerId}`;
 }
 
-const registry = RuleEvaluatorRegistry || (globalThis as any).RuleEvaluatorRegistry || {};
-registry.evaluateStatStageReduction = evaluateStatStageReduction;
-registry.isImmuneToStatus = isImmuneToStatus;
-registry.doesAttackerBypassAbilities = doesAttackerBypassAbilities;
-registry.hasShieldDustEffect = hasShieldDustEffect;
-registry.isCombatantLevitating = isCombatantLevitating;
-registry.checkDynamicProperty = checkDynamicProperty;
-registry.formatAbilityName = formatAbilityName;
-registry.getPassiveActionParameters = getPassiveActionParameters;
-registry.getAbilityStatusOverrideKey = getAbilityStatusOverrideKey;
-registry.getModifiedMoveType = getModifiedMoveType;
-registry.getModifiedMovePriority = getModifiedMovePriority;
 
 

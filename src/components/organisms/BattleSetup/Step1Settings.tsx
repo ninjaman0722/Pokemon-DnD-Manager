@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { WEATHER_TYPES, TERRAIN_TYPES, ENTRY_HAZARDS, ROOM_TYPES } from '../../../utils/battleConstants';
+import { ENTRY_HAZARDS } from '../../../utils/battleConstants';
+import { fieldOptions } from '../../../engine/fieldOptions';
 import { Card } from '../../atoms/Card';
 import { Typography } from '../../atoms/Typography';
 import { Button } from '../../atoms/Button';
@@ -53,9 +54,9 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
     fetchCustomData();
   }, [campaignId]);
 
-  const allWeather = [...WEATHER_TYPES, ...customWeathers];
-  const allTerrain = [...TERRAIN_TYPES, ...customTerrains];
-  const allRooms = [...ROOM_TYPES, ...customRooms];
+  const allWeather = fieldOptions('weather', customWeathers);
+  const allTerrain = fieldOptions('terrain', customTerrains);
+  const allRooms = fieldOptions('room', customRooms);
   const allHazards = [...ENTRY_HAZARDS, ...customHazards];
 
   const partyMembers = trainers.filter(t => t.categoryId === 'default' || t.role.toLowerCase().includes('player'));

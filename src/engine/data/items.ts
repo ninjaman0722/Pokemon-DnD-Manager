@@ -1,4 +1,4 @@
-import type { Rule } from '../RuleInterpreter';
+import type { Rule } from '../rules/RuleEvaluator';
 
 // Helper to create type-boosting plate/item passive damage rules
 const typeBooster = (type: string, multiplier: number = 1.2): Rule[] => [
@@ -213,7 +213,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
       event: { id: "passive", parameters: {} },
       conditions: [],
       actions: [
-        { id: "multiply_stat", parameters: { stat: "Sp. Atk", multiplier: 1.5 } }
+        { id: "multiply_stat", parameters: { stat: "Sp. Atk", multiplier: 1.5 } },
+        { id: "choice_lock", parameters: {} }
       ]
     }
   ],
@@ -222,7 +223,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
       event: { id: "passive", parameters: {} },
       conditions: [],
       actions: [
-        { id: "multiply_stat", parameters: { stat: "Speed", multiplier: 1.5 } }
+        { id: "multiply_stat", parameters: { stat: "Speed", multiplier: 1.5 } },
+        { id: "choice_lock", parameters: {} }
       ]
     }
   ],
@@ -231,7 +233,17 @@ export const ItemMechanics: Record<string, Rule[]> = {
       event: { id: "passive", parameters: {} },
       conditions: [],
       actions: [
-        { id: "multiply_stat", parameters: { stat: "Attack", multiplier: 1.5 } }
+        { id: "multiply_stat", parameters: { stat: "Attack", multiplier: 1.5 } },
+        { id: "choice_lock", parameters: {} }
+      ]
+    }
+  ],
+  "loaded-dice": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "multi_hit_min", parameters: { min_hits: 4 } }
       ]
     }
   ],
@@ -331,7 +343,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
     {
       event: { id: "on_turn_start", parameters: {} },
       conditions: [
-        { id: "check_status", parameters: { target: "self", operator: "Any Status" } }
+        { id: "check_status", parameters: { target: "self", operator: "Any Status" } },
+        { id: "check_status", group: 1, parameters: { target: "self", operator: "Specific Status", status_value: "confusion" } }
       ],
       actions: [
         { id: "cure_status", parameters: { target: "self", status_name: "any" } },

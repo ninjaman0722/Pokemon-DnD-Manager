@@ -1,5 +1,4 @@
-// Auto-generated via scripts/generate_fields_rules.ts. Do not edit directly.
-import type { Rule } from '../RuleInterpreter';
+import type { Rule } from '../rules/RuleEvaluator';
 
 export const WeatherMechanics: Record<string, Rule[]> = {
   "sandstorm": [
@@ -127,6 +126,21 @@ export const WeatherMechanics: Record<string, Rule[]> = {
         "id": "passive",
         "parameters": {}
       },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "counts_as",
+          "parameters": {
+            "weather": "hail"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
       "conditions": [
         {
           "id": "check_type",
@@ -202,6 +216,21 @@ export const WeatherMechanics: Record<string, Rule[]> = {
         "id": "passive",
         "parameters": {}
       },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "counts_as",
+          "parameters": {
+            "weather": "sun"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
       "conditions": [
         {
           "id": "check_move_type",
@@ -245,6 +274,21 @@ export const WeatherMechanics: Record<string, Rule[]> = {
     }
   ],
   "sunny-day": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "counts_as",
+          "parameters": {
+            "weather": "sun"
+          }
+        }
+      ]
+    },
     {
       "event": {
         "id": "passive",
@@ -298,6 +342,21 @@ export const WeatherMechanics: Record<string, Rule[]> = {
         "id": "passive",
         "parameters": {}
       },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "counts_as",
+          "parameters": {
+            "weather": "sun"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
       "conditions": [
         {
           "id": "check_move_type",
@@ -341,6 +400,21 @@ export const WeatherMechanics: Record<string, Rule[]> = {
     }
   ],
   "harsh sunshine": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "counts_as",
+          "parameters": {
+            "weather": "sun"
+          }
+        }
+      ]
+    },
     {
       "event": {
         "id": "passive",
@@ -442,6 +516,21 @@ export const WeatherMechanics: Record<string, Rule[]> = {
         "id": "passive",
         "parameters": {}
       },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "counts_as",
+          "parameters": {
+            "weather": "rain"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
       "conditions": [
         {
           "id": "check_move_type",
@@ -490,6 +579,21 @@ export const WeatherMechanics: Record<string, Rule[]> = {
         "id": "passive",
         "parameters": {}
       },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "counts_as",
+          "parameters": {
+            "weather": "rain"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
       "conditions": [
         {
           "id": "check_move_type",
@@ -533,6 +637,21 @@ export const WeatherMechanics: Record<string, Rule[]> = {
     }
   ],
   "heavy rain": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "counts_as",
+          "parameters": {
+            "weather": "rain"
+          }
+        }
+      ]
+    },
     {
       "event": {
         "id": "passive",

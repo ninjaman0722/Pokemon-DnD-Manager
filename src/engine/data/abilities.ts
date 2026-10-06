@@ -1,4 +1,4 @@
-import type { Rule } from '../RuleInterpreter';
+import type { Rule } from '../rules/RuleEvaluator';
 
 export const AbilityMechanics: Record<string, Rule[]> = {
   "adaptability": [
@@ -129,7 +129,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {}
         },
         {
-          "id": "check_moving_last",
+          "id": "check_is_last",
           "parameters": {}
         }
       ],
@@ -173,6 +173,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   ],
   "anger-shell": [
     {
+      "once": true,
       "event": {
         "id": "on_hp_drops_below",
         "parameters": {
@@ -580,6 +581,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "conditions": [],
       "actions": [
         {
+          "id": "mold_breaker_immune",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
           "id": "aura_break",
           "parameters": {
             "target_aura_type": "all",
@@ -673,6 +687,32 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "battle-bond": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "unsuppressable",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "cannot_be_copied",
+          "parameters": {}
+        }
+      ]
+    },
     {
       "event": {
         "id": "on_fainting",
@@ -1303,6 +1343,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "conditions": [],
       "actions": [
         {
+          "id": "mold_breaker_immune",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
           "id": "apply_aura",
           "parameters": {
             "move_type": "dark",
@@ -1917,6 +1970,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "conditions": [],
       "actions": [
         {
+          "id": "mold_breaker_immune",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
           "id": "apply_aura",
           "parameters": {
             "move_type": "fairy",
@@ -2500,6 +2566,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "conditions": [],
       "actions": [
         {
+          "id": "suction_cups_anchored",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
           "id": "intimidate_boost",
           "parameters": {
             "stat": "Attack"
@@ -3005,6 +3084,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "imposter": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "cannot_be_copied",
+          "parameters": {}
+        }
+      ]
+    },
     {
       "event": {
         "id": "on_enter_field",
@@ -3689,8 +3781,10 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {}
         },
         {
-          "id": "check_target_status",
+          "id": "check_status",
           "parameters": {
+            "target": "target",
+            "operator": "Specific Status",
             "status_value": "Poisoned"
           }
         }
@@ -4057,7 +4151,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {}
         },
         {
-          "id": "check_type_multiplier",
+          "id": "check_move_effectiveness",
           "parameters": {
             "operator": "Greater Than",
             "value": 1
@@ -4075,6 +4169,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "neutralizing-gas": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "suppress_field_abilities",
+          "parameters": {}
+        }
+      ]
+    },
     {
       "event": {
         "id": "on_turn_start",
@@ -4617,6 +4724,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "power-of-alchemy": [
     {
       "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "cannot_be_copied",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
         "id": "on_turn_start",
         "parameters": {}
       },
@@ -4649,6 +4769,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "prankster": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "prankster_active",
+          "parameters": {}
+        }
+      ]
+    },
     {
       "event": {
         "id": "on_turn_start",
@@ -5067,9 +5200,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {}
         },
         {
-          "id": "check_move_type_group",
+          "id": "check_move_type",
           "parameters": {
-            "types": "Bug,Ghost,Dark"
+            "value": "Bug,Ghost,Dark"
           }
         }
       ],
@@ -5086,6 +5219,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "receiver": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "cannot_be_copied",
+          "parameters": {}
+        }
+      ]
+    },
     {
       "event": {
         "id": "on_turn_start",
@@ -5597,7 +5743,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "parameters": {}
       },
       "conditions": [],
-      "actions": []
+      "actions": [
+        {
+          "id": "secondary_chance_multiplier",
+          "parameters": {
+            "multiplier": 2
+          }
+        }
+      ]
     }
   ],
   "shadow-shield": [
@@ -5687,6 +5840,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "sheer-force": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "suppress_secondary_effects",
+          "parameters": {}
+        }
+      ]
+    },
     {
       "event": {
         "id": "passive",
@@ -6089,6 +6255,21 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "stall": [
     {
       "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "moves_last",
+          "parameters": {
+            "target": "self"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
         "id": "on_turn_start",
         "parameters": {}
       },
@@ -6446,6 +6627,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "suction-cups": [
     {
       "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "suction_cups_anchored",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
         "id": "on_turn_start",
         "parameters": {}
       },
@@ -6754,7 +6948,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {}
         },
         {
-          "id": "check_move_base_power",
+          "id": "check_move_bp",
           "parameters": {
             "operator": "Less Than or Equal To",
             "value": 60
@@ -6940,7 +7134,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {}
         },
         {
-          "id": "check_type_multiplier",
+          "id": "check_move_effectiveness",
           "parameters": {
             "operator": "Less Than",
             "value": 1
@@ -7084,14 +7278,29 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "trace": [
     {
       "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "cannot_be_copied",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
         "id": "on_enter_field",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "trace_opponent_ability",
-          "parameters": {}
+          "id": "copy_ability",
+          "parameters": {
+            "target_selector": "opponent"
+          }
         }
       ]
     }
@@ -7122,6 +7331,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "triage": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "triage_active",
+          "parameters": {}
+        }
+      ]
+    },
     {
       "event": {
         "id": "on_turn_start",
