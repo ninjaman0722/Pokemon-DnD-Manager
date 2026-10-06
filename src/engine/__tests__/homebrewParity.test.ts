@@ -8,6 +8,8 @@ import { getInitiativeScore } from '../turnOrder';
 import { getMultiHitRange } from '../battleSetup';
 import { WeatherMechanics } from '../data/fields';
 import { AbilityMechanics } from '../data/abilities';
+import { resolveTurn } from '../TurnResolver';
+import { handleFaintAbilities, revertCombatantState } from '../turn/TurnShared';
 
 // PROJECT_STANDARDS §2: a homebrew ability built only from a property behaves like the official one.
 const mon = (id: string, extra: Record<string, any> = {}): any => ({
@@ -183,6 +185,85 @@ describe('homebrew parity for engine properties', () => {
       const foe = mon('foe', { side: 'opponent' });
       poisonOnHit(mon('a'), foe, 50);
       expect(foe.status_conditions).toEqual([]);
+    });
+  });
+
+  describe('change_form (form changes are rules, not species names)', () => {
+    const slash = { Slash: { name: 'Slash', type: 'normal', category: 'physical', power: 70, base_power: 70, accuracy: 100 } };
+    const hit = (defender: any) => {
+      const attacker = mon('attacker', { moves_details: slash });
+      const session = {
+        queued_actions: { attacker: { pokemonId: 'attacker', type: 'FIGHT' as const, moveName: 'Slash', targetIds: [defender.id] } },
+        active_pokemon_ids: ['attacker', defender.id]
+      };
+      const res = resolveTurn([attacker, defender], [attacker, defender], session, {});
+      return res.updatedCombatants!.find((c: any) => c.id === defender.id);
+    };
+    const formRule = (event: string, conditions: any[], parameters: Record<string, any>, eventParameters: Record<string, any> = {}, once = false): Rule =>
+      ({ event: { id: event, parameters: eventParameters }, conditions, actions: [{ id: 'change_form', parameters: { target: 'self', ...parameters } }], ...(once ? { once } : {}) });
+    const notTorn = { id: 'check_form', parameters: { target: 'self', operator: 'Not Equal To', form_suffix: '-torn' } };
+
+    it('Disguise: official Mimikyu and a homebrew scarecrow both block the first hit, pay 1/8 HP and change form', () => {
+      const mimikyu = hit(mon('mimikyu', { side: 'opponent', ability_id: 'disguise' }));
+      expect(mimikyu.species_id).toBe('mimikyu-busted');
+      expect(mimikyu.current_hp).toBe(88);
+
+      const scarecrow = mon('scarecrow', {
+        side: 'opponent', ability_id: 'homebrew', sprite_url: 'scarecrow.png',
+        form_stats: { 'scarecrow-torn': { base_stats: { hp: 80, attack: 120, defense: 60, 'special-attack': 50, 'special-defense': 60, speed: 90 }, types: ['Grass'], sprite_url: 'torn.png' } },
+        custom_ability: homebrew(
+          { event: { id: 'passive' }, conditions: [notTorn], actions: [{ id: 'damage_shield', parameters: { recoil_percent: 0 } }] },
+          formRule('on_hit_taken', [], { form_suffix: '-torn', hp_cost_percent: 12.5 }, { hit_result: 'Blocked' })
+        )
+      });
+      const torn = hit(scarecrow);
+      expect(torn.species_id).toBe('scarecrow-torn');
+      expect(torn.current_hp).toBe(88);
+      expect(torn.types).toEqual(['Grass']);
+      expect(torn.base_stats.attack).toBe(120);
+      expect(torn.sprite_url).toBe('torn.png');
+
+      // The shield is gone in the torn form: the next hit does damage and the form stays
+      const again = hit(torn);
+      expect(again.current_hp).toBeLessThan(88);
+      expect(again.species_id).toBe('scarecrow-torn');
+    });
+
+    it('Battle Bond: official Greninja and a homebrew duelist transform on a KO, revert on faint, and only once', () => {
+      const move = { name: 'Slash', category: 'physical', type: 'normal' };
+      const run = (koer: any, bonded: string) => {
+        koer.form_stats = { [bonded]: { base_stats: { ...koer.base_stats, attack: 145 }, types: ['Water', 'Dark'], sprite_url: 'bonded.png' } };
+        const bench = mon('bench', { side: 'opponent' });
+        const ko = (id: string) => handleFaintAbilities(koer, mon(id, { side: 'opponent', current_hp: 0 }), [koer], {}, [], 10, {}, move, [koer, bench]);
+        ko('foe1');
+        const transformed = [koer.species_id, koer.base_stats.attack, koer.sprite_url];
+        koer.current_hp = 0;
+        handleFaintAbilities(null, koer, [koer], {}, [], 100, {}, null, [koer]);
+        const reverted = [koer.species_id, koer.base_stats.attack];
+        koer.current_hp = 100;
+        ko('foe2');
+        return { transformed, reverted, afterSecondKo: koer.species_id };
+      };
+
+      expect(run(mon('greninja', { ability_id: 'battle-bond' }), 'greninja-ash')).toEqual({
+        transformed: ['greninja-ash', 145, 'bonded.png'], reverted: ['greninja', 80], afterSecondKo: 'greninja'
+      });
+      const duelistAbility = homebrew(formRule('on_foe_ko', [], { species_id: 'duelist-bonded', revert_on: 'Faint' }, {}, true));
+      expect(run(mon('duelist', { ability_id: 'homebrew', custom_ability: duelistAbility }), 'duelist-bonded')).toEqual({
+        transformed: ['duelist-bonded', 145, 'bonded.png'], reverted: ['duelist', 80], afterSecondKo: 'duelist'
+      });
+    });
+
+    it('revert_on Switch Out: a homebrew form reverts when it leaves the field; one without it stays', () => {
+      const shifter = (revertOn?: string) => {
+        const c = mon('shifter', { ability_id: 'homebrew', custom_ability: homebrew(formRule('on_turn_start', [], { form_suffix: '-charged', revert_on: revertOn })) });
+        runRules('on_turn_start', c.custom_ability.triggers, { attacker: c, activeCombatants: [c], session: {} });
+        expect(c.species_id).toBe('shifter-charged');
+        revertCombatantState(c);
+        return c.species_id;
+      };
+      expect(shifter('Switch Out')).toBe('shifter');
+      expect(shifter('Faint')).toBe('shifter-charged');
     });
   });
 });
