@@ -172,6 +172,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:477-485 (deal_damage 10% only).
   - PS: data/items.ts lifeorb.onModifyDamage: "return this.chainModify([5324, 4096]);"
   - fix: add a passive `multiply_damage 5324/4096` rule, scoped to the holder's own attacks.
+  - FIXED 5eec6d6 (onModifyDamage [5324, 4096] rule)
 - [missing-handler] [low] Recoil isn't limited to damaging moves that hit someone else. A status move that triggers on_attack_hit could cost HP.
   - ours: items.ts:479-482 (no conditions).
   - PS: lifeorb.onAfterMoveSecondarySelf: "if (source && source !== target && move && move.category !== 'Status' && !source.forceSwitchFlag)"

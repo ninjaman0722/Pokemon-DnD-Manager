@@ -20,6 +20,13 @@ Official move mechanics come from PS, not from memory or PokéAPI. `npm run buil
 - `src/engine/psMoves.ts`: `toPsId` (our 'close-combat' / "King's Shield" -> PS 'closecombat'), `getPsMove`, `withShowdownData` (lays PS priority, flags, crit ratio and the `ps` effect fields over an official move; homebrew moves, `custom: true`, keep their own).
 - `npm run check:ps-data` cross-checks PS against PokéAPI (type, power, accuracy, PP, priority, crit stage, drain/recoil, hit count) and prints every disagreement. It caches PokéAPI under `$TMPDIR/pokeapi-moves`. Two independent sources agreeing is the hallucination guard; where they disagree, PS wins for mechanics.
 
+## Damage modifiers: owner and step
+
+A `multiply_damage` rule (ability, item, homebrew) says **whose** it is and **where** it applies, like a PS handler name:
+- the passive (or on_damage_calculation) event's `owner`: `Attacker` (PS onBasePower / onModifyAtk / onModifyDamage), `Target` (onSourceBasePower / onSourceModifyAtk / onSourceModifyDamage / onModifyDef), `Attacker Side` / `Target Side` (onAlly*, the holder included) or `Any` (onAny*). Without one, rules testing check_is_target / check_attacker_is_enemy are the target's, check_attacker_is_ally the attacker side's, check_target_is_ally the target side's, on_damage_calculation the target's, and anything else the attacker's.
+- the action's `step`: `Base Power`, `Attack`, `Defense` or `Damage` (default). `multiply_base_power` is always Base Power. Multipliers may be fractions (`5324/4096`).
+`getDamageModifiers` (CombatantProperties.ts) gathers them per step; Mold Breaker skips the defending side's abilities.
+
 ## Rules
 
 1. **Look it up before you implement it.** Before you add or change any mechanic (an ability, move, item, status, weather, terrain, or a damage, accuracy or speed rule), find its PS implementation and read it.
@@ -57,10 +64,8 @@ Official move mechanics come from PS, not from memory or PokéAPI. `npm run buil
 
 ## Known gaps (not deliberate; fix when touched)
 
-- **Damage modifier placement:** `calculateBaseRawDamage` follows PS `getDamage`/`modifyDamage` order and rounding for base power (terrain `multiply_base_power`), weather, crit, the damage roll, STAB, type, burn (status `multiply_damage`) and the final step. Ability/item `multiply_damage` rules (Technician, Aerilate, auras, Life Orb, Filter...) all apply at the final step, while PS puts some at BasePower or Modify(Sp)Atk; results can differ by 1 HP.
-- **Stats:** `getEffectiveStat` floors once over stage x passive x field multipliers; PS floors the staged stat and then chain-modifies Modify(Sp)Atk/Def.
+- **Modifier order within a step:** each step (base power, attack, defense, final damage) chains its modifiers with PS `chainModify` rounding and applies them once, but in data order (attacker's, then target's, then the field's), not by PS handler priority (`onBasePowerPriority`...). With three or more modifiers in one step the result can rarely differ by 1 HP.
 - **DM-typed damage** (`expectedDamage_*`) is final damage: no crit or roll is applied to it.
-- **Passive damage multipliers apply from every combatant:** `getPassiveDamageMultiplier` reads every active Pokémon's passive `multiply_damage` rules, so a bystander's Charcoal or resist berry can change someone else's damage unless the rule's conditions scope it. PS: items/abilities modify only their holder's attacks or hits (auras like Battery/Friend Guard are the exception).
 - **Effect Spore** rolls three separate 10% statuses; PS rolls once (11% sleep, 10% paralysis, 9% poison) and skips powder-immune attackers.
 - **Confusion length:** a 33.3% snap-out roll each turn; PS sets a 2-5 turn counter when confusion starts.
 - **King's Rock / Razor Fang** aren't treated as secondaries (Shield Dust, Serene Grace) and don't skip moves that already flinch. (Life Orb and Shell Bell now run once per move on `on_after_move`, PS onAfterMoveSecondarySelf.)

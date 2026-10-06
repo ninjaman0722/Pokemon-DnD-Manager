@@ -33,6 +33,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `CombatantProperties.ts:1009-1016` (processes every live combatant's passive multiply_damage).
   - PS: e.g. filter.onSourceModifyDamage — "if (target.getMoveHitData(move).typeMod > 0) {" (handler runs only when the holder is the target).
   - fix: add check_is_attacker (attack boosts) or check_is_target (defensive) to each entry.
+  - FIXED 5eec6d6 (getDamageModifiers: PS owner semantics; owner/step data on every entry below)
 
 ### X5 check_weather ignores Air Lock / Cloud Nine
 - [missing-handler] [med] Air Lock/Cloud Nine suppression is applied to damage and to weather end-of-turn rules only; every ability condition `check_weather` reads the raw field weather.
@@ -68,6 +69,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:42-58 — `check_original_move_type = normal` only.
   - PS: aerilate.onBasePower — "if (move.typeChangerBoosted === this.effect) return this.chainModify([4915, 4096]);"
   - fix: add check_is_attacker to the multiply_damage rule.
+  - FIXED 5eec6d6 (owner Attacker, onBasePower [4915, 4096])
 - [missing-handler] [med] No exception list: Weather Ball, Judgment, Multi-Attack, Natural Gift, Revelation Dance, Techno Blast, Terrain Pulse are converted to Flying and boosted.
   - ours: abilities.ts:23-35 convert_move_type normal→flying for every move; `CombatantProperties.ts:1698-1727` has no exclusion.
   - PS: aerilate.onModifyType — "'judgment', 'multiattack', 'naturalgift', 'revelationdance', 'technoblast', 'terrainpulse', 'weatherball',"
@@ -171,6 +173,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:641-669 `check_move_category value=Any`.
   - PS: battery.onAllyBasePower — "if (attacker !== this.effectState.target && move.category === 'Special') {"
   - fix: change value to "Special".
+  - FIXED 5eec6d6 (Special only, owner Attacker Side, onAllyBasePower [5325, 4096])
 
 ### battle-armor
 - [missing-handler] [low] Not bypassed by Mold Breaker.
@@ -214,10 +217,12 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:840-872.
   - PS: blaze.onModifyAtk — "if (move.type === 'Fire' && attacker.hp <= attacker.maxhp / 3) {"
   - fix: add check_is_attacker.
+  - FIXED 5eec6d6 (owner Attacker, Attack step)
 - [wrong-value] [low] Threshold is ≤33% instead of ≤1/3 (e.g. 100/300 HP = 33.3% doesn't trigger).
   - ours: abilities.ts:851-855 `value=33`; RuleEvaluator.ts:465-467.
   - PS: blaze.onModifyAtk — "attacker.hp <= attacker.maxhp / 3"
   - fix: value "33.334" or support a fraction threshold (1/3).
+  - FIXED 5eec6d6 (threshold 33.3334% = hp <= maxhp/3)
 
 ### bulletproof
 - [wrong-scope] [med] Name heuristics block Bullet Punch (prefix `bullet-`; PS Bullet Punch has no bullet flag) and miss bullet-flag moves not in moveGroups and without ball/bomb/sphere in the name (e.g. Rock Blast, Acid Spray, Magnet Bomb is matched, Rock Blast is not); no Mold Breaker bypass.
@@ -387,6 +392,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1669-1693.
   - PS: dragonsmaw.onModifyAtk — "if (move.type === 'Dragon') {" (attacker's own ModifyAtk/SpA)
   - fix: add check_is_attacker.
+  - FIXED 5eec6d6 (owner Attacker, Attack step)
 
 ### drizzle
 - [extra-behaviour] [high] X2: re-summons rain every turn; never expires.
@@ -405,6 +411,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1781-1800.
   - PS: dryskin.onSourceBasePower — "if (move.type === 'Fire') { return this.chainModify(1.25); }" (runs only when the holder is the target)
   - fix: add check_is_target.
+  - FIXED 5eec6d6 (owner Target, onSourceBasePower step)
 - [missing-handler] [med] Turn-end heal/damage ignore Cloud Nine/Air Lock (X5).
   - ours: abilities.ts:1801-1849.
   - PS: dryskin.onWeather — "if (target.effectiveWeather() !== effect.id) return;"
@@ -455,6 +462,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2026-2049.
   - PS: filter.onSourceModifyDamage — "if (target.getMoveHitData(move).typeMod > 0) {"
   - fix: add check_is_target.
+  - FIXED 5eec6d6 (owner Target, ModifyDamage step)
 
 ### flame-body
 - [wrong-scope] [med] Contact = "physical" (X3): non-contact physical moves (Earthquake, Rock Slide, Bullet Seed…) can burn the attacker; special contact moves (Grass Knot, Draining Kiss, Petal Dance is physical) never can.
@@ -490,6 +498,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - PS: fluffy.onSourceModifyDamage — "if (move.type === 'Fire') mod *= 2; if (move.flags['contact']) mod /= 2;"
   - fix: add check_is_target to both rules.
   - PARTLY 87557c8: contact follows PS flags; the missing check_is_target (X4) is Wave 2
+  - FIXED 5eec6d6 (owner Target)
 
 ### forecast
 - [missing-handler] [low] `forecast_active` is never read; Castform doesn't change type/form.
@@ -530,6 +539,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2315-2343 (check_move_category Physical → multiply_damage 0.5).
   - PS: furcoat.onModifyDef — "return this.chainModify(2);"
   - fix: passive multiply_stat Defense ×2 (with Mold Breaker handling, X8).
+  - FIXED 5eec6d6 (multiply_stat Defense x2 (onModifyDef))
 
 ### gale-wings
 - no findings.
@@ -539,6 +549,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2359-2399.
   - PS: galvanize.onBasePower — "if (move.typeChangerBoosted === this.effect) return this.chainModify([4915, 4096]);"
   - fix: add check_is_attacker.
+  - FIXED 5eec6d6 (owner Attacker, onBasePower [4915, 4096])
 - [missing-handler] [med] No exception list (Weather Ball, Judgment, Terrain Pulse…).
   - ours: abilities.ts:2359-2399.
   - PS: galvanize.onModifyType — "'judgment', 'multiattack', 'naturalgift', 'revelationdance', 'technoblast', 'terrainpulse', 'weatherball',"

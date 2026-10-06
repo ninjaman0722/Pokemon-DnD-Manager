@@ -176,11 +176,13 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4610 — check_hp_percent ≤ 33.
   - PS: data/abilities.ts overgrow.onModifyAtk — "if (move.type === 'Grass' && attacker.hp <= attacker.maxhp / 3) {"
   - fix: threshold 33.334 (or a formula hp*3 <= maxhp).
+  - FIXED 5eec6d6 (33.3334%)
 
 - [wrong-scope] [high] No check_is_attacker: while the holder is at ≤ 1/3 HP, EVERY Grass move on the field gets 1.5× — including the foe's Grass attacks into the low-HP holder (getPassiveDamageMultiplier runs every active Pokémon's passive rules, CombatantProperties.ts:1009-1015; `target: self` on check_hp_percent only picks whose HP is read). Same in torrent and swarm.
   - ours: src/engine/data/abilities.ts:4610.
   - PS: data/abilities.ts overgrow.onModifyAtk — "onModifyAtk(atk, attacker, defender, move) { if (move.type === 'Grass' && attacker.hp <= attacker.maxhp / 3) {" (holder's own attack stat)
   - fix: add check_is_attacker.
+  - FIXED 5eec6d6 (owner Attacker, Attack step)
 
 ### own-tempo
 - [missing-handler] [med] Lacks the Gen 8+ Intimidate block (Oblivious has it at :4483 as immunity "Ability Effects" Intimidate; Own Tempo doesn't).
@@ -223,6 +225,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4772-4789 — convert_move_type only.
   - PS: data/abilities.ts pixilate.onBasePower — "if (move.typeChangerBoosted === this.effect) return this.chainModify([4915, 4096]);"
   - fix: add the Aerilate-style rule: check_original_move_type normal → multiply_damage 1.2.
+  - FIXED 5eec6d6 (onBasePower [4915, 4096] rule added)
 - [wrong-scope] [low] No exclusion list: Weather Ball, Terrain Pulse, Judgment, Multi-Attack, Natural Gift, Revelation Dance, Techno Blast are converted too (getModifiedMoveType, CombatantProperties.ts:1698-1726, only checks the from-type). Applies to every -ate ability.
   - ours: src/engine/CombatantProperties.ts:1713-1720.
   - PS: data/abilities.ts pixilate.onModifyType — "const noModifyType = ['judgment', 'multiattack', 'naturalgift', 'revelationdance', 'technoblast', 'terrainpulse', 'weatherball',];"
@@ -302,6 +305,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5098 — passive, IF check_type_effectiveness SE THEN multiply_damage 0.75.
   - PS: data/abilities.ts prismarmor.onSourceModifyDamage — "if (target.getMoveHitData(move).typeMod > 0) { return this.chainModify(0.75);" (holder as target only)
   - fix: add check_is_target.
+  - FIXED 5eec6d6 (owner Target)
 
 ### propeller-tail
 - [missing-handler] [low] No effect: ignores redirection (Follow Me, Storm Drain) in doubles.
@@ -394,6 +398,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5526-5543 — convert_move_type only.
   - PS: data/abilities.ts refrigerate.onBasePower — "if (move.typeChangerBoosted === this.effect) return this.chainModify([4915, 4096]);"
   - fix: add check_original_move_type normal → multiply_damage 1.2.
+  - FIXED 5eec6d6 (onBasePower [4915, 4096] rule added)
 
 ### regenerator
 - [wrong-value] [low] Heals floor(maxHP × 33.33%) instead of trunc(maxHP / 3): one HP short whenever maxHP is a multiple of 3 (e.g. 300 → 99 not 100).
@@ -427,6 +432,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5644.
   - PS: data/abilities.ts rockypayload.onModifyAtk — "onModifyAtk(atk, attacker, defender, move) { if (move.type === 'Rock') { ... return this.chainModify(1.5);" (holder's own attack stat)
   - fix: add check_is_attacker.
+  - FIXED 5eec6d6 (owner Attacker, Attack step)
 
 ### rough-skin
 - [wrong-scope] [med] Fires on every physical hit instead of contact moves, doesn't fire when the hit KOs the holder, and is skipped when the attacker "bypasses abilities" (PS Rough Skin is not breakable).
@@ -584,6 +590,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6382.
   - PS: data/abilities.ts solidrock.onSourceModifyDamage — "if (target.getMoveHitData(move).typeMod > 0) { return this.chainModify(0.75);"
   - fix: add check_is_target.
+  - FIXED 5eec6d6 (owner Target)
 
 ### soul-heart
 - no finding.
@@ -645,12 +652,14 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6700.
   - PS: data/abilities.ts steelworker.onModifyAtk — "onModifyAtk(atk, attacker, defender, move) { if (move.type === 'Steel') { return this.chainModify(1.5);"
   - fix: add check_is_attacker.
+  - FIXED 5eec6d6 (owner Attacker, Attack step)
 
 ### steely-spirit
 - [wrong-scope] [med] Unscoped: boosts foes' Steel moves too. PS boosts the holder and its allies only (onAllyBasePower).
   - ours: src/engine/data/abilities.ts:6725.
   - PS: data/abilities.ts steelyspirit.onAllyBasePower — "if (move.type === 'Steel') { return this.chainModify(1.5);"
   - fix: condition "attacker is holder or holder's ally".
+  - FIXED 5eec6d6 (owner Attacker Side, onAllyBasePower)
 
 ### stench
 - [missing-handler] [low] No effect: damaging moves get no 10% flinch.
@@ -717,10 +726,12 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6980.
   - PS: data/abilities.ts swarm.onModifyAtk — "if (move.type === 'Bug' && attacker.hp <= attacker.maxhp / 3) {"
   - fix: add check_is_attacker.
+  - FIXED 5eec6d6
 - [wrong-value] [low] 33% vs 1/3 threshold (see overgrow).
   - ours: src/engine/data/abilities.ts:6980 — check_hp_percent ≤ 33.
   - PS: data/abilities.ts swarm.onModifyAtk — "attacker.hp <= attacker.maxhp / 3"
   - fix: as overgrow.
+  - FIXED 5eec6d6
 
 ### sweet-veil
 - no finding (ally coverage comes from the generic ally-immunity loop noted under purifying-salt, which happens to be right for Sweet Veil).
@@ -802,6 +813,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7319-7368.
   - PS: data/abilities.ts thickfat.onSourceModifyAtk — "onSourceModifyAtk(atk, attacker, defender, move) { if (move.type === 'Ice' || move.type === 'Fire') { return this.chainModify(0.5);" (holder as defender only)
   - fix: add check_is_target to both rules.
+  - FIXED 5eec6d6 (owner Target, onSourceModifyAtk step)
 
 ### tinted-lens
 - no finding.
@@ -811,10 +823,12 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7398.
   - PS: data/abilities.ts torrent.onModifyAtk — "if (move.type === 'Water' && attacker.hp <= attacker.maxhp / 3) {"
   - fix: add check_is_attacker.
+  - FIXED 5eec6d6
 - [wrong-value] [low] 33% vs 1/3 threshold (see overgrow).
   - ours: src/engine/data/abilities.ts:7398.
   - PS: data/abilities.ts torrent.onModifyAtk — "attacker.hp <= attacker.maxhp / 3"
   - fix: as overgrow.
+  - FIXED 5eec6d6
 
 ### tough-claws
 - [extra-behaviour] [med] Boosts every physical move, not just contact moves (contact fallback, Global note 2): Earthquake, Rock Slide, Stone Edge get 1.3×.
@@ -849,6 +863,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7552.
   - PS: data/abilities.ts transistor.onModifyAtk — "onModifyAtk(atk, attacker, defender, move) { if (move.type === 'Electric') { return this.chainModify([5325, 4096]);"
   - fix: add check_is_attacker.
+  - FIXED 5eec6d6 (owner Attacker, Attack step [5325, 4096])
 
 ### triage
 - no finding.
@@ -915,6 +930,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7864 — burn immunity only.
   - PS: data/abilities.ts waterbubble.onModifyAtk / onSourceModifyAtk — "if (move.type === 'Water') { return this.chainModify(2);" / "if (move.type === 'Fire') { return this.chainModify(0.5);"
   - fix: passive multiply_damage 2 (check_is_attacker, Water) and 0.5 (check_is_target, Fire).
+  - FIXED 5eec6d6 (Water x2 (onModifyAtk) and Fire x0.5 taken (onSourceModifyAtk))
 
 ### water-compaction
 - no finding.
@@ -960,12 +976,14 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - PS: data/abilities.ts windrider.onTryHit — "if (target !== source && move.flags['wind'])" (holder as target only)
   - fix: add check_is_target (or move to absorb_damage).
   - FIXED 5f74e5a
+  - FIXED 5eec6d6 (owner Target)
 
 ### wonder-guard
 - [wrong-scope] [med] The on_damage_calculation rule has no check_is_target, and getPassiveDamageMultiplier also runs on_damage_calculation rules for every active Pokémon (CombatantProperties.ts:948, 1009-1015). So Shedinja's OWN non-super-effective attacks deal 0 damage (and so does every non-SE hit on the field while it's active).
   - ours: src/engine/data/abilities.ts:8072-8105.
   - PS: data/abilities.ts wonderguard.onTryHit — "if (target === source || move.category === 'Status' || move.id === 'struggle') return; ... if (target.runEffectiveness(move) <= 0 || !target.runImmunity(move)) {"
   - fix: add check_is_target; also exempt Struggle.
+  - PARTLY 5eec6d6: owner Target; Struggle exemption left
 
 ### wonder-skin
 - [missing-handler] [low] No effect: status moves aimed at the holder don't drop to 50% accuracy.
