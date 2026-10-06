@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { evaluateFormula, evaluateRuleBlock, broadcastBattleEvent } from '../rules/RuleEvaluator';
 
 describe('RuleEvaluator - Phase 5.4 Rule Engine', () => {
@@ -43,10 +43,14 @@ describe('RuleEvaluator - Phase 5.4 Rule Engine', () => {
       expect(evaluateFormula('[target.max_hp] * 0.5', mockUser, mockTarget)).toBe(15);
     });
 
-    it('should parse D&D dice notation average bounds', () => {
-      const rolledValue = evaluateFormula('1d20', mockUser);
-      expect(rolledValue).toBeGreaterThanOrEqual(1);
-      expect(rolledValue).toBeLessThanOrEqual(20);
+    it('counts dice notation as 0 with a warning (the program never rolls)', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const random = vi.spyOn(Math, 'random');
+      expect(evaluateFormula('1d20', mockUser)).toBe(0);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('dice notation'));
+      expect(random).not.toHaveBeenCalled();
+      warn.mockRestore();
+      random.mockRestore();
     });
   });
 
@@ -207,9 +211,12 @@ describe('RuleEvaluator - Phase 5.4 Rule Engine', () => {
       expect(evaluateFormula('round(5.5)', mockUser)).toBe(6);
     });
 
-    it('should support inline dice notation within formulas', () => {
-      const val = evaluateFormula('1d1 + [user.level]', mockUser);
-      expect(val).toBe(51);
+    it('counts a formula with inline dice notation as 0', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      expect(evaluateFormula('1d1 + [user.level]', mockUser)).toBe(0);
+      expect(evaluateFormula('2 d 6', mockUser)).toBe(0);
+      expect(warn).toHaveBeenCalledTimes(2);
+      warn.mockRestore();
     });
 
     it('should evaluate formulas as float when specified', () => {

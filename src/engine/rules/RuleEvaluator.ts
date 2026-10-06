@@ -38,8 +38,6 @@ import {
 } from './ruleHelpers';
 import { getAbilityTriggers, getItemTriggers } from './triggers';
 
-const MAX_DICE = 100;
-
 export interface Rule {
   event: { id: string; parameters?: any };
   conditions?: Array<{ id: string; parameters?: any; group?: number }>;
@@ -229,7 +227,8 @@ function adjustedThreshold(c: any, threshold: number, context: EvaluationContext
 
 /**
  * Parses and evaluates mathematical expressions and variables in homebrew rules.
- * Supports formulas like "[user.max_hp] * 1/16", "[user.level] * 2", "1d6", "10", etc.
+ * Supports formulas like "[user.max_hp] * 1/16", "[user.level] * 2", "10", etc.
+ * Dice notation (1d6) is not supported: the program never rolls, so a formula containing it counts as 0.
  */
 export function evaluateFormula(formula: string, user: CombatantState, target?: CombatantState, context?: EvaluationContext, asFloat = false): number {
   if (!formula) return 0;
@@ -267,17 +266,9 @@ export function evaluateFormula(formula: string, user: CombatantState, target?: 
     parsed = parsed.replace(/\[status\.turns_active\]/g, String(turnsActive));
   }
 
-  // D&D dice notation (e.g. 1d6, 2d8)
-  const diceRegex = /(\d+)d(\d+)/i;
-  let match;
-  while ((match = diceRegex.exec(parsed)) !== null) {
-    const numDice = Math.min(parseInt(match[1]), MAX_DICE); // ponytail: hard cap so a stored "99999999999d1" cannot freeze the tab
-    const diceSides = parseInt(match[2]);
-    let totalRoll = 0;
-    for (let i = 0; i < numDice; i++) {
-      totalRoll += Math.floor(Math.random() * diceSides) + 1;
-    }
-    parsed = parsed.replace(match[0], String(totalRoll));
+  if (/\d+\s*d\s*\d+/i.test(parsed)) {
+    console.warn(`Formula "${formula}" uses dice notation, which is no longer supported; it counts as 0. Edit the rule to use a number or [variable].`);
+    return 0;
   }
 
   for (const fn of ['min', 'max', 'abs', 'floor', 'ceil', 'round']) {

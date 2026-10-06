@@ -94,8 +94,8 @@ export const ACTIONS: RuleActionDef[] = [
     label: 'Deal Damage',
     parameters: [
       { id: 'target', label: 'To', type: 'target_selector' },
-      { id: 'damage_type', label: 'Damage Type', type: 'select', options: ['Flat HP', 'Percent Max HP', 'D&D Dice (e.g. 1d6)'] },
-      { id: 'amount', label: 'Amount', type: 'dynamic_string' }, // Allows typing '1/16', '1d6', or '[user.level]'
+      { id: 'damage_type', label: 'Damage Type', type: 'select', options: ['Flat HP', 'Percent Max HP'] },
+      { id: 'amount', label: 'Amount', type: 'dynamic_string' }, // Allows typing '1/16' or '[user.level]'
       { id: 'only_if_status', label: 'Only if Target Status is', type: 'string', placeholder: 'e.g. sleep (optional)' },
       { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name] took damage!' }
     ]

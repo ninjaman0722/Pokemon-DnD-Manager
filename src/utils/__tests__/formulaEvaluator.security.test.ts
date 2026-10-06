@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { evaluateMathExpression } from '../formulaEvaluator';
 import { evaluateFormula } from '../../engine/rules/RuleEvaluator';
 import FormulaConstants from '../../engine/data/FormulaConstants.json';
@@ -25,10 +25,12 @@ describe('formula evaluator input hardening', () => {
     expect(g.$).toBeUndefined();
   });
 
-  it('caps dice count so huge rolls cannot freeze the tab', () => {
+  it('never rolls stored dice notation, so a huge count cannot freeze the tab', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const start = performance.now();
-    const result = evaluateFormula('100000000d1', {} as never); // 1e8: ~1s if the cap regresses, never a hang
+    const result = evaluateFormula('100000000d1', {} as never);
     expect(performance.now() - start).toBeLessThan(100);
-    expect(result).toBe(100);
+    expect(result).toBe(0);
+    warn.mockRestore();
   });
 });
