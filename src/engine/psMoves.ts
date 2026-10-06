@@ -1,0 +1,66 @@
+// Official move mechanics from Pokémon Showdown (src/engine/data/psMoves.json, built by `npm run build:ps-data`).
+import psMovesJson from './data/psMoves.json';
+
+/** The mechanics fields scripts/build-ps-data.mjs keeps from PS data/moves.ts. */
+export interface PsMove {
+  priority?: number;
+  flags: string[];
+  critRatio?: number;
+  willCrit?: boolean;
+  multihit?: number | number[];
+  recoil?: [number, number];
+  drain?: [number, number];
+  heal?: [number, number];
+  hasCrashDamage?: boolean;
+  struggleRecoil?: boolean;
+  target: string;
+  status?: string;
+  volatileStatus?: string;
+  boosts?: Record<string, number>;
+  self?: PsEffect;
+  selfBoost?: { boosts: Record<string, number> };
+  secondaries?: PsEffect[];
+  hasSecondary?: boolean;
+  ignoreImmunity?: boolean | Record<string, boolean>;
+  breaksProtect?: boolean;
+  ohko?: boolean | string;
+  isNonstandard?: string;
+}
+export interface PsEffect {
+  chance?: number;
+  status?: string;
+  volatileStatus?: string;
+  boosts?: Record<string, number>;
+  self?: PsEffect;
+}
+
+const PS_MOVES = psMovesJson as unknown as Record<string, PsMove>;
+
+/** PS toID: our ids ('close-combat', "King's Shield", 'u_turn') -> PS ids ('closecombat', 'kingsshield', 'uturn'). */
+export const toPsId = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** The PS data of an official move (by id, else name); undefined for homebrew moves and unknown names. */
+export function getPsMove(move: any): PsMove | undefined {
+  if (!move || move.custom) return undefined;
+  if (typeof move === 'string') return PS_MOVES[toPsId(move)];
+  return PS_MOVES[toPsId(move.id)] || PS_MOVES[toPsId(move.name)];
+}
+
+/**
+ * An official move with Showdown's mechanics laid over it: PS is the source of truth for priority, flags,
+ * crit ratio / always-crit and (under `ps`) the effect fields the translator turns into rules. Names, text,
+ * type, power, accuracy and PP stay as loaded (PokéAPI; `npm run check:ps-data` cross-checks them against PS).
+ * Homebrew moves (`custom: true`) keep their own fields. Safe to call twice.
+ */
+export function withShowdownData<T extends Record<string, any>>(move: T): T {
+  const ps = getPsMove(move);
+  if (!ps) return move;
+  return {
+    ...move,
+    priority: ps.priority || 0,
+    flags: ps.flags,
+    critRatio: ps.critRatio,
+    willCrit: ps.willCrit,
+    ps
+  };
+}

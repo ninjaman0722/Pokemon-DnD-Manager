@@ -13,6 +13,13 @@ git clone --depth 1 https://github.com/smogon/pokemon-showdown.git ~/Projects/re
 git -C ~/Projects/reference/pokemon-showdown pull --depth 1
 ```
 
+## Generated move data (`src/engine/data/psMoves.json`)
+
+Official move mechanics come from PS, not from memory or PokéAPI. `npm run build:ps-data` (optionally `-- <path to the PS clone>`) imports PS `data/moves.ts` with Node's built-in TypeScript stripping (Node 22.6+, no dependency) and writes `src/engine/data/psMoves.json`: per PS id, only the mechanics fields (priority, flags, critRatio, willCrit, multihit, recoil, drain, heal, target, status, volatileStatus, boosts, self, selfBoost, secondaries, ignoreImmunity, breaksProtect, ohko...). Handler functions are dropped. CAP/LGPE/Custom/Future/Unobtainable/Gigantamax and Z/Max moves are skipped; Past moves are kept. The JSON is committed, so the app never needs the clone. Re-run it after `git pull` in the clone and commit the diff.
+
+- `src/engine/psMoves.ts`: `toPsId` (our 'close-combat' / "King's Shield" -> PS 'closecombat'), `getPsMove`, `withShowdownData` (lays PS priority, flags, crit ratio and the `ps` effect fields over an official move; homebrew moves, `custom: true`, keep their own).
+- `npm run check:ps-data` cross-checks PS against PokéAPI (type, power, accuracy, PP, priority, crit stage, drain/recoil, hit count) and prints every disagreement. It caches PokéAPI under `$TMPDIR/pokeapi-moves`. Two independent sources agreeing is the hallucination guard; where they disagree, PS wins for mechanics.
+
 ## Rules
 
 1. **Look it up before you implement it.** Before you add or change any mechanic (an ability, move, item, status, weather, terrain, or a damage, accuracy or speed rule), find its PS implementation and read it.

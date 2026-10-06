@@ -1,0 +1,60 @@
+// Builds src/engine/data/psMoves.json from Pokémon Showdown's data/moves.ts (DOCS/SHOWDOWN_REFERENCE.md).
+// Only the mechanics fields the engine reads are kept; PS handler functions can't be serialised and are dropped.
+// Usage: npm run build:ps-data [-- /path/to/pokemon-showdown]   (default ~/Projects/reference/pokemon-showdown)
+// Node 22.6+ strips the TypeScript types of moves.ts on import, so no build step or dependency is needed.
+import { writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const psRoot = process.argv[2] || join(homedir(), 'Projects/reference/pokemon-showdown');
+const { Moves } = await import(pathToFileURL(join(psRoot, 'data/moves.ts')).href);
+
+// PS isNonstandard values that aren't real Gen 9 / past-gen moves. 'Past' moves are kept.
+const SKIP = new Set(['CAP', 'LGPE', 'Custom', 'Future', 'Unobtainable', 'Gigantamax']);
+
+/** A secondary / self effect without its functions: chance, status, volatileStatus, boosts, self. */
+function effect(e) {
+  if (!e || typeof e !== 'object') return undefined;
+  const out = {};
+  for (const k of ['chance', 'status', 'volatileStatus', 'boosts']) if (e[k] !== undefined) out[k] = e[k];
+  if (e.self) out.self = effect(e.self);
+  return Object.keys(out).length ? out : undefined;
+}
+
+const out = {};
+for (const [id, m] of Object.entries(Moves)) {
+  if (SKIP.has(m.isNonstandard) || m.isZ || m.isMax) continue;
+  const e = {};
+  if (m.priority) e.priority = m.priority;
+  e.flags = Object.keys(m.flags || {}).filter(f => m.flags[f]);
+  if (m.critRatio) e.critRatio = m.critRatio;
+  if (m.willCrit) e.willCrit = true;
+  if (m.multihit) e.multihit = m.multihit;
+  if (m.recoil) e.recoil = m.recoil;
+  if (m.drain) e.drain = m.drain;
+  if (m.heal) e.heal = m.heal;
+  if (m.hasCrashDamage) e.hasCrashDamage = true;
+  if (m.struggleRecoil) e.struggleRecoil = true;
+  e.target = m.target;
+  if (m.status) e.status = m.status;
+  if (m.volatileStatus) e.volatileStatus = m.volatileStatus;
+  if (m.boosts) e.boosts = m.boosts;
+  const self = effect(m.self);
+  if (self) e.self = self;
+  if (m.selfBoost?.boosts) e.selfBoost = { boosts: m.selfBoost.boosts };
+  // PS dex-moves.ts turns `secondary` into a one-element `secondaries`
+  const secondaries = (m.secondaries || (m.secondary ? [m.secondary] : [])).map(effect).filter(Boolean);
+  if (secondaries.length) e.secondaries = secondaries;
+  // A secondary that is only a function (Tri Attack, Spirit Shackle...) still makes the move a Sheer Force move
+  if (m.secondary || m.secondaries) e.hasSecondary = true;
+  if (m.ignoreImmunity) e.ignoreImmunity = m.ignoreImmunity;
+  if (m.breaksProtect) e.breaksProtect = true;
+  if (m.ohko) e.ohko = m.ohko;
+  if (m.isNonstandard) e.isNonstandard = m.isNonstandard;
+  out[id] = e;
+}
+
+const dest = join(dirname(fileURLToPath(import.meta.url)), '../src/engine/data/psMoves.json');
+writeFileSync(dest, JSON.stringify(out) + '\n');
+console.log(`psMoves.json: ${Object.keys(out).length} moves, ${JSON.stringify(out).length} bytes`);

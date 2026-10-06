@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint . && npm run validate-standards",
     "validate-standards": "node scripts/validate_standards.cjs",
+    "build:ps-data": "node --no-warnings scripts/build-ps-data.mjs",
+    "check:ps-data": "node --no-warnings scripts/check-ps-data.mjs",
     "test": "vitest run",
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
