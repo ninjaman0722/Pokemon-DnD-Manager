@@ -42,7 +42,7 @@ export const Slider: React.FC<SliderProps> = ({
           ? { backgroundColor: 'var(--slider-rail-dark)', opacity: 1, borderRadius: thickness / 2 }
           : { opacity: 0.28 },
         '& .MuiSlider-thumb': bar
-          ? { width: thumbSize, height: thumbSize, backgroundColor: 'transparent', boxShadow: 'none', transition: 'none', '&:hover, &.Mui-focusVisible, &.Mui-active': { boxShadow: 'none' } }
+          ? { width: thumbSize, height: thumbSize, backgroundColor: 'transparent', border: 'none', boxShadow: 'none', transition: 'none', '&:hover, &.Mui-focusVisible, &.Mui-active': { boxShadow: 'none' } }
           : { width: thumbSize, height: thumbSize, backgroundColor: 'var(--slider-thumb-bg)', border: '2px solid currentColor', '&:hover, &.Mui-focusVisible, &.Mui-active': { boxShadow: 'none' } },
         '&:hover .MuiSlider-track': bar && !disabled ? { filter: 'brightness(1.15)' } : {},
         '&.Mui-disabled': { color, '& .MuiSlider-thumb': { display: 'none' } },
