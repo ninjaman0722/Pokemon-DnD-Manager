@@ -385,8 +385,10 @@ export function evaluateCondition(cond: { id: string; parameters?: Record<string
 
     case 'check_terrain': {
       // The live session stores the terrain in session.field_effects.terrain; mock engines in tests carry it on battleEngine.
+      // Older rules saved 'Grassy Terrain'; the engine name is 'Grassy'.
       const active = context.session?.field_effects?.terrain || context.battleEngine?.terrain || context.terrain || 'none';
-      return is(op, norm(active) === norm(params.value || params.terrain_value || 'none'));
+      const bare = (s: string) => norm(s).replace(/ terrain$/, '');
+      return is(op, bare(active) === bare(params.value || params.terrain_value || 'none'));
     }
 
     case 'check_attacker_is_ally':

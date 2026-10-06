@@ -7,7 +7,7 @@ import {
 import { subscribeToDocument, updateSession, updatePokemon, getCustomList } from '../firebase/db';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
 import type { PokemonInstance, Trainer } from '../schema';
-import { WEATHER_TYPES, TERRAIN_TYPES, ROOM_TYPES } from '../utils/battleConstants';
+import { fieldOptions } from '../engine/fieldOptions';
 import { PokemonCombatCard, type Combatant } from '../components/organisms/PokemonCombatCard';
 import { InterceptModal, type InterceptAction } from '../components/organisms/InterceptModal';
 import { Typography } from '../components/atoms/Typography';
@@ -39,9 +39,9 @@ export default function DMBattlePage() {
 
   const { customWeathers, customTerrains, customRooms } = useHomebrewSync(roomId);
 
-  const allWeather = [...WEATHER_TYPES, ...customWeathers];
-  const allTerrain = [...TERRAIN_TYPES, ...customTerrains];
-  const allRooms = [...ROOM_TYPES, ...customRooms];
+  const allWeather = fieldOptions('weather', customWeathers);
+  const allTerrain = fieldOptions('terrain', customTerrains);
+  const allRooms = fieldOptions('room', customRooms);
 
   const { data: allPokemon, error: pokemonError } = useFirebaseCollection<PokemonInstance>('pokemon_instances');
   const { data: trainers = [], error: trainersError } = useFirebaseCollection<Trainer>('trainers');

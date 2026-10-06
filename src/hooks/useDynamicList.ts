@@ -2,21 +2,21 @@ import { useEffect, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { fetchItemList, fetchTypes } from '../utils/pokeApi';
+import { fieldOptions } from '../engine/fieldOptions';
 
 type Source = 'weather' | 'status' | 'type' | 'item' | 'hazard' | 'move_category' | 'terrain';
 
 // Built-in names for lists PokeAPI doesn't provide.
 const DEFAULT_LISTS: Partial<Record<Source, string[]>> = {
-  weather: ['Clear', 'Rain', 'Harsh Sunlight', 'Sandstorm', 'Hail', 'Snow'],
   status: ['Burn', 'Freeze', 'Paralysis', 'Poison', 'Badly Poison', 'Sleep', 'Confusion', 'Flinch'],
   hazard: ['Stealth Rock', 'Spikes', 'Toxic Spikes', 'Sticky Web'],
 };
 const MOVE_CATEGORIES = ['Physical', 'Special', 'Status', 'Any'];
-const TERRAINS = ['Electric Terrain', 'Grassy Terrain', 'Misty Terrain', 'Psychic Terrain', 'None'];
 
-// The campaign subcollection whose doc names extend each list.
+// The campaign subcollection whose doc names extend each list. Environments carry a type (weather/terrain/room).
 const CUSTOM_COLLECTION: Partial<Record<Source, string>> = {
   weather: 'custom_environments',
+  terrain: 'custom_environments',
   status: 'custom_conditions',
   type: 'custom_types',
   item: 'custom_items',
@@ -29,7 +29,7 @@ const sortedUnique = (list: string[]) => [...new Set(list)].sort((a, b) => a.loc
 // plus the campaign's homebrew names, kept live with a Firestore listener.
 export function useDynamicList(source: Source, campaignId?: string) {
   const [official, setOfficial] = useState<string[]>([]);
-  const [custom, setCustom] = useState<string[]>([]);
+  const [customDocs, setCustomDocs] = useState<{ name: string; type?: string }[]>([]);
 
   useEffect(() => {
     if (source !== 'item' && source !== 'type') return;
@@ -45,16 +45,20 @@ export function useDynamicList(source: Source, campaignId?: string) {
     if (!subcollection || !campaignId || !db || Object.keys(db).length === 0) return;
     const unsub = onSnapshot(
       collection(db, 'campaigns', campaignId, subcollection),
-      (snap) => setCustom(snap.docs.map((doc) => doc.data().name || doc.id)),
+      (snap) => setCustomDocs(snap.docs.map((doc) => ({ name: doc.data().name || doc.id, type: doc.data().type }))),
       (err) => console.error(`Error syncing ${subcollection}:`, err)
     );
     return () => {
       unsub();
-      setCustom([]);
+      setCustomDocs([]);
     };
   }, [source, campaignId]);
 
+  const custom = customDocs.map((d) => d.name);
   switch (source) {
+    case 'weather':
+    case 'terrain':
+      return fieldOptions(source, customDocs.filter((d) => d.type === source).map((d) => d.name));
     case 'type':
       return sortedUnique([...official, ...custom].map((t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase()));
     case 'item':
@@ -63,8 +67,6 @@ export function useDynamicList(source: Source, campaignId?: string) {
       ));
     case 'move_category':
       return MOVE_CATEGORIES;
-    case 'terrain':
-      return TERRAINS;
     default:
       return sortedUnique([...(DEFAULT_LISTS[source] || []), ...custom]);
   }

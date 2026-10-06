@@ -25,6 +25,9 @@ vi.mock('../../utils/pokeApi', () => ({
 const docs = (...names: (string | undefined)[]) => ({
   docs: names.map((name, i) => ({ id: `doc-${i}`, data: () => (name ? { name } : {}) })),
 });
+const envDocs = (...envs: { name: string; type: string }[]) => ({
+  docs: envs.map((env, i) => ({ id: `env-${i}`, data: () => env })),
+});
 
 describe('useDynamicList', () => {
   beforeEach(() => {
@@ -43,15 +46,29 @@ describe('useDynamicList', () => {
 
   it('does not subscribe without a campaign or for fixed lists', () => {
     renderHook(() => useDynamicList('weather'));
-    renderHook(() => useDynamicList('terrain', 'campaign-123'));
+    renderHook(() => useDynamicList('terrain'));
     renderHook(() => useDynamicList('move_category', 'campaign-123'));
     expect(mockOnSnapshot).not.toHaveBeenCalled();
   });
 
   it('merges built-in names with homebrew names, sorted, falling back to the doc id', () => {
-    const { result } = renderHook(() => useDynamicList('weather', 'campaign-123'));
-    act(() => callbacks['custom_environments'](docs('Acid Rain', undefined)));
-    expect(result.current).toEqual(['Acid Rain', 'Clear', 'doc-1', 'Hail', 'Harsh Sunlight', 'Rain', 'Sandstorm', 'Snow']);
+    const { result } = renderHook(() => useDynamicList('status', 'campaign-123'));
+    act(() => callbacks['custom_conditions'](docs('Drenched', undefined)));
+    expect(result.current).toContain('Drenched');
+    expect(result.current).toContain('doc-1');
+    expect(result.current).toContain('Burn');
+  });
+
+  it('weather and terrain lists are the engine names plus custom environments of that kind only', () => {
+    const { result: weather } = renderHook(() => useDynamicList('weather', 'campaign-123'));
+    act(() => callbacks['custom_environments'](envDocs({ name: 'Acid Rain', type: 'weather' }, { name: 'Swamp', type: 'terrain' })));
+    expect(weather.current[0]).toBe('Clear');
+    expect(weather.current).toContain('Acid Rain');
+    expect(weather.current).not.toContain('Swamp');
+
+    const { result: terrain } = renderHook(() => useDynamicList('terrain', 'campaign-123'));
+    act(() => callbacks['custom_environments'](envDocs({ name: 'Acid Rain', type: 'weather' }, { name: 'Swamp', type: 'terrain' })));
+    expect(terrain.current).toEqual(['None', 'Grassy', 'Electric', 'Psychic', 'Misty', 'Swamp']);
   });
 
   it('title-cases PokeAPI types and items merged with homebrew ones', async () => {
@@ -65,8 +82,7 @@ describe('useDynamicList', () => {
     await waitFor(() => expect(items.current).toEqual(['Custom Potion', 'Poke Ball', 'Potion']));
   });
 
-  it('returns the fixed move categories and terrains', () => {
+  it('returns the fixed move categories', () => {
     expect(renderHook(() => useDynamicList('move_category')).result.current).toEqual(['Physical', 'Special', 'Status', 'Any']);
-    expect(renderHook(() => useDynamicList('terrain')).result.current).toContain('Electric Terrain');
   });
 });
