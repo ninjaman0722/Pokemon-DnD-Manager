@@ -1198,6 +1198,7 @@ export function executeMoveAction(
       attacker: actor,
       target: findActive(preview.targetResolutions[0]?.targetId) || actor,
       move: moveWithTriggers,
+      session,
       damage_dealt: totalDamage,
       dmOverrides,
       actionDetails: { moveCategory: moveData.category || 'Any', damageDealt: totalDamage, moveName, move: moveWithTriggers }

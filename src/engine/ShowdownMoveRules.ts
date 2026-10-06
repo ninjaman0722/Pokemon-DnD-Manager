@@ -14,6 +14,16 @@ const PS_VOLATILE: Record<string, string> = {
 const PS_STAT: Record<string, string> = {
   atk: 'Attack', def: 'Defense', spa: 'Special Attack', spd: 'Special Defense', spe: 'Speed', accuracy: 'Accuracy', evasion: 'Evasion'
 };
+/** PS field effects (move.weather / terrain / pseudoWeather) -> our weather, terrain and room names. */
+const PS_FIELD: Record<string, [string, string, string]> = {
+  raindance: ['set_weather', 'weather_name', 'Rain'], sunnyday: ['set_weather', 'weather_name', 'Sunshine'],
+  sandstorm: ['set_weather', 'weather_name', 'Sandstorm'], snowscape: ['set_weather', 'weather_name', 'Snow'],
+  hail: ['set_weather', 'weather_name', 'Hail'],
+  electricterrain: ['set_terrain', 'terrain_name', 'Electric'], grassyterrain: ['set_terrain', 'terrain_name', 'Grassy'],
+  mistyterrain: ['set_terrain', 'terrain_name', 'Misty'], psychicterrain: ['set_terrain', 'terrain_name', 'Psychic'],
+  trickroom: ['set_room', 'room_name', 'Trick Room'], magicroom: ['set_room', 'room_name', 'Magic Room'],
+  wonderroom: ['set_room', 'room_name', 'Wonder Room']
+};
 /** PS targets whose primary effects land on the user. */
 const SELF_TARGETS = ['self', 'allySide', 'allyTeam', 'allies', 'adjacentAllyOrSelf'];
 
@@ -37,7 +47,7 @@ function effectActions(e: PsEffect, target: string, chance: number, isSecondary:
  *   self-targeting moves), `heal`, `drain` (spreadDamage: round(damage x drain), per hit), and each of
  *   `secondaries` (secondaries(): their own chance; `secondary.self` lands on the user). Only these are
  *   `is_secondary`, so Sheer Force removes them and Shield Dust blocks them, never `self` drops.
- * - on_after_move, once per move: `self` boosts (selfDrops: once unless the move is multi-hit), `selfBoost`
+ * - on_after_move, once per move: the field effect it sets (`weather`, `terrain`, `pseudoWeather` rooms), `self` boosts (selfDrops: once unless the move is multi-hit), `selfBoost`
  *   (useMoveInner, after all hits: Scale Shot), and `recoil` on the move's total damage (applyRecoilDamage).
  * Homebrew moves carry their own rules (triggers) instead.
  */
@@ -60,6 +70,11 @@ export function showdownMoveRules(move: any): Rule[] {
 
   if (ps.self) (ps.multihit ? onHit : afterMove).push(...effectActions(ps.self, 'self', ps.self.chance ?? 100, false));
   if (ps.selfBoost) afterMove.push(...effectActions(ps.selfBoost, 'self', 100, false));
+  // PS moveHit: this.field.setWeather(move.weather) / setTerrain / addPseudoWeather (5 turns, see setFieldEffect)
+  for (const id of [ps.weather, ps.terrain, ps.pseudoWeather]) {
+    const field = id && PS_FIELD[id.toLowerCase()];
+    if (field) afterMove.push({ id: field[0], parameters: { [field[1]]: field[2] } });
+  }
   if (ps.recoil) afterMove.push({ id: 'deal_damage', parameters: { target: 'self', damage_type: 'Percent Damage Dealt', amount: String(percentOf(ps.recoil)), source: 'recoil' } });
 
   const rules: Rule[] = [];

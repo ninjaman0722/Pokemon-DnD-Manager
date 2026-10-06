@@ -747,6 +747,56 @@ function chanceApplies(params: Record<string, any>, chance: number, user: Combat
   return rollFor(effectKey, `${nameOf(user)}'s ${moveName.replace(/-/g, ' ')}: ${what}?`, { chance: finalChance }, context.dmOverrides);
 }
 
+const FIELD_LOGS: Record<string, (name: string, value: string) => string> = {
+  weather: (name, value) => `🌧️ ${name} summoned ${value}!`,
+  terrain: (name, value) => `🌿 ${name} created ${value} Terrain!`,
+  room: (name, value) => `🌀 ${name} twisted the dimensions: ${value}!`
+};
+
+/**
+ * Sets the weather, terrain or room on `field` (session.field_effects) for `setter`, the way PS sim/field.ts setWeather /
+ * setTerrain / addPseudoWeather do, and returns the log, or null if it fails:
+ * - the same weather or terrain already up fails (setWeather: `if (this.weather === status.id) return false`);
+ * - a strong weather (`strong`: Primordial Sea, Desolate Land, Delta Stream) only gives way to another strong one
+ *   (PS desolateland onAnySetWeather), has no duration and lasts while a Pokémon with it is on the field (onEnd);
+ * - a room that is already up ends instead (PS trickroom onFieldRestart: removePseudoWeather).
+ * Turns: the action's `duration` (PS conditions: 5), or the setter's extend_field_duration item (Damp Rock, Heat Rock,
+ * Smooth Rock, Icy Rock, Terrain Extender: 8, PS durationCallback `source.hasItem(...)`); 0 = until it's replaced.
+ * The counters (weather_turns, terrain_turns, room_turns) tick down at the end of the turn (TurnResolver).
+ */
+export function setFieldEffect(kind: 'weather' | 'terrain' | 'room', value: string, setter: any, params: Record<string, any>, field: Record<string, any>, state?: any): string | null {
+  const name = nameOf(setter);
+  const none = (v: unknown) => ['', 'none', 'clear'].includes(norm(v));
+  const current = field[kind];
+  if (kind === 'room' && !none(current) && norm(current) === norm(value)) {
+    field.room = 'None';
+    field.room_turns = null;
+    field.trickRoom = false;
+    return `🌀 ${name} returned the twisted dimensions to normal!`;
+  }
+  if (kind === 'weather') {
+    const strong = params.strong === true || norm(params.strong) === 'true';
+    if (field.weather_strong && !none(current) && !strong) return null;
+    if (!none(current) && weatherMatches(current, value) && !!field.weather_strong === strong) return null;
+    field.weather_strong = strong || null;
+    field.weather_source = strong ? setter?.id ?? null : null;
+  } else if (!none(current) && norm(current).replace(/ terrain$/, '') === norm(value).replace(/ terrain$/, '')) {
+    return null;
+  }
+  field[kind] = value;
+  if (kind === 'room') field.trickRoom = norm(value) === 'trick room';
+  let turns = params.duration !== undefined && params.duration !== '' ? Number(params.duration) : 5;
+  for (const ext of getPassiveActionParameters(setter, state, 'extend_field_duration')) {
+    const p = ext.parameters || {};
+    const names = String(p.name || 'all').split(',').map(norm);
+    const fits = norm(p.field || 'weather') === kind &&
+      names.some(n => n === 'all' || (kind === 'weather' ? weatherMatches(value, n) : n.replace(/ terrain$/, '') === norm(value).replace(/ terrain$/, '')));
+    if (fits) turns = Number(p.turns) || 8;
+  }
+  field[`${kind}_turns`] = none(value) || field.weather_strong && kind === 'weather' || !(turns > 0) ? null : turns;
+  return none(value) ? null : FIELD_LOGS[kind](name, value);
+}
+
 const fillLog = (text: string, values: Record<string, string>) =>
   Object.entries(values).reduce((s, [k, v]) => s.split(k).join(v), text);
 
@@ -896,18 +946,18 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
       }
 
       case 'set_weather':
-      case 'set_terrain': {
-        const isWeather = action.id === 'set_weather';
+      case 'set_terrain':
+      case 'set_room': {
+        const kind = action.id === 'set_weather' ? 'weather' : action.id === 'set_terrain' ? 'terrain' : 'room';
         const chance = evaluateFormula(params.chance !== undefined ? String(params.chance) : '100', user, undefined, context, true);
-        const value = isWeather ? (params.weather_name || 'Clear') : (params.terrain_name || 'None');
-        if (!rollFor(`${action.id}_${slug(value)}_${user.id}`, `${userName}: sets ${value}${isWeather ? '' : ' Terrain'}?`, { chance }, context.dmOverrides)) break;
-        const key = isWeather ? 'weather' : 'terrain';
-        if (context.battleEngine) context.battleEngine[key] = value;
-        if (context.session) {
-          context.session.field_effects = context.session.field_effects || {};
-          context.session.field_effects[key] = value;
-        }
-        result.badges.push(isWeather ? `🌧️ ${userName}'s Ability summoned ${value}!` : `🌿 ${userName} created ${value} Terrain!`);
+        const value = kind === 'weather' ? (params.weather_name || 'Clear') : kind === 'terrain' ? (params.terrain_name || 'None') : (params.room_name || 'None');
+        if (!rollFor(`${action.id}_${slug(value)}_${user.id}`, `${userName}: sets ${value}${kind === 'terrain' ? ' Terrain' : ''}?`, { chance }, context.dmOverrides)) break;
+        if (context.session) context.session.field_effects = context.session.field_effects || {};
+        const field = context.session?.field_effects || {};
+        const log = setFieldEffect(kind, value, user, params, field, engineState(context));
+        if (!log) break;
+        if (context.battleEngine) context.battleEngine[kind] = field[kind];
+        result.badges.push(log);
         break;
       }
 

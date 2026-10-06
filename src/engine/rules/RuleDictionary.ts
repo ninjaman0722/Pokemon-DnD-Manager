@@ -139,16 +139,36 @@ export const ACTIONS: RuleActionDef[] = [
   },
   {
     id: 'set_weather',
-    label: 'Set Field Weather',
+    label: 'Set Field Weather (fails if it is already up; PS setWeather)',
     parameters: [
-      { id: 'weather_name', label: 'Weather', type: 'dynamic_list', list_source: 'weather' }
+      { id: 'weather_name', label: 'Weather', type: 'dynamic_list', list_source: 'weather' },
+      { id: 'duration', label: 'Turns (0 = until replaced; rocks make it 8)', type: 'number', min: 0, max: 99, default: 5 },
+      { id: 'strong', label: 'Strong weather (only another strong one replaces it; ends when its setter leaves)', type: 'boolean', default: false }
     ]
   },
   {
     id: 'set_terrain',
-    label: 'Set Field Terrain',
+    label: 'Set Field Terrain (fails if it is already up)',
     parameters: [
-      { id: 'terrain_name', label: 'Terrain', type: 'select', options: ['Electric', 'Grassy', 'Misty', 'Psychic', 'None'] }
+      { id: 'terrain_name', label: 'Terrain', type: 'dynamic_list', list_source: 'terrain' },
+      { id: 'duration', label: 'Turns (0 = until replaced; Terrain Extender makes it 8)', type: 'number', min: 0, max: 99, default: 5 }
+    ]
+  },
+  {
+    id: 'set_room',
+    label: 'Set Room (Trick Room style; using it again ends it)',
+    parameters: [
+      { id: 'room_name', label: 'Room', type: 'string', placeholder: 'e.g. Trick Room' },
+      { id: 'duration', label: 'Turns (0 = until replaced)', type: 'number', min: 0, max: 99, default: 5 }
+    ]
+  },
+  {
+    id: 'extend_field_duration',
+    label: 'Longer Weather/Terrain/Room From This Setter (Damp Rock, Terrain Extender)',
+    parameters: [
+      { id: 'field', label: 'Field', type: 'select', options: ['Weather', 'Terrain', 'Room'] },
+      { id: 'name', label: 'Which (comma list, or all)', type: 'string', placeholder: 'e.g. rain, or all' },
+      { id: 'turns', label: 'Turns', type: 'number', min: 1, max: 99, default: 8 }
     ]
   },
   {

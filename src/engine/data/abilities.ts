@@ -1495,22 +1495,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "set_weather",
           "parameters": {
-            "weather_name": "Strong Winds"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "set_weather",
-          "parameters": {
-            "weather_name": "Strong Winds"
+            "weather_name": "Strong Winds",
+            "strong": true
           }
         }
       ]
@@ -1527,22 +1513,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "set_weather",
           "parameters": {
-            "weather_name": "Harsh Sunshine"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "set_weather",
-          "parameters": {
-            "weather_name": "Harsh Sunshine"
+            "weather_name": "Harsh Sunshine",
+            "strong": true
           }
         }
       ]
@@ -1704,42 +1676,12 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           }
         }
       ]
-    },
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "set_weather",
-          "parameters": {
-            "weather_name": "Rain"
-          }
-        }
-      ]
     }
   ],
   "drought": [
     {
       "event": {
         "id": "on_enter_field",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "set_weather",
-          "parameters": {
-            "weather_name": "Sunshine"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_turn_start",
         "parameters": {}
       },
       "conditions": [],
@@ -1935,21 +1877,6 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_enter_field",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "set_terrain",
-          "parameters": {
-            "terrain_name": "Electric"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_turn_start",
         "parameters": {}
       },
       "conditions": [],
@@ -2551,21 +2478,6 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           }
         }
       ]
-    },
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "set_terrain",
-          "parameters": {
-            "terrain_name": "Grassy"
-          }
-        }
-      ]
     }
   ],
   "grim-neigh": [
@@ -2857,21 +2769,6 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_enter_field",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "set_terrain",
-          "parameters": {
-            "terrain_name": "Electric"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_turn_start",
         "parameters": {}
       },
       "conditions": [],
@@ -4148,21 +4045,6 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           }
         }
       ]
-    },
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "set_terrain",
-          "parameters": {
-            "terrain_name": "Misty"
-          }
-        }
-      ]
     }
   ],
   "mold-breaker": [
@@ -4567,21 +4449,6 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_enter_field",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "set_weather",
-          "parameters": {
-            "weather_name": "Sunshine"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_turn_start",
         "parameters": {}
       },
       "conditions": [],
@@ -5108,22 +4975,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "set_weather",
           "parameters": {
-            "weather_name": "Heavy Rain"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "set_weather",
-          "parameters": {
-            "weather_name": "Heavy Rain"
+            "weather_name": "Heavy Rain",
+            "strong": true
           }
         }
       ]
@@ -5211,21 +5064,6 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_enter_field",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "set_terrain",
-          "parameters": {
-            "terrain_name": "Psychic"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_turn_start",
         "parameters": {}
       },
       "conditions": [],
@@ -5868,21 +5706,6 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           }
         }
       ]
-    },
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "set_weather",
-          "parameters": {
-            "weather_name": "Sandstorm"
-          }
-        }
-      ]
     }
   ],
   "sand-veil": [
@@ -6417,21 +6240,6 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_enter_field",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "set_weather",
-          "parameters": {
-            "weather_name": "Snow"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_turn_start",
         "parameters": {}
       },
       "conditions": [],

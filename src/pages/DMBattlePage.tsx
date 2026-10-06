@@ -452,9 +452,13 @@ export default function DMBattlePage() {
     if (field === 'round') {
       await updateSession(roomId, { round: value });
     } else {
+      // A DM-picked weather/terrain/room has no turn counter: it stays until changed (the engine's own setters count down)
+      const counters: Record<string, null> = field === 'weather' ? { weather_turns: null, weather_source: null, weather_strong: null }
+        : field === 'terrain' || field === 'room' ? { [`${field}_turns`]: null } : {};
       await updateSession(roomId, {
         field_effects: {
           ...session.field_effects,
+          ...counters,
           [field]: value,
           trickRoom: field === 'room' ? (value === 'Trick Room') : (session.field_effects?.trickRoom || false)
         }

@@ -120,6 +120,17 @@ const speedHalver = (): Rule[] => [
   }
 ];
 
+// The setter's weather / terrain lasts 8 turns instead of 5 (read by setFieldEffect)
+const fieldExtender = (field: string, name: string): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [],
+    actions: [
+      { id: "extend_field_duration", parameters: { field, name, turns: 8 } }
+    ]
+  }
+];
+
 export const ItemMechanics: Record<string, Rule[]> = {
   // --- TYPE BOOSTERS & PLATES ---
   // PS data/items.ts adamantorb / lustrousorb / souldew onBasePower chainModify([4915, 4096])
@@ -755,10 +766,13 @@ export const ItemMechanics: Record<string, Rule[]> = {
   "tamato-berry": [],
   "watmel-berry": [],
   "wepear-berry": [],
-  "damp-rock": [],
-  "heat-rock": [],
-  "smooth-rock": [],
-  "icy-rock": [],
+  // PS data/conditions.ts raindance / sunnyday / sandstorm / hail / snowscape durationCallback: 8 turns when the setter
+  // holds the matching rock; data/moves.ts *terrain durationCallback: Terrain Extender
+  "damp-rock": fieldExtender("Weather", "rain"),
+  "heat-rock": fieldExtender("Weather", "sun"),
+  "smooth-rock": fieldExtender("Weather", "sandstorm"),
+  "icy-rock": fieldExtender("Weather", "hail,snow"),
+  "terrain-extender": fieldExtender("Terrain", "all"),
   "light-clay": [],
   "destiny-knot": [],
   "grip-claw": [],

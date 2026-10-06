@@ -10,6 +10,50 @@ import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
 import { formRevertsOn, revertForm } from '../formChange';
 import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics } from '../data/fields';
 
+const isTrue = (v: unknown) => v === true || String(v).toLowerCase() === 'true';
+
+/**
+ * A strong weather (set_weather `strong`) lasts while its source is on the field: when the source has left or fainted,
+ * another active Pokémon whose ability sets the same strong weather takes over, otherwise the weather ends
+ * (PS data/abilities.ts desolateland / primordialsea / deltastream onEnd).
+ */
+export function maintainStrongWeather(session: any, activeStates: any[], nextLogs: string[]) {
+  const field = session?.field_effects;
+  if (!field?.weather_strong) return;
+  const alive = activeStates.filter((c: any) => c.current_hp > 0);
+  if (alive.some((c: any) => c.id === field.weather_source)) return;
+  const same = (v: unknown) => String(v || '').toLowerCase().trim() === String(field.weather || '').toLowerCase().trim();
+  const heir = alive.find((c: any) => getAbilityTriggers(c).some((r: any) =>
+    r.actions?.some((a: any) => a.id === 'set_weather' && isTrue(a.parameters?.strong) && same(a.parameters?.weather_name))));
+  if (heir) {
+    field.weather_source = heir.id;
+    return;
+  }
+  nextLogs.push(`🌤️ The ${field.weather} faded away!`);
+  Object.assign(field, { weather: 'Clear', weather_strong: null, weather_source: null, weather_turns: null });
+}
+
+/**
+ * End-of-turn countdown of a field effect (PS sim/battle.ts fieldEvent('Residual'): `duration--`, and at 0 the effect
+ * ends before its residual runs). Weather ticks first (onFieldResidualOrder 1); rooms (27, sub 1) and terrain
+ * (27, sub 7) after every Pokémon's residuals. Effects without a counter (set by the DM, strong weather) stay.
+ */
+export function tickFieldEffect(session: any, kind: 'weather' | 'terrain' | 'room', nextLogs: string[]) {
+  const field = session?.field_effects;
+  const key = `${kind}_turns`;
+  const turns = field?.[key];
+  if (typeof turns !== 'number') return;
+  if (turns > 1) {
+    field[key] = turns - 1;
+    return;
+  }
+  const name = field[kind];
+  nextLogs.push(kind === 'weather' ? `🌤️ The ${name} stopped.` : kind === 'terrain' ? `🌿 The ${name} Terrain faded.` : `🌀 ${name} wore off.`);
+  field[kind] = kind === 'weather' ? 'Clear' : 'None';
+  field[key] = null;
+  if (kind === 'room') field.trickRoom = false;
+}
+
 export function getMoveAction(moveName: string, actionId: string) {
   const moveLower = moveName.toLowerCase().replace(/ /g, '-').replace(/'/g, '');
   const rules = MoveMechanics[moveLower] || [];

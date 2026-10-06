@@ -24,6 +24,9 @@ export interface PsMove {
   ignoreImmunity?: boolean | Record<string, boolean>;
   breaksProtect?: boolean;
   ohko?: boolean | string;
+  weather?: string;
+  terrain?: string;
+  pseudoWeather?: string;
   isNonstandard?: string;
 }
 export interface PsEffect {

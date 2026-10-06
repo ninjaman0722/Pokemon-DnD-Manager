@@ -22,7 +22,9 @@ import {
   applyRuleUpdates,
   applyActiveFormShifts,
   revertCombatantState,
-  handleEntryFieldResolution
+  handleEntryFieldResolution,
+  maintainStrongWeather,
+  tickFieldEffect
 } from './turn/TurnShared';
 
 import { checkImmobilization } from './turn/TurnImmobilization';
@@ -77,6 +79,8 @@ type EntryResult = Pick<TurnResolutionResult, 'logs' | 'hpUpdates' | 'statusUpda
  */
 export function resolvePendingEntries(activeStates: any[], session: any): EntryResult {
   const out: EntryResult = { logs: [], hpUpdates: {}, statusUpdates: {}, statStageUpdates: {} };
+  // A strong weather whose source fainted last turn ends before the replacements come in
+  maintainStrongWeather(session, activeStates, out.logs);
   const pending = activeStates.filter(c => c.current_hp > 0 && c.turns_on_field === undefined);
   if (pending.length === 0) return out;
   const ctx = speedContext(session, activeStates);
@@ -280,9 +284,12 @@ function runTurn(
         nextLogs
       );
     }
+    maintainStrongWeather(session, activeStates, nextLogs);
   }
 
   // E. ROUND-END ENVIRONMENTAL & STATUS TICKS
+  // Weather counts down first: on its last turn it ends before dealing damage (PS onFieldResidualOrder 1)
+  tickFieldEffect(session, 'weather', nextLogs);
   const hasWeatherSuppression = activeStates.some((c: any) => doesCombatantSuppressWeather(c, engineContext));
   const effectiveWeather = hasWeatherSuppression ? 'clear' : (session.field_effects?.weather || 'clear').toLowerCase();
 
@@ -519,6 +526,11 @@ function runTurn(
       }
     }
   }
+
+  // Rooms, then terrain, count down after every Pokémon's end-of-turn effects (PS onFieldResidualOrder 27)
+  maintainStrongWeather(session, activeStates, nextLogs);
+  tickFieldEffect(session, 'room', nextLogs);
+  tickFieldEffect(session, 'terrain', nextLogs);
 
   for (const c of activeStates) {
     applyActiveFormShifts(c, session.field_effects?.weather || 'Clear', nextLogs, hpUpdates);

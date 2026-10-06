@@ -51,6 +51,8 @@ for (const [id, m] of Object.entries(Moves)) {
   if (m.ignoreImmunity) e.ignoreImmunity = m.ignoreImmunity;
   if (m.breaksProtect) e.breaksProtect = true;
   if (m.ohko) e.ohko = m.ohko;
+  // Field effects the move sets (PS sim/battle-actions.ts moveHit: field.setWeather / setTerrain / addPseudoWeather)
+  for (const k of ['weather', 'terrain', 'pseudoWeather']) if (m[k]) e[k] = m[k];
   if (m.isNonstandard) e.isNonstandard = m.isNonstandard;
   out[id] = e;
 }
