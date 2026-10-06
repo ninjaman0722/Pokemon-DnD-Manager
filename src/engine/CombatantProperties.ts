@@ -7,7 +7,7 @@ import { TypeEffectiveness } from './TypeDictionary';
 import { weatherMatches, moveHasFlag, moveSlug } from './rules/ruleHelpers';
 import { getAbilityTriggers, getItemTriggers, abilityHas } from './rules/triggers';
 
-export interface TypeInterceptionResult {
+interface TypeInterceptionResult {
   wasAbsorbed: boolean;
   healPercent?: number;
   activateFlag?: string;
@@ -1517,11 +1517,6 @@ export function isCombatantLevitating(combatant: any, state?: any): boolean {
     return rel && (rel.immune_to || []).map(x => x.toLowerCase()).includes('ground');
   });
   return hasGroundImmuneType || false;
-}
-
-export function isCombatantSandstormImmune(combatant: any, state?: any): boolean {
-  if (!combatant) return false;
-  return checkDynamicProperty(combatant, state, 'sandstorm_immune');
 }
 
 function checkDynamicAbsorption(combatant: any, state: any, incomingType: string): TypeInterceptionResult {

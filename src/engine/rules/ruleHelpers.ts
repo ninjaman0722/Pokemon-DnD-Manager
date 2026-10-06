@@ -61,7 +61,7 @@ const STATUS_ALIASES: Record<string, string> = {
 };
 
 /** True when a stored status type is the named status ('sleep' matches 'asleep' etc.). */
-export function statusMatches(actualType: string, expected: string): boolean {
+function statusMatches(actualType: string, expected: string): boolean {
   const actual = String(actualType || '').toLowerCase();
   const exp = String(expected || '').toLowerCase().trim();
   return actual === exp || STATUS_ALIASES[actual] === exp;
@@ -75,7 +75,7 @@ export const MAJOR_STATUSES = ['asleep', 'frozen', 'paralyzed', 'poisoned', 'bad
 export const VOLATILE_STATUSES = ['confused', 'flinch', 'infatuated'];
 
 /** A weather's canonical name: what its rules say it counts_as (Sunshine counts as sun), else its own name. */
-export function canonicalWeather(name: string): string {
+function canonicalWeather(name: string): string {
   const own = String(name || '').toLowerCase().trim();
   const countsAs = (WeatherMechanics[own] || []).flatMap(r => r.actions || []).find(a => a.id === 'counts_as');
   return String(countsAs?.parameters?.weather || own).toLowerCase().trim();

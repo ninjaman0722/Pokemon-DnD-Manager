@@ -28,7 +28,7 @@ import {
 import { checkImmobilization } from './turn/TurnImmobilization';
 import { executeMoveAction } from './turn/TurnMoveExecutor';
 
-export interface TurnResolutionResult {
+interface TurnResolutionResult {
   logs: string[];
   hpUpdates: Record<string, number>;
   statusUpdates: Record<string, any[]>;

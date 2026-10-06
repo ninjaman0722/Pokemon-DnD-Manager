@@ -1,12 +1,12 @@
 import { ENGINE_PROPERTY_ACTIONS } from '../CombatantProperties';
 import { ENGINE_EVENTS, ENGINE_CONDITIONS } from './RuleEvaluator';
 
-export interface OptionDef {
+interface OptionDef {
   id: string;
   label: string;
 }
 
-export interface ParameterDef {
+interface ParameterDef {
   id: string;
   label: string;
   type: 'select' | 'target_selector' | 'number' | 'string' | 'dynamic_string' | 'type_selector' | 'dynamic_list';
@@ -22,19 +22,19 @@ export interface ParameterDef {
   };
 }
 
-export interface RuleEventDef {
+interface RuleEventDef {
   id: string;
   label: string;
   parameters?: ParameterDef[];
 }
 
-export interface RuleConditionDef {
+interface RuleConditionDef {
   id: string;
   label: string;
   parameters?: ParameterDef[];
 }
 
-export interface RuleActionDef {
+interface RuleActionDef {
   id: string;
   label: string;
   parameters?: ParameterDef[];

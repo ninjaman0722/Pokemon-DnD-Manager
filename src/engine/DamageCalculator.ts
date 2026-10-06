@@ -8,7 +8,7 @@ import BattleConstants from './data/BattleConstants.json';
 import { evaluateMathExpression } from '../utils/formulaEvaluator';
 import FormulaConstants from './data/FormulaConstants.json';
 
-export interface AttackingStatsData {
+interface AttackingStatsData {
   level: number;
   types?: string[];
   base_stats: Record<string, number>;
@@ -17,7 +17,7 @@ export interface AttackingStatsData {
   [key: string]: any;
 }
 
-export interface DefendingStatsData {
+interface DefendingStatsData {
   level: number;
   types?: string[];
   base_stats: Record<string, number>;
@@ -26,7 +26,7 @@ export interface DefendingStatsData {
   [key: string]: any;
 }
 
-export interface MoveDataForDamage {
+interface MoveDataForDamage {
   category: string;
   type: string;
   base_power?: number;

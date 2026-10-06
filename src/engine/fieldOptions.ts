@@ -3,7 +3,7 @@
 import { WeatherMechanics, TerrainMechanics, RoomMechanics } from './data/fields';
 import type { Rule } from './rules/RuleEvaluator';
 
-export type FieldKind = 'weather' | 'terrain' | 'room';
+type FieldKind = 'weather' | 'terrain' | 'room';
 
 const REGISTRY: Record<FieldKind, Record<string, Rule[]>> = { weather: WeatherMechanics, terrain: TerrainMechanics, room: RoomMechanics };
 const NONE: Record<FieldKind, string> = { weather: 'Clear', terrain: 'None', room: 'None' };

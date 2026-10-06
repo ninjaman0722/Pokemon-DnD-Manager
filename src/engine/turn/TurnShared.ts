@@ -441,7 +441,7 @@ export function checkAndTriggerStatDropMilestones(
   }
 }
 
-export function getActiveHazardsForSide(side: 'player' | 'opponent', session: any): string[] {
+function getActiveHazardsForSide(side: 'player' | 'opponent', session: any): string[] {
   const hazardsObj = side === 'player' ? session?.field_effects?.playerHazards : session?.field_effects?.opponentHazards;
   if (!hazardsObj) return [];
   return Object.entries(hazardsObj)

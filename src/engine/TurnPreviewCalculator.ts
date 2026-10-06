@@ -7,7 +7,7 @@ import { evaluateMathExpression } from '../utils/formulaEvaluator';
 import FormulaConstants from './data/FormulaConstants.json';
 import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
 
-export interface SimulatedAction {
+interface SimulatedAction {
   pokemonId: string;
   type: 'FIGHT' | 'SWITCH' | 'ITEM' | 'RUN';
   moveName?: string;
@@ -16,7 +16,7 @@ export interface SimulatedAction {
   applyEffect?: boolean;
 }
 
-export interface ChanceEvent {
+interface ChanceEvent {
   key: string;
   label: string;
   chance: number;
@@ -27,7 +27,7 @@ export interface ChanceEvent {
   dependsOn?: string;
 }
 
-export interface TargetResolution {
+interface TargetResolution {
   targetId: string;
   targetName: string;
   expectedDamage: number;
@@ -38,7 +38,7 @@ export interface TargetResolution {
   resolutionText?: string;
 }
 
-export interface PreviewAction {
+interface PreviewAction {
   pokemonId: string;
   pokemonName: string;
   type: 'FIGHT' | 'SWITCH' | 'ITEM' | 'RUN';

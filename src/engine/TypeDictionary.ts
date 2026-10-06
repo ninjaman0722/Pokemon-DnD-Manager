@@ -1,4 +1,4 @@
-export interface TypeRelation {
+interface TypeRelation {
   weak_to: string[];
   resistant_to: string[];
   immune_to: string[];

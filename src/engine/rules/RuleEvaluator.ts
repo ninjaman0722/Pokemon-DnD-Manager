@@ -48,7 +48,7 @@ export interface Rule {
   once?: boolean;
 }
 
-export interface CombatantState {
+interface CombatantState {
   id: string;
   name: string;
   level: number;
@@ -160,7 +160,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_ability', label: 'Entity Has Ability', parameters: [target, isOp, { id: 'value', label: 'Ability ID', type: 'dynamic_list', list_source: 'ability' }] }
 ];
 
-export interface EvaluationContext {
+interface EvaluationContext {
   battleEngine: any; // Field snapshot: { weather, terrain?, room?, combatants } (active combatants on the field)
   attacker?: CombatantState;
   target?: CombatantState;
@@ -172,7 +172,7 @@ export interface EvaluationContext {
   [key: string]: any;
 }
 
-export interface RuleExecutionResult {
+interface RuleExecutionResult {
   badges: string[];
   damageDealt: Array<{ targetId: string; amount: number; isFlat: boolean }>;
   healingApplied: Array<{ targetId: string; amount: number }>;
@@ -323,7 +323,7 @@ function hpAmount(kind: unknown, amount: unknown, user: CombatantState, t: Comba
 /**
  * Resolves targets based on the selected targets ID.
  */
-export function resolveTargets(targetId: string, user: CombatantState, context: EvaluationContext): CombatantState[] {
+function resolveTargets(targetId: string, user: CombatantState, context: EvaluationContext): CombatantState[] {
   switch (targetId) {
     case 'self':
       return [user];
@@ -353,7 +353,7 @@ export function resolveTargets(targetId: string, user: CombatantState, context: 
 /**
  * Checks if a condition is satisfied. `user` owns the rule.
  */
-export function evaluateCondition(cond: { id: string; parameters?: Record<string, any> }, user: CombatantState, context: EvaluationContext): boolean {
+function evaluateCondition(cond: { id: string; parameters?: Record<string, any> }, user: CombatantState, context: EvaluationContext): boolean {
   const params = cond.parameters || {};
   const op = params.operator;
   const subject = () => resolveTargets(params.target || 'self', user, context)[0];
@@ -1229,7 +1229,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
  * Applies one rule result's intents (damage, healing, stat stages, statuses, form changes) to `combatants`.
  * `attacker` is the event's attacker: it decides Mold Breaker-style bypasses and "dropped by an opponent".
  */
-export function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] }, attacker?: any, eventTarget?: any) {
+function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] }, attacker?: any, eventTarget?: any) {
   const find = (id: string) => state.combatants.find((c: CombatantState) => c.id === id);
 
   for (const dmg of res.damageDealt) {
@@ -1371,7 +1371,7 @@ export function broadcastBattleEvent(
   return results;
 }
 
-export interface RuleRunResult {
+interface RuleRunResult {
   logs: string[];
   hpUpdates: Record<string, number>;
   statusUpdates: Record<string, any[]>;
@@ -1424,7 +1424,7 @@ export function runRules(eventId: string, rules: Rule[] | undefined, context: Re
 }
 
 /** Event parameters: move category for hits, damage source for damage taken, HP threshold for the owner. */
-export function checkEventParameters(
+function checkEventParameters(
   event: { id: string; parameters?: Record<string, any> } | undefined,
   context: EvaluationContext,
   owner?: any
