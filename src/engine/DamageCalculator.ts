@@ -7,6 +7,7 @@ import { getTypeMultiplier } from './TypeDictionary';
 import BattleConstants from './data/BattleConstants.json';
 import { evaluateMathExpression } from '../utils/formulaEvaluator';
 import FormulaConstants from './data/FormulaConstants.json';
+import { rollFor } from './rolls';
 
 interface AttackingStatsData {
   level: number;
@@ -48,6 +49,12 @@ interface MoveDataForDamage {
  * @param state - The optional battle state/session context
  * @returns The raw base damage (rounded down as per official mechanics)
  */
+/** Moves whose damage ignores the damage formula (Seismic Toss, Psywave, OHKO moves): no damage roll or crit. */
+export function isFixedDamageMove(move: { id?: string; name?: string }): boolean {
+  const rules = MoveMechanics[(move.id || move.name || '').toLowerCase().trim().replace(/[\s_]+/g, '-')] || [];
+  return rules.some(r => r.actions.some(a => a.id === 'fixed_damage_move' || a.id === 'ohko_move'));
+}
+
 export function calculateBaseRawDamage(
   attacker: AttackingStatsData | null | undefined, 
   defender: DefendingStatsData | null | undefined, 
@@ -56,7 +63,8 @@ export function calculateBaseRawDamage(
   otherMultipliers: number = 1,
   weather?: string,
   isCritical: boolean = false,
-  state?: any
+  state?: any,
+  random: number = 1
 ): number {
   // 1. Validate required data
   if (!attacker || !defender || !move) return 0;
@@ -96,8 +104,8 @@ export function calculateBaseRawDamage(
       return Math.max(0, defenderHP - attackerHP);
     }
     if (p.damage_type === 'psywave') {
-      const multiplier = Math.floor(Math.random() * 11) * 0.1 + 0.5; // 0.5x to 1.5x in steps of 0.1x
-      return Math.max(1, Math.floor((attacker.level || 50) * multiplier));
+      const percent: number = rollFor(`psywave_${attacker.id}_on_${defender.id}`, `Psywave power for ${attacker.name || attacker.species_id || 'the user'}, as % of its level`, { min: 50, max: 150, assume: 100 });
+      return Math.max(1, Math.floor(((attacker.level || 50) * percent) / 100));
     }
     if (p.damage_type === 'user_hp') {
       return attacker.current_hp !== undefined ? attacker.current_hp : (attacker.max_hp || 100);
@@ -184,7 +192,7 @@ export function calculateBaseRawDamage(
     power: power,
     attack: attackStat,
     defense: defenseStat,
-    random: 1.0,
+    random,
     stab: stabMultiplier,
     type: typeMultiplier,
     other: otherMult

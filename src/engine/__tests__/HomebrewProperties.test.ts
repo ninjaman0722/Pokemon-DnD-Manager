@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { isImmuneToStatus, getPassiveStatMultiplier, getPassiveDamageMultiplier } from '../CombatantProperties';
 import { resolveTurn } from '../TurnResolver';
-import { calculateTurnPreview } from '../TurnPreviewCalculator';
 import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
 import * as TurnShared from '../turn/TurnShared';
 import * as TurnImmobilization from '../turn/TurnImmobilization';
@@ -97,7 +96,7 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
   });
 
   describe('3. Accuracy & Weather Evasion Properties', () => {
-    it('should boost accuracy in previews when accuracy_multiplier is configured', () => {
+    it('should boost accuracy in the resolver hit roll when accuracy_multiplier is configured', () => {
       const actor = createMockPokemon('actor', 'player');
       actor.custom_ability = { accuracy_multiplier: 1.5 };
       actor.moves_details['Slash'].accuracy = 50;
@@ -107,19 +106,13 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
         'actor': { pokemonId: 'actor', type: 'FIGHT' as const, moveName: 'Slash', targetIds: ['target'] }
       };
 
-      const preview = calculateTurnPreview(
-        [actor, target],
-        queuedActions,
-        false,
-        {},
-        {}
-      );
+      const { rolls } = resolveTurn([actor, target], [actor, target], { queued_actions: queuedActions, active_pokemon_ids: ['actor', 'target'] }, {});
 
-      const accEvent = preview.chanceEvents.find(e => e.type === 'Accuracy Check');
+      const accEvent = rolls.find(r => r.key === 'willHit_actor_with_Slash_on_target');
       expect(accEvent?.chance).toBe(75);
     });
 
-    it('should drop accuracy in previews when target weather_evasion is active', () => {
+    it('should drop accuracy in the resolver hit roll when target weather_evasion is active', () => {
       const actor = createMockPokemon('actor', 'player');
       const target = createMockPokemon('target', 'opponent');
       target.custom_ability = { weather_evasion: { sandstorm: 0.5 } };
@@ -132,19 +125,13 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
         field_effects: { weather: 'Sandstorm' }
       };
 
-      const preview = calculateTurnPreview(
-        [actor, target],
-        queuedActions,
-        false,
-        {},
-        session
-      );
+      const { rolls } = resolveTurn([actor, target], [actor, target], { ...session, queued_actions: queuedActions }, {});
 
-      const accEvent = preview.chanceEvents.find(e => e.type === 'Accuracy Check');
+      const accEvent = rolls.find(r => r.key === 'willHit_actor_with_Slash_on_target');
       expect(accEvent?.chance).toBe(50);
     });
 
-    it('should adjust accuracy in previews when accuracy or evasion stages are modified', () => {
+    it('should adjust accuracy in the resolver hit roll when accuracy or evasion stages are modified', () => {
       const actor = createMockPokemon('actor', 'player');
       actor.stat_stages = { accuracy: -1 } as any; // -1 stage = 75% accuracy
       actor.moves_details['Slash'].accuracy = 100; // 100 * 0.75 = 75%
@@ -154,15 +141,9 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
         'actor': { pokemonId: 'actor', type: 'FIGHT' as const, moveName: 'Slash', targetIds: ['target'] }
       };
 
-      const preview = calculateTurnPreview(
-        [actor, target],
-        queuedActions,
-        false,
-        {},
-        {}
-      );
+      const { rolls } = resolveTurn([actor, target], [actor, target], { queued_actions: queuedActions, active_pokemon_ids: ['actor', 'target'] }, {});
 
-      const accEvent = preview.chanceEvents.find(e => e.type === 'Accuracy Check');
+      const accEvent = rolls.find(r => r.key === 'willHit_actor_with_Slash_on_target');
       expect(accEvent?.chance).toBe(75);
     });
   });
@@ -180,17 +161,13 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
         'actor': { pokemonId: 'actor', type: 'FIGHT' as const, moveName: 'Slash', targetIds: ['target'] }
       };
 
-      const preview = calculateTurnPreview(
-        [actor, target],
-        queuedActions,
-        false,
-        {},
-        {}
-      );
+      const { rolls } = resolveTurn([actor, target], [actor, target], { queued_actions: queuedActions, active_pokemon_ids: ['actor', 'target'] }, {});
 
-      const critEvent = preview.chanceEvents.find(e => e.type === 'Critical Check');
-      expect(critEvent?.chance).toBe(0);
-      expect(critEvent?.label.toLowerCase()).includes('blocked by iron wall');
+      // No critical hit roll is asked against a crit-immune target (and it would be asked otherwise)
+      expect(rolls.some(r => r.key.startsWith('isCrit_'))).toBe(false);
+      const plain = createMockPokemon('target', 'opponent');
+      const control = resolveTurn([actor, plain], [actor, plain], { queued_actions: queuedActions, active_pokemon_ids: ['actor', 'target'] }, {});
+      expect(control.rolls.find(r => r.key === 'isCrit_actor_with_Slash_on_target')?.label).toContain('(4.17%)');
     });
   });
 
@@ -350,7 +327,7 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
       };
 
       const overrides = {
-        'willApplyEffect_Thunderbolt_on_target': true
+        'willApplyEffect_actor_Thunderbolt_on_target': true
       };
 
       const res = resolveTurn([target, actor], [target, actor], session, overrides);

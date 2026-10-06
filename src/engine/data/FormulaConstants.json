@@ -46,9 +46,5 @@
   "CRITICAL_HIT_MULTIPLIER": {
     "formula": "1.5",
     "description": "Critical hit damage multiplier."
-  },
-  "TABLETOP_DC_FORMULA": {
-    "formula": "max(1, 21 - round(percentage / 5))",
-    "description": "Maps any percentage chance (e.g. accuracy, status effect) to a d20 roll target."
   }
 }

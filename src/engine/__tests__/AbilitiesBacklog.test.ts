@@ -969,22 +969,17 @@ describe('Abilities Backlog Integration Tests', () => {
   });
 
   describe('11. Dynamic Contact Status and Spore Split Override Tests', () => {
-    it('should dynamically detect on-hit reaction abilities and generate checkboxes', () => {
+    it('should dynamically detect on-hit reaction abilities and ask for a roll', () => {
       const attacker = createMockPokemon('attacker', 'player', 'none');
       const defender = createMockPokemon('defender', 'opponent', 'static');
-      const session = { queued_actions: {} };
+      const session = {
+        queued_actions: { 'attacker': { pokemonId: 'attacker', type: 'FIGHT', moveName: 'Tackle', targetIds: ['defender'] } },
+        active_pokemon_ids: ['attacker', 'defender']
+      };
+      const { rolls } = resolveTurn([attacker, defender], [attacker, defender], session, {});
 
-      const preview = calculateTurnPreview(
-        [attacker, defender],
-        { 'attacker': { pokemonId: 'attacker', type: 'FIGHT', moveName: 'Tackle', targetIds: ['defender'] } },
-        false,
-        {},
-        session,
-        [attacker, defender]
-      );
-
-      // Verify that static override checkbox is generated
-      const staticEvent = preview.chanceEvents.find(e => e.key.startsWith('willTriggerStatic_'));
+      // The resolver asks for the Static roll
+      const staticEvent = rolls.find(e => e.key.startsWith('willTriggerStatic_'));
       expect(staticEvent).toBeDefined();
       expect(staticEvent?.chance).toBe(30);
     });
@@ -992,21 +987,16 @@ describe('Abilities Backlog Integration Tests', () => {
     it('should generate split status checkboxes for effect-spore', () => {
       const attacker = createMockPokemon('attacker', 'player', 'none');
       const defender = createMockPokemon('defender', 'opponent', 'effect-spore');
-      const session = { queued_actions: {} };
+      const session = {
+        queued_actions: { 'attacker': { pokemonId: 'attacker', type: 'FIGHT', moveName: 'Tackle', targetIds: ['defender'] } },
+        active_pokemon_ids: ['attacker', 'defender']
+      };
+      const { rolls } = resolveTurn([attacker, defender], [attacker, defender], session, {});
 
-      const preview = calculateTurnPreview(
-        [attacker, defender],
-        { 'attacker': { pokemonId: 'attacker', type: 'FIGHT', moveName: 'Tackle', targetIds: ['defender'] } },
-        false,
-        {},
-        session,
-        [attacker, defender]
-      );
-
-      // Verify three separate spore checkboxes are generated
-      const poisonEvent = preview.chanceEvents.find(e => e.key.includes('willTriggerEffectSpore_poison_'));
-      const paralysisEvent = preview.chanceEvents.find(e => e.key.includes('willTriggerEffectSpore_paralysis_'));
-      const sleepEvent = preview.chanceEvents.find(e => e.key.includes('willTriggerEffectSpore_sleep_'));
+      // Three separate Effect Spore rolls
+      const poisonEvent = rolls.find(e => e.key.includes('willTriggerEffectSpore_poison_'));
+      const paralysisEvent = rolls.find(e => e.key.includes('willTriggerEffectSpore_paralysis_'));
+      const sleepEvent = rolls.find(e => e.key.includes('willTriggerEffectSpore_sleep_'));
 
       expect(poisonEvent).toBeDefined();
       expect(paralysisEvent).toBeDefined();
@@ -1062,7 +1052,7 @@ describe('Abilities Backlog Integration Tests', () => {
       expect(isPoisoned).toBe(false);
     });
 
-    it('should dynamically scan turn-end chance conditions and generate checkboxes', () => {
+    it('should dynamically scan turn-end chance conditions and ask for a roll', () => {
       const customGuy = createMockPokemon('customguy', 'player', 'custom-ab') as any;
       customGuy.custom_ability = {
         name: 'Heal Spores',
@@ -1085,17 +1075,8 @@ describe('Abilities Backlog Integration Tests', () => {
         ]
       };
 
-      const session = { queued_actions: {} };
-      const preview = calculateTurnPreview(
-        [customGuy],
-        {},
-        false,
-        {},
-        session,
-        [customGuy]
-      );
-
-      const healEvent = preview.chanceEvents.find(e => e.key === 'will_heal_spores_customguy');
+      const { rolls } = resolveTurn([customGuy], [customGuy], { queued_actions: {}, active_pokemon_ids: ['customguy'] }, {});
+      const healEvent = rolls.find(e => e.key === 'will_heal_spores_customguy');
       expect(healEvent).toBeDefined();
       expect(healEvent?.chance).toBe(40);
     });

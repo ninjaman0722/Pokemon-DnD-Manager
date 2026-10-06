@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { Modal } from '../../atoms/Modal';
-import { Checkbox } from '../../atoms/Checkbox';
 import { Typography } from '../../atoms/Typography';
 import { Button } from '../../atoms/Button';
 
 import { TYPE_COLORS } from '../../../utils/constants';
 import { getCustomList } from '../../../firebase/db';
+import { isAnswered, type Roll } from '../../../engine/rolls';
 
 // Helper to generate a consistent color for unknown types
 function getCustomTypeColor(type: string): string {
@@ -22,7 +22,8 @@ export interface TurnResolutionModalProps {
   isOpen: boolean;
   onClose: () => void;
   previewActions: any[];
-  chanceEvents: any[];
+  /** Rolls the turn needs (from dryRunTurn), in the order the resolver asks for them */
+  rolls: Roll[];
   dmOverrides: Record<string, any>;
   onOverrideChange: (key: string, value: any) => void;
   onExecute: () => Promise<void>;
@@ -33,7 +34,7 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
   isOpen,
   onClose,
   previewActions,
-  chanceEvents,
+  rolls,
   dmOverrides,
   onOverrideChange,
   onExecute,
@@ -73,20 +74,13 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Exclude target-specific checks from the bottom list since they will be rendered inline inside target cards
-  const globalChanceEvents = chanceEvents.filter(event => {
-    const isTargetSpecific = event.type === 'Accuracy Check' || 
-                             event.type === 'Critical Check' || 
-                             (event.type === 'Ability Check' && event.targetId !== undefined && event.key.includes('_on_'));
-    return !isTargetSpecific;
-  });
-
-  const groupedEvents = globalChanceEvents.reduce((acc: Record<string, any[]>, event) => {
-    const type = event.type || 'General';
-    if (!acc[type]) acc[type] = [];
-    acc[type].push(event);
-    return acc;
-  }, {});
+  const unanswered = rolls.filter(r => !isAnswered(r, dmOverrides[r.key])).length;
+  const pick = (selected: boolean) =>
+    `min-h-[44px] min-w-[44px] px-3 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+      selected
+        ? 'bg-[var(--color-warning)] border-[var(--color-warning)] text-[var(--color-on-condition)]'
+        : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-core)] hover:bg-[var(--bg-panel)]'
+    }`;
 
   return (
     <Modal
@@ -101,7 +95,7 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
     >
       <div className="space-y-6 text-[var(--text-core)] max-h-[75dvh] overflow-y-auto pr-2 custom-scrollbar">
         <Typography variant="body" color="subtle" className="text-xs">
-          Review the estimated action outcomes below. You can physically roll real dice and toggle these overrides to force hits, misses, criticals, or status changes, then execute the round!
+          Roll real dice at the table for each roll below and enter the result. Damage shows the range over the damage roll (85–100) until you enter it. The round executes once every roll is answered.
         </Typography>
 
         {/* 1. PREVIEWED ACTIONS TIMELINE */}
@@ -176,10 +170,9 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                     {/* Right Column: Targets & Estimated Damages */}
                     <div className="space-y-2 shrink-0 w-full md:w-[30rem]">
                       {action.targetResolutions?.map((res: any, rIdx: number) => {
-                        const finalDamage = dmOverrides[`willHit_${action.pokemonId}_with_${(action.actionDetails?.moveName || '').replace(/ /g, '_')}_on_${res.targetId}`] === false 
-                          ? 0 
-                          : res.expectedDamage;
-                        
+                        const damageText = res.minDamage !== undefined && res.minDamage !== res.expectedDamage
+                          ? `${res.minDamage}–${res.expectedDamage} HP`
+                          : `${res.expectedDamage} HP`;
                         const isFaint = res.resolutionText?.includes('FAINTED');
 
                         return (
@@ -215,38 +208,12 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                                   </Typography>
                                 ) : (
                                   <Typography component="span" className="font-mono font-bold text-orange-400 text-sm">
-                                    {finalDamage} HP
+                                    {damageText}
                                   </Typography>
                                 )}
                               </div>
                             </div>
 
-                            {/* Target-Specific Overrides (Inline Checkboxes) */}
-                            {res.chances && res.chances.length > 0 && (
-                              <div className="flex flex-wrap gap-2 pt-2 border-t border-[var(--border-subtle)]/45 mt-1.5">
-                                {res.chances.map((event: any) => {
-                                  const isParentChecked = event.dependsOn ? (dmOverrides[event.dependsOn] !== false) : true;
-                                  if (!isParentChecked) return null;
-
-                                  return (
-                                    <label 
-                                      key={event.key} 
-                                      className="flex items-center gap-2 px-2.5 py-1 bg-[var(--bg-surface)]/60 border border-[var(--border-subtle)] rounded-lg text-[10px] transition-colors cursor-pointer text-[var(--text-core)] hover:text-white font-sans"
-                                    >
-                                      <Checkbox
-                                        checked={!!dmOverrides[event.key]}
-                                        onChange={(e) => onOverrideChange(event.key, e.target.checked)}
-                                        color="warning"
-                                      />
-                                      <Typography component="span" className="capitalize leading-none font-bold flex items-center gap-1">
-                                        {event.type === 'Accuracy Check' ? 'Hit?' : event.type === 'Critical Check' ? 'Critical Hit?' : event.label.split('?')[0] + '?'}
-                                        <strong className="opacity-60 font-black font-mono">({event.chance}%)</strong>
-                                      </Typography>
-                                    </label>
-                                  );
-                                })}
-                              </div>
-                            )}
                           </div>
                         );
                       })}
@@ -258,56 +225,60 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
           )}
         </div>
 
-        {/* 2. CHANCE RESOLUTIONS LIST WITH DUAL DISPLAY CHECKS */}
-        {chanceEvents.length > 0 && (
-          <div className="space-y-4">
+        {/* 2. ROLLS THE TURN NEEDS */}
+        {rolls.length > 0 && (
+          <div className="space-y-3">
             <Typography variant="label" className="text-[var(--text-core)] uppercase tracking-widest text-[10px] font-bold border-b border-[var(--border-subtle)] pb-1.5 block">
-              DM Override Roll Resolution Checks
+              🎲 Roll for these ({rolls.length - unanswered}/{rolls.length} answered)
             </Typography>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {Object.entries(groupedEvents).map(([type, events]) => (
-                <div key={type} className="p-4 bg-[var(--bg-surface)]/60 border border-[var(--border-subtle)] shadow-inner rounded-xl space-y-3">
-                  <Typography variant="h4" className="text-amber-300 font-bold border-b border-[var(--border-subtle)] pb-1 flex items-center gap-2">
-                    {type === 'Status Check' ? '💫 Status Condition Checks' : type === 'Accuracy Check' ? '🎯 Move Accuracy Rolls' : type === 'Critical Check' ? '✨ Critical Hit Rolls' : '🎲 Procs & Events'}
-                  </Typography>
-
-                  <div className="space-y-2">
-                    {events.map((event) => {
-                      const isParentChecked = event.dependsOn ? (dmOverrides[event.dependsOn] !== false) : true;
-                      if (!isParentChecked) return null;
-
-                      const otherCheckedInGroup = event.mutuallyExclusiveGroup &&
-                        Object.entries(dmOverrides).some(([key, val]) => {
-                          const other = chanceEvents.find(e => e.key === key);
-                          return val === true && other?.mutuallyExclusiveGroup === event.mutuallyExclusiveGroup && other.key !== event.key;
-                        });
-
-                      const isGroupDisabled = otherCheckedInGroup;
-                      
-                      return (
-                        <label 
-                          key={event.key} 
-                          className={`flex items-center gap-3 p-2 bg-[var(--bg-surface)]/40 hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg text-xs transition-colors cursor-pointer ${
-                            isGroupDisabled ? 'opacity-40 cursor-not-allowed' : ''
+            <ul className="space-y-2">
+              {rolls.map(roll => {
+                const answer = dmOverrides[roll.key];
+                const done = isAnswered(roll, answer);
+                return (
+                  <li
+                    key={roll.key}
+                    className={`flex flex-col sm:flex-row sm:items-center gap-2 p-3 rounded-xl border bg-[var(--bg-surface)]/60 ${done ? 'border-[var(--border-subtle)]' : 'border-[var(--color-warning)]'}`}
+                  >
+                    <Typography component="span" className="flex-1 text-sm text-[var(--text-core)] leading-snug">
+                      {roll.label}
+                    </Typography>
+                    <div className="flex flex-wrap gap-2" role="group" aria-label={roll.label}>
+                      {roll.choices ? (
+                        roll.choices.map(choice => (
+                          <button key={choice.value} type="button" aria-pressed={answer === choice.value}
+                            className={pick(answer === choice.value)} onClick={() => onOverrideChange(roll.key, choice.value)}>
+                            {choice.label}
+                          </button>
+                        ))
+                      ) : roll.min !== undefined && roll.max !== undefined ? (
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={roll.min}
+                          max={roll.max}
+                          placeholder={`${roll.min}–${roll.max}`}
+                          aria-label={roll.label}
+                          value={typeof answer === 'number' ? answer : ''}
+                          onChange={e => {
+                            const n = Number(e.target.value);
+                            onOverrideChange(roll.key, e.target.value === '' || !Number.isInteger(n) ? undefined : n);
+                          }}
+                          className={`min-h-[44px] w-28 px-3 rounded-lg border bg-[var(--bg-surface)] text-[var(--text-core)] font-mono text-sm ${
+                            answer === undefined || done ? 'border-[var(--border-subtle)]' : 'border-[var(--color-danger)]'
                           }`}
-                        >
-                          <Checkbox
-                            checked={!!dmOverrides[event.key]}
-                            disabled={!!isGroupDisabled}
-                            onChange={(e) => onOverrideChange(event.key, e.target.checked)}
-                            color="warning"
-                          />
-                          <Typography component="span" className="capitalize flex-1 leading-tight text-[var(--text-core)] font-sans">
-                            {event.label}
-                          </Typography>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
+                        />
+                      ) : (
+                        <>
+                          <button type="button" aria-pressed={answer === true} className={pick(answer === true)} onClick={() => onOverrideChange(roll.key, true)}>Yes</button>
+                          <button type="button" aria-pressed={answer === false} className={pick(answer === false)} onClick={() => onOverrideChange(roll.key, false)}>No</button>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         )}
       </div>
@@ -323,12 +294,16 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
         
         <Button variant="primary" 
           onClick={onExecute} 
-          disabled={isExecuting || previewActions.length === 0}
+          disabled={isExecuting || previewActions.length === 0 || unanswered > 0}
           className="flex-grow py-3 text-sm font-bold bg-gradient-to-r from-red-600 via-orange-500 to-red-600 border-none shadow-lg shadow-[var(--shadow-card)]/20 text-white cursor-pointer relative overflow-hidden flex items-center justify-center gap-2 p-3">
           {isExecuting ? (
             <Typography component="span" className="flex items-center gap-2">
               <strong className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></strong>
               Executing turn...
+            </Typography>
+          ) : unanswered > 0 ? (
+            <Typography component="span" className="flex items-center gap-2 uppercase tracking-wider">
+              Answer {unanswered} roll{unanswered === 1 ? '' : 's'} first
             </Typography>
           ) : (
             <Typography component="span" className="flex items-center gap-2 uppercase tracking-wider">

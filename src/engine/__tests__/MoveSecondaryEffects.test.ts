@@ -71,7 +71,7 @@ describe('VTT Move Secondary Effects Integration Tests', () => {
 
       const overrides = {
         'expectedDamage_pika_Thunderbolt_target': 10,
-        'willApplyEffect_Thunderbolt_on_target': true
+        'willApplyEffect_pika_Thunderbolt_on_target': true
       };
 
       const res = resolveTurn([pika, target], [pika, target], session, overrides);
@@ -93,7 +93,7 @@ describe('VTT Move Secondary Effects Integration Tests', () => {
 
       const overrides = {
         'expectedDamage_pika_Thunderbolt_target': 10,
-        'willApplyEffect_Thunderbolt_on_target': false
+        'willApplyEffect_pika_Thunderbolt_on_target': false
       };
 
       const res = resolveTurn([pika, target], [pika, target], session, overrides);
@@ -118,7 +118,7 @@ describe('VTT Move Secondary Effects Integration Tests', () => {
 
       const overrides = {
         'expectedDamage_pika_Sludge_Bomb_target': 10,
-        'willApplyEffect_Sludge_Bomb_on_target': true // Attempt to force it
+        'willApplyEffect_pika_Sludge_Bomb_on_target': true // Attempt to force it
       };
 
       const res = resolveTurn([pika, target], [pika, target], session, overrides);
@@ -166,7 +166,7 @@ describe('VTT Move Secondary Effects Integration Tests', () => {
 
       const overrides = {
         'expectedDamage_pika_Acid_target': 5,
-        'willApplyEffect_Acid_on_target': true
+        'willApplyEffect_pika_Acid_on_target': true
       };
 
       const res = resolveTurn([pika, target], [pika, target], session, overrides);
@@ -189,7 +189,7 @@ describe('VTT Move Secondary Effects Integration Tests', () => {
 
       const overrides = {
         'expectedDamage_pika_Acid_target': 5,
-        'willApplyEffect_Acid_on_target': true
+        'willApplyEffect_pika_Acid_on_target': true
       };
 
       const res = resolveTurn([pika, target], [pika, target], session, overrides);

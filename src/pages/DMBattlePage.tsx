@@ -24,7 +24,8 @@ import { buildTurnOrder, isSpeedReversed } from '../engine/turnOrder';
 import { buildCombatants, getMultiHitRange, getTargetOptions, resolveReplacement, SINGLE_TARGET_TYPES } from '../engine/battleSetup';
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
 import { calculateTurnPreview } from '../engine/TurnPreviewCalculator';
-import { resolveTurn } from '../engine/TurnResolver';
+import { resolveTurn, dryRunTurn } from '../engine/TurnResolver';
+import { unansweredRolls } from '../engine/rolls';
 import { getAbilityTriggers } from '../engine/rules/triggers';
 // removed MUI imports
 
@@ -603,6 +604,8 @@ export default function DMBattlePage() {
         session,
         dmOverrides
       );
+      // The program never rolls: a turn with an unanswered roll is not saved
+      if (unansweredRolls(resolutionResult.rolls, dmOverrides).length > 0) return;
 
       // Update individual properties
       for (const [id, hp] of Object.entries(resolutionResult.hpUpdates)) {
@@ -658,6 +661,8 @@ export default function DMBattlePage() {
     session,
     combatants
   );
+  // The rolls the turn needs come from the resolver itself (a dry run on copies), re-run as the DM answers
+  const turnRolls = showResolutionModal ? dryRunTurn(activeCombatants, combatants, session, dmOverrides) : [];
 
   const activeTimelineList = turnOrderList;
 
@@ -760,7 +765,7 @@ export default function DMBattlePage() {
                 </Typography>
                 {targetingInfo.isMultiHit && (
                   <div className="flex items-center gap-2 bg-[var(--bg-surface)]/40 px-3 py-1.5 rounded-xl border border-white/10 shrink-0">
-                    <Typography component="span" className="text-[11px] font-bold text-[var(--text-core)] uppercase tracking-wider">Hits: {targetingInfo.selectedIds.length} / {targetingInfo.hitCount}</Typography>
+                    <Typography component="span" className="text-[11px] font-bold text-[var(--text-core)] uppercase tracking-wider">Roll for number of hits ({targetingInfo.minHits}–{targetingInfo.maxHits}) · targeted {targetingInfo.selectedIds.length} / {targetingInfo.hitCount}</Typography>
                     <button 
                       onClick={() => {
                         const prevHits = targetingInfo.hitCount;
@@ -778,15 +783,6 @@ export default function DMBattlePage() {
                       }}
                       className="w-11 h-11 flex items-center justify-center bg-[var(--bg-surface)]/70 hover:bg-slate-850 border border-[var(--border-subtle)] text-white text-xs font-black cursor-pointer rounded transition-colors"
                     >+</button>
-                    <button 
-                      onClick={() => {
-                        const count = Math.floor(Math.random() * (targetingInfo.maxHits - targetingInfo.minHits + 1)) + targetingInfo.minHits;
-                        setTargetingInfo(prev => ({ ...prev, hitCount: count, selectedIds: [] }));
-                      }}
-                      className="ml-2 min-h-[44px] !py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-[var(--bg-surface)] text-white hover:bg-slate-850 border border-[var(--border-subtle)] cursor-pointer rounded transition-all shadow-sm flex items-center justify-center"
-                    >
-                      🎲 Roll
-                    </button>
                   </div>
                 )}
               </div>
@@ -1171,7 +1167,7 @@ export default function DMBattlePage() {
         isOpen={showResolutionModal}
         onClose={() => setShowResolutionModal(false)}
         previewActions={previewData.previewActions}
-        chanceEvents={previewData.chanceEvents}
+        rolls={turnRolls}
         dmOverrides={dmOverrides}
         onOverrideChange={(key, val) => setDmOverrides(prev => ({ ...prev, [key]: val }))}
         onExecute={handleExecuteSimulatedTurn}

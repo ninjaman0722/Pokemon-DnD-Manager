@@ -27,6 +27,7 @@ import {
 
 import { checkImmobilization } from './turn/TurnImmobilization';
 import { executeMoveAction } from './turn/TurnMoveExecutor';
+import { recordRolls, rollFor, type Roll } from './rolls';
 
 interface TurnResolutionResult {
   logs: string[];
@@ -35,24 +36,47 @@ interface TurnResolutionResult {
   statStageUpdates: Record<string, Record<string, number>>;
   sessionUpdates: any;
   updatedCombatants?: any[];
+  /** Every roll this turn asked the table for. If any is unanswered (see unansweredRolls), don't save the result. */
+  rolls: Roll[];
 }
 
+/**
+ * Resolves a round. Never rolls: each chance event is a rollFor answered from dmOverrides. Run it on copies
+ * first (dryRunTurn) to list the rolls the turn needs, and only save a result whose rolls are all answered.
+ */
 export function resolveTurn(
   activeCombatants: any[],
   combatantsAll: any[],
   session: any,
   dmOverrides: Record<string, any>
 ): TurnResolutionResult {
-  const engineContext = { session, battleEngine: { weather: session.field_effects?.weather || 'Clear', combatants: activeCombatants } };
-  const isTrickRoom = isSpeedReversed(session, activeCombatants);
+  // The preview only orders actions and picks targets; it must not ask for rolls itself.
   const { previewActions } = calculateTurnPreview(
     activeCombatants,
     session.queued_actions || {},
-    isTrickRoom,
+    isSpeedReversed(session, activeCombatants),
     dmOverrides,
     session,
     combatantsAll
   );
+  const { result, rolls } = recordRolls(dmOverrides, () => runTurn(previewActions, activeCombatants, combatantsAll, session, dmOverrides));
+  return { ...result, rolls };
+}
+
+/** resolveTurn on copies, so nothing on the page changes: use its `rolls` to ask the DM before executing. */
+export function dryRunTurn(activeCombatants: any[], combatantsAll: any[], session: any, dmOverrides: Record<string, any>): Roll[] {
+  const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v ?? null));
+  return resolveTurn(copy(activeCombatants), copy(combatantsAll), copy(session), dmOverrides).rolls;
+}
+
+function runTurn(
+  previewActions: any[],
+  activeCombatants: any[],
+  combatantsAll: any[],
+  session: any,
+  dmOverrides: Record<string, any>
+): Omit<TurnResolutionResult, 'rolls'> {
+  const engineContext = { session, battleEngine: { weather: session.field_effects?.weather || 'Clear', combatants: activeCombatants } };
 
   const nextLogs: string[] = [];
   const hpUpdates: Record<string, number> = {};
@@ -397,8 +421,7 @@ export function resolveTurn(
     // Harvest berry restoration
     if (checkDynamicProperty(c, engineContext, 'harvest_active') && c.held_item_consumed && c.current_hp > 0) {
       const isSun = weatherMatches(effectiveWeather, 'sun');
-      const chance = isSun ? 1.0 : 0.5;
-      if (Math.random() < chance) {
+      if (rollFor(`harvest_${c.id}`, `${logName}'s Harvest restores its berry?`, { chance: isSun ? 100 : 50 })) {
         c.held_item_consumed = false;
         const abName = formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id || 'Harvest');
         const itemName = formatAbilityName(c.held_item_id || 'Berry');
@@ -410,8 +433,11 @@ export function resolveTurn(
     if (checkDynamicProperty(c, engineContext, 'healer_active') && c.current_hp > 0) {
       const activeAllies = activeStates.filter((other: any) => other.side === c.side && other.id !== c.id && other.current_hp > 0);
       const alliesWithStatus = activeAllies.filter((other: any) => other.status_conditions && other.status_conditions.length > 0);
-      if (alliesWithStatus.length > 0 && Math.random() < 0.3) {
-        const targetAlly = alliesWithStatus[Math.floor(Math.random() * alliesWithStatus.length)];
+      if (alliesWithStatus.length > 0 && rollFor(`healer_${c.id}`, `${logName}'s Healer cures an ally?`, { chance: 30 })) {
+        const pick = rollFor(`healerTarget_${c.id}`, `Which ally does ${logName}'s Healer cure?`, {
+          choices: alliesWithStatus.map((a: any) => ({ value: a.id, label: `${a.name || a.species_id} (${a.status_conditions.map((s: any) => s.type).join(', ')})` }))
+        });
+        const targetAlly = alliesWithStatus.find((a: any) => a.id === pick) || alliesWithStatus[0];
         const curableTypes = ['burn', 'paralysis', 'sleep', 'poison', 'badly poisoned', 'freeze'];
         const condIndex = targetAlly.status_conditions.findIndex((cond: any) => curableTypes.includes(cond.type.toLowerCase()));
         if (condIndex !== -1) {

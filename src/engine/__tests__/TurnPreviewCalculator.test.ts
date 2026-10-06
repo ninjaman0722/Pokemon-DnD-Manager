@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { calculateTurnPreview } from '../TurnPreviewCalculator';
+import { resolveTurn } from '../TurnResolver';
 
 describe('TurnPreviewCalculator Engine', () => {
   const pika = {
@@ -63,9 +64,10 @@ describe('TurnPreviewCalculator Engine', () => {
       }
     };
 
-    // Case 1: wake up is undefined/false -> immobilized
-    const { previewActions, chanceEvents } = calculateTurnPreview([pika, asleepEevee], actions, false, {});
-    expect(chanceEvents.some(e => e.key === 'willWakeUp_eevee')).toBe(true);
+    // Case 1: wake up is undefined/false -> immobilized; the resolver asks for the wake-up roll
+    const { previewActions } = calculateTurnPreview([pika, asleepEevee], actions, false, {});
+    const { rolls } = resolveTurn([pika, asleepEevee], [pika, asleepEevee], { queued_actions: actions, active_pokemon_ids: ['pika', 'eevee'] }, {});
+    expect(rolls.some(e => e.key === 'willWakeUp_eevee')).toBe(true);
     
     const eeveePreview = previewActions.find(p => p.pokemonId === 'eevee');
     expect(eeveePreview?.resolutionText).toBe('💤 Fast asleep!');
@@ -86,9 +88,9 @@ describe('TurnPreviewCalculator Engine', () => {
       }
     };
 
-    const { chanceEvents } = calculateTurnPreview([pika, eevee], actions, false, {});
-    // Eevee uses physical Tackle on Pika (who has Static), should trigger Static contact check
-    expect(chanceEvents.some(e => e.key === 'willTriggerStatic_pika_on_eevee')).toBe(true);
+    const { rolls } = resolveTurn([pika, eevee], [pika, eevee], { queued_actions: actions, active_pokemon_ids: ['pika', 'eevee'] }, {});
+    // Eevee uses physical Tackle on Pika (who has Static), should ask for the Static roll
+    expect(rolls.some(e => e.key === 'willTriggerStatic_pika_on_eevee')).toBe(true);
   });
 
   it('should automate held berry cures like chesto-berry', () => {
@@ -107,9 +109,10 @@ describe('TurnPreviewCalculator Engine', () => {
       }
     };
 
-    const { previewActions, chanceEvents } = calculateTurnPreview([pika, asleepEevee], actions, false, {});
-    // Chesto berry cures sleep instantly at start of turn, so no wake-up chance is generated
-    expect(chanceEvents.some(e => e.key === 'willWakeUp_eevee')).toBe(false);
+    const { previewActions } = calculateTurnPreview([pika, asleepEevee], actions, false, {});
+    // Chesto berry cures sleep instantly at start of turn, so no wake-up roll is asked
+    const { rolls } = resolveTurn([pika, asleepEevee], [pika, asleepEevee], { queued_actions: actions, active_pokemon_ids: ['pika', 'eevee'] }, {});
+    expect(rolls.some(e => e.key === 'willWakeUp_eevee')).toBe(false);
     
     const eeveePreview = previewActions.find(p => p.pokemonId === 'eevee');
     expect(eeveePreview?.resolutionText).toBe('🍓 Ate held chesto berry!');

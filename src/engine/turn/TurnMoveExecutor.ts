@@ -1,5 +1,8 @@
 import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
-import { calculateBaseRawDamage } from '../DamageCalculator';
+import { calculateBaseRawDamage, isFixedDamageMove } from '../DamageCalculator';
+import { rollFor, moveRollKey, BASE_CRIT_CHANCE, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
+import { evaluateMathExpression } from '../../utils/formulaEvaluator';
+import FormulaConstants from '../data/FormulaConstants.json';
 import {
   doesAttackerBypassAbilities,
   isCombatantLevitating,
@@ -15,7 +18,9 @@ import {
   resolveCustomAbilityLog,
   getPassiveActionParameters,
   getModifiedMoveType,
-  isTargetImmuneToPriority
+  isTargetImmuneToPriority,
+  getCombatantAccuracyMultiplier,
+  getCombatantWeatherEvasion
 } from '../CombatantProperties';
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
@@ -327,6 +332,8 @@ export function executeMoveAction(
   }
 
   const hitIndexMap: Record<string, number> = {};
+  const hitsTarget: Record<string, boolean> = {};
+  const moveLabel = `${actorLogName}'s ${moveName.replace(/-/g, ' ')}`;
   const actorPreviousHp = actor.current_hp;
 
   const targetInitialHp: Record<string, number> = {};
@@ -358,7 +365,6 @@ export function executeMoveAction(
           const moveData = actor.moves_details?.[moveName] || {};
           const moveType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext).toLowerCase();
           res.multiplier = getMoveTypeMultiplier(moveType, target, session, engineContext);
-          res.expectedDamage = calculateBaseRawDamage(actor, target, moveData, res.multiplier, 1, session.field_effects?.weather || 'Clear', false, engineContext);
         } else {
           const targetLogName = target.name || target.species_id;
           nextLogs.push(`❌ ${targetLogName} was already fainted! ${actorLogName}'s move failed.`);
@@ -471,8 +477,6 @@ export function executeMoveAction(
         continue;
       }
 
-      const isCrit = !!res.isCrit && !checkDynamicProperty(target, engineContext, 'critical_immunity');
-
       const hasNoGuard = checkDynamicProperty(actor, engineContext, 'no_guard_active') || 
                          checkDynamicProperty(target, engineContext, 'no_guard_active');
 
@@ -482,9 +486,21 @@ export function executeMoveAction(
         hitIndexMap[target.id]++;
       }
       const index = hitIndexMap[target.id];
+      const hitLabel = index > 0 ? ` (hit ${index + 1})` : '';
 
-      const hitKey = `willHit_${actor.id}_with_${moveName.replace(/ /g, '_')}_on_${target.id}_hit_${index}`;
-      const isHit = hasNoGuard ? true : (dmOverrides[hitKey] ?? dmOverrides[`willHit_${actor.id}_with_${moveName.replace(/ /g, '_')}_on_${target.id}`] ?? true);
+      // One accuracy roll per target; every hit of a multi-hit move shares it
+      if (hitsTarget[target.id] === undefined) {
+        const accuracy = Math.round((moveData.accuracy ?? 100)
+          * getCombatantAccuracyMultiplier(actor, session)
+          * getCombatantWeatherEvasion(target, session.field_effects?.weather || session.weather || '', session));
+        hitsTarget[target.id] = hasNoGuard || rollFor(
+          moveRollKey('willHit', actor.id, moveName, target.id),
+          `${moveLabel} hits ${targetLogName}?`,
+          { chance: accuracy > 0 ? accuracy : 100, assume: true },
+          dmOverrides
+        );
+      }
+      const isHit = hitsTarget[target.id];
 
       if (!isHit) {
         nextLogs.push(`❌ The attack missed ${targetLogName}!`);
@@ -610,8 +626,31 @@ export function executeMoveAction(
       if (wasAbsorbed) continue;
 
       const previousHp = target.current_hp;
+      const calcMove = { id: moveData.id || moveName, name: moveData.name || moveName, category: moveData.category, type: moveData.type, power: moveData.power || moveData.base_power || 0 };
+      const rollsDamage = (moveData.category || 'physical').toLowerCase() !== 'status' && !isFixedDamageMove(calcMove);
+      const isCrit = rollsDamage && !checkDynamicProperty(target, engineContext, 'critical_immunity') && rollFor(
+        moveRollKey('isCrit', actor.id, moveName, target.id, index),
+        `${moveLabel} lands a critical hit on ${targetLogName}${hitLabel}?`,
+        { chance: BASE_CRIT_CHANCE },
+        dmOverrides
+      );
+      // The DM can type the damage outright; otherwise it's the formula with the table's damage roll (85-100)
       const expectedDamageKey = `expectedDamage_${actor.id}_${moveName.replace(/ /g, '_')}_${target.id}`;
-      let dmg = dmOverrides[expectedDamageKey] ?? res.expectedDamage;
+      let dmg: number = dmOverrides[expectedDamageKey];
+      if (dmg === undefined) {
+        const damageAt = (roll: number) => calculateBaseRawDamage(actor, target, calcMove, res.multiplier, 1, undefined, false, undefined, roll / 100);
+        dmg = damageAt(DAMAGE_ROLL_MAX);
+        if (rollsDamage && damageAt(DAMAGE_ROLL_MIN) !== dmg) {
+          const roll: number = rollFor(
+            moveRollKey('damageRoll', actor.id, moveName, target.id, index),
+            `Damage roll for ${moveLabel} on ${targetLogName}${hitLabel}`,
+            { min: DAMAGE_ROLL_MIN, max: DAMAGE_ROLL_MAX },
+            dmOverrides
+          );
+          dmg = damageAt(roll);
+        }
+      }
+      if (isCrit) dmg = Math.floor(dmg * evaluateMathExpression(FormulaConstants.CRITICAL_HIT_MULTIPLIER.formula, {}));
       const hasSturdy = checkDynamicProperty(target, engineContext, 'survive_fatal_hit') && !attackerBypasses;
 
       // Damage shields (Disguise, Ice Face): the first blocked hit does no damage. The form change, if any, is an on_hit_taken rule.
@@ -854,7 +893,10 @@ export function executeMoveAction(
             c.side === target.side && c.id !== target.id && c.current_hp > 0 && !nextActiveIds.includes(c.id)
           );
           if (benchedAllies.length > 0) {
-            const randomAlly = benchedAllies[Math.floor(Math.random() * benchedAllies.length)];
+            const pick = rollFor(`forcedSwitch_${target.id}`, `Which Pokémon is dragged in to replace ${targetLogName}?`, {
+              choices: benchedAllies.map(c => ({ value: c.id, label: c.name || c.species_id }))
+            }, dmOverrides);
+            const randomAlly = benchedAllies.find(c => c.id === pick) || benchedAllies[0];
             
             const targetIdIndex = nextActiveIds.indexOf(target.id);
             if (targetIdIndex > -1) {
@@ -1153,21 +1195,17 @@ export function executeMoveAction(
       
       const dancerTarget = activeStates.find((c: any) => c.id === dancerTargetId);
       let dancerMultiplier = 1.0;
-      let dancerExpectedDamage = 0;
       
       if (dancerTarget && moveCategory !== 'status') {
         const dancerMoveType = getModifiedMoveType(dancer, moveData.type || 'Normal', engineContext).toLowerCase();
         dancerMultiplier = getMoveTypeMultiplier(dancerMoveType, dancerTarget, session, engineContext);
-        dancerExpectedDamage = calculateBaseRawDamage(dancer, dancerTarget, moveData, dancerMultiplier, 1, session.field_effects?.weather || 'Clear', false, engineContext);
       }
       
       const dancerPreview = {
         targetResolutions: [{
           targetId: dancerTargetId,
           targetName: dancerTarget ? (dancerTarget.name || dancerTarget.species_id) : '',
-          expectedDamage: dancerExpectedDamage,
           multiplier: dancerMultiplier,
-          isCrit: false,
           resolutionText: ''
         }]
       };

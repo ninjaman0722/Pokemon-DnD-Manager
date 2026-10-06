@@ -187,7 +187,7 @@ describe('VTT Complex Moves Archetypes Integration Tests', () => {
       },
       active_pokemon_ids: ['attacker', 'normalTarget']
     };
-    const overridesA = { 'willHit_attacker_with_Fissure_on_normalTarget_hit_0': true };
+    const overridesA = { 'willHit_attacker_with_Fissure_on_normalTarget': true };
     const resA = resolveTurn([attacker, normalTarget], [attacker, normalTarget], sessionA, overridesA);
     console.log("FISSURE LOGS:", resA.logs);
     const finalNormalTarget = resA.updatedCombatants!.find(c => c.id === 'normalTarget');
@@ -200,7 +200,7 @@ describe('VTT Complex Moves Archetypes Integration Tests', () => {
       },
       active_pokemon_ids: ['attacker', 'bossTarget']
     };
-    const overridesB = { 'willHit_attacker_with_Fissure_on_bossTarget_hit_0': true };
+    const overridesB = { 'willHit_attacker_with_Fissure_on_bossTarget': true };
     const resB = resolveTurn([attacker, bossTarget], [attacker, bossTarget], sessionB, overridesB);
     const finalBossTarget = resB.updatedCombatants!.find(c => c.id === 'bossTarget');
     expect(finalBossTarget.current_hp).toBe(100);

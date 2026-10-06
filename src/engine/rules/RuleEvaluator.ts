@@ -37,6 +37,7 @@ import {
   moveHasFlag
 } from './ruleHelpers';
 import { getAbilityTriggers, getItemTriggers } from './triggers';
+import { rollFor } from '../rolls';
 
 export interface Rule {
   event: { id: string; parameters?: any };
@@ -633,7 +634,7 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       return context.actionDetails?.isCritical === true || context.isCritical === true;
 
     case 'check_chance': {
-      let chance = params.chance !== undefined ? evaluateFormula(String(params.chance), user, eventTarget, context) : 100;
+      let chance = params.chance !== undefined ? evaluateFormula(String(params.chance), user, eventTarget, context, true) : 100;
       const overrideKey = params.override_key;
       if (overrideKey === 'willWakeUp' && checkDynamicProperty(user, engineState(context), 'early_bird_active')) {
         chance = chance * 2;
@@ -644,16 +645,11 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       if (cacheKey && context.actionDetails && context.actionDetails[cacheKey] !== undefined) {
         resultVal = context.actionDetails[cacheKey];
       } else {
-        if (overrideKey && context.dmOverrides) {
-          const fullKey = `${overrideKey}_${user.id}`;
-          if (context.dmOverrides[fullKey] !== undefined) {
-            resultVal = context.dmOverrides[fullKey] === true;
-          } else {
-            resultVal = Math.random() * 100 <= chance;
-          }
-        } else {
-          resultVal = Math.random() * 100 <= chance;
-        }
+        const key = overrideKey
+          ? `${overrideKey}_${user.id}`
+          : `chance_${context.eventId || 'event'}_${slug(params.label || 'effect')}_${user.id}`;
+        const what = params.label || (overrideKey ? CHANCE_LABELS[overrideKey] : '') || `chance effect (${(context.eventId || 'event').replace(/_/g, ' ')})`;
+        resultVal = rollFor(key, `${nameOf(user)}: ${what}?`, { chance }, context.dmOverrides);
         if (cacheKey && context.actionDetails) {
           context.actionDetails[cacheKey] = resultVal;
         }
@@ -713,13 +709,25 @@ function statusDamageModifier(t: CombatantState, kind: string, amount: number, c
   return { amount, source };
 }
 
+/** Names for the built-in status rolls (StatusMechanics override keys). */
+const CHANCE_LABELS: Record<string, string> = {
+  willWakeUp: 'wakes up',
+  willThaw: 'thaws out',
+  isImmobilizedByLove: 'is immobilized by love',
+  isFullyParalyzed: 'is fully paralyzed',
+  willSnapOutOfConfusion: 'snaps out of confusion',
+  willHurtSelfInConfusion: 'hurts itself in confusion'
+};
+
 /**
- * Whether a chance effect applies. Secondary effects are suppressed by the user's suppress_secondary_effects
- * (Sheer Force), blocked by the target's Shield Dust, and their chance scaled by secondary_chance_multiplier
- * (Serene Grace); the DM's answer for the move's effect wins over the roll.
+ * Whether a chance effect applies; the DM rolls it (see rollFor). Secondary effects are suppressed by the
+ * user's suppress_secondary_effects (Sheer Force), blocked by the target's Shield Dust, and their chance
+ * scaled by secondary_chance_multiplier (Serene Grace). `what` names the effect in the roll prompt.
  */
-function secondaryApplies(params: Record<string, any>, chance: number, user: CombatantState, t: CombatantState, context: EvaluationContext, result: RuleExecutionResult): boolean {
-  if (params.is_secondary !== true) return Math.random() * 100 <= chance;
+function chanceApplies(params: Record<string, any>, chance: number, user: CombatantState, t: CombatantState, context: EvaluationContext, result: RuleExecutionResult, what: string, key?: string): boolean {
+  if (params.is_secondary !== true) {
+    return rollFor(key || `chance_${context.eventId || 'event'}_${slug(what)}_${user.id}_on_${t.id}`, `${nameOf(user)}: ${what}?`, { chance }, context.dmOverrides);
+  }
   const state = engineState(context);
   if (checkDynamicProperty(user, state, 'suppress_secondary_effects')) return false;
   if (!doesAttackerBypassAbilities(user, state) && checkDynamicProperty(t, state, 'shield_dust_effect')) {
@@ -731,12 +739,10 @@ function secondaryApplies(params: Record<string, any>, chance: number, user: Com
     const m = parseFloat(act.parameters?.multiplier);
     finalChance *= isNaN(m) ? 2 : m;
   }
-  if (context.dmOverrides) {
-    const moveName = context.move?.name || context.actionDetails?.moveName || '';
-    const effectKey = `willApplyEffect_${moveName.replace(/ /g, '_')}_on_${t.id}`;
-    if (context.dmOverrides[effectKey] !== undefined) return context.dmOverrides[effectKey] === true;
-  }
-  return Math.random() * 100 <= finalChance;
+  if (key) return rollFor(key, `${nameOf(user)}'s ${abilityName(user)}: ${what}?`, { chance: finalChance }, context.dmOverrides);
+  const moveName = context.move?.name || context.actionDetails?.moveName || '';
+  const effectKey = `willApplyEffect_${user.id}_${moveName.replace(/ /g, '_')}_on_${t.id}`;
+  return rollFor(effectKey, `${nameOf(user)}'s ${moveName.replace(/-/g, ' ')}: ${what}?`, { chance: finalChance }, context.dmOverrides);
 }
 
 const fillLog = (text: string, values: Record<string, string>) =>
@@ -852,8 +858,9 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         const stat = normalizeStatKey(params.stat || 'Attack');
         for (const t of targets) {
           const stages = evaluateFormula(String(params.stages || '0'), user, t, context);
-          const chance = evaluateFormula(params.chance !== undefined ? String(params.chance) : '100', user, t, context);
-          if (secondaryApplies(params, chance, user, t, context, result)) {
+          const chance = evaluateFormula(params.chance !== undefined ? String(params.chance) : '100', user, t, context, true);
+          const what = `${stat.replace(/-/g, ' ')} ${stages >= 0 ? '+' : ''}${stages} on ${nameOf(t)}`;
+          if (chanceApplies(params, chance, user, t, context, result, what)) {
             result.statModifications.push({ targetId: t.id, stat, stages, source: params.source });
           }
         }
@@ -864,22 +871,22 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         const status = params.status_name || '';
         if (!status) break;
         for (const t of targets) {
-          const chance = evaluateFormula(params.chance !== undefined ? String(params.chance) : '100', user, t, context);
-          let overrideKey: string | null = null;
+          const chance = evaluateFormula(params.chance !== undefined ? String(params.chance) : '100', user, t, context, true);
+          let overrideKey: string | undefined;
           const userAbility = user.ability_id || user.custom_ability?.name || user.ability?.name || '';
-          if (context.dmOverrides && userAbility) {
+          // Contact abilities (Static) and other non-move effects are keyed by ability; a move's secondary effect by move
+          if (userAbility) {
             if (context.eventId === 'on_attack_hit' && params.target === 'attacker') {
               overrideKey = getAbilityStatusOverrideKey(userAbility, status, user.id, t.id);
-            } else {
+            } else if (params.is_secondary !== true) {
               const cleanAb = userAbility.toLowerCase().replace(/[^a-z0-9]/g, '');
               const cleanStatus = status.toLowerCase().replace(/[^a-z0-9]/g, '');
               overrideKey = `willTriggerAbilityStatus_${cleanAb}_${cleanStatus}_${user.id}`;
             }
           }
-          const applies = overrideKey && context.dmOverrides?.[overrideKey] !== undefined
-            ? context.dmOverrides[overrideKey] === true
-            : secondaryApplies(params, chance, user, t, context, result);
-          if (applies) result.statusApplications.push({ targetId: t.id, status });
+          if (chanceApplies(params, chance, user, t, context, result, `${status} on ${nameOf(t)}`, overrideKey)) {
+            result.statusApplications.push({ targetId: t.id, status });
+          }
         }
         break;
       }
@@ -887,9 +894,9 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
       case 'set_weather':
       case 'set_terrain': {
         const isWeather = action.id === 'set_weather';
-        const chance = evaluateFormula(params.chance !== undefined ? String(params.chance) : '100', user, undefined, context);
-        if (!(Math.random() * 100 <= chance)) break;
+        const chance = evaluateFormula(params.chance !== undefined ? String(params.chance) : '100', user, undefined, context, true);
         const value = isWeather ? (params.weather_name || 'Clear') : (params.terrain_name || 'None');
+        if (!rollFor(`${action.id}_${slug(value)}_${user.id}`, `${userName}: sets ${value}${isWeather ? '' : ' Terrain'}?`, { chance }, context.dmOverrides)) break;
         const key = isWeather ? 'weather' : 'terrain';
         if (context.battleEngine) context.battleEngine[key] = value;
         if (context.session) {
@@ -995,7 +1002,10 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           if (resolved && copyable(resolved)) candidates = [resolved];
         }
         if (candidates.length === 0) break;
-        const source = candidates[Math.floor(Math.random() * candidates.length)];
+        const pick = rollFor(`copyAbility_${user.id}`, `Which ability does ${userName} copy?`, {
+          choices: candidates.map((c: any) => ({ value: c.id, label: `${nameOf(c)} (${formatAbilityName(c.ability_id)})` }))
+        }, context.dmOverrides);
+        const source = candidates.find((c: any) => c.id === pick) || candidates[0];
         user.original_ability_id = user.ability_id || 'none';
         user.ability_id = source.ability_id;
         user.ability = source.ability;
@@ -1155,9 +1165,10 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
       case 'moody_trigger':
         for (const t of targets) {
           const stats = ['attack', 'defense', 'special-attack', 'special-defense', 'speed'];
-          const boostStat = stats[Math.floor(Math.random() * stats.length)];
+          const statChoice = (s: string) => ({ value: s, label: s.replace(/-/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase()) });
+          const boostStat: string = rollFor(`moodyRaise_${t.id}`, `Moody: which stat of ${nameOf(t)} rises by 2?`, { choices: stats.map(statChoice) }, context.dmOverrides);
           const lowerStats = stats.filter(s => s !== boostStat);
-          const lowerStat = lowerStats[Math.floor(Math.random() * lowerStats.length)];
+          const lowerStat: string = rollFor(`moodyLower_${t.id}`, `Moody: which stat of ${nameOf(t)} falls by 1?`, { choices: lowerStats.map(statChoice) }, context.dmOverrides);
           const stages = { ...(t.stat_stages || {}) };
           stages[boostStat] = Math.min(6, (stages[boostStat] || 0) + 2);
           stages[lowerStat] = Math.max(-6, (stages[lowerStat] || 0) - 1);

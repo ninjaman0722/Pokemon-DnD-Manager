@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { isImmuneToStatus } from '../CombatantProperties';
 import { resolveTurn } from '../TurnResolver';
-import { calculateTurnPreview } from '../TurnPreviewCalculator';
 import { broadcastBattleEvent } from '../rules/RuleEvaluator';
 
 describe('Batch 1 Abilities Integration Tests', () => {
@@ -79,7 +78,7 @@ describe('Batch 1 Abilities Integration Tests', () => {
 
       // Mock secondary effect triggers
       const overrides = {
-        'willApplyEffect_Thunderbolt_on_pika': true
+        'willApplyEffect_foe_Thunderbolt_on_pika': true
       };
 
       const res = resolveTurn([pika, foe], [pika, foe], session, overrides);
@@ -179,9 +178,11 @@ describe('Batch 1 Abilities Integration Tests', () => {
       const action = { 'bug': { pokemonId: 'bug', type: 'FIGHT' as const, moveName: 'Thunderbolt', targetIds: ['target'] } };
       bug.moves_details['Thunderbolt'].accuracy = 70; // 70 * 1.3 = 91%
       
-      const { chanceEvents } = calculateTurnPreview([bug, createMockPokemon('target', 'opponent', 'none')], action, false, {}, {});
-      const hitEvent = chanceEvents.find(e => e.type === 'Accuracy Check');
-      expect(hitEvent?.chance).toBe(91);
+      const target = createMockPokemon('target', 'opponent', 'none');
+      const { rolls } = resolveTurn([bug, target], [bug, target], { queued_actions: action, active_pokemon_ids: ['bug', 'target'] }, {});
+      const hitRoll = rolls.find(r => r.key === 'willHit_bug_with_Thunderbolt_on_target');
+      expect(hitRoll?.chance).toBe(91);
+      expect(hitRoll?.label).toContain('(91%)');
     });
 
     it('Sand Veil should reduce attacker accuracy in Sandstorm', () => {
@@ -190,10 +191,9 @@ describe('Batch 1 Abilities Integration Tests', () => {
       const action = { 'attacker': { pokemonId: 'attacker', type: 'FIGHT' as const, moveName: 'Thunderbolt', targetIds: ['target'] } };
       attacker.moves_details['Thunderbolt'].accuracy = 100; // 100 * 0.8 = 80%
 
-      const session = { field_effects: { weather: 'Sandstorm' } };
-      const { chanceEvents } = calculateTurnPreview([attacker, sandVeiler], action, false, {}, session);
-      const hitEvent = chanceEvents.find(e => e.type === 'Accuracy Check');
-      expect(hitEvent?.chance).toBe(80);
+      const session = { field_effects: { weather: 'Sandstorm' }, queued_actions: action, active_pokemon_ids: ['attacker', 'target'] };
+      const { rolls } = resolveTurn([attacker, sandVeiler], [attacker, sandVeiler], session, {});
+      expect(rolls.find(r => r.key === 'willHit_attacker_with_Thunderbolt_on_target')?.chance).toBe(80);
     });
   });
 
@@ -243,7 +243,7 @@ describe('Batch 1 Abilities Integration Tests', () => {
       };
 
       const overrides = {
-        'willApplyEffect_Thunderbolt_on_dusty': true
+        'willApplyEffect_attacker_Thunderbolt_on_dusty': true
       };
 
       const res = resolveTurn([dusty, attacker], [dusty, attacker], session, overrides);
