@@ -54,6 +54,8 @@ export const PokemonInstanceSchema = z.object({
   original_trainer: z.string().optional(),
   height: z.number().optional(),
   weight: z.number().optional(),
+  /** Engine-set state for the current battle only (engine/battleSetup.ts battleStateOf); cleared at battle launch. */
+  battle_state: z.record(z.string(), z.any()).nullable().optional(),
 });
 
 export const TrainerCategorySchema = z.object({

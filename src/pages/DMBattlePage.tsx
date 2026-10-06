@@ -21,7 +21,7 @@ import { Sprite } from '../components/atoms/PokemonSprite';
 import { Select } from '../components/atoms/Select';
 import { fetchMoveData, fetchPokemonData } from '../utils/pokeApi';
 import { buildTurnOrder, isSpeedReversed } from '../engine/turnOrder';
-import { buildCombatants, getMultiHitRange, getTargetOptions, resolveReplacement, SINGLE_TARGET_TYPES } from '../engine/battleSetup';
+import { buildCombatants, getMultiHitRange, getTargetOptions, resolveReplacement, SINGLE_TARGET_TYPES, turnUpdates } from '../engine/battleSetup';
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
 import { calculateTurnPreview } from '../engine/TurnPreviewCalculator';
 import { resolveTurn, dryRunTurn } from '../engine/TurnResolver';
@@ -607,34 +607,15 @@ export default function DMBattlePage() {
       // The program never rolls: a turn with an unanswered roll is not saved
       if (unansweredRolls(resolutionResult.rolls, dmOverrides).length > 0) return;
 
-      // Update individual properties
-      for (const [id, hp] of Object.entries(resolutionResult.hpUpdates)) {
-        await updateCombatant(id, { current_hp: hp });
+      // One write per Pokémon: HP / statuses / stages, the fields saved on the instance, and the rest of the
+      // engine's per-Pokémon state as battle_state (copied back by buildCombatants, cleared at battle launch)
+      const updatesById = turnUpdates(resolutionResult, [...allPokemon, ...customOpponents]);
+      const customIds = new Set(customOpponents.map(c => c.id));
+      for (const [id, updates] of Object.entries(updatesById)) {
+        if (!customIds.has(id)) await updatePokemon(id, updates as Partial<PokemonInstance>);
       }
-      for (const [id, conds] of Object.entries(resolutionResult.statusUpdates)) {
-        await updateCombatant(id, { status_conditions: conds });
-      }
-      for (const [id, stages] of Object.entries(resolutionResult.statStageUpdates)) {
-        await updateCombatant(id, { stat_stages: stages });
-      }
-      for (const c of resolutionResult.updatedCombatants || []) {
-        await updateCombatant(c.id, {
-          moves_details: c.moves_details || {},
-          ability_id: c.ability_id || '',
-          types: c.types || [],
-          base_stats: c.base_stats || {},
-          sprite_url: c.sprite_url || '',
-          original_ability_id: c.original_ability_id !== undefined ? c.original_ability_id : null,
-          original_moves_details: c.original_moves_details !== undefined ? c.original_moves_details : null,
-          original_stats: c.original_stats !== undefined ? c.original_stats : null,
-          original_types: c.original_types !== undefined ? c.original_types : null,
-          original_sprite: c.original_sprite !== undefined ? c.original_sprite : null,
-          species_id: c.species_id,
-          form_base: c.form_base ?? null,
-          once_rules_fired: c.once_rules_fired ?? null,
-          illusion_active: c.illusion_active !== undefined ? c.illusion_active : null,
-          just_switched_in: c.just_switched_in !== undefined ? c.just_switched_in : null
-        } as any);
+      if (Object.keys(updatesById).some(id => customIds.has(id))) {
+        await updateSession(roomId!, { customOpponents: customOpponents.map(c => updatesById[c.id] ? { ...c, ...updatesById[c.id] } : c) });
       }
 
       const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });

@@ -12,7 +12,7 @@ import Step3OpponentTeam from '../components/organisms/BattleSetup/Step3Opponent
 import Step4Review from '../components/organisms/BattleSetup/Step4Review';
 import { Typography } from '../components/atoms/Typography';
 import { Button } from '../components/atoms/Button';
-import { revertForm } from '../engine/formChange';
+import { launchResetUpdates } from '../engine/battleSetup';
 
 const STEPS = ['Trainers & Field', 'Player Roster', 'Opponent Roster', 'Review'];
 
@@ -106,38 +106,11 @@ const BattleSetup: React.FC = () => {
   const handleLaunch = async () => {
     if (!roomId) return;
     try {
-      // Revert transient state overrides for selected Pokémon from any previous battles
+      // Undo the previous battle's leftovers (forms, copied abilities, battle_state) on the selected Pokémon
       for (const id of [...playerTeamIds, ...opponentTeamIds]) {
-        const pkmn = pokemonInstances.find(p => p.id === id) as any;
-        if (pkmn && (pkmn.original_stats || pkmn.original_ability_id || pkmn.original_types || pkmn.original_sprite || pkmn.form_base || pkmn.once_rules_fired)) {
-          const updates: any = {};
-          if (pkmn.original_stats) {
-            updates.base_stats = pkmn.original_stats;
-            updates.original_stats = null;
-          }
-          if (pkmn.original_ability_id) {
-            updates.ability_id = pkmn.original_ability_id;
-            updates.original_ability_id = null;
-          }
-          if (pkmn.original_types) {
-            updates.types = pkmn.original_types;
-            updates.original_types = null;
-          }
-          if (pkmn.original_sprite) {
-            updates.sprite_url = pkmn.original_sprite;
-            updates.original_sprite = null;
-          }
-          if (pkmn.form_base) {
-            const reverted = { ...pkmn, ...updates };
-            revertForm(reverted);
-            Object.assign(updates, { species_id: reverted.species_id, base_stats: reverted.base_stats, types: reverted.types, sprite_url: reverted.sprite_url ?? null, form_base: null });
-            if (reverted.stats) updates.stats = reverted.stats;
-          }
-          if (pkmn.once_rules_fired) {
-            updates.once_rules_fired = null;
-          }
-          await updatePokemon(id, updates);
-        }
+        const pkmn = pokemonInstances.find(p => p.id === id);
+        const updates = pkmn && launchResetUpdates(pkmn);
+        if (updates) await updatePokemon(id, updates);
       }
 
       // 1. Initialize the session in Firestore

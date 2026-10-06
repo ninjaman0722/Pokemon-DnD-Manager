@@ -1,6 +1,7 @@
 import { MoveMechanics } from './data/MoveMechanics';
 import { buildTurnOrder } from './turnOrder';
 import { getMovePassiveParams } from './CombatantProperties';
+import { revertForm } from './formChange';
 import type { PokemonInstance, Trainer } from '../schema';
 
 /** A Pokémon as it sits in a battle: instance data plus side, owner name and resolved move/ability data. */
@@ -14,9 +15,65 @@ export interface BattleCombatant extends PokemonInstance {
 
 const FALLBACK_MOVE = { power: 80, accuracy: 100, type: 'normal', category: 'physical' };
 
+/** Keys a combatant gets from buildCombatants rather than from the stored Pokémon. */
+const BUILT_KEYS = new Set(['side', 'initiative', 'moves_details', 'active_perks', 'custom_ability', 'original_trainer', 'battle_state']);
+
+/**
+ * The engine-set battle state of a combatant (Disguise used up, a damage shield's flag, Truant's turn, turns on
+ * the field, a consumed item, once-per-battle rules...): every field that differs from the stored Pokémon, except
+ * the `savedKeys` the page writes on the instance itself. DMBattlePage saves it as `battle_state` after each turn,
+ * buildCombatants copies it back onto the combatant, and BattleSetup clears it at battle launch, so it never
+ * outlives the battle or changes the Pokémon.
+ */
+export function battleStateOf(combatant: Record<string, any>, stored: Record<string, any> | undefined, savedKeys: string[]): Record<string, any> {
+  const state: Record<string, any> = {};
+  for (const [key, value] of Object.entries(combatant)) {
+    if (value === undefined || BUILT_KEYS.has(key) || savedKeys.includes(key)) continue;
+    if (stored && JSON.stringify(stored[key]) === JSON.stringify(value)) continue;
+    state[key] = value;
+  }
+  return JSON.parse(JSON.stringify(state)); // Firestore rejects undefined, even nested
+}
+
+/**
+ * What to write after a turn, one update per Pokémon: HP / statuses / stages, the fields saved on the instance
+ * itself (ability, form, originals...), and everything else the engine set as `battle_state`.
+ * `stored` is the Pokémon as saved (instances plus custom opponents).
+ */
+export function turnUpdates(result: { hpUpdates: Record<string, number>; statusUpdates: Record<string, any[]>; statStageUpdates: Record<string, Record<string, number>>; updatedCombatants?: any[] }, stored: any[]) {
+  const updatesById: Record<string, Record<string, any>> = {};
+  const add = (id: string, fields: Record<string, any>) => { updatesById[id] = { ...(updatesById[id] || {}), ...fields }; };
+  for (const [id, hp] of Object.entries(result.hpUpdates)) add(id, { current_hp: hp });
+  for (const [id, conds] of Object.entries(result.statusUpdates)) add(id, { status_conditions: conds });
+  for (const [id, stages] of Object.entries(result.statStageUpdates)) add(id, { stat_stages: stages });
+  for (const c of result.updatedCombatants || []) {
+    const saved = {
+      moves_details: c.moves_details || {},
+      ability_id: c.ability_id || '',
+      types: c.types || [],
+      base_stats: c.base_stats || {},
+      sprite_url: c.sprite_url || '',
+      original_ability_id: c.original_ability_id !== undefined ? c.original_ability_id : null,
+      original_moves_details: c.original_moves_details !== undefined ? c.original_moves_details : null,
+      original_stats: c.original_stats !== undefined ? c.original_stats : null,
+      original_types: c.original_types !== undefined ? c.original_types : null,
+      original_sprite: c.original_sprite !== undefined ? c.original_sprite : null,
+      species_id: c.species_id,
+      form_base: c.form_base ?? null,
+      once_rules_fired: c.once_rules_fired ?? null,
+      illusion_active: c.illusion_active !== undefined ? c.illusion_active : null,
+      just_switched_in: c.just_switched_in !== undefined ? c.just_switched_in : null
+    };
+    const battle_state = battleStateOf(c, stored.find(p => p.id === c.id), ['current_hp', 'status_conditions', 'stat_stages', ...Object.keys(saved)]);
+    add(c.id, { ...saved, battle_state });
+  }
+  return updatesById;
+}
+
 /**
  * Builds every combatant in the session: player team, opponent team, then custom/wild opponents.
- * movesDetails fills moves_details (unknown moves get a placeholder until fetched).
+ * movesDetails fills moves_details (unknown moves get a placeholder until fetched). A Pokémon's saved
+ * `battle_state` (see battleStateOf) is laid over its stored fields.
  */
 export function buildCombatants(
   session: any,
@@ -44,8 +101,10 @@ export function buildCombatants(
       (a: any) => a.id.toLowerCase() === cleanAbId || a.name.toLowerCase() === cleanAbId
     ) || null;
 
+    const { battle_state, ...stored } = p;
     return {
-      ...p,
+      ...stored,
+      ...(battle_state || {}),
       side,
       original_trainer: trainerName,
       initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0,
@@ -63,6 +122,28 @@ export function buildCombatants(
     ...fromIds(session?.opponentTeamIds, 'opponent'),
     ...(session?.customOpponents || []).map((p: PokemonInstance) => toCombatant(p, 'opponent'))
   ];
+}
+
+/**
+ * At battle launch: the update that undoes a Pokémon's leftovers from its last battle (copied ability, Imposter
+ * stats/types/sprite, a form change, once-per-battle rules and the engine's battle_state), or null if clean.
+ */
+export function launchResetUpdates(pkmn: Record<string, any>): Record<string, any> | null {
+  if (!(pkmn.original_stats || pkmn.original_ability_id || pkmn.original_types || pkmn.original_sprite || pkmn.form_base || pkmn.once_rules_fired || pkmn.battle_state)) return null;
+  const updates: Record<string, any> = {};
+  if (pkmn.original_stats) Object.assign(updates, { base_stats: pkmn.original_stats, original_stats: null });
+  if (pkmn.original_ability_id) Object.assign(updates, { ability_id: pkmn.original_ability_id, original_ability_id: null });
+  if (pkmn.original_types) Object.assign(updates, { types: pkmn.original_types, original_types: null });
+  if (pkmn.original_sprite) Object.assign(updates, { sprite_url: pkmn.original_sprite, original_sprite: null });
+  if (pkmn.form_base) {
+    const reverted: any = { ...pkmn, ...updates };
+    revertForm(reverted);
+    Object.assign(updates, { species_id: reverted.species_id, base_stats: reverted.base_stats, types: reverted.types, sprite_url: reverted.sprite_url ?? null, form_base: null });
+    if (reverted.stats) updates.stats = reverted.stats;
+  }
+  if (pkmn.once_rules_fired) updates.once_rules_fired = null;
+  if (pkmn.battle_state) updates.battle_state = null;
+  return updates;
 }
 
 /** Move target types that pick exactly one Pokémon. */

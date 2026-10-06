@@ -83,6 +83,10 @@ test('pokemon: no cross-campaign placement, no re-parenting, no id shadowing', a
   await assertSucceeds(updateDoc(doc(db('dm'), 'pokemon_instances/w1'), { owner_id: 'tAlice' })); // capture
   await assertFails(updateDoc(doc(db('dm'), 'pokemon_instances/p1'), { owner_id: 'tMal' }));
   await assertFails(updateDoc(doc(db('mallory'), 'pokemon_instances/p1'), { level: 99 }));
+  // DMBattlePage saves the engine's per-battle state on each Pokémon after a turn; BattleSetup clears it
+  await assertSucceeds(updateDoc(doc(db('dm'), 'pokemon_instances/p1'), { battle_state: { disguise_busted: true, truant_turn: true } }));
+  await assertSucceeds(updateDoc(doc(db('dm'), 'pokemon_instances/p1'), { battle_state: null }));
+  await assertFails(updateDoc(doc(db('mallory'), 'pokemon_instances/p1'), { battle_state: { disguise_busted: true } }));
 });
 
 test('trainer_categories: cannot be moved into another campaign', async () => {
