@@ -1,5 +1,4 @@
-// Auto-generated via scripts/generate_fields_rules.ts. Do not edit directly.
-import type { Rule } from '../RuleInterpreter';
+import type { Rule } from '../rules/RuleEvaluator';
 
 export const WeatherMechanics: Record<string, Rule[]> = {
   "sandstorm": [

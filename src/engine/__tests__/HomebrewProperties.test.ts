@@ -2,8 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { isImmuneToStatus, getPassiveStatMultiplier, getPassiveDamageMultiplier } from '../CombatantProperties';
 import { resolveTurn } from '../TurnResolver';
 import { calculateTurnPreview } from '../TurnPreviewCalculator';
-import { broadcastBattleEvent } from '../rules/RuleEvaluator';
-import { RuleInterpreter } from '../RuleInterpreter';
+import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
 import * as TurnShared from '../turn/TurnShared';
 import * as TurnImmobilization from '../turn/TurnImmobilization';
 
@@ -461,7 +460,7 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
       const poke = createMockPokemon('comatose_poke', 'player');
       const checkSleepRule = {
         event: { id: 'on_turn_start', parameters: {} },
-        conditions: [{ id: 'check_status', parameters: { target: 'self', status_name: 'sleep' } }],
+        conditions: [{ id: 'check_status', parameters: { target: 'self', operator: 'Specific Status', status_value: 'sleep' } }],
         actions: [{ id: 'display_badge', parameters: { text: 'Evaluated As Asleep' } }]
       };
       poke.custom_ability = {
@@ -716,7 +715,7 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
       foe.held_item_id = 'leftovers';
       foe.held_item = { name: 'Leftovers' };
 
-      const res = RuleInterpreter.evaluate('on_enter_field', friskPoke.custom_ability.triggers, {
+      const res = runRules('on_enter_field', friskPoke.custom_ability.triggers, {
         attacker: friskPoke,
         activeCombatants: [friskPoke, foe],
         session: {}
@@ -740,7 +739,7 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
       attacker.held_item_id = 'choice-band';
       attacker.held_item = { name: 'Choice Band' };
 
-      const res = RuleInterpreter.evaluate('on_attack_hit', thief.custom_ability.triggers, {
+      const res = runRules('on_attack_hit', thief.custom_ability.triggers, {
         attacker: thief,
         target: attacker,
         activeCombatants: [attacker, thief],
@@ -766,7 +765,7 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
       const ally = createMockPokemon('ally', 'player');
       ally.stat_stages = { attack: 2, speed: 1 } as any;
 
-      RuleInterpreter.evaluate('on_enter_field', costarPoke.custom_ability.triggers, {
+      runRules('on_enter_field', costarPoke.custom_ability.triggers, {
         attacker: costarPoke,
         activeCombatants: [costarPoke, ally],
         session: {}
@@ -821,7 +820,7 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
           actions: [{ id: 'deal_damage', parameters: { target: 'self', amount: '10', type: 'Indirect' } }]
         };
 
-        const res = RuleInterpreter.evaluate('on_turn_end', [rule], {
+        const res = runRules('on_turn_end', [rule], {
           attacker: mguard,
           activeCombatants: [mguard],
           session: {}
@@ -850,7 +849,7 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
         const foe = createMockPokemon('foe', 'opponent');
         foe.base_stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 120, speed: 100 }; // SpDef > Def
         
-        const res = RuleInterpreter.evaluate('on_enter_field', downloadPoke.custom_ability.triggers, {
+        const res = runRules('on_enter_field', downloadPoke.custom_ability.triggers, {
           attacker: downloadPoke,
           activeCombatants: [downloadPoke, foe],
           session: {}

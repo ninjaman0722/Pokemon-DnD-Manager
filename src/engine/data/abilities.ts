@@ -1,4 +1,4 @@
-import type { Rule } from '../RuleInterpreter';
+import type { Rule } from '../rules/RuleEvaluator';
 
 export const AbilityMechanics: Record<string, Rule[]> = {
   "adaptability": [
@@ -173,6 +173,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   ],
   "anger-shell": [
     {
+      "once": true,
       "event": {
         "id": "on_hp_drops_below",
         "parameters": {
@@ -673,6 +674,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "battle-bond": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "cannot_be_copied",
+          "parameters": {}
+        }
+      ]
+    },
     {
       "event": {
         "id": "on_fainting",
@@ -3007,6 +3021,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "imposter": [
     {
       "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "cannot_be_copied",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
         "id": "on_enter_field",
         "parameters": {}
       },
@@ -4617,6 +4644,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "power-of-alchemy": [
     {
       "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "cannot_be_copied",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
         "id": "on_turn_start",
         "parameters": {}
       },
@@ -5086,6 +5126,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "receiver": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "cannot_be_copied",
+          "parameters": {}
+        }
+      ]
+    },
     {
       "event": {
         "id": "on_turn_start",
@@ -7084,14 +7137,29 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "trace": [
     {
       "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "cannot_be_copied",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
         "id": "on_enter_field",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "trace_opponent_ability",
-          "parameters": {}
+          "id": "copy_ability",
+          "parameters": {
+            "target_selector": "opponent"
+          }
         }
       ]
     }

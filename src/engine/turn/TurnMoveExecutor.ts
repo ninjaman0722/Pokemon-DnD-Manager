@@ -1,5 +1,4 @@
-import { broadcastBattleEvent } from '../rules/RuleEvaluator';
-import { RuleInterpreter } from '../RuleInterpreter';
+import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
 import { calculateBaseRawDamage } from '../DamageCalculator';
 import {
   doesAttackerBypassAbilities,
@@ -32,7 +31,7 @@ import {
   getSpDef,
   setSpDef,
   getMoveAction,
-  applyInterpreterResult,
+  applyRuleUpdates,
   checkAndTriggerHPMilestones,
   checkAndTriggerStatDropMilestones,
   revertCombatantState,
@@ -212,7 +211,7 @@ export function executeMoveAction(
   const fallbackAbTriggers = abId ? (AbilityMechanics[abId] || []) : [];
   const abTriggers = actor.custom_ability?.triggers || actor.ability?.triggers || fallbackAbTriggers;
   if (abTriggers && abTriggers.length > 0) {
-    const res = RuleInterpreter.evaluate('on_using_move', abTriggers, {
+    const res = runRules('on_using_move', abTriggers, {
       attacker: actor,
       target: null,
       defender: null,
@@ -221,7 +220,7 @@ export function executeMoveAction(
       session,
       actionDetails: { move: moveData }
     });
-    applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+    applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
   }
 
   // Gulp Missile entry (de-hardcoded)
@@ -824,7 +823,7 @@ export function executeMoveAction(
           }
         });
         for (const r of resultsOnDamage) {
-          applyInterpreterResult(r, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+          applyRuleUpdates(r, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
         }
 
         // Electromorphosis check
@@ -880,7 +879,7 @@ export function executeMoveAction(
         const displayName = formatAbilityName(targetBaseSpecies);
         if (target.species_id.endsWith('-gulping')) {
           nextLogs.push(`💥 ${displayName} spit its Gulp Missile! Deals flat ${spitDmg} recoil damage.`);
-          const statRes = RuleInterpreter.evaluate('on_stat_drop', [
+          const statRes = runRules('on_stat_drop', [
             {
               event: { id: 'on_stat_drop', parameters: {} },
               conditions: [],
@@ -902,10 +901,10 @@ export function executeMoveAction(
             activeCombatants: activeStates,
             session
           });
-          applyInterpreterResult(statRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+          applyRuleUpdates(statRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
         } else {
           nextLogs.push(`💥 ${displayName} spit its Gorging Missile! Deals flat ${spitDmg} recoil damage.`);
-          const statusRes = RuleInterpreter.evaluate('on_stat_drop', [
+          const statusRes = runRules('on_stat_drop', [
             {
               event: { id: 'on_stat_drop', parameters: {} },
               conditions: [],
@@ -926,7 +925,7 @@ export function executeMoveAction(
             activeCombatants: activeStates,
             session
           });
-          applyInterpreterResult(statusRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+          applyRuleUpdates(statusRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
         }
         
         if (actor.current_hp === 0) {
@@ -1152,7 +1151,7 @@ export function executeMoveAction(
         }
       });
       for (const res of results) {
-        applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
       }
 
       checkAndTriggerHPMilestones(target, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, targetHpBeforeHitRules, true, pendingPivots, false, moveWithTriggers);
@@ -1215,7 +1214,7 @@ export function executeMoveAction(
             }
           });
           for (const r of resultsOnDamageSecond) {
-            applyInterpreterResult(r, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+            applyRuleUpdates(r, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
           }
 
           checkAndTriggerHPMilestones(target, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, targetHpBeforeSecond, true, pendingPivots, false, moveData);

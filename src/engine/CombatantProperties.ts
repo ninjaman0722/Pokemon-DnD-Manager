@@ -1,4 +1,4 @@
-import { evaluateAllConditions, evaluateFormula, RuleEvaluatorRegistry } from './rules/RuleEvaluator';
+import { evaluateAllConditions, evaluateFormula, broadcastBattleEvent } from './rules/RuleEvaluator';
 import { AbilityMechanics } from './data/abilities';
 import { ItemMechanics } from './data/items';
 import { TrainerSkillMechanics } from './data/skills';
@@ -1540,10 +1540,7 @@ export function isTargetImmuneToPriority(attacker: any, target: any, move: any, 
     combatants
   };
   
-  const broadcast = RuleEvaluatorRegistry.broadcastBattleEvent;
-  if (!broadcast) return false;
-
-  const beforeMoveResults = broadcast(mockEngine, 'on_before_move_execution', {
+  const beforeMoveResults = broadcastBattleEvent(mockEngine, 'on_before_move_execution', {
     attacker: attacker,
     target: target,
     defender: target,
@@ -2105,17 +2102,5 @@ export function getAbilityStatusOverrideKey(
   return `willTriggerAbilityStatus_${cleanAb}_${cleanStatus}_${targetId}_on_${attackerId}`;
 }
 
-const registry = RuleEvaluatorRegistry || (globalThis as any).RuleEvaluatorRegistry || {};
-registry.evaluateStatStageReduction = evaluateStatStageReduction;
-registry.isImmuneToStatus = isImmuneToStatus;
-registry.doesAttackerBypassAbilities = doesAttackerBypassAbilities;
-registry.hasShieldDustEffect = hasShieldDustEffect;
-registry.isCombatantLevitating = isCombatantLevitating;
-registry.checkDynamicProperty = checkDynamicProperty;
-registry.formatAbilityName = formatAbilityName;
-registry.getPassiveActionParameters = getPassiveActionParameters;
-registry.getAbilityStatusOverrideKey = getAbilityStatusOverrideKey;
-registry.getModifiedMoveType = getModifiedMoveType;
-registry.getModifiedMovePriority = getModifiedMovePriority;
 
 

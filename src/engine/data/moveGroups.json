@@ -66,5 +66,13 @@
   "ice_recovery_weather": [
     "snow",
     "hail"
-  ]
+  ],
+  "direct_damage": [
+    "bide", "comeuppance", "counter", "dragon-rage", "endeavor", "final-gambit",
+    "guardian-of-alola", "metal-burst", "mirror-coat", "natures-madness",
+    "night-shade", "psywave", "ruination", "seismic-toss", "shadow-half",
+    "sonic-boom", "super-fang"
+  ],
+  "ohko": ["fissure", "horn-drill", "guillotine", "sheer-cold"],
+  "self_destruct": ["self-destruct", "explosion", "misty-explosion"]
 }

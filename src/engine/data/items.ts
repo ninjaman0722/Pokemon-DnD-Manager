@@ -1,4 +1,4 @@
-import type { Rule } from '../RuleInterpreter';
+import type { Rule } from '../rules/RuleEvaluator';
 
 // Helper to create type-boosting plate/item passive damage rules
 const typeBooster = (type: string, multiplier: number = 1.2): Rule[] => [
@@ -331,7 +331,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
     {
       event: { id: "on_turn_start", parameters: {} },
       conditions: [
-        { id: "check_status", parameters: { target: "self", operator: "Any Status" } }
+        { id: "check_status", parameters: { target: "self", operator: "Any Status" } },
+        { id: "check_status", group: 1, parameters: { target: "self", operator: "Specific Status", status_value: "confusion" } }
       ],
       actions: [
         { id: "cure_status", parameters: { target: "self", status_name: "any" } },

@@ -1,4 +1,4 @@
-import type { Rule } from '../RuleInterpreter';
+import type { Rule } from '../rules/RuleEvaluator';
 
 export const MoveMechanics: Record<string, Rule[]> = {
   "psyshock": [

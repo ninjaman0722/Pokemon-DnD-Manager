@@ -1,6 +1,5 @@
 import { calculateTurnPreview } from './TurnPreviewCalculator';
 import { buildTurnOrder, getEffectiveSpeed, isSpeedReversed, speedContext } from './turnOrder';
-import { RuleInterpreter, type InterpreterContext } from './RuleInterpreter';
 import {
   doesCombatantSuppressWeather,
   doesCombatantTrapOpponents,
@@ -10,7 +9,7 @@ import {
   resolveCustomAbilityLog
 } from './CombatantProperties';
 
-import { evaluateAllConditions, broadcastBattleEvent } from './rules/RuleEvaluator';
+import { evaluateAllConditions, broadcastBattleEvent, runRules } from './rules/RuleEvaluator';
 
 import { AbilityMechanics } from './data/abilities';
 import { ItemMechanics } from './data/items';
@@ -20,7 +19,7 @@ import { TrainerSkillMechanics } from './data/skills';
 
 // Shared and sub-module imports
 import {
-  applyInterpreterResult,
+  applyRuleUpdates,
   applyActiveFormShifts,
   revertCombatantState,
   handleEntryFieldResolution
@@ -94,16 +93,16 @@ export function resolveTurn(
       const customRules = c.custom_ability?.triggers || c.ability?.triggers || [];
       const rules = customRules.length > 0 ? customRules : (AbilityMechanics[c.ability_id.toLowerCase()] || []);
       if (rules.length > 0) {
-        const res = RuleInterpreter.evaluate('on_turn_start', rules, { attacker: c, activeCombatants: activeStates, session });
-        applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
+        const res = runRules('on_turn_start', rules, { attacker: c, activeCombatants: activeStates, session });
+        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
       }
     }
     if (c.held_item_id) {
       const customRules = c.held_item?.triggers || [];
       const rules = customRules.length > 0 ? customRules : (ItemMechanics[c.held_item_id.toLowerCase()] || []);
       if (rules.length > 0) {
-        const res = RuleInterpreter.evaluate('on_turn_start', rules, { attacker: c, activeCombatants: activeStates, session });
-        applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
+        const res = runRules('on_turn_start', rules, { attacker: c, activeCombatants: activeStates, session });
+        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
       }
     }
     // Run trainer skills / perks triggers
@@ -111,8 +110,8 @@ export function resolveTurn(
     for (const perkName of trainerPerks) {
       const rules = TrainerSkillMechanics[perkName.toLowerCase()];
       if (rules && rules.length > 0) {
-        const res = RuleInterpreter.evaluate('on_turn_start', rules, { attacker: c, activeCombatants: activeStates, session });
-        applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
+        const res = runRules('on_turn_start', rules, { attacker: c, activeCombatants: activeStates, session });
+        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
       }
     }
   }
@@ -344,9 +343,9 @@ export function resolveTurn(
       const customRules = c.held_item?.triggers || [];
       const rules = customRules.length > 0 ? customRules : (ItemMechanics[c.held_item_id.toLowerCase()] || []);
       if (rules.length > 0) {
-        const ctx: InterpreterContext = { attacker: c, activeCombatants: activeStates, session, dmOverrides };
-        const res = RuleInterpreter.evaluate('on_turn_end', rules, ctx);
-        applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
+        const ctx = { attacker: c, activeCombatants: activeStates, session, dmOverrides };
+        const res = runRules('on_turn_end', rules, ctx);
+        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
       }
     }
 
@@ -355,9 +354,9 @@ export function resolveTurn(
     for (const perkName of trainerPerks) {
       const rules = TrainerSkillMechanics[perkName.toLowerCase()];
       if (rules && rules.length > 0) {
-        const ctx: InterpreterContext = { attacker: c, activeCombatants: activeStates, session, dmOverrides };
-        const res = RuleInterpreter.evaluate('on_turn_end', rules, ctx);
-        applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
+        const ctx = { attacker: c, activeCombatants: activeStates, session, dmOverrides };
+        const res = runRules('on_turn_end', rules, ctx);
+        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
       }
     }
 
@@ -365,9 +364,9 @@ export function resolveTurn(
     if (effectiveWeather && effectiveWeather !== 'clear') {
       const rules = WeatherMechanics[effectiveWeather.toLowerCase()];
       if (rules && rules.length > 0) {
-        const ctx: InterpreterContext = { attacker: c, activeCombatants: activeStates, session, dmOverrides };
-        const res = RuleInterpreter.evaluate('on_turn_end', rules, ctx);
-        applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
+        const ctx = { attacker: c, activeCombatants: activeStates, session, dmOverrides };
+        const res = runRules('on_turn_end', rules, ctx);
+        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
       }
     }
 
@@ -376,21 +375,21 @@ export function resolveTurn(
     if (activeTerrain && activeTerrain !== 'none') {
       const rules = TerrainMechanics[activeTerrain];
       if (rules && rules.length > 0) {
-        const ctx: InterpreterContext = { attacker: c, activeCombatants: activeStates, session, dmOverrides };
-        const res = RuleInterpreter.evaluate('on_turn_end', rules, ctx);
-        applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
+        const ctx = { attacker: c, activeCombatants: activeStates, session, dmOverrides };
+        const res = runRules('on_turn_end', rules, ctx);
+        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
       }
     }
 
     // Generic ability/held item/skills end-of-turn triggers
     if (abTriggers && abTriggers.length > 0 && c.current_hp > 0) {
-      const res = RuleInterpreter.evaluate('on_turn_end', abTriggers, {
+      const res = runRules('on_turn_end', abTriggers, {
         attacker: c,
         activeCombatants: activeStates,
         session,
         dmOverrides
       });
-      applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+      applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
     }
 
     // Cud Chew berry re-consumption
@@ -404,8 +403,8 @@ export function resolveTurn(
       
       if (rules.length > 0) {
         const rulesToRun = rules.map((r: any) => ({ ...r, conditions: [] }));
-        const res = RuleInterpreter.evaluate('on_hp_drops_below', rulesToRun, { attacker: c, activeCombatants: activeStates, session });
-        applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+        const res = runRules('on_hp_drops_below', rulesToRun, { attacker: c, activeCombatants: activeStates, session });
+        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
         
         if (checkDynamicProperty(c, engineContext, 'cheek_pouch_active')) {
           const cheekHeal = Math.floor(c.max_hp * 0.33);
@@ -459,7 +458,7 @@ export function resolveTurn(
       
       const rules = StatusMechanics[type];
       if (rules && rules.length > 0 && c.current_hp > 0) {
-        const res = RuleInterpreter.evaluate('on_turn_end', rules, {
+        const res = runRules('on_turn_end', rules, {
           attacker: c,
           activeCombatants: activeStates,
           session,
@@ -470,7 +469,7 @@ export function resolveTurn(
           c.current_hp = res.hpUpdates[c.id];
           hpChanged = true;
         }
-        applyInterpreterResult(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
       }
     }
 

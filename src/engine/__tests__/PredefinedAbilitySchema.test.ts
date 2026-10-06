@@ -114,29 +114,16 @@ describe('Predefined Ability Schema Alignment', () => {
     }
 
     const exemptActions = [
-      'bypass_hazard',
       'cure_status_on_switch',
       'heal_on_switch',
-      'on_ko_stat_boost',
       'battle_bond_active',
-      'ignore_stat_stages',
       'no_guard_bypass',
-      'always_critical',
-      'status_immunity_all',
-      'moody_trigger',
-      'modify_stab_multiplier',
-      'cheek_pouch_active',
       'forecast_active',
-      'gluttony_active',
-      'gulp_missile_active',
-      'ice_face_active',
       'natural_cure_cause',
       'regenerator_active',
-      'ripen_active',
       'schooling_active',
       'shields_down_active',
       'form_change_on_switch_out',
-      'trace_opponent_ability',
       'stance_change_active'
     ];
 
@@ -149,9 +136,7 @@ describe('Predefined Ability Schema Alignment', () => {
       'check_move_type_group'
     ];
 
-    const exemptEvents = [
-      'on_form_shift'
-    ];
+    const exemptEvents: string[] = [];
 
     const exemptParams = [
       'category_value', // check_move_category alias

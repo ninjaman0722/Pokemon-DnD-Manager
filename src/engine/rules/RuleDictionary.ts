@@ -331,5 +331,33 @@ export const ACTIONS: RuleActionDef[] = [
     label: 'Trap Opponents',
     parameters: []
   },
+  // Turn effects for statuses and abilities
+  { id: 'skip_turn', label: 'Skip Turn (status checks)', parameters: [] },
+  { id: 'confusion_self_damage', label: 'Confusion Self-Damage', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }] },
+  { id: 'moody_trigger', label: 'Moody Stat Shuffle', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }] },
+  // Passive properties the engine reads (put them on a 'passive' rule)
+  { id: 'cannot_be_copied', label: 'Cannot Be Copied (Trace, Receiver...)', parameters: [] },
+  { id: 'cheek_pouch_active', label: 'Extra Heal When Eating a Berry (Cheek Pouch)', parameters: [] },
+  { id: 'gluttony_active', label: 'Eat Pinch Berries Early (Gluttony)', parameters: [{ id: 'threshold', label: 'Threshold (%)', type: 'number', default: 50 }] },
+  { id: 'ripen_active', label: 'Doubled Berry Effects (Ripen)', parameters: [] },
+  { id: 'gulp_missile_active', label: 'Gulp Missile Forms', parameters: [] },
+  { id: 'ice_face_active', label: 'Ice Face Forms', parameters: [] },
+  { id: 'always_critical', label: 'Always Critical Hit', parameters: [] },
+  { id: 'bypass_hazard', label: 'Ignore Entry Hazard', parameters: [{ id: 'hazard', label: 'Hazard', type: 'dynamic_list', list_source: 'hazard' }] },
+  { id: 'status_immunity_all', label: 'Immune to All Statuses', parameters: [] },
+  { id: 'block_status', label: 'Block Status', parameters: [{ id: 'status', label: 'Status (or "all")', type: 'string' }] },
+  { id: 'ignore_stat_drops', label: 'Ignore Stat Drops', parameters: [{ id: 'stat', label: 'Stat (or "all")', type: 'string' }] },
+  { id: 'ignore_stat_stages', label: 'Ignore Stat Stages', parameters: [] },
+  { id: 'powder_immunity', label: 'Powder Move Immunity', parameters: [] },
+  { id: 'can_bypass_trapping', label: 'Can Always Switch Out', parameters: [] },
+  { id: 'moves_last', label: 'Moves Last in Its Bracket', parameters: [] },
+  { id: 'draining_boost', label: 'Boost Draining Heals (Big Root)', parameters: [{ id: 'multiplier', label: 'Multiplier', type: 'number', default: 1.3 }] },
+  { id: 'is_grounded', label: 'Always Grounded', parameters: [] },
+  { id: 'override_defending_stat', label: 'Hit the Target\'s Other Defense', parameters: [{ id: 'stat', label: 'Stat', type: 'select', options: ['defense', 'special-defense'] }] },
+  // Field (room / terrain / weather) properties
+  { id: 'reverse_speed_order', label: 'Reverse Speed Order', parameters: [] },
+  { id: 'suppress_held_items', label: 'Suppress Held Items', parameters: [] },
+  { id: 'swap_defenses', label: 'Swap Defense and Sp. Def', parameters: [] },
+  { id: 'counts_as', label: 'Weather Counts As', parameters: [{ id: 'weather', label: 'Weather', type: 'dynamic_list', list_source: 'weather' }] },
   ...ENGINE_PROPERTY_ACTIONS
 ];
