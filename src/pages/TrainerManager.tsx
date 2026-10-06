@@ -23,6 +23,7 @@ import { Typography } from '../components/atoms/Typography';
 import { Button } from '../components/atoms/Button';
 import { Modal } from '../components/atoms/Modal';
 import { showAlert, showConfirm } from '../store/zustand/useDialogStore';
+import { restUpdates } from '../utils/rest';
 import { useTrainerManager } from '../hooks/useTrainerManager';
 import { useDragStore } from '../store/zustand/useDragStore';
 
@@ -75,68 +76,36 @@ const TrainerManager: React.FC = () => {
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
-  const handleCenterHealAll = async () => {
-    let count = 0;
+  const restAll = async (kind: 'full' | 'short', title: string, message: (count: number) => string) => {
     for (const p of pokemonInstances) {
-      const nextMoves = { ...((p as any).moves_details || {}) };
-      for (const moveKey of Object.keys(nextMoves)) {
-        if (nextMoves[moveKey]) {
-          nextMoves[moveKey].current_pp = nextMoves[moveKey].max_pp || 15;
-        }
-      }
-      const updates = {
-        current_hp: p.max_hp || 100,
-        status_conditions: [],
-        moves_details: nextMoves,
-        stat_stages: { hp: 0, attack: 0, defense: 0, "special-attack": 0, "special-defense": 0, speed: 0, accuracy: 0, evasion: 0 }
-      };
-      await updatePokemon(p.id, updates);
-      count++;
+      await updatePokemon(p.id, restUpdates(p, kind));
     }
-    showAlert(`🏥 Successfully fully healed HP, PP, and status conditions for all ${count} Pokémon in this campaign!`, "Pokémon Center Heal Complete");
+    showAlert(message(pokemonInstances.length), title);
   };
 
-  const handleLongRestAll = async () => {
-    let count = 0;
-    for (const p of pokemonInstances) {
-      const nextMoves = { ...((p as any).moves_details || {}) };
-      for (const moveKey of Object.keys(nextMoves)) {
-        if (nextMoves[moveKey]) {
-          nextMoves[moveKey].current_pp = nextMoves[moveKey].max_pp || 15;
-        }
-      }
-      const updates = {
-        current_hp: p.max_hp || 100,
-        status_conditions: [],
-        moves_details: nextMoves,
-        stat_stages: { hp: 0, attack: 0, defense: 0, "special-attack": 0, "special-defense": 0, speed: 0, accuracy: 0, evasion: 0 }
-      };
-      await updatePokemon(p.id, updates);
-      count++;
-    }
-    showAlert(`🏕️ The party took a Long Rest. All ${count} Pokémon were fully healed and moves PP restored!`, "Long Rest Complete");
-  };
-
-  const handleShortRestAll = async () => {
-    let count = 0;
-    for (const p of pokemonInstances) {
-      const nextMoves = { ...((p as any).moves_details || {}) };
-      for (const moveKey of Object.keys(nextMoves)) {
-        if (nextMoves[moveKey]) {
-          nextMoves[moveKey].current_pp = nextMoves[moveKey].max_pp || 15;
-        }
-      }
-      const healAmt = Math.floor((p.max_hp || 100) * 0.5);
-      const updates = {
-        current_hp: Math.min(p.max_hp || 100, (p.current_hp || 0) + healAmt),
-        moves_details: nextMoves,
-        stat_stages: { hp: 0, attack: 0, defense: 0, "special-attack": 0, "special-defense": 0, speed: 0, accuracy: 0, evasion: 0 }
-      };
-      await updatePokemon(p.id, updates);
-      count++;
-    }
-    showAlert(`🔋 The party took a Short Rest. All ${count} Pokémon recovered 50% of their max HP and restored PP for all moves!`, "Short Rest Complete");
-  };
+  const REST_OPTIONS = [
+    {
+      heading: '🏥 Pokémon Center Heal',
+      text: 'Fully restore HP, PP, and cure all status conditions for all Pokémon in the campaign.',
+      button: '🏥 Pokémon Center Heal (All Pokémon)',
+      className: 'bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 border-teal-500/30',
+      run: () => restAll('full', 'Pokémon Center Heal Complete', (n) => `🏥 Successfully fully healed HP, PP, and status conditions for all ${n} Pokémon in this campaign!`),
+    },
+    {
+      heading: '🏕️ Long Rest',
+      text: 'The party takes a full Long Rest. Fully heals HP, PP, and removes all status ailments with a custom resting log alert.',
+      button: '🏕️ Trigger Long Rest (All Pokémon)',
+      className: 'bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border-amber-500/30',
+      run: () => restAll('full', 'Long Rest Complete', (n) => `🏕️ The party took a Long Rest. All ${n} Pokémon were fully healed and moves PP restored!`),
+    },
+    {
+      heading: '🔋 Short Rest',
+      text: 'The party takes a Short Rest. Fully restores move PP and recovers 50% of max HP for all Pokémon. Permanent status conditions (like Burn/Poison) are preserved.',
+      button: '🔋 Trigger Short Rest (All Pokémon)',
+      className: 'bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20 text-[var(--color-primary)] border-[var(--color-primary)]/30',
+      run: () => restAll('short', 'Short Rest Complete', (n) => `🔋 The party took a Short Rest. All ${n} Pokémon recovered 50% of their max HP and restored PP for all moves!`),
+    },
+  ];
 
   const {
     campaign,
@@ -516,60 +485,25 @@ const TrainerManager: React.FC = () => {
           title="⚙️ DM Campaign Settings & Tools"
         >
           <div className="space-y-6 p-2">
-            <div>
-              <Typography variant="h3" className="mb-1 text-lg">🏥 Pokémon Center Heal</Typography>
-              <Typography variant="body" color="subtle" className="text-sm mb-3 block">
-                Fully restore HP, PP, and cure all status conditions for all Pokémon in the campaign.
-              </Typography>
-              <Button
-                variant="action"
-                onClick={async () => {
-                  setIsSettingsOpen(false);
-                  await handleCenterHealAll();
-                }}
-                className="w-full justify-center bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 border-teal-500/30 font-semibold"
-              >
-                🏥 Pokémon Center Heal (All Pokémon)
-              </Button>
-            </div>
-
-            <hr className="border-[var(--border-subtle)]/50" />
-
-            <div>
-              <Typography variant="h3" className="mb-1 text-lg">🏕️ Long Rest</Typography>
-              <Typography variant="body" color="subtle" className="text-sm mb-3 block">
-                The party takes a full Long Rest. Fully heals HP, PP, and removes all status ailments with a custom resting log alert.
-              </Typography>
-              <Button
-                variant="action"
-                onClick={async () => {
-                  setIsSettingsOpen(false);
-                  await handleLongRestAll();
-                }}
-                className="w-full justify-center bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border-amber-500/30 font-semibold"
-              >
-                🏕️ Trigger Long Rest (All Pokémon)
-              </Button>
-            </div>
-
-            <hr className="border-[var(--border-subtle)]/50" />
-
-            <div>
-              <Typography variant="h3" className="mb-1 text-lg">🔋 Short Rest</Typography>
-              <Typography variant="body" color="subtle" className="text-sm mb-3 block">
-                The party takes a Short Rest. Fully restores move PP and recovers 50% of max HP for all Pokémon. Permanent status conditions (like Burn/Poison) are preserved.
-              </Typography>
-              <Button
-                variant="action"
-                onClick={async () => {
-                  setIsSettingsOpen(false);
-                  await handleShortRestAll();
-                }}
-                className="w-full justify-center bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20 text-[var(--color-primary)] border-[var(--color-primary)]/30 font-semibold"
-              >
-                🔋 Trigger Short Rest (All Pokémon)
-              </Button>
-            </div>
+            {REST_OPTIONS.map((opt, idx) => (
+              <React.Fragment key={opt.heading}>
+                {idx > 0 && <hr className="border-[var(--border-subtle)]/50" />}
+                <div>
+                  <Typography variant="h3" className="mb-1 text-lg">{opt.heading}</Typography>
+                  <Typography variant="body" color="subtle" className="text-sm mb-3 block">{opt.text}</Typography>
+                  <Button
+                    variant="action"
+                    onClick={async () => {
+                      setIsSettingsOpen(false);
+                      await opt.run();
+                    }}
+                    className={`w-full justify-center font-semibold ${opt.className}`}
+                  >
+                    {opt.button}
+                  </Button>
+                </div>
+              </React.Fragment>
+            ))}
           </div>
         </Modal>
       )}
