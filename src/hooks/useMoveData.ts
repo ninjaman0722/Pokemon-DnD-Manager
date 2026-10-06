@@ -1,0 +1,20 @@
+import { useEffect, useState } from 'react';
+import { fetchMoveData } from '../utils/pokeApi';
+
+/** Move details keyed by move id, fetched once per id. Missing entries are still loading (or failed). */
+export function useMoveData(moveIds: (string | null)[] | undefined) {
+  const [data, setData] = useState<Record<string, any>>({});
+  const key = (moveIds || []).filter(Boolean).join('|');
+
+  useEffect(() => {
+    let alive = true;
+    for (const id of key ? key.split('|') : []) {
+      fetchMoveData(id)
+        .then((move) => { if (alive && move) setData((prev) => (prev[id] ? prev : { ...prev, [id]: move })); })
+        .catch(() => {});
+    }
+    return () => { alive = false; };
+  }, [key]);
+
+  return data;
+}

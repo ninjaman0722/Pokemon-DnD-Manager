@@ -5,6 +5,7 @@ import { Sprite } from '../atoms/PokemonSprite';
 import { Badge } from '../atoms/Badge';
 import { ProgressBar } from '../atoms/ProgressBar';
 import { MoveButton } from '../molecules/MoveButton';
+import { useMoveData } from '../../hooks/useMoveData';
 import { STATUS_COLORS, TYPE_COLORS } from '../../utils/constants';
 
 // --- ADDITION 1: Import ItemSprite and InventoryItem ---
@@ -19,6 +20,7 @@ interface HoverSummarySidebarProps {
 
 // --- ADDITION 3: Add hoveredItem to the component parameters ---
 export const HoverSummarySidebar: React.FC<HoverSummarySidebarProps> = ({ hoveredPokemon, hoveredItem }) => {
+  const moveData = useMoveData(hoveredPokemon?.moveset);
   return (
     <div className="bg-[var(--bg-panel)]/80 backdrop-blur-md border border-[var(--border-subtle)] rounded-2xl shadow-xl overflow-hidden flex flex-col h-full max-h-[calc(100dvh-3rem)] sticky top-6">
       {/* Title */}
@@ -105,7 +107,7 @@ export const HoverSummarySidebar: React.FC<HoverSummarySidebarProps> = ({ hovere
               <Typography variant="body" as="h5" className="text-[10px] font-bold text-[var(--text-subtle)] uppercase tracking-widest mb-1 border-b border-[var(--border-subtle)] pb-1">Moves</Typography>
               <div className="grid grid-cols-1 gap-1">
                 {hoveredPokemon.moveset.map((m, i) => (
-                  <MoveButton key={i} moveId={m} />
+                  <MoveButton key={i} moveId={m} moveData={m ? moveData[m] : undefined} />
                 ))}
               </div>
             </div>

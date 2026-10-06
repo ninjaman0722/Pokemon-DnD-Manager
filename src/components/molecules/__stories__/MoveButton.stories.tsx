@@ -18,7 +18,7 @@ export const EmptySlot: Story = {
 };
 
 export const LoadedMove: Story = {
-  args: { moveId: 'tackle', onClick: () => {} },
+  args: { moveId: 'tackle', moveData: { name: 'Tackle', type: 'Normal', pp: 35, category: 'physical', power: 40 }, onClick: () => {} },
   play: async ({ canvas }) => {
     await waitFor(() => expect(canvas.getByText(/tackle/i)).toBeVisible());
   },

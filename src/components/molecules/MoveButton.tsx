@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Badge } from '../atoms/Badge';
 import { Button } from '../atoms/Button';
 import { Typography } from '../atoms/Typography';
@@ -7,19 +7,13 @@ import { TYPE_COLORS, typeColor } from '../../utils/constants';
 
 interface MoveButtonProps {
   moveId: string | null;
+  /** Move details from the parent; undefined while they load. */
+  moveData?: any;
   onClick?: () => void;
   className?: string;
 }
 
-export const MoveButton: React.FC<MoveButtonProps> = ({ moveId, onClick, className = '' }) => {
-  const [moveData, setMoveData] = useState<any>(null);
-
-  useEffect(() => {
-    if (!moveId) return;
-    import('../../utils/pokeApi').then(({ fetchMoveData }) => {
-      fetchMoveData(moveId).then(setMoveData).catch(() => {});
-    });
-  }, [moveId]);
+export const MoveButton: React.FC<MoveButtonProps> = ({ moveId, moveData, onClick, className = '' }) => {
 
   if (!moveId) {
     return (
