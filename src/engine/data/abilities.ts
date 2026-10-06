@@ -1285,6 +1285,10 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       },
       "conditions": [
         {
+          "id": "check_is_target",
+          "parameters": {}
+        },
+        {
           "id": "check_move_flag",
           "parameters": {
             "operator": "Equal To",
@@ -2056,6 +2060,10 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "parameters": {}
       },
       "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        },
         {
           "id": "check_move_flag",
           "parameters": {
@@ -4869,6 +4877,10 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       },
       "conditions": [
         {
+          "id": "check_is_target",
+          "parameters": {}
+        },
+        {
           "id": "check_move_flag",
           "parameters": {
             "operator": "Equal To",
@@ -6650,6 +6662,10 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "parameters": {}
       },
       "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        },
         {
           "id": "check_move_flag",
           "parameters": {

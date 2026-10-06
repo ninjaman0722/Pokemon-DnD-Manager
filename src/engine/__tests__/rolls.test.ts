@@ -156,6 +156,18 @@ describe('The program never rolls', () => {
       .toEqual(['damageRoll_attacker_with_Tackle_on_target']);
   });
 
+  it('asks for a contact ability roll only when its holder is the one hit', () => {
+    const tackle = { Tackle: { name: 'Tackle', type: 'normal', category: 'physical', power: 40, accuracy: 100, flags: ['contact'] } };
+    const attacker = mon('attacker', 'player', { ability_id: 'static', moves_details: tackle });
+    const target = mon('target', 'opponent', { ability_id: 'static' });
+    const bystander = mon('bystander', 'opponent', { ability_id: 'flame-body' });
+    const session = { active_pokemon_ids: ['attacker', 'target', 'bystander'], queued_actions: { attacker: fight('attacker', 'Tackle', ['target']) } };
+    const keys = resolveTurn([attacker, target, bystander], [attacker, target, bystander], session, {}).rolls.map(r => r.key);
+    expect(keys).toContain('willTriggerStatic_target_on_attacker');
+    expect(keys).not.toContain('willTriggerStatic_attacker_on_attacker');
+    expect(keys.some(k => k.startsWith('willTriggerFlameBody_'))).toBe(false);
+  });
+
   it('dry runs leave the page state untouched', () => {
     const { active, all, session } = setup();
     const before = JSON.stringify({ active, all, session });
