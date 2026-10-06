@@ -17,7 +17,7 @@ Randomness when *creating* a Pokémon (nature, gender, shiny, starting moves) is
 
 ## 2. Official mechanics and homebrew parity
 
-- Mechanics follow the official games. Check `DOCS/*_reference.json` before implementing a mechanic, rather than going from memory.
+- Mechanics follow the official games. **Pokémon Showdown is the reference** (a local clone at `~/Projects/reference/pokemon-showdown`; see `DOCS/SHOWDOWN_REFERENCE.md`). Before you add or change a mechanic, read its Showdown implementation, every handler and not just the headline effect. Cite the Showdown source in the commit message and test name. Never work from memory, and never from an AI's recollection. `DOCS/*_reference.json` lists what exists; Showdown says how it works.
 - An item leaves `DOCS/*_backlog.json` only when a passing test covers it.
 - Homebrew is co-equal: never hardcode lists of official ability or item IDs in rules or calculations. Use helpers that read both the official ID and the homebrew properties. When you add a test for an official ability, add the same test for a homebrew ability built from rule properties.
 - Group lists (sound moves, powder moves, and so on) live in data files such as `src/engine/data/moveGroups.json`, not inline.

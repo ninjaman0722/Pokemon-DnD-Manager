@@ -1,0 +1,48 @@
+# Pokémon Showdown as the mechanics reference
+
+Pokémon Showdown (PS) is the reference for battle mechanics. Its simulator is the most complete and most tested implementation of the official games' rules. We don't run it, because our engine is data-driven, table-rolled and homebrew-first. We check our behaviour against it instead of trusting memory, an AI, or a wiki summary.
+
+## Where it is
+
+```bash
+# One-time setup on a new machine (MIT licensed; kept OUTSIDE this repo, so it is never committed)
+mkdir -p ~/Projects/reference
+git clone --depth 1 https://github.com/smogon/pokemon-showdown.git ~/Projects/reference/pokemon-showdown
+
+# Refresh occasionally
+git -C ~/Projects/reference/pokemon-showdown pull --depth 1
+```
+
+## Rules
+
+1. **Look it up before you implement it.** Before you add or change any mechanic (an ability, move, item, status, weather, terrain, or a damage, accuracy or speed rule), find its PS implementation and read it.
+2. **Cite it.** Commit messages and test descriptions for mechanics name the PS source, e.g. `PS data/abilities.ts staticability` or `PS sim/battle-actions.ts modifyDamage`. If PS doesn't cover something (homebrew-only), say so.
+3. **Match the edge cases, not just the headline.** PS encodes the niche parts: the order modifiers apply in, rounding, which side an effect triggers for, interactions (Mold Breaker, Magic Guard, Sheer Force, Klutz, Neutralizing Gas), and what happens when the target faints mid-effect. Check every `onX` handler on the entry, not only the obvious one.
+4. **Targeting is current generation.** The base `data/*.ts` files are Gen 9. `data/mods/genN/` holds older-generation differences. Use the base files unless a mechanic is explicitly for an older gen.
+5. **Translate randomness into table rolls.** Where PS calls `this.random(...)`, `this.randomChance(...)` or `this.sample(...)`, our engine asks the DM via `rollFor` (exact % / pick list / number). Never copy the RNG.
+6. **Translate structure, never copy it.** PS's event handlers (`onBasePower`, `onModifyDamage`, `onDamagingHit`...) map onto our rule events, conditions, actions and dynamic properties. Implement through those, so homebrew can do the same thing.
+7. **Where we deliberately differ, document it here.** If we choose a tabletop-friendly divergence, add a line below so nobody "fixes" it back.
+
+## Where things live in PS
+
+| Topic | File |
+|---|---|
+| Damage formula, modifier order, rounding | `sim/battle-actions.ts`: `getDamage`, `modifyDamage` (weather, crit, random, STAB, type, burn, final modifiers, in that order) |
+| Damage roll (85–100) | `sim/battle.ts` `randomizer` |
+| Confusion self-hit | `sim/battle-actions.ts` `getConfusionDamage`; `data/conditions.ts` `confusion` |
+| Rounding helpers | `sim/battle.ts` `modify`, `chainModify`, `finalModify`; `sim/dex.ts` `trunc` |
+| Accuracy, crit, hit flow | `sim/battle-actions.ts` `hitStepAccuracy`, `getDamage` (crit ratio table) |
+| Speed and turn order | `sim/battle.ts` `comparePriority`, `getActionSpeed`; `sim/pokemon.ts` `getStat`, `getActionSpeed` |
+| Abilities | `data/abilities.ts` |
+| Moves (incl. terrain and pseudo-weather conditions defined on the move) | `data/moves.ts` |
+| Items | `data/items.ts` |
+| Statuses, weather, volatiles | `data/conditions.ts` |
+| Type chart | `data/typechart.ts` |
+| Forms | `data/pokedex.ts` (`formeOrder`, `otherFormes`), `data/FORMES.md` |
+| Event order and residual (end-of-turn) order | `sim/battle.ts` `runEvent`, `fieldEvent('Residual')`; each handler's `onResidualOrder` |
+| Older-gen differences | `data/mods/gen1` … `data/mods/gen8` |
+
+## Deliberate differences from PS
+
+- **Rolls:** every chance event is rolled by the table and entered by the DM (PROJECT_STANDARDS §1).
+- **Catching:** uses the d20 DC + modifier system (`src/utils/catchFormula.ts`), not the official capture formula. This is Kendon's choice for the tabletop.
