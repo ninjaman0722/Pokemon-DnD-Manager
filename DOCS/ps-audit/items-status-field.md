@@ -241,6 +241,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:741-744 (empty); no weather duration anywhere (grep: no weather/terrain turn counter in src).
   - PS: data/conditions.ts raindance.durationCallback: "if (source?.hasItem('damprock')) { return 8; } return 5;" (sunnyday/heatrock, sandstorm/smoothrock, snowscape+hail/icyrock are the same).
   - fix: add weather turns (5, or 8 with the matching rock held by the setter).
+  - FIXED 0f7329d (extend_field_duration 8; Terrain Extender added)
 
 ### light-clay
 - [missing-handler] [low] Empty. PS extends Reflect/Light Screen/Aurora Veil to 8 turns. (Our screens' durations belong to the moves slice.)
@@ -457,6 +458,7 @@ The moves have empty rule lists in MoveMechanics.ts, PokeApiTranslator.translate
   - ours: fields.ts (no duration data); RuleEvaluator.ts:894-907.
   - PS: data/conditions.ts sunnyday: "duration: 5, durationCallback(source, effect) { if (source?.hasItem('heatrock')) { return 8; }"; data/moves.ts trickroom.condition: "duration: 5,"; grassyterrain.condition: "duration: 5,".
   - fix: store turns_left with each field effect, decrement at end of turn, clear at 0.
+  - PARTLY 0f7329d: 5 turns / 8 with rocks or Terrain Extender, residual-order countdown; Persistent (CAP) not modelled, and only one room at a time
 
 ### sandstorm
 - No value findings (1/16 to non Rock/Ground/Steel; Rock Sp. Def 1.5x). Safety Goggles immunity is missing (see safety-goggles).

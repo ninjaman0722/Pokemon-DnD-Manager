@@ -20,6 +20,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1694–1757 (drizzle/drought), 1933 (electric-surge), 2535 (grassy-surge), 2852 (hadron-engine), 1493/1525 (delta-stream, desolate-land); `TurnResolver.ts:114-118` runs on_turn_start for every active combatant each turn; no weather/terrain turn counter exists in src (grep `weather_turns|terrain_turns` = 0 hits).
   - PS: drizzle.onStart only — "this.field.setWeather('raindance');"; data/conditions.ts raindance — "duration: 5," (8 with Damp Rock); terrains in data/moves.ts electricterrain.condition — "duration: 5,".
   - fix: drop the on_turn_start set_* rules once X1 is fixed; add a 5-turn (item-extendable) weather/terrain counter for non-primal weather.
+  - FIXED 0f7329d (on_turn_start re-sets removed; 5/8-turn counters on session.field_effects)
 
 ### X3 Official moves carry no flags and no priority
 - [missing-handler] [high] `fetchMoveData` builds official moves from PokeAPI, which has no `flags` and whose `priority` is dropped, so every flag check (contact, punch, bite, sound, bullet, slice, dance, pulse…) falls back to moveGroups.json or "physical = contact", and every official move has priority 0.
@@ -373,12 +374,14 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1493-1524; no strong-weather handling in src/engine besides data/fields.ts.
   - PS: deltastream.onAnySetWeather — "if (this.field.getWeather().id === 'deltastream' && !strongWeathers.includes(weather.id)) return false;"; onEnd — "this.field.clearWeather();"
   - fix: add a "strong weather" flag on the weather (blocks set_weather of non-strong weathers) and clear it on the holder's switch-out/faint unless another holder remains.
+  - FIXED 0f7329d (strong weather; the Strong Winds WeatherMechanics entry is still missing)
 
 ### desolate-land
 - [missing-handler] [med] Same as delta-stream.
   - ours: abilities.ts:1525-1556.
   - PS: desolateland.onAnySetWeather — "if (this.field.getWeather().id === 'desolateland' && !strongWeathers.includes(weather.id)) return false;"; onEnd — "this.field.clearWeather();"
   - fix: as delta-stream.
+  - FIXED 0f7329d (strong weather: blocks non-strong, ends when no holder is left)
 
 ### disguise
 - no findings beyond the known confusion gap.
@@ -402,12 +405,14 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1694-1725.
   - PS: drizzle.onStart — "this.field.setWeather('raindance');"
   - fix: X2.
+  - FIXED 0f7329d
 
 ### drought
 - [extra-behaviour] [high] X2: same as drizzle.
   - ours: abilities.ts:1726-1757.
   - PS: drought.onStart — "this.field.setWeather('sunnyday');"
   - fix: X2.
+  - FIXED 0f7329d
 
 ### dry-skin
 - [wrong-scope] [high] The Fire ×1.25 rule has no check_is_target: it also boosts the holder's own Fire moves and any Fire move between other Pokémon (X4).
@@ -437,6 +442,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1933-1964.
   - PS: electricsurge.onStart — "this.field.setTerrain('electricterrain');"
   - fix: X2.
+  - FIXED 0f7329d
 
 ### electromorphosis
 - [missing-handler] [low] The "Charged" status it adds has no rule, so the next Electric move isn't doubled (the status is only removed on Electric move use).
@@ -586,6 +592,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2535-2566.
   - PS: grassysurge.onStart — "this.field.setTerrain('grassyterrain');"
   - fix: X2.
+  - FIXED 0f7329d
 
 ### grim-neigh
 - [wrong-scope] [low] Non-move KOs (see beast-boost).
@@ -618,6 +625,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2868-2882.
   - PS: hadronengine.onStart — "if (!this.field.setTerrain('electricterrain') && ...)"
   - fix: X2.
+  - FIXED 0f7329d
 
 ### harvest
 - [extra-behaviour] [low] Restores any consumed held item (Focus Sash, White Herb, gems…); PS only restores Berries.

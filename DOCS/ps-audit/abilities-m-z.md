@@ -88,6 +88,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4137 — on_enter_field AND on_turn_start set_terrain Misty; RuleEvaluator.ts:894-907 set_terrain just overwrites `field_effects.terrain` (no duration).
   - PS: data/abilities.ts mistysurge.onStart — "this.field.setTerrain('mistyterrain');" (onStart only; terrain lasts 5 turns, moves.ts mistyterrain.condition.duration: 5)
   - fix: delete the on_turn_start rule (terrain/weather duration is a separate field-data gap).
+  - FIXED 0f7329d
 
 ### mold-breaker
 - [missing-handler] [high] No effect: the official entry never provides `bypass_abilities`, so `doesAttackerBypassAbilities` (CombatantProperties.ts:1459-1461) is always false for Mold Breaker — Levitate, Sturdy, Multiscale, Water Absorb, Wonder Guard etc. all still apply. (Same for Teravolt/Turboblaze; see below.)
@@ -164,6 +165,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4561 — on_turn_start set_weather Sunshine.
   - PS: data/abilities.ts orichalcumpulse.onStart — "if (this.field.setWeather('sunnyday')) {" (onStart only)
   - fix: delete the on_turn_start rule.
+  - FIXED 0f7329d
 
 ### overcoat
 - [missing-handler] [med] No effect: no sandstorm chip immunity and no powder-move immunity (Spore, Sleep Powder, Rage Powder...).
@@ -295,10 +297,12 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5066-5097 — set_weather on enter + every turn start; no engine code for strong-weather locks (no grep hits).
   - PS: data/abilities.ts primordialsea.onAnySetWeather / onEnd — "if (this.field.getWeather().id === 'primordialsea' && !strongWeathers.includes(weather.id)) return false;" / "this.field.clearWeather();"
   - fix: weather-lock + clear-on-exit properties for the three strong weathers.
+  - FIXED 0f7329d (strong weather)
 - [extra-behaviour] [med] on_turn_start re-set (see misty-surge).
   - ours: src/engine/data/abilities.ts:5066.
   - PS: data/abilities.ts primordialsea.onStart — "this.field.setWeather('primordialsea');"
   - fix: delete the on_turn_start rule once the lock exists.
+  - FIXED 0f7329d
 
 ### prism-armor
 - [wrong-scope] [med] Rule has no check_is_target, and getPassiveDamageMultiplier (CombatantProperties.ts:1009-1015) runs every active Pokémon's passive multiply_damage — so Necrozma's OWN super-effective attacks are also cut to 0.75×. (Same data bug: solid-rock, thick-fat, wonder-guard, wind-rider, overgrow/torrent/swarm, rocky-payload, sharpness, steelworker, steely-spirit, transistor.)
@@ -330,6 +334,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5173.
   - PS: data/abilities.ts psychicsurge.onStart — "this.field.setTerrain('psychicterrain');"
   - fix: delete the on_turn_start rule.
+  - FIXED 0f7329d
 
 ### punk-rock
 - no finding.
@@ -467,6 +472,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5778 — on_enter_field + on_turn_start set_weather Sandstorm.
   - PS: data/abilities.ts sandstream.onStart — "this.field.setWeather('sandstorm');"
   - fix: delete the on_turn_start rule.
+  - FIXED 0f7329d
 
 ### sand-veil
 - [missing-handler] [med] Lacks sandstorm chip immunity (the evasion part matches: 1/1.25 = 3277/4096).
@@ -578,6 +584,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6323 — on_enter_field + on_turn_start set_weather Snow.
   - PS: data/abilities.ts snowwarning.onStart — "this.field.setWeather('snowscape');"
   - fix: delete the on_turn_start rule.
+  - FIXED 0f7329d
 
 ### solar-power
 - [missing-handler] [med] No 1/8 max-HP loss per turn in sun; only the Sp. Atk boost exists.
