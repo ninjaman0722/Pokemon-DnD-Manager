@@ -19,18 +19,21 @@ Executor: `rules = moveData.triggers || translateMoveToRules(moveData)`; only if
   - ours: src/utils/pokeApi.ts:78-91 returns no `priority`; CombatantProperties.ts:1150 `let priority = move.priority !== undefined ? move.priority : 0`; TurnPreviewCalculator.ts:95-96 sorts by that. Only Grassy Glide's `modify_priority` (MoveMechanics.ts:4479) and ability/item bonuses ever change it.
   - PS: data/moves.ts quickattack — "priority: 1,"; sim/battle.ts comparePriority sorts by `priority` before speed.
   - fix: add `priority: data.priority` to fetchMoveData (and to the DMBattlePage fallback object).
+  - FIXED 87557c8
 
 ### critical-hit ratio (all damaging moves)
 - [missing-handler] [high] Every hit uses the flat 1/24 crit chance. PokéAPI `meta.crit_rate` (high-crit moves = 1, Frost Breath/Storm Throw/Wicked Blow/Surging Strikes/Flower Trick = 6) is ignored, the `boost_critical_stage` action (items.ts:1092, 1150) has no reader, and there is no Focus Energy / Dire Hit / Super Luck stage. So high-crit moves crit at 4.2% instead of 12.5%, always-crit moves crit at 4.2% instead of 100%.
   - ours: TurnMoveExecutor.ts:637-642 `rollFor(..., { chance: BASE_CRIT_CHANCE })`; rolls.ts:102 `BASE_CRIT_CHANCE = 100 / 24`; no grep hit for `crit_rate`/`critRatio`/`boost_critical_stage` outside data.
   - PS: sim/battle-actions.ts getDamage — "critRatio = this.battle.clampIntRange(critRatio, 0, 4); … critMult = [0, 24, 8, 2, 1];" and "moveHit.crit = move.willCrit || false"; data/moves.ts stoneedge "critRatio: 2,", frostbreath "willCrit: true,".
   - fix: stage = 1 + meta.crit_rate (6 ⇒ always) + `boost_critical_stage` passives; chance = 100/[0,24,8,2,1][min(stage,4)] (stage ≥ 4 ⇒ 100, no roll).
+  - FIXED 87557c8
 
 ### spread-move damage modifier
 - [missing-handler] [high] No 0.75 multiplier when a move hits more than one target (Earthquake, Rock Slide, Heat Wave, Surf, Dazzling Gleam… in doubles). Spread moves do full damage to each target.
   - ours: absent (no `0.75`/`3072`/spread in DamageCalculator.ts, TurnMoveExecutor.ts, TurnPreviewCalculator.ts; `spread` group is only used to exempt moves from priority-block, CombatantProperties.ts:1204-1208).
   - PS: sim/battle-actions.ts modifyDamage — "if (move.spreadHit) {" … "const spreadModifier = this.battle.gameType === 'freeforall' ? 0.5 : 0.75;" with `spreadHit` set when "targets.length > 1 && !move.smartTarget".
   - fix: in calculateBaseRawDamage, `baseDamage = psModify(baseDamage + 2, 0.75)` when the move's resolved live target count > 1 (pass it from the executor), before weather.
+  - FIXED 87557c8
 
 ### accuracy / evasion stages
 - [wrong-value] [med] Accuracy and evasion stages are applied as two separate multipliers and rounded, not combined into one clamped stage with a truncated result. E.g. +2 acc vs −1 eva: PS stage +3 ⇒ ×2; ours (5/3)·(4/3) ⇒ ×2.22. `Math.round` instead of `trunc` also gives +1% at the edges.
@@ -53,12 +56,14 @@ Executor: `rules = moveData.triggers || translateMoveToRules(moveData)`; only if
   - ours: RuleEvaluator.ts:842 `heal = Math.floor((dealt * pct) / 100)`; :846 `Math.floor(heal * 1.3)`.
   - PS: sim/battle.ts spreadDamage — "const amount = Math.round(targetDamage * effect.drain[0] / effect.drain[1]);"; data/items.ts bigroot onTryHeal "return this.chainModify([5324, 4096]);".
   - fix: Math.round for drain; apply Big Root as psModify(heal, 5324/4096).
+  - FIXED 87557c8
 
 ### recoil (meta.drain < 0)
 - [wrong-value] [high] Recoil is a flat number of HP, not a share of the damage dealt. The translator emits `deal_damage{damage_type:'Percent Damage Dealt', amount:'25'}`; `hpAmount` has no branch for that kind and returns `evaluateFormula('25')` = 25 HP. Take Down/Wild Charge always cost 25 HP, Double-Edge/Brave Bird/Flare Blitz 33, Head Smash/Light of Ruin 50, whatever the damage.
   - ours: PokeApiTranslator.ts:107-111; RuleEvaluator.ts:302-307 (`hpAmount` only handles fractions and 'Percent Max HP') and 805-814 (deal_damage).
   - PS: sim/battle-actions.ts applyRecoilDamage — "recoilDamage = this.battle.clampIntRange(Math.round(damageDealt * move.recoil[0] / move.recoil[1]), 1);" (called once with move.totalDamage).
   - fix: add a 'Percent Damage Dealt' branch to hpAmount: max(1, round(dealt·pct/100)); apply once per move on total damage. (Rock Head has no recoil block at all, abilities.ts:5627 is a badge only; that belongs to the abilities audit.)
+  - FIXED 87557c8
 - [missing-handler] [low] Struggle recoil is lost: PokéAPI encodes it as `meta.healing = -25` and the translator only reads `healing > 0`.
   - ours: PokeApiTranslator.ts:91.
   - PS: data/moves.ts struggle "struggleRecoil: true," → applyRecoilDamage "clampIntRange(Math.round(pokemon.baseMaxhp / 4), 1)".
@@ -79,16 +84,19 @@ Executor: `rules = moveData.triggers || translateMoveToRules(moveData)`; only if
   - ours: PokeApiTranslator.ts:51 `targetStr = translateTarget(target)` ('selected-pokemon' ⇒ 'target'), 68-80 `modify_stat{target: targetStr}`. PokéAPI close-combat: target selected-pokemon, meta.category "damage-raise", stat_changes def −1, sp-def −1.
   - PS: data/moves.ts closecombat — "self: { boosts: { def: -1, spd: -1," ; overheat "self: { boosts: { spa: -2,".
   - fix: if `meta.category.name === 'damage-raise'` (or the move is a status move targeting the user) emit `target: 'self'`.
+  - FIXED 87557c8
 - [wrong-scope] [med] Those self effects are also marked `is_secondary: true`, so Sheer Force (`suppress_secondary_effects`, chanceApplies RuleEvaluator.ts:732) removes Close Combat/Overheat/Superpower drops and `check_move_secondary` (RuleEvaluator.ts:599-607, counts any `stat_changes`) treats them as secondary-effect moves. PS only treats `secondary`/`secondaries` as secondary; `self` drops stay.
   - ours: PokeApiTranslator.ts:52, 77.
   - PS: data/abilities.ts sheerforce onModifyMove — "if (move.secondaries && !move.hasSheerForceBoost) { delete move.secondaries;" … "move.hasSheerForce = true;" (closecombat has `self`, no `secondaries`).
   - fix: `is_secondary` only for target-side effects with chance < 100 or for `damage-raise` moves whose stat_chance < 100 (Power-Up Punch is a 100% `secondary.self` in PS; needs a short override list).
+  - FIXED 87557c8
 
 ### status ailments (meta.ailment)
 - [wrong-value] [high] Toxic badly poisons in PS; PokéAPI says `ailment: poison`, so ours gives regular poison (1/8 flat, never escalates). Same for Poison Fang (50% tox) and Malignant Chain (50% tox).
   - ours: PokeApiTranslator.ts:32 `case 'poison': return 'Poisoned';` (PokéAPI toxic: ailment "poison", min_turns/max_turns 15).
   - PS: data/moves.ts toxic "status: 'tox'," ; poisonfang "secondary: { chance: 50, status: 'tox',".
   - fix: map toxic/poison-fang/malignant-chain to 'Badly Poisoned' (MoveMechanics override, or `ailment==='poison' && meta.max_turns===15`).
+  - FIXED 87557c8 (PS status 'tox' -> 'Badly Poisoned', which already escalates)
 - [missing-handler] [high] PokéAPI ailments other than the six major ones plus confusion are dropped (`translateAilment` returns null): trap (Bind, Wrap, Fire Spin, Whirlpool, Sand Tomb, Clamp, Magma Storm, Infestation, Snap Trap, Thunder Cage), leech-seed, yawn, infatuation, perish-song, nightmare, torment, disable, heal-block, embargo, ingrain, no-type-immunity, tar-shot, silence, unknown (Tri Attack). Their MoveMechanics fallbacks are empty (bind, wrap, fire-spin, clamp, sand-tomb, magma-storm, infestation, snap-trap, thunder-cage, leech-seed, yawn, attract, perish-song, torment, heal-block, embargo, ingrain, tar-shot only −1 Spe), so these moves do nothing beyond damage.
   - ours: PokeApiTranslator.ts:27-37, 55-57; MoveMechanics.ts entries listed above have `actions: []`.
   - PS: data/moves.ts bind "volatileStatus: 'partiallytrapped'," ; leechseed "volatileStatus: 'leechseed'," ; triattack secondary onHit "const status = this.sample(['brn', 'par', 'frz']);".
@@ -125,16 +133,19 @@ Executor: `rules = moveData.triggers || translateMoveToRules(moveData)`; only if
   - ours: RuleEvaluator.ts:590 `if (expected === 'contact' && !(move.flags || []).length && norm(move.category) === 'physical') has = true;`; TurnMoveExecutor.ts:542 (protect punishments), 786 (Perish Body), 848 (contact recoil) use `category === 'physical'`.
   - PS: sim/battle.ts checkMoveMakesContact → `move.flags['contact']`; e.g. data/moves.ts earthquake "flags: { protect: 1, mirror: 1, nonsky: 1, metronome: 1 }," (no contact), drainingkiss "flags: { contact: 1, protect: 1, mirror: 1, heal: 1, metronome: 1 },".
   - fix: add a `contact` group (264 ids, generate from PS flags) and use `moveHasFlag(move,'contact')` in all four places. Non-contact physical list in Part 3.
+  - FIXED 87557c8
 
 ### protect interaction
 - [wrong-scope] [high] Any "protected" status blocks every move aimed at the holder, status moves included, unless the move has `bypass_protection`. PS: moves without the `protect` flag go through (Roar, Whirlwind, Block, Mean Look, Transform, Role Play, Psych Up, Sketch, Curse (Ghost), Feint, Shadow/Phantom Force, Hyperspace Hole/Fury, Hyper Drill, Mighty Cleave, Doom Desire, Future Sight, Play Nice, Tearful Look, Confide…, 36 standard ids, Part 3), and King's Shield/Obstruct/Silk Trap/Burning Bulwark don't block Status moves at all.
   - ours: TurnMoveExecutor.ts:535-539.
   - PS: sim/battle.ts checkMoveBypassesProtect — "if ((move.category !== 'Status' || blockStatus) && move.flags['protect'] && this.runEvent('HitProtect', attacker, defender, move)) { return false;"; kingsshield onTryHit "if (this.checkMoveBypassesProtect(move, source, target, false)) return;".
   - fix: `protect` group (or invert: `bypasses_protect` group from PS flags); for kingsshield/obstruct/silktrap/burningbulwark only block non-Status.
+  - FIXED 87557c8
 - [wrong-value] [med] Burning Bulwark has no punishment (PS burns contact attackers); the other punishments trigger on "physical", not contact (see contact finding).
   - ours: TurnMoveExecutor.ts:543-581 (branches for spiky-shield, baneful-bunker, kings-shield, silk-trap, obstruct only).
   - PS: data/moves.ts burningbulwark onTryHit — "if (this.checkMoveMakesContact(move, source, target)) { source.trySetStatus('brn', target, this.dex.getActiveMove('Burning Bulwark'));"
   - fix: add the burn branch; gate all five on contact.
+  - FIXED 87557c8
 
 ---
 
@@ -146,30 +157,36 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-entry] [low] Missing: magicpowder (Grass types/Overcoat/Safety Goggles don't block it).
   - ours: moveGroups.json:2-10. PS: data/moves.ts magicpowder "flags: { protect: 1, reflectable: 1, mirror: 1, allyanim: 1, metronome: 1, powder: 1 },".
   - fix: add "magic-powder".
+  - FIXED 87557c8 (PS flags.powder)
 
 ### group: sound (PS 32, ours 22)
 - [missing-entry] [med] Missing: alluring-voice, confide, eerie-spell, heal-bell, howl, psychic-noise, supersonic, torch-song, chatter*, grass-whistle*. Soundproof/Punk Rock/Throat Spray/Liquid Voice miss these.
   - ours: moveGroups.json:11-34. PS: data/moves.ts supersonic "flags: { protect: 1, reflectable: 1, mirror: 1, sound: 1, bypasssub: 1, metronome: 1 },".
   - fix: add the 10 ids.
+  - FIXED 87557c8 (PS flags.sound)
 
 ### group: bullet (+ ball group + name heuristic) (PS flags.bullet: 26, ours 10 in groups)
 - [missing-entry] [med] Not in bullet/ball groups: acid-spray, electro-ball, energy-ball, gyro-ball, mist-ball, pyro-ball, rock-blast, seed-bomb, shadow-ball, sludge-bomb, syrup-bomb, weather-ball, egg-bomb*, ice-ball*, magnet-bomb*, mud-bomb*. The name heuristic (`ball`/`sphere`/`bomb`/`bullet-`) rescues all except **acid-spray and rock-blast**, which Bulletproof never blocks.
   - ours: moveGroups.json:35-48; TurnMoveExecutor.ts:449-451.
   - PS: data/moves.ts rockblast "flags: { protect: 1, mirror: 1, metronome: 1, bullet: 1 },"; acidspray "… bullet: 1 }".
   - fix: put all 26 PS bullet ids in one group and drop the name heuristic.
+  - FIXED 87557c8 (PS flags.bullet; the name heuristic is gone for Bulletproof)
 - [extra-behaviour] [low] Name heuristic blocks two non-bullet moves: bullet-punch (`startsWith('bullet-')`) and population-bomb (`includes('bomb')`).
   - ours: TurnMoveExecutor.ts:449, 451. PS: data/moves.ts bulletpunch "flags: { contact: 1, protect: 1, mirror: 1, punch: 1, metronome: 1 }," (no bullet).
   - fix: same as above.
+  - FIXED 87557c8 (Bulletproof reads only flags.bullet; the ball/bomb name match only feeds the homebrew ball/bomb immunities)
 
 ### group: heal (PS flags.heal: 35, ours 20) — used for Triage, Heal Block
 - [missing-entry] [med] Missing: bitter-blade, dream-eater, healing-wish, jungle-healing, leech-life, life-dew, lunar-blessing, lunar-dance, matcha-gotcha, parabolic-charge, revival-blessing, shore-up, swallow, heal-order*, purify*. Triage gives them no +3 (CombatantProperties.ts:1167-1169 checks the group or `move.triggers` restore_hp, but `moves_details` for official moves carries no translated triggers, so drain moves miss it too). Moot until priority is loaded (Part 2).
   - ours: moveGroups.json:92-96. PS: data/abilities.ts triage "onModifyPriority(priority, pokemon, target, move) { if (move?.flags['heal']) return priority + 3;".
   - fix: add the 15 ids.
+  - FIXED 87557c8 (PS flags.heal)
 
 ### group: multihit (PS `multihit`: 31, ours 15)
 - [missing-entry] [low] Missing from the group: arm-thrust, bone-rush, double-hit, dragon-darts, population-bomb, scale-shot, tachyon-cutter, tail-slap, triple-axel, triple-dive, triple-kick, twin-beam, barrage*, double-iron-bash*, dual-chop*, twineedle*. The group only feeds Parental Bond's "not multi-hit" check (TurnMoveExecutor.ts:1065-1066; `moveData.rules` is never set, so the first clause is dead), so Parental Bond adds a second hit to these.
   - PS: data/abilities.ts parentalbond onPrepareHit — "if (move.category === 'Status' || move.multihit || move.flags['noparentalbond'] || move.flags['charge'] ||"
   - fix: derive "is multi-hit" from MoveMechanics `multi_hit_move` (or add the ids).
+  - FIXED 87557c8 (multihit derived from PS `multihit` and MoveMechanics multi_hit_move)
 
 ### group: self_destruct (PS `selfdestruct`: 7, ours 3)
 - [extra-behaviour] [low] The group's only reader is Anticipation (RuleEvaluator.ts:1139, `check_self_destruct` defaults on), which shudders at Self-Destruct/Explosion/Misty Explosion. Gen 9 PS Anticipation only checks super-effective and OHKO moves. (Missing ids vs PS selfdestruct, for completeness: final-gambit, healing-wish, lunar-dance, memento.)
@@ -183,31 +200,43 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 ### group: spread (PS targets allAdjacent/allAdjacentFoes: 77, ours 19)
 - [missing-entry] [low] 58 spread moves missing (Hyper Voice, Dazzling Gleam, Muddy Water, Eruption, Water Spout, Snarl, Icy Wind ok, Make It Rain, Glacial Lance, Astral Barrage, Precipice Blades, Origin Pulse, Swift, Razor Leaf, Air Cutter, Bleakwind/Wildbolt/Sandsear/Springtide Storm, Clanging Scales, Breaking Swipe, Struggle Bug, Teeter Dance, Cotton Spore, Poison Gas…). Only read by the priority-block exemption (CombatantProperties.ts:1204-1208), which is itself extra-behaviour: PS Dazzling/Queenly Majesty/Armor Tail do block spread moves (data/abilities.ts dazzling onFoeTryMove "if ((source.isAlly(dazzlingHolder) || move.target === 'all') && move.priority > 0.1) {" — only `foeSide`/`all` targets are exempted, not spread targets). Severity low because priority is 0 for every official move today.
   - fix: drive spread from the PokéAPI `target` ('all-opponents', 'all-other-pokemon'), not a list; drop the priority-block exemption for spread.
+  - FIXED 87557c8 (spread = more than one live target; the priority-block exemption now follows PS targets foeSide/all)
 
 ### group: field (PS side/field status moves: 44, ours 22)
 - [missing-entry] [low] Missing: chilly-reception, court-change, fairy-lock, gravity, happy-hour, heal-bell, magic-room, magnetic-flux, perish-song, quick-guard, teatime, trick-room, wide-guard, wonder-room, aromatherapy*, crafty-shield*, flower-shield*, gear-up*, ion-deluge*, lucky-chant*, mat-block*, rototiller*. Only read by the priority-block exemption. Also lists `haze`, `snowscape` (fine) and `hail` (Past). 
   - PS: data/abilities.ts dazzling onFoeTryMove "if (move.target === 'foeSide' || (move.target === 'all' && !targetAllExceptions.includes(move.id))) {".
+  - FIXED 87557c8 (field group removed; PS target decides the priority-block exemption)
 
 ### flags with NO group (so the engine never sees them on official moves)
 - [missing-entry] [high] **contact** (264 PS ids): engine falls back to "physical" (Part 2). Physical non-contact (76): aquacutter, attackorder, aurawheel, barbbarrage, beakblast, beatup, bulldoze, bulletseed, diamondstorm, dragondarts, drumbeating, earthquake, explosion, feint, fissure, fling, flowertrick, freezeshock, fusionbolt, gigatonhammer, glaciallance, gravapple, gunkshot, hyperspacefury, iceshard, iciclecrash, iciclespear, ivycudgel, lastrespects, leafage, metalburst, mountaingale, orderup, payday, petalblizzard, pinmissile, poisonsting, poltergeist, precipiceblades, present, psychocut, pyroball, ragingfury, razorleaf, rockblast, rockslide, rockthrow, rocktomb, rockwrecker, sacredfire, saltcure, sandtomb, scaleshot, seedbomb, selfdestruct, skyattack, smackdown, spiritshackle, stoneedge, triplearrows, + Past: barrage, boneclub, bonemerang, eggbomb, landswrath, magnetbomb, magnitude, meteorassault, naturalgift, secretpower, shadowbone, spikecannon, thousandarrows, thousandwaves, twineedle. Special contact (7): drainingkiss, electrodrift, grassknot, infestation, petaldance, trumpcard*, wringout*.
   - ours: RuleEvaluator.ts:590. PS: sim/battle.ts checkMoveMakesContact — "if (move.flags['contact'] && attacker.hasItem('protectivepads')) {" … "return !!move.flags['contact'];"
+  - FIXED 87557c8
 - [missing-entry] [high] **punch** (24): bulletpunch, drainpunch, dynamicpunch, firepunch, focuspunch, hammerarm, headlongrush, icehammer, icepunch, jetpunch, machpunch, megapunch, meteormash, ragefist, shadowpunch, surgingstrikes, thunderpunch, wickedblow, + Past cometpunch, dizzypunch, doubleironbash, plasmafists, poweruppunch, skyuppercut. Iron Fist (abilities.ts:3562 `check_move_flag punch`) and Punching Glove never trigger.
   - PS: data/abilities.ts ironfist "if (move.flags['punch']) {" … "return this.chainModify([4915, 4096]);".
+  - FIXED 87557c8
 - [missing-entry] [high] **bite** (10): bite, crunch, firefang, icefang, jawlock, poisonfang, psychicfangs, thunderfang, + Past fishiousrend, hyperfang. Strong Jaw (abilities.ts:6842) never triggers.
   - PS: data/abilities.ts strongjaw "if (move.flags['bite']) { return this.chainModify(1.5);".
+  - FIXED 87557c8
 - [missing-entry] [high] **slicing** (25): aerialace, aircutter, airslash, aquacutter, behemothblade, bitterblade, ceaselessedge, crosspoison, furycutter, kowtowcleave, leafblade, mightycleave, nightslash, populationbomb, psyblade, psychocut, razorleaf, razorshell, sacredsword, secretsword, slash, solarblade, stoneaxe, tachyoncutter, xscissor. Sharpness (abilities.ts:6057) also checks flag `"slice"`, not PS's `slicing`.
   - PS: data/abilities.ts sharpness "if (move.flags['slicing']) { this.debug('Sharpness boost'); return this.chainModify(1.5);".
+  - FIXED 87557c8
 - [missing-entry] [med] **wind** (17): aeroblast, aircutter, bleakwindstorm, blizzard, fairywind, gust, heatwave, hurricane, icywind, petalblizzard, sandsearstorm, sandstorm, springtidestorm, tailwind, twister, whirlwind, wildboltstorm. Wind Rider (abilities.ts:8058) / Wind Power never trigger on moves.
   - PS: data/abilities.ts windrider "onTryHit(target, source, move) { if (target !== source && move.flags['wind']) {".
+  - FIXED 87557c8
 - [missing-entry] [med] **pulse** (7): aurasphere, darkpulse, dragonpulse, healpulse, originpulse, terrainpulse, waterpulse. Mega Launcher (abilities.ts:3991) never triggers.
   - PS: data/abilities.ts megalauncher "if (move.flags['pulse']) { return this.chainModify(1.5);".
+  - FIXED 87557c8
 - [wrong-value] [med] **dance** (12): handled by name (`includes('dance')`, TurnMoveExecutor.ts:1181). Rain Dance wrongly triggers Dancer; Aqua Step and Clangorous Soul don't.
   - PS: data/moves.ts aquastep "flags: { contact: 1, protect: 1, mirror: 1, dance: 1, metronome: 1 },"; raindance "flags: { metronome: 1 },".
   - fix: `dance` group with the 12 PS ids.
+  - FIXED 87557c8
 - [missing-entry] [high] **protect** (moves lacking it go through Protect in PS): 36 standard ids targeting others with no protect flag: afteryou, aromaticmist, block, coaching, confide, conversion2, curse, decorate, doodle, doomdesire, dragoncheer, feint, futuresight, helpinghand, howl, hyperdrill, hyperspacefury, hyperspacehole, junglehealing, lifedew, lunarblessing, meanlook, mightycleave, phantomforce, playnice, psychup, roar, roleplay, shadowforce, sketch, tearfullook, transform, whirlwind, + Past bestow, mirrormove, naturepower. Ours only exempts feint, hyperspace-hole/fury, phantom/shadow-force (MoveMechanics `bypass_protection`).
   - PS: sim/battle.ts checkMoveBypassesProtect (quoted in Part 2).
+  - FIXED 87557c8
 - [missing-entry] [low] **recoil** "flag" (Reckless, abilities.ts:5512 `flag_value: recoil`) has no group and PS has no such flag; PS Reckless reads `move.recoil || move.hasCrashDamage`. Reckless never triggers. (PS data/abilities.ts reckless "if (move.recoil || move.hasCrashDamage) {".) Fix: condition on meta.drain < 0 or the crash group.
+  - FIXED 87557c8 (derived from PS recoil / hasCrashDamage)
 - [missing-entry] [low] **secondary** "flag" (Sheer Force 1.3×, abilities.ts:6116) has no group, so Sheer Force never boosts while still deleting secondaries. (PS: sheerforce onBasePower "if (move.hasSheerForce || move.hasSheerForceBoost) return this.chainModify([5325, 4096]);".) Fix: use `check_move_secondary`. Reported here because it is a flag-vocabulary gap; the abilities auditor may also list it.
+  - FIXED 87557c8 (Sheer Force uses check_move_secondary, PS hasSecondary)
 
 
 ---
@@ -223,6 +252,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
   - ours: TurnMoveExecutor.ts:169-172 (`rules.length === 0` fallback only); PokeApiTranslator.ts:44-80.
   - PS: data/moves.ts silktrap — "volatileStatus: 'silktrap'," … condition onTryHit "if (this.checkMoveMakesContact(move, source, target)) { this.boost({ spe: -1 }, source, target, this.dex.getActiveMove(\"Silk Trap\"));" (the drop is on the contact attacker).
   - fix: let MoveMechanics rules win over (or merge with) translator rules; or skip translator stat_changes for protect-type moves.
+  - FIXED 87557c8
 
 ### defog (2669)
 - [wrong-value] [high] Defog puts Stealth Rock on the target's side instead of clearing hazards/screens. Entry has `scatter_hazard_move{"hazard":"Stealth Rock"}`, run on every hit (TurnMoveExecutor.ts:873-882). The −1 evasion comes from the translator and is correct.
@@ -261,6 +291,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-handler] [high] No hazard/trap/Leech Seed removal (entry empty); and the translator sends the +1 Speed to the target (Part 2 self-stat finding).
   - PS: data/moves.ts rapidspin onAfterHit — "if (pokemon.removeVolatile('leechseed')) {" … "const sideConditions = ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge'];" … "if (pokemon.hp && pokemon.volatiles['partiallytrapped']) { pokemon.removeVolatile('partiallytrapped');"; secondary {chance: 100, self: {boosts: {spe: 1}}} (multi-line).
   - fix: on-hit action clearing the user's side hazards, partial trap and leech seed (skipped under Sheer Force).
+  - PARTLY 87557c8: the +1 Speed now goes to the user (PS secondary.self); hazard/trap/Leech Seed removal is still missing
 
 ### mortal-spin (4222)
 - [missing-handler] [med] Poisons (100%, right) but doesn't clear hazards/partial trap/Leech Seed like Rapid Spin.
@@ -287,11 +318,13 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
   - ours: PokeApiTranslator.ts:68-80; entry 4158 is empty.
   - PS: data/moves.ts terablast onModifyMove — "if (pokemon.terastallized === 'Stellar') { move.self = { boosts: { atk: -1, spa: -1 } };"
   - fix: a MoveMechanics override that suppresses translator stats for tera-blast (and see the merge fix under silk-trap).
+  - FIXED 87557c8 (no PokéAPI stat_changes any more; the Stellar self-drop needs Terastallization, out of scope)
 
 ### electro-shot (4362)
 - [wrong-scope] [med] The +1 SpA goes to the target, on the hit turn: the translator turns PokéAPI `stat_changes: [special-attack +1]` (meta null) into `modify_stat` on 'target'. The entry's own self +1 rule is ignored (translator non-empty) and the charge has `stat_boost: null`, so the user never gets the boost. PS boosts the user on the charge turn (also when rain skips the charge).
   - PS: data/moves.ts electroshot onTryMove — "this.boost({ spa: 1 }, attacker, attacker, move); if (['raindance', 'primordialsea'].includes(attacker.effectiveWeather())) {".
   - fix: `charge_move{stat_boost:'special-attack'}` applied before the bypass check; drop the translator stat change.
+  - PARTLY 87557c8: the +1 SpA now goes to the user (MoveMechanics rule), but still on the hit turn, not the charge turn
 
 ### meteor-beam (3951)
 - [wrong-value] [med] User gains +2 SpA instead of +1: +1 from `charge_move.stat_boost` on the charge turn (TurnMoveExecutor.ts:265-271) and +1 again from the entry's on-hit `modify_stat` (translator is empty for this move, so the entry's rules run). With Power Herb the charge boost is skipped (only the on-hit +1 remains).
@@ -312,6 +345,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [wrong-value] [med] +1 Speed per hit and no Defense drop. The entry's `modify_stat self speed +1` is an on_attack_hit rule, which runs once per hit (TurnMoveExecutor.ts:1034); PS applies −1 Def/+1 Spe once after the last hit.
   - PS: data/moves.ts scaleshot — "selfBoost: { boosts: { def: -1, spe: 1, }, },"
   - fix: an after-move (once) self boost of def −1, spe +1.
+  - FIXED 87557c8
 
 ### body-press (3854)
 - [missing-handler] [med] Entry is empty and no engine code reads `body-press`, so Body Press uses Attack instead of Defense.
@@ -382,6 +416,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-handler] [med] Empty; there is no crit stage to raise (Part 2).
   - PS: data/moves.ts focusenergy condition onModifyCritRatio — "return critRatio + 2;"; dragoncheer "return critRatio + (this.effectState.hasDragonType ? 2 : 1);"
   - fix: after the crit-stage fix, a volatile adding +2 (+1/+2 for Dragon Cheer).
+  - FIXED 87557c8 (PS volatileStatus focusenergy/dragoncheer -> statuses read by getCritChance)
 
 ### charge (1922)
 - [missing-handler] [low] +1 SpD is right; the user doesn't get the 'Charged' status, so its next Electric move isn't doubled (the executor already consumes 'Charged' on Electric moves, TurnMoveExecutor.ts:1167-1175).
@@ -424,6 +459,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-handler] [low] They bypass Protect but don't remove it (PS `breaksProtect` lifts protect/Wide Guard/Quick Guard for the rest of the turn). Hyperspace Fury's −1 Def goes to the target (Part 2) and it isn't limited to Hoopa-Unbound.
   - PS: sim/battle-actions.ts — "if (move.breaksProtect) {" … "'banefulbunker', 'burningbulwark', 'kingsshield', 'obstruct', 'protect', 'silktrap', 'spikyshield'," … "if (target.removeVolatile(effectid)) broke = true;"
   - fix: strip protected statuses from the target when these hit.
+  - PARTLY 87557c8: breaksProtect lifts the target's protection and Hyperspace Fury's -1 Def is the user's (PS self); the Hoopa-Unbound limit and Wide/Quick Guard are still missing
 
 ### psychic-noise (4460)
 - [missing-handler] [low] Empty and PokéAPI meta is null: no 2-turn Heal Block.
@@ -444,6 +480,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [extra-behaviour] [low] `recoil_damage` action has no reader (dead data); recoil comes from the translator (flat-HP bug, Part 2).
   - PS: data/moves.ts wildcharge "recoil: [1, 4],".
   - fix: delete the dead action or make it the single source of recoil.
+  - PARTLY 87557c8: recoil now comes from PS recoil [1, 4] on damage dealt; the dead recoil_damage action is still in the data
 
 ### baton-pass (1790)
 - [missing-handler] [low] Passes stat stages and Substitute only; PS also passes confusion, Focus Energy, Leech Seed, Curse, Ingrain, Aqua Ring, Perish count, Magnet Rise, trapping, etc.
@@ -477,6 +514,7 @@ Each line: ids — PS behaviour (PS data/moves.ts key + decisive field). Severit
 - [low] ally-switch (2900), sky-drop* (2912), bide* (1356), uproar (1845), pursuit* (1809), powder* (3343), revival-blessing (4190) — PS: allyswitch swaps positions; skydrop two-turn carry; bide stores 2× damage; uproar 3-turn lock + no sleep; pursuit 2× on switching target; powder explodes Fire move users; revivalblessing revives a fainted party member at half HP.
 - [med] stomping-tantrum (3504), temper-flare (4448), assurance (2425), belch (3220), natural-gift* (2382), fling (2449) — basePowerCallback/onTry: stompingtantrum "if (pokemon.moveLastTurnResult === false) {" (BP ×2); assurance "if (target.hurtThisTurn) {" … "return move.basePower * 2;"; belch needs a Berry eaten; fling power from item.
 - [low] hyper-drill (4330), mighty-cleave (4404) — no `protect` flag in PS (go through Protect); see Part 3 protect.
+  - FIXED 87557c8
 - [low] max-flutterby*, max-strike*, max-phantasm*, max-ooze*, max-airstream*, max-wyrmwind*, max-quake*, max-darkness*, max-steelspike* (3746-3842) — Dynamax moves (Past): self.onHit "this.boost({ spa: -1 }, pokemon);" on each foe, etc. Out of Gen 9 play; listed for completeness.
 
 ---
@@ -501,9 +539,11 @@ Standard (188), grouped by first matching mechanic:
 - **Variable base power (basePowerCallback / onBasePower)** (46): acrobatics, avalanche, barbbarrage, beatup, brine, collisioncourse, crushgrip, dragonenergy, echoedvoice, electroball, electrodrift, eruption, expandingforce, facade, ficklebeam, firepledge, flail, furycutter, fusionbolt, fusionflare, grassknot, grasspledge, gravapple, gyroball, hardpress, heatcrash, heavyslam, hex, infernalparade, knockoff, lashout, lastrespects, lowkick, payback, powertrip, psyblade, ragefist, retaliate, reversal, risingvoltage, rollout, round, storedpower, venoshock, waterpledge, waterspout
 - **Stat-calc overrides (Foul Play, Body Press-like, ignore boosts)** (3): darkestlariat, foulplay, sacredsword
 - **Badly poison** (3): malignantchain, poisonfang, toxic
+  - FIXED 87557c8 (PS status 'tox' and secondary status 'tox')
 - **Volatile status on target or self** (9): defensecurl, destinybond, disable, encore, followme, helpinghand, imprison, minimize, ragepowder
 - **Self volatile (lock-in, Uproar, etc.)** (6): doubleshock, glaiverush, outrage, petaldance, ragingfury, thrash
 - **Once-per-move self boost** (1): clangingscales
+  - FIXED 87557c8 (PS selfBoost -> on_after_move)
 - **Special secondaries (custom onHit, non-confusion volatiles)** (9): alluringvoice, burningjealousy, direclaw, eeriespell, saltcure, sparklingaria, syrupbomb, throatchop, triattack
 - **Misc flags (thaws target, sleep-usable, ignores immunity/ability)** (11): futuresight, hydrosteam, matchagotcha, moongeistbeam, photongeyser, scald, scorchingsands, snipeshot, snore, steameruption, sunsteelstrike
 - **Other onX handlers (item/ability/type/stat manipulation, healing variants, cures)** (71): afteryou, beakblast, bellydrum, bleakwindstorm, blizzard, brickbreak, bugbite, celebrate, clangoroussoul, clearsmog, conversion, conversion2, covet, darkvoid, doodle, doomdesire, dreameater, fakeout, falseswipe, fellstinger, filletaway, firstimpression, floralhealing, flyingpress, focuspunch, forestscurse, freezedry, growth, guardsplit, happyhour, haze, healbell, healpulse, icespinner, incinerate, junglehealing, lastresort, lockon, lunarblessing, magneticflux, mimic, moonlight, morningsun, orderup, painsplit, pluck, pollenpuff, poltergeist, powersplit, present, psychicfangs, psychup, quash, recycle, relicsong, rest, sandsearstorm, shellsidearm, shoreup, sketch, splash, steelroller, strengthsap, suckerpunch, synthesis, takeheart, thief, thunderclap, topsyturvy, upperhand, wildboltstorm

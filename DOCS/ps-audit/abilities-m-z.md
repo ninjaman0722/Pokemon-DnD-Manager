@@ -7,6 +7,8 @@ Scope: `src/engine/data/abilities.ts` ids m–z (180 entries; 176 standard PS + 
 Global note: an official ability's rules come only from `AbilityMechanics[ability_id]` (`rules/triggers.ts:6-11` getAbilityTriggers); engine properties such as `bypass_abilities`, `shed_skin_cure`, `multi_hit_parental_bond`, `type_changes_with_terrain` are read by `checkDynamicProperty` (`CombatantProperties.ts:569`) from those rules (or a custom ability). An entry whose only rule is `on_turn_start display_badge` therefore has NO battle effect unless engine code checks the ability id by name (only Libero/Protean do: `turn/TurnMoveExecutor.ts:195`). Confirmed by `__tests__/AbilitiesBacklog.test.ts:1612`, which has to inject a custom `bypass_abilities` trigger to make a `mold-breaker` mock bypass anything.
 
 Global note 2 (move flags): official move data comes from PokeAPI (`utils/pokeApi.ts:70-90`, `flags: data.flags?.map(...) || []`), and PokeAPI move JSON has no `flags` field (checked: /api/v2/move/dark-pulse keys = accuracy, contest_*, damage_class, effect_*, generation, id, learned_by_pokemon, machines, meta, name, names, past_values, power, pp, priority, stat_changes, super_contest_effect, target, type). So `check_move_flag` (RuleEvaluator.ts:586-592 → ruleHelpers.ts:110 moveHasFlag) only works for flags listed in `data/moveGroups.json` (powder, sound, bullet, ball, heal, ...) and for "contact", which falls back to "any physical move". Flags pulse, slice, bite, punch, wind, recoil never match an official move; contact over-matches (Earthquake, Rock Slide, Bullet Seed count as contact). Affected abilities in this slice are flagged individually.
+FIXED 87557c8: official moves carry PS flags and priority (src/engine/data/psMoves.json).
+
 
 ## Missing entries
 
@@ -49,6 +51,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:3976 — check_move_flag pulse → multiply_damage 1.5.
   - PS: data/abilities.ts megalauncher.onBasePower — "if (move.flags['pulse']) { return this.chainModify(1.5);"
   - fix: add a "pulse" group to moveGroups.json from PS moves.ts flags (and likewise slicing, bite, punch, wind, recoil/crash, contact).
+  - FIXED 87557c8 (test 342ac76)
 
 ### merciless
 - [wrong-scope] [med] Only fires on regular poison; a badly poisoned (Toxic) target is not crit. `check_status` "Poisoned" matches 'poisoned'/'poison' only; badly poisoned is stored as 'badly poisoned' and has no alias.
@@ -276,6 +279,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5019 — passive prankster_active.
   - PS: sim/battle-actions.ts hitStepTryImmunity (L672) — "} else if (this.battle.gen >= 7 && move.pranksterBoosted && pokemon.hasAbility('prankster') && !targets[i].isAlly(pokemon) && !this.dex.getImmunity('prankster', target)) {"
   - fix: in the executor's per-target checks, fail a status move from a prankster_active user against a non-ally Dark-type target.
+  - FIXED 87557c8
 
 ### pressure
 - [missing-handler] [med] No effect: foes' moves targeting the holder use 1 PP, though PP is tracked (turn/TurnMoveExecutor.ts:176-180).
@@ -383,6 +387,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5497 — check_move_flag recoil → 1.2×.
   - PS: data/abilities.ts reckless.onBasePower — "if (move.recoil || move.hasCrashDamage) { return this.chainModify([4915, 4096]);"
   - fix: a moveGroups "recoil" list (recoil + crash moves from PS moves.ts) used by the condition.
+  - FIXED 87557c8 (recoil derived from PS recoil / hasCrashDamage; test 342ac76)
 
 ### refrigerate
 - [missing-handler] [med] Converts Normal → Ice but has no 1.2× boost (same bug as pixilate).
@@ -428,6 +433,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/turn/TurnMoveExecutor.ts:846-851 ("if (dmg > 0 && target.current_hp > 0 && !attackerBypasses) { const isPhysical = ..."); data src/engine/data/abilities.ts:5669 (contact_recoil 12.5).
   - PS: data/abilities.ts roughskin.onDamagingHit — "if (this.checkMoveMakesContact(move, source, target, true)) { this.damage(source.baseMaxhp / 8, source, target);" (flags: {} — not breakable; onDamagingHit runs even if the target fainted)
   - fix: use the contact flag (after Global note 2 is fixed), drop the `target.current_hp > 0` and `!attackerBypasses` guards, respect Magic Guard / Long Reach / Protective Pads.
+  - PARTLY 87557c8: contact flag, fires when the hit KOs the holder, not stopped by Mold Breaker; Magic Guard / Long Reach / Protective Pads still open
 
 ### run-away
 - no finding (PS has no battle handler).
@@ -510,6 +516,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6046 — check_move_flag slice → multiply_damage 1.5.
   - PS: data/abilities.ts sharpness.onBasePower — "if (move.flags['slicing']) { return this.chainModify(1.5);"
   - fix: moveGroups "slicing" list from PS + add check_is_attacker.
+  - FIXED 87557c8 ('slicing' + check_is_attacker; test 342ac76)
 
 ### shed-skin
 - [missing-handler] [med] No effect: the engine defines `shed_skin_cure` but nothing consumes it and the entry doesn't provide it, so the 33% end-of-turn cure never happens.
@@ -522,6 +529,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6088-6129 — passive check_move_flag secondary → multiply_damage 1.3.
   - PS: data/abilities.ts sheerforce.onBasePower — "if (move.hasSheerForce || move.hasSheerForceBoost) return this.chainModify([5325, 4096]);"
   - fix: switch the condition to check_move_secondary (then verify it detects PokeAPI meta ailment/stat_changes/flinch moves correctly, and excludes self-only effects as PS deletes move.self too).
+  - FIXED 87557c8 (check_move_secondary on PS secondaries; test 342ac76)
 
 ### shell-armor
 - no finding.
@@ -618,6 +626,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6636; src/engine/rules/RuleEvaluator.ts:590 ("if (expected === 'contact' && !(move.flags || []).length && norm(move.category || move.damage_class) === 'physical') has = true;").
   - PS: data/abilities.ts static.onDamagingHit — "if (this.checkMoveMakesContact(move, source, target)) { if (this.randomChance(3, 10)) {"
   - fix: a moveGroups "contact" list from PS move flags.
+  - FIXED 87557c8 (test 342ac76)
 
 ### steadfast
 - [missing-handler] [low] No effect: no +1 Speed when flinched.
@@ -666,6 +675,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6827 — check_move_flag bite → 1.5×.
   - PS: data/abilities.ts strongjaw.onBasePower — "if (move.flags['bite']) { return this.chainModify(1.5);"
   - fix: moveGroups "bite" list from PS.
+  - FIXED 87557c8 (test 342ac76)
 
 ### sturdy
 - [wrong-scope] [high] Survives ANY lethal hit at any HP, every time: the engine checks only `survive_fatal_hit && dmg >= current_hp` (no full-HP check), and the official entry has no check_hp_percent = 100 condition.
@@ -685,6 +695,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6903 — display_badge only.
   - PS: data/abilities.ts superluck.onModifyCritRatio — "return critRatio + 1;"
   - fix: a crit-stage property that changes the crit roll chance (1/24 → 1/8 → 1/2 → 100%); also needed for high-crit moves / Scope Lens.
+  - FIXED 87557c8 (passive boost_critical_stage; test in ShowdownMoveData.test.ts)
 
 ### supersweet-syrup
 - [missing-handler] [low] No effect: no −1 evasion to adjacent foes on first entry.
@@ -810,6 +821,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7431; RuleEvaluator.ts:590.
   - PS: data/abilities.ts toughclaws.onBasePower — "if (move.flags['contact']) { return this.chainModify([5325, 4096]);"
   - fix: moveGroups "contact" list.
+  - FIXED 87557c8 (test 342ac76)
 
 ### toxic-boost
 - [wrong-scope] [med] Doesn't trigger when badly poisoned (status_value "Poison" doesn't match "badly poisoned", ruleHelpers.ts:57-68) — the usual Toxic Orb setup.
@@ -942,10 +954,12 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:8047 — passive check_move_flag wind → multiply_damage 0.
   - PS: data/abilities.ts windrider.onTryHit / onStart — "if (target !== source && move.flags['wind']) { if (!this.boost({ atk: 1 }, target, target)) {" / "if (pokemon.side.sideConditions['tailwind']) { this.boost({ atk: 1 }, pokemon, pokemon);"
   - fix: absorb-style immunity with +1 Atk on a wind move group; on_enter_field / Tailwind-start +1 Atk.
+  - PARTLY 87557c8/5f74e5a: wind flags exist and the immunity covers only the holder; the +1 Attack and Tailwind trigger are still missing
 - [wrong-scope] [med] Latent: once wind flags exist, the unscoped multiply_damage 0 would zero every wind move on the field (the holder's and foes' against anyone).
   - ours: src/engine/data/abilities.ts:8047.
   - PS: data/abilities.ts windrider.onTryHit — "if (target !== source && move.flags['wind'])" (holder as target only)
   - fix: add check_is_target (or move to absorb_damage).
+  - FIXED 5f74e5a
 
 ### wonder-guard
 - [wrong-scope] [med] The on_damage_calculation rule has no check_is_target, and getPassiveDamageMultiplier also runs on_damage_calculation rules for every active Pokémon (CombatantProperties.ts:948, 1009-1015). So Shedinja's OWN non-super-effective attacks deal 0 damage (and so does every non-SE hit on the field while it's active).

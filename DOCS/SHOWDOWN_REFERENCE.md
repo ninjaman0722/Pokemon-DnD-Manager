@@ -53,6 +53,7 @@ Official move mechanics come from PS, not from memory or PokéAPI. `npm run buil
 
 - **Rolls:** every chance event is rolled by the table and entered by the DM (PROJECT_STANDARDS §1).
 - **Catching:** uses the d20 DC + modifier system (`src/utils/catchFormula.ts`), not the official capture formula. This is Kendon's choice for the tabletop.
+- **Homebrew moves saved before move flags existed** load as Protect-able, and contact if physical (the engine's old behaviour). New homebrew moves default to contact + protect; the DM ticks flags in Move Forge.
 
 ## Known gaps (not deliberate; fix when touched)
 
@@ -62,5 +63,11 @@ Official move mechanics come from PS, not from memory or PokéAPI. `npm run buil
 - **Passive damage multipliers apply from every combatant:** `getPassiveDamageMultiplier` reads every active Pokémon's passive `multiply_damage` rules, so a bystander's Charcoal or resist berry can change someone else's damage unless the rule's conditions scope it. PS: items/abilities modify only their holder's attacks or hits (auras like Battery/Friend Guard are the exception).
 - **Effect Spore** rolls three separate 10% statuses; PS rolls once (11% sleep, 10% paralysis, 9% poison) and skips powder-immune attackers.
 - **Confusion length:** a 33.3% snap-out roll each turn; PS sets a 2-5 turn counter when confusion starts.
-- **Life Orb / Shell Bell** run per hit and per target (on_attack_hit); PS runs them once per move (onAfterMoveSecondarySelf). **King's Rock / Razor Fang** aren't treated as secondaries (Shield Dust, Serene Grace) and don't skip moves that already flinch.
+- **King's Rock / Razor Fang** aren't treated as secondaries (Shield Dust, Serene Grace) and don't skip moves that already flinch. (Life Orb and Shell Bell now run once per move on `on_after_move`, PS onAfterMoveSecondarySelf.)
+- **One secondary roll per move and target:** all secondaries of a move share the `willApplyEffect_` key (Fire Fang's burn and flinch land together); PS rolls each secondary separately, per hit.
+- **Spread moves blocked by Dazzling / Queenly Majesty / Armor Tail** are blocked per target; PS fails the whole move.
 - **Disguise** doesn't block confusion self-hits (PS: it does, the self-hit is a Move-type effect).
+
+## PS vs PokéAPI disagreements (`npm run check:ps-data`, Oct 2026)
+
+PS wins for mechanics; PokéAPI still supplies type, power, accuracy and PP. 16 of 821 moves disagree: PokéAPI lacks Gen 9 meta (crit: Aqua Cutter, Esper Wing, Ivy Cudgel, Triple Arrows +1, Flower Trick always; drain: Bitter Blade, Matcha Gotcha; recoil: Wave Crash; hits: Population Bomb 10, Tachyon Cutter / Twin Beam 2, Triple Dive 3; Beat Up's hits PS sets in a handler), Comeuppance and Ruination have power 1 in PokéAPI (PS: no base power, fixed damage), and **Take Heart PP is 15 in PS, 10 in PokéAPI** (the only stat-line disagreement; the app uses PokéAPI's PP).

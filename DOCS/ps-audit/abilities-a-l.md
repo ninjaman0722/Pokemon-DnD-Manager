@@ -26,6 +26,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - PS: data/moves.ts e.g. machpunch — "priority: 1," and "flags: { contact: 1, protect: 1, mirror: 1, punch: 1, metronome: 1 },"
   - fix: ship PS move flags + priority as data (e.g. a generated moveFlags/movePriority JSON keyed by move id) and read them in moveHasFlag / getModifiedMovePriority.
   - Effects in this slice: contact abilities (aftermath, cute-charm, effect-spore, flame-body, gooey, iron-barbs, fluffy) treat every physical move as contact and never non-physical contact moves; iron-fist never triggers; armor-tail/dazzling never trigger; dancer never triggers; bulletproof relies on name heuristics.
+  - FIXED 87557c8 (PS flags + priority from src/engine/data/psMoves.json; verified by ShowdownFlagAbilities.test.ts 342ac76)
 
 ### X4 Passive damage rules without a holder-scoping condition
 - [wrong-scope] [high] The known gap "passive damage multipliers apply from every combatant" turns into concrete wrong-side bugs for these a–l entries, whose rules have no check_is_attacker / check_is_target: aerilate, galvanize (any Normal→ move on the field ×1.2), blaze (any Fire move while the holder is ≤33%, including foes' Fire moves into it), dragons-maw (any Dragon move), dry-skin Fire ×1.25 (also the holder's own Fire moves), filter (holder's own super-effective hits ×0.75), fluffy (holder's own contact moves ×0.5 and own Fire moves ×2). Listed per entry below. The engine behaviour is a known gap; the missing condition in each entry is the data bug.
@@ -77,6 +78,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:84-90 `check_move_is_direct_damage Not Equal To`.
   - PS: aftermath.onDamagingHit — "if (!target.hp && this.checkMoveMakesContact(move, source, target, true)) {"
   - fix: remove the check_move_is_direct_damage condition.
+  - PARTLY 87557c8: contact now follows PS flags; the fixed-damage exclusion is still there
 
 ### air-lock
 - [missing-handler] [med] Suppression isn't seen by ability check_weather conditions (X5).
@@ -120,6 +122,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:295-332 `check_move_priority Greater Than 0`; `CombatantProperties.ts:1150`.
   - PS: armortail.onFoeTryMove — "if ((source.isAlly(armorTailHolder) || move.target === 'all') && move.priority > 0.1) {"
   - fix: see X3.
+  - FIXED 87557c8 (priority from PS; test 342ac76)
 - [missing-handler] [med] Not bypassed by Mold Breaker (PS breakable).
   - ours: `turn/TurnMoveExecutor.ts:385-402` broadcasts on_before_move_execution without a bypass check.
   - PS: armortail — "flags: { breakable: 1 },"
@@ -312,6 +315,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1290; RuleEvaluator.ts:590.
   - PS: cutecharm.onDamagingHit — "if (this.checkMoveMakesContact(move, source, target)) {"
   - fix: X3.
+  - FIXED 87557c8
 
 ### damp
 - [extra-behaviour] [med] Also blocks Final Gambit, Grudge, Healing Wish, Lunar Dance and Memento (every MoveMechanics move with self_destruct_move); PS blocks only Explosion, Self-Destruct, Mind Blown, Misty Explosion.
@@ -346,6 +350,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1400-1437.
   - PS: dazzling.onFoeTryMove — "if ((source.isAlly(dazzlingHolder) || move.target === 'all') && move.priority > 0.1) {"; "flags: { breakable: 1 },"
   - fix: X3 + bypass check.
+  - PARTLY 87557c8: triggers now (test 342ac76); the Mold Breaker bypass is Wave 2 (breakable)
 
 ### defeatist
 - no findings.
@@ -456,6 +461,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2050-2079; RuleEvaluator.ts:590.
   - PS: flamebody.onDamagingHit — "if (this.checkMoveMakesContact(move, source, target)) {"
   - fix: X3.
+  - FIXED 87557c8
 
 ### flare-boost
 - no findings.
@@ -483,6 +489,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2156-2203 (2173, 2196 multiply_damage, conditions check_move_flag contact / check_move_type fire only).
   - PS: fluffy.onSourceModifyDamage — "if (move.type === 'Fire') mod *= 2; if (move.flags['contact']) mod /= 2;"
   - fix: add check_is_target to both rules.
+  - PARTLY 87557c8: contact follows PS flags; the missing check_is_target (X4) is Wave 2
 
 ### forecast
 - [missing-handler] [low] `forecast_active` is never read; Castform doesn't change type/form.
@@ -548,6 +555,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2445-2473.
   - PS: gooey.onDamagingHit — "this.boost({ spe: -1 }, source, target, null, true);"
   - fix: X3; defiant fix.
+  - PARTLY 87557c8: contact follows PS flags; the foe-caused drop for Defiant/Competitive is still open
 
 ### gorilla-tactics
 - no findings.
@@ -747,6 +755,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `turn/TurnMoveExecutor.ts:847-850` (`dmg > 0 && target.current_hp > 0 && ...` and `isPhysical`).
   - PS: ironbarbs.onDamagingHit — "if (this.checkMoveMakesContact(move, source, target, true)) { this.damage(source.baseMaxhp / 8, source, target);" (no holder-HP check)
   - fix: drop the target HP check; use the contact flag.
+  - FIXED 87557c8 (shared contact-recoil path: contact flag, fires when the holder faints, not breakable)
 - [missing-handler] [med] The attacker's Magic Guard doesn't prevent the recoil.
   - ours: `turn/TurnMoveExecutor.ts:846-861` (no magic_guard check).
   - PS: magicguard.onDamage — "if (effect.effectType !== 'Move') { ... return false; }"
@@ -757,6 +766,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3547-3575 (check_move_flag punch).
   - PS: ironfist.onBasePower — "if (move.flags['punch']) {"
   - fix: X3 or a moveGroups `punch` list.
+  - FIXED 87557c8 (test 342ac76)
 
 ### justified
 - no findings.

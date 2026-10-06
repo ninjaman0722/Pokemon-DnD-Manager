@@ -82,6 +82,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:309-320. The action has 0 references outside items.ts; crit is always BASE_CRIT_CHANCE (TurnMoveExecutor.ts:637-641).
   - PS: data/items.ts lansatberry.onEat: "pokemon.addVolatile('focusenergy');" (focusenergy = crit ratio +2).
   - fix: implement crit stages (crit ratio table) and a focus-energy volatile.
+  - FIXED f75f024 (applies the Focus Energy volatile, +2 crit stages)
 
 ### starf-berry
 - [wrong-value] [med] Always gives +2 Attack. PS raises a random stat (not acc/eva, and not one already at +6) by 2, and Ripen doubles it to +4.
@@ -175,6 +176,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:479-482 (no conditions).
   - PS: lifeorb.onAfterMoveSecondarySelf: "if (source && source !== target && move && move.category !== 'Status' && !source.forceSwitchFlag)"
   - fix: add `check_move_category Not Equal To status`.
+  - FIXED 87557c8 (on_after_move, once per move, check_move_category not status)
 
 ### berry-juice
 - No findings.
@@ -310,12 +312,14 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:1049; RuleEvaluator.ts:835-845.
   - PS: data/items.ts bigroot.onTryHeal: "const heals = ['drain', 'leechseed', 'ingrain', 'aquaring', 'strengthsap'];"
   - fix: apply draining_boost only to drain-move heals (plus leech seed/ingrain/aqua ring once they exist).
+  - FIXED f75f024 (draining_boost only on per-hit drain; Shell Bell is once per move on the total, truncated)
 
 ### lucky-punch / stick / razor-claw / scope-lens
 - [missing-handler] [med] None of the four do anything. `focus_critical_rate` and `boost_critical_stage` are read by no code, and the engine has no crit stages.
   - ours: items.ts:1053-1075, 1087-1095, 1145-1153; crit roll is fixed at TurnMoveExecutor.ts:640.
   - PS: data/items.ts scopelens.onModifyCritRatio: "return critRatio + 1;". luckypunch.onModifyCritRatio: "return critRatio + 2;"
   - fix: implement crit ratio stages (PS table 1/24, 1/8, 1/2, 1) and have these items add +1/+2.
+  - FIXED 87557c8 (getCritChance; Leek added)
 
 ### kings-rock / razor-fang
 - Known gap (not treated as secondaries / no skip for moves that already flinch). Also see the flinch finding: the volatile they apply has no effect.
@@ -436,6 +440,7 @@ The moves have empty rule lists in MoveMechanics.ts, PokeApiTranslator.translate
 - [missing-entry] [low] healblock (backlog), embargo (backlog): 5 turns each. PS moves.ts healblock.condition / embargo.condition: "duration: 5,".
 - [missing-entry] [low] ingrain, aquaring (backlog): 1/16 heal per turn. PS moves.ts ingrain.condition: "this.heal(pokemon.baseMaxhp / 16);".
 - [missing-entry] [low] focusenergy (backlog): crit +2. PS moves.ts focusenergy.condition: "return critRatio + 2;" (needs crit stages).
+  - FIXED 87557c8
 - [missing-entry] [low] saltcure (NOT in backlog): 1/8 per turn, 1/4 for Water/Steel. PS moves.ts saltcure.condition: "this.damage(pokemon.baseMaxhp / (pokemon.hasType(['Water', 'Steel']) ? 4 : 8));".
 
 ### Residual (end-of-turn) order
