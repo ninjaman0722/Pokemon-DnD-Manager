@@ -3333,6 +3333,11 @@ export const MoveMechanics: Record<string, Rule[]> = {
           }
         }
       ]
+    },
+    {
+      "event": { "id": "passive", "parameters": {} },
+      "conditions": [{ "id": "check_species", "parameters": { "target": "self", "species_id": "greninja-ash" } }],
+      "actions": [{ "id": "move_override", "parameters": { "base_power": 20, "hits": 3 } }]
     }
   ],
   "powder": [

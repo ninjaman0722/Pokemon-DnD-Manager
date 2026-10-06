@@ -342,6 +342,8 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'suppress_field_abilities', label: 'Suppress Other Abilities on the Field (Neutralizing Gas)', parameters: [] },
   { id: 'unsuppressable', label: 'Cannot Be Suppressed or Overwritten (Battle Bond)', parameters: [] },
   { id: 'modify_priority', label: 'Modify Move Priority (gate with conditions, e.g. Grassy Glide)', parameters: [{ id: 'amount', label: 'Amount', type: 'number', default: 1 }] },
+  { id: 'move_override', label: 'Override Move Power / Hits (gate with conditions)', parameters: [{ id: 'base_power', label: 'Base Power', type: 'number' }, { id: 'hits', label: 'Fixed Hits', type: 'number' }] },
+  { id: 'multi_hit_min', label: 'Minimum Hits for 2-5 Hit Moves (Loaded Dice)', parameters: [{ id: 'min_hits', label: 'Min Hits', type: 'number', default: 4 }] },
   { id: 'prankster_active', label: '+1 Priority on Status Moves (Prankster)', parameters: [] },
   { id: 'triage_active', label: '+3 Priority on Healing Moves (Triage)', parameters: [] },
   { id: 'suppress_ability', label: 'Suppress Holder\'s Ability (status, e.g. Gastro Acid)', parameters: [] },

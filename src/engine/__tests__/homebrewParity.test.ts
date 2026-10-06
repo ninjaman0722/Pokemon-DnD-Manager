@@ -4,6 +4,7 @@ import { checkDynamicProperty, getModifiedMovePriority } from '../CombatantPrope
 import { weatherMatches } from '../rules/ruleHelpers';
 import { abilityHas } from '../rules/triggers';
 import { getInitiativeScore } from '../turnOrder';
+import { getMultiHitRange } from '../battleSetup';
 import { WeatherMechanics } from '../data/fields';
 import { AbilityMechanics } from '../data/abilities';
 
@@ -123,6 +124,19 @@ describe('homebrew parity for engine properties', () => {
     it('mold_breaker_immune: set on the official auras and readable on a homebrew ability', () => {
       expect(abilityHas(mon('a', { ability_id: 'fairy-aura' }), 'mold_breaker_immune')).toBe(true);
       expect(abilityHas(mon('a', { ability_id: 'homebrew', custom_ability: homebrew(passive('mold_breaker_immune')) }), 'mold_breaker_immune')).toBe(true);
+    });
+  });
+
+  describe('move overrides', () => {
+    it('move_override: Water Shuriken hits 3 times only as Ash-Greninja (conditions gate the override)', () => {
+      expect(getMultiHitRange('water-shuriken', mon('a', { species_id: 'greninja-ash' })).maxHits).toBe(3);
+      expect(getMultiHitRange('water-shuriken', mon('a', { species_id: 'greninja' })).maxHits).toBe(5);
+    });
+
+    it('multi_hit_min: official Loaded Dice and a homebrew item built only from it raise the floor to 4', () => {
+      expect(getMultiHitRange('bullet-seed', mon('a', { held_item_id: 'loaded-dice' })).minHits).toBe(4);
+      expect(getMultiHitRange('bullet-seed', mon('a', { held_item_id: 'homebrew', custom_held_item: homebrew(passive('multi_hit_min', { min_hits: 4 })) })).minHits).toBe(4);
+      expect(getMultiHitRange('bullet-seed', mon('a')).minHits).toBe(2);
     });
   });
 

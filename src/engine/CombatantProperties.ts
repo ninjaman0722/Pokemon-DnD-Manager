@@ -1439,16 +1439,27 @@ export function getModifiedMovePriority(pokemon: any, move: any, state?: any): n
     (move.triggers || []).some((r: any) => r.actions?.some((a: any) => a.id === 'restore_hp'));
   if (isHealingMove && has('triage_active')) priority += 3;
 
-  const ctx = { ...engineContext, attacker: pokemon, move, isEvaluatingPassive: true };
-  for (const p of getPassiveActionParameters(pokemon, { ...engineContext, move }, 'modify_priority')) {
-    priority += Number(p.parameters?.amount) || 0;
-  }
-  for (const rule of [...(MoveMechanics[moveSlug(move)] || []), ...(move.triggers || [])]) {
-    if (rule.event?.id !== 'passive' || !evaluateAllConditions(rule.conditions, pokemon, ctx)) continue;
-    for (const a of rule.actions || []) if (a.id === 'modify_priority') priority += Number(a.parameters?.amount) || 0;
+  for (const p of getMovePassiveParams(pokemon, move, engineContext, 'modify_priority')) {
+    priority += Number(p.amount) || 0;
   }
 
   return priority;
+}
+
+/**
+ * Parameters of a passive action that applies to this use of the move: from the move's own passive rules
+ * (official MoveMechanics or the homebrew move's triggers) and the user's ability/item passives, when their
+ * conditions pass with the move in context. E.g. Grassy Glide's modify_priority, Water Shuriken's move_override.
+ */
+export function getMovePassiveParams(user: any, move: any, state: any, actionId: string): any[] {
+  if (!move) return [];
+  const ctx = { ...(state?.battleEngine ? state : { battleEngine: state || {} }), attacker: user, move, isEvaluatingPassive: true };
+  const out = getPassiveActionParameters(user, ctx, actionId).map(p => p.parameters || {});
+  for (const rule of [...(MoveMechanics[moveSlug(move)] || []), ...(move.triggers || [])]) {
+    if (rule.event?.id !== 'passive' || !evaluateAllConditions(rule.conditions, user, ctx)) continue;
+    for (const a of rule.actions || []) if (a.id === actionId) out.push(a.parameters || {});
+  }
+  return out;
 }
 
 export function isTargetImmuneToPriority(attacker: any, target: any, move: any, state?: any): boolean {

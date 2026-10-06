@@ -1,4 +1,4 @@
-import { getPassiveStatMultiplier, getPassiveDamageMultiplier, checkDynamicProperty, getDynamicStabMultiplier, getModifiedMoveType, isCombatantImmuneToCrits } from './CombatantProperties';
+import { getPassiveStatMultiplier, getPassiveDamageMultiplier, checkDynamicProperty, getDynamicStabMultiplier, getModifiedMoveType, isCombatantImmuneToCrits, getMovePassiveParams } from './CombatantProperties';
 import { NATURE_MODIFIERS } from '../utils/constants';
 import { evaluateAllConditions } from './rules/RuleEvaluator';
 import { WeatherMechanics, TerrainMechanics, RoomMechanics } from './data/fields';
@@ -122,9 +122,8 @@ export function calculateBaseRawDamage(
   
   // Support both custom homebrew moves (base_power) and official database moves (power)
   let power = move.base_power !== undefined ? move.base_power : move.power;
-  if ((move.name || move.id || '').toLowerCase().replace(/[\s_-]+/g, '-') === 'water-shuriken' && attacker.species_id?.toLowerCase() === 'greninja-ash') {
-    power = 20;
-  }
+  const powerOverride = getMovePassiveParams(attacker, move, state, 'move_override').find(p => p.base_power)?.base_power;
+  if (powerOverride) power = powerOverride;
   if (!power || power === 0) return 0; // Status moves or missing power
 
   const attackerHasUnaware = checkDynamicProperty(attacker, state, 'ignore_stat_stages', { target: 'opponent' }, combatContext);

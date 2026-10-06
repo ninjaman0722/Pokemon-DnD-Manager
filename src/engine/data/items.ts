@@ -238,6 +238,15 @@ export const ItemMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  "loaded-dice": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "multi_hit_min", parameters: { min_hits: 4 } }
+      ]
+    }
+  ],
   "light-ball": [
     {
       event: { id: "passive", parameters: {} },
