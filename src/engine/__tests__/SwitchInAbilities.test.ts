@@ -40,6 +40,15 @@ describe('switch-in abilities (PS onStart)', () => {
     expect(res.statStageUpdates.replacement).toBeUndefined(); // the foe's Intimidate doesn't fire again
   });
 
+  it('Intimidate is tagged, so Guard Dog turns it into +1 Atk and Inner Focus blocks it (PS guarddog onTryBoost, innerfocus onTryBoost)', () => {
+    const gyarados = mon('gyarados', 'player', { ability_id: 'intimidate' });
+    const dog = mon('dog', 'opponent', { ability_id: 'guard-dog' });
+    const focus = mon('focus', 'opponent', { ability_id: 'inner-focus' });
+    const res = resolveTurn([gyarados, dog, focus], [gyarados, dog, focus], idle(['gyarados', 'dog', 'focus']), {});
+    expect(res.statStageUpdates.dog?.attack).toBe(1);
+    expect(res.statStageUpdates.focus?.attack || 0).toBe(0);
+  });
+
   it('Download raises Attack when the foes\' Defense is lower than their Sp. Def (PS download onStart)', () => {
     const porygon = mon('porygon', 'player', { ability_id: 'download' });
     const foe = mon('foe', 'opponent', { base_stats: { ...mon('x', 'x').base_stats, 'special-defense': 120 } });

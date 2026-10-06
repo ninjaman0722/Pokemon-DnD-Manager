@@ -13,6 +13,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `engine/turn/TurnShared.ts:452` handleEntryFieldResolution is called only from `TurnResolver.ts:232` (voluntary switch) and `turn/TurnMoveExecutor.ts:927` (pivot/phaze). `battleSetup.ts:219` resolveReplacement (post-faint send-in) and battle launch never call it; no page/component calls runRules/broadcastBattleEvent.
   - PS: sim/battle.ts runSwitch → `this.runEvent('SwitchIn', ...)` / ability onStart runs for every Pokémon that enters, including leads at turn 0 and replacements; e.g. abilities.ts intimidate.onStart — "for (const target of pokemon.adjacentFoes()) {"
   - fix: call handleEntryFieldResolution (or a shared "enter field" step) at battle launch for the leads and in resolveReplacement for each replacement.
+  - FIXED cf44309 (resolvePendingEntries at the start of resolveTurn: leads, faint replacements, deploys; speed-sorted)
 
 ### X2 Weather/terrain setters re-set the field every turn; no duration
 - [extra-behaviour] [high] Drizzle/Drought/Electric Surge/Grassy Surge/Hadron Engine/Delta Stream/Desolate Land have an `on_turn_start` set_weather/set_terrain rule, so while the holder is in, the weather is re-summoned every turn (it overrides an opponent's newer weather every turn), and nothing ever expires it.
@@ -108,6 +109,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:235-272 (on_turn_start rule, check_self_destruct=True).
   - PS: anticipation.onStart — "this.dex.getImmunity(moveType, pokemon) && this.dex.getEffectiveness(moveType, pokemon) > 0 || move.ohko"
   - fix: drop the on_turn_start rule (after X1) and set check_self_destruct False.
+  - FIXED cf44309 (on entry only; the Explosion/Self-Destruct check is left)
 - [wrong-scope] [low] Status moves of a super-effective type count (e.g. Thunder Wave vs a Water type).
   - ours: `RuleEvaluator.ts:1134-1141` (no category check).
   - PS: anticipation.onStart — "if (move.category === 'Status') continue;"
@@ -386,6 +388,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1611-1627 (on_turn_start display_badge); `RuleEvaluator.ts:1042-1058` download_boost unused by official data.
   - PS: download.onStart — "if (totaldef && totaldef >= totalspd) { this.boost({ spa: 1 }); } else if (totalspd) { this.boost({ atk: 1 }); }"
   - fix: on_enter_field → download_boost (and X1).
+  - FIXED cf44309 (on_enter_field download_boost)
 
 ### dragons-maw
 - [wrong-scope] [high] No check_is_attacker: boosts every Dragon move on the field, including foes' Dragon moves into Regidrago (X4).
@@ -523,6 +526,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2276-2292; `RuleEvaluator.ts:1061-1075`.
   - PS: frisk.onStart — "this.add('-item', target, target.getItem().name, '[from] ability: Frisk', `[of] ${pokemon}`);"
   - fix: on_enter_field → frisk_opponents.
+  - FIXED cf44309 (on_enter_field frisk_opponents)
 
 ### full-metal-body
 - [wrong-scope] [med] Blocks self-inflicted drops (X6).
@@ -594,6 +598,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2613 intimidate_boost; `RuleEvaluator.ts:1273` (`mod.source === 'intimidate'`), abilities.ts:3474-3488 (Intimidate's modify_stat has no source).
   - PS: guarddog.onTryBoost — "if (effect.name === 'Intimidate' && boost.atk) { delete boost.atk; this.boost({ atk: 1 }, target, target, null, false, true);"
   - fix: see intimidate.
+  - FIXED cf44309 (Intimidate tagged; SwitchInAbilities.test.ts)
 
 ### gulp-missile
 - [wrong-scope] [low] Spit-back is skipped when the attacker has Mold Breaker; PS Gulp Missile isn't breakable.
@@ -730,6 +735,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3420-3436 (immunity Ability Effects Intimidate → block_intimidate); `RuleEvaluator.ts:1273`.
   - PS: innerfocus.onTryBoost — "if (effect.name === 'Intimidate' && boost.atk) { delete boost.atk;"
   - fix: see intimidate.
+  - FIXED cf44309 (Intimidate tagged; SwitchInAbilities.test.ts)
 - [wrong-value] [low] Flinch immunity is stored as `flinch` but moves apply `Flinched`; canonStatus/aliasMap don't map them, so it wouldn't match. unsure: no engine code seems to act on a `Flinched` status at all (grep "flinch" in turn/ = 0 hits), so flinch itself may be unimplemented; settle with a Fake Out test.
   - ours: abilities.ts:3406-3418; `PokeApiTranslator.ts:86` ('Flinched'); `CombatantProperties.ts:502-505`.
   - PS: innerfocus.onTryAddVolatile — "if (status.id === 'flinch') return null;"
@@ -746,10 +752,12 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3474-3488 (modify_stat all_enemies Attack −1, no source); `RuleEvaluator.ts:1273` (`mod.source === 'intimidate'`).
   - PS: innerfocus/oblivious/owntempo/scrappy.onTryBoost — "if (effect.name === 'Intimidate' && boost.atk) {"
   - fix: add `"source": "intimidate"` to the modify_stat parameters.
+  - FIXED cf44309 (source 'intimidate')
 - [missing-handler] [high] Doesn't fire for leads or replacements (X1).
   - ours: abilities.ts:3456-3489.
   - PS: intimidate.onStart — "this.boost({ atk: -1 }, target, pokemon, null, true);"
   - fix: X1.
+  - FIXED cf44309
 - [missing-handler] [low] Pokémon behind a Substitute are still intimidated.
   - ours: abilities.ts:3474-3488.
   - PS: intimidate.onStart — "if (target.volatiles['substitute']) { this.add('-immune', target);"
