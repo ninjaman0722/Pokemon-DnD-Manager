@@ -280,6 +280,20 @@ export function weatherBlocksMove(attacker: any, move: any, state: any): string 
   return null;
 }
 
+/**
+ * Confusion self-hit damage, as PS sim/battle-actions.ts getConfusionDamage(pokemon, 40): a 40 BP typeless physical
+ * hit with the user's own Attack and Defense (stages only, no other modifiers), no crit, STAB or type, then the
+ * damage roll (sim/battle.ts randomizer) and at least 1. `random` is the DM's roll / 100.
+ */
+export function calculateConfusionDamage(pokemon: any, state?: any, random: number = 1): number {
+  const attack = getEffectiveStat(pokemon, 'attack', state, false, false, false, false);
+  const defense = Math.max(1, getEffectiveStat(pokemon, 'defense', state, false, true, false, false));
+  const level = pokemon.level || 50;
+  const baseDamage = tr(tr(tr(tr(2 * level / 5 + 2) * 40 * attack) / defense) / 50) + 2;
+  const damage = tr(tr((baseDamage % 65536) * Math.round(random * 100)) / 100);
+  return Math.max(1, damage);
+}
+
 function checkWonderRoomSwap(state: any): boolean {
   if (!state) return false;
   const session = state.session || state;
@@ -310,6 +324,7 @@ function checkWonderRoomSwap(state: any): boolean {
  * @param isCritical - Whether the calculation is for a critical hit
  * @param isDefense - Whether this is a defending stat
  * @param ignoreStatStages - If true, ignores the pokemon's stat stages (for Unaware)
+ * @param withModifiers - false: only level, nature and stages (PS pokemon.calculateStat, no Modify* events)
  * @returns The effective stat number
  */
 export function getEffectiveStat(
@@ -325,7 +340,8 @@ export function getEffectiveStat(
   state?: any,
   isCritical: boolean = false,
   isDefense: boolean = false,
-  ignoreStatStages: boolean = false
+  ignoreStatStages: boolean = false,
+  withModifiers: boolean = true
 ): number {
   let targetStatName = statName;
   const isSwapDefenses = checkWonderRoomSwap(state);
@@ -410,7 +426,8 @@ export function getEffectiveStat(
       stageMultiplier = evaluateMathExpression(FormulaConstants.STAGE_COMBAT_NEG.formula, { stage });
     }
   }
-  
+  if (!withModifiers) return Math.floor(scaledBase * stageMultiplier);
+
   const passiveMultiplier = getPassiveStatMultiplier(pokemon, state, targetStatName);
 
   const fieldContext = { session: state?.session || state, battleEngine: state?.battleEngine || state };

@@ -9,7 +9,7 @@ import { TrainerSkillMechanics } from '../data/skills';
 import { MoveMechanics } from '../data/MoveMechanics';
 import moveGroups from '../data/moveGroups.json';
 import { applyFormChange, type FormChange } from '../formChange';
-import { calculateBaseRawDamage, getEffectiveStat } from '../DamageCalculator';
+import { calculateConfusionDamage, getEffectiveStat } from '../DamageCalculator';
 import { getTypeMultiplier } from '../TypeDictionary';
 import {
   checkDynamicProperty,
@@ -37,7 +37,7 @@ import {
   moveHasFlag
 } from './ruleHelpers';
 import { getAbilityTriggers, getItemTriggers } from './triggers';
-import { rollFor } from '../rolls';
+import { rollFor, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 
 export interface Rule {
   event: { id: string; parameters?: any };
@@ -1202,8 +1202,16 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
       }
 
       case 'confusion_self_damage':
+        // PS data/conditions.ts confusion onBeforeMove -> getConfusionDamage(pokemon, 40); the table rolls 85-100
         for (const t of targets) {
-          const selfDmg = Math.max(1, calculateBaseRawDamage(t, t, { name: 'Confusion Self-Damage', category: 'physical', type: 'none', base_power: 40 }, 1, 1));
+          const state = engineState(context);
+          const damageAt = (roll: number) => calculateConfusionDamage(t, state, roll / 100);
+          let selfDmg = damageAt(DAMAGE_ROLL_MAX);
+          if (damageAt(DAMAGE_ROLL_MIN) !== selfDmg) {
+            const roll: number = rollFor(`confusionDamageRoll_${t.id}`, `Damage roll for ${nameOf(t)} hurting itself in confusion`,
+              { min: DAMAGE_ROLL_MIN, max: DAMAGE_ROLL_MAX }, context.dmOverrides);
+            selfDmg = damageAt(roll);
+          }
           result.damageDealt.push({ targetId: t.id, amount: selfDmg, isFlat: true });
           result.badges.push(`💫 ${nameOf(t)} hurt itself in confusion! (-${selfDmg} HP)`);
         }

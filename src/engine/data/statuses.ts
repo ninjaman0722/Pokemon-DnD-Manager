@@ -458,7 +458,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
         },
         {
           id: "check_chance",
-          parameters: { chance: 33.3, override_key: "willHurtSelfInConfusion" }
+          parameters: { chance: 33, override_key: "willHurtSelfInConfusion" }
         }
       ],
       actions: [
@@ -502,7 +502,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
         },
         {
           id: "check_chance",
-          parameters: { chance: 33.3, override_key: "willHurtSelfInConfusion" }
+          parameters: { chance: 33, override_key: "willHurtSelfInConfusion" }
         }
       ],
       actions: [

@@ -1,4 +1,4 @@
-import { calculateBaseRawDamage, weatherBlocksMove } from './DamageCalculator';
+import { calculateBaseRawDamage, calculateConfusionDamage, weatherBlocksMove } from './DamageCalculator';
 import { getEffectiveSpeed, getInitiativeScore, speedContext } from './turnOrder';
 import { getTypeMultiplier } from './TypeDictionary';
 import { translateAilment } from './PokeApiTranslator';
@@ -233,11 +233,13 @@ export function calculateTurnPreview(
           clearStatus(['confused', 'confusion']);
         } else if (dmOverrides[`willHurtSelfInConfusion_${id}`] === true) {
           isImmobilized = true;
-          const selfMove = { name: 'Confusion Self-Damage', category: 'physical', type: 'none', base_power: 40 };
-          const weather = session?.field_effects?.weather || session?.weather || '';
-          const selfDmg = calculateBaseRawDamage(actor, actor, selfMove, 1, 1, weather, false, session);
+          // Same function and roll key as the resolver (PS getConfusionDamage); a range until the roll is answered
+          const roll = dmOverrides[`confusionDamageRoll_${id}`];
+          const fieldState = { session, battleEngine: { weather: session?.field_effects?.weather || 'Clear', terrain: session?.field_effects?.terrain || '', combatants } };
+          const selfDmg = calculateConfusionDamage(actor, fieldState, (typeof roll === 'number' ? roll : DAMAGE_ROLL_MAX) / 100);
+          const minDmg = typeof roll === 'number' ? selfDmg : calculateConfusionDamage(actor, fieldState, DAMAGE_ROLL_MIN / 100);
           actor.current_hp = Math.max(0, actor.current_hp - selfDmg);
-          actionPreview.resolutionText = `💫 Hurt itself in confusion! (-${selfDmg} HP)`;
+          actionPreview.resolutionText = `💫 Hurt itself in confusion! (-${minDmg === selfDmg ? selfDmg : `${minDmg}–${selfDmg}`} HP)`;
         }
         break;
       }

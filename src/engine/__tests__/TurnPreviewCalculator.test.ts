@@ -190,7 +190,7 @@ describe('TurnPreviewCalculator Engine', () => {
     expect(tacklePreview?.targetResolutions[0].expectedDamage).toBeGreaterThan(0);
   });
 
-  it('should calculate confusion self-injury damage dynamically using calculateBaseRawDamage', () => {
+  it('should calculate confusion self-injury damage with PS getConfusionDamage and the damage roll', () => {
     const confusedEevee = {
       ...eevee,
       status_conditions: [{ type: 'Confused', turns_active: 0 }]
@@ -210,17 +210,13 @@ describe('TurnPreviewCalculator Engine', () => {
     const eeveeSnapPreview = snapPreview.find(p => p.pokemonId === 'eevee');
     expect(eeveeSnapPreview?.resolutionText).toBeUndefined();
 
-    // Case 2: hurts itself in confusion
-    // Formula for confusion self-damage is 40 BP physical typeless move targeting itself
-    // Let's compute what base raw damage for Eevee should be:
-    // Eevee Level 50, Attack 55 (effective 75), Defense 50 (effective 70).
-    // Base Raw Damage = (((2 * Level / 5 + 2) * Power * (A / D)) / 50 + 2)
-    // Level = 50, Power = 40, A = 75, D = 70.
-    // (((2 * 50 / 5 + 2) * 40 * (75 / 70)) / 50 + 2) = ((22 * 40 * 1.0714) / 50 + 2) = (942.85 / 50 + 2) = 18.85 + 2 = 20.85.
-    // Typeless (typeMultiplier = 1, STAB = 1).
-    // So expected self damage is 20 HP.
+    // Case 2: hurts itself in confusion. PS sim/battle-actions.ts getConfusionDamage(pokemon, 40):
+    // Eevee Lv 50, Atk int(141 * 50 / 100) + 5 = 75, Def int(131 * 50 / 100) + 5 = 70
+    // int(int(22 * 40 * 75 / 70) / 50) + 2 = int(942 / 50) + 2 = 20; roll 85: int(20 * 85 / 100) = 17
     const { previewActions: hurtPreview } = calculateTurnPreview([pika, confusedEevee], actions, false, { willHurtSelfInConfusion_eevee: true });
     const eeveeHurtPreview = hurtPreview.find(p => p.pokemonId === 'eevee');
-    expect(eeveeHurtPreview?.resolutionText).toBe('💫 Hurt itself in confusion! (-20 HP)');
+    expect(eeveeHurtPreview?.resolutionText).toBe('💫 Hurt itself in confusion! (-17–20 HP)');
+    const { previewActions: rolled } = calculateTurnPreview([pika, confusedEevee], actions, false, { willHurtSelfInConfusion_eevee: true, confusionDamageRoll_eevee: 85 });
+    expect(rolled.find(p => p.pokemonId === 'eevee')?.resolutionText).toBe('💫 Hurt itself in confusion! (-17 HP)');
   });
 });
