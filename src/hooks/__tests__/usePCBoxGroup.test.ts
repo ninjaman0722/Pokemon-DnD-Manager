@@ -2,6 +2,11 @@ import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { sortBoxes } from '../../utils/pcBoxSort';
 import { usePCBoxGroup } from '../usePCBoxGroup';
+import { deletePokemon } from '../../firebase/db';
+import { showConfirm } from '../../store/zustand/useDialogStore';
+
+vi.mock('../../firebase/db', () => ({ deletePokemon: vi.fn(async () => {}) }));
+vi.mock('../../store/zustand/useDialogStore', () => ({ showAlert: vi.fn(), showConfirm: vi.fn(async () => true) }));
 
 const empty = (n = 30) => Array(n).fill(null);
 const mon = (id: string, name: string, level: number) => ({ id, name, level, types: ['normal'], base_stats: { hp: level } }) as any;
@@ -41,5 +46,20 @@ describe('usePCBoxGroup', () => {
     expect(saved[1]).toBeNull();
     expect(saved[29]).toBe('p3');
     expect(result.current.active).toBe(false);
+  });
+
+  it('release empties the slots and deletes the Pokémon records', async () => {
+    const boxes = [{ boxID: 'a', boxName: 'A', pokemon: ['p1', 'p2', ...empty(28)] }];
+    const save = vi.fn(async () => {});
+    const { result } = renderHook(() => usePCBoxGroup(boxes, 0, save));
+
+    act(() => result.current.toggleActive());
+    act(() => result.current.toggle('p1', 0));
+    await act(async () => { await result.current.release(); });
+
+    expect(showConfirm).toHaveBeenCalled();
+    expect((save.mock.calls[0] as any)[0].pc_boxes[0].pokemon.slice(0, 2)).toEqual([null, 'p2']);
+    expect(deletePokemon).toHaveBeenCalledTimes(1);
+    expect(deletePokemon).toHaveBeenCalledWith('p1');
   });
 });

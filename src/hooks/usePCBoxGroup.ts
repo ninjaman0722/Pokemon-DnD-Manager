@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { PCBox } from '../schema';
 import { showAlert, showConfirm } from '../store/zustand/useDialogStore';
+import { deletePokemon } from '../firebase/db';
 
 type Selected = { pokemonId: string; originBoxId: string; originIndex: number };
 
@@ -70,7 +71,9 @@ export function usePCBoxGroup(boxes: PCBox[], currentBoxIndex: number, save: (up
     )) return;
     const newBoxes = structuredClone(boxes);
     liftSelected(newBoxes, selected);
+    // Empty the slots first, so a failed delete can only leave an unreferenced record, never a box pointing at a deleted Pokémon.
     await save({ pc_boxes: newBoxes });
+    await Promise.all(selected.map((s) => deletePokemon(s.pokemonId)));
     done();
   };
 
