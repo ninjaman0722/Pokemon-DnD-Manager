@@ -1457,15 +1457,8 @@ export function getModifiedMovePriority(pokemon: any, move: any, state?: any): n
 export function isTargetImmuneToPriority(attacker: any, target: any, move: any, state?: any): boolean {
   if (!attacker || !target || !move) return false;
 
-  // 1. If it targets self, it is never blocked
-  if (move.target_type === 'self' || move.tabletop_mechanics?.range_type === 'self' || (move.name || '').toLowerCase() === 'metronome') {
-    return false;
-  }
-
-  const moveNameLower = (move.name || move.id || '').toLowerCase().replace(/[\s_-]+/g, '');
-
-  // 2. Pursuit is never blocked
-  if (moveNameLower === 'pursuit') {
+  // 1. Self-targeting moves and the ignores_priority_block group (Pursuit, Metronome) are never blocked
+  if (move.target_type === 'self' || move.tabletop_mechanics?.range_type === 'self' || moveHasFlag(move, 'ignores_priority_block')) {
     return false;
   }
 
@@ -1475,14 +1468,13 @@ export function isTargetImmuneToPriority(attacker: any, target: any, move: any, 
   const isSpreadMove = move.is_aoe === true || 
                        move.tabletop_mechanics?.is_aoe === true ||
                        (move.tabletop_mechanics?.aoe_shape && move.tabletop_mechanics.aoe_shape !== 'none') ||
-                       ['surf', 'earthquake', 'explosion', 'selfdestruct', 'discharge', 'lavaplume', 'boomburst', 'sludgewave', 'bulldoze', 'heatwave', 'rockslide', 'blizzard', 'growl', 'leer', 'tailwhip', 'stringshot', 'sweetscent', 'icywind', 'electroweb'].includes(moveNameLower);
+                       moveHasFlag(move, 'spread');
   if (isSpreadMove) {
     return false;
   }
 
   // 4. Field-targeting Hazard/Side Moves (like Spikes, Sticky Web) target the field side rather than a combatant
-  const isFieldMove = ['spikes', 'stealthrock', 'stickyweb', 'toxicspikes', 'tailwind', 'lightscreen', 'reflect', 'auroraveil', 'haze', 'mist', 'safeguard', 'mudsport', 'watersport', 'grassyterrain', 'electricterrain', 'psychicterrain', 'mistyterrain', 'sunnyday', 'raindance', 'sandstorm', 'hail', 'snowscape'].includes(moveNameLower);
-  if (isFieldMove) {
+  if (moveHasFlag(move, 'field')) {
     return false;
   }
   

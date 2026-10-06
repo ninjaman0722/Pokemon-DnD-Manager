@@ -84,10 +84,13 @@ export function canonicalWeather(name: string): string {
 export const weatherMatches = (active: string, expected: string) => canonicalWeather(active) === canonicalWeather(expected);
 
 /** 'Sleep Powder', 'sleep_powder' -> 'sleep-powder' */
-export const moveSlug = (move: any) => String(move?.id || move?.name || move || '').toLowerCase().trim().replace(/[\s_]+/g, '-');
+export const moveSlug = (move: any) => String(move?.name || move?.id || move || '').toLowerCase().trim().replace(/[\s_]+/g, '-');
 
-/** A move has a flag when its data says so, or when it is listed under that flag in moveGroups.json (official moves). */
+/** A move has a flag when its data says so, or when it is listed under that flag in moveGroups.json (official moves).
+ *  Names compare without separators, so 'Self Destruct', 'self-destruct' and 'selfdestruct' all match. */
 export function moveHasFlag(move: any, flag: string): boolean {
   if ((move?.flags || []).some((f: string) => String(f).toLowerCase() === flag)) return true;
-  return ((moveGroups as Record<string, string[]>)[flag] || []).includes(moveSlug(move));
+  const bare = (s: string) => s.replace(/-/g, '');
+  const id = bare(moveSlug(move));
+  return ((moveGroups as Record<string, string[]>)[flag] || []).some(m => bare(m) === id);
 }

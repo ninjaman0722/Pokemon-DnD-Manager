@@ -77,6 +77,18 @@
   "self_destruct": ["self-destruct", "explosion", "misty-explosion"],
   "ability_overwrite": ["gastro-acid", "worry-seed", "simple-beam"],
   "ability_swap": ["role-play", "skill-swap", "entrainment", "doodle"],
+  "spread": [
+    "surf", "earthquake", "explosion", "self-destruct", "discharge", "lava-plume", "boomburst",
+    "sludge-wave", "bulldoze", "heat-wave", "rock-slide", "blizzard", "growl", "leer", "tail-whip",
+    "string-shot", "sweet-scent", "icy-wind", "electroweb"
+  ],
+  "field": [
+    "spikes", "stealth-rock", "sticky-web", "toxic-spikes", "tailwind", "light-screen", "reflect",
+    "aurora-veil", "haze", "mist", "safeguard", "mud-sport", "water-sport", "grassy-terrain",
+    "electric-terrain", "psychic-terrain", "misty-terrain", "sunny-day", "rain-dance", "sandstorm",
+    "hail", "snowscape"
+  ],
+  "ignores_priority_block": ["pursuit", "metronome"],
   "heal": [
     "recover", "roost", "soft-boiled", "milk-drink", "slack-off", "heal-pulse", "synthesis",
     "moonlight", "morning-sun", "giga-drain", "drain-punch", "horn-leech", "mega-drain", "absorb",
