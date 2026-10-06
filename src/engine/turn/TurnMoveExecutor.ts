@@ -20,7 +20,8 @@ import {
   isCombatantImmuneToCrits
 } from '../CombatantProperties';
 
-import { getAbilityTriggers } from '../rules/triggers';
+import { getAbilityTriggers, abilityHas } from '../rules/triggers';
+import moveGroups from '../data/moveGroups.json';
 import { weatherMatches } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { translateMoveToRules } from '../PokeApiTranslator';
@@ -522,20 +523,15 @@ export function executeMoveAction(
         continue;
       }
 
-      // Move-Ability Failure Safeguards for Battle Bond
-      const actorAb = (actor.ability_id || '').toLowerCase().trim();
-      const targetAb = (target.ability_id || '').toLowerCase().trim();
+      // Abilities that can't be overwritten (unsuppressable) or copied/swapped (cannot_be_copied), e.g. Battle Bond
       const mNameClean = moveName.toLowerCase().replace(/[\s_-]+/g, '-');
-      const isTargetBattleBond = targetAb === 'battle-bond';
-      const isActorBattleBond = actorAb === 'battle-bond';
-
-      if (isTargetBattleBond && ['gastro-acid', 'worry-seed', 'simple-beam'].includes(mNameClean)) {
-        nextLogs.push(`❌ The move ${moveName} failed against ${targetLogName}'s Battle Bond!`);
+      if (moveGroups.ability_overwrite.includes(mNameClean) && abilityHas(target, 'unsuppressable')) {
+        nextLogs.push(`❌ The move ${moveName} failed against ${targetLogName}'s ${formatAbilityName(target.ability_id)}!`);
         continue;
       }
-
-      if ((isTargetBattleBond || isActorBattleBond) && ['role-play', 'skill-swap', 'entrainment', 'doodle'].includes(mNameClean)) {
-        nextLogs.push(`❌ The move ${moveName} failed due to Battle Bond!`);
+      const lockedHolder = [target, actor].find(c => abilityHas(c, 'cannot_be_copied'));
+      if (moveGroups.ability_swap.includes(mNameClean) && lockedHolder) {
+        nextLogs.push(`❌ The move ${moveName} failed due to ${formatAbilityName(lockedHolder.ability_id)}!`);
         continue;
       }
 

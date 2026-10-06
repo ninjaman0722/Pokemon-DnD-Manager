@@ -5,7 +5,7 @@ import { MoveMechanics } from './data/MoveMechanics';
 import { StatusMechanics } from './data/statuses';
 import { TypeEffectiveness } from './TypeDictionary';
 import { weatherMatches } from './rules/ruleHelpers';
-import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
+import { getAbilityTriggers, getItemTriggers, abilityHas } from './rules/triggers';
 
 export interface TypeInterceptionResult {
   wasAbsorbed: boolean;
@@ -596,26 +596,16 @@ export function checkDynamicProperty(
   }
   
   // 1. Ability triggers
-  const abId = combatant.ability_id?.toLowerCase() || '';
-  const abilityStatusConditions = combatant.status_conditions || [];
-
-  // Check if Neutralizing Gas is active on the field (excluding this combatant)
-  const isNeutralizingGasActive = state?.battleEngine?.combatants?.some((c: any) => 
-    c.current_hp > 0 && 
-    c.id !== combatant.id && 
-    (c.ability_id?.toLowerCase() === 'neutralizing-gas' || c.custom_ability?.name?.toLowerCase() === 'neutralizing-gas')
-  ) || state?.combatants?.some((c: any) => 
-    c.current_hp > 0 && 
-    c.id !== combatant.id && 
-    (c.ability_id?.toLowerCase() === 'neutralizing-gas' || c.custom_ability?.name?.toLowerCase() === 'neutralizing-gas')
+  // Suppressed by a status whose rules say suppress_ability (Gastro Acid), or by another active Pokémon whose
+  // ability has suppress_field_abilities (Neutralizing Gas); unsuppressable abilities (Battle Bond) are immune.
+  const others = state?.battleEngine?.combatants || state?.combatants || [];
+  const isAbilitySuppressed = !abilityHas(combatant, 'unsuppressable') && (
+    (combatant.status_conditions || []).some((s: any) =>
+      (StatusMechanics[(s.type || s || '').toLowerCase()] || []).some(r => r.actions?.some(a => a.id === 'suppress_ability'))
+    ) ||
+    (!abilityHas(combatant, 'suppress_field_abilities') &&
+      others.some((c: any) => c.current_hp > 0 && c.id !== combatant.id && abilityHas(c, 'suppress_field_abilities')))
   );
-
-  const isAbilitySuppressed = (
-    abilityStatusConditions.some((s: any) => 
-      ['gastro-acid', 'ability-suppressed', 'core-enforcer'].includes((s.type || s || '').toLowerCase())
-    ) || 
-    (isNeutralizingGasActive && abId !== 'neutralizing-gas')
-  ) && abId !== 'battle-bond';
 
   const abTriggers = isAbilitySuppressed ? [] : (getAbilityTriggers(combatant));
 

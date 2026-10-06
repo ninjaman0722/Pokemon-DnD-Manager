@@ -18,3 +18,7 @@ export function getItemTriggers(c: any): Rule[] {
   const id = (c.held_item_id || '').toLowerCase();
   return (id && ItemMechanics[id]) || [];
 }
+
+/** Whether the combatant's ability has a passive action, read straight from its rules (no conditions, no suppression). */
+export const abilityHas = (c: any, actionId: string) =>
+  getAbilityTriggers(c).some(r => r.event?.id === 'passive' && r.actions?.some(a => a.id === actionId));

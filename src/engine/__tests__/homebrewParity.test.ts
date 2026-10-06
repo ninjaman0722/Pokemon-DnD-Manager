@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { runRules, type Rule } from '../rules/RuleEvaluator';
 import { checkDynamicProperty } from '../CombatantProperties';
 import { weatherMatches } from '../rules/ruleHelpers';
+import { abilityHas } from '../rules/triggers';
 import { WeatherMechanics } from '../data/fields';
 import { AbilityMechanics } from '../data/abilities';
 
@@ -57,6 +58,30 @@ describe('homebrew parity for engine properties', () => {
       const c = mon('a', { ability_id: 'dry-skin', current_hp: 100 });
       runRules('on_turn_end', AbilityMechanics['dry-skin'], { attacker: c, activeCombatants: [c], session: { field_effects: { weather: 'Scorching Sun' } } });
       expect(c.current_hp).toBe(88);
+    });
+  });
+
+  describe('ability suppression', () => {
+    // Sheer Force's suppress_secondary_effects property shows whether the ability still runs
+    const runsAbility = (c: any, others: any[] = []) =>
+      checkDynamicProperty(c, { battleEngine: { combatants: [c, ...others] } }, 'suppress_secondary_effects');
+    const gas = (ability_id: string, custom?: any) => mon('gas', { side: 'opponent', ability_id, custom_ability: custom });
+
+    it('suppress_field_abilities: official Neutralizing Gas and a homebrew copy both silence others', () => {
+      expect(runsAbility(mon('a', { ability_id: 'sheer-force' }))).toBe(true);
+      expect(runsAbility(mon('a', { ability_id: 'sheer-force' }), [gas('neutralizing-gas')])).toBe(false);
+      expect(runsAbility(mon('a', { ability_id: 'sheer-force' }), [gas('homebrew', homebrew(passive('suppress_field_abilities')))])).toBe(false);
+    });
+
+    it('unsuppressable: official Battle Bond and a homebrew copy both ignore suppression', () => {
+      const homebrewBond = homebrew(passive('unsuppressable'), passive('suppress_secondary_effects'));
+      expect(runsAbility(mon('a', { ability_id: 'homebrew', custom_ability: homebrewBond }), [gas('neutralizing-gas')])).toBe(true);
+      expect(runsAbility(mon('a', { ability_id: 'homebrew', custom_ability: homebrewBond, status_conditions: [{ type: 'gastro-acid' }] }))).toBe(true);
+      expect(abilityHas(mon('a', { ability_id: 'battle-bond' }), 'unsuppressable')).toBe(true);
+    });
+
+    it('suppress_ability on a status (Gastro Acid) silences the holder', () => {
+      expect(runsAbility(mon('a', { ability_id: 'sheer-force', status_conditions: [{ type: 'gastro-acid' }] }))).toBe(false);
     });
   });
 

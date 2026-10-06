@@ -74,5 +74,7 @@
     "sonic-boom", "super-fang"
   ],
   "ohko": ["fissure", "horn-drill", "guillotine", "sheer-cold"],
-  "self_destruct": ["self-destruct", "explosion", "misty-explosion"]
+  "self_destruct": ["self-destruct", "explosion", "misty-explosion"],
+  "ability_overwrite": ["gastro-acid", "worry-seed", "simple-beam"],
+  "ability_swap": ["role-play", "skill-swap", "entrainment", "doodle"]
 }

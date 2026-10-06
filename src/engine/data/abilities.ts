@@ -682,6 +682,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "conditions": [],
       "actions": [
         {
+          "id": "unsuppressable",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
           "id": "cannot_be_copied",
           "parameters": {}
         }
@@ -4102,6 +4115,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "neutralizing-gas": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "suppress_field_abilities",
+          "parameters": {}
+        }
+      ]
+    },
     {
       "event": {
         "id": "on_turn_start",

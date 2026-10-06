@@ -557,5 +557,15 @@ export const StatusMechanics: Record<string, Rule[]> = {
         }
       ]
     }
+  ],
+  // Ability suppression (Gastro Acid, Core Enforcer): the holder's ability rules stop running
+  "gastro-acid": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "suppress_ability", parameters: {} }] }
+  ],
+  "core-enforcer": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "suppress_ability", parameters: {} }] }
+  ],
+  "ability-suppressed": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "suppress_ability", parameters: {} }] }
   ]
 };
