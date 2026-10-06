@@ -45,8 +45,10 @@ Randomness when *creating* a Pokémon (nature, gender, shiny, starting moves) is
 ## 6. UI
 
 - **Folders:** `components/atoms` (no domain state), `molecules`, `organisms` (may use stores and Firebase), `common`. Routed screens live in `pages/`; the homebrew editors (which write Firestore) live in `pages/homebrew/`.
-- **Inputs and text:** use the atom wrappers (`Input`, `Select`, `NumberInput`, `Textarea`, `Typography`), not raw `<input>`, `<select>`, or text in bare `<p>`/`<span>`. This applies to new code; older violations are tracked by `validate-standards`.
+- **Inputs and text:** use the atom wrappers (`Input`, `Select`, `NumberInput`, `Textarea`, `Checkbox`, `Slider`, `Typography`), not raw `<input>`, `<select>`, MUI controls imported directly, or text in bare `<p>`/`<span>`. This applies to new code; older violations are tracked by `validate-standards`.
 - **Modals** use the `Modal` atom, which gives three exits: close button, Escape, and backdrop click. Icon-only buttons need an `aria-label`.
+- **Alerts, confirms and prompts** go through `showAlert` / `showConfirm` / `showPrompt` from `store/zustand/useDialogStore` (rendered once by `DialogHost` in `App.tsx`). Never use native `alert()`/`confirm()`/`prompt()` or keep per-page dialog state. Short success notices use the `Toast` molecule.
+- **Homebrew editors** that list, clone, save and delete one kind of entry use `useHomebrewWorkspace` + the `HomebrewWorkspace` organism and supply only their form.
 - **Touch targets** are at least 44×44px on mobile, especially HP +/−, status checkboxes, stage resets, and roll answers.
 - **Contrast** meets WCAG AA: 4.5:1 for normal text, 3:1 for large text and UI controls, in every theme and in both light and dark mode.
 - **Colours** come from theme variables (`var(--…)`, tokens in `src/index.css`), not raw hex, so themes keep working. This applies to new code.
