@@ -26,9 +26,7 @@ export function getInitiativeScore(c: any, isTrickRoom: boolean = false, state?:
   if (!c) return 0;
   const speed = getEffectiveSpeed(c, state);
   let score = isTrickRoom ? Math.max(1, 10000 - speed) : speed;
-  if (checkDynamicProperty(c, state, 'moves_last') ||
-      ['stall'].includes(c.ability_id?.toLowerCase() || '') ||
-      ['lagging-tail', 'full-incense'].includes(c.held_item_id?.toLowerCase() || '')) {
+  if (checkDynamicProperty(c, state, 'moves_last')) {
     score -= 20000;
   }
   return score;

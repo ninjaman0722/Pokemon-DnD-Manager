@@ -965,8 +965,7 @@ export function executeMoveAction(
       const phazeAction = getMoveAction(moveName, 'phaze_move');
       if (phazeAction) {
         const isAnchored = checkDynamicProperty(target, engineContext, 'suction_cups_anchored') ||
-                           checkDynamicProperty(target, engineContext, 'block_forced_switch') ||
-                           ['guard-dog', 'suction-cups'].includes((target.ability_id || '').toLowerCase());
+                           checkDynamicProperty(target, engineContext, 'block_forced_switch');
         if (isAnchored) {
           const abName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Suction Cups');
           const msg = resolveCustomAbilityLog(target, 'suction_cups_block', "But [name] is anchored by its [ability] and cannot be dragged out!", {

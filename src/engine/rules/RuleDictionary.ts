@@ -359,6 +359,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'powder_immunity', label: 'Powder Move Immunity', parameters: [] },
   { id: 'can_bypass_trapping', label: 'Can Always Switch Out', parameters: [] },
   { id: 'moves_last', label: 'Moves Last in Its Bracket', parameters: [] },
+  { id: 'mold_breaker_immune', label: 'Not Bypassed by Mold Breaker (auras)', parameters: [] },
   { id: 'draining_boost', label: 'Boost Draining Heals (Big Root)', parameters: [{ id: 'multiplier', label: 'Multiplier', type: 'number', default: 1.3 }] },
   { id: 'is_grounded', label: 'Always Grounded', parameters: [] },
   { id: 'override_defending_stat', label: 'Hit the Target\'s Other Defense', parameters: [{ id: 'stat', label: 'Stat', type: 'select', options: ['defense', 'special-defense'] }] },

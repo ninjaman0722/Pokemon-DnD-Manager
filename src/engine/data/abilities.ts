@@ -581,6 +581,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "conditions": [],
       "actions": [
         {
+          "id": "mold_breaker_immune",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
           "id": "aura_break",
           "parameters": {
             "target_aura_type": "all",
@@ -1330,6 +1343,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "conditions": [],
       "actions": [
         {
+          "id": "mold_breaker_immune",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
           "id": "apply_aura",
           "parameters": {
             "move_type": "dark",
@@ -1944,6 +1970,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "conditions": [],
       "actions": [
         {
+          "id": "mold_breaker_immune",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
           "id": "apply_aura",
           "parameters": {
             "move_type": "fairy",
@@ -2519,6 +2558,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "guard-dog": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "suction_cups_anchored",
+          "parameters": {}
+        }
+      ]
+    },
     {
       "event": {
         "id": "passive",
@@ -6201,6 +6253,21 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "stall": [
     {
       "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "moves_last",
+          "parameters": {
+            "target": "self"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
         "id": "on_turn_start",
         "parameters": {}
       },
@@ -6556,6 +6623,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "suction-cups": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "suction_cups_anchored",
+          "parameters": {}
+        }
+      ]
+    },
     {
       "event": {
         "id": "on_turn_start",

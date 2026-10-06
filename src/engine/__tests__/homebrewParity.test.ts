@@ -3,6 +3,7 @@ import { runRules, type Rule } from '../rules/RuleEvaluator';
 import { checkDynamicProperty, getModifiedMovePriority } from '../CombatantProperties';
 import { weatherMatches } from '../rules/ruleHelpers';
 import { abilityHas } from '../rules/triggers';
+import { getInitiativeScore } from '../turnOrder';
 import { WeatherMechanics } from '../data/fields';
 import { AbilityMechanics } from '../data/abilities';
 
@@ -104,6 +105,24 @@ describe('homebrew parity for engine properties', () => {
       expect(getModifiedMovePriority(user, { name: 'Grassy Glide', priority: 0 }, { session: { field_effects: {} } })).toBe(0);
       const homebrewMove = { name: 'Vine Dash', priority: 0, triggers: [{ ...passive('modify_priority', { amount: 1 }), conditions: [{ id: 'check_terrain', parameters: { value: 'Grassy' } }] }] };
       expect(getModifiedMovePriority(user, homebrewMove, grassy)).toBe(1);
+    });
+  });
+
+  describe('turn order, phazing, Mold Breaker', () => {
+    it('moves_last: official Stall and a homebrew ability built only from it both act last', () => {
+      for (const c of [mon('a', { ability_id: 'stall' }), mon('a', { ability_id: 'homebrew', custom_ability: homebrew(passive('moves_last')) })]) {
+        expect(getInitiativeScore(c)).toBeLessThan(getInitiativeScore(mon('b')));
+      }
+    });
+
+    it('suction_cups_anchored: official Guard Dog and a homebrew copy are anchored', () => {
+      expect(checkDynamicProperty(mon('a', { ability_id: 'guard-dog' }), null, 'suction_cups_anchored')).toBe(true);
+      expect(checkDynamicProperty(mon('a', { ability_id: 'homebrew', custom_ability: homebrew(passive('suction_cups_anchored')) }), null, 'suction_cups_anchored')).toBe(true);
+    });
+
+    it('mold_breaker_immune: set on the official auras and readable on a homebrew ability', () => {
+      expect(abilityHas(mon('a', { ability_id: 'fairy-aura' }), 'mold_breaker_immune')).toBe(true);
+      expect(abilityHas(mon('a', { ability_id: 'homebrew', custom_ability: homebrew(passive('mold_breaker_immune')) }), 'mold_breaker_immune')).toBe(true);
     });
   });
 

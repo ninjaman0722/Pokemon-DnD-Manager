@@ -1182,11 +1182,8 @@ export function getPassiveDamageMultiplier(
 
   const processEntity = (entity: any) => {
     const isDefender = defender && entity.id === defender.id;
-    // Mold Breaker does NOT bypass aura abilities (fairy-aura, dark-aura, aura-break)
-    const isBypassableAbility = isDefender && 
-                                entity.ability_id !== 'fairy-aura' && 
-                                entity.ability_id !== 'dark-aura' && 
-                                entity.ability_id !== 'aura-break';
+    // Mold Breaker does NOT bypass mold_breaker_immune abilities (the auras)
+    const isBypassableAbility = isDefender && !abilityHas(entity, 'mold_breaker_immune');
     const attackerBypasses = attacker && doesAttackerBypassAbilities(attacker, state);
 
     // 1. Process Ability Triggers
