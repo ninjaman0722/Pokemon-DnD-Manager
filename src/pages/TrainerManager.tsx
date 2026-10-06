@@ -24,6 +24,7 @@ import { Button } from '../components/atoms/Button';
 import { Modal } from '../components/atoms/Modal';
 import { showAlert, showConfirm } from '../store/zustand/useDialogStore';
 import { restUpdates } from '../utils/rest';
+import { usePokemonSlotMove } from '../hooks/usePokemonSlotMove';
 import { useTrainerManager } from '../hooks/useTrainerManager';
 import { useDragStore } from '../store/zustand/useDragStore';
 
@@ -244,79 +245,7 @@ const TrainerManager: React.FC = () => {
     await updateTrainer(selectedTrainer.id, { inventory: updates.inventoryUpdates });
   };
 
-  const handleSlotClick = async (destination: { type: 'ROSTER' | 'BOX', index: number, boxId?: string }) => {
-    if (!selectedTrainer) return;
-
-    let destPokemonId: string | null = null;
-    if (destination.type === 'ROSTER') {
-      destPokemonId = selectedTrainer.active_party?.[destination.index] || null;
-    } else if (destination.type === 'BOX') {
-      const box = selectedTrainer.pc_boxes?.find(b => b.boxID === destination.boxId);
-      destPokemonId = box?.pokemon?.[destination.index] || null;
-    }
-
-    if (!heldPokemon) {
-      if (destPokemonId) {
-        const pData = pokemonInstances.find(p => p.id === destPokemonId);
-        if (pData) {
-          setHeldPokemon({
-            pokemonId: destPokemonId,
-            origin: destination,
-            spriteUrl: pData.sprite_url,
-            isShiny: pData.is_shiny,
-            gender: pData.gender as any
-          });
-        }
-      }
-      return;
-    }
-
-    if (
-      heldPokemon.origin.type === destination.type &&
-      heldPokemon.origin.index === destination.index &&
-      heldPokemon.origin.boxId === destination.boxId
-    ) {
-      setHeldPokemon(null);
-      return;
-    }
-
-    const newParty = [...(selectedTrainer.active_party || [])];
-    while (newParty.length < 6) newParty.push(null as any);
-
-    const newBoxes = structuredClone(selectedTrainer.pc_boxes || []);
-
-    if (heldPokemon.origin.type === 'ROSTER') {
-      newParty[heldPokemon.origin.index] = destPokemonId as any;
-    } else {
-      const originBox = newBoxes.find((b: any) => b.boxID === heldPokemon.origin.boxId);
-      if (originBox) originBox.pokemon[heldPokemon.origin.index] = destPokemonId;
-    }
-
-    if (destination.type === 'ROSTER') {
-      newParty[destination.index] = heldPokemon.pokemonId;
-    } else {
-      const destBox = newBoxes.find((b: any) => b.boxID === destination.boxId);
-      if (destBox) destBox.pokemon[destination.index] = heldPokemon.pokemonId;
-    }
-
-    const cleanParty = newParty.filter(id => id !== null);
-
-    if (cleanParty.length > 6) {
-      showAlert("Party is full!", "Party Full");
-      setHeldPokemon(null);
-      return;
-    }
-
-    try {
-      await updateTrainer(selectedTrainer.id, {
-        active_party: cleanParty,
-        pc_boxes: newBoxes
-      });
-      setHeldPokemon(null);
-    } catch (err) {
-      console.error("Failed to move pokemon", err);
-    }
-  };
+  const handleSlotClick = usePokemonSlotMove(selectedTrainer, pokemonInstances, (updates) => updateTrainer(selectedTrainer!.id, updates));
 
   const editingPokemon = editingPokemonId ? pokemonInstances.find(p => p.id === editingPokemonId) : null;
   const [hoveredPokemonId, setHoveredPokemonId] = useState<string | null>(null);

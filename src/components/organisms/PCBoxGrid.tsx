@@ -8,6 +8,7 @@ import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
 import { Select } from '../atoms/Select';
 import { showAlert, showConfirm } from '../../store/zustand/useDialogStore';
+import { usePokemonSlotMove } from '../../hooks/usePokemonSlotMove';
 import {
   ChevronLeft, ChevronRight, Plus, Edit2, Check,
   ArrowUpDown, Copy, Trash2, FolderSync, X, Paintbrush, ArrowDown
@@ -45,7 +46,6 @@ const STYLE_EFFECTS = [
 
 export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTrainerUpdate }) => {
   const heldPokemon = useDragStore((state) => state.heldPokemon);
-  const setHeldPokemon = useDragStore((state) => state.setHeldPokemon);
 
   const [currentBoxIndex, setCurrentBoxIndex] = useState(0);
   const [isEditingName, setIsEditingName] = useState(false);
@@ -88,6 +88,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
 
   // Ensure we always have at least one box
   const boxes: PCBox[] = trainer.pc_boxes?.length > 0 ? trainer.pc_boxes : [{ boxID: 'default', boxName: 'Box 1', pokemon: Array(30).fill(null) }];
+  const moveSlot = usePokemonSlotMove({ ...trainer, pc_boxes: boxes }, allPokemon, onTrainerUpdate);
   const currentBox = boxes[currentBoxIndex] || boxes[0];
   const slots = Array.from({ length: 30 }).map((_, i) => currentBox.pokemon[i] || null);
 
@@ -314,76 +315,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
       return;
     }
 
-    let destPokemonId: string | null = null;
-    let boxId = currentBox.boxID;
-
-    if (destinationType === 'BOX') {
-      destPokemonId = slots[index];
-    } else {
-      destPokemonId = trainer.active_party[index] || null;
-      boxId = undefined as any; // Roster doesn't use boxId
-    }
-
-    const destination = { type: destinationType, index, boxId };
-
-    if (!heldPokemon) {
-      if (destPokemonId) {
-        const pData = allPokemon.find(p => p.id === destPokemonId);
-        if (pData) {
-          setHeldPokemon({
-            pokemonId: destPokemonId,
-            origin: destination,
-            spriteUrl: pData.sprite_url,
-            isShiny: pData.is_shiny,
-            gender: pData.gender
-          });
-        }
-      }
-      return;
-    }
-
-    if (
-      heldPokemon.origin.type === destination.type &&
-      heldPokemon.origin.index === destination.index &&
-      heldPokemon.origin.boxId === destination.boxId
-    ) {
-      setHeldPokemon(null);
-      return;
-    }
-
-    const newBoxes = structuredClone(boxes);
-    const originBox = newBoxes.find(b => b.boxID === heldPokemon.origin.boxId);
-    const destBox = newBoxes.find(b => b.boxID === destination.boxId);
-
-    const activeParty = [...(trainer.active_party || [])];
-    while (activeParty.length < 6) activeParty.push(null as any); // Pad array
-
-    if (heldPokemon.origin.type === 'ROSTER') {
-      activeParty[heldPokemon.origin.index] = destPokemonId as any;
-    } else if (originBox) {
-      originBox.pokemon[heldPokemon.origin.index] = destPokemonId;
-    }
-
-    if (destination.type === 'ROSTER') {
-      activeParty[destination.index] = heldPokemon.pokemonId;
-    } else if (destBox) {
-      destBox.pokemon[destination.index] = heldPokemon.pokemonId;
-    }
-
-    const cleanParty = activeParty.filter(id => id !== null);
-
-    if (cleanParty.length > 6) {
-      showAlert("Party is full!", "Party Full");
-      setHeldPokemon(null);
-      return;
-    }
-
-    try {
-      await onTrainerUpdate({ active_party: cleanParty, pc_boxes: newBoxes });
-      setHeldPokemon(null);
-    } catch (err) {
-      console.error("Failed to move pokemon", err);
-    }
+    await moveSlot(destinationType === 'BOX' ? { type: 'BOX', index, boxId: currentBox.boxID } : { type: 'ROSTER', index });
   };
 
   const handleGroupFillAndDrop = async (startSlotIdx: number) => {
