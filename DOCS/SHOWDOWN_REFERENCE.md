@@ -52,3 +52,8 @@ git -C ~/Projects/reference/pokemon-showdown pull --depth 1
 - **Damage modifier placement:** `calculateBaseRawDamage` follows PS `getDamage`/`modifyDamage` order and rounding for base power (terrain `multiply_base_power`), weather, crit, the damage roll, STAB, type, burn (status `multiply_damage`) and the final step. Ability/item `multiply_damage` rules (Technician, Aerilate, auras, Life Orb, Filter...) all apply at the final step, while PS puts some at BasePower or Modify(Sp)Atk; results can differ by 1 HP.
 - **Stats:** `getEffectiveStat` floors once over stage x passive x field multipliers; PS floors the staged stat and then chain-modifies Modify(Sp)Atk/Def.
 - **DM-typed damage** (`expectedDamage_*`) is final damage: no crit or roll is applied to it.
+- **Passive damage multipliers apply from every combatant:** `getPassiveDamageMultiplier` reads every active Pokémon's passive `multiply_damage` rules, so a bystander's Charcoal or resist berry can change someone else's damage unless the rule's conditions scope it. PS: items/abilities modify only their holder's attacks or hits (auras like Battery/Friend Guard are the exception).
+- **Effect Spore** rolls three separate 10% statuses; PS rolls once (11% sleep, 10% paralysis, 9% poison) and skips powder-immune attackers.
+- **Confusion length:** a 33.3% snap-out roll each turn; PS sets a 2-5 turn counter when confusion starts.
+- **Life Orb / Shell Bell** run per hit and per target (on_attack_hit); PS runs them once per move (onAfterMoveSecondarySelf). **King's Rock / Razor Fang** aren't treated as secondaries (Shield Dust, Serene Grace) and don't skip moves that already flinch.
+- **Disguise** doesn't block confusion self-hits (PS: it does, the self-hit is a Move-type effect).
