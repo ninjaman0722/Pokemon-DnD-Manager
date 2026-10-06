@@ -1,23 +1,23 @@
 import type { Rule } from '../rules/RuleEvaluator';
 
-// Helper to create type-boosting plate/item passive damage rules
-const typeBooster = (type: string, multiplier: number = 1.2): Rule[] => [
+// Type-boosting plates, gems-free boosters and incenses: PS data/items.ts charcoal onBasePower chainModify([4915, 4096])
+const typeBooster = (type: string, multiplier: number | string = "4915/4096"): Rule[] => [
   {
-    event: { id: "passive", parameters: {} },
+    event: { id: "passive", parameters: { owner: "Attacker" } },
     conditions: [
       { id: "check_move_type", parameters: { operator: "Equal To", value: type } }
     ],
     actions: [
-      { id: "multiply_damage", parameters: { multiplier } }
+      { id: "multiply_damage", parameters: { multiplier, step: "Base Power" } }
     ]
   }
 ];
 
 // Helper to create type-reduction berry rules (halves super-effective damage and consumes berry)
 const typeReductionBerry = (type: string): Rule[] => [
-  // 1. Passive damage halving (Wonder Guard / damage resolution phase check)
+  // 1. PS data/items.ts occaberry onSourceModifyDamage: halves a super-effective hit on the holder
   {
-    event: { id: "passive", parameters: {} },
+    event: { id: "passive", parameters: { owner: "Target" } },
     conditions: [
       { id: "check_move_type", parameters: { operator: "Equal To", value: type } },
       { id: "check_type_effectiveness", parameters: { operator: "Super Effective" } }
@@ -122,35 +122,36 @@ const speedHalver = (): Rule[] => [
 
 export const ItemMechanics: Record<string, Rule[]> = {
   // --- TYPE BOOSTERS & PLATES ---
+  // PS data/items.ts adamantorb / lustrousorb / souldew onBasePower chainModify([4915, 4096])
   "adamant-orb": [
     {
-      event: { id: "passive", parameters: {} },
+      event: { id: "passive", parameters: { owner: "Attacker" } },
       conditions: [
         { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "dialga" } },
         { id: "check_move_type", parameters: { operator: "Equal To", value: "steel" }, group: 0 },
         { id: "check_move_type", parameters: { operator: "Equal To", value: "dragon" }, group: 1 }
       ],
       actions: [
-        { id: "multiply_damage", parameters: { multiplier: 1.2 } }
+        { id: "multiply_damage", parameters: { multiplier: "4915/4096", step: "Base Power" } }
       ]
     }
   ],
   "lustrous-orb": [
     {
-      event: { id: "passive", parameters: {} },
+      event: { id: "passive", parameters: { owner: "Attacker" } },
       conditions: [
         { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "palkia" } },
         { id: "check_move_type", parameters: { operator: "Equal To", value: "water" }, group: 0 },
         { id: "check_move_type", parameters: { operator: "Equal To", value: "dragon" }, group: 1 }
       ],
       actions: [
-        { id: "multiply_damage", parameters: { multiplier: 1.2 } }
+        { id: "multiply_damage", parameters: { multiplier: "4915/4096", step: "Base Power" } }
       ]
     }
   ],
   "soul-dew": [
     {
-      event: { id: "passive", parameters: {} },
+      event: { id: "passive", parameters: { owner: "Attacker" } },
       conditions: [
         { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "latios" }, group: 0 },
         { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "latias" }, group: 1 },
@@ -158,7 +159,7 @@ export const ItemMechanics: Record<string, Rule[]> = {
         { id: "check_move_type", parameters: { operator: "Equal To", value: "dragon" }, group: 1 }
       ],
       actions: [
-        { id: "multiply_damage", parameters: { multiplier: 1.2 } }
+        { id: "multiply_damage", parameters: { multiplier: "4915/4096", step: "Base Power" } }
       ]
     }
   ],
@@ -379,9 +380,10 @@ export const ItemMechanics: Record<string, Rule[]> = {
   "colbur-berry": typeReductionBerry("dark"),
   "babiri-berry": typeReductionBerry("steel"),
   "roseli-berry": typeReductionBerry("fairy"),
+  // PS data/items.ts chilanberry onSourceModifyDamage
   "chilan-berry": [
     {
-      event: { id: "passive", parameters: {} },
+      event: { id: "passive", parameters: { owner: "Target" } },
       conditions: [
         { id: "check_move_type", parameters: { operator: "Equal To", value: "normal" } }
       ],
@@ -477,6 +479,14 @@ export const ItemMechanics: Record<string, Rule[]> = {
   ],
   "life-orb": [
     {
+      // PS data/items.ts lifeorb onModifyDamage: chainModify([5324, 4096]) on the holder's attacks
+      event: { id: "passive", parameters: { owner: "Attacker" } },
+      conditions: [],
+      actions: [
+        { id: "multiply_damage", parameters: { multiplier: "5324/4096", step: "Damage" } }
+      ]
+    },
+    {
       // PS data/items.ts lifeorb onAfterMoveSecondarySelf: once per move, damaging moves only
       event: { id: "on_after_move", parameters: {} },
       conditions: [
@@ -539,36 +549,39 @@ export const ItemMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/items.ts expertbelt onModifyDamage chainModify([4915, 4096])
   "expert-belt": [
     {
-      event: { id: "passive", parameters: {} },
+      event: { id: "passive", parameters: { owner: "Attacker" } },
       conditions: [
         { id: "check_type_effectiveness", parameters: { operator: "Super Effective" } }
       ],
       actions: [
-        { id: "multiply_damage", parameters: { multiplier: 1.2 } }
+        { id: "multiply_damage", parameters: { multiplier: "4915/4096", step: "Damage" } }
       ]
     }
   ],
+  // PS data/items.ts muscleband onBasePower chainModify([4505, 4096])
   "muscle-band": [
     {
-      event: { id: "passive", parameters: {} },
+      event: { id: "passive", parameters: { owner: "Attacker" } },
       conditions: [
         { id: "check_move_category", parameters: { operator: "Equal To", value: "Physical" } }
       ],
       actions: [
-        { id: "multiply_damage", parameters: { multiplier: 1.1 } }
+        { id: "multiply_damage", parameters: { multiplier: "4505/4096", step: "Base Power" } }
       ]
     }
   ],
+  // PS data/items.ts wiseglasses onBasePower chainModify([4505, 4096])
   "wise-glasses": [
     {
-      event: { id: "passive", parameters: {} },
+      event: { id: "passive", parameters: { owner: "Attacker" } },
       conditions: [
         { id: "check_move_category", parameters: { operator: "Equal To", value: "Special" } }
       ],
       actions: [
-        { id: "multiply_damage", parameters: { multiplier: 1.1 } }
+        { id: "multiply_damage", parameters: { multiplier: "4505/4096", step: "Base Power" } }
       ]
     }
   ],

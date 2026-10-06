@@ -1,7 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { getPassiveDamageMultiplier, getModifiedMovePriority, isTargetImmuneToPriority } from '../CombatantProperties';
+import { getDamageModifiers, getModifiedMovePriority, isTargetImmuneToPriority } from '../CombatantProperties';
 import { resolveTurn } from '../TurnResolver';
 import { withShowdownData } from '../psMoves';
+
+// Every damage-step multiplier of one hit multiplied together (getDamageModifiers per PS step)
+const getPassiveDamageMultiplier = (a: any, d: any, m: any, s: any, t = 1, c = false) =>
+  (['base_power', 'attack', 'defense', 'damage'] as const).flatMap(step => getDamageModifiers(a, d, m, s, step, t, c)).reduce((x, y) => x * y, 1);
+
 
 // Abilities that only needed PS move flags or priority (DOCS/ps-audit/FIX_PLAN.md Wave 1). Each case cites the
 // PS data/abilities.ts handler; the official move's flags/priority come from PS data/moves.ts via psMoves.json.

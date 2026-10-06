@@ -127,9 +127,10 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
   },
   {
     id: 'multiply_damage',
-    label: 'Multiply Damage Dealt/Taken',
+    label: 'Multiply Damage Dealt/Taken (whose: the passive event\'s owner)',
     parameters: [
-      { id: 'multiplier', label: 'Multiplier', type: 'number', min: 0.1, max: 10.0, default: 1.0 }
+      { id: 'multiplier', label: 'Multiplier (number or fraction, e.g. 5324/4096)', type: 'string', default: '1' },
+      { id: 'step', label: 'Applies To (PS step)', type: 'select', options: ['Damage', 'Base Power', 'Attack', 'Defense'], default: 'Damage' }
     ]
   },
   {
@@ -567,6 +568,20 @@ function actionProvides(action: any, actionId: string): Record<string, any> | nu
   }
 }
 
+/**
+ * Whether a combatant's ability is switched off: by a status whose rules say suppress_ability (Gastro Acid), or by
+ * another active Pokémon whose ability has suppress_field_abilities (Neutralizing Gas). Unsuppressable abilities
+ * (Battle Bond) never are.
+ */
+export function isAbilitySuppressed(combatant: any, state: any): boolean {
+  if (!combatant || abilityHas(combatant, 'unsuppressable')) return false;
+  const others = state?.battleEngine?.combatants || state?.combatants || [];
+  return (combatant.status_conditions || []).some((s: any) =>
+    (StatusMechanics[(s.type || s || '').toLowerCase()] || []).some(r => r.actions?.some(a => a.id === 'suppress_ability'))
+  ) || (!abilityHas(combatant, 'suppress_field_abilities') &&
+    others.some((c: any) => c.current_hp > 0 && c.id !== combatant.id && abilityHas(c, 'suppress_field_abilities')));
+}
+
 export function checkDynamicProperty(
   combatant: any, 
   state: any, 
@@ -649,18 +664,7 @@ export function checkDynamicProperty(
   }
   
   // 1. Ability triggers
-  // Suppressed by a status whose rules say suppress_ability (Gastro Acid), or by another active Pokémon whose
-  // ability has suppress_field_abilities (Neutralizing Gas); unsuppressable abilities (Battle Bond) are immune.
-  const others = state?.battleEngine?.combatants || state?.combatants || [];
-  const isAbilitySuppressed = !abilityHas(combatant, 'unsuppressable') && (
-    (combatant.status_conditions || []).some((s: any) =>
-      (StatusMechanics[(s.type || s || '').toLowerCase()] || []).some(r => r.actions?.some(a => a.id === 'suppress_ability'))
-    ) ||
-    (!abilityHas(combatant, 'suppress_field_abilities') &&
-      others.some((c: any) => c.current_hp > 0 && c.id !== combatant.id && abilityHas(c, 'suppress_field_abilities')))
-  );
-
-  const abTriggers = isAbilitySuppressed ? [] : (getAbilityTriggers(combatant));
+  const abTriggers = isAbilitySuppressed(combatant, state) ? [] : (getAbilityTriggers(combatant));
 
   // 2. Held item triggers
   const itemsSuppressed = isMagicRoomActive(state);
@@ -734,12 +738,20 @@ export function checkDynamicProperty(
  * Extracts a dynamic stat multiplier (e.g., Huge Power) from 'multiply_stat' actions on passive triggers.
  */
 export function getPassiveStatMultiplier(combatant: any, state: any, statName: string): number {
-  if (!combatant) return 1;
-  
-  let finalMultiplier = 1;
+  return getPassiveStatModifiers(combatant, state, statName).reduce((a, b) => a * b, 1);
+}
+
+/**
+ * The Modify<Stat> multipliers on a combatant's stat (PS runEvent ModifyAtk/ModifyDef/...: chained, then one
+ * modify): its own multiply_stat passives (ability unless suppressed or, on the defending side, bypassed by Mold
+ * Breaker; item; statuses), other Pokémon's stat auras (Ruin abilities) and Flower Gift.
+ */
+export function getPassiveStatModifiers(combatant: any, state: any, statName: string): number[] {
+  if (!combatant) return [];
+  const mods: number[] = [];
 
   // 1. Check ability triggers
-  const abTriggers = getAbilityTriggers(combatant);
+  const abTriggers = isAbilitySuppressed(combatant, state) || isAbilityBypassedFor(combatant, state) ? [] : getAbilityTriggers(combatant);
 
   // 2. Check held item triggers
   const itemsSuppressed = isMagicRoomActive(state);
@@ -783,7 +795,7 @@ export function getPassiveStatMultiplier(combatant: any, state: any, statName: s
 
             if (t1 === t2 && action.parameters?.multiplier !== undefined) {
               const multVal = evaluateFormula(String(action.parameters.multiplier), combatant, undefined, context, true);
-              finalMultiplier *= multVal;
+              mods.push(multVal);
             }
           }
         }
@@ -852,7 +864,7 @@ export function getPassiveStatMultiplier(combatant: any, state: any, statName: s
               }
               appliedAbilitiesForStat.add(abId);
               
-              finalMultiplier *= multiplier;
+              mods.push(multiplier);
             }
           }
         }
@@ -876,12 +888,12 @@ export function getPassiveStatMultiplier(combatant: any, state: any, statName: s
         checkDynamicProperty(c, state, 'flower_gift_active')
       );
       if (hasFlowerGiftActive) {
-        finalMultiplier *= 1.5;
+        mods.push(1.5);
       }
     }
   }
 
-  return finalMultiplier;
+  return mods;
 }
 
 export function getDynamicStabMultiplier(combatant: any, _state: any, context: any, defaultStab: number): number {
@@ -925,148 +937,138 @@ export function getDynamicStabMultiplier(combatant: any, _state: any, context: a
   return defaultStab;
 }
 
-export function getPassiveDamageMultiplier(
-  attacker: any, 
-  defender: any, 
-  move: any, 
+/** The PS damage-calc step a damage modifier applies at (sim/battle-actions.ts getDamage / modifyDamage). */
+export type DamageStep = 'base_power' | 'attack' | 'defense' | 'damage';
+
+/**
+ * The step of a multiply_damage action: its `step` parameter ('Base Power' = PS onBasePower, 'Attack' = onModifyAtk /
+ * onModifySpA, 'Defense' = onModifyDef / onModifySpD, 'Damage' = onModifyDamage, the default). multiply_base_power
+ * is always the base-power step.
+ */
+export function damageStepOf(action: any): DamageStep {
+  if (action?.id === 'multiply_base_power') return 'base_power';
+  const step = lettersOnly(action?.parameters?.step);
+  if (step.startsWith('base')) return 'base_power';
+  if (step.startsWith('att')) return 'attack';
+  if (step.startsWith('def')) return 'defense';
+  return 'damage';
+}
+
+/**
+ * Whose damage-modifier rule this is, with PS owner semantics: 'attacker' (the holder's own attacks: onBasePower,
+ * onModifyAtk, onModifyDamage), 'target' (hits on the holder: onSourceBasePower, onSourceModifyAtk,
+ * onSourceModifyDamage, onModifyDef), 'attacker side' / 'target side' (the holder or its allies: onAllyBasePower,
+ * onAllyModifySpD...) or 'any' (onAnyBasePower: auras). The event's `owner` parameter says it; rules without one
+ * are the target's for on_damage_calculation (always the hit Pokémon's event) or when they test check_is_target /
+ * check_attacker_is_enemy, the attacker side's with check_attacker_is_ally, the target side's with
+ * check_target_is_ally, and otherwise the attacker's.
+ */
+export function damageRuleOwner(rule: any): string {
+  const owner = String(rule?.event?.parameters?.owner || '').toLowerCase().trim();
+  if (owner && !owner.startsWith('auto')) return owner;
+  const ids = (rule?.conditions || []).map((c: any) => c.id);
+  if (rule?.event?.id === 'on_damage_calculation') return 'target';
+  if (ids.some((id: string) => ['check_is_target', 'check_is_defender', 'check_attacker_is_enemy'].includes(id))) return 'target';
+  if (ids.includes('check_attacker_is_ally')) return 'attacker side';
+  if (ids.includes('check_target_is_ally')) return 'target side';
+  return 'attacker';
+}
+
+function holdsDamageRule(owner: string, holder: any, attacker: any, defender: any): boolean {
+  switch (owner) {
+    case 'target': return !!defender && holder.id === defender.id;
+    case 'attacker side': return !!attacker && holder.side === attacker.side;
+    case 'target side': return !!defender && holder.side === defender.side;
+    case 'any': return true;
+    default: return !!attacker && holder.id === attacker.id;
+  }
+}
+
+/**
+ * The multipliers every active Pokémon's ability and item give this hit at one damage step, each from the rules its
+ * holder owns for this hit (damageRuleOwner): Charcoal and Blaze boost only their holder's attacks, Thick Fat and a
+ * resist berry only cut hits on their holder, Battery helps allies. A defending-side ability is skipped when the
+ * attacker bypasses abilities (Mold Breaker); suppressed abilities (Gastro Acid, Neutralizing Gas) and consumed or
+ * Magic Room items give nothing. Field auras (Fairy Aura, Aura Break) are base-power modifiers (PS onAnyBasePower).
+ */
+export function getDamageModifiers(
+  attacker: any,
+  defender: any,
+  move: any,
   state: any,
+  step: DamageStep,
   typeMultiplier: number = 1.0,
   isCritical: boolean = false
-): number {
-  let multiplier = 1.0;
-  if (!attacker && !defender) return multiplier;
-
-  const processEntity = (entity: any) => {
-    const isDefender = defender && entity.id === defender.id;
-    // Mold Breaker does NOT bypass mold_breaker_immune abilities (the auras)
-    const isBypassableAbility = isDefender && !abilityHas(entity, 'mold_breaker_immune');
-    const attackerBypasses = attacker && doesAttackerBypassAbilities(attacker, state);
-
-    // 1. Process Ability Triggers
-    const triggers = getAbilityTriggers(entity);
-    if (triggers && !(attackerBypasses && isBypassableAbility)) {
-      for (const rule of triggers) {
-        if (rule.event?.id === 'passive' || rule.event?.id === 'on_damage_calculation') {
-          const context = { 
-            battleEngine: state?.battleEngine || state || {}, 
-            attacker, 
-            target: defender, 
-            defender, 
-            move,
-            typeMultiplier,
-            isCritical,
-            calculated_damage: 0,
-            damageType: (move?.category || '').toLowerCase() === 'status' ? 'indirect' : 'direct'
-          };
-          const condPassed = evaluateAllConditions(rule.conditions, entity, context);
-          if (condPassed) {
-            for (const action of rule.actions || []) {
-              if (action.id === 'multiply_damage') {
-                const multVal = evaluateFormula(String(action.parameters?.multiplier), entity, defender, context, true);
-                if (!isNaN(multVal)) {
-                  multiplier *= multVal;
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-
-    // 2. Process Held Item Triggers
-    const itemsSuppressed = isMagicRoomActive(state);
-    const includeItems = !entity.held_item_consumed && !itemsSuppressed;
-    const itemTriggers = getItemTriggers(entity);
-    if (includeItems && itemTriggers) {
-      for (const rule of itemTriggers) {
-        if (rule.event?.id === 'passive' || rule.event?.id === 'on_damage_calculation') {
-          const context = { 
-            battleEngine: state?.battleEngine || state || {}, 
-            attacker, 
-            target: defender, 
-            defender, 
-            move,
-            typeMultiplier,
-            isCritical,
-            calculated_damage: 0,
-            damageType: (move?.category || '').toLowerCase() === 'status' ? 'indirect' : 'direct'
-          };
-          const condPassed = evaluateAllConditions(rule.conditions, entity, context);
-          if (condPassed) {
-            for (const action of rule.actions || []) {
-              if (action.id === 'multiply_damage') {
-                const multVal = evaluateFormula(String(action.parameters?.multiplier), entity, defender, context, true);
-                if (!isNaN(multVal)) {
-                  multiplier *= multVal;
-                }
-              }
-            }
-          }
-        }
-      }
-    }
+): number[] {
+  const mods: number[] = [];
+  if (!attacker && !defender) return mods;
+  const engine = state?.battleEngine || state || {};
+  // The attacker and defender as passed are the current state; others come from the field
+  const field: any[] = (engine.combatants || []).filter((c: any) => c && c.id !== attacker?.id && c.id !== defender?.id && c.current_hp > 0);
+  const holders = [attacker, defender, ...field].filter((c, i, all) => c && all.findIndex(o => o?.id === c.id) === i);
+  const attackerBypasses = !!attacker && doesAttackerBypassAbilities(attacker, state);
+  const context = {
+    session: state?.session,
+    battleEngine: engine,
+    attacker,
+    target: defender,
+    defender,
+    move,
+    typeMultiplier,
+    isCritical,
+    calculated_damage: 0,
+    damageType: (move?.category || '').toLowerCase() === 'status' ? 'indirect' : 'direct'
   };
 
-  // Process rules for ALL active combatants on the field
-  const engine = state?.battleEngine || state;
-  const combatants = (engine?.combatants || [attacker, defender].filter(Boolean)) as any[];
-  for (const combatant of combatants) {
-    if (combatant.current_hp > 0) {
-      processEntity(combatant);
-    }
-  }
-
-  // 3. Process Generic Auras and Aura Break
-  const activeAuraBreaks: any[] = [];
-  for (const c of combatants) {
-    if (c.current_hp > 0) {
-      const breaks = getPassiveActionParameters(c, state, 'aura_break');
-      activeAuraBreaks.push(...breaks);
-    }
-  }
-
-  const activeAuras: any[] = [];
-  for (const c of combatants) {
-    if (c.current_hp > 0) {
-      const auras = getPassiveActionParameters(c, state, 'apply_aura');
-      activeAuras.push(...auras);
-    }
-  }
-
-  for (const aura of activeAuras) {
-    const auraType = (aura.parameters?.move_type || '').toLowerCase();
-    const moveType = (move?.type || '').toLowerCase();
-    if (auraType === 'all' || auraType === moveType) {
-      const baseMult = parseFloat(aura.parameters?.multiplier) || 1.33;
-      
-      const matchingBreaks = activeAuraBreaks.filter(b => {
-        const targetType = (b.parameters?.target_aura_type || 'all').toLowerCase();
-        return targetType === 'all' || targetType === auraType;
-      });
-
-      if (matchingBreaks.length > 0) {
-        let auraMult = baseMult;
-        for (const b of matchingBreaks) {
-          const effect = b.parameters?.effect || 'Invert';
-          if (effect === 'Negate') {
-            auraMult = 1.0;
-          } else if (effect === 'Scale') {
-            const scale = parseFloat(b.parameters?.scale_factor) || 1.0;
-            const boost = baseMult - 1.0;
-            auraMult = 1.0 + (boost * scale);
-          } else {
-            // 'Invert'
-            auraMult = Math.abs(baseMult - 1.33) < 0.01 ? 0.75 : (1 / baseMult);
-          }
-        }
-        multiplier *= auraMult;
-      } else {
-        multiplier *= baseMult;
+  for (const holder of holders) {
+    const onDefendingSide = !!defender && holder.id !== attacker?.id && (holder.id === defender.id || holder.side === defender.side);
+    const abilityBypassed = attackerBypasses && onDefendingSide && !abilityHas(holder, 'mold_breaker_immune');
+    const abilityRules = abilityBypassed || isAbilitySuppressed(holder, state) ? [] : getAbilityTriggers(holder);
+    const itemRules = holder.held_item_consumed || isMagicRoomActive(state) ? [] : getItemTriggers(holder);
+    for (const rule of [...abilityRules, ...itemRules]) {
+      if (rule.event?.id !== 'passive' && rule.event?.id !== 'on_damage_calculation') continue;
+      const actions = (rule.actions || []).filter((a: any) =>
+        (a.id === 'multiply_damage' || a.id === 'multiply_base_power') && damageStepOf(a) === step);
+      if (actions.length === 0 || !holdsDamageRule(damageRuleOwner(rule), holder, attacker, defender)) continue;
+      if (!evaluateAllConditions(rule.conditions, holder, context)) continue;
+      for (const action of actions) {
+        const m = evaluateFormula(String(action.parameters?.multiplier), holder, defender, context, true);
+        if (!isNaN(m)) mods.push(m);
       }
     }
   }
 
-  return multiplier;
+  if (step === 'base_power') mods.push(...auraModifiers(holders, move, state));
+  return mods;
+}
+
+/**
+ * PS data/abilities.ts fairyaura / darkaura onAnyBasePower: chainModify([5448, 4096]) for every move of the type, or
+ * [3072, 4096] with Aura Break (aurabreak onAnyTryPrimaryHit sets move.hasAuraBreak). Homebrew auras: apply_aura with
+ * any multiplier; aura_break Invert / Negate / Scale.
+ */
+function auraModifiers(holders: any[], move: any, state: any): number[] {
+  const alive = holders.filter(c => c.current_hp > 0);
+  const breaks = alive.flatMap(c => getPassiveActionParameters(c, state, 'aura_break'));
+  const mods: number[] = [];
+  const moveType = String(move?.type || '').toLowerCase();
+  for (const aura of alive.flatMap(c => getPassiveActionParameters(c, state, 'apply_aura'))) {
+    const auraType = String(aura.parameters?.move_type || '').toLowerCase();
+    if (auraType !== 'all' && auraType !== moveType) continue;
+    const raw = parseFloat(aura.parameters?.multiplier) || 1.33;
+    const isOfficial = Math.abs(raw - 1.33) < 0.01;
+    let mult = isOfficial ? 5448 / 4096 : raw;
+    for (const b of breaks) {
+      const target = String(b.parameters?.target_aura_type || 'all').toLowerCase();
+      if (target !== 'all' && target !== auraType) continue;
+      const effect = b.parameters?.effect || 'Invert';
+      if (effect === 'Negate') mult = 1;
+      else if (effect === 'Scale') mult = 1 + (raw - 1) * (parseFloat(b.parameters?.scale_factor) || 1);
+      else mult = isOfficial ? 3072 / 4096 : 1 / raw;
+    }
+    mods.push(mult);
+  }
+  return mods;
 }
 
 export function doesCombatantSuppressWeather(combatant: any, state?: any, target?: any): boolean {
@@ -1482,6 +1484,13 @@ export function formatAbilityName(nameOrId: string | undefined): string {
 export function doesAttackerBypassAbilities(attacker: any, state?: any): boolean {
   if (!attacker) return false;
   return checkDynamicProperty(attacker, state, 'bypass_abilities');
+}
+
+/** Whether `holder`'s ability is ignored because the attacker in `state` (someone else) bypasses abilities (Mold Breaker). */
+export function isAbilityBypassedFor(holder: any, state?: any): boolean {
+  const attacker = state?.attacker;
+  if (!holder || !attacker || attacker.id === holder.id) return false;
+  return !abilityHas(holder, 'mold_breaker_immune') && doesAttackerBypassAbilities(attacker, state);
 }
 
 export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, state?: any): boolean {

@@ -1,9 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { isImmuneToStatus, getPassiveStatMultiplier, getPassiveDamageMultiplier } from '../CombatantProperties';
+import { isImmuneToStatus, getPassiveStatMultiplier, getDamageModifiers } from '../CombatantProperties';
 import { resolveTurn } from '../TurnResolver';
 import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
 import * as TurnShared from '../turn/TurnShared';
 import * as TurnImmobilization from '../turn/TurnImmobilization';
+
+// Every damage-step multiplier of one hit multiplied together (getDamageModifiers per PS step)
+const getPassiveDamageMultiplier = (a: any, d: any, m: any, s: any, t = 1, c = false) =>
+  (['base_power', 'attack', 'defense', 'damage'] as const).flatMap(step => getDamageModifiers(a, d, m, s, step, t, c)).reduce((x, y) => x * y, 1);
+
 
 describe('Homebrew Dynamic Property Integration Tests', () => {
 

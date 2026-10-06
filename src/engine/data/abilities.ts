@@ -36,7 +36,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -51,7 +53,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": "1.2"
+            "multiplier": "4915/4096",
+            "step": "Base Power"
           }
         }
       ]
@@ -121,7 +124,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -137,7 +142,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.3
+            "multiplier": "5325/4096",
+            "step": "Base Power"
           }
         }
       ]
@@ -642,7 +648,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker Side"
+        }
       },
       "conditions": [
         {
@@ -653,7 +661,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "id": "check_move_category",
           "parameters": {
             "operator": "Equal To",
-            "value": "Any"
+            "value": "Special"
           }
         }
       ],
@@ -661,7 +669,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.3
+            "multiplier": "5325/4096",
+            "step": "Base Power"
           }
         }
       ]
@@ -841,7 +850,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -849,7 +860,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {
             "target": "self",
             "operator": "Less Than or Equal To",
-            "value": 33
+            "value": 33.3334
           }
         },
         {
@@ -864,7 +875,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.5
+            "multiplier": 1.5,
+            "step": "Attack"
           }
         }
       ]
@@ -1645,7 +1657,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -1660,7 +1674,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": "1.2"
+            "multiplier": "4915/4096",
+            "step": "Base Power"
           }
         }
       ]
@@ -1670,7 +1685,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -1685,7 +1702,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.5
+            "multiplier": 1.5,
+            "step": "Attack"
           }
         }
       ]
@@ -1775,7 +1793,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
         {
@@ -1790,7 +1810,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.25
+            "multiplier": 1.25,
+            "step": "Base Power"
           }
         }
       ]
@@ -2027,7 +2048,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
         {
@@ -2041,7 +2064,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 0.75
+            "multiplier": 0.75,
+            "step": "Damage"
           }
         }
       ]
@@ -2157,7 +2181,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
         {
@@ -2172,7 +2198,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 0.5
+            "multiplier": 0.5,
+            "step": "Damage"
           }
         }
       ]
@@ -2180,7 +2207,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
         {
@@ -2195,7 +2224,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 2
+            "multiplier": 2,
+            "step": "Damage"
           }
         }
       ]
@@ -2251,8 +2281,10 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "friend-guard": [
     {
       "event": {
-        "id": "on_damage_calculation",
-        "parameters": {}
+        "id": "passive",
+        "parameters": {
+          "owner": "Target Side"
+        }
       },
       "conditions": [
         {
@@ -2267,7 +2299,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 0.75
+            "multiplier": 0.75,
+            "step": "Damage"
           }
         }
       ]
@@ -2318,24 +2351,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "id": "passive",
         "parameters": {}
       },
-      "conditions": [
-        {
-          "id": "check_is_target",
-          "parameters": {}
-        },
-        {
-          "id": "check_move_category",
-          "parameters": {
-            "operator": "Equal To",
-            "category_value": "Physical"
-          }
-        }
-      ],
+      "conditions": [],
       "actions": [
         {
-          "id": "multiply_damage",
+          "id": "multiply_stat",
           "parameters": {
-            "multiplier": 0.5
+            "target": "self",
+            "stat": "Defense",
+            "multiplier": 2
           }
         }
       ]
@@ -2376,7 +2399,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -2391,7 +2416,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": "1.2"
+            "multiplier": "4915/4096",
+            "step": "Base Power"
           }
         }
       ]
@@ -2915,7 +2941,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
         {
@@ -2934,7 +2962,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 0.5
+            "multiplier": 0.5,
+            "step": "Attack"
           }
         }
       ]
@@ -3548,7 +3577,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -3567,7 +3598,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.2
+            "multiplier": "4915/4096",
+            "step": "Base Power"
           }
         }
       ]
@@ -3977,7 +4009,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -3996,7 +4030,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.5
+            "multiplier": 1.5,
+            "step": "Base Power"
           }
         }
       ]
@@ -4294,7 +4329,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
         {
@@ -4313,7 +4350,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 0.5
+            "multiplier": 0.5,
+            "step": "Damage"
           }
         }
       ]
@@ -4393,7 +4431,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -4412,7 +4452,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.25
+            "multiplier": "5120/4096",
+            "step": "Damage"
           }
         }
       ]
@@ -4611,7 +4652,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -4619,7 +4662,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {
             "target": "self",
             "operator": "Less Than or Equal To",
-            "value": 33
+            "value": 33.3334
           }
         },
         {
@@ -4634,7 +4677,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.5
+            "multiplier": 1.5,
+            "step": "Attack"
           }
         }
       ]
@@ -4782,6 +4826,32 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {
             "from_type": "normal",
             "to_type": "fairy"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {
+          "owner": "Attacker"
+        }
+      },
+      "conditions": [
+        {
+          "id": "check_original_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "normal"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": "4915/4096",
+            "step": "Base Power"
           }
         }
       ]
@@ -5099,7 +5169,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
         {
@@ -5113,7 +5185,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 0.75
+            "multiplier": 0.75,
+            "step": "Damage"
           }
         }
       ]
@@ -5206,7 +5279,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -5225,7 +5300,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.3
+            "multiplier": "5325/4096",
+            "step": "Base Power"
           }
         }
       ]
@@ -5233,7 +5309,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
         {
@@ -5252,7 +5330,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 0.5
+            "multiplier": 0.5,
+            "step": "Damage"
           }
         }
       ]
@@ -5294,7 +5373,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
         {
@@ -5313,7 +5394,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 0.5
+            "multiplier": 0.5,
+            "step": "Attack"
           }
         }
       ]
@@ -5498,7 +5580,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -5517,7 +5601,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.2
+            "multiplier": "4915/4096",
+            "step": "Base Power"
           }
         }
       ]
@@ -5536,6 +5621,32 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {
             "from_type": "normal",
             "to_type": "ice"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {
+          "owner": "Attacker"
+        }
+      },
+      "conditions": [
+        {
+          "id": "check_original_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "normal"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": "4915/4096",
+            "step": "Base Power"
           }
         }
       ]
@@ -5645,7 +5756,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -5660,7 +5773,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.5
+            "multiplier": 1.5,
+            "step": "Attack"
           }
         }
       ]
@@ -6003,7 +6117,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
         {
@@ -6022,7 +6138,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 0.5
+            "multiplier": 0.5,
+            "step": "Damage"
           }
         }
       ]
@@ -6047,7 +6164,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -6066,7 +6185,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.5
+            "multiplier": 1.5,
+            "step": "Base Power"
           }
         }
       ]
@@ -6106,7 +6226,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -6124,7 +6246,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.3
+            "multiplier": "5325/4096",
+            "step": "Base Power"
           }
         }
       ]
@@ -6274,7 +6397,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -6290,7 +6415,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.5
+            "multiplier": 1.5,
+            "step": "Damage"
           }
         }
       ]
@@ -6386,7 +6512,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
         {
@@ -6400,7 +6528,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 0.75
+            "multiplier": 0.75,
+            "step": "Damage"
           }
         }
       ]
@@ -6704,7 +6833,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -6719,7 +6850,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.5
+            "multiplier": 1.5,
+            "step": "Attack"
           }
         }
       ]
@@ -6729,7 +6861,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker Side"
+        }
       },
       "conditions": [
         {
@@ -6744,7 +6878,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.5
+            "multiplier": 1.5,
+            "step": "Base Power"
           }
         }
       ]
@@ -6831,7 +6966,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -6850,7 +6987,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.5
+            "multiplier": 1.5,
+            "step": "Base Power"
           }
         }
       ]
@@ -6984,7 +7122,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -6992,7 +7132,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {
             "target": "self",
             "operator": "Less Than or Equal To",
-            "value": 33
+            "value": 33.3334
           }
         },
         {
@@ -7007,7 +7147,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.5
+            "multiplier": 1.5,
+            "step": "Attack"
           }
         }
       ]
@@ -7187,7 +7328,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -7206,7 +7349,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.5
+            "multiplier": 1.5,
+            "step": "Base Power"
           }
         }
       ]
@@ -7323,7 +7467,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
         {
@@ -7339,7 +7485,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 0.5
+            "multiplier": 0.5,
+            "step": "Attack"
           }
         }
       ]
@@ -7347,7 +7494,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
         {
@@ -7363,7 +7512,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 0.5
+            "multiplier": 0.5,
+            "step": "Attack"
           }
         }
       ]
@@ -7373,7 +7523,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -7392,7 +7544,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 2
+            "multiplier": 2,
+            "step": "Damage"
           }
         }
       ]
@@ -7402,7 +7555,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -7410,7 +7565,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {
             "target": "self",
             "operator": "Less Than or Equal To",
-            "value": 33
+            "value": 33.3334
           }
         },
         {
@@ -7425,7 +7580,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.5
+            "multiplier": 1.5,
+            "step": "Attack"
           }
         }
       ]
@@ -7435,7 +7591,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -7454,7 +7612,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.3
+            "multiplier": "5325/4096",
+            "step": "Base Power"
           }
         }
       ]
@@ -7556,7 +7715,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -7571,7 +7732,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 1.3
+            "multiplier": "5325/4096",
+            "step": "Attack"
           }
         }
       ]
@@ -7874,13 +8036,61 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "actions": [
         {
           "id": "immunity",
-
           "parameters": {
-
             "immunity_type": "Status Conditions",
-
             "status": "burn"
-
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {
+          "owner": "Attacker"
+        }
+      },
+      "conditions": [
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "water"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 2,
+            "step": "Attack"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {
+          "owner": "Target"
+        }
+      },
+      "conditions": [
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "fire"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": 0.5,
+            "step": "Attack"
           }
         }
       ]
@@ -8051,7 +8261,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
         {
@@ -8070,7 +8282,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 0
+            "multiplier": 0,
+            "step": "Damage"
           }
         }
       ]
@@ -8080,7 +8293,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "on_damage_calculation",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
         {
@@ -8104,7 +8319,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "multiply_damage",
           "parameters": {
-            "multiplier": 0
+            "multiplier": 0,
+            "step": "Damage"
           }
         }
       ]

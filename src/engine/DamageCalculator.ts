@@ -1,4 +1,4 @@
-import { getPassiveStatMultiplier, getPassiveDamageMultiplier, checkDynamicProperty, getDynamicStabMultiplier, getModifiedMoveType, getMovePassiveParams } from './CombatantProperties';
+import { getPassiveStatModifiers, getDamageModifiers, checkDynamicProperty, getDynamicStabMultiplier, getModifiedMoveType, getMovePassiveParams } from './CombatantProperties';
 import { NATURE_MODIFIERS } from '../utils/constants';
 import { evaluateAllConditions } from './rules/RuleEvaluator';
 import { WeatherMechanics, TerrainMechanics, RoomMechanics } from './data/fields';
@@ -10,6 +10,7 @@ import FormulaConstants from './data/FormulaConstants.json';
 import { rollFor } from './rolls';
 import { StatusMechanics } from './data/statuses';
 import { weatherRuleChain } from './rules/ruleHelpers';
+import type { DamageStep } from './CombatantProperties';
 
 interface AttackingStatsData {
   level: number;
@@ -45,8 +46,12 @@ export function isFixedDamageMove(move: { id?: string; name?: string }): boolean
 
 /**
  * Damage of one hit, following PS sim/battle-actions.ts getDamage + modifyDamage step by step:
- * base power (terrain onBasePower) -> int(int(int(2L/5+2) * BP * A) / D) / 50) + 2 -> weather -> crit (x1.5)
- * -> damage roll -> STAB -> type effectiveness -> burn -> final modifiers (items/abilities) -> at least 1.
+ * base power (BasePower event: terrain, Technician, Charcoal, auras...) -> attack and defense (Modify* events:
+ * Huge Power, Blaze, Thick Fat...) -> int(int(int(2L/5+2) * BP * A) / D) / 50) + 2 -> weather -> crit (x1.5)
+ * -> damage roll -> STAB -> type effectiveness -> burn -> final modifiers (ModifyDamage: Life Orb, Filter...)
+ * -> at least 1. Each step chains its modifiers (chainModify) and applies them once (modify), as PS runEvent does;
+ * getDamageModifiers decides whose rules count for this hit. The preview, the resolver and the intercept modal
+ * all use this one function.
  * The preview, the resolver and the intercept modal all use this one function.
  *
  * @param typeMultiplier - type effectiveness (0 = immune)
@@ -146,23 +151,19 @@ export function calculateBaseRawDamage(
   const overrideDefendingStatAction = rules.find(r => r.actions.some(a => a.id === 'override_defending_stat'))?.actions.find(a => a.id === 'override_defending_stat');
   const customDefenseStat = overrideDefendingStatAction?.parameters?.stat;
 
+  // Modify(Sp)Atk / Modify(Sp)Def multipliers from damage rules (Blaze, Thick Fat, Fur Coat...), chained with the
+  // stat's own passives (Huge Power, Choice Band) in getEffectiveStat
+  const stepMods = (step: DamageStep) => getDamageModifiers(attacker, defender, move, state, step, typeMultiplier, isCrit);
   let attackStat: number, defenseStat: number;
   if (move.category === 'physical') {
     const scaleByStatAction = rules.find(r => r.actions.some(a => a.id === 'scale_by_stat'))
       ?.actions.find(a => a.id === 'scale_by_stat');
     const offenseStatToUse = scaleByStatAction?.parameters?.stat || 'attack';
-    attackStat = getEffectiveStat(
-      attacker, 
-      offenseStatToUse, 
-      combatContext, 
-      isCrit, 
-      false,
-      ignoreAttackerStages
-    );
-    defenseStat = getEffectiveStat(defender, customDefenseStat || 'defense', combatContext, isCrit, true, ignoreDefenderStages);
+    attackStat = getEffectiveStat(attacker, offenseStatToUse, combatContext, isCrit, false, ignoreAttackerStages, true, stepMods('attack'));
+    defenseStat = getEffectiveStat(defender, customDefenseStat || 'defense', combatContext, isCrit, true, ignoreDefenderStages, true, stepMods('defense'));
   } else if (move.category === 'special') {
-    attackStat = getEffectiveStat(attacker, 'special-attack', combatContext, isCrit, false, ignoreAttackerStages);
-    defenseStat = getEffectiveStat(defender, customDefenseStat || 'special-defense', combatContext, isCrit, true, ignoreDefenderStages);
+    attackStat = getEffectiveStat(attacker, 'special-attack', combatContext, isCrit, false, ignoreAttackerStages, true, stepMods('attack'));
+    defenseStat = getEffectiveStat(defender, customDefenseStat || 'special-defense', combatContext, isCrit, true, ignoreDefenderStages, true, stepMods('defense'));
   } else {
     // Status moves do 0 direct damage
     return 0;
@@ -181,10 +182,13 @@ export function calculateBaseRawDamage(
     : 1.0;
 
   // 4. The damage formula in PS order and rounding (sim/battle-actions.ts getDamage + modifyDamage).
-  // BasePower event (after the crit is decided): terrain onBasePower in data/moves.ts *terrain conditions.
+  // BasePower event (after the crit is decided): terrain onBasePower in data/moves.ts *terrain conditions, then
+  // abilities and items (Technician, Aerilate, Dry Skin's onSourceBasePower, Charcoal, Fairy Aura...)
   const activeTerrain = String(state?.battleEngine?.terrain || state?.session?.field_effects?.terrain || '').toLowerCase().replace(/ terrain$/, '');
-  const basePower = Math.max(1, psModify(power, chainModifiers(
-    fieldModifiers(TerrainMechanics[activeTerrain] || [], 'multiply_base_power', attacker, combatContext))));
+  const basePower = Math.max(1, psModify(power, chainModifiers([
+    ...fieldModifiers(TerrainMechanics[activeTerrain] || [], 'multiply_base_power', attacker, combatContext),
+    ...stepMods('base_power')
+  ])));
 
   // int(int(int(2 * L / 5 + 2) * BP * A) / D) / 50) + 2
   const level = attacker.level || 50;
@@ -217,9 +221,8 @@ export function calculateBaseRawDamage(
   // Burn (and any status's damage penalty): modify(damage, 0.5) after type effectiveness
   damage = psModify(damage, chainModifiers(statusDamageModifiers(attacker, combatContext)));
 
-  // Final modifiers (runEvent ModifyDamage: Life Orb, Expert Belt, ... and the caller's multiplier)
-  const passiveDamageMult = getPassiveDamageMultiplier(attacker, defender, move, state, typeMultiplier, isCrit);
-  damage = psModify(damage, chainModifiers([otherMultipliers, passiveDamageMult]));
+  // Final modifiers (runEvent ModifyDamage: Life Orb, Expert Belt, Filter, resist berries... and the caller's multiplier)
+  damage = psModify(damage, chainModifiers([otherMultipliers, ...stepMods('damage')]));
 
   // Gen 6+: at least 1 damage after the final modifiers, then 16-bit truncation
   if (!damage) return 1;
@@ -328,7 +331,8 @@ function checkWonderRoomSwap(state: any): boolean {
  * @param isDefense - Whether this is a defending stat
  * @param ignoreStatStages - If true, ignores the pokemon's stat stages (for Unaware)
  * @param withModifiers - false: only level, nature and stages (PS pokemon.calculateStat, no Modify* events)
- * @returns The effective stat number
+ * @param extraModifiers - more Modify<Stat> multipliers for this hit (getDamageModifiers' attack/defense step)
+ * @returns The staged stat, then its multipliers chained and applied once (PS getStat / runEvent Modify<Stat>)
  */
 export function getEffectiveStat(
   pokemon: { 
@@ -344,7 +348,8 @@ export function getEffectiveStat(
   isCritical: boolean = false,
   isDefense: boolean = false,
   ignoreStatStages: boolean = false,
-  withModifiers: boolean = true
+  withModifiers: boolean = true,
+  extraModifiers: number[] = []
 ): number {
   let targetStatName = statName;
   const isSwapDefenses = checkWonderRoomSwap(state);
@@ -429,19 +434,20 @@ export function getEffectiveStat(
       stageMultiplier = evaluateMathExpression(FormulaConstants.STAGE_COMBAT_NEG.formula, { stage });
     }
   }
-  if (!withModifiers) return Math.floor(scaledBase * stageMultiplier);
+  const staged = Math.floor(scaledBase * stageMultiplier);
+  if (!withModifiers) return staged;
 
-  const passiveMultiplier = getPassiveStatMultiplier(pokemon, state, targetStatName);
+  const passiveModifiers = getPassiveStatModifiers(pokemon, state, targetStatName);
 
   const fieldContext = { session: state?.session || state, battleEngine: state?.battleEngine || state };
   const isTargetStat = (p: any) => normalizeStatName(p?.stat || '') === normalizeStatName(targetStatName);
   const activeWeather = state?.battleEngine?.weather || state?.session?.field_effects?.weather || state?.weather || '';
   const activeTerrain = state?.battleEngine?.terrain || state?.session?.field_effects?.terrain || state?.terrain || '';
-  const fieldStatMultiplier =
-    product(fieldModifiers(WeatherMechanics[String(activeWeather).toLowerCase()] || [], 'multiply_stat', pokemon, fieldContext, isTargetStat)) *
-    product(fieldModifiers(TerrainMechanics[String(activeTerrain).toLowerCase()] || [], 'multiply_stat', pokemon, fieldContext, isTargetStat));
-  
-  return Math.floor(scaledBase * stageMultiplier * passiveMultiplier * fieldStatMultiplier);
+  const fieldStatModifiers = [
+    ...fieldModifiers(WeatherMechanics[String(activeWeather).toLowerCase()] || [], 'multiply_stat', pokemon, fieldContext, isTargetStat),
+    ...fieldModifiers(TerrainMechanics[String(activeTerrain).toLowerCase()] || [], 'multiply_stat', pokemon, fieldContext, isTargetStat)
+  ];
+  return psModify(staged, chainModifiers([...passiveModifiers, ...fieldStatModifiers, ...extraModifiers]));
 }
 
 const normalizeStatName = (s: string) => {
@@ -474,8 +480,6 @@ function fieldModifiers(
   }
   return mods;
 }
-
-const product = (mods: number[]) => mods.reduce((a, b) => a * b, 1);
 
 /**
  * Damage one attack deals to one target, as the DM resolves it by hand (intercept flow):

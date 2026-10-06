@@ -2,23 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { calculateBaseRawDamage } from '../DamageCalculator';
 import { resolveTurn } from '../TurnResolver';
 import { calculateTurnPreview } from '../TurnPreviewCalculator';
-import { AbilityMechanics } from '../data/abilities';
-import { isImmuneToStatus, getPassiveActionParameters, getPassiveStatMultiplier, evaluateStatStageReduction, isTargetImmuneToPriority, getModifiedMovePriority, getPassiveDamageMultiplier, checkDynamicProperty } from '../CombatantProperties';
+import { isImmuneToStatus, getPassiveActionParameters, getPassiveStatMultiplier, evaluateStatStageReduction, isTargetImmuneToPriority, getModifiedMovePriority, getDamageModifiers, checkDynamicProperty } from '../CombatantProperties';
 import { handleFaintAbilities } from '../turn/TurnShared';
 
-// Add mock rules for test abilities
-AbilityMechanics['thick-fat'] = [
-  {
-    event: { id: 'passive', parameters: {} },
-    conditions: [{ id: 'check_move_type', parameters: { operator: 'Equal To', value: 'fire' }, group: 0 }],
-    actions: [{ id: 'multiply_damage', parameters: { multiplier: 0.5 } }]
-  },
-  {
-    event: { id: 'passive', parameters: {} },
-    conditions: [{ id: 'check_move_type', parameters: { operator: 'Equal To', value: 'ice' }, group: 1 }],
-    actions: [{ id: 'multiply_damage', parameters: { multiplier: 0.5 } }]
-  }
-];
+// Every damage-step multiplier of one hit multiplied together (getDamageModifiers per PS step)
+const getPassiveDamageMultiplier = (a: any, d: any, m: any, s: any, t = 1, c = false) =>
+  (['base_power', 'attack', 'defense', 'damage'] as const).flatMap(step => getDamageModifiers(a, d, m, s, step, t, c)).reduce((x, y) => x * y, 1);
+
+
 
 // Sharpness uses its real data (PS data/abilities.ts sharpness: flags.slicing)
 
@@ -46,7 +37,7 @@ describe('Abilities Backlog Integration Tests', () => {
   });
 
   describe('1. Dynamic Damage Multipliers (Thick Fat & Sharpness)', () => {
-    it('should halve Fire-type damage targeting a Thick Fat defender', () => {
+    it('Thick Fat halves the attacker\'s Sp. Atk for a Fire hit on the holder (PS data/abilities.ts thickfat onSourceModifySpA)', () => {
       const attacker = createMockPokemon('attacker', 'player', 'none');
       const standardDefender = createMockPokemon('standardDefender', 'opponent', 'none');
       const thickFatDefender = createMockPokemon('thickFatDefender', 'opponent', 'thick-fat');
@@ -60,7 +51,12 @@ describe('Abilities Backlog Integration Tests', () => {
       const thickFatState = { battleEngine: { combatants: [attacker, thickFatDefender] } };
       const scaledDamage = calculateBaseRawDamage(attacker, thickFatDefender, move, 1, 1, 'Clear', false, thickFatState);
 
-      expect(scaledDamage).toBe(Math.floor(standardDamage * 0.5));
+      // L50 base 100: SpA = SpD = 120. 90 BP: int(int(22 * 90 * 120 / 120) / 50) + 2 = 41;
+      // Thick Fat: SpA modify(120, 0.5) = 60 -> int(int(22 * 90 * 60 / 120) / 50) + 2 = int(990 / 50) + 2 = 21
+      expect(standardDamage).toBe(41);
+      expect(scaledDamage).toBe(21);
+      // The holder's own Fire move is not halved
+      expect(calculateBaseRawDamage(thickFatDefender, attacker, move, 1, 1, 'Clear', false, thickFatState)).toBe(41);
     });
 
     it('should boost Slash damage by 1.5x for a Sharpness attacker', () => {
@@ -648,14 +644,14 @@ describe('Abilities Backlog Integration Tests', () => {
       const defeatistDmg = calculateBaseRawDamage(defeatistAttacker, defender, fireMove, 1, 1, 'clear', false, {});
       expect(defeatistDmg).toBe(10);
 
-      // Heatproof: 0.5x fire damage taken
+      // Heatproof / Purifying Salt halve the attacker's stat (PS onSourceModifyAtk/SpA): 40 BP, stats 120:
+      // normal int(880 / 50) + 2 = 19; halved stat 60: int(int(880 * 60 / 120) / 50) + 2 = int(440 / 50) + 2 = 10
       const heatproofDmg = calculateBaseRawDamage(attacker, heatproofDefender, fireMove, 1, 1, 'clear', false, {});
-      expect(heatproofDmg).toBe(Math.floor(normalDmg * 0.5));
+      expect(normalDmg).toBe(19);
+      expect(heatproofDmg).toBe(10);
 
-      // Purifying Salt: 0.5x ghost damage taken
-      const normalGhost = calculateBaseRawDamage(attacker, defender, ghostMove, 1, 1, 'clear', false, {});
       const saltGhost = calculateBaseRawDamage(attacker, saltDefender, ghostMove, 1, 1, 'clear', false, {});
-      expect(saltGhost).toBe(Math.floor(normalGhost * 0.5));
+      expect(saltGhost).toBe(10);
 
       // Solid Rock: 0.75x damage on super-effective moves
       const rockDmg = calculateBaseRawDamage(attacker, rockDefender, fireMove, 2.0, 1, 'clear', false, {}); // typeMultiplier = 2.0
@@ -908,14 +904,16 @@ describe('Abilities Backlog Integration Tests', () => {
       const normalSlashDmg = calculateBaseRawDamage(normalAttacker, normalDefender, slashMove, 1.0, 1.0, 'clear', false, {});
       // For Aerilate, Slash type is converted to flying, and damage is boosted by 1.2x
       const aerilateSlashDmg = calculateBaseRawDamage(aerilateAttacker, normalDefender, slashMove, 1.0, 1.0, 'clear', false, {});
-      // Our engine applies Aerilate's 1.2x as a final modifier: 32 -> STAB 48 -> modify(48, 1.2) = 58.
-      // PS (data/abilities.ts aerilate onBasePower chainModify([4915, 4096])) boosts base power instead and gets 57;
-      // ability/item damage modifiers all sit at the final step here (see DOCS/SHOWDOWN_REFERENCE.md differences).
-      expect(aerilateSlashDmg).toBe(58);
+      // PS data/abilities.ts aerilate onBasePower chainModify([4915, 4096]): BP modify(70, 4915/4096) = 84;
+      // int(int(22 * 84) / 50) + 2 = 38 -> STAB modify(38, 1.5) = 57 (the old final-step 1.2x gave 58)
+      expect(aerilateSlashDmg).toBe(57);
 
-      // 2. Fur Coat halves physical damage taken
+      // 2. Fur Coat doubles the holder's Defense (PS furcoat onModifyDef chainModify(2)): 70 BP, Atk 120 vs Def 240:
+      // int(int(22 * 70 * 120 / 240) / 50) + 2 = int(770 / 50) + 2 = 17 -> STAB modify(17, 1.5) = 25
+      // (normal: int(1540 / 50) + 2 = 32 -> STAB 48)
       const furCoatSlashDmg = calculateBaseRawDamage(normalAttacker, furCoatDefender, slashMove, 1.0, 1.0, 'clear', false, {});
-      expect(furCoatSlashDmg).toBe(Math.floor(normalSlashDmg * 0.5));
+      expect(normalSlashDmg).toBe(48);
+      expect(furCoatSlashDmg).toBe(25);
 
       // 3. Heatproof reduces burn status damage by half
       const heatproofDefender = createMockPokemon('heat', 'opponent', 'heatproof');
@@ -948,7 +946,10 @@ describe('Abilities Backlog Integration Tests', () => {
         }
       };
       const auraFairyDmg = calculateBaseRawDamage(normalAttacker, normalDefender, fairyMove, 1.0, 1.0, 'clear', false, stateWithAura);
-      expect(auraFairyDmg).toBe(Math.floor(standardFairyDmg * 1.33));
+      // PS fairyaura onAnyBasePower chainModify([5448, 4096]): BP modify(80, 5448/4096) = 106 ->
+      // int(22 * 106 / 50) + 2 = 48 (without it: int(22 * 80 / 50) + 2 = 37)
+      expect(standardFairyDmg).toBe(37);
+      expect(auraFairyDmg).toBe(48);
 
       const stateWithAuraAndBreak = {
         battleEngine: {
@@ -961,7 +962,7 @@ describe('Abilities Backlog Integration Tests', () => {
         }
       };
       const breakFairyDmg = calculateBaseRawDamage(normalAttacker, normalDefender, fairyMove, 1.0, 1.0, 'clear', false, stateWithAuraAndBreak);
-      // Final modifier with PS modify() rounding: int((37 * 3072 + 2047) / 4096) = 28 (27.75 rounds up)
+      // Aura Break: [3072, 4096] at the base-power step: BP 60 -> int(22 * 60 / 50) + 2 = 28
       expect(breakFairyDmg).toBe(28);
     });
   });

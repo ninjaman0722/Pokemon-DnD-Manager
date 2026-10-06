@@ -1,7 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
-import { getPassiveStatMultiplier, getPassiveDamageMultiplier, checkDynamicProperty } from '../CombatantProperties';
+import { getPassiveStatMultiplier, getDamageModifiers, checkDynamicProperty } from '../CombatantProperties';
 import { ItemMechanics } from '../data/items';
+
+// Every damage-step multiplier of one hit multiplied together (getDamageModifiers per PS step)
+const getPassiveDamageMultiplier = (a: any, d: any, m: any, s: any, t = 1, c = false) =>
+  (['base_power', 'attack', 'defense', 'damage'] as const).flatMap(step => getDamageModifiers(a, d, m, s, step, t, c)).reduce((x, y) => x * y, 1);
+
 
 
 describe('Held Items Backlog Integration Tests', () => {
@@ -225,11 +230,10 @@ describe('Held Items Backlog Integration Tests', () => {
   });
 
   describe('4. Type-boosting Plates & Type-reduction Berries', () => {
-    it('Flame Plate should boost Fire moves by 1.2x', () => {
+    it('Flame Plate boosts the holder\'s Fire moves\' base power by 4915/4096 (PS data/items.ts flameplate onBasePower)', () => {
       const attacker = createMockPokemon('attacker', 'player', 'flame-plate');
       const move = { name: 'Flamethrower', type: 'fire', category: 'special' };
-      const mult = getPassiveDamageMultiplier(attacker, null, move, {});
-      expect(mult).toBe(1.2);
+      expect(getDamageModifiers(attacker, null, move, {}, 'base_power')).toEqual([4915 / 4096]);
     });
 
     it('Flame Plate should not boost Non-Fire moves', () => {

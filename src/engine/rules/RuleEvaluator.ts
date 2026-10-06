@@ -73,7 +73,7 @@ interface CombatantState {
 }
 
 export const ENGINE_EVENTS = [
-  { id: 'passive', label: 'Continuous / Passive' },
+  { id: 'passive', label: 'Continuous / Passive', parameters: [{ id: 'owner', label: 'Damage modifiers count when the holder is (PS: Attacker = onBasePower/onModifyAtk/onModifyDamage, Target = onSource*/onModifyDef, Side = onAlly*, Any = onAny*)', type: 'select', options: ['Auto (from conditions)', 'Attacker', 'Target', 'Attacker Side', 'Target Side', 'Any'] }] },
   { id: 'on_turn_start', label: 'On Turn Start' },
   { id: 'on_turn_end', label: 'On Turn End' },
   { id: 'on_enter_field', label: 'On Enter Field' },
@@ -95,7 +95,7 @@ export const ENGINE_EVENTS = [
   { id: 'on_using_move', label: 'On Using a Move', parameters: [{ id: 'move_type', label: 'Move Category', type: 'dynamic_list', list_source: 'move_category' }] },
   { id: 'on_weather_change', label: 'On Weather Change' },
   { id: 'on_healing', label: 'On Healing' },
-  { id: 'on_damage_calculation', label: 'On Damage Calculation' },
+  { id: 'on_damage_calculation', label: 'On Damage Calculation (the hit Pokémon\'s rules unless Whose Rule says otherwise)', parameters: [{ id: 'owner', label: 'Whose Rule', type: 'select', options: ['Target', 'Attacker', 'Attacker Side', 'Target Side', 'Any'] }] },
   { id: 'on_switch_out', label: 'On Switch Out' },
   { id: 'on_before_move_execution', label: 'On Before Move Execution' },
   { id: 'on_before_move', label: 'On Before Moving (status checks)' },
