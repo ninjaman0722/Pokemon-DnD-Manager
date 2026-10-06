@@ -8,6 +8,7 @@
 import { TrainerSkillMechanics } from '../data/skills';
 import { MoveMechanics } from '../data/MoveMechanics';
 import moveGroups from '../data/moveGroups.json';
+import { applyFormChange, type FormChange } from '../formChange';
 import { calculateBaseRawDamage, getEffectiveStat } from '../DamageCalculator';
 import { getTypeMultiplier } from '../TypeDictionary';
 import {
@@ -77,6 +78,8 @@ export const ENGINE_EVENTS = [
   { id: 'on_turn_end', label: 'On Turn End' },
   { id: 'on_enter_field', label: 'On Enter Field' },
   { id: 'on_attack_hit', label: 'On Attack Hit', parameters: [{ id: 'move_type', label: 'Move Category', type: 'dynamic_list', list_source: 'move_category' }] },
+  { id: 'on_hit_taken', label: 'After Taking a Hit (own rules; not when abilities are bypassed)', parameters: [{ id: 'hit_result', label: 'Hit Result', type: 'select', options: ['Any', 'Blocked', 'Damaged'] }] },
+  { id: 'on_foe_ko', label: 'After Its Damaging Move KOs a Pokémon (battle continues)' },
   { id: 'on_damage_taken', label: 'On Taking Damage', parameters: [{ id: 'damage_type', label: 'From Source', type: 'select', options: ['Any', 'Physical Attack', 'Special Attack', 'Weather/Hazard'] }] },
   {
     id: 'on_hp_drops_below',
@@ -128,6 +131,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_is_target', label: 'User is Target / Defender', parameters: [] },
   { id: 'check_turns_on_field', label: 'User Turns on Field Is', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'turns', label: 'Turns', type: 'number', default: 0 }] },
   { id: 'check_species', label: 'Entity Species Is', parameters: [target, isOp, { id: 'species_id', label: 'Species ID', type: 'string', placeholder: 'e.g. pikachu' }] },
+  { id: 'check_form', label: 'Entity Is In Form (species ends with)', parameters: [target, isOp, { id: 'form_suffix', label: 'Form Suffix', type: 'string', placeholder: 'e.g. -busted' }] },
   { id: 'check_move_action', label: 'Move Executes Action', parameters: [{ id: 'operator', label: 'Has Action', type: 'select', options: ['Equal To', 'Not Equal To'] }, { id: 'action_id', label: 'Action ID', type: 'string', placeholder: 'e.g. deal_damage' }] },
   { id: 'check_grounded', label: 'Entity is Grounded', parameters: [target] },
   { id: 'check_dynamic_property', label: 'Entity Has Dynamic Property', parameters: [target, { id: 'operator', label: 'Has Property', type: 'select', options: ['Equal To', 'Not Equal To'] }, { id: 'property_name', label: 'Property Name', type: 'string', placeholder: 'e.g. comatose_status_treatment' }] },
@@ -177,15 +181,7 @@ interface RuleExecutionResult {
   healingApplied: Array<{ targetId: string; amount: number }>;
   statModifications: Array<{ targetId: string; stat: string; stages: number; source?: string }>;
   statusApplications: Array<{ targetId: string; status: string }>;
-  formChanges?: Array<{
-    targetId: string;
-    speciesId: string;
-    hpChange?: number;
-    stats?: Record<string, number>;
-    types?: string[];
-    spriteUrl?: string;
-    logText?: string;
-  }>;
+  formChanges?: Array<FormChange & { targetId: string; logText?: string }>;
   blockMove?: boolean;
   skipTurn?: boolean;
 }
@@ -371,9 +367,15 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       return is(op, list.some(r => norm(r.species_id) === norm(params.species_id)));
     }
 
+    case 'check_form': {
+      const list = resolveTargets(params.target || 'self', user, context);
+      if (list.length === 0 || !params.form_suffix) return false;
+      return is(op, list.some(r => norm(r.species_id).endsWith(norm(params.form_suffix))));
+    }
+
     case 'check_move_name': {
       const move = moveOf(context) || {};
-      return is(op, norm(move.name || move.id) === norm(params.value));
+      return is(op, String(params.value ?? '').split(',').some(v => norm(v) === norm(move.name || move.id)));
     }
 
     case 'check_weather': {
@@ -969,11 +971,15 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           result.formChanges = result.formChanges || [];
           result.formChanges.push({
             targetId: t.id,
-            speciesId: params.species_id || '',
+            speciesId: params.species_id || undefined,
+            suffix: params.form_suffix || undefined,
+            revert: params.revert === true || norm(params.revert) === 'true',
             hpChange: evaluateFormula(String(params.hp_change || '0'), user, t, context),
+            hpCostPercent: Number(params.hp_cost_percent) || 0,
             stats,
             types,
             spriteUrl: params.sprite_url,
+            revertOn: params.revert_on && params.revert_on !== 'Never' ? params.revert_on : undefined,
             logText: params.log_text
           });
         }
@@ -1210,9 +1216,6 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
             t.current_hp = Math.max(0, t.current_hp - recoil);
             result.damageDealt.push({ targetId: t.id, amount: recoil, isFlat: true });
           }
-          if (params.busted_form && t.species_id && !t.species_id.endsWith(params.busted_form)) {
-            t.species_id = `${t.species_id}${params.busted_form}`;
-          }
           result.badges.push(`🛡️ ${t.name}'s ${abilityName(user, 'Disguise')} acted as a shield and was busted!`);
         }
         break;
@@ -1301,14 +1304,7 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
   for (const fc of res.formChanges || []) {
     const t = find(fc.targetId);
     if (!t) continue;
-    t.species_id = fc.speciesId;
-    if (fc.hpChange) {
-      t.max_hp = (t.max_hp || 0) + fc.hpChange;
-      t.current_hp = Math.min(t.max_hp, (t.current_hp || 0) + fc.hpChange);
-    }
-    if (fc.stats) t.stats = { ...(t.stats || {}), ...fc.stats };
-    if (fc.types) t.types = fc.types;
-    if (fc.spriteUrl) t.sprite_url = fc.spriteUrl;
+    if (!applyFormChange(t, fc)) continue;
     if (fc.logText) {
       let text = fc.logText.replace(/\[user\.name\]/g, nameOf(t)).replace(/\[name\]/g, nameOf(t));
       if (eventTarget) text = text.replace(/\[target\.name\]/g, nameOf(eventTarget));
@@ -1441,6 +1437,8 @@ function checkEventParameters(
     if (norm(p.damage_type) === 'physical' && !isPhysical) return false;
     if (norm(p.damage_type) === 'special' && isPhysical) return false;
   }
+
+  if (event.id === 'on_hit_taken' && p.hit_result && p.hit_result !== 'Any' && p.hit_result !== context.hitResult) return false;
 
   if (event.id === 'on_hp_drops_below' && p.threshold && owner?.max_hp) {
     const percent = (owner.current_hp / owner.max_hp) * 100;

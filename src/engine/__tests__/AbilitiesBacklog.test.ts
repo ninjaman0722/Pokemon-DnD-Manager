@@ -319,7 +319,7 @@ describe('Abilities Backlog Integration Tests', () => {
       const activeGulping = resSurf.updatedCombatants?.find(c => c.id === 'cramorant');
       expect(activeGulping).toBeDefined();
       expect(activeGulping.species_id).toBe('cramorant-gulping');
-      expect(resSurf.logs.some(l => l.includes('Cramorant swallowed a prey! (Gulping Forme)'))).toBe(true);
+      expect(resSurf.logs.some(l => l.toLowerCase().includes('cramorant swallowed a prey! (gulping forme)'))).toBe(true);
 
       // 2. Opponent hits Gulping Cramorant -> Cramorant spit counter dealing 25% max HP damage, lowering Defense, and reverts
       const sessionHit = {
@@ -333,7 +333,7 @@ describe('Abilities Backlog Integration Tests', () => {
       const activeCramorantReverted = resHit.updatedCombatants?.find(c => c.id === 'cramorant');
       expect(activeCramorantReverted).toBeDefined();
       expect(activeCramorantReverted.species_id).toBe('cramorant');
-      expect(resHit.logs.some(l => l.includes('Cramorant spit its Gulp Missile!'))).toBe(true);
+      expect(resHit.logs.some(l => l.includes('Gulp Missile spat out its prey at OPPONENT!'))).toBe(true);
       expect(resHit.logs.some(l => l.toLowerCase().includes("opponent's defense fell!"))).toBe(true);
     });
 
@@ -1886,21 +1886,29 @@ describe('Abilities Backlog Integration Tests', () => {
 
     it('should revert Ash-Greninja to regular Greninja on fainting and block future transformations', () => {
       const actor = createMockPokemon('greninja-bb', 'player', 'battle-bond');
-      actor.species_id = 'greninja-ash';
-      actor.current_hp = 0;
-      actor.original_stats = { hp: 72, attack: 95, defense: 67, 'special-attack': 103, 'special-defense': 71, speed: 122 };
-      actor.original_sprite = 'greninja-sprite';
-      actor.original_types = ['water', 'dark'];
-
-      const activeCombatants = [actor];
+      actor.species_id = 'greninja';
+      actor.base_stats = { hp: 72, attack: 95, defense: 67, 'special-attack': 103, 'special-defense': 71, speed: 122 };
+      actor.sprite_url = 'greninja-sprite';
+      actor.form_stats = { 'greninja-ash': { base_stats: { ...actor.base_stats, attack: 145 }, types: ['water', 'dark'], sprite_url: 'ash-sprite' } };
+      const foe = (id: string) => createMockPokemon(id, 'opponent', 'none', { current_hp: 0 });
+      const bench = createMockPokemon('bench', 'opponent', 'none');
+      const move = { name: 'Water Shuriken', category: 'special', type: 'water' };
       const nextLogs: string[] = [];
 
-      handleFaintAbilities(null, actor, activeCombatants, {}, nextLogs, 100, {}, null, activeCombatants);
+      handleFaintAbilities(actor, foe('foe1'), [actor], {}, nextLogs, 10, {}, move, [actor, bench]);
+      expect(actor.species_id).toBe('greninja-ash');
 
+      actor.current_hp = 0;
+      handleFaintAbilities(null, actor, [actor], {}, nextLogs, 100, {}, null, [actor]);
       expect(actor.species_id).toBe('greninja');
       expect(actor.base_stats.attack).toBe(95);
-      expect(actor.cannot_battle_bond).toBe(true);
+      expect(actor.sprite_url).toBe('greninja-sprite');
       expect(nextLogs.some(l => l.includes('reverted to its original form'))).toBe(true);
+
+      // Battle Bond is once per battle: a revived Greninja's next KO does not transform it again
+      actor.current_hp = 100;
+      handleFaintAbilities(actor, foe('foe2'), [actor], {}, nextLogs, 10, {}, move, [actor, bench]);
+      expect(actor.species_id).toBe('greninja');
     });
   });
 

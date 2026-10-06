@@ -226,7 +226,8 @@ describe('Abilities A-H Backlog - Generalized Rules Engine Tests', () => {
             }
           }
         ]
-      }
+      },
+      { event: { id: 'on_hit_taken', parameters: { hit_result: 'Blocked' } }, conditions: [], actions: [{ id: 'change_form', parameters: { target: 'self', form_suffix: '-busted' } }] }
     ];
 
     const session = {

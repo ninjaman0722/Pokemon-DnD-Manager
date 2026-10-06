@@ -715,13 +715,17 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     },
     {
       "event": {
-        "id": "on_fainting",
+        "id": "on_foe_ko",
         "parameters": {}
       },
       "conditions": [
         {
-          "id": "check_is_attacker",
-          "parameters": {}
+          "id": "check_species",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "species_id": "greninja"
+          }
         }
       ],
       "actions": [
@@ -729,10 +733,13 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "id": "change_form",
           "parameters": {
             "target": "self",
-            "species_id": "greninja-ash"
+            "species_id": "greninja-ash",
+            "revert_on": "Faint",
+            "log_text": "✨ [name] transformed into Ash-Greninja via Battle Bond!"
           }
         }
-      ]
+      ],
+      "once": true
     }
   ],
   "beads-of-ruin": [
@@ -1570,6 +1577,24 @@ export const AbilityMechanics: Record<string, Rule[]> = {
             "state_field": "disguise_busted",
             "recoil_percent": 12.5,
             "blocked_categories": "physical, special"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_hit_taken",
+        "parameters": {
+          "hit_result": "Blocked"
+        }
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "form_suffix": "-busted"
           }
         }
       ]
@@ -2620,14 +2645,156 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     },
     {
       "event": {
-        "id": "passive",
+        "id": "on_using_move",
         "parameters": {}
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_move_name",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "Surf, Dive"
+          }
+        },
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Greater Than",
+            "threshold": 50
+          }
+        }
+      ],
       "actions": [
         {
-          "id": "gulp_missile_active",
-          "parameters": {}
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "form_suffix": "-gulping",
+            "log_text": "🐟 [name] swallowed a prey! (Gulping Forme)"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_using_move",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_name",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "Surf, Dive"
+          }
+        },
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Less Than or Equal To",
+            "threshold": 50
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "form_suffix": "-gorging",
+            "log_text": "🐟 [name] swallowed a prey! (Gorging Forme)"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_hit_taken",
+        "parameters": {
+          "hit_result": "Damaged"
+        }
+      },
+      "conditions": [
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "form_suffix": "-gulping"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "deal_damage",
+          "parameters": {
+            "target": "target",
+            "damage_type": "Percent Max HP",
+            "amount": 25,
+            "log_text": "💥 [ability] spat out its prey at [name]! (-[amount] HP)"
+          }
+        },
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "target",
+            "stat": "Defense",
+            "stages": -1,
+            "source": "gulp-missile"
+          }
+        },
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "revert": "True"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_hit_taken",
+        "parameters": {
+          "hit_result": "Damaged"
+        }
+      },
+      "conditions": [
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "form_suffix": "-gorging"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "deal_damage",
+          "parameters": {
+            "target": "target",
+            "damage_type": "Percent Max HP",
+            "amount": 25,
+            "log_text": "💥 [ability] spat out its prey at [name]! (-[amount] HP)"
+          }
+        },
+        {
+          "id": "apply_status",
+          "parameters": {
+            "target": "target",
+            "status_name": "Paralyzed",
+            "chance": 100
+          }
+        },
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "revert": "True"
+          }
         }
       ]
     }
@@ -2999,11 +3166,90 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "id": "passive",
         "parameters": {}
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Not Equal To",
+            "form_suffix": "-noice"
+          }
+        }
+      ],
       "actions": [
         {
-          "id": "ice_face_active",
-          "parameters": {}
+          "id": "damage_shield",
+          "parameters": {
+            "recoil_percent": 0,
+            "blocked_categories": "physical",
+            "log_text": "❄️ [name]'s [ability] took the hit and broke! (Noice Forme)"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_hit_taken",
+        "parameters": {
+          "hit_result": "Blocked"
+        }
+      },
+      "conditions": [
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Not Equal To",
+            "form_suffix": "-noice"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "form_suffix": "-noice",
+            "stats": {
+              "speed": 130,
+              "defense": 70,
+              "special-defense": 50,
+              "special_defense": 50
+            }
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_form_shift",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "form_suffix": "-noice"
+          }
+        },
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "Hail"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "revert": "True",
+            "log_text": "❄️ [name]'s Ice Face restored its ice mask!"
+          }
         }
       ]
     }
@@ -7899,7 +8145,12 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "id": "on_switch_out",
         "parameters": {}
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        }
+      ],
       "actions": [
         {
           "id": "change_form",

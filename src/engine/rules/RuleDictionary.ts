@@ -178,8 +178,13 @@ export const ACTIONS: RuleActionDef[] = [
     label: 'Change Form',
     parameters: [
       { id: 'target', label: 'Target', type: 'target_selector' },
-      { id: 'species_id', label: 'Species ID', type: 'string', placeholder: 'e.g. rotom-heat' },
-      { id: 'hp_change', label: 'HP Change Formula', type: 'dynamic_string', placeholder: 'e.g. 0' },
+      { id: 'species_id', label: 'New Form Species ID', type: 'string', placeholder: 'e.g. rotom-heat' },
+      { id: 'form_suffix', label: 'Or: Suffix Added to the Base Species', type: 'string', placeholder: 'e.g. -busted' },
+      { id: 'revert', label: 'Or: Revert to the Base Form', type: 'select', options: ['False', 'True'] },
+      { id: 'revert_on', label: 'Reverts On', type: 'select', options: ['Never', 'Faint', 'Switch Out', 'Faint or Switch Out'] },
+      { id: 'hp_cost_percent', label: 'HP Cost (% of max HP)', type: 'number', min: 0, max: 100, default: 0 },
+      { id: 'hp_change', label: 'Max HP Change Formula', type: 'dynamic_string', placeholder: 'e.g. 0' },
+      { id: 'stats', label: 'Base Stat Overrides (JSON)', type: 'string', placeholder: 'e.g. {"speed": 130, "defense": 70}' },
       { id: 'types', label: 'Types (comma-separated)', type: 'string', placeholder: 'e.g. Fire, Electric' },
       { id: 'sprite_url', label: 'Sprite URL', type: 'string', placeholder: '/sprites/...' },
       { id: 'log_text', label: 'Log Text Override', type: 'string', placeholder: '[name] transformed!' }
@@ -321,9 +326,10 @@ export const ACTIONS: RuleActionDef[] = [
     id: 'damage_shield',
     label: 'Damage Shield',
     parameters: [
-      { id: 'state_field', label: 'State Field', type: 'string', placeholder: 'e.g. disguise_busted' },
+      { id: 'state_field', label: 'Used-Up Flag (empty: limit it with conditions)', type: 'string', placeholder: 'e.g. disguise_busted' },
       { id: 'recoil_percent', label: 'Recoil Percent (%)', type: 'number', min: 0, max: 100, default: 12 },
-      { id: 'blocked_categories', label: 'Blocked Categories', type: 'string', placeholder: 'e.g. physical, special' }
+      { id: 'blocked_categories', label: 'Blocked Categories', type: 'string', placeholder: 'e.g. physical, special' },
+      { id: 'log_text', label: 'Log Text Override', type: 'string', placeholder: "[name]'s [ability] took the hit and broke!" }
     ]
   },
   {
@@ -350,8 +356,6 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'cheek_pouch_active', label: 'Extra Heal When Eating a Berry (Cheek Pouch)', parameters: [] },
   { id: 'gluttony_active', label: 'Eat Pinch Berries Early (Gluttony)', parameters: [{ id: 'threshold', label: 'Threshold (%)', type: 'number', default: 50 }] },
   { id: 'ripen_active', label: 'Doubled Berry Effects (Ripen)', parameters: [] },
-  { id: 'gulp_missile_active', label: 'Gulp Missile Forms', parameters: [] },
-  { id: 'ice_face_active', label: 'Ice Face Forms', parameters: [] },
   { id: 'always_critical', label: 'Always Critical Hit', parameters: [] },
   { id: 'bypass_hazard', label: 'Ignore Entry Hazard', parameters: [{ id: 'hazard', label: 'Hazard', type: 'dynamic_list', list_source: 'hazard' }] },
   { id: 'status_immunity_all', label: 'Immune to All Statuses', parameters: [] },

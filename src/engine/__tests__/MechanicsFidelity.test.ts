@@ -158,12 +158,7 @@ describe('VTT Pokémon RPG Mechanics Fidelity Integration Tests', () => {
     });
 
     it('should bypass Eiscue Ice Face hit negation if attacker has Mold Breaker', () => {
-      const target = createMockPokemon('target', 'opponent', 'none', { species_id: 'eiscue' });
-      target.custom_ability = {
-        triggers: [
-          { event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'ice_face_active', parameters: { target: 'self' } }] }
-        ]
-      };
+      const target = createMockPokemon('target', 'opponent', 'ice-face', { species_id: 'eiscue' });
 
       const attacker = createMockPokemon('attacker', 'player');
       attacker.custom_ability = {
@@ -217,12 +212,7 @@ describe('VTT Pokémon RPG Mechanics Fidelity Integration Tests', () => {
 
   describe('4. Cramorant Gulp Missile Faint Queuing & De-hardcoded Defense Drop', () => {
     it('should queue the attacker to pendingFaints if fainted by Gulp Missile spit-back', () => {
-      const target = createMockPokemon('cramorant', 'opponent', 'none', { species_id: 'cramorant-gulping' });
-      target.custom_ability = {
-        triggers: [
-          { event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'gulp_missile_active', parameters: { target: 'self' } }] }
-        ]
-      };
+      const target = createMockPokemon('cramorant', 'opponent', 'gulp-missile', { species_id: 'cramorant-gulping' });
 
       const attacker = createMockPokemon('attacker', 'player', 'none', { current_hp: 10, max_hp: 100 });
       const session = {
@@ -235,16 +225,11 @@ describe('VTT Pokémon RPG Mechanics Fidelity Integration Tests', () => {
       const res = resolveTurn([attacker, target], [attacker, target], session, {});
       
       expect(res.hpUpdates['attacker']).toBe(0);
-      expect(res.logs.some(l => l.includes("fainted from Gulp Missile spit-back"))).toBe(true);
+      expect(res.logs.some(l => l.toLowerCase().includes("fainted from cramorant's gulp missile"))).toBe(true);
     });
 
     it('should respect target Contrary and Clear Body properties on Gulp Missile Defense drop', () => {
-      const target = createMockPokemon('cramorant', 'opponent', 'none', { species_id: 'cramorant-gulping' });
-      target.custom_ability = {
-        triggers: [
-          { event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'gulp_missile_active', parameters: { target: 'self' } }] }
-        ]
-      };
+      const target = createMockPokemon('cramorant', 'opponent', 'gulp-missile', { species_id: 'cramorant-gulping' });
 
       const attacker = createMockPokemon('attacker', 'player');
       attacker.custom_ability = {
@@ -268,12 +253,7 @@ describe('VTT Pokémon RPG Mechanics Fidelity Integration Tests', () => {
     });
 
     it('should ignore Gulp Missile spit-back entirely if attacker has Mold Breaker', () => {
-      const target = createMockPokemon('cramorant', 'opponent', 'none', { species_id: 'cramorant-gulping' });
-      target.custom_ability = {
-        triggers: [
-          { event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'gulp_missile_active', parameters: { target: 'self' } }] }
-        ]
-      };
+      const target = createMockPokemon('cramorant', 'opponent', 'gulp-missile', { species_id: 'cramorant-gulping' });
 
       const attacker = createMockPokemon('attacker', 'player');
       attacker.custom_ability = {
@@ -302,15 +282,10 @@ describe('VTT Pokémon RPG Mechanics Fidelity Integration Tests', () => {
 
   describe('5. Eiscue Ice Face Stat Swapping', () => {
     it('should swap stats on Ice Face break and restore them in Snow weather', () => {
-      const target = createMockPokemon('eiscue', 'opponent', 'none', {
+      const target = createMockPokemon('eiscue', 'opponent', 'ice-face', {
         species_id: 'eiscue',
         base_stats: { hp: 75, attack: 80, defense: 110, 'special-attack': 65, 'special-defense': 90, speed: 50 }
       });
-      target.custom_ability = {
-        triggers: [
-          { event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'ice_face_active', parameters: { target: 'self' } }] }
-        ]
-      };
 
       const attacker = createMockPokemon('attacker', 'player');
       const session = {

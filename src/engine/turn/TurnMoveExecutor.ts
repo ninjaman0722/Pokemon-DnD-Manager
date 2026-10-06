@@ -210,20 +210,6 @@ export function executeMoveAction(
   });
   applyRuleUpdates(usingMoveRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
 
-  // Gulp Missile entry (de-hardcoded)
-  if (checkDynamicProperty(actor, engineContext, 'gulp_missile_active') && ['surf', 'dive'].includes(moveName.toLowerCase().replace(/ /g, '-'))) {
-    const hpPercent = (actor.current_hp / actor.max_hp) * 100;
-    const actorBaseSpecies = actor.species_id.replace(/-gulping|-gorging/, '');
-    const displayName = formatAbilityName(actorBaseSpecies);
-    if (hpPercent > 50) {
-      actor.species_id = `${actorBaseSpecies}-gulping`;
-      nextLogs.push(`🐟 ${displayName} swallowed a prey! (Gulping Forme)`);
-    } else {
-      actor.species_id = `${actorBaseSpecies}-gorging`;
-      nextLogs.push(`🐟 ${displayName} swallowed a prey! (Gorging Forme)`);
-    }
-  }
-
   // 1. Two-Turn Charging Move Logic
   let skipResolutions = false;
 
@@ -628,88 +614,31 @@ export function executeMoveAction(
       let dmg = dmOverrides[expectedDamageKey] ?? res.expectedDamage;
       const hasSturdy = checkDynamicProperty(target, engineContext, 'survive_fatal_hit') && !attackerBypasses;
 
-      // Eiscue Ice Face (de-hardcoded)
-      if (checkDynamicProperty(target, engineContext, 'ice_face_active') && !target.species_id.endsWith('-noice') && (moveData.category || 'physical').toLowerCase() === 'physical' && !attackerBypasses) {
-        dmg = 0;
-        target.species_id = `${target.species_id}-noice`;
-        if (target.original_stats === undefined) {
-          target.original_stats = { ...target.base_stats };
-        }
-        if (target.stats && target.original_stats_calculated === undefined) {
-          target.original_stats_calculated = { ...target.stats };
-        }
-        target.base_stats = {
-          ...target.base_stats,
-          speed: 130,
-          defense: 70,
-          'special-defense': 50,
-          'special_defense': 50
-        };
-        if (target.stats) {
-          target.stats = {
-            ...target.stats,
-            speed: 130,
-            defense: 70,
-            'special-defense': 50,
-            'special_defense': 50
-          };
-        }
-        const targetAbName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Ice Face');
-        nextLogs.push(`❄️ ${targetLogName}'s ${targetAbName} took the hit and broke! (Noice Forme)`);
-      }
-
-      // Generic Damage Shield (e.g. Disguise)
+      // Damage shields (Disguise, Ice Face): the first blocked hit does no damage. The form change, if any, is an on_hit_taken rule.
       let shieldBlocked = false;
       const shieldActions = getPassiveActionParameters(target, engineContext, 'damage_shield');
-      for (const act of shieldActions) {
-        const stateField = act.parameters?.state_field || 'disguise_busted';
-        const isBusted = !!target[stateField];
-        if (!isBusted && !attackerBypasses) {
-          const blockedCats = (act.parameters?.blocked_categories || 'physical,special').toLowerCase().split(',').map(c => c.trim());
-          const moveCat = (moveData.category || 'physical').toLowerCase();
-          if (blockedCats.includes(moveCat)) {
-            dmg = 0;
-            target[stateField] = true;
-            shieldBlocked = true;
-
-            const recoilPercent = parseFloat(act.parameters?.recoil_percent || '12.5');
-            const shieldDmg = Math.max(1, Math.floor(target.max_hp * recoilPercent / 100));
-            target.current_hp = Math.max(0, target.current_hp - shieldDmg);
-            hpUpdates[target.id] = target.current_hp;
-
-            const targetAbName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Disguise');
-            nextLogs.push(`🎭 ${targetLogName}'s ${targetAbName} took the hit and broke!`);
-            nextLogs.push(`💥 ${targetLogName} lost ${shieldDmg} HP!`);
-
-            // Mimikyu-specific form shifting
-            if (target.species_id.toLowerCase() === 'mimikyu') {
-              target.species_id = 'mimikyu-busted';
-            } else if (target.species_id.toLowerCase() === 'mimikyu-totem') {
-              target.species_id = 'mimikyu-totem-busted';
-            }
-            break;
-          }
-        }
+      if (shieldActions.length === 0 && checkDynamicProperty(target, engineContext, 'disguise_active')) {
+        shieldActions.push({ parameters: { state_field: 'disguise_busted' } } as any);
       }
-
-      if (!shieldBlocked && checkDynamicProperty(target, engineContext, 'disguise_active') && !target.disguise_busted && !attackerBypasses) {
+      for (const act of shieldActions) {
+        const stateField = act.parameters?.state_field;
+        if (attackerBypasses || (stateField && target[stateField])) continue;
+        const blockedCats = (act.parameters?.blocked_categories || 'physical,special').toLowerCase().split(',').map((c: string) => c.trim());
+        if (!blockedCats.includes((moveData.category || 'physical').toLowerCase())) continue;
         dmg = 0;
-        target.disguise_busted = true;
-        
-        // Take 1/8 max HP damage
-        const disguiseSelfDamage = Math.max(1, Math.floor((target.max_hp || 100) / 8));
-        target.current_hp = Math.max(0, target.current_hp - disguiseSelfDamage);
-        hpUpdates[target.id] = target.current_hp;
-        
+        if (stateField) target[stateField] = true;
+        shieldBlocked = true;
         const targetAbName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Disguise');
-        nextLogs.push(`🎭 ${targetLogName}'s ${targetAbName} took the hit and broke!`);
-        nextLogs.push(`💥 ${targetLogName} lost ${disguiseSelfDamage} HP!`);
-        
-        if (target.species_id.toLowerCase() === 'mimikyu') {
-          target.species_id = 'mimikyu-busted';
-        } else if (target.species_id.toLowerCase() === 'mimikyu-totem') {
-          target.species_id = 'mimikyu-totem-busted';
+        nextLogs.push((act.parameters?.log_text || "🎭 [name]'s [ability] took the hit and broke!")
+          .replace(/\[name\]/g, targetLogName).replace(/\[ability\]/g, targetAbName));
+        const recoilPercent = parseFloat(act.parameters?.recoil_percent ?? '12.5');
+        if (recoilPercent > 0) {
+          const shieldDmg = Math.max(1, Math.floor(target.max_hp * recoilPercent / 100));
+          target.current_hp = Math.max(0, target.current_hp - shieldDmg);
+          hpUpdates[target.id] = target.current_hp;
+          nextLogs.push(`💥 ${targetLogName} lost ${shieldDmg} HP!`);
         }
+        break;
       }
 
       if (res.resolutionText === '🛡️ Sturdy!' || (hasSturdy && dmg >= target.current_hp)) {
@@ -839,71 +768,24 @@ export function executeMoveAction(
         checkAndTriggerHPMilestones(target, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, previousHp, true, pendingPivots, false, moveWithTriggers);
       }
 
-      // Cramorant Gulp Missile spit back (de-hardcoded)
-      if (dmg > 0 && checkDynamicProperty(target, engineContext, 'gulp_missile_active') && (target.species_id.endsWith('-gulping') || target.species_id.endsWith('-gorging')) && !attackerBypasses) {
-        const spitDmg = Math.max(1, Math.floor(actor.max_hp * 0.25));
-        actor.current_hp = Math.max(0, actor.current_hp - spitDmg);
-        hpUpdates[actor.id] = actor.current_hp;
-        
-        const targetBaseSpecies = target.species_id.replace(/-gulping|-gorging/, '');
-        const displayName = formatAbilityName(targetBaseSpecies);
-        if (target.species_id.endsWith('-gulping')) {
-          nextLogs.push(`💥 ${displayName} spit its Gulp Missile! Deals flat ${spitDmg} recoil damage.`);
-          const statRes = runRules('on_stat_drop', [
-            {
-              event: { id: 'on_stat_drop', parameters: {} },
-              conditions: [],
-              actions: [
-                {
-                  id: 'modify_stat',
-                  parameters: {
-                    target: 'target',
-                    stat: 'Defense',
-                    stages: -1,
-                    source: 'gulp-missile'
-                  }
-                }
-              ]
-            }
-          ], {
-            attacker: target,
-            target: actor,
-            activeCombatants: activeStates,
-            session
-          });
-          applyRuleUpdates(statRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
-        } else {
-          nextLogs.push(`💥 ${displayName} spit its Gorging Missile! Deals flat ${spitDmg} recoil damage.`);
-          const statusRes = runRules('on_stat_drop', [
-            {
-              event: { id: 'on_stat_drop', parameters: {} },
-              conditions: [],
-              actions: [
-                {
-                  id: 'apply_status',
-                  parameters: {
-                    target: 'target',
-                    status_name: 'Paralyzed',
-                    chance: 100
-                  }
-                }
-              ]
-            }
-          ], {
-            attacker: target,
-            target: actor,
-            activeCombatants: activeStates,
-            session
-          });
-          applyRuleUpdates(statusRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
-        }
-        
-        if (actor.current_hp === 0) {
-          nextLogs.push(`💀 ${actorLogName} fainted from Gulp Missile spit-back!`);
+      // The target's own after-hit rules (Disguise / Ice Face form breaks, Gulp Missile spit-back)
+      if (!attackerBypasses && (moveData.category || 'physical').toLowerCase() !== 'status') {
+        const actorWasUp = actor.current_hp > 0;
+        const hitRes = runRules('on_hit_taken', getAbilityTriggers(target), {
+          attacker: target,
+          target: actor,
+          activeCombatants: activeStates,
+          move: moveData,
+          session,
+          dmOverrides,
+          hitResult: shieldBlocked ? 'Blocked' : dmg > 0 ? 'Damaged' : 'None',
+          actionDetails: { moveCategory: moveData.category || 'Any', damageTaken: dmg, moveName, move: moveData }
+        });
+        applyRuleUpdates(hitRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+        if (actorWasUp && actor.current_hp === 0) {
+          nextLogs.push(`💀 ${actorLogName} fainted from ${targetLogName}'s ${formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'ability')}!`);
           addPendingFaint(actor.id, actorLogName, actor.side, actor.owner_id);
         }
-
-        target.species_id = target.species_id.replace(/-gulping|-gorging/, '');
       }
 
       // Color Change

@@ -7,7 +7,7 @@ import {
 
 import { MoveMechanics } from '../data/MoveMechanics';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
-import { weatherMatches } from '../rules/ruleHelpers';
+import { formRevertsOn, revertForm } from '../formChange';
 import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics } from '../data/fields';
 
 export function getMoveAction(moveName: string, actionId: string) {
@@ -143,32 +143,10 @@ export function applyActiveFormShifts(c: any, weather: string, nextLogs: string[
   if (!c || c.current_hp <= 0) return;
 
   const mockEngine = {
+    weather,
     combatants: activeStates || [c]
   };
   const contextSession = session || { field_effects: { weather } };
-  const engineContext = {
-    session: contextSession,
-    battleEngine: {
-      weather: weather,
-      combatants: activeStates || [c]
-    }
-  };
-
-  // Restore Ice Face dynamically if in Snow/Hail and species is broken (-noice)
-  if (checkDynamicProperty(c, engineContext, 'ice_face_active') && c.species_id.endsWith('-noice') && weatherMatches(weather, 'hail')) {
-    c.species_id = c.species_id.replace('-noice', '');
-    if (c.original_stats !== undefined) {
-      c.base_stats = { ...c.original_stats };
-      delete c.original_stats;
-    }
-    if (c.stats && c.original_stats_calculated !== undefined) {
-      c.stats = { ...c.original_stats_calculated };
-      delete c.original_stats_calculated;
-    }
-    const cLogName = c.name || c.species_id;
-    const abName = formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id || 'Ice Face');
-    nextLogs.push(`❄️ ${cLogName}'s ${abName} restored its ice mask!`);
-  }
 
   const abId = c.ability_id?.toLowerCase() || '';
   if (!abId) return;
@@ -428,31 +406,8 @@ function getActiveHazardsForSide(side: 'player' | 'opponent', session: any): str
 export function revertCombatantState(combatant: any) {
   if (!combatant) return;
 
-  // Zero to Hero form change when switching out
-  if (combatant.species_id === 'palafin-zero' &&
-      checkDynamicProperty(combatant, null, 'form_change_on_switch_out')) {
-    const targetForm = 'palafin-hero';
-    const formStats = combatant.form_stats?.[targetForm];
-    if (formStats) {
-      if (combatant.original_stats === undefined) {
-        combatant.original_stats = { ...combatant.base_stats };
-      }
-      if (combatant.original_sprite === undefined) {
-        combatant.original_sprite = combatant.sprite_url;
-      }
-      if (combatant.original_types === undefined) {
-        combatant.original_types = [...(combatant.types || [])];
-      }
-      combatant.species_id = targetForm;
-      combatant.base_stats = { ...formStats.base_stats };
-      combatant.types = [...formStats.types];
-      combatant.sprite_url = formStats.sprite_url;
-      if (combatant.stats) {
-        combatant.stats = { ...combatant.base_stats };
-      }
-    }
-  }
-  
+  if (formRevertsOn(combatant, 'Switch Out')) revertForm(combatant);
+
   if (combatant.original_ability_id !== undefined) {
     combatant.ability_id = combatant.original_ability_id;
     delete combatant.original_ability_id;
@@ -615,67 +570,28 @@ export function handleFaintAbilities(
 ) {
   if (!faintedPokemon) return;
 
-  // 1. Revert Ash-Greninja immediately upon fainting
-  if (faintedPokemon.species_id?.toLowerCase() === 'greninja-ash') {
-    faintedPokemon.species_id = 'greninja';
-    faintedPokemon.cannot_battle_bond = true;
-    if (faintedPokemon.original_stats) {
-      faintedPokemon.base_stats = { ...faintedPokemon.original_stats };
-      if (faintedPokemon.stats) {
-        faintedPokemon.stats = { ...faintedPokemon.base_stats };
-      }
-      delete faintedPokemon.original_stats;
-    }
-    if (faintedPokemon.original_sprite) {
-      faintedPokemon.sprite_url = faintedPokemon.original_sprite;
-      delete faintedPokemon.original_sprite;
-    }
-    if (faintedPokemon.original_types) {
-      faintedPokemon.types = [...faintedPokemon.original_types];
-      delete faintedPokemon.original_types;
-    }
-    nextLogs.push(`💀 Ash-Greninja reverted to its original form and cannot transform again!`);
+  // 1. A form that reverts on fainting (Ash-Greninja) goes back to its base form
+  if (formRevertsOn(faintedPokemon, 'Faint') && revertForm(faintedPokemon)) {
+    nextLogs.push(`💀 ${faintedPokemon.name || faintedPokemon.species_id} reverted to its original form!`);
   }
 
-  // 2. Battle Bond transformation on KO
-  if (actor && actor.current_hp > 0 && faintedPokemon) {
-    const abId = (actor.ability_id || '').toLowerCase().trim();
-    const isBattleBond = abId === 'battle-bond';
-    const isGreninja = (actor.species_id || '').toLowerCase().trim() === 'greninja';
-    const isDamagingMove = moveObj && (moveObj.category || 'physical').toLowerCase() !== 'status';
-    const canTransform = !actor.cannot_battle_bond;
-    
-    // Check if there are other conscious teammates on the fainted side (active or benched)
+  // 2. The KOer's on_foe_ko rules (Battle Bond), for damaging moves while the fainted side still has Pokémon left
+  const isDamagingMove = moveObj && (moveObj.category || 'physical').toLowerCase() !== 'status';
+  if (actor && actor.current_hp > 0 && actor.id !== faintedPokemon.id && isDamagingMove) {
     const faintedSide = faintedPokemon.side;
-    const activeAllies = activeCombatants.filter(c => c.side === faintedSide && c.id !== faintedPokemon.id && c.current_hp > 0);
-    const benchedAllies = combatantsAll ? combatantsAll.filter(c => c.side === faintedSide && c.current_hp > 0 && !activeCombatants.some(ac => ac.id === c.id)) : [];
-    const battleEnds = activeAllies.length === 0 && benchedAllies.length === 0;
-
-    if (isBattleBond && isGreninja && isDamagingMove && canTransform && !battleEnds) {
-      const targetForm = 'greninja-ash';
-      const formStats = actor.form_stats?.[targetForm];
-      
-      if (formStats) {
-        if (actor.original_stats === undefined) {
-          actor.original_stats = { ...actor.base_stats };
-        }
-        if (actor.original_sprite === undefined) {
-          actor.original_sprite = actor.sprite_url;
-        }
-        if (actor.original_types === undefined) {
-          actor.original_types = [...(actor.types || [])];
-        }
-        
-        actor.species_id = targetForm;
-        actor.base_stats = { ...formStats.base_stats };
-        actor.types = [...formStats.types];
-        actor.sprite_url = formStats.sprite_url;
-        if (actor.stats) {
-          actor.stats = { ...actor.base_stats };
-        }
-        
-        nextLogs.push(`✨ ${actor.name || actor.species_id} transformed into Ash-Greninja via Battle Bond!`);
-      }
+    const sideLeft = [...activeCombatants, ...(combatantsAll || [])]
+      .some(c => c.side === faintedSide && c.id !== faintedPokemon.id && c.current_hp > 0);
+    if (sideLeft) {
+      const koRes = runRules('on_foe_ko', getAbilityTriggers(actor), {
+        attacker: actor,
+        target: faintedPokemon,
+        activeCombatants,
+        move: moveObj,
+        actionDetails: { move: moveObj }
+      });
+      nextLogs.push(...koRes.logs);
+      if (hpUpdates) Object.assign(hpUpdates, koRes.hpUpdates);
+      for (const [id, stages] of Object.entries(koRes.statStageUpdates)) statStageUpdates[id] = stages;
     }
   }
 

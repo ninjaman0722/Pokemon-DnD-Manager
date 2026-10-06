@@ -123,7 +123,6 @@ describe('Predefined Ability Schema Alignment', () => {
       'regenerator_active',
       'schooling_active',
       'shields_down_active',
-      'form_change_on_switch_out',
       'stance_change_active'
     ];
 
