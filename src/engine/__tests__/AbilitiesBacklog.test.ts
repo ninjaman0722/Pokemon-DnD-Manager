@@ -1807,41 +1807,16 @@ describe('Abilities Backlog Integration Tests', () => {
   });
 
   describe('12. Battle Bond & Ash-Greninja Form Changing', () => {
-    it('should transform Greninja to Ash-Greninja on KOing an opponent with a damaging move using form_stats', () => {
+    it('Gen 9 (PS battlebond.onSourceAfterFaint): Greninja gets +1 Atk/SpA/Spe on a KO and keeps its form', () => {
       const attacker = createMockPokemon('greninja-bb', 'player', 'battle-bond');
-      attacker.species_id = 'greninja';
-      attacker.form_stats = {
-        'greninja-ash': {
-          base_stats: { hp: 72, attack: 145, defense: 67, 'special-attack': 153, 'special-defense': 71, speed: 132 },
-          types: ['water', 'dark'],
-          sprite_url: 'ash-greninja-sprite'
-        }
-      };
-
-      const defender = createMockPokemon('foe', 'opponent', 'none');
-      defender.current_hp = 10;
-      defender.max_hp = 100;
-
+      attacker.species_id = 'greninja-battle-bond';
+      const defender = createMockPokemon('foe', 'opponent', 'none', { current_hp: 0 });
       const defender2 = createMockPokemon('foe2', 'opponent', 'none');
-      defender2.current_hp = 50;
-      defender2.max_hp = 100;
-
-      const activeCombatants = [attacker, defender, defender2];
       const nextLogs: string[] = [];
-      const hpUpdates: Record<string, number> = {};
-
       const moveObj = { id: 'water-shuriken', name: 'Water Shuriken', category: 'special', type: 'water' };
-
-      // Defender faints
-      defender.current_hp = 0;
-      
-      handleFaintAbilities(attacker, defender, activeCombatants, {}, nextLogs, 10, hpUpdates, moveObj, activeCombatants);
-
-      expect(attacker.species_id).toBe('greninja-ash');
-      expect(attacker.base_stats.attack).toBe(145);
-      expect(attacker.base_stats.speed).toBe(132);
-      expect(attacker.sprite_url).toBe('ash-greninja-sprite');
-      expect(nextLogs.some(l => l.includes('transformed into Ash-Greninja'))).toBe(true);
+      handleFaintAbilities(attacker, defender, [attacker, defender, defender2], {}, nextLogs, 10, {}, moveObj, [attacker, defender, defender2]);
+      expect(attacker.species_id).toBe('greninja-battle-bond');
+      expect(attacker.stat_stages).toMatchObject({ attack: 1, 'special-attack': 1, speed: 1 });
     });
 
     it('should override Water Shuriken base power to 20 for Ash-Greninja', () => {
@@ -1866,31 +1841,17 @@ describe('Abilities Backlog Integration Tests', () => {
       expect((ashDmg - 2) / (regularDmg - 2)).toBeCloseTo(1.333, 2);
     });
 
-    it('should revert Ash-Greninja to regular Greninja on fainting and block future transformations', () => {
+    it('Battle Bond boosts once per battle (PS source.bondTriggered) and not after the last foe faints (foePokemonLeft)', () => {
       const actor = createMockPokemon('greninja-bb', 'player', 'battle-bond');
       actor.species_id = 'greninja';
-      actor.base_stats = { hp: 72, attack: 95, defense: 67, 'special-attack': 103, 'special-defense': 71, speed: 122 };
-      actor.sprite_url = 'greninja-sprite';
-      actor.form_stats = { 'greninja-ash': { base_stats: { ...actor.base_stats, attack: 145 }, types: ['water', 'dark'], sprite_url: 'ash-sprite' } };
       const foe = (id: string) => createMockPokemon(id, 'opponent', 'none', { current_hp: 0 });
       const bench = createMockPokemon('bench', 'opponent', 'none');
       const move = { name: 'Water Shuriken', category: 'special', type: 'water' };
-      const nextLogs: string[] = [];
-
-      handleFaintAbilities(actor, foe('foe1'), [actor], {}, nextLogs, 10, {}, move, [actor, bench]);
-      expect(actor.species_id).toBe('greninja-ash');
-
-      actor.current_hp = 0;
-      handleFaintAbilities(null, actor, [actor], {}, nextLogs, 100, {}, null, [actor]);
-      expect(actor.species_id).toBe('greninja');
-      expect(actor.base_stats.attack).toBe(95);
-      expect(actor.sprite_url).toBe('greninja-sprite');
-      expect(nextLogs.some(l => l.includes('reverted to its original form'))).toBe(true);
-
-      // Battle Bond is once per battle: a revived Greninja's next KO does not transform it again
-      actor.current_hp = 100;
-      handleFaintAbilities(actor, foe('foe2'), [actor], {}, nextLogs, 10, {}, move, [actor, bench]);
-      expect(actor.species_id).toBe('greninja');
+      handleFaintAbilities(actor, foe('foe1'), [actor], {}, [], 10, {}, move, [actor]);
+      expect(actor.stat_stages?.speed ?? 0).toBe(0);
+      handleFaintAbilities(actor, foe('foe2'), [actor], {}, [], 10, {}, move, [actor, bench]);
+      handleFaintAbilities(actor, foe('foe3'), [actor], {}, [], 10, {}, move, [actor, bench]);
+      expect(actor.stat_stages.speed).toBe(1);
     });
   });
 

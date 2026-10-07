@@ -599,18 +599,48 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {
             "target": "self",
             "operator": "Equal To",
-            "species_id": "greninja"
+            "species_id": "greninja",
+            "include_forms": true
+          }
+        },
+        {
+          "id": "check_species",
+          "parameters": {
+            "target": "self",
+            "operator": "Not Equal To",
+            "species_id": "greninja-ash"
           }
         }
       ],
       "actions": [
         {
-          "id": "change_form",
+          "id": "modify_stat",
           "parameters": {
             "target": "self",
-            "species_id": "greninja-ash",
-            "revert_on": "Faint",
-            "log_text": "✨ [name] transformed into Ash-Greninja via Battle Bond!"
+            "stat": "Attack",
+            "stages": 1
+          }
+        },
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Sp. Atk",
+            "stages": 1
+          }
+        },
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Speed",
+            "stages": 1
+          }
+        },
+        {
+          "id": "display_badge",
+          "parameters": {
+            "text": "[name]'s Battle Bond raised its Attack, Sp. Atk and Speed!"
           }
         }
       ],

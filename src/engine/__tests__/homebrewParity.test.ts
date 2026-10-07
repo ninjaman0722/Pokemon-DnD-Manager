@@ -250,7 +250,8 @@ describe('homebrew parity for engine properties', () => {
       expect(again.species_id).toBe('scarecrow-torn');
     });
 
-    it('Battle Bond: official Greninja and a homebrew duelist transform on a KO, revert on faint, and only once', () => {
+    // Official Battle Bond is the Gen 9 stat boost now (Wave5Finish.test.ts); the Gen 7 form change stays a homebrew option
+    it('a homebrew on_foe_ko form change (Gen 7 Battle Bond style) transforms on a KO, reverts on faint, and only once', () => {
       const move = { name: 'Slash', category: 'physical', type: 'normal' };
       const run = (koer: any, bonded: string) => {
         koer.form_stats = { [bonded]: { base_stats: { ...koer.base_stats, attack: 145 }, types: ['Water', 'Dark'], sprite_url: 'bonded.png' } };
@@ -266,9 +267,6 @@ describe('homebrew parity for engine properties', () => {
         return { transformed, reverted, afterSecondKo: koer.species_id };
       };
 
-      expect(run(mon('greninja', { ability_id: 'battle-bond' }), 'greninja-ash')).toEqual({
-        transformed: ['greninja-ash', 145, 'bonded.png'], reverted: ['greninja', 80], afterSecondKo: 'greninja'
-      });
       const duelistAbility = homebrew(formRule('on_foe_ko', [], { species_id: 'duelist-bonded', revert_on: 'Faint' }, {}, true));
       expect(run(mon('duelist', { ability_id: 'homebrew', custom_ability: duelistAbility }), 'duelist-bonded')).toEqual({
         transformed: ['duelist-bonded', 145, 'bonded.png'], reverted: ['duelist', 80], afterSecondKo: 'duelist'

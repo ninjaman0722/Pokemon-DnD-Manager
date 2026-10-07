@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { getPassiveStatMultiplier, getDamageModifiers } from '../CombatantProperties';
 import { calculateBaseRawDamage } from '../DamageCalculator';
+import { handleFaintAbilities } from '../turn/TurnShared';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const status = (name: string, extra: Record<string, any> = {}) => ({ name, type: 'normal', category: 'status', power: 0, accuracy: null, ...extra });
@@ -119,5 +120,25 @@ describe('Bulletproof (PS data/abilities.ts bulletproof.onTryHit: move.flags.bul
     const t = () => mon('t', 'opponent', { types: ['psychic'], ability_id: 'armor', custom_ability });
     expect(blocked(mon('a', 'player'), 'Shadow Ball', t())).toBe(true);
     expect(blocked(mon('a', 'player', { ability_id: 'mold-breaker' }), 'Shadow Ball', t())).toBe(false);
+  });
+});
+
+describe('Battle Bond, Gen 9 (PS data/abilities.ts battlebond.onSourceAfterFaint: boost atk/spa/spe once; species greninjabond)', () => {
+  const move = { name: 'Water Shuriken', category: 'special', type: 'water' };
+  const ko = (koer: any) => handleFaintAbilities(koer, mon('f', 'opponent', { current_hp: 0 }), [koer], {}, [], 10, {}, move, [koer, mon('bench', 'opponent')]);
+  it('+1 Attack, Sp. Atk and Speed on a KO, no form change; Ash-Greninja (Past form) does not boost', () => {
+    const g = mon('g', 'player', { species_id: 'greninja-battle-bond', ability_id: 'battle-bond' });
+    ko(g);
+    expect([stage(g, /^attack$/), stage(g, /^special-attack$/), stage(g, /^speed$/), g.species_id]).toEqual([1, 1, 1, 'greninja-battle-bond']);
+    const ash = mon('g', 'player', { species_id: 'greninja-ash', ability_id: 'battle-bond' });
+    ko(ash);
+    expect(stage(ash, /^speed$/)).toBe(0);
+  });
+  it('homebrew: an on_foe_ko once rule with modify_stat boosts the same way', () => {
+    const boost = (stat: string) => ({ id: 'modify_stat', parameters: { target: 'self', stat, stages: 1 } });
+    const custom_ability = { id: 'bond', triggers: [{ event: { id: 'on_foe_ko' }, conditions: [], actions: [boost('Attack'), boost('Sp. Atk'), boost('Speed')], once: true }] };
+    const d = mon('d', 'player', { ability_id: 'bond', custom_ability });
+    ko(d); ko(d);
+    expect([stage(d, /^attack$/), stage(d, /^special-attack$/), stage(d, /^speed$/)]).toEqual([1, 1, 1]);
   });
 });
