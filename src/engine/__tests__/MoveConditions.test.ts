@@ -1,0 +1,97 @@
+// Wave 5 group 2: move conditions (PS data/moves.ts, cited per test). L50, base 100, 200 max HP everywhere.
+import { describe, it, expect } from 'vitest';
+import { resolveTurn } from '../TurnResolver';
+
+const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
+const status = (name: string, extra: Record<string, any> = {}) => ({ name, type: 'normal', category: 'status', power: 0, accuracy: null, ...extra });
+const moves: Record<string, any> = {
+  Yawn: status('Yawn'),
+  'Perish Song': status('Perish Song'),
+  Curse: status('Curse', { type: 'ghost' }),
+  Tackle: { name: 'Tackle', type: 'normal', category: 'physical', power: 40, accuracy: 100 }
+};
+const hbMove = (name: string, statusName: string) => status(name, {
+  custom: true, triggers: [{ event: { id: 'on_attack_hit' }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'target', status_name: statusName } }] }]
+});
+const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
+  id, name: id, side, level: 50, types: ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
+  base_stats: stats, stat_stages: {}, status_conditions: [], turns_on_field: 1, moves_details: moves, ...extra
+});
+const turn = (active: any[], plan: Record<string, [string, string]>, answers: Record<string, any> = {}) => {
+  const queued_actions = Object.fromEntries(Object.entries(plan).map(([id, [moveName, t]]) => [id, { pokemonId: id, type: 'FIGHT', moveName, targetIds: [t] }]));
+  const res = resolveTurn(active, active, { active_pokemon_ids: active.map(c => c.id), queued_actions }, answers);
+  return Object.assign((id: string) => res.updatedCombatants!.find((c: any) => c.id === id), { res });
+};
+const has = (c: any, re: RegExp) => (c.status_conditions || []).some((s: any) => re.test(s.type));
+const atk = (c: any, re: RegExp) => Object.entries(c.stat_stages || {}).find(([k]) => re.test(k))?.[1] ?? 0;
+
+describe('Yawn (PS data/moves.ts yawn: onTryHit, condition duration 2, onEnd trySetStatus slp)', () => {
+  it('the target falls asleep at the end of the next turn, not this one', () => {
+    const first = turn([mon('a', 'player'), mon('t', 'opponent')], { a: ['Yawn', 't'] });
+    expect(has(first('t'), /yawn/i)).toBe(true);
+    expect(has(first('t'), /asleep/i)).toBe(false);
+    const second = turn([mon('a', 'player'), first('t')], {}, { statusTurns_slp_t: 2 });
+    expect(has(second('t'), /yawn/i)).toBe(false);
+    expect(has(second('t'), /asleep/i)).toBe(true);
+  });
+
+  it('fails on a target with a status or one that cannot sleep (Insomnia)', () => {
+    expect(has(turn([mon('a', 'player'), mon('t', 'opponent', { status_conditions: [{ type: 'Paralyzed' }] })], { a: ['Yawn', 't'] })('t'), /yawn/i)).toBe(false);
+    expect(has(turn([mon('a', 'player'), mon('t', 'opponent', { ability_id: 'insomnia' })], { a: ['Yawn', 't'] })('t'), /yawn/i)).toBe(false);
+  });
+
+  it('homebrew: a custom move applying Yawn behaves the same', () => {
+    const first = turn([mon('a', 'player', { moves_details: { Drowse: hbMove('Drowse', 'Yawn') } }), mon('t', 'opponent')], { a: ['Drowse', 't'] });
+    expect(has(first('t'), /yawn/i)).toBe(true);
+    expect(has(turn([mon('a', 'player'), first('t')], {}, { statusTurns_slp_t: 2 })('t'), /asleep/i)).toBe(true);
+  });
+});
+
+describe('Perish Song (PS data/moves.ts perishsong.onHitField, condition duration 4, onEnd faint)', () => {
+  it('every active Pokémon gets a count of 3 after the turn it is used; Soundproof is spared', () => {
+    const get = turn([mon('a', 'player'), mon('t', 'opponent'), mon('s', 'opponent', { ability_id: 'soundproof' })], { a: ['Perish Song', 't'] });
+    for (const id of ['a', 't']) expect(get(id).status_conditions.find((s: any) => /perish/i.test(s.type))?.turns_left).toBe(3);
+    expect(has(get('s'), /perish/i)).toBe(false);
+    expect(get.res.logs.some((l: string) => l.includes('perish count fell to 3'))).toBe(true);
+  });
+
+  it('faints when the count runs out (fourth end of turn)', () => {
+    const get = turn([mon('a', 'player', { status_conditions: [{ type: 'Perish Song', turns_left: 1, is_volatile: true }] }), mon('t', 'opponent')], {});
+    expect(get('a').current_hp).toBe(0);
+  });
+
+  it('homebrew: a custom move applying Perish Song starts the same count', () => {
+    const get = turn([mon('a', 'player', { moves_details: { Dirge: hbMove('Dirge', 'Perish Song') } }), mon('t', 'opponent')], { a: ['Dirge', 't'] });
+    expect(get('t').status_conditions.find((s: any) => /perish/i.test(s.type))?.turns_left).toBe(3);
+  });
+});
+
+describe('Curse (PS data/moves.ts curse: onTryHit, onHit directDamage(maxhp / 2), condition.onResidual damage(baseMaxhp / 4))', () => {
+  it('Ghost user: pays 100 of 200 HP; the target loses 50 at the end of each turn', () => {
+    const get = turn([mon('a', 'player', { types: ['ghost'] }), mon('t', 'opponent')], { a: ['Curse', 't'] });
+    expect(get('a').current_hp).toBe(100);
+    expect(has(get('t'), /curse/i)).toBe(true);
+    expect(get('t').current_hp).toBe(150);
+  });
+
+  it('Magic Guard: the user still pays, a cursed holder takes no damage', () => {
+    const get = turn([mon('a', 'player', { types: ['ghost'], ability_id: 'magic-guard' }), mon('t', 'opponent', { ability_id: 'magic-guard' })], { a: ['Curse', 't'] });
+    expect(get('a').current_hp).toBe(100);
+    expect(has(get('t'), /curse/i)).toBe(true);
+    expect(get('t').current_hp).toBe(200);
+  });
+
+  it('non-Ghost user: -1 Speed, +1 Attack, +1 Defense, no curse', () => {
+    const get = turn([mon('a', 'player'), mon('t', 'opponent')], { a: ['Curse', 't'] });
+    expect(atk(get('a'), /^spe/i)).toBe(-1);
+    expect(atk(get('a'), /^att/i)).toBe(1);
+    expect(atk(get('a'), /^def/i)).toBe(1);
+    expect(get('a').current_hp).toBe(200);
+    expect(has(get('t'), /curse/i)).toBe(false);
+  });
+
+  it('homebrew: a custom move applying Curse deals 1/4 per turn', () => {
+    const get = turn([mon('a', 'player', { moves_details: { Hex2: hbMove('Hex2', 'Curse') } }), mon('t', 'opponent')], { a: ['Hex2', 't'] });
+    expect(get('t').current_hp).toBe(150);
+  });
+});

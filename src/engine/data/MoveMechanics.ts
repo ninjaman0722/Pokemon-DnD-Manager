@@ -1769,16 +1769,28 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts curse: a non-Ghost user gets self boosts spe -1, atk +1, def +1 (onTryHit); a Ghost pays
+  // directDamage(maxhp / 2) (Magic Guard doesn't stop it) and curses the target, failing if it is already cursed
   "curse": [
     {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
+      "conditions": [{ "id": "check_type", "parameters": { "target": "self", "operator": "Not Equal To", "type_value": "Ghost" } }],
+      "actions": [
+        { "id": "modify_stat", "parameters": { "target": "self", "stat": "Speed", "stages": -1 } },
+        { "id": "modify_stat", "parameters": { "target": "self", "stat": "Attack", "stages": 1 } },
+        { "id": "modify_stat", "parameters": { "target": "self", "stat": "Defense", "stages": 1 } }
+      ]
+    },
+    {
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
+      "conditions": [
+        { "id": "check_type", "parameters": { "target": "self", "operator": "Equal To", "type_value": "Ghost" } },
+        { "id": "check_status", "parameters": { "target": "target", "operator": "Not Equal To", "status_value": "Curse" } }
+      ],
+      "actions": [
+        { "id": "deal_damage", "parameters": { "target": "self", "damage_type": "direct", "amount": "max(1, floor([user.max_hp] / 2))", "log_text": "👻 [name] cut its own HP to lay a curse! (-[amount] HP)" } },
+        { "id": "apply_status", "parameters": { "target": "target", "status_name": "Curse" } }
+      ]
     }
   ],
   "spite": [
@@ -1803,16 +1815,12 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts perishsong.onHitField: every active Pokémon without a count gets one (Soundproof holders don't)
   "perish-song": [
     {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
+      "event": { "id": "on_after_move", "parameters": {} },
       "conditions": [],
-      "actions": []
+      "actions": [{ "id": "apply_status", "parameters": { "target": "everyone", "status_name": "Perish Song" } }]
     }
   ],
   "bone-rush": [

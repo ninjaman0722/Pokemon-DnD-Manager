@@ -11,7 +11,7 @@ const PS_VOLATILE: Record<string, string> = {
   confusion: 'Confused', flinch: 'Flinched', focusenergy: 'Focus Energy', dragoncheer: 'Dragon Cheer',
   leechseed: 'Leech Seed', partiallytrapped: 'Partially Trapped', taunt: 'Taunt', encore: 'Encore', torment: 'Torment',
   disable: 'Disable', attract: 'Infatuated', gastroacid: 'gastro-acid', magiccoat: 'Magic Coat',
-  embargo: 'embargo'
+  embargo: 'embargo', yawn: 'Yawn'
 };
 /** PS boost ids -> our stat names. */
 const PS_STAT: Record<string, string> = {

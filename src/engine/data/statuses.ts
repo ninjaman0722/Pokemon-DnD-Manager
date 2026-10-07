@@ -25,6 +25,14 @@ export interface StatusDuration {
   ends_with_source?: boolean;
   /** It only starts between a male and a female Pokémon (PS attract.condition.onStart); unknown genders are let through. */
   opposite_gender?: boolean;
+  /** It fails unless this major status could start now: no major status and no immunity (PS yawn.onTryHit). */
+  needs_status?: string;
+  /** When it runs out it tries to set this status (PS yawn.condition.onEnd: trySetStatus('slp')). */
+  end_status?: string;
+  /** When it runs out the Pokémon faints (PS perishsong.condition.onEnd: target.faint()). */
+  end_faint?: boolean;
+  /** Logged at each end-of-turn tick that doesn't end it ([name], [turns] = turns left). */
+  tick_text?: string;
 }
 
 /**
@@ -59,7 +67,12 @@ export const StatusDurations: Record<string, StatusDuration> = {
   // PS moves.ts magiccoat.condition: duration 1
   magiccoat: { turns: 1 },
   // PS moves.ts embargo.condition: duration 5
-  embargo: { turns: 5, end_text: "🎒 [name] can use its item again!" }
+  embargo: { turns: 5, end_text: "🎒 [name] can use its item again!" },
+  // PS moves.ts yawn: onTryHit fails if the target has a status or can't sleep; condition duration 2, onEnd
+  // trySetStatus('slp') (so it falls asleep at the end of the next turn)
+  yawn: { turns: 2, needs_status: 'Asleep', end_status: 'Asleep' },
+  // PS moves.ts perishsong.condition: duration 4; onResidual shows the count left, onEnd faints
+  perishsong: { turns: 4, end_faint: true, tick_text: "⏳ [name]'s perish count fell to [turns].", end_text: "💀 [name]'s perish count fell to 0!" }
 };
 
 const confusion: Rule[] = [
@@ -553,6 +566,14 @@ export const StatusMechanics: Record<string, Rule[]> = {
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "bounce_reflectable", parameters: {} }] }
   ],
   // PS moves.ts embargo.condition / sim/pokemon.ts ignoringItem: the holder's item does nothing for 5 turns
+  // PS moves.ts curse.condition.onResidual (order 12): damage(baseMaxhp / 4)
+  "curse": [
+    {
+      event: { id: "on_turn_end", parameters: {} },
+      conditions: [],
+      actions: [{ id: "deal_damage", parameters: { target: "self", damage_type: "Flat HP", amount: "1/4", log_text: "👻 [name] is afflicted by the curse! (-[amount] HP)" } }]
+    }
+  ],
   "embargo": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "suppress_own_item", parameters: {} }] }
   ],

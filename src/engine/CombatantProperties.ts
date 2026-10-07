@@ -1490,7 +1490,8 @@ export function evaluateTypeInterception(
         }
       }
 
-      if (rule.event?.id === 'on_damage_calculation') {
+      // A status move deals no damage, so a 0x damage rule (Magic Guard, Wonder Guard) doesn't make the holder immune to it
+      if (rule.event?.id === 'on_damage_calculation' && moveCategory.toLowerCase() !== 'status') {
         const context = {
           battleEngine: state?.battleEngine || state || {},
           attacker: state?.attacker || (state?.combatants?.find((c: any) => c.side !== target.side)),
@@ -1499,7 +1500,7 @@ export function evaluateTypeInterception(
           move: { type: moveType, category: moveCategory },
           typeMultiplier,
           isCritical: false,
-          damageType: moveCategory.toLowerCase() === 'status' ? 'indirect' : 'direct'
+          damageType: 'direct'
         };
         if (evaluateAllConditions(rule.conditions, target, context)) {
           for (const action of rule.actions || []) {

@@ -922,7 +922,8 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
             if (typeMult === 0) continue;
             raw = Math.max(1, raw);
           }
-          const mult = indirectDamageMultiplier(t, raw, user, context);
+          // 'direct' damage (PS directDamage: Curse, Belly Drum-style costs) skips the indirect-damage reducers (Magic Guard)
+          const mult = isIndirect ? indirectDamageMultiplier(t, raw, user, context) : 1;
           if (mult === 0 || (isIndirect && checkDynamicProperty(t, context.session, 'magic_guard'))) {
             result.badges.push(resolveCustomAbilityLog(t, 'magic_guard_block', "[name]'s [ability] protected it from indirect damage!", {
               '[name]': nameOf(t), '[ability]': abilityName(t)
@@ -998,7 +999,10 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
       case 'apply_status': {
         const status = params.status_name || '';
         if (!status) break;
+        const fromMove = moveOf(context);
         for (const t of targets) {
+          // PS soundproof.onTryHit: a sound move's effects don't reach the holder (Perish Song hits the whole field)
+          if (fromMove && t.id !== user.id && moveHasFlag(fromMove, 'sound') && checkDynamicProperty(t, { ...engineState(context), attacker: user }, 'soundproof_immunity')) continue;
           const chance = evaluateFormula(params.chance !== undefined ? String(params.chance) : '100', user, t, context, true);
           let overrideKey: string | undefined;
           const userAbility = user.ability_id || user.custom_ability?.name || user.ability?.name || '';
@@ -1520,6 +1524,8 @@ export function newStatusEntry(t: any, app: { status: string; sourceId?: string;
     entry.move = last;
   }
   const source = app.sourceId ? state.combatants.find((c: any) => c.id === app.sourceId) : undefined;
+  // PS yawn.onTryHit: `if (target.status || !target.runStatusImmunity('slp')) return false;`
+  if (spec.needs_status && ((t.status_conditions || []).some((sc: any) => isMajorStatus(sc.type)) || isImmuneToStatus(t, spec.needs_status, state))) return null;
   if (spec.opposite_gender && source) {
     const g = (c: any) => String(c.gender || '').charAt(0).toUpperCase();
     const known = (x: string) => x === 'M' || x === 'F' || x === 'G';

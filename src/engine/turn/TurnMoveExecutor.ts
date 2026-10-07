@@ -939,7 +939,7 @@ export function executeMoveAction(
           if (!hasPerish(actor)) {
             for (const c of [target, actor]) {
               if (hasPerish(c)) continue;
-              c.status_conditions = [...(c.status_conditions || []), { type: 'Perish Song', perish_count: 3, is_volatile: true }];
+              c.status_conditions = [...(c.status_conditions || []), { type: 'Perish Song', turns_left: 4, turns_active: 0, is_volatile: true }];
               statusUpdates[c.id] = c.status_conditions;
             }
             

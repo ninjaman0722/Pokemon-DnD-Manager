@@ -578,8 +578,8 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
       expect(updatedActor.status_conditions.some((s: any) => s.type === 'Perish Song')).toBe(true);
       expect(updatedTarget.status_conditions.some((s: any) => s.type === 'Perish Song')).toBe(true);
 
-      // Perish Song count ticks down
-      updatedActor.status_conditions = [{ type: 'Perish Song', perish_count: 1 }];
+      // Perish Song count ticks down (PS perishsong.condition duration 4: the last tick faints)
+      updatedActor.status_conditions = [{ type: 'Perish Song', turns_left: 1 }];
       const resDeath = resolveTurn([updatedActor], [updatedActor], { queued_actions: {}, active_pokemon_ids: ['actor'] }, {});
       const deadActor = resDeath.updatedCombatants!.find((c: any) => c.id === 'actor');
       expect(deadActor.current_hp).toBe(0);

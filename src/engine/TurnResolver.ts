@@ -520,13 +520,6 @@ function runTurn(
       addResidual(slot, c, () => {
         if (!c.status_conditions?.includes(cond)) return;
         statusTouched.add(c);
-        // Perish Song (PS perishsong onResidualOrder 24)
-        if (type.includes('perish')) {
-          if (cond.perish_count === undefined) cond.perish_count = 3;
-          cond.perish_count -= 1;
-          nextLogs.push(`⏳ ${logName}'s perish count fell to ${cond.perish_count}.`);
-          if (cond.perish_count <= 0) c.current_hp = 0;
-        }
         // PS sim/battle.ts fieldEvent('Residual'): `duration--`, and at 0 the condition ends instead of acting
         const lengthSpec = StatusDurations[statusId(cond.type)];
         // PS partiallytrapped.onResidual: its source has left the field -> it ends silently
@@ -540,8 +533,14 @@ function runTurn(
             c.status_conditions = c.status_conditions.filter((s: any) => s !== cond);
             if (lengthSpec?.end_text) nextLogs.push(lengthSpec.end_text.replace(/\[name\]/g, logName));
             else if (!isSilentEnd(cond.type)) nextLogs.push(`💨 ${logName} is no longer affected by ${cond.type}.`);
+            // PS yawn.onEnd trySetStatus('slp') / perishsong.onEnd faint()
+            if (lengthSpec?.end_status) {
+              runFor(c, [{ event: { id: 'on_turn_end' }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'self', status_name: lengthSpec.end_status } }] }]);
+            }
+            if (lengthSpec?.end_faint) c.current_hp = 0;
             return;
           }
+          if (lengthSpec?.tick_text) nextLogs.push(lengthSpec.tick_text.replace(/\[name\]/g, logName).replace(/\[turns\]/g, String(cond.turns_left)));
         }
         // turns_active counts its end-of-turn ticks ([status.turns_active]: the toxic stage, PS tox.onResidual stage++)
         if (c.current_hp > 0) cond.turns_active = (cond.turns_active || 0) + 1;
