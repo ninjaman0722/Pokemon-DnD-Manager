@@ -351,6 +351,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [wrong-value] [med] User gains +2 SpA instead of +1: +1 from `charge_move.stat_boost` on the charge turn (TurnMoveExecutor.ts:265-271) and +1 again from the entry's on-hit `modify_stat` (translator is empty for this move, so the entry's rules run). With Power Herb the charge boost is skipped (only the on-hit +1 remains).
   - PS: data/moves.ts meteorbeam onTryMove — "this.boost({ spa: 1 }, attacker, attacker, move);" (once, before the Power Herb check).
   - fix: remove the on-hit modify_stat; apply the charge boost before the bypass check.
+  - FIXED 002907d (once on the charge turn, before the Power Herb check; Electro Shot and Geomancy fixed too)
 
 ### skull-bash* (1409)
 - [wrong-value] [low] Same double boost as Meteor Beam: +1 Def on charge (stat_boost) and +1 Def again on hit.
@@ -372,6 +373,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-handler] [med] Entry is empty and no engine code reads `body-press`, so Body Press uses Attack instead of Defense.
   - PS: data/moves.ts bodypress — "overrideOffensiveStat: 'def',"
   - fix: an `override_attacking_stat{"stat":"defense"}` passive (mirror of override_defending_stat used by psyshock).
+  - FIXED efecf5b (passive scale_by_stat defense; attack-step modifiers still apply to the swapped stat)
 
 ### thunder (484), hurricane (391)
 - [missing-handler] [med] No weather accuracy: PS makes them never miss in rain and 50% accurate in sun.
