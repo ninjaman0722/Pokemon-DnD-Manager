@@ -36,7 +36,6 @@ import {
   storedStatusName,
   statusId,
   statusMatches,
-  getHighestBaseStatKey,
   getStatStageValue,
   hasStatus,
   normalizeStatKey,
@@ -1356,7 +1355,10 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
 
       case 'boost_highest_stat':
         for (const t of targets) {
-          const stat = getHighestBaseStatKey(t);
+          // PS beastboost: source.getBestStat(true, true), the highest actual stat without stages or modifiers (a tie
+          // keeps the first of Atk, Def, SpA, SpD, Spe)
+          const stat = ['attack', 'defense', 'special-attack', 'special-defense', 'speed'].reduce((best, k) =>
+            getEffectiveStat(t as any, k, undefined, false, false, true, false) > getEffectiveStat(t as any, best, undefined, false, false, true, false) ? k : best);
           result.statModifications.push({ targetId: t.id, stat, stages: params.stages !== undefined ? parseInt(params.stages) : 1 });
           const statLabel = stat.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
           result.badges.push(`🌀 ${nameOf(t)}'s ${abilityName(t, 'Beast Boost')} raised its highest stat, ${statLabel}!`);

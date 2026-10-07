@@ -39,22 +39,6 @@ export function setStatStageValue(stages: Record<string, number>, statKey: strin
   stages[found || key] = newStage;
 }
 
-export function getHighestBaseStatKey(pokemon: any): string {
-  const stats = pokemon.base_stats || {};
-  const values = [
-    { key: 'attack', val: stats.attack ?? stats.Attack ?? 0 },
-    { key: 'defense', val: stats.defense ?? stats.Defense ?? 0 },
-    { key: 'special-attack', val: stats['special-attack'] ?? stats.special_attack ?? stats['Sp. Atk'] ?? 0 },
-    { key: 'special-defense', val: stats['special-defense'] ?? stats.special_defense ?? stats['Sp. Def'] ?? 0 },
-    { key: 'speed', val: stats.speed ?? stats.Speed ?? 0 }
-  ];
-  let highest = values[0];
-  for (const v of values) {
-    if (v.val > highest.val) highest = v;
-  }
-  return highest.key;
-}
-
 /**
  * Every spelling of a status condition -> one id, the PS condition id where PS has one (data/conditions.ts brn, par,
  * slp, frz, psn, tox, confusion; data/moves.ts attract, disable, taunt...). The one place status names are compared:

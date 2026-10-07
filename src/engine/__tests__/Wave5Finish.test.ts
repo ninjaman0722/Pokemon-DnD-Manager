@@ -85,3 +85,18 @@ describe('Technician (PS data/abilities.ts technician.onBasePower: the base powe
     expect(dmg(plain, move)).toBe(dmg(plain, phys(120)));
   });
 });
+
+describe('Beast Boost (PS data/abilities.ts beastboost.onSourceAfterFaint: source.getBestStat(true, true))', () => {
+  // Base Atk 100 / Spe 98 with a Timid nature (+Spe, -Atk): the actual Speed is higher, so Speed rises (the base stat was used before)
+  const timid = { base_stats: { ...stats, speed: 98 }, nature: 'Timid' };
+  it('raises the highest actual stat (nature counts), ignoring stat stages', () => {
+    const a = turn([mon('a', 'player', { ability_id: 'beast-boost', ...timid, stat_stages: { attack: 2 } }), mon('t', 'opponent', { current_hp: 1 })], { a: ['Tackle', 't'] })('a');
+    expect(stage(a, /^speed$/)).toBe(1);
+    expect(stage(a, /^attack$/)).toBe(2);
+  });
+  it('homebrew: boost_highest_stat on a custom KO ability does the same', () => {
+    const custom_ability = { id: 'apex', triggers: [{ event: { id: 'on_fainting' }, conditions: [{ id: 'check_is_attacker', parameters: {} }], actions: [{ id: 'boost_highest_stat', parameters: { target: 'self' } }] }] };
+    const a = turn([mon('a', 'player', { ability_id: 'apex', custom_ability, ...timid }), mon('t', 'opponent', { current_hp: 1 })], { a: ['Tackle', 't'] })('a');
+    expect(stage(a, /^speed$/)).toBe(1);
+  });
+});
