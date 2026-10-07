@@ -135,11 +135,13 @@ export const ItemMechanics: Record<string, Rule[]> = {
   // --- TYPE BOOSTERS & PLATES ---
   // PS data/items.ts adamantorb / lustrousorb / souldew onBasePower chainModify([4915, 4096])
   "adamant-orb": [
+    // PS adamantorb.onBasePower: baseSpecies.num === 483 (Dialga) && Steel or Dragon
     {
       event: { id: "passive", parameters: { owner: "Attacker" } },
       conditions: [
-        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "dialga" } },
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "dialga", include_forms: true }, group: 0 },
         { id: "check_move_type", parameters: { operator: "Equal To", value: "steel" }, group: 0 },
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "dialga", include_forms: true }, group: 1 },
         { id: "check_move_type", parameters: { operator: "Equal To", value: "dragon" }, group: 1 }
       ],
       actions: [
@@ -148,11 +150,13 @@ export const ItemMechanics: Record<string, Rule[]> = {
     }
   ],
   "lustrous-orb": [
+    // PS lustrousorb.onBasePower: baseSpecies.num === 484 (Palkia) && Water or Dragon
     {
       event: { id: "passive", parameters: { owner: "Attacker" } },
       conditions: [
-        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "palkia" } },
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "palkia", include_forms: true }, group: 0 },
         { id: "check_move_type", parameters: { operator: "Equal To", value: "water" }, group: 0 },
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "palkia", include_forms: true }, group: 1 },
         { id: "check_move_type", parameters: { operator: "Equal To", value: "dragon" }, group: 1 }
       ],
       actions: [
@@ -161,13 +165,18 @@ export const ItemMechanics: Record<string, Rule[]> = {
     }
   ],
   "soul-dew": [
+    // PS souldew.onBasePower: Latios or Latias && Psychic or Dragon
     {
       event: { id: "passive", parameters: { owner: "Attacker" } },
       conditions: [
-        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "latios" }, group: 0 },
-        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "latias" }, group: 1 },
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "latios", include_forms: true }, group: 0 },
         { id: "check_move_type", parameters: { operator: "Equal To", value: "psychic" }, group: 0 },
-        { id: "check_move_type", parameters: { operator: "Equal To", value: "dragon" }, group: 1 }
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "latios", include_forms: true }, group: 1 },
+        { id: "check_move_type", parameters: { operator: "Equal To", value: "dragon" }, group: 1 },
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "latias", include_forms: true }, group: 2 },
+        { id: "check_move_type", parameters: { operator: "Equal To", value: "psychic" }, group: 2 },
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "latias", include_forms: true }, group: 3 },
+        { id: "check_move_type", parameters: { operator: "Equal To", value: "dragon" }, group: 3 }
       ],
       actions: [
         { id: "multiply_damage", parameters: { multiplier: "4915/4096", step: "Base Power" } }
@@ -263,7 +272,7 @@ export const ItemMechanics: Record<string, Rule[]> = {
     {
       event: { id: "passive", parameters: {} },
       conditions: [
-        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "pikachu" } }
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "pikachu", include_forms: true } }
       ],
       actions: [
         { id: "multiply_stat", parameters: { stat: "Attack", multiplier: 2.0 } },
@@ -275,8 +284,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
     {
       event: { id: "passive", parameters: {} },
       conditions: [
-        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "cubone" }, group: 0 },
-        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "marowak" }, group: 1 }
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "cubone", include_forms: true }, group: 0 },
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "marowak", include_forms: true }, group: 1 }
       ],
       actions: [
         { id: "multiply_stat", parameters: { stat: "Attack", multiplier: 2.0 } }

@@ -994,6 +994,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7991; src/engine/rules/RuleEvaluator.ts:1261-1277.
   - PS: data/abilities.ts whitesmoke.onTryBoost — "if (source && target === source) return;"
   - fix: only call evaluateStatStageReduction when isOpponentCaused.
+  - FIXED 90d59d6
 
 ### wimp-out
 - [missing-handler] [med] No effect: the engine's emergency_exit_active switch-out (turn/TurnShared.ts:263-280) is never enabled because the entry doesn't provide it.

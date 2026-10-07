@@ -142,7 +142,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_is_attacker', label: 'User is Attacker', parameters: [] },
   { id: 'check_is_target', label: 'User is Target / Defender', parameters: [] },
   { id: 'check_turns_on_field', label: 'User Turns on Field Is', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'turns', label: 'Turns', type: 'number', default: 0 }] },
-  { id: 'check_species', label: 'Entity Species Is', parameters: [target, isOp, { id: 'species_id', label: 'Species ID', type: 'string', placeholder: 'e.g. pikachu' }] },
+  { id: 'check_species', label: 'Entity Species Is', parameters: [target, isOp, { id: 'species_id', label: 'Species ID', type: 'string', placeholder: 'e.g. pikachu' }, { id: 'include_forms', label: 'Include Its Forms (e.g. marowak-alola)', type: 'select', options: ['false', 'true'] }] },
   { id: 'check_form', label: 'Entity Is In Form (species ends with)', parameters: [target, isOp, { id: 'form_suffix', label: 'Form Suffix', type: 'string', placeholder: 'e.g. -busted' }] },
   { id: 'check_move_action', label: 'Move Executes Action', parameters: [{ id: 'operator', label: 'Has Action', type: 'select', options: ['Equal To', 'Not Equal To'] }, { id: 'action_id', label: 'Action ID', type: 'string', placeholder: 'e.g. deal_damage' }] },
   { id: 'check_grounded', label: 'Entity is Grounded', parameters: [target] },
@@ -377,7 +377,10 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
     case 'check_species': {
       const list = resolveTargets(params.target || 'self', user, context);
       if (list.length === 0) return false;
-      return is(op, list.some(r => norm(r.species_id) === norm(params.species_id)));
+      // include_forms: the species or any of its forms (PS baseSpecies: 'marowak-alola', 'dialga-origin')
+      const want = norm(params.species_id);
+      const forms = params.include_forms === true || norm(params.include_forms) === 'true';
+      return is(op, list.some(r => norm(r.species_id) === want || (forms && norm(r.species_id).startsWith(want + '-'))));
     }
 
     case 'check_form': {

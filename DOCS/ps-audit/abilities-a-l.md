@@ -42,12 +42,14 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `rules/RuleEvaluator.ts:373-377` (check_weather reads battleEngine/session weather, no suppression check); suppression only in `DamageCalculator.ts:255` and `TurnResolver.ts:260-261`. Affects chlorophyll, dry-skin (turn end), flower-gift, forecast, ice-face, hydration/leaf-guard/ice-body once implemented.
   - PS: air lock — "suppressWeather: true,"; sim/pokemon.ts effectiveWeather() returns '' when `this.battle.field.suppressingWeather()`; chlorophyll.onModifySpe — "if (['sunnyday', 'desolateland'].includes(pokemon.effectiveWeather())) {"
   - fix: make check_weather use the same effective-weather helper as DamageCalculator (`effectiveWeather`).
+  - FIXED 90d59d6
 
 ### X6 Stat-drop immunities also block self-inflicted drops
 - [wrong-scope] [med] applyRuleResult runs evaluateStatStageReduction for every negative change, including ones the Pokémon causes to itself, so Clear Body / Full Metal Body / Hyper Cutter / Big Pecks / Keen Eye would block e.g. a self-targeted Close Combat/Draco Meteor drop.
   - ours: `rules/RuleEvaluator.ts:1272` — `if (stages < 0 && !doesAttackerBypassAbilities(attacker, state))` (no `isOpponentCaused` check).
   - PS: clearbody.onTryBoost — "if (source && target === source) return;" (same line in bigpecks, hypercutter, keeneye, fullmetalbody).
   - fix: only call evaluateStatStageReduction when `attacker && attacker.id !== t.id`.
+  - FIXED 90d59d6
 
 ### X7 Ally abilities' status immunities protect the whole side
 - [extra-behaviour] [med] isImmuneToStatus also checks every active ally's `status_immunity_*`, so Immunity / Insomnia / Limber / Inner Focus (flinch) on a partner protect the other Pokémon in doubles. Only Aroma Veil (and Sweet Veil, Pastel Veil, Flower Veil) are side-wide in PS.
@@ -91,6 +93,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:105-118; RuleEvaluator.ts:373.
   - PS: airlock — "suppressWeather: true,"
   - fix: see X5.
+  - FIXED 90d59d6
 
 ### analytic
 - [wrong-scope] [med] "Moves last" is approximated by raw Speed stat comparison (`stats.speed`), ignoring priority, Trick Room, stat stages, paralysis, and switches; PS checks whether any other active Pokémon still has an action queued.
@@ -220,6 +223,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:816-839; RuleEvaluator.ts:1272.
   - PS: bigpecks.onTryBoost — "if (source && target === source) return;"
   - fix: X6.
+  - FIXED 90d59d6
 
 ### blaze
 - [wrong-scope] [high] No check_is_attacker: boosts any Fire move on the field while the holder is low, including a foe's Fire move into the Blaze Pokémon (X4).
@@ -256,18 +260,21 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:962-987.
   - PS: chlorophyll.onModifySpe — "if (['sunnyday', 'desolateland'].includes(pokemon.effectiveWeather())) {"
   - fix: X5.
+  - FIXED 90d59d6
 
 ### clear-body
 - [wrong-scope] [med] Blocks self-inflicted drops (X6).
   - ours: abilities.ts:988-1009; RuleEvaluator.ts:1272.
   - PS: clearbody.onTryBoost — "if (source && target === source) return;"
   - fix: X6.
+  - FIXED 90d59d6
 
 ### cloud-nine
 - [missing-handler] [med] Same as air-lock (X5).
   - ours: abilities.ts:1010-1024.
   - PS: cloudnine — "suppressWeather: true,"
   - fix: X5.
+  - FIXED 90d59d6
 
 ### color-change
 - [wrong-scope] [low] PS skips when the holder already has the move's type (`hasType`); ours only skips when the holder is mono-typed of that type, so a dual-type holder hit by a move matching one of its types becomes mono-typed.
@@ -377,6 +384,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1474-1492; `RuleEvaluator.ts:1262` (`isOpponentCaused = attacker.id !== t.id`; for Gooey the event attacker IS the dropped Pokémon); `turn/TurnShared.ts:535` (hazards).
   - PS: defiant.onAfterEachBoost — "if (!source || target.isAlly(source)) { return; }" with gooey.onDamagingHit — "this.boost({ spe: -1 }, source, target, null, true);" (source of the boost = the Gooey holder).
   - fix: record the rule owner (not the event attacker) as the source of stat changes from abilities/hazards.
+  - FIXED 90d59d6 (drops carry their source; Sticky Web counts as the foe)
 
 ### delta-stream
 - [missing-handler] [med] Doesn't block other weathers or end when the holder leaves; X2 re-sets it each turn and it never clears.
@@ -433,6 +441,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1801-1849.
   - PS: dryskin.onWeather — "if (target.effectiveWeather() !== effect.id) return;"
   - fix: X5.
+  - FIXED 90d59d6
 
 ### early-bird
 - [missing-handler] [med] Data is a badge only, so the engine's Early Bird hook (`early_bird_active` doubling the wake roll) never fires for the official ability. (The hook's own model, doubling the wake chance, also differs from PS, which ticks the sleep counter twice.)
@@ -552,6 +561,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2293-2314.
   - PS: fullmetalbody.onTryBoost — "if (source && target === source) return;"
   - fix: X6.
+  - FIXED 90d59d6
 - [wrong-scope] [low] Bypassed by Mold Breaker; PS Full Metal Body isn't breakable.
   - ours: `RuleEvaluator.ts:1272` skips every reduction check when the attacker bypasses abilities.
   - PS: fullmetalbody — "flags: {},"
@@ -591,6 +601,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - PS: gooey.onDamagingHit — "this.boost({ spe: -1 }, source, target, null, true);"
   - fix: X3; defiant fix.
   - PARTLY 87557c8: contact follows PS flags; the foe-caused drop for Defiant/Competitive is still open
+  - FIXED 90d59d6
 
 ### gorilla-tactics
 - no findings.
@@ -700,6 +711,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3115-3136.
   - PS: hypercutter.onTryBoost — "if (source && target === source) return;"
   - fix: X6.
+  - FIXED 90d59d6
 
 ### ice-body
 - [missing-handler] [med] Badge only; no 1/16 heal in hail/snow and no hail-damage immunity.
@@ -825,6 +837,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3605-3628.
   - PS: keeneye.onTryBoost — "if (source && target === source) return;"
   - fix: X6.
+  - FIXED 90d59d6
 - [missing-handler] [low] Doesn't ignore the target's evasion boosts.
   - ours: abilities.ts:3605-3628.
   - PS: keeneye.onModifyMove — "move.ignoreEvasion = true;"
