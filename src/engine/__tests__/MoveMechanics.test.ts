@@ -45,7 +45,8 @@ describe('VTT Complex Moves Archetypes Integration Tests', () => {
 
     const overrides = {
       'expectedDamage_attacker_Rock_Blast_targetA': 10,
-      'expectedDamage_attacker_Rock_Blast_targetB': 10
+      'expectedDamage_attacker_Rock_Blast_targetB': 10,
+      hitCount_attacker_Rock_Blast: '5' // the table's 2-5 hit roll (PS hitStepMoveHitLoop)
     };
 
     const res = resolveTurn([attacker, targetA, targetB], [attacker, targetA, targetB], session, overrides);

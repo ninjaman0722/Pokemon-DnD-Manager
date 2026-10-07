@@ -50,7 +50,7 @@ describe('Showdown move data: self vs target effects (PS data/moves.ts self / se
     expect(after(res, 'target').stat_stages.speed).toBe(0);
 
     const scales = mon('attacker', 'player', { moves_details: move('scale-shot', 'dragon', 'physical', 25) });
-    const multi = turn([scales, mon('target', 'opponent')], [['attacker', 'scale-shot', ['target', 'target', 'target']]]);
+    const multi = turn([scales, mon('target', 'opponent')], [['attacker', 'scale-shot', ['target', 'target', 'target']]], { 'hitCount_attacker_scale-shot': '3' });
     expect(after(multi, 'attacker').stat_stages.speed).toBe(1);
     expect(after(multi, 'attacker').stat_stages.defense).toBe(-1);
   });
@@ -75,7 +75,7 @@ describe('Recoil and drain are a share of the damage dealt (PS applyRecoilDamage
 
   it('Life Orb recoil is once per move, not per hit (PS lifeorb onAfterMoveSecondarySelf): 3 Scale Shot hits -> 20 HP', () => {
     const attacker = mon('attacker', 'player', { held_item_id: 'life-orb', moves_details: move('scale-shot', 'dragon', 'physical', 25) });
-    const res = turn([attacker, mon('target', 'opponent')], [['attacker', 'scale-shot', ['target', 'target', 'target']]]);
+    const res = turn([attacker, mon('target', 'opponent')], [['attacker', 'scale-shot', ['target', 'target', 'target']]], { 'hitCount_attacker_scale-shot': '3' });
     expect(hp(res, 'attacker')).toBe(200 - 20);
   });
 
@@ -85,7 +85,7 @@ describe('Recoil and drain are a share of the damage dealt (PS applyRecoilDamage
     const bigRootAbility = { name: 'Root', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'draining_boost', parameters: {} }] }] };
     for (const extra of [{}, { ability_id: 'root', custom_ability: bigRootAbility }]) {
       const attacker = mon('attacker', 'player', { current_hp: 100, held_item_id: 'shell-bell', ...extra, moves_details: move('scale-shot', 'dragon', 'physical', 25) });
-      const res = turn([attacker, mon('target', 'opponent')], [['attacker', 'scale-shot', ['target', 'target', 'target']]]);
+      const res = turn([attacker, mon('target', 'opponent')], [['attacker', 'scale-shot', ['target', 'target', 'target']]], { 'hitCount_attacker_scale-shot': '3' });
       expect(hp(res, 'target')).toBe(200 - 39);
       expect(hp(res, 'attacker')).toBe(104);
     }

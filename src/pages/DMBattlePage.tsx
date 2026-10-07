@@ -21,7 +21,7 @@ import { Sprite } from '../components/atoms/PokemonSprite';
 import { Select } from '../components/atoms/Select';
 import { fetchMoveData, fetchPokemonData } from '../utils/pokeApi';
 import { buildTurnOrder, isSpeedReversed } from '../engine/turnOrder';
-import { buildCombatants, getMultiHitRange, getTargetOptions, resolveReplacement, SINGLE_TARGET_TYPES, turnUpdates } from '../engine/battleSetup';
+import { buildCombatants, getMultiHitRange, getTargetOptions, hitCountChoices, resolveReplacement, SINGLE_TARGET_TYPES, turnUpdates } from '../engine/battleSetup';
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
 import { calculateTurnPreview } from '../engine/TurnPreviewCalculator';
 import { resolveTurn, dryRunTurn } from '../engine/TurnResolver';
@@ -127,7 +127,9 @@ export default function DMBattlePage() {
       targetType,
       potentialIds,
       selectedIds: initialSelected,
-      ...getMultiHitRange(moveName, attacker)
+      ...getMultiHitRange(moveName, attacker),
+      // A move with a hit range gets its hit count from a roll at execution (hitCountChoices); here the DM picks its target
+      ...(() => { const r = getMultiHitRange(moveName, attacker); return r.minHits < r.maxHits ? { hitCount: 1 } : {}; })()
     });
   };
 
@@ -760,26 +762,9 @@ export default function DMBattlePage() {
                 </Typography>
                 {targetingInfo.isMultiHit && (
                   <div className="flex items-center gap-2 bg-[var(--bg-surface)]/40 px-3 py-1.5 rounded-xl border border-white/10 shrink-0">
-                    <Typography component="span" className="text-[11px] font-bold text-[var(--text-core)] uppercase tracking-wider">{targetingInfo.minHits === targetingInfo.maxHits ? `Hits: ${targetingInfo.hitCount}` : `Roll for number of hits (${targetingInfo.minHits}–${targetingInfo.maxHits})`} · targeted {targetingInfo.selectedIds.length} / {targetingInfo.hitCount}</Typography>
-                    {targetingInfo.minHits < targetingInfo.maxHits && <>
-                    <button 
-                      onClick={() => {
-                        const prevHits = targetingInfo.hitCount;
-                        const next = prevHits > targetingInfo.minHits ? prevHits - 1 : prevHits;
-                        setTargetingInfo(p => ({ ...p, hitCount: next, selectedIds: [] }));
-                      }}
-                      className="w-11 h-11 flex items-center justify-center bg-[var(--bg-surface)]/70 hover:bg-slate-850 border border-[var(--border-subtle)] text-white text-xs font-black cursor-pointer rounded transition-colors"
-                    >-</button>
-                    <Typography component="span" className="font-mono text-xs font-black text-[var(--text-core)] min-w-[2ch] text-center">{targetingInfo.hitCount}</Typography>
-                    <button 
-                      onClick={() => {
-                        const prevHits = targetingInfo.hitCount;
-                        const next = prevHits < targetingInfo.maxHits ? prevHits + 1 : prevHits;
-                        setTargetingInfo(p => ({ ...p, hitCount: next, selectedIds: [] }));
-                      }}
-                      className="w-11 h-11 flex items-center justify-center bg-[var(--bg-surface)]/70 hover:bg-slate-850 border border-[var(--border-subtle)] text-white text-xs font-black cursor-pointer rounded transition-colors"
-                    >+</button>
-                    </>}
+                    <Typography component="span" className="text-[11px] font-bold text-[var(--text-core)] uppercase tracking-wider">{targetingInfo.minHits === targetingInfo.maxHits
+                      ? `Hits: ${targetingInfo.hitCount} · targeted ${targetingInfo.selectedIds.length} / ${targetingInfo.hitCount}`
+                      : `Hits rolled at execution: ${hitCountChoices(targetingInfo.minHits, targetingInfo.maxHits).map(c => c.label).join(' · ')}`}</Typography>
                   </div>
                 )}
               </div>

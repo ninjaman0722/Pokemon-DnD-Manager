@@ -4,6 +4,7 @@ import { getMovePassiveParams } from './CombatantProperties';
 import { getPsMove } from './psMoves';
 import { revertForm } from './formChange';
 import type { PokemonInstance, Trainer } from '../schema';
+import { formatChance, rollFor, type RollChoice } from './rolls';
 
 /** A Pokémon as it sits in a battle: instance data plus side, owner name and resolved move/ability data. */
 export interface BattleCombatant extends PokemonInstance {
@@ -207,9 +208,10 @@ export function getTargetOptions(targetType: string, attacker: { id: string; sid
 export function getMultiHitRange(moveName: string, attacker: any) {
   const move = attacker?.moves_details?.[moveName] || { name: moveName };
   const moveLower = moveName.toLowerCase().replace(/ /g, '-');
-  const rules = MoveMechanics[moveLower] || [];
-  const multiHitAction = rules.find(r => r.actions.some(a => a.id === 'multi_hit_move'))
-    ?.actions.find(a => a.id === 'multi_hit_move');
+  // Official rules by name; a homebrew move carries its own (triggers)
+  const rules = [...(MoveMechanics[moveLower] || []), ...(move.triggers || [])];
+  const multiHitAction = rules.find((r: any) => r.actions?.some((a: any) => a.id === 'multi_hit_move'))
+    ?.actions.find((a: any) => a.id === 'multi_hit_move');
 
   // A move_override with a fixed hit count (Water Shuriken as Ash-Greninja) wins
   const fixedHits = getMovePassiveParams(attacker, { name: moveName }, null, 'move_override').find(p => p.hits)?.hits;
@@ -225,6 +227,34 @@ export function getMultiHitRange(moveName: string, attacker: any) {
     for (const p of passive('multi_hit_min')) if (p.min_hits) minHits = Math.min(maxHits, Number(p.min_hits));
   }
   return { isMultiHit: true, minHits, maxHits, hitCount: maxHits };
+}
+
+/**
+ * The table's hit-count pick for a move whose hits vary (PS sim/battle-actions.ts hitStepMoveHitLoop): 2-5 hits are
+ * 35/35/15/15 (`this.battle.sample([2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5])`); Loaded Dice's 4-5
+ * (`5 - this.battle.random(2)`), its 4-10 for a 10-hit move (`10 - this.battle.random(7)`) and homebrew ranges are even.
+ */
+export function hitCountChoices(minHits: number, maxHits: number): RollChoice[] {
+  const ps25: Record<number, number> = { 2: 35, 3: 35, 4: 15, 5: 15 };
+  const choices: RollChoice[] = [];
+  for (let n = minHits; n <= maxHits; n++) {
+    const chance = minHits === 2 && maxHits === 5 ? ps25[n] : 100 / (maxHits - minHits + 1);
+    choices.push({ value: String(n), label: `${n} hits (${formatChance(chance)})` });
+  }
+  return choices;
+}
+
+/**
+ * The hits of a FIGHT action, one target id per hit. A move with a hit range asks the table how many (rollFor key
+ * hitCount_<actor>_<Move>) and spreads them over the chosen targets in order; anything else keeps its target list.
+ */
+export function rollHitTargets(actor: any, moveName: string, targetIds: string[]): string[] {
+  const range = getMultiHitRange(moveName, actor);
+  if (!range.isMultiHit || range.minHits >= range.maxHits || targetIds.length === 0) return targetIds;
+  const hits = Number(rollFor(`hitCount_${actor.id}_${moveName.replace(/ /g, '_')}`,
+    `Roll for the number of hits of ${actor.name || actor.species_id || 'the user'}'s ${moveName.replace(/-/g, ' ')}`,
+    { choices: hitCountChoices(range.minHits, range.maxHits) }));
+  return Array.from({ length: hits }, (_, i) => targetIds[i % targetIds.length]);
 }
 
 /**

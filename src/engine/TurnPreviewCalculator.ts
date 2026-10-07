@@ -6,6 +6,7 @@ import { moveHasFlag, statusMatches, isMajorStatus } from './rules/ruleHelpers';
 import { statusTurnsKey } from './rules/RuleEvaluator';
 import { checkDynamicProperty, getModifiedMovePriority, getAbilityStatusOverrideKey, getCritChance, typeMultiplierIgnoringImmunity, getModifiedMoveType } from './CombatantProperties';
 import { moveRollKey, secondaryRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from './rolls';
+import { rollHitTargets } from './battleSetup';
 
 interface SimulatedAction {
   pokemonId: string;
@@ -283,7 +284,8 @@ export function calculateTurnPreview(
       (actionPreview as any).moveType = move.type || 'normal';
       (actionPreview as any).moveCategory = move.category || 'physical';
 
-      const targetIds = action.targetIds || [];
+      // A 2-5 hit move: the table rolls the hit count (PS hitStepMoveHitLoop), one entry per hit
+      const targetIds = rollHitTargets(actor, moveName, action.targetIds || []);
       const hitIndexMap: Record<string, number> = {};
       // PS spreadHit: more than one live target (see TurnMoveExecutor)
       const isSpreadHit = new Set(targetIds.filter((t: string) => (findSimulated(t)?.current_hp ?? 0) > 0)).size > 1 && !moveHasFlag(move, 'multihit');

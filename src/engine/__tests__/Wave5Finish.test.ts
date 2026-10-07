@@ -4,6 +4,7 @@ import { resolveTurn } from '../TurnResolver';
 import { getPassiveStatMultiplier, getDamageModifiers } from '../CombatantProperties';
 import { calculateBaseRawDamage } from '../DamageCalculator';
 import { handleFaintAbilities } from '../turn/TurnShared';
+import { rollHitTargets } from '../battleSetup';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const status = (name: string, extra: Record<string, any> = {}) => ({ name, type: 'normal', category: 'status', power: 0, accuracy: null, ...extra });
@@ -12,6 +13,7 @@ const moves: Record<string, any> = {
   Swift: { name: 'Swift', type: 'normal', category: 'special', power: 60, accuracy: null },
   Splash: status('Splash'),
   'Shadow Ball': { name: 'Shadow Ball', type: 'ghost', category: 'special', power: 80, accuracy: 100 },
+  'Bullet Seed': { name: 'Bullet Seed', type: 'grass', category: 'physical', power: 25, accuracy: 100 },
   'Population Bomb': { name: 'Population Bomb', type: 'normal', category: 'physical', power: 20, accuracy: 90 }
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
@@ -140,5 +142,30 @@ describe('Battle Bond, Gen 9 (PS data/abilities.ts battlebond.onSourceAfterFaint
     const d = mon('d', 'player', { ability_id: 'bond', custom_ability });
     ko(d); ko(d);
     expect([stage(d, /^attack$/), stage(d, /^special-attack$/), stage(d, /^speed$/)]).toEqual([1, 1, 1]);
+  });
+});
+
+describe('2-5 hit count (PS sim/battle-actions.ts hitStepMoveHitLoop: sample 35/35/15/15)', () => {
+  it('the table picks 2/3/4/5 hits with the PS odds shown; the answer sets the hits; Skill Link needs no roll', () => {
+    const get = turn([mon('a', 'player'), mon('t', 'opponent', { types: ['water'] })], { a: ['Bullet Seed', 't'] });
+    const roll = get.res.rolls.find((r: any) => r.key === 'hitCount_a_Bullet_Seed');
+    expect(roll?.choices?.map((c: any) => c.label)).toEqual(['2 hits (35%)', '3 hits (35%)', '4 hits (15%)', '5 hits (15%)']);
+    expect(rollHitTargets(mon('a', 'player'), 'Bullet Seed', ['t'])).toEqual(['t', 't']);
+    const hpAfter = (n: string) => turn([mon('a', 'player'), mon('t', 'opponent', { types: ['water'] })], { a: ['Bullet Seed', 't'] }, { hitCount_a_Bullet_Seed: n })('t').current_hp;
+    const perHit = 200 - hpAfter('2');
+    expect(perHit % 2).toBe(0);
+    expect(200 - hpAfter('4')).toBe(perHit * 2);
+    const sl = turn([mon('a', 'player', { ability_id: 'skill-link' }), mon('t', 'opponent')], { a: ['Bullet Seed', 't'] });
+    expect(sl.res.rolls.some((r: any) => r.key.startsWith('hitCount_'))).toBe(false);
+  });
+  it('Loaded Dice: 4 or 5 hits at 50% each (PS loadeddice: 5 - random(2))', () => {
+    const get = turn([mon('a', 'player', { held_item_id: 'loaded-dice' }), mon('t', 'opponent')], { a: ['Bullet Seed', 't'] });
+    expect(get.res.rolls.find((r: any) => r.key === 'hitCount_a_Bullet_Seed')?.choices?.map((c: any) => c.label)).toEqual(['4 hits (50%)', '5 hits (50%)']);
+  });
+  it('homebrew: a 2-3 hit custom move asks the same roll with even odds', () => {
+    const Flurry = { name: 'Flurry', type: 'normal', category: 'physical', power: 20, accuracy: 100, custom: true, triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'multi_hit_move', parameters: { min_hits: 2, max_hits: 3 } }] }] };
+    const a = mon('a', 'player', { moves_details: { ...moves, Flurry } });
+    const get = turn([a, mon('t', 'opponent')], { a: ['Flurry', 't'] });
+    expect(get.res.rolls.find((r: any) => r.key === 'hitCount_a_Flurry')?.choices?.map((c: any) => c.label)).toEqual(['2 hits (50%)', '3 hits (50%)']);
   });
 });
