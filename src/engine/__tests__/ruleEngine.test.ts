@@ -41,7 +41,7 @@ describe('rule engine (merged RuleEvaluator)', () => {
 
   it('Lum Berry still cures confusion on its own', () => {
     const c = mon('a', { held_item_id: 'lum-berry', status_conditions: [{ type: 'confused', is_volatile: true }] });
-    runRules('on_turn_start', ItemMechanics['lum-berry'], { attacker: c, activeCombatants: [c], session: {} });
+    runRules('on_update', ItemMechanics['lum-berry'], { attacker: c, activeCombatants: [c], session: {} });
     expect(c.status_conditions).toEqual([]);
     expect(c.held_item_consumed).toBe(true);
   });

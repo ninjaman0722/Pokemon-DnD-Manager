@@ -52,3 +52,49 @@ describe('Aftermath has no fixed-damage exclusion (PS data/abilities.ts aftermat
     expect(attackerHp(mon('h', 'player', { ability_id: 'boom', custom_ability, current_hp: 5 }))).toBe(150);
   });
 });
+
+describe('Status berries are eaten at once (PS data/items.ts rawstberry.onUpdate, lumberry.onAfterSetStatus; sim/battle.ts runAction eachEvent(\'Update\'))', () => {
+  const wisp = { name: 'Will-O-Wisp', type: 'fire', category: 'status', power: null, accuracy: 85, meta: { ailment: { name: 'burn' }, ailment_chance: 0 } };
+  const fast = { ...stats, speed: 150 };
+  const burnTurn = (holder: any, foeExtra: Record<string, any> = {}) => turn(
+    [mon('a', 'opponent', { base_stats: fast, moves_details: { ...moves, 'Will-O-Wisp': wisp }, ...foeExtra }), holder],
+    { a: ['Will-O-Wisp', 'h'], h: ['Splash', 'h'] }, { 'willHit_a_with_Will-O-Wisp_on_h': true });
+  const burned = (c: any) => (c.status_conditions || []).some((s: any) => /burn/i.test(s.type));
+  it('official: Rawst Berry cures the burn right after Will-O-Wisp, so there is no end-of-turn burn damage', () => {
+    const h = burnTurn(mon('h', 'player', { held_item_id: 'rawst-berry', types: ['water'] }))('h');
+    expect(burned(h)).toBe(false);
+    expect(h.current_hp).toBe(200);
+    expect(h.held_item_consumed).toBe(true);
+  });
+  it('official: Lum Berry too', () => {
+    const h = burnTurn(mon('h', 'player', { held_item_id: 'lum-berry', types: ['water'] }))('h');
+    expect(burned(h)).toBe(false);
+    expect(h.current_hp).toBe(200);
+  });
+  it('a foe\'s Unnerve stops it (PS unnerve.onFoeTryEatItem): the burn stays and chips 1/16 = 12', () => {
+    const h = burnTurn(mon('h', 'player', { held_item_id: 'rawst-berry', types: ['water'] }), { ability_id: 'unnerve' })('h');
+    expect(burned(h)).toBe(true);
+    expect(h.current_hp).toBe(188);
+    expect(h.held_item_consumed).toBeFalsy();
+  });
+  it('homebrew: an item with the same on_update rule cures at once; one on on_turn_start waits a turn', () => {
+    const item = (event: string) => ({ id: 'bb', triggers: [{ event: { id: event }, conditions: [{ id: 'check_status', parameters: { target: 'self', operator: 'Specific Status', status_value: 'burn' } }],
+      actions: [{ id: 'cure_status', parameters: { target: 'self', status_name: 'burn' } }, { id: 'consume_held_item', parameters: { target: 'self' } }] }] });
+    expect(burnTurn(mon('h', 'player', { held_item_id: 'bb', custom_held_item: item('on_update'), types: ['water'] }))('h').current_hp).toBe(200);
+    expect(burnTurn(mon('h', 'player', { held_item_id: 'bb', custom_held_item: item('on_turn_start'), types: ['water'] }))('h').current_hp).toBe(188);
+  });
+});
+
+describe('Unnerve stops status-cure berries too (PS unnerve.onFoeTryEatItem: return !this.effectState.unnerved)', () => {
+  const run = (foe: any) => turn([foe, mon('h', 'player', { held_item_id: 'cheri-berry', status_conditions: [{ type: 'Paralyzed' }] })],
+    { a: ['Splash', 'a'] })('h');
+  it('official: a paralysed Cheri Berry holder can\'t eat it while a foe has Unnerve or As One', () => {
+    expect(run(mon('a', 'opponent', { ability_id: 'unnerve' })).held_item_consumed).toBeFalsy();
+    expect(run(mon('a', 'opponent', { ability_id: 'as-one-glastrier' })).held_item_consumed).toBeFalsy();
+    expect(run(mon('a', 'opponent')).held_item_consumed).toBe(true);
+  });
+  it('homebrew: a foe ability built only from block_berry_consumption does the same', () => {
+    const custom_ability = { id: 'tense', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'block_berry_consumption', parameters: {} }] }] };
+    expect(run(mon('a', 'opponent', { ability_id: 'tense', custom_ability })).held_item_consumed).toBeFalsy();
+  });
+});

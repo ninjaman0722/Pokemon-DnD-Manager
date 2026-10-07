@@ -41,7 +41,7 @@ export function buildTurnOrder(combatants: any[], session: any): { id: string; i
 }
 
 /** A berry can't be eaten while a foe has Unnerve / As One (PS unnerve onFoeTryEatItem). */
-const berryBlocked = (c: any, state: any) => (state?.battleEngine?.combatants || []).some((o: any) =>
+export const berryBlocked = (c: any, state: any) => (state?.battleEngine?.combatants || []).some((o: any) =>
   o.side !== c.side && o.current_hp > 0 && (checkDynamicProperty(o, state, 'block_berry_consumption') ||
     checkDynamicProperty(o, state, 'block_item_effect', { item_tag: 'berry' })));
 

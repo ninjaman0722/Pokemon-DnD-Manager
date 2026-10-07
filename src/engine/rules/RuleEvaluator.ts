@@ -82,6 +82,7 @@ interface CombatantState {
 export const ENGINE_EVENTS = [
   { id: 'passive', label: 'Continuous / Passive', parameters: [{ id: 'owner', label: 'Damage modifiers count when the holder is (PS: Attacker = onBasePower/onModifyAtk/onModifyDamage, Target = onSource*/onModifyDef, Side = onAlly*, Any = onAny*)', type: 'select', options: ['Auto (from conditions)', 'Attacker', 'Target', 'Attacker Side', 'Target Side', 'Any'] }] },
   { id: 'on_turn_start', label: 'On Turn Start' },
+  { id: 'on_update', label: 'As Soon As Its Conditions Hold (checked after every action; status berries)' },
   { id: 'on_turn_end', label: 'On Turn End', parameters: [{ id: 'residual_order', label: 'Order Slot (PS onResidualOrder: weather 1, Leftovers 5, Leech Seed 8, poison 9, burn 10, binding 13, Speed Boost 28; empty = last)', type: 'number', min: 1, max: 30 }, { id: 'residual_sub', label: 'Sub-Order (within the slot, after speed)', type: 'number', min: 0, max: 20 }] },
   { id: 'on_enter_field', label: 'On Enter Field' },
   { id: 'on_side_condition_start', label: 'When a Side Condition Starts on Its Side (Wind Rider)', parameters: [{ id: 'condition', label: 'Side Condition (empty: any)', type: 'string', placeholder: 'e.g. Tailwind' }] },

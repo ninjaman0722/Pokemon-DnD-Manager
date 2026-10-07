@@ -1,5 +1,5 @@
 import { calculateTurnPreview } from './TurnPreviewCalculator';
-import { buildTurnOrder, getEffectiveSpeed, isSpeedReversed, speedContext } from './turnOrder';
+import { berryBlocked, buildTurnOrder, getEffectiveSpeed, isSpeedReversed, speedContext } from './turnOrder';
 import {
   doesCombatantSuppressWeather,
   doesCombatantTrapOpponents,
@@ -178,7 +178,23 @@ function runTurn(
     if (preview.consumesItem) { c.held_item_consumed = true; c.item_lost = true; }
   }
 
+  // PS eachEvent('Update') after every action (sim/battle.ts runAction): status berries are eaten as soon as the status
+  // lands (cheriberry.onUpdate, lumberry.onAfterSetStatus), not at the next turn start; never under a foe's Unnerve.
+  const runUpdate = () => {
+    for (const c of activeStates) {
+      if (c.current_hp <= 0) continue;
+      const ofUpdate = (rules: any[]) => rules.filter((r: any) => r.event?.id === 'on_update');
+      const isBerry = String(c.held_item_id || '').toLowerCase().endsWith('-berry');
+      const itemRules = isBerry && berryBlocked(c, { battleEngine: { combatants: activeStates } }) ? [] : ofUpdate(getItemTriggers(c));
+      const rules = [...ofUpdate(getAbilityTriggers(c)), ...itemRules];
+      if (rules.length === 0) continue;
+      const res = runRules('on_update', rules, { attacker: c, activeCombatants: activeStates, session, dmOverrides });
+      applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+    }
+  };
+
   for (const preview of previewActions) {
+    runUpdate();
     const actor = findActive(preview.pokemonId);
     if (actor) delete actor.pending_action;
     if (!actor || actor.current_hp === 0) continue;
@@ -342,6 +358,7 @@ function runTurn(
     }
     maintainStrongWeather(session, activeStates, nextLogs);
   }
+  runUpdate();
 
   // E. ROUND-END ENVIRONMENTAL & STATUS TICKS
   // Weather counts down first: on its last turn it ends before dealing damage (PS onFieldResidualOrder 1)
@@ -587,6 +604,7 @@ function runTurn(
     r.run();
     for (const c of activeStates) if (c.current_hp === 0 && hpBefore.get(c.id)! > 0 && !faintOrder.includes(c)) faintOrder.push(c);
   }
+  runUpdate();
 
   for (const c of activeStates) {
     if (!activeAtStart.has(c.id) && c.current_hp > 0) c.turns_on_field = (c.turns_on_field || 0) + 1;

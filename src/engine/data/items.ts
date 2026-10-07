@@ -105,10 +105,10 @@ const pinchStatBerry = (stat: string): Rule[] => [
   }
 ];
 
-// Helper to create status-curing berries (consumed)
+// Helper to create status-curing berries (consumed). PS cheriberry etc. onUpdate: eaten as soon as the status lands
 const statusCuringBerry = (status: string): Rule[] => [
   {
-    event: { id: "on_turn_start", parameters: {} },
+    event: { id: "on_update", parameters: {} },
     conditions: [
       { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: status } }
     ],
@@ -388,7 +388,7 @@ export const ItemMechanics: Record<string, Rule[]> = {
   "persim-berry": statusCuringBerry("confusion"),
   "lum-berry": [
     {
-      event: { id: "on_turn_start", parameters: {} },
+      event: { id: "on_update", parameters: {} },
       conditions: [
         { id: "check_status", parameters: { target: "self", operator: "Any Status" } },
         { id: "check_status", group: 1, parameters: { target: "self", operator: "Specific Status", status_value: "confusion" } }
