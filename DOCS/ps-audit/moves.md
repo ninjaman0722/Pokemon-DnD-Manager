@@ -297,6 +297,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
   - PS: data/moves.ts tidyup onHit — "if (active.removeVolatile('substitute')) success = true;" … "if (side.removeSideCondition(sideCondition)) {" (spikes, toxicspikes, stealthrock, stickyweb, gmaxsteelsurge), then "return !!this.boost({ atk: 1, spe: 1 }, pokemon, pokemon, null, false, true) || success;"
   - fix: clear-hazards (both sides) + remove substitutes.
   - PARTLY f217a2a: hazards off both sides + Atk/Spe; Substitutes are not removed
+  - FIXED eb02293 (Substitutes removed)
 
 ### magic-coat* (2015)
 - [wrong-value] [med] Magic Coat places Stealth Rock on the user's side; it should bounce reflectable status moves back.
