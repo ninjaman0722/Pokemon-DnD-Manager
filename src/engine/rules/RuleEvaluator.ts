@@ -102,7 +102,7 @@ export const ENGINE_EVENTS = [
   { id: 'on_fainting', label: 'On Fainting' },
   { id: 'on_stat_drop', label: 'On Stat Drop' },
   { id: 'on_using_move', label: 'On Using a Move', parameters: [{ id: 'move_type', label: 'Move Category', type: 'dynamic_list', list_source: 'move_category' }] },
-  { id: 'on_weather_change', label: 'On Weather Change' },
+  { id: 'on_weather_change', label: 'When the Weather Starts or Ends (checked after every action; Ice Face)' },
   { id: 'on_healing', label: 'On Healing' },
   { id: 'on_damage_calculation', label: 'On Damage Calculation (the hit Pokémon\'s rules unless Whose Rule says otherwise)', parameters: [{ id: 'owner', label: 'Whose Rule', type: 'select', options: ['Target', 'Attacker', 'Attacker Side', 'Target Side', 'Any'] }] },
   { id: 'on_switch_out', label: 'On Switch Out' },

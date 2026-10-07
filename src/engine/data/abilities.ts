@@ -3093,7 +3093,40 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     },
     {
       "event": {
-        "id": "on_form_shift",
+        "id": "on_weather_change",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "form_suffix": "-noice"
+          }
+        },
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "Hail"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "revert": "True",
+            "log_text": "❄️ [name]'s Ice Face restored its ice mask!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_enter_field",
         "parameters": {}
       },
       "conditions": [

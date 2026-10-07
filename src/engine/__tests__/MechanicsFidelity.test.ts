@@ -303,13 +303,14 @@ describe('VTT Pokémon RPG Mechanics Fidelity Integration Tests', () => {
       expect(updatedTarget.base_stats.speed).toBe(130);
       expect(updatedTarget.base_stats.defense).toBe(70);
 
-      // 2. Summon Hail/Snow Weather to Restore Mask
+      // 2. Snow starting restores the mask (PS iceface.onWeatherChange); snow already up would not
+      const snower = createMockPokemon('snower', 'player');
+      snower.moves_details = { Snowscape: { name: 'Snowscape', type: 'ice', category: 'status', power: 0, accuracy: null } } as any;
       const weatherSession = {
-        queued_actions: {},
-        active_pokemon_ids: ['eiscue'],
-        field_effects: { weather: 'Hail' }
+        queued_actions: { snower: { pokemonId: 'snower', type: 'FIGHT' as const, moveName: 'Snowscape', targetIds: ['snower'] } },
+        active_pokemon_ids: ['snower', 'eiscue']
       };
-      const resWeather = resolveTurn([updatedTarget], [updatedTarget], weatherSession, {});
+      const resWeather = resolveTurn([snower, updatedTarget], [snower, updatedTarget], weatherSession, {});
       const restoredTarget = resWeather.updatedCombatants?.find(c => c.id === 'eiscue') || updatedTarget;
       expect(restoredTarget.species_id).toBe('eiscue');
       expect(restoredTarget.base_stats.speed).toBe(50);

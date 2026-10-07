@@ -127,3 +127,21 @@ describe('Imposter (PS data/abilities.ts imposter.onSwitchIn: foe.active[length 
   it('homebrew: an ability with only the imposter_transform action does the same', () => check({ ability_id: 'mimic',
     custom_ability: { id: 'mimic', triggers: [{ event: { id: 'on_enter_field' }, conditions: [], actions: [{ id: 'imposter_transform', parameters: {} }] }] } }));
 });
+
+describe('Ice Face restores its mask only when hail / snow starts or on entry (PS data/abilities.ts iceface.onWeatherChange / onStart)', () => {
+  const noice = (extra: Record<string, any> = {}) => mon('e', 'opponent', { ability_id: 'ice-face', species_id: 'eiscue-noice', types: ['ice'],
+    form_base: { species_id: 'eiscue', types: ['ice'], base_stats: stats }, ...extra });
+  const snowscape = status('Snowscape');
+  it('official: snow already up -> stays Noice; Snowscape this turn -> mask back', () => {
+    expect(turn([mon('a', 'player'), noice()], { a: ['Splash', 'a'] }, {}, { field_effects: { weather: 'Snow' } })('e').species_id).toBe('eiscue-noice');
+    const get = turn([mon('a', 'player', { moves_details: { ...moves, Snowscape: snowscape } }), noice()], { a: ['Snowscape', 'a'] });
+    expect(get.res.updatedCombatants!.length).toBe(2);
+    expect(get('e').species_id).toBe('eiscue');
+  });
+  it('homebrew: an ability with the same on_weather_change rule does the same', () => {
+    const custom_ability = { id: 'mask', triggers: JSON.parse(JSON.stringify(AbilityMechanics['ice-face'])) };
+    expect(turn([mon('a', 'player'), noice({ ability_id: 'mask', custom_ability })], { a: ['Splash', 'a'] }, {}, { field_effects: { weather: 'Snow' } })('e').species_id).toBe('eiscue-noice');
+    const get = turn([mon('a', 'player', { moves_details: { ...moves, Snowscape: snowscape } }), noice({ ability_id: 'mask', custom_ability })], { a: ['Snowscape', 'a'] });
+    expect(get('e').species_id).toBe('eiscue');
+  });
+});

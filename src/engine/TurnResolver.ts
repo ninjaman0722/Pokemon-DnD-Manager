@@ -180,7 +180,19 @@ function runTurn(
 
   // PS eachEvent('Update') after every action (sim/battle.ts runAction): status berries are eaten as soon as the status
   // lands (cheriberry.onUpdate, lumberry.onAfterSetStatus), not at the next turn start; never under a foe's Unnerve.
+  // PS onWeatherChange (Ice Face): abilities react when the weather is set or ends, checked at the same points
+  let lastWeather = String(session.field_effects?.weather || 'clear').toLowerCase();
   const runUpdate = () => {
+    const weatherNow = String(session.field_effects?.weather || 'clear').toLowerCase();
+    if (weatherNow !== lastWeather) {
+      lastWeather = weatherNow;
+      for (const c of activeStates) {
+        const rules = getAbilityTriggers(c).filter((r: any) => r.event?.id === 'on_weather_change');
+        if (c.current_hp <= 0 || rules.length === 0) continue;
+        const res = runRules('on_weather_change', rules, { attacker: c, activeCombatants: activeStates, session, dmOverrides });
+        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+      }
+    }
     for (const c of activeStates) {
       if (c.current_hp <= 0) continue;
       const ofUpdate = (rules: any[]) => rules.filter((r: any) => r.event?.id === 'on_update');
