@@ -18,6 +18,8 @@ git -C ~/Projects/reference/pokemon-showdown pull --depth 1
 Official move mechanics come from PS, not from memory or PokéAPI. `npm run build:ps-data` (optionally `-- <path to the PS clone>`) imports PS `data/moves.ts` with Node's built-in TypeScript stripping (Node 22.6+, no dependency) and writes `src/engine/data/psMoves.json`: per PS id, only the mechanics fields (priority, flags, critRatio, willCrit, multihit, recoil, drain, heal, target, status, volatileStatus, boosts, self, selfBoost, secondaries, ignoreImmunity, breaksProtect, ohko...). Handler functions are dropped. CAP/LGPE/Custom/Future/Unobtainable/Gigantamax and Z/Max moves are skipped; Past moves are kept. The JSON is committed, so the app never needs the clone. Re-run it after `git pull` in the clone and commit the diff.
 
 - `src/engine/psMoves.ts`: `toPsId` (our 'close-combat' / "King's Shield" -> PS 'closecombat'), `getPsMove`, `withShowdownData` (lays PS priority, flags, crit ratio and the `ps` effect fields over an official move; homebrew moves, `custom: true`, keep their own).
+- The same script writes `src/engine/data/psAbilities.json`: the PS `flags.breakable` ability ids. `isBreakableAbility` / `isAbilityBypassedFor` (CombatantProperties.ts) use it, so Mold Breaker, Teravolt and Turboblaze ignore exactly those (a homebrew ability counts as breakable unless it says `mold_breaker_immune`).
+- Status names compare only through `statusId` / `statusMatches` (rules/ruleHelpers.ts): every spelling maps to the PS condition id, and expecting poison also matches bad poison (PS `status === 'psn' || status === 'tox'`).
 - `npm run check:ps-data` cross-checks PS against PokéAPI (type, power, accuracy, PP, priority, crit stage, drain/recoil, hit count) and prints every disagreement. It caches PokéAPI under `$TMPDIR/pokeapi-moves`. Two independent sources agreeing is the hallucination guard; where they disagree, PS wins for mechanics.
 
 ## Damage modifiers: owner and step
@@ -25,7 +27,7 @@ Official move mechanics come from PS, not from memory or PokéAPI. `npm run buil
 A `multiply_damage` rule (ability, item, homebrew) says **whose** it is and **where** it applies, like a PS handler name:
 - the passive (or on_damage_calculation) event's `owner`: `Attacker` (PS onBasePower / onModifyAtk / onModifyDamage), `Target` (onSourceBasePower / onSourceModifyAtk / onSourceModifyDamage / onModifyDef), `Attacker Side` / `Target Side` (onAlly*, the holder included) or `Any` (onAny*). Without one, rules testing check_is_target / check_attacker_is_enemy are the target's, check_attacker_is_ally the attacker side's, check_target_is_ally the target side's, on_damage_calculation the target's, and anything else the attacker's.
 - the action's `step`: `Base Power`, `Attack`, `Defense` or `Damage` (default). `multiply_base_power` is always Base Power. Multipliers may be fractions (`5324/4096`).
-`getDamageModifiers` (CombatantProperties.ts) gathers them per step; Mold Breaker skips the defending side's abilities.
+`getDamageModifiers` (CombatantProperties.ts) gathers them per step; Mold Breaker skips the defending side's breakable abilities.
 
 ## Rules
 
@@ -72,6 +74,9 @@ A `multiply_damage` rule (ability, item, homebrew) says **whose** it is and **wh
 - **One secondary roll per move and target:** all secondaries of a move share the `willApplyEffect_` key (Fire Fang's burn and flinch land together); PS rolls each secondary separately, per hit.
 - **Spread moves blocked by Dazzling / Queenly Majesty / Armor Tail** are blocked per target; PS fails the whole move.
 - **Disguise** doesn't block confusion self-hits (PS: it does, the self-hit is a Move-type effect).
+- **Lightning Rod / Storm Drain redirection** happens in the executor only (the turn preview still shows the original target), and with several holders the first active one wins, not PS speed order. Levitate's Ground immunity is likewise applied in the executor; the preview reads the type chart.
+- **Pastel Veil** cures poisoned allies at turn start, not the instant an ally switches in (PS onAnySwitchIn).
+- **Mold Breaker vs stat drops** skips the target's whole stat-drop check when its ability is breakable, items included (Clear Amulet should still block).
 
 ## PS vs PokéAPI disagreements (`npm run check:ps-data`, Oct 2026)
 

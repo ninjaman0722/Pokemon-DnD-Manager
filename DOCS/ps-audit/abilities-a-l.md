@@ -800,6 +800,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `turn/TurnMoveExecutor.ts:846-861` (no magic_guard check).
   - PS: magicguard.onDamage — "if (effect.effectType !== 'Move') { ... return false; }"
   - fix: skip recoil when the attacker has magic_guard.
+  - FIXED 8f06d96
 
 ### iron-fist
 - [missing-handler] [high] Never triggers: official moves have no `punch` flag and moveGroups.json has no punch list (X3).
@@ -890,6 +891,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3832-3848.
   - PS: longreach.onModifyMove — "delete move.flags['contact'];"
   - fix: a "no contact" property read by check_move_flag contact.
+  - FIXED 8f06d96 (prevents_contact, read by makesContact and check_move_flag contact on a hit)
 
 ## Missing entries (standard PS abilities a–l we don't have)
 

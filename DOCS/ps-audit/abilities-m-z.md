@@ -27,6 +27,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/turn/TurnMoveExecutor.ts:846-852 (contact recoil), :303-305 (recoil_half_hp_move) — no `magic_guard` / on_damage_calculation check.
   - PS: data/abilities.ts magicguard.onDamage — "if (effect.effectType !== 'Move') { ... return false; }"
   - fix: route those two damage paths through the same indirect-damage helper (indirectDamageMultiplier / magic_guard check).
+  - FIXED 8f06d96 (contact recoil and Mind Blown / Steel Beam self-damage)
 
 ### magician
 - [missing-handler] [med] No effect: never steals the target's item after a damaging move.
@@ -451,6 +452,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - PS: data/abilities.ts roughskin.onDamagingHit — "if (this.checkMoveMakesContact(move, source, target, true)) { this.damage(source.baseMaxhp / 8, source, target);" (flags: {} — not breakable; onDamagingHit runs even if the target fainted)
   - fix: use the contact flag (after Global note 2 is fixed), drop the `target.current_hp > 0` and `!attackerBypasses` guards, respect Magic Guard / Long Reach / Protective Pads.
   - PARTLY 87557c8: contact flag, fires when the hit KOs the holder, not stopped by Mold Breaker; Magic Guard / Long Reach / Protective Pads still open
+  - FIXED 8f06d96 (Magic Guard, Long Reach, Protective Pads via makesContact / blocksIndirectDamage)
 
 ### run-away
 - no finding (PS has no battle handler).
