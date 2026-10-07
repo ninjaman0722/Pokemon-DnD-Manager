@@ -330,3 +330,24 @@ describe('Multi-accuracy moves (PS sim/battle-actions.ts hitStepMoveHitLoop mult
     expect(kick('Stomp3', { willHit_a_with_Stomp3_on_t_hit_1: false })).toBe(6);
   });
 });
+
+describe('Pinch HP berries confuse a nature that dislikes them (PS data/items.ts figyberry / wikiberry onEat: getNature().minus)', () => {
+  // Tackle with STAB = 28: 60 -> 32 HP (16%), the berry heals floor(200 / 3) = 66 -> 98
+  const bite = (extra: Record<string, any>) => turn([mon('a', 'player'), mon('t', 'opponent', { current_hp: 60, ...extra })], { a: ['Tackle', 't'] })('t');
+  it('Figy Berry: Modest (-Atk) holder heals and is confused; Adamant only heals', () => {
+    const modest = bite({ held_item_id: 'figy-berry', nature: 'Modest' });
+    expect(modest.current_hp).toBe(98);
+    expect(has(modest, /confus/i)).toBe(true);
+    const adamant = bite({ held_item_id: 'figy-berry', nature: 'Adamant' });
+    expect(adamant.current_hp).toBe(98);
+    expect(has(adamant, /confus/i)).toBe(false);
+    expect(has(bite({ held_item_id: 'wiki-berry', nature: 'adamant' }), /confus/i)).toBe(true);
+  });
+  it('homebrew: check_nature_lowers in a custom rule', () => {
+    const ab = { id: 'hb', name: 'Homebrew', triggers: [{ event: { id: 'passive' }, conditions: [{ id: 'check_nature_lowers', parameters: { target: 'self', operator: 'Equal To', stat: 'speed' } }], actions: [{ id: 'status_immunity_all', parameters: {} }] }] };
+    const toxic = { Toxic: { name: 'Toxic', type: 'poison', category: 'status', power: 0, accuracy: null } };
+    const hit = (nature: string) => turn([mon('a', 'player', { moves_details: toxic }), mon('t', 'opponent', { ability_id: 'hb', custom_ability: ab, nature })], { a: ['Toxic', 't'] })('t');
+    expect(has(hit('Brave'), /poison/i)).toBe(false);
+    expect(has(hit('Hardy'), /poison/i)).toBe(true);
+  });
+});

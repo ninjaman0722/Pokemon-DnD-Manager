@@ -40,7 +40,17 @@ const typeReductionBerry = (type: string): Rule[] => [
 ];
 
 // Helper to create pinch HP healing berries (restores 1/3 HP, or 2/3 HP if Ripen is active)
-const pinchHpBerry = (): Rule[] => [
+const pinchHpBerry = (stat: string): Rule[] => [
+  // PS data/items.ts figyberry / wikiberry / magoberry / aguavberry / iapapaberry onEat: a nature that lowers `stat`
+  // also confuses (listed first: the heal below lifts the HP over the line)
+  {
+    event: { id: "on_hp_drops_below", parameters: { threshold: 25 } },
+    conditions: [
+      { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } },
+      { id: "check_nature_lowers", parameters: { target: "self", operator: "Equal To", stat } }
+    ],
+    actions: [{ id: "apply_status", parameters: { target: "self", status_name: "Confused" } }]
+  },
   // Group 0: No Ripen (heals 1/3)
   {
     event: { id: "on_hp_drops_below", parameters: { threshold: 25 } },
@@ -318,11 +328,11 @@ export const ItemMechanics: Record<string, Rule[]> = {
   ],
 
   // --- PINCH HP & STAT BERRIES ---
-  "aguav-berry": pinchHpBerry(),
-  "figy-berry": pinchHpBerry(),
-  "iapapa-berry": pinchHpBerry(),
-  "mago-berry": pinchHpBerry(),
-  "wiki-berry": pinchHpBerry(),
+  "aguav-berry": pinchHpBerry("special-defense"),
+  "figy-berry": pinchHpBerry("attack"),
+  "iapapa-berry": pinchHpBerry("defense"),
+  "mago-berry": pinchHpBerry("speed"),
+  "wiki-berry": pinchHpBerry("special-attack"),
 
   "liechi-berry": pinchStatBerry("Attack"),
   "ganlon-berry": pinchStatBerry("Defense"),

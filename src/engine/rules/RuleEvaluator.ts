@@ -5,6 +5,7 @@
 //   evaluateRuleBlock / evaluateAllConditions / evaluateFormula are the building blocks.
 // CombatantProperties imports this module and this module imports it back; that is safe because neither side
 // calls the other while loading.
+import { NATURE_MODIFIERS } from '../../utils/constants';
 import { TrainerSkillMechanics } from '../data/skills';
 import { MoveMechanics } from '../data/MoveMechanics';
 import moveGroups from '../data/moveGroups.json';
@@ -143,6 +144,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_is_target', label: 'User is Target / Defender', parameters: [] },
   { id: 'check_turns_on_field', label: 'User Turns on Field Is', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'turns', label: 'Turns', type: 'number', default: 0 }] },
   { id: 'check_species', label: 'Entity Species Is', parameters: [target, isOp, { id: 'species_id', label: 'Species ID', type: 'string', placeholder: 'e.g. pikachu' }, { id: 'include_forms', label: 'Include Its Forms (e.g. marowak-alola)', type: 'select', options: ['false', 'true'] }] },
+  { id: 'check_nature_lowers', label: "Entity's Nature Lowers Stat (Figy / Wiki / Mago / Aguav / Iapapa)", parameters: [target, isOp, { id: 'stat', label: 'Stat', type: 'select', options: ['attack', 'defense', 'special-attack', 'special-defense', 'speed'] }] },
   { id: 'check_form', label: 'Entity Is In Form (species ends with)', parameters: [target, isOp, { id: 'form_suffix', label: 'Form Suffix', type: 'string', placeholder: 'e.g. -busted' }] },
   { id: 'check_move_action', label: 'Move Executes Action', parameters: [{ id: 'operator', label: 'Has Action', type: 'select', options: ['Equal To', 'Not Equal To'] }, { id: 'action_id', label: 'Action ID', type: 'string', placeholder: 'e.g. deal_damage' }] },
   { id: 'check_grounded', label: 'Entity is Grounded', parameters: [target] },
@@ -382,6 +384,14 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       const want = norm(params.species_id);
       const forms = params.include_forms === true || norm(params.include_forms) === 'true';
       return is(op, list.some(r => norm(r.species_id) === want || (forms && norm(r.species_id).startsWith(want + '-'))));
+    }
+
+    case 'check_nature_lowers': {
+      // PS figyberry.onEat: `if (pokemon.getNature().minus === 'atk')`
+      const resolved = subject();
+      if (!resolved) return false;
+      const key = Object.keys(NATURE_MODIFIERS).find(k => norm(k) === norm(resolved.nature || 'hardy'));
+      return is(op, !!key && norm(NATURE_MODIFIERS[key].down) === norm(params.stat));
     }
 
     case 'check_form': {
