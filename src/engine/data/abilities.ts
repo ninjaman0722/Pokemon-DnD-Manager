@@ -4726,6 +4726,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   ],
   "poison-heal": [
     {
+      "event": { "id": "passive", "parameters": {} },
+      "conditions": [],
+      "actions": [{ "id": "poison_heal", "parameters": {} }]
+    },
+    {
       "event": {
         "id": "on_turn_end",
         "parameters": {}

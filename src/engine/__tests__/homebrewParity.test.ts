@@ -172,7 +172,7 @@ describe('homebrew parity for engine properties', () => {
       }
       const foe = mon('foe', { side: 'opponent' });
       poisonOnHit(mon('a'), foe);
-      expect(foe.status_conditions.map((s: any) => s.type)).toEqual(['poisoned']);
+      expect(foe.status_conditions.map((s: any) => s.type)).toEqual(['Poisoned']);
     });
 
     it('secondary_chance_multiplier: official Serene Grace and a homebrew copy both double the chance', () => {
@@ -180,7 +180,7 @@ describe('homebrew parity for engine properties', () => {
       for (const owner of [mon('a', { ability_id: 'serene-grace' }), mon('a', { ability_id: 'homebrew', custom_ability: homebrew(passive('secondary_chance_multiplier', { multiplier: 2 })) })]) {
         const foe = mon('foe', { side: 'opponent' });
         poisonOnHit(owner, foe, 50);
-        expect(foe.status_conditions.map((s: any) => s.type)).toEqual(['poisoned']);
+        expect(foe.status_conditions.map((s: any) => s.type)).toEqual(['Poisoned']);
       }
       const foe = mon('foe', { side: 'opponent' });
       poisonOnHit(mon('a'), foe, 50);

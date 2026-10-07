@@ -430,7 +430,7 @@ describe('Held Items Backlog Integration Tests', () => {
       expect(updatedHolder.held_item_consumed).toBe(true);
     });
 
-    it('Mental Herb should cure Taunted and Confused status conditions', () => {
+    it('Mental Herb cures Taunted but not Confused (PS data/items.ts mentalherb: attract, taunt, encore, torment, disable, healblock)', () => {
       const holder = createMockPokemon('holder', 'player', 'mental-herb', { 
         status_conditions: [{ type: 'taunted', turns_active: 1 }, { type: 'confused', turns_active: 2 }]
       });
@@ -441,7 +441,7 @@ describe('Held Items Backlog Integration Tests', () => {
       
       const res = resolveTurn([holder], [holder], session, {});
       const updatedHolder = res.updatedCombatants!.find(c => c.id === 'holder');
-      expect(updatedHolder.status_conditions.length).toBe(0);
+      expect(updatedHolder.status_conditions.map((s: any) => s.type)).toEqual(['confused']);
       expect(updatedHolder.held_item_id).toBeNull();
       expect(updatedHolder.held_item_consumed).toBe(true);
     });

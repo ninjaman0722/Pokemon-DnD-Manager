@@ -26,9 +26,11 @@ import {
   resolveCustomAbilityLog
 } from '../CombatantProperties';
 import {
-  MAJOR_STATUSES,
   STAT_STAGE_KEYS,
-  VOLATILE_STATUSES,
+  isMajorStatus,
+  isVolatileStatus,
+  storedStatusName,
+  statusMatches,
   getHighestBaseStatKey,
   getStatStageValue,
   hasStatus,
@@ -451,12 +453,13 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       const resolved = subject();
       if (!resolved) return false;
       const conditions = resolved.status_conditions || [];
-      const hasMajor = conditions.some(c => !c.is_volatile);
+      // A major status (PS pokemon.status); a homebrew status counts unless flagged or known volatile
+      const hasMajor = conditions.some(c => isMajorStatus(c.type) || (!c.is_volatile && !isVolatileStatus(c.type)));
       const expected = norm(params.status_value);
       if (op === 'Any Status') return hasMajor;
       if (op === 'No Status') return !hasMajor;
       if (op === 'Specific Status') {
-        const comatose = ['sleep', 'asleep'].includes(expected) &&
+        const comatose = statusMatches(expected, 'sleep') &&
           checkDynamicProperty(resolved, engineState(context), 'comatose_status_treatment');
         return comatose || hasStatus(resolved, expected);
       }
@@ -971,13 +974,14 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         break;
 
       case 'cure_status': {
+        // 'major' = the one major status (PS cureStatus: Lum Berry, Natural Cure); 'any' = everything
         const statusToCure = norm(params.status_name) || 'any';
         for (const t of targets) {
           if (!t.status_conditions) continue;
           const before = t.status_conditions.length;
           t.status_conditions = statusToCure === 'any' || statusToCure === 'all'
             ? []
-            : t.status_conditions.filter((sc: any) => !hasStatus({ status_conditions: [sc] }, statusToCure));
+            : t.status_conditions.filter((sc: any) => statusToCure === 'major' ? !isMajorStatus(sc.type) : !statusMatches(sc.type, statusToCure));
           if (t.status_conditions.length < before) {
             result.badges.push(fillLog(params.log_text || `✨ ${nameOf(t)} was cured of their status!`, {
               '[name]': nameOf(t), '[ability]': abilityName(user)
@@ -1249,7 +1253,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         for (const t of targets) {
           t.status_conditions = t.status_conditions || [];
           if (hasStatus(t, 'disabled')) continue;
-          t.status_conditions.push({ type: 'disabled', turns_active: 0, disabled_move: moveName } as any);
+          t.status_conditions.push({ type: 'disabled', turns_active: 0, is_volatile: true, disabled_move: moveName } as any);
           result.badges.push(`🔒 ${nameOf(t)}'s ${moveName} was disabled!`);
         }
         break;
@@ -1358,11 +1362,12 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
       continue;
     }
     t.status_conditions = t.status_conditions || [];
-    const status = norm(app.status);
-    const blockedByMajor = MAJOR_STATUSES.includes(status) && t.status_conditions.some((sc: any) => MAJOR_STATUSES.includes(norm(sc.type)));
-    if (blockedByMajor || t.status_conditions.some((sc: any) => norm(sc.type) === status)) continue;
-    t.status_conditions.push({ type: app.status, turns_active: 0, is_volatile: VOLATILE_STATUSES.includes(status) });
-    res.badges.push(`✨ ${t.name} was afflicted with ${app.status}!`);
+    // One major status at a time (PS pokemon.setStatus fails if it has one); no doubled volatiles. Any spelling.
+    const blockedByMajor = isMajorStatus(app.status) && t.status_conditions.some((sc: any) => isMajorStatus(sc.type));
+    if (blockedByMajor || t.status_conditions.some((sc: any) => statusMatches(sc.type, app.status) && statusMatches(app.status, sc.type))) continue;
+    const type = storedStatusName(app.status);
+    t.status_conditions.push({ type, turns_active: 0, is_volatile: isVolatileStatus(type) });
+    res.badges.push(`✨ ${t.name} was afflicted with ${type}!`);
   }
 
   for (const fc of res.formChanges || []) {

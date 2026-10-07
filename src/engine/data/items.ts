@@ -360,7 +360,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
         { id: "check_status", group: 1, parameters: { target: "self", operator: "Specific Status", status_value: "confusion" } }
       ],
       actions: [
-        { id: "cure_status", parameters: { target: "self", status_name: "any" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "major" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "confusion" } },
         { id: "consume_held_item", parameters: { target: "self" } }
       ]
     }
@@ -1008,55 +1009,44 @@ export const ItemMechanics: Record<string, Rule[]> = {
     }
   ],
   "mental-herb": [
+    // PS data/items.ts mentalherb onUpdate: any of attract, taunt, encore, torment, disable, healblock -> remove them all (not confusion)
     {
       event: { id: "on_turn_start", parameters: {} },
       conditions: [
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "taunt" }, group: 0 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "taunted" }, group: 1 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "confused" }, group: 2 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "confusion" }, group: 3 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "attract" }, group: 4 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "disable" }, group: 5 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "encore" }, group: 6 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "torment" }, group: 7 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "heal-block" }, group: 8 }
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "attract" }, group: 0 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "taunt" }, group: 1 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "encore" }, group: 2 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "torment" }, group: 3 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "disable" }, group: 4 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "heal block" }, group: 5 }
       ],
       actions: [
-        { id: "cure_status", parameters: { target: "self", status_name: "taunt" } },
-        { id: "cure_status", parameters: { target: "self", status_name: "taunted" } },
-        { id: "cure_status", parameters: { target: "self", status_name: "confused" } },
-        { id: "cure_status", parameters: { target: "self", status_name: "confusion" } },
         { id: "cure_status", parameters: { target: "self", status_name: "attract" } },
-        { id: "cure_status", parameters: { target: "self", status_name: "disable" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "taunt" } },
         { id: "cure_status", parameters: { target: "self", status_name: "encore" } },
         { id: "cure_status", parameters: { target: "self", status_name: "torment" } },
-        { id: "cure_status", parameters: { target: "self", status_name: "heal-block" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "disable" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "heal block" } },
         { id: "consume_held_item", parameters: { target: "self" } }
       ]
     },
     {
       event: { id: "on_turn_end", parameters: {} },
       conditions: [
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "taunt" }, group: 0 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "taunted" }, group: 1 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "confused" }, group: 2 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "confusion" }, group: 3 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "attract" }, group: 4 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "disable" }, group: 5 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "encore" }, group: 6 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "torment" }, group: 7 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "heal-block" }, group: 8 }
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "attract" }, group: 0 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "taunt" }, group: 1 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "encore" }, group: 2 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "torment" }, group: 3 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "disable" }, group: 4 },
+        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "heal block" }, group: 5 }
       ],
       actions: [
-        { id: "cure_status", parameters: { target: "self", status_name: "taunt" } },
-        { id: "cure_status", parameters: { target: "self", status_name: "taunted" } },
-        { id: "cure_status", parameters: { target: "self", status_name: "confused" } },
-        { id: "cure_status", parameters: { target: "self", status_name: "confusion" } },
         { id: "cure_status", parameters: { target: "self", status_name: "attract" } },
-        { id: "cure_status", parameters: { target: "self", status_name: "disable" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "taunt" } },
         { id: "cure_status", parameters: { target: "self", status_name: "encore" } },
         { id: "cure_status", parameters: { target: "self", status_name: "torment" } },
-        { id: "cure_status", parameters: { target: "self", status_name: "heal-block" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "disable" } },
+        { id: "cure_status", parameters: { target: "self", status_name: "heal block" } },
         { id: "consume_held_item", parameters: { target: "self" } }
       ]
     }

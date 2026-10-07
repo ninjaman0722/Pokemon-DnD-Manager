@@ -24,7 +24,7 @@ import {
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
 import moveGroups from '../data/moveGroups.json';
-import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, MAJOR_STATUSES } from '../rules/ruleHelpers';
+import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, isMajorStatus } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { showdownMoveRules, mergeMoveRules } from '../ShowdownMoveRules';
 import { withShowdownData, getPsMove } from '../psMoves';
@@ -557,7 +557,7 @@ export function executeMoveAction(
           const inflict = (status: string, log: string) => {
             if (isImmuneToStatus(actor, status, engineContext)) return;
             actor.status_conditions = actor.status_conditions || [];
-            if (actor.status_conditions.some((s: any) => MAJOR_STATUSES.includes(s.type.toLowerCase()))) return;
+            if (actor.status_conditions.some((s: any) => isMajorStatus(s.type))) return;
             actor.status_conditions.push({ type: status, turns_active: 0 });
             statusUpdates[actor.id] = actor.status_conditions;
             nextLogs.push(log);

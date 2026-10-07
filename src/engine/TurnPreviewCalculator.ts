@@ -3,7 +3,7 @@ import { getEffectiveSpeed, getInitiativeScore, speedContext } from './turnOrder
 import { getTypeMultiplier } from './TypeDictionary';
 import { moveSecondaryStatus } from './ShowdownMoveRules';
 import { withShowdownData } from './psMoves';
-import { moveHasFlag } from './rules/ruleHelpers';
+import { moveHasFlag, statusMatches, isMajorStatus } from './rules/ruleHelpers';
 import { checkDynamicProperty, getModifiedMovePriority, getAbilityStatusOverrideKey, getCritChance } from './CombatantProperties';
 import { moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from './rolls';
 
@@ -163,23 +163,14 @@ export function calculateTurnPreview(
             let cured = false;
             const conditions = actor.status_conditions || [];
 
-            if (heldItem === 'chesto-berry' && conditions.some((s: any) => ['asleep', 'sleep'].includes(s.type.toLowerCase()))) {
-              actor.status_conditions = conditions.filter((s: any) => !['asleep', 'sleep'].includes(s.type.toLowerCase()));
-              cured = true;
-            } else if (heldItem === 'cheri-berry' && conditions.some((s: any) => ['paralyzed', 'paralysis'].includes(s.type.toLowerCase()))) {
-              actor.status_conditions = conditions.filter((s: any) => !['paralyzed', 'paralysis'].includes(s.type.toLowerCase()));
-              cured = true;
-            } else if (heldItem === 'pecha-berry' && conditions.some((s: any) => ['poisoned', 'poison', 'badly poisoned', 'bad_poison'].includes(s.type.toLowerCase()))) {
-              actor.status_conditions = conditions.filter((s: any) => !['poisoned', 'poison', 'badly poisoned', 'bad_poison'].includes(s.type.toLowerCase()));
-              cured = true;
-            } else if (heldItem === 'rawst-berry' && conditions.some((s: any) => ['burned', 'burn'].includes(s.type.toLowerCase()))) {
-              actor.status_conditions = conditions.filter((s: any) => !['burned', 'burn'].includes(s.type.toLowerCase()));
-              cured = true;
-            } else if (heldItem === 'aspear-berry' && conditions.some((s: any) => ['frozen', 'freeze'].includes(s.type.toLowerCase()))) {
-              actor.status_conditions = conditions.filter((s: any) => !['frozen', 'freeze'].includes(s.type.toLowerCase()));
+            // The status berries' cures (data/items.ts statusCuringBerry), any spelling (ruleHelpers statusMatches)
+            const berryCures: Record<string, string> = { 'chesto-berry': 'sleep', 'cheri-berry': 'paralysis', 'pecha-berry': 'poison', 'rawst-berry': 'burn', 'aspear-berry': 'freeze' };
+            const cure = berryCures[heldItem];
+            if (cure && conditions.some((s: any) => statusMatches(s.type, cure))) {
+              actor.status_conditions = conditions.filter((s: any) => !statusMatches(s.type, cure));
               cured = true;
             } else if (heldItem === 'lum-berry') {
-              actor.status_conditions = [];
+              actor.status_conditions = conditions.filter((s: any) => !isMajorStatus(s.type) && !statusMatches(s.type, 'confusion'));
               cured = true;
             }
 

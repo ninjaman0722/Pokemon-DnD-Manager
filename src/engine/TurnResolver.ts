@@ -12,7 +12,7 @@ import {
 import { evaluateAllConditions, broadcastBattleEvent, runRules } from './rules/RuleEvaluator';
 
 import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
-import { weatherMatches } from './rules/ruleHelpers';
+import { weatherMatches, isMajorStatus } from './rules/ruleHelpers';
 import { WeatherMechanics, TerrainMechanics } from './data/fields';
 import { StatusMechanics } from './data/statuses';
 import { TrainerSkillMechanics } from './data/skills';
@@ -471,8 +471,8 @@ function runTurn(
           choices: alliesWithStatus.map((a: any) => ({ value: a.id, label: `${a.name || a.species_id} (${a.status_conditions.map((s: any) => s.type).join(', ')})` }))
         });
         const targetAlly = alliesWithStatus.find((a: any) => a.id === pick) || alliesWithStatus[0];
-        const curableTypes = ['burn', 'paralysis', 'sleep', 'poison', 'badly poisoned', 'freeze'];
-        const condIndex = targetAlly.status_conditions.findIndex((cond: any) => curableTypes.includes(cond.type.toLowerCase()));
+        // PS healer onResidual: cureStatus() = the major status
+        const condIndex = targetAlly.status_conditions.findIndex((cond: any) => isMajorStatus(cond.type));
         if (condIndex !== -1) {
           const removed = targetAlly.status_conditions.splice(condIndex, 1)[0];
           statusUpdates[targetAlly.id] = targetAlly.status_conditions;

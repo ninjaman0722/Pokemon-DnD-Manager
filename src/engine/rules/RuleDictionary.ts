@@ -183,7 +183,7 @@ export const ACTIONS: RuleActionDef[] = [
     label: 'Cure Status Condition',
     parameters: [
       { id: 'target', label: 'Target', type: 'target_selector' },
-      { id: 'status_name', label: 'Status (or "all" / "any")', type: 'string', placeholder: 'e.g. Burn, Paralysis, all, any' },
+      { id: 'status_name', label: 'Status ("major" = the one major status, "all" = everything)', type: 'string', placeholder: 'e.g. Burn, Paralysis, major, all' },
       { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name] cured status!' }
     ]
   },

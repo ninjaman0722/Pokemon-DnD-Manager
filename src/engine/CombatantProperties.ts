@@ -4,7 +4,7 @@ import { WeatherMechanics, TerrainMechanics, RoomMechanics } from './data/fields
 import { MoveMechanics } from './data/MoveMechanics';
 import { StatusMechanics } from './data/statuses';
 import { TypeEffectiveness } from './TypeDictionary';
-import { weatherMatches, moveHasFlag, moveSlug } from './rules/ruleHelpers';
+import { weatherMatches, moveHasFlag, moveSlug, statusMatches } from './rules/ruleHelpers';
 import { getPsMove, toPsId } from './psMoves';
 import { getAbilityTriggers, getItemTriggers, abilityHas } from './rules/triggers';
 
@@ -501,10 +501,6 @@ export function getPassiveActionParameters(combatant: any, state: any, actionId:
 
 const lettersOnly = (s: any) => String(s ?? '').toLowerCase().replace(/[^a-z]/g, '');
 
-const STATUS_CANON: Record<string, string> = {
-  asleep: 'sleep', paralyzed: 'paralysis', poisoned: 'poison', confused: 'confusion', infatuated: 'infatuation', taunted: 'taunt'
-};
-const canonStatus = (s: any) => { const v = String(s || '').trim().toLowerCase(); return STATUS_CANON[v] || v; };
 
 // The editor's Immunity block stores { immunity_type, ... }; these are the properties each kind provides.
 const IMMUNITY_TYPE_PROPERTY: Record<string, string> = {
@@ -539,13 +535,16 @@ function actionProvides(action: any, actionId: string): Record<string, any> | nu
   const p = action.parameters || {};
   if (action.id === actionId) return p;
   const without = (...keys: string[]) => { const c = { ...p }; keys.forEach(k => delete c[k]); return c; };
-  const status = actionId.startsWith('status_immunity_') ? canonStatus(actionId.slice('status_immunity_'.length)) : null;
+  const status = actionId.startsWith('status_immunity_') ? actionId.slice('status_immunity_'.length) : null;
   const stat = actionId === 'stat_drop_immunity_all' ? 'all' : actionId.startsWith('stat_drop_immunity_') ? actionId.slice('stat_drop_immunity_'.length).toLowerCase() : null;
-  const statusOk = (s: any) => status !== null && (String(s || '').toLowerCase() === 'all' || canonStatus(s) === status);
+  const statusOk = (s: any) => status !== null && (String(s || '').toLowerCase() === 'all' || statusMatches(status, s));
   const statOk = (s: any) => {
     const v = String(s || '').toLowerCase();
     return stat !== null && (v === 'all' || (stat !== 'all' && v === stat));
   };
+
+  // A homebrew passive named status_immunity_<any spelling> (status_immunity_asleep provides status_immunity_sleep)
+  if (status !== null && String(action.id).startsWith('status_immunity_') && statusOk(String(action.id).slice('status_immunity_'.length))) return p;
 
   switch (action.id) {
     case 'immunity': {
@@ -604,9 +603,9 @@ export function checkDynamicProperty(
 
   // Direct array checks for status_immunities
   if (actionId.startsWith('status_immunity_')) {
-    const targetStatus = canonStatus(actionId.replace('status_immunity_', ''));
+    const targetStatus = actionId.replace('status_immunity_', '');
     const checkArray = (arr: any) => Array.isArray(arr) &&
-      arr.some(x => String(x).toLowerCase() === 'all' || canonStatus(x) === targetStatus);
+      arr.some(x => String(x).toLowerCase() === 'all' || statusMatches(targetStatus, x));
     if (checkArray(combatant.ability?.status_immunities)) return true;
     if (checkArray(combatant.custom_ability?.status_immunities)) return true;
     if (!combatant.held_item_consumed && !isMagicRoomActive(state)) {
@@ -1503,16 +1502,8 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
     combatant = combatantOrAbilityId;
   }
   
-  const rawSt = statusName.toLowerCase();
-  const st = rawSt.replace(/[\s_-]/g, '');
-  
-  const aliasMap: Record<string, string> = {
-    'paralysis': 'paralyzed', 'paralyzed': 'paralysis',
-    'sleep': 'asleep', 'asleep': 'sleep',
-    'poison': 'poisoned', 'poisoned': 'poison',
-    'confusion': 'confused', 'confused': 'confusion',
-    'badlypoisoned': 'poison'
-  };
+  // Status names compare through statusMatches (ruleHelpers): any spelling, and a poison immunity covers bad poison
+  const st = statusName.toLowerCase();
 
   const isComatose = checkDynamicProperty(combatant, state, 'comatose_status_treatment');
   if (isComatose) return true;
@@ -1539,7 +1530,7 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
             for (const action of rule.actions || []) {
               if (action.id === 'block_status') {
                 const statusParam = (action.parameters?.status_value || action.parameters?.status || 'all').toLowerCase();
-                if (statusParam === 'all' || statusParam === st || statusParam === rawSt || (aliasMap[st] && statusParam === aliasMap[st])) {
+                if (statusParam === 'all' || statusMatches(statusName, statusParam)) {
                   return true;
                 }
               }
@@ -1565,12 +1556,7 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
   
   if (checkDynamicProperty(combatant, state, 'status_immunity_all')) return true;
   if (checkDynamicProperty(combatant, state, `status_immunity_${st}`)) return true;
-  if (st !== rawSt && checkDynamicProperty(combatant, state, `status_immunity_${rawSt}`)) return true;
-  
-  if (aliasMap[st]) {
-     if (checkDynamicProperty(combatant, state, `status_immunity_${aliasMap[st]}`)) return true;
-  }
-  
+
   // Check active allies' status immunities
   if (typeof combatantOrAbilityId !== 'string' && combatant.side) {
     const engine = state?.battleEngine || state;
@@ -1579,10 +1565,6 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
     for (const ally of allies) {
       if (checkDynamicProperty(ally, state, 'status_immunity_all')) return true;
       if (checkDynamicProperty(ally, state, `status_immunity_${st}`)) return true;
-      if (st !== rawSt && checkDynamicProperty(ally, state, `status_immunity_${rawSt}`)) return true;
-      if (aliasMap[st]) {
-        if (checkDynamicProperty(ally, state, `status_immunity_${aliasMap[st]}`)) return true;
-      }
     }
   }
 
@@ -1610,12 +1592,7 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
   if (attacker) {
     const bypassActions = getPassiveActionParameters(attacker, state, 'bypass_status_immunity');
     for (const act of bypassActions) {
-      const actStatus = (act.parameters?.status || '').toLowerCase();
-      const normalizeStatus = (s: string) => {
-        const map: Record<string, string> = { 'asleep': 'sleep', 'paralyzed': 'paralysis', 'poisoned': 'poison', 'confused': 'confusion' };
-        return map[s] || s;
-      };
-      if (normalizeStatus(actStatus) === normalizeStatus(st)) {
+      if (statusMatches(statusName, act.parameters?.status || '')) {
         const bypassTypes = String(act.parameters?.bypass_type || '').toLowerCase().split(',').map(t => t.trim());
         const targetTypes = (combatant.types || []).map((t: string) => t.toLowerCase());
         if (targetTypes.some(t => bypassTypes.includes(t))) {
@@ -1629,10 +1606,9 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
   const hasCorrosion = bypassesTypeImmunity || (attacker ? checkDynamicProperty(attacker, state, 'corrosion_active') : false);
 
   // Type immunities (Fire can't be burned...) come from the type's status_immunities; Corrosion bypasses the poison ones
-  const statusKey = ({ poisoned: 'poison', badlypoisoned: 'poison', burned: 'burn', paralyzed: 'paralysis', frozen: 'freeze', asleep: 'sleep' } as Record<string, string>)[st] || st;
-  const typeImmune = (combatant.types || []).some((t: string) =>
-    (TypeEffectiveness[t.toLowerCase()]?.status_immunities || []).includes(statusKey));
-  if (typeImmune && !(statusKey === 'poison' && hasCorrosion)) return true;
+  const typeImmunity = (combatant.types || []).flatMap((t: string) => TypeEffectiveness[t.toLowerCase()]?.status_immunities || [])
+    .find((immune: string) => statusMatches(statusName, immune));
+  if (typeImmunity && !(statusMatches(typeImmunity, 'poison') && hasCorrosion)) return true;
   
   return false;
 }

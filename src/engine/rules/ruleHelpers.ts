@@ -55,26 +55,59 @@ export function getHighestBaseStatKey(pokemon: any): string {
   return highest.key;
 }
 
-const STATUS_ALIASES: Record<string, string> = {
-  paralysis: 'paralyzed', paralyzed: 'paralysis',
-  sleep: 'asleep', asleep: 'sleep',
-  poison: 'poisoned', poisoned: 'poison',
-  confusion: 'confused', confused: 'confusion'
+/**
+ * Every spelling of a status condition -> one id, the PS condition id where PS has one (data/conditions.ts brn, par,
+ * slp, frz, psn, tox, confusion; data/moves.ts attract, disable, taunt...). The one place status names are compared:
+ * stored statuses ('Burned', 'burn'), rule parameters ('Poison', 'attract') and immunities all go through statusId.
+ */
+const STATUS_IDS: Record<string, string> = {
+  burn: 'brn', burned: 'brn', brn: 'brn',
+  freeze: 'frz', frozen: 'frz', frz: 'frz',
+  paralysis: 'par', paralyzed: 'par', paralyze: 'par', par: 'par',
+  sleep: 'slp', asleep: 'slp', slp: 'slp',
+  poison: 'psn', poisoned: 'psn', psn: 'psn',
+  'badly poisoned': 'tox', 'bad poison': 'tox', 'badly poison': 'tox', toxic: 'tox', tox: 'tox',
+  confusion: 'confusion', confused: 'confusion',
+  attract: 'attract', infatuated: 'attract', infatuation: 'attract',
+  disable: 'disable', disabled: 'disable',
+  taunt: 'taunt', taunted: 'taunt',
+  flinch: 'flinch', flinched: 'flinch',
+  encore: 'encore', encored: 'encore',
+  torment: 'torment', tormented: 'torment',
+  'heal block': 'healblock', healblock: 'healblock'
 };
 
-/** True when a stored status type is the named status ('sleep' matches 'asleep' etc.). */
-function statusMatches(actualType: string, expected: string): boolean {
-  const actual = String(actualType || '').toLowerCase();
-  const exp = String(expected || '').toLowerCase().trim();
-  return actual === exp || STATUS_ALIASES[actual] === exp;
+export const statusId = (s: unknown): string => {
+  const key = String(s ?? '').toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return STATUS_IDS[key] || STATUS_IDS[key.replace(/ /g, '')] || key;
+};
+
+/** The major statuses (one at a time; PS pokemon.status) by id, with the names the engine stores them under. */
+const MAJOR_STATUS_NAMES: Record<string, string> = {
+  brn: 'Burned', par: 'Paralyzed', slp: 'Asleep', frz: 'Frozen', psn: 'Poisoned', tox: 'Badly Poisoned'
+};
+/** Volatile conditions the engine stores (cleared on switch-out). */
+const VOLATILE_STATUS_IDS = ['confusion', 'flinch', 'attract', 'disable', 'taunt', 'encore', 'torment', 'healblock', 'focus energy', 'dragon cheer'];
+
+export const isMajorStatus = (s: unknown) => statusId(s) in MAJOR_STATUS_NAMES;
+export const isVolatileStatus = (s: unknown) => VOLATILE_STATUS_IDS.includes(statusId(s));
+/** The name a status is stored under: the engine's name for a major status ('burn' -> 'Burned'), otherwise as given. */
+export const storedStatusName = (s: string) => MAJOR_STATUS_NAMES[statusId(s)] || s;
+
+/**
+ * Whether a status (stored or incoming) is the expected one, in any spelling. Expecting 'poison' also matches bad
+ * poison, as PS checks `status === 'psn' || status === 'tox'` (Poison Heal, Toxic Boost, Merciless, Pecha Berry,
+ * Immunity, the Poison type); expecting 'badly poisoned' matches only bad poison.
+ */
+export function statusMatches(actual: unknown, expected: unknown): boolean {
+  const a = statusId(actual);
+  const e = statusId(expected);
+  return a === e || (e === 'psn' && a === 'tox');
 }
 
 export function hasStatus(combatant: any, expected: string): boolean {
-  return (combatant?.status_conditions || []).some((s: any) => statusMatches(s.type, expected));
+  return (combatant?.status_conditions || []).some((s: any) => statusMatches(s.type ?? s, expected));
 }
-
-export const MAJOR_STATUSES = ['asleep', 'frozen', 'paralyzed', 'poisoned', 'badly poisoned', 'burned'];
-export const VOLATILE_STATUSES = ['confused', 'flinch', 'infatuated', 'focus energy', 'dragon cheer'];
 
 /** A weather's canonical name: what its rules say it counts_as (Sunshine counts as sun), else its own name. */
 function canonicalWeather(name: string): string {

@@ -36,7 +36,7 @@ describe('rule engine (merged RuleEvaluator)', () => {
   it('"No Status" means no major status: Flame Orb still burns a confused holder', () => {
     const c = mon('a', { held_item_id: 'flame-orb', status_conditions: [{ type: 'confused', is_volatile: true }] });
     runRules('on_turn_end', ItemMechanics['flame-orb'], { attacker: c, activeCombatants: [c], session: {} });
-    expect(c.status_conditions.some((s: any) => s.type === 'burn')).toBe(true);
+    expect(c.status_conditions.some((s: any) => s.type === 'Burned')).toBe(true);
   });
 
   it('Lum Berry still cures confusion on its own', () => {
