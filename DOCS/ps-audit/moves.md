@@ -471,6 +471,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
   - ours: TurnMoveExecutor.ts:316-329 (`actor.substitute_hp = subCost`).
   - PS: data/moves.ts shedtail onTryHit — "if (source.hp <= Math.ceil(source.maxhp / 2)) {"; onHit "this.directDamage(Math.ceil(target.maxhp / 2));"; substitute condition onStart "this.effectState.hp = Math.floor(target.maxhp / 4);"
   - fix: cost = ceil(maxHP/2), sub HP = floor(maxHP/4).
+  - FIXED 133bbd6
 
 ### mind-blown* (3553)
 - [wrong-value] [low] Recoil floor(maxHP/2) vs PS round(maxHP/2), and it ignores Magic Guard (direct HP subtraction).
