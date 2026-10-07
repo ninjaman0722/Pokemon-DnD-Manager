@@ -415,6 +415,7 @@ Taken from PS data/items.ts entries that have an `on*` handler or an "implemente
   - PS: data/moves.ts attract.condition.onBeforeMove: "if (this.effectState.source && !this.effectState.source.isActive && pokemon.volatiles['attract']) {"
   - fix: store the source id and drop infatuation when the source isn't active.
 - 50% immobilise chance matches.
+  - FIXED 2619741
 
 ### confused / confusion
 - No new findings (33% self-hit matches; length is a known gap).
@@ -484,6 +485,7 @@ The moves have empty rule lists in MoveMechanics.ts, PokeApiTranslator.translate
   - PS: data/conditions.ts sunnyday: "duration: 5, durationCallback(source, effect) { if (source?.hasItem('heatrock')) { return 8; }"; data/moves.ts trickroom.condition: "duration: 5,"; grassyterrain.condition: "duration: 5,".
   - fix: store turns_left with each field effect, decrement at end of turn, clear at 0.
   - PARTLY 0f7329d: 5 turns / 8 with rocks or Terrain Extender, residual-order countdown; Persistent (CAP) not modelled, and only one room at a time
+  - FIXED 0f7329d (verified Wave 4: FieldDuration.test.ts covers 5/8 turns, setters on entry, weather wars, strong weathers ending with their holder; Persistent is CAP; rooms not coexisting is a separate gap)
 
 ### sandstorm
 - No value findings (1/16 to non Rock/Ground/Steel; Rock Sp. Def 1.5x). Safety Goggles immunity is missing (see safety-goggles).

@@ -102,6 +102,7 @@ Executor: `rules = moveData.triggers || translateMoveToRules(moveData)`; only if
   - PS: data/moves.ts bind "volatileStatus: 'partiallytrapped'," ; leechseed "volatileStatus: 'leechseed'," ; triattack secondary onHit "const status = this.sample(['brn', 'par', 'frz']);".
   - fix: implement partiallytrapped / leechseed / yawn / attract / perishsong / healblock / embargo / ingrain / tarshot / triattack as statuses + MoveMechanics actions (see Part 4 list).
   - PARTLY 77cad30: Leech Seed, binding (partiallytrapped), Taunt, Encore, Torment, Disable done; yawn, attract, perishsong, healblock, embargo, ingrain, tarshot and Tri Attack left
+  - FIXED 2619741: every PS status and every volatileStatus with an engine condition is applied from psMoves.json (major six, confusion, flinch, focusenergy, dragoncheer, leechseed, partiallytrapped, taunt, encore, torment, disable, attract, gastroacid, magiccoat; protect family, substitute, mustrecharge, charge and powertrick run through their engine actions). Still no engine condition (Wave 6): yawn, curse, destinybond, endure (no survive), ingrain, aquaring, magnetrise, smackdown (grounding), roost (type loss), healblock, imprison, helpinghand, followme/ragepowder (only the redirectMap path), minimize, defensecurl, noretreat, stockpile, lockedmove, uproar, glaiverush, saltcure, sparklingaria, syrupbomb, tarshot (only -1 Spe), and Tri Attack's secondary
 
 ### secondary-effect rolls
 - [wrong-value] [med] All secondary effects of one move on one target share one roll key, so Fire/Ice/Thunder Fang's 10% status and 10% flinch always happen together or not at all; and multi-hit moves reuse the same key on every hit (PS rolls per secondary, per hit).
@@ -296,6 +297,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
   - PS: data/moves.ts magiccoat condition onTryHit — "if (target === source || move.hasBounced || !move.flags['reflectable'] || target.isSemiInvulnerable()) {" … `this.actions.useMove(newMove, target, { target: source })`.
   - fix: remove the hazard action; implement a 1-turn `magiccoat` volatile using a `reflectable` group.
   - PARTLY f217a2a: no longer lays Stealth Rock; bouncing reflectable moves is not modelled
+  - FIXED 2619741
 
 ### rapid-spin (1821)
 - [missing-handler] [high] No hazard/trap/Leech Seed removal (entry empty); and the translator sends the +1 Speed to the target (Part 2 self-stat finding).

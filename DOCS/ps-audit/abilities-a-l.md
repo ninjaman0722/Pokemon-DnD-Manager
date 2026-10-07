@@ -325,6 +325,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1278-1307; `data/statuses.ts:348` infatuated.
   - PS: data/conditions.ts attract.onStart — "if (!(pokemon.gender === 'M' && source.gender === 'F') && !(pokemon.gender === 'F' && source.gender === 'M')) {"
   - fix: add a gender-compatibility check to applying infatuated/infatuation.
+  - FIXED 2619741 (unknown genders are let through)
 - [wrong-scope] [med] Contact = "physical" (X3).
   - ours: abilities.ts:1290; RuleEvaluator.ts:590.
   - PS: cutecharm.onDamagingHit — "if (this.checkMoveMakesContact(move, source, target)) {"
