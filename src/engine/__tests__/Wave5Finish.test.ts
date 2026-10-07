@@ -1,7 +1,8 @@
 // Wave 5 closing MED findings (PS data/*.ts, cited per test). L50, base 100, 200 max HP everywhere.
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
-import { getPassiveStatMultiplier } from '../CombatantProperties';
+import { getPassiveStatMultiplier, getDamageModifiers } from '../CombatantProperties';
+import { calculateBaseRawDamage } from '../DamageCalculator';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const status = (name: string, extra: Record<string, any> = {}) => ({ name, type: 'normal', category: 'status', power: 0, accuracy: null, ...extra });
@@ -61,5 +62,26 @@ describe('Speed Boost (PS data/abilities.ts speedboost.onResidual: `if (pokemon.
     const custom_ability = { id: 'rev', triggers: [{ event: { id: 'on_turn_end' }, conditions: [{ id: 'check_turns_on_field', parameters: { target: 'self', operator: 'Greater Than', turns: 0 } }], actions: [{ id: 'modify_stat', parameters: { target: 'self', stat: 'Attack', stages: 1 } }] }] };
     expect(stage(switchTurn(mon('b', 'player', { ability_id: 'rev', custom_ability, turns_on_field: undefined })), /^attack$/)).toBe(0);
     expect(stage(turn([mon('a', 'player', { ability_id: 'rev', custom_ability }), mon('t', 'opponent')], {})('a'), /^attack$/)).toBe(1);
+  });
+});
+
+describe('Technician (PS data/abilities.ts technician.onBasePower: the base power the move is used with <= 60)', () => {
+  const tech = mon('a', 'player', { ability_id: 'technician' });
+  const plain = mon('a', 'player');
+  const foe = mon('t', 'opponent');
+  const state = { battleEngine: { combatants: [tech, foe] } };
+  const phys = (power: any, extra: Record<string, any> = {}) => ({ name: 'X', type: 'normal', category: 'physical', power, ...extra });
+  const dmg = (who: any, move: any) => calculateBaseRawDamage(who, foe, move, 1, 1, undefined, false, { battleEngine: { combatants: [who, foe] } }, 1);
+  it('a 40 BP move hits like a 60 BP one; a variable-power move with no fixed power (null) gets nothing', () => {
+    expect(dmg(tech, phys(40))).toBe(dmg(plain, phys(60)));
+    expect(getDamageModifiers(tech, foe, phys(null), state, 'base_power')).toEqual([]);
+    expect(getDamageModifiers(tech, foe, phys(0), state, 'base_power')).toEqual([]);
+    expect(getDamageModifiers(tech, foe, phys(60), state, 'base_power')).toEqual([1.5]);
+  });
+  it('homebrew: a variable-power move overriding its power to 120 is not boosted (the override is the power compared)', () => {
+    const override = [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'move_override', parameters: { base_power: 120 } }] }];
+    const move = phys(0, { custom: true, triggers: override });
+    expect(dmg(tech, move)).toBe(dmg(plain, move));
+    expect(dmg(plain, move)).toBe(dmg(plain, phys(120)));
   });
 });

@@ -654,8 +654,12 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
     }
 
     case 'check_move_bp': {
+      // PS technician.onBasePower compares the base power the move is used with. A variable-power move whose power
+      // isn't fixed (Low Kick, Gyro Ball, Flail: PokeAPI power null) has no number to compare, so it never passes.
       const move = moveOf(context) || {};
-      return compare(op, move.base_power ?? move.power ?? 0, params.value || 0);
+      const bp = Number(move.base_power ?? move.power ?? 0);
+      if (!bp) return false;
+      return compare(op, bp, params.value || 0);
     }
 
     case 'check_move_secondary': {

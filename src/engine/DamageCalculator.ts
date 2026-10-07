@@ -150,7 +150,8 @@ export function calculateBaseRawDamage(
   // Support both custom homebrew moves (base_power) and official database moves (power)
   let power = move.base_power !== undefined ? move.base_power : move.power;
   const powerOverride = getMovePassiveParams(attacker, move, state, 'move_override').find(p => p.base_power)?.base_power;
-  if (powerOverride) power = powerOverride;
+  // The override is the power the modifiers see too (PS basePowerCallback runs before onBasePower: Technician)
+  if (powerOverride) { power = powerOverride; move = { ...move, power, base_power: power }; }
   if (!power || power === 0) return 0; // Status moves or missing power
 
   const attackerHasUnaware = checkDynamicProperty(attacker, state, 'ignore_stat_stages', { target: 'opponent' }, combatContext);
