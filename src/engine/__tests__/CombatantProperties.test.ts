@@ -6,7 +6,7 @@ import {
   evaluateStatStageReduction,
 } from '../CombatantProperties';
 import { getEffectiveStat } from '../DamageCalculator';
-import { getInitiativeScore } from '../turnOrder';
+import { getInitiativeScore, getFractionalPriority } from '../turnOrder';
 
 describe('CombatantProperties & Stat Engines', () => {
   describe('checkDynamicProperty', () => {
@@ -250,8 +250,9 @@ describe('CombatantProperties & Stat Engines', () => {
         },
       };
 
-      const score = getInitiativeScore(slowPoke);
-      expect(score).toBe(120 - 20000);
+      // PS stall onFractionalPriority: -0.1 on the move's priority; the speed score itself is unchanged
+      expect(getInitiativeScore(slowPoke)).toBe(120);
+      expect(getFractionalPriority(slowPoke, { name: 'Tackle', category: 'physical' }, {}).value).toBe(-0.1);
     });
   });
 });

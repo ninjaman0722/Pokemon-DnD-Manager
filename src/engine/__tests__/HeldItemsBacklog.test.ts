@@ -360,6 +360,7 @@ describe('Held Items Backlog Integration Tests', () => {
       expect(res.statStageUpdates['defenderMaranga']?.['special-defense']).toBe(1);
     });
 
+    // PS custapberry.onFractionalPriority: eaten when the holder's move is queued (not at the end of the turn)
     it('Custap Berry should grant moves_first_in_bracket and consume at low HP', () => {
       const defender = createMockPokemon('defender', 'player', 'custap-berry', { current_hp: 20, max_hp: 100 });
       const attacker = createMockPokemon('attacker', 'opponent', 'none');
@@ -368,7 +369,8 @@ describe('Held Items Backlog Integration Tests', () => {
 
       const session = {
         queued_actions: {
-          'attacker': { pokemonId: 'attacker', type: 'FIGHT' as const, moveName: 'Slash', targetIds: ['defender'] }
+          'attacker': { pokemonId: 'attacker', type: 'FIGHT' as const, moveName: 'Slash', targetIds: ['defender'] },
+          'defender': { pokemonId: 'defender', type: 'FIGHT' as const, moveName: 'Slash', targetIds: ['attacker'] }
         },
         active_pokemon_ids: ['defender', 'attacker']
       };
@@ -377,8 +379,8 @@ describe('Held Items Backlog Integration Tests', () => {
         'expectedDamage_attacker_Slash_defender': 5
       });
       const updatedDefender = res.updatedCombatants!.find(c => c.id === 'defender');
-      expect(updatedDefender.held_item_id).toBeNull();
       expect(updatedDefender.held_item_consumed).toBe(true);
+      expect(res.logs.some(l => l.includes('let it move first'))).toBe(true);
     });
 
     it('Jaboca Berry should damage attacker on physical hit and Rowap Berry on special hit', () => {

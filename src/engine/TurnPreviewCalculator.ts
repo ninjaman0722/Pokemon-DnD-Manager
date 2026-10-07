@@ -1,5 +1,5 @@
 import { calculateBaseRawDamage, calculateConfusionDamage, weatherBlocksMove } from './DamageCalculator';
-import { getEffectiveSpeed, getInitiativeScore, speedContext } from './turnOrder';
+import { getEffectiveSpeed, getInitiativeScore, getFractionalPriority, speedContext } from './turnOrder';
 import { getTypeMultiplier } from './TypeDictionary';
 import { moveSecondaryStatuses } from './ShowdownMoveRules';
 import { withShowdownData } from './psMoves';
@@ -35,6 +35,9 @@ interface PreviewAction {
   pokemonName: string;
   type: 'FIGHT' | 'SWITCH' | 'ITEM' | 'RUN';
   priority: number;
+  /** Quick Claw / Quick Draw / Custap Berry moved it first in its bracket (PS fractional priority) */
+  movesFirstBy?: string;
+  consumesItem?: boolean;
   speed: number;
   actionDetails: SimulatedAction;
   targetResolutions: TargetResolution[];
@@ -89,19 +92,22 @@ export function calculateTurnPreview(
        }
     
     let priority = 0;
+    let fractional: ReturnType<typeof getFractionalPriority> = { value: 0 };
     const engineContext = speedContext(session, combatants);
     if (action.type === 'SWITCH' || action.type === 'ITEM' || action.type === 'RUN') {
       priority = 10;
     } else {
       const moveName = action.moveName || 'Tackle';
       const move = withShowdownData({ name: moveName, ...(c.moves_details?.[moveName] || {}) });
-      priority = getModifiedMovePriority(c, move, engineContext);
+      fractional = getFractionalPriority(c, move, engineContext, dmOverrides);
+      priority = getModifiedMovePriority(c, move, engineContext) + fractional.value;
     }
 
     return {
       combatant: c,
       action,
       priority,
+      fractional,
       speed: getEffectiveSpeed(c, engineContext),
       initiative: getInitiativeScore(c, isTrickRoom, engineContext)
     };
@@ -140,6 +146,8 @@ export function calculateTurnPreview(
       pokemonName: actor.name || actor.species_id,
       type: action.type,
       priority: item.priority,
+      movesFirstBy: item.fractional.by,
+      consumesItem: item.fractional.consumesItem,
       speed: actorSpeed,
       actionDetails: action,
       targetResolutions: []

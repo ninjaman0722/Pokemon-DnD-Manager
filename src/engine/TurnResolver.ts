@@ -57,17 +57,19 @@ export function resolveTurn(
   // Switch-ins first: leads at battle start and Pokémon sent in after a faint enter before this turn's moves
   const entered = JSON.parse(JSON.stringify(activeCombatants));
   const entry = recordRolls(dmOverrides, () => resolvePendingEntries(entered, session, combatantsAll));
-  // The preview only orders actions and picks targets; it must not ask for rolls itself.
-  const { previewActions } = calculateTurnPreview(
+  // The preview orders actions and picks targets; its only rolls are the order's (Quick Claw, Quick Draw).
+  const order = recordRolls(dmOverrides, () => calculateTurnPreview(
     entered,
     session.queued_actions || {},
     isSpeedReversed(session, entered),
     dmOverrides,
     session,
     combatantsAll
-  );
+  ));
+  const { previewActions } = order.result;
   const { result, rolls } = recordRolls(dmOverrides, () => runTurn(previewActions, entered, combatantsAll, session, dmOverrides, entry.result));
-  return { ...result, rolls: [...entry.rolls, ...rolls.filter(r => !entry.rolls.some(e => e.key === r.key))] };
+  const all = [...entry.rolls, ...order.rolls, ...rolls];
+  return { ...result, rolls: all.filter((r, i) => all.findIndex(o => o.key === r.key) === i) };
 }
 
 /** Conditions that end without a message (PS flinch and Protect have no -end line). */
@@ -168,6 +170,10 @@ function runTurn(
   for (const preview of previewActions) {
     const c = findActive(preview.pokemonId);
     if (c) c.pending_action = true;
+    // PS fractional priority: Quick Claw / Quick Draw / Custap Berry activate as the order is set (Custap is eaten)
+    if (!c || !preview.movesFirstBy) continue;
+    nextLogs.push(`⚡ ${c.name || c.species_id}'s ${preview.movesFirstBy} let it move first!`);
+    if (preview.consumesItem) c.held_item_consumed = true;
   }
 
   for (const preview of previewActions) {

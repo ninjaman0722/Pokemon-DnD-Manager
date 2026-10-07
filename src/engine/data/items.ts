@@ -636,13 +636,15 @@ export const ItemMechanics: Record<string, Rule[]> = {
       actions: [] // Requires move sequence tracking, passive placeholder rule
     }
   ],
+  // PS data/items.ts quickclaw.onFractionalPriority: a 20% roll for +0.1 (not a Mycelium Might status move)
   "quick-claw": [
     {
       event: { id: "passive", parameters: {} },
-      conditions: [],
-      actions: [
-        { id: "quick_claw_priority", parameters: { target: "self" } }
-      ]
+      conditions: [
+        { id: "check_move_category", parameters: { operator: "Not Equal To", value: "status" }, group: 0 },
+        { id: "check_ability", parameters: { target: "self", operator: "Not Equal To", value: "mycelium-might" }, group: 1 }
+      ],
+      actions: [{ id: "moves_first_in_bracket", parameters: { chance: 20 } }]
     }
   ],
   // PS data/items.ts widelens onSourceModifyAccuracy chainModify([4505, 4096])
@@ -894,26 +896,18 @@ export const ItemMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/items.ts custapberry.onFractionalPriority: at <= 1/4 HP the berry is eaten for +0.1 (not a Mycelium Might status move)
+  // PS data/items.ts custapberry.onFractionalPriority: at <= 1/4 HP the berry is eaten for +0.1 (not a Mycelium Might status move)
   "custap-berry": [
-    // 1. Passive priority boost
     {
       event: { id: "passive", parameters: {} },
       conditions: [
-        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } }
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 }, group: 0 },
+        { id: "check_move_category", parameters: { operator: "Not Equal To", value: "status" }, group: 0 },
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 }, group: 1 },
+        { id: "check_ability", parameters: { target: "self", operator: "Not Equal To", value: "mycelium-might" }, group: 1 }
       ],
-      actions: [
-        { id: "moves_first_in_bracket", parameters: { target: "self" } }
-      ]
-    },
-    // 2. Consume item on turn end if HP is low
-    {
-      event: { id: "on_turn_end", parameters: {} },
-      conditions: [
-        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } }
-      ],
-      actions: [
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
+      actions: [{ id: "moves_first_in_bracket", parameters: { consume: true } }]
     }
   ],
   "kee-berry": [

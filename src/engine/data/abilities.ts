@@ -4118,16 +4118,22 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "mycelium-might": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_move_category",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "status"
+          }
+        }
+      ],
       "actions": [
         {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Mycelium Might is active!"
-          }
+          "id": "moves_last",
+          "parameters": {}
         }
       ]
     }
@@ -5241,15 +5247,23 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "quick-draw": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_move_category",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "status"
+          }
+        }
+      ],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "moves_first_in_bracket",
           "parameters": {
-            "text": "[name]'s Quick Draw is active!"
+            "chance": 30
           }
         }
       ]

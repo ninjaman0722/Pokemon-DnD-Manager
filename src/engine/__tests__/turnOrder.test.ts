@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildTurnOrder, getEffectiveSpeed, getInitiativeScore, isSpeedReversed } from '../turnOrder';
+import { buildTurnOrder, getEffectiveSpeed, isSpeedReversed } from '../turnOrder';
 import { calculateTurnPreview } from '../TurnPreviewCalculator';
 
 const mon = (id: string, speed: number, extra: any = {}): any => ({
@@ -43,7 +43,7 @@ describe('turn order', () => {
   it('keeps moves_last holders last under Trick Room', () => {
     const tail = mon('tail', 50, { held_item_id: 'lagging-tail' });
     const other = mon('other', 150);
-    expect(getInitiativeScore(tail, true)).toBeLessThan(getInitiativeScore(other, true));
+    expect(buildTurnOrder([tail, other], session({ room: 'Trick Room' })).map(o => o.id)).toEqual(['other', 'tail']);
   });
 
   it('makes a Lagging Tail holder act last in the previewed (and executed) order', () => {

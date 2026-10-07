@@ -4,7 +4,7 @@ import { checkDynamicProperty, getModifiedMovePriority, isImmuneToStatus } from 
 import { TypeEffectiveness } from '../TypeDictionary';
 import { weatherMatches } from '../rules/ruleHelpers';
 import { abilityHas } from '../rules/triggers';
-import { getInitiativeScore } from '../turnOrder';
+import { getFractionalPriority } from '../turnOrder';
 import { getMultiHitRange } from '../battleSetup';
 import { WeatherMechanics } from '../data/fields';
 import { AbilityMechanics } from '../data/abilities';
@@ -115,7 +115,8 @@ describe('homebrew parity for engine properties', () => {
   describe('turn order, phazing, Mold Breaker', () => {
     it('moves_last: official Stall and a homebrew ability built only from it both act last', () => {
       for (const c of [mon('a', { ability_id: 'stall' }), mon('a', { ability_id: 'homebrew', custom_ability: homebrew(passive('moves_last')) })]) {
-        expect(getInitiativeScore(c)).toBeLessThan(getInitiativeScore(mon('b')));
+        // PS stall onFractionalPriority -0.1
+        expect(getFractionalPriority(c, { name: 'Tackle', category: 'physical' }, {}).value).toBe(-0.1);
       }
     });
 
