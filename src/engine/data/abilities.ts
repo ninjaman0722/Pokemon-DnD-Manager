@@ -100,12 +100,6 @@ export const AbilityMechanics: Record<string, Rule[]> = {
             "operator": "Not Equal To",
             "value": "damp"
           }
-        },
-        {
-          "id": "check_move_is_direct_damage",
-          "parameters": {
-            "operator": "Not Equal To"
-          }
         }
       ],
       "actions": [

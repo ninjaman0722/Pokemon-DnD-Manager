@@ -847,7 +847,7 @@ describe('Abilities Backlog Integration Tests', () => {
       const activeActorDamp = resAftermathDamp.updatedCombatants?.find(c => c.id === 'actor');
       expect(activeActorDamp.current_hp).toBe(100); // No damage dealt due to Damp!
 
-      // 1c. Direct damage check: Aftermath should not activate if KOed by a direct damage move (like Seismic Toss)
+      // 1c. PS aftermath.onDamagingHit has no fixed-damage exclusion: a contact Seismic Toss KO still triggers it
       const aftermath3 = createMockPokemon('aftermath3', 'player', 'aftermath');
       aftermath3.current_hp = 5;
       aftermath3.max_hp = 100;
@@ -857,7 +857,7 @@ describe('Abilities Backlog Integration Tests', () => {
       };
       const resAftermathDirect = resolveTurn([actor, aftermath3], [actor, aftermath3], sessionDirect, { 'expectedDamage_actor_Seismic_Toss_aftermath3': 10 });
       const activeActorDirect = resAftermathDirect.updatedCombatants?.find(c => c.id === 'actor');
-      expect(activeActorDirect.current_hp).toBe(100); // No damage dealt because Seismic Toss is direct damage!
+      expect(activeActorDirect.current_hp).toBe(75);
 
       // 2. Innards Out: faints -> deals actor damage equal to fainted remaining HP (15)
       session.queued_actions = { 'actor': { type: 'FIGHT', actionDetails: { moveName: 'Bite', targetIds: ['innards'] } } };

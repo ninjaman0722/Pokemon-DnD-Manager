@@ -37,3 +37,18 @@ describe('Wonder Guard lets Struggle through (PS data/abilities.ts wonderguard.o
     expect(hpLost(shed(), 'Struggle')).toBeGreaterThan(0);
   });
 });
+
+describe('Aftermath has no fixed-damage exclusion (PS data/abilities.ts aftermath.onDamagingHit: !target.hp && checkMoveMakesContact)', () => {
+  const toss = { name: 'Seismic Toss', type: 'fighting', category: 'physical', power: 0, accuracy: 100, flags: ['contact'] };
+  const attackerHp = (holder: any) => {
+    const get = turn([mon('a', 'opponent', { moves_details: { ...moves, 'Seismic Toss': toss } }), holder], { a: ['Seismic Toss', 'h'] }, { willHit_a_with_Seismic_Toss_on_h: true });
+    return get('a').current_hp;
+  };
+  it('official: a Seismic Toss KO costs the attacker 1/4 of its max HP (200 -> 150)', () => {
+    expect(attackerHp(mon('h', 'player', { ability_id: 'aftermath', current_hp: 5 }))).toBe(150);
+  });
+  it('homebrew: a copy of the official rules does the same', () => {
+    const custom_ability = { id: 'boom', triggers: JSON.parse(JSON.stringify(AbilityMechanics.aftermath)) };
+    expect(attackerHp(mon('h', 'player', { ability_id: 'boom', custom_ability, current_hp: 5 }))).toBe(150);
+  });
+});
