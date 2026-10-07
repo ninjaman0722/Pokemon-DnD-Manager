@@ -132,3 +132,20 @@ describe('Weather-scaled heals (PS data/moves.ts synthesis / shoreup / floralhea
     expect(get('t').current_hp).toBe(200);
   });
 });
+
+describe("Body Press (PS data/moves.ts bodypress overrideOffensiveStat 'def')", () => {
+  // Fighting 80 BP into a Fire type, no STAB: floor(floor(22 * 80 * A / D) / 50) + 2; A = D -> 37, A = 2D -> 72
+  const press = { 'Body Press': { name: 'Body Press', type: 'fighting', category: 'physical', power: 80, accuracy: 100 } };
+  const hit = (stages: Record<string, number>, movesDetails: any = press, move = 'Body Press') =>
+    200 - turn([mon('a', 'player', { stat_stages: stages, moves_details: movesDetails }), mon('t', 'opponent', { types: ['fire'] })], { a: [move, 't'] })('t').current_hp;
+  it("uses the user's Defense and its stages, not Attack", () => {
+    expect(hit({})).toBe(37);
+    expect(hit({ defense: 2 })).toBe(72);
+    expect(hit({ attack: 2 })).toBe(37);
+  });
+
+  it('homebrew: scale_by_stat on a special move uses that stat too', () => {
+    const beam = { Shellbeam: { name: 'Shellbeam', custom: true, type: 'fighting', category: 'special', power: 80, accuracy: 100, triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'scale_by_stat', parameters: { stat: 'defense' } }] }] } };
+    expect(hit({ defense: 2 }, beam, 'Shellbeam')).toBe(72);
+  });
+});

@@ -159,15 +159,15 @@ export function calculateBaseRawDamage(
   // Modify(Sp)Atk / Modify(Sp)Def multipliers from damage rules (Blaze, Thick Fat, Fur Coat...), chained with the
   // stat's own passives (Huge Power, Choice Band) in getEffectiveStat
   const stepMods = (step: DamageStep) => getDamageModifiers(attacker, defender, move, state, step, typeMultiplier, isCrit);
+  // PS bodypress overrideOffensiveStat 'def': the user's own Defense (with its stages) in place of Attack
+  const customOffenseStat = rules.find(r => r.actions.some(a => a.id === 'scale_by_stat'))
+    ?.actions.find(a => a.id === 'scale_by_stat')?.parameters?.stat;
   let attackStat: number, defenseStat: number;
   if (move.category === 'physical') {
-    const scaleByStatAction = rules.find(r => r.actions.some(a => a.id === 'scale_by_stat'))
-      ?.actions.find(a => a.id === 'scale_by_stat');
-    const offenseStatToUse = scaleByStatAction?.parameters?.stat || 'attack';
-    attackStat = getEffectiveStat(attacker, offenseStatToUse, combatContext, isCrit, false, ignoreAttackerStages, true, stepMods('attack'));
+    attackStat = getEffectiveStat(attacker, customOffenseStat || 'attack', combatContext, isCrit, false, ignoreAttackerStages, true, stepMods('attack'));
     defenseStat = getEffectiveStat(defender, customDefenseStat || 'defense', combatContext, isCrit, true, ignoreDefenderStages, true, stepMods('defense'));
   } else if (move.category === 'special') {
-    attackStat = getEffectiveStat(attacker, 'special-attack', combatContext, isCrit, false, ignoreAttackerStages, true, stepMods('attack'));
+    attackStat = getEffectiveStat(attacker, customOffenseStat || 'special-attack', combatContext, isCrit, false, ignoreAttackerStages, true, stepMods('attack'));
     defenseStat = getEffectiveStat(defender, customDefenseStat || 'special-defense', combatContext, isCrit, true, ignoreDefenderStages, true, stepMods('defense'));
   } else {
     // Status moves do 0 direct damage

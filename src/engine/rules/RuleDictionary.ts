@@ -438,6 +438,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'mold_breaker_immune', label: 'Not Bypassed by Mold Breaker (auras)', parameters: [] },
   { id: 'draining_boost', label: 'Boost Draining Heals (Big Root)', parameters: [{ id: 'multiplier', label: 'Multiplier', type: 'number', default: 1.3 }] },
   { id: 'is_grounded', label: 'Always Grounded', parameters: [] },
+  { id: 'scale_by_stat', label: "Attack With the User's Other Stat (Body Press)", parameters: [{ id: 'stat', label: 'Stat', type: 'select', options: ['attack', 'defense', 'special-attack', 'special-defense', 'speed'] }] },
   { id: 'override_defending_stat', label: 'Hit the Target\'s Other Defense', parameters: [{ id: 'stat', label: 'Stat', type: 'select', options: ['defense', 'special-defense'] }] },
   // Field (room / terrain / weather) properties
   { id: 'reverse_speed_order', label: 'Reverse Speed Order', parameters: [] },

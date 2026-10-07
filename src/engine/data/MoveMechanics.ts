@@ -3953,17 +3953,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts bodypress: overrideOffensiveStat 'def'
   "body-press": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "scale_by_stat", "parameters": { "stat": "defense" } }] }
   ],
   "snap-trap": [
     {
