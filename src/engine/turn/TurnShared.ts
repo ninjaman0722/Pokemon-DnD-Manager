@@ -510,6 +510,28 @@ export function revertCombatantState(combatant: any) {
   delete combatant.just_switched_in;
 }
 
+/**
+ * PS mimicry.onStart / onTerrainChange: the holder takes the terrain's type (Electric, Grass, Fairy, Psychic) and its
+ * own types back when the terrain ends. Run on entry and whenever the terrain changes.
+ */
+export function applyMimicry(c: any, session: any, nextLogs: string[], engineContext?: any) {
+  if (!c || c.current_hp <= 0) return;
+  const ctx = engineContext || { session, battleEngine: { combatants: [c] } };
+  if (!checkDynamicProperty(c, ctx, 'type_changes_with_terrain')) return;
+  const activeTerrain = String(session?.terrain || session?.field_effects?.terrain || 'none').toLowerCase().replace(/\s*terrain$/, '');
+  if (!c.original_types) c.original_types = [...(c.types || [])];
+  const terrainTypeMap: Record<string, string> = { electric: 'Electric', grassy: 'Grass', misty: 'Fairy', psychic: 'Psychic' };
+  const types = terrainTypeMap[activeTerrain] ? [terrainTypeMap[activeTerrain]] : [...c.original_types];
+  if ((c.types || []).join() === types.join()) return;
+  c.types = types;
+  if (terrainTypeMap[activeTerrain]) {
+    nextLogs.push(resolveCustomAbilityLog(c, 'mimicry_type_change', "[name]'s Mimicry changed its type to [type] matching the Terrain!", {
+      '[name]': c.name,
+      '[type]': terrainTypeMap[activeTerrain]
+    }));
+  }
+}
+
 export function handleEntryFieldResolution(
   inCombatant: any,
   activeStates: any[],
@@ -566,30 +588,7 @@ export function handleEntryFieldResolution(
     }
   }
 
-  // Mimicry entry terrain check
-  const isMimicry = checkDynamicProperty(inCombatant, engineContext, 'type_changes_with_terrain');
-  if (isMimicry) {
-    const activeTerrain = (session?.terrain || session?.field_effects?.terrain || 'none').toLowerCase();
-    if (!inCombatant.original_types) {
-      inCombatant.original_types = [...inCombatant.types];
-    }
-    const terrainTypeMap: Record<string, string> = {
-      'electric': 'Electric',
-      'grassy': 'Grass',
-      'misty': 'Fairy',
-      'psychic': 'Psychic'
-    };
-    if (terrainTypeMap[activeTerrain]) {
-      inCombatant.types = [terrainTypeMap[activeTerrain]];
-      const msg = resolveCustomAbilityLog(inCombatant, 'mimicry_type_change', "[name]'s Mimicry changed its type to [type] matching the Terrain!", {
-        '[name]': inCombatant.name,
-        '[type]': terrainTypeMap[activeTerrain]
-      });
-      nextLogs.push(msg);
-    } else if (inCombatant.original_types) {
-      inCombatant.types = [...inCombatant.original_types];
-    }
-  }
+  applyMimicry(inCombatant, session, nextLogs, engineContext);
 
   const activeHazards = getActiveHazardsForSide(side, session);
 

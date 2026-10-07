@@ -22,6 +22,7 @@ import { residualOrderOf } from './data/residualOrder';
 import {
   applyRuleUpdates,
   applyActiveFormShifts,
+  applyMimicry,
   revertCombatantState,
   handleEntryFieldResolution,
   maintainStrongWeather,
@@ -180,9 +181,16 @@ function runTurn(
 
   // PS eachEvent('Update') after every action (sim/battle.ts runAction): status berries are eaten as soon as the status
   // lands (cheriberry.onUpdate, lumberry.onAfterSetStatus), not at the next turn start; never under a foe's Unnerve.
-  // PS onWeatherChange (Ice Face): abilities react when the weather is set or ends, checked at the same points
+  // PS onWeatherChange (Ice Face): abilities react when the weather is set or ends, checked at the same points;
+  // PS mimicry.onTerrainChange likewise for the terrain
   let lastWeather = String(session.field_effects?.weather || 'clear').toLowerCase();
+  let lastTerrain = String(session.terrain || session.field_effects?.terrain || 'none').toLowerCase();
   const runUpdate = () => {
+    const terrainNow = String(session.terrain || session.field_effects?.terrain || 'none').toLowerCase();
+    if (terrainNow !== lastTerrain) {
+      lastTerrain = terrainNow;
+      for (const c of activeStates) applyMimicry(c, session, nextLogs, { session, battleEngine: { combatants: activeStates } });
+    }
     const weatherNow = String(session.field_effects?.weather || 'clear').toLowerCase();
     if (weatherNow !== lastWeather) {
       lastWeather = weatherNow;

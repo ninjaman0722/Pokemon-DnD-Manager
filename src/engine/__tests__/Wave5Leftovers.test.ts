@@ -145,3 +145,18 @@ describe('Ice Face restores its mask only when hail / snow starts or on entry (P
     expect(get('e').species_id).toBe('eiscue');
   });
 });
+
+describe('Mimicry follows the terrain mid-battle (PS data/abilities.ts mimicry.onTerrainChange)', () => {
+  const eterrain = status('Electric Terrain');
+  const check = (ability: Record<string, any>) => {
+    const holder = () => mon('m', 'opponent', { types: ['ground', 'steel'], ...ability });
+    const setter = () => mon('a', 'player', { moves_details: { ...moves, 'Electric Terrain': eterrain } });
+    expect(turn([setter(), holder()], { a: ['Electric Terrain', 'a'] })('m').types).toEqual(['Electric']);
+    // the terrain ends at the end of the turn (1 turn left): its own types come back
+    const back = turn([mon('a', 'player'), { ...holder(), types: ['Electric'], original_types: ['ground', 'steel'] }], { a: ['Splash', 'a'] }, {}, { field_effects: { terrain: 'Electric', terrain_turns: 1 } })('m');
+    expect(back.types).toEqual(['ground', 'steel']);
+  };
+  it('official: Electric Terrain set this turn -> Electric', () => check({ ability_id: 'mimicry' }));
+  it('homebrew: an ability built only from type_changes_with_terrain does the same', () => check({ ability_id: 'chameleon',
+    custom_ability: { id: 'chameleon', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'type_changes_with_terrain', parameters: {} }] }] } }));
+});
