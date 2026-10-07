@@ -157,6 +157,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4466 — display_badge only (engine "normalize" hits are unrelated string helpers).
   - PS: data/abilities.ts normalize.onModifyType / onBasePower — "move.type = 'Normal'; move.typeChangerBoosted = this.effect;" / "if (move.typeChangerBoosted === this.effect) return this.chainModify([4915, 4096]);"
   - fix: data: convert_move_type needs an "any type → normal" form (current action only converts from one type) + the 1.2× rule; exclude Hidden Power/Judgment/Multi-Attack/Natural Gift/Revelation Dance/Struggle/Techno Blast/Terrain Pulse/Weather Ball.
+  - FIXED c329a48
 
 ### oblivious
 - no finding.
@@ -204,6 +205,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4643 — confusion immunity only.
   - PS: data/abilities.ts owntempo.onTryBoost — "if (effect.name === 'Intimidate' && boost.atk) { delete boost.atk;"
   - fix: add passive immunity {immunity_type: "Ability Effects", ability_name: "Intimidate"}.
+  - FIXED 9e758e2
 
 ### parental-bond
 - [missing-handler] [med] No effect: the executor reads `multi_hit_parental_bond` (turn/TurnMoveExecutor.ts:1062) but the official entry never provides it, so Mega Kangaskhan hits once.
@@ -409,6 +411,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5439 — on_attack_hit Bug/Ghost/Dark → +1 Spe only.
   - PS: data/abilities.ts rattled.onAfterBoost — "if (effect?.name === 'Intimidate' && boost.atk) { this.boost({ spe: 1 }); }"
   - fix: intimidate_boost Speed (the property Guard Dog/Competitive-style abilities use, CombatantProperties.ts intimidate_boost_X).
+  - FIXED 9e758e2
 
 ### receiver
 - [missing-handler] [low] No effect: doesn't take a fainted ally's ability (doubles); engine property copy_ability_on_ally_faint isn't provided.

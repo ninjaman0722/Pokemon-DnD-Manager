@@ -80,6 +80,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:23-35 convert_move_type normal→flying for every move; `CombatantProperties.ts:1698-1727` has no exclusion.
   - PS: aerilate.onModifyType — "'judgment', 'multiattack', 'naturalgift', 'revelationdance', 'technoblast', 'terrainpulse', 'weatherball',"
   - fix: add an excluded-moves parameter (or moveGroups `no_type_change`) to convert_move_type.
+  - FIXED c329a48
 
 ### aftermath
 - [wrong-scope] [med] Contact = "physical" (X3); and fixed-damage contact moves (Seismic Toss, Super Fang, Counter, Endeavor, Final Gambit…) are excluded although PS has no such exclusion.
@@ -592,6 +593,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2359-2399.
   - PS: galvanize.onModifyType — "'judgment', 'multiattack', 'naturalgift', 'revelationdance', 'technoblast', 'terrainpulse', 'weatherball',"
   - fix: as aerilate.
+  - FIXED c329a48
 
 ### gluttony
 - no findings.
