@@ -1,4 +1,4 @@
-import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
+import { broadcastBattleEvent, runRules, blocksIndirectDamage } from '../rules/RuleEvaluator';
 import { calculateBaseRawDamage, isFixedDamageMove, weatherBlocksMove } from '../DamageCalculator';
 import { rollFor, moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 import {
@@ -10,6 +10,7 @@ import {
   evaluateTypeInterception,
   findMoveRedirector,
   isBreakableAbility,
+  makesContact,
   formatAbilityName,
   isImmuneToStatus,
   checkDynamicProperty,
@@ -307,8 +308,9 @@ export function executeMoveAction(
   }
 
   // 3. Recoil Moves (Mind Blown, Steel Beam)
-  if (!skipResolutions && halfHpRecoilAction) {
-    const recoilDmg = Math.floor(actor.max_hp / 2);
+  // PS mindblown / steelbeam: damage(Math.round(maxhp / 2)) from a condition, so Magic Guard stops it
+  if (!skipResolutions && halfHpRecoilAction && !blocksIndirectDamage(actor, engineContext)) {
+    const recoilDmg = Math.round(actor.max_hp / 2);
     actor.current_hp = Math.max(0, actor.current_hp - recoilDmg);
     hpUpdates[actor.id] = actor.current_hp;
     nextLogs.push(`💥 ${actorLogName} took recoil! (-${recoilDmg} HP)`);
@@ -839,7 +841,7 @@ export function executeMoveAction(
       // Perish Body check on contact (PS data/abilities.ts perishbody onDamagingHit: checkMoveMakesContact)
       if (dmg > 0 && !attackerBypasses) {
         const hasPerishBody = checkDynamicProperty(target, engineContext, 'perish_body_contact_trigger');
-        if (moveHasFlag(moveData, 'contact') && hasPerishBody) {
+        if (makesContact(moveData, actor, engineContext) && hasPerishBody) {
           const targetPerish = target.status_conditions?.some((s: any) => s.type.toLowerCase().includes('perish'));
           const actorPerish = actor.status_conditions?.some((s: any) => s.type.toLowerCase().includes('perish'));
           if (!targetPerish && !actorPerish) {
@@ -899,9 +901,10 @@ export function executeMoveAction(
 
       // Contact Recoil (Rough Skin, Iron Barbs, Rocky Helmet): PS data/abilities.ts roughskin onDamagingHit,
       // `checkMoveMakesContact`; not breakable, so Mold Breaker doesn't stop it, and it fires when the hit KOs the holder
+      // The attacker's Magic Guard stops it (magicguard onDamage), Long Reach / Protective Pads mean no contact
       if (dmg > 0) {
         const recoilPercent = getContactRecoilPercent(target, engineContext);
-        if (moveHasFlag(moveData, 'contact') && recoilPercent > 0) {
+        if (recoilPercent > 0 && makesContact(moveData, actor, engineContext) && !blocksIndirectDamage(actor, engineContext)) {
           const recoil = Math.max(1, Math.floor(actor.max_hp * recoilPercent));
           actor.current_hp = Math.max(0, actor.current_hp - recoil);
           hpUpdates[actor.id] = actor.current_hp;

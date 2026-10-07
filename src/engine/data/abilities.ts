@@ -3559,20 +3559,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "long-reach": [
+    // PS longreach onModifyMove: delete move.flags.contact
     {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
+      "event": { "id": "passive", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Long Reach is active!"
-          }
-        }
-      ]
+      "actions": [{ "id": "prevents_contact", "parameters": {} }]
     }
   ],
   "magic-bounce": [

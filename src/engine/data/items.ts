@@ -1008,6 +1008,10 @@ export const ItemMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS sim/battle.ts checkMoveMakesContact: attacker.hasItem('protectivepads') -> no contact effects
+  "protective-pads": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "prevents_contact", parameters: {} }] }
+  ],
   "mental-herb": [
     // PS data/items.ts mentalherb onUpdate: any of attract, taunt, encore, torment, disable, healblock -> remove them all (not confusion)
     {

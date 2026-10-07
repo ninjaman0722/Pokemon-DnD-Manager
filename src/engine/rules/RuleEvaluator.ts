@@ -16,6 +16,7 @@ import {
   checkDynamicProperty,
   doesAttackerBypassAbilities,
   isBreakableAbility,
+  makesContact,
   isAbilityBypassedFor,
   evaluateStatStageReduction,
   formatAbilityName,
@@ -597,8 +598,13 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
     }
 
     case 'check_move_flag': {
-      // PS flags only (sim/battle.ts checkMoveMakesContact: `!!move.flags['contact']`); no category fallback
-      return is(op, moveHasFlag(moveOf(context) || {}, norm(params.flag_value)));
+      // PS flags only, no category fallback. On a hit, contact is sim/battle.ts checkMoveMakesContact: the mover's
+      // Long Reach / Protective Pads (prevents_contact) mean no contact for Static, Flame Body, Rough Skin...
+      const flag = norm(params.flag_value);
+      if (flag === 'contact' && context.eventId === 'on_attack_hit' && context.attacker) {
+        return is(op, makesContact(moveOf(context), context.attacker, engineState(context)));
+      }
+      return is(op, moveHasFlag(moveOf(context) || {}, flag));
     }
 
     case 'check_move_bp': {
@@ -679,6 +685,12 @@ export function evaluateAllConditions(conditions: any[] | undefined, user: Comba
 }
 
 /** Multiplier from t's own on_damage_calculation rules for indirect damage (0 = blocked, e.g. Magic Guard). */
+/** PS magicguard onDamage: the Pokémon takes no damage except a move's direct hit (contact recoil, Mind Blown...). */
+export function blocksIndirectDamage(t: any, state: { session?: any; battleEngine?: any }): boolean {
+  return checkDynamicProperty(t, state.session, 'magic_guard') ||
+    indirectDamageMultiplier(t, 1, t, { session: state.session, battleEngine: state.battleEngine } as EvaluationContext) === 0;
+}
+
 function indirectDamageMultiplier(t: CombatantState, amount: number, user: CombatantState, context: EvaluationContext): number {
   let mult = 1.0;
   for (const rule of getAbilityTriggers(t)) {

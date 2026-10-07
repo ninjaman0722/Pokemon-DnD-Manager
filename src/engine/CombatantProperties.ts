@@ -101,6 +101,11 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
     parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
   },
   {
+    id: 'prevents_contact',
+    label: 'Moves Make No Contact (Long Reach, Protective Pads)',
+    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
+  },
+  {
     id: 'absorb_damage',
     label: 'Absorb Elemental Damage',
     parameters: [
@@ -1132,6 +1137,14 @@ export function hasColorChange(combatant: any, state?: any): boolean {
   if (checkDynamicProperty(combatant, state, 'color_change_on_hit')) return true;
   if (combatant.ability?.color_change_on_hit === true || combatant.custom_ability?.color_change_on_hit === true) return true;
   return false;
+}
+
+/**
+ * PS sim/battle.ts checkMoveMakesContact: the move's contact flag, unless the attacker's ability or item says
+ * prevents_contact (Long Reach: longreach onModifyMove deletes flags.contact; Protective Pads).
+ */
+export function makesContact(move: any, attacker: any, state?: any): boolean {
+  return moveHasFlag(move || {}, 'contact') && !checkDynamicProperty(attacker, state, 'prevents_contact');
 }
 
 export function getContactRecoilPercent(combatant: any, _state?: any): number {
