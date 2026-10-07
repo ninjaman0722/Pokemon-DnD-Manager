@@ -61,6 +61,10 @@ function getMoveTypeMultiplier(moveType: string, target: any, session: any, engi
   return levitating ? 0 : mult;
 }
 
+/** The combatant as its item alone sees it (Mold Breaker ignores abilities, not items) and as its ability alone does. */
+const withoutAbility = (c: any) => ({ ...c, ability_id: 'none', ability: null, custom_ability: null });
+const withoutItem = (c: any) => ({ ...c, held_item_consumed: true });
+
 export function executeMoveAction(
   actor: any,
   moveName: string,
@@ -668,6 +672,11 @@ export function executeMoveAction(
         nextLogs.push(`❌ The move failed against the Raid Boss!`);
         continue;
       }
+      // PS sturdy.onTryHit: `if (move.ohko) return null` (breakable: Mold Breaker gets through)
+      if (isOHKOMove && checkDynamicProperty(attackerBypasses ? withoutAbility(target) : target, engineContext, 'ohko_immunity')) {
+        nextLogs.push(`🛡️ ${targetLogName} is unaffected by the one-hit KO move!`);
+        continue;
+      }
 
       const moveType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext).toLowerCase();
       // Ground vs Levitate / a grounded Flying type (PS sim/pokemon.ts runImmunity, isGrounded); the preview reads the type chart only
@@ -734,7 +743,6 @@ export function executeMoveAction(
           dmg = damageAt(roll);
         }
       }
-      const hasSturdy = checkDynamicProperty(target, engineContext, 'survive_fatal_hit') && !attackerBypasses;
 
       // Damage shields (Disguise, Ice Face): the first blocked hit does no damage. The form change, if any, is an on_hit_taken rule.
       let shieldBlocked = false;
@@ -763,25 +771,16 @@ export function executeMoveAction(
         break;
       }
 
-      if (res.resolutionText === '🛡️ Sturdy!' || (hasSturdy && dmg >= target.current_hp)) {
-        if (res.resolutionText !== '🛡️ Sturdy!') {
-          dmg = target.current_hp - 1;
-        }
-        
-        let survivedViaItem = false;
-        let targetItemName = '';
-        if (target.held_item_id && !target.held_item_consumed) {
-          const mockCombatantWithOnlyItem = {
-            ...target,
-            ability_id: 'none',
-            ability: null,
-            custom_ability: null
-          };
-          if (checkDynamicProperty(mockCombatantWithOnlyItem, engineContext, 'survive_fatal_hit')) {
-            survivedViaItem = true;
-            targetItemName = target.held_item_id.replace(/-/g, ' ');
-          }
-        }
+      // A lethal move hit on the Pokémon itself (not its Substitute): PS sturdy.onDamage (priority -30, full HP only, a
+      // breakable ability) runs before focussash / focusband.onDamage (-40, items: Mold Breaker doesn't stop them).
+      // Each returns hp - 1, so the item is kept when Sturdy already held.
+      const lethal = dmg > 0 && dmg >= target.current_hp && !(target.substitute_hp > 0);
+      const abilityHolds = lethal && !attackerBypasses && checkDynamicProperty(withoutItem(target), engineContext, 'survive_fatal_hit');
+      const survivedViaItem = lethal && !abilityHolds && !!target.held_item_id && !target.held_item_consumed &&
+        checkDynamicProperty(withoutAbility(target), engineContext, 'survive_fatal_hit');
+      if (abilityHolds || survivedViaItem) {
+        dmg = target.current_hp - 1;
+        const targetItemName = String(target.held_item_id || '').replace(/-/g, ' ');
 
         if (survivedViaItem) {
           target.held_item_id = null;

@@ -97,6 +97,11 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
     parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
   },
   {
+    id: 'ohko_immunity',
+    label: 'Immune to One-Hit KO Moves (Sturdy)',
+    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
+  },
+  {
     id: 'bypass_abilities',
     label: 'Bypass Opponent Abilities (Mold Breaker)',
     parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]

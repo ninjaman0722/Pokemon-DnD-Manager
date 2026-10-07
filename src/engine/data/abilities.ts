@@ -6576,10 +6576,34 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "id": "passive",
         "parameters": {}
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "threshold": 100
+          }
+        }
+      ],
       "actions": [
         {
           "id": "survive_fatal_hit",
+          "parameters": {
+            "target": "self"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "ohko_immunity",
           "parameters": {
             "target": "self"
           }

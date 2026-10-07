@@ -738,6 +738,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6937 — display_badge only.
   - PS: data/abilities.ts supremeoverlord.onBasePower / onStart — "const fallen = Math.min(pokemon.side.totalFainted, 5);" / "const powMod = [4096, 4506, 4915, 5325, 5734, 6144]; return this.chainModify([powMod[this.effectState.fallen], 4096]);"
   - fix: passive multiply_damage with check_is_attacker and a formula on fainted allies counted at entry (needs a side fainted counter).
+  - FIXED 80a6d60 (counts fainted roster Pokémon on its side; PS totalFainted also counts revived ones)
 
 ### surge-surfer
 - no finding.
