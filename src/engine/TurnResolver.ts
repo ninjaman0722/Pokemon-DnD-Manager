@@ -12,7 +12,7 @@ import {
 import { evaluateAllConditions, broadcastBattleEvent, runRules } from './rules/RuleEvaluator';
 
 import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
-import { weatherMatches, isMajorStatus } from './rules/ruleHelpers';
+import { weatherMatches, isMajorStatus, statusId } from './rules/ruleHelpers';
 import { WeatherMechanics, TerrainMechanics } from './data/fields';
 import { StatusMechanics } from './data/statuses';
 import { TrainerSkillMechanics } from './data/skills';
@@ -30,6 +30,7 @@ import {
 import { checkImmobilization } from './turn/TurnImmobilization';
 import { executeMoveAction } from './turn/TurnMoveExecutor';
 import { recordRolls, rollFor, type Roll } from './rolls';
+import { withShowdownData } from './psMoves';
 
 interface TurnResolutionResult {
   logs: string[];
@@ -67,6 +68,9 @@ export function resolveTurn(
   const { result, rolls } = recordRolls(dmOverrides, () => runTurn(previewActions, entered, combatantsAll, session, dmOverrides, entry.result));
   return { ...result, rolls: [...entry.rolls, ...rolls.filter(r => !entry.rolls.some(e => e.key === r.key))] };
 }
+
+/** Conditions that end without a message (PS flinch and Protect have no -end line). */
+const isSilentEnd = (type: string) => statusId(type) === 'flinch' || /protect/i.test(type);
 
 type EntryResult = Pick<TurnResolutionResult, 'logs' | 'hpUpdates' | 'statusUpdates' | 'statStageUpdates'>;
 
@@ -175,7 +179,9 @@ function runTurn(
         statusUpdates[actor.id] = actor.status_conditions;
       }
 
-      isImmobilized = checkImmobilization(actor, activeStates, session, dmOverrides, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
+      const moveName = preview.actionDetails?.moveName;
+      const move = moveName ? withShowdownData({ name: moveName, ...(actor.moves_details?.[moveName] || {}) }) : undefined;
+      isImmobilized = checkImmobilization(actor, activeStates, session, dmOverrides, hpUpdates, statusUpdates, statStageUpdates, nextLogs, move);
     }
 
     if (isImmobilized) continue;
@@ -483,8 +489,18 @@ function runTurn(
     }
 
     const conditions = c.status_conditions || [];
-    for (const cond of conditions) {
+    for (const cond of [...conditions]) {
       const type = cond.type.toLowerCase();
+      // PS sim/battle.ts fieldEvent('Residual'): `duration--`, and at 0 the condition ends instead of acting
+      if (typeof cond.turns_left === 'number') {
+        cond.turns_left -= 1;
+        statusChanged = true;
+        if (cond.turns_left <= 0) {
+          c.status_conditions = c.status_conditions.filter((s: any) => s !== cond);
+          if (!isSilentEnd(cond.type)) nextLogs.push(`💨 ${logName} is no longer affected by ${cond.type}.`);
+          continue;
+        }
+      }
       if (['badly poisoned', 'bad_poison'].includes(type) && c.current_hp > 0) {
         cond.turns_active = (cond.turns_active || 0) + 1;
         statusChanged = true;

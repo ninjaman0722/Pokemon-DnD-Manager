@@ -42,14 +42,14 @@ describe('ShowdownMoveRules (PS data/moves.ts -> rules)', () => {
 
   it('PS rapidspin `secondary: { chance: 100, self: { boosts: { spe: 1 } } }`: the user, per hit, a secondary (Sheer Force removes it)', () => {
     expect(actions('rapid-spin', 'on_attack_hit')).toEqual([
-      { id: 'modify_stat', parameters: { target: 'self', stat: 'Speed', stages: 1, chance: 100, is_secondary: true } }
+      { id: 'modify_stat', parameters: { target: 'self', stat: 'Speed', stages: 1, chance: 100, is_secondary: true, secondary_index: 0 } }
     ]);
   });
 
-  it('PS firefang `secondaries`: 10% burn and 10% flinch on the target', () => {
+  it('PS firefang `secondaries`: 10% burn and 10% flinch on the target, each its own roll (secondary_index)', () => {
     expect(actions('fire-fang', 'on_attack_hit')).toEqual([
-      { id: 'apply_status', parameters: { target: 'target', status_name: 'Burned', chance: 10, is_secondary: true } },
-      { id: 'apply_status', parameters: { target: 'target', status_name: 'Flinched', chance: 10, is_secondary: true } }
+      { id: 'apply_status', parameters: { target: 'target', status_name: 'Burned', chance: 10, is_secondary: true, secondary_index: 0 } },
+      { id: 'apply_status', parameters: { target: 'target', status_name: 'Flinched', chance: 10, is_secondary: true, secondary_index: 1 } }
     ]);
   });
 

@@ -33,6 +33,7 @@ import {
   isMajorStatus,
   isVolatileStatus,
   storedStatusName,
+  statusId,
   statusMatches,
   getHighestBaseStatKey,
   getStatStageValue,
@@ -43,7 +44,8 @@ import {
   moveHasFlag
 } from './ruleHelpers';
 import { getAbilityTriggers, getItemTriggers } from './triggers';
-import { rollFor, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
+import { StatusDurations } from '../data/statuses';
+import { rollFor, secondaryRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 
 export interface Rule {
   event: { id: string; parameters?: any };
@@ -104,6 +106,7 @@ export const ENGINE_EVENTS = [
   { id: 'on_switch_out', label: 'On Switch Out' },
   { id: 'on_before_move_execution', label: 'On Before Move Execution' },
   { id: 'on_before_move', label: 'On Before Moving (status checks)' },
+  { id: 'on_flinch', label: 'When It Flinches (Steadfast)' },
   { id: 'on_form_shift', label: 'On Form Check (start and end of turn)' }
 ];
 
@@ -187,7 +190,7 @@ interface RuleExecutionResult {
   damageDealt: Array<{ targetId: string; amount: number; isFlat: boolean }>;
   healingApplied: Array<{ targetId: string; amount: number }>;
   statModifications: Array<{ targetId: string; stat: string; stages: number; source?: string }>;
-  statusApplications: Array<{ targetId: string; status: string }>;
+  statusApplications: Array<{ targetId: string; status: string; sourceId?: string; params?: Record<string, any> }>;
   formChanges?: Array<FormChange & { targetId: string; logText?: string }>;
   blockMove?: boolean;
   skipTurn?: boolean;
@@ -751,7 +754,8 @@ function chanceApplies(params: Record<string, any>, chance: number, user: Combat
   if (checkDynamicProperty(user, state, 'suppress_secondary_effects')) return false;
   // Shield Dust is breakable; Covert Cloak (an item) is not (PS shielddust flags.breakable; isAbilityBypassedFor)
   if (checkDynamicProperty(t, { ...state, attacker: user }, 'shield_dust_effect')) {
-    result.badges.push(`🛡️ ${nameOf(t)}'s ${t.ability?.name || t.custom_ability?.name || 'Shield Dust'} blocked the secondary effect!`);
+    const source = getPassiveActionParameters(t, state, 'shield_dust_effect')[0]?.sourceName || 'Shield Dust';
+    result.badges.push(`🛡️ ${nameOf(t)}'s ${source} blocked the secondary effect!`);
     return false;
   }
   let finalChance = chance;
@@ -761,7 +765,9 @@ function chanceApplies(params: Record<string, any>, chance: number, user: Combat
   }
   if (key) return rollFor(key, `${nameOf(user)}'s ${abilityName(user)}: ${what}?`, { chance: finalChance }, context.dmOverrides);
   const moveName = context.move?.name || context.actionDetails?.moveName || '';
-  const effectKey = `willApplyEffect_${user.id}_${moveName.replace(/ /g, '_')}_on_${t.id}`;
+  // One roll per secondary and per hit (secondaryRollKey); the target is the move's target, also for a `self` part
+  const rollTarget = eventTargetOf(context) || t;
+  const effectKey = secondaryRollKey(user.id, moveName, rollTarget.id, Number(params.secondary_index) || 0, Number(context.actionDetails?.hitIndex) || 0);
   return rollFor(effectKey, `${nameOf(user)}'s ${moveName.replace(/-/g, ' ')}: ${what}?`, { chance: finalChance }, context.dmOverrides);
 }
 
@@ -957,7 +963,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
             }
           }
           if (chanceApplies(params, chance, user, t, context, result, `${status} on ${nameOf(t)}`, overrideKey)) {
-            result.statusApplications.push({ targetId: t.id, status });
+            result.statusApplications.push({ targetId: t.id, status, sourceId: user.id, params });
           }
         }
         break;
@@ -1311,6 +1317,31 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
   return result;
 }
 
+const optionalNumber = (v: unknown) => (v === undefined || v === null || v === '' ? undefined : Number(v));
+
+/**
+ * A status as it starts on `t`: its stored name, whether it's volatile, who caused it (source_id / source_side) and
+ * its length (`turns_left`): the rule's `duration`, or a DM roll in `duration_min`-`duration_max`, else the official
+ * length (data/statuses.ts StatusDurations; PS durations and durationCallbacks). Rolled only once the status sticks.
+ */
+export function newStatusEntry(t: any, app: { status: string; sourceId?: string; params?: Record<string, any> }, state: { combatants: any[] }): any {
+  const type = storedStatusName(app.status);
+  const entry: any = { type, turns_active: 0, is_volatile: isVolatileStatus(type) };
+  const source = app.sourceId ? state.combatants.find((c: any) => c.id === app.sourceId) : undefined;
+  if (entry.is_volatile && source && source.id !== t.id) Object.assign(entry, { source_id: source.id, source_side: source.side });
+  const p = app.params || {};
+  const spec = StatusDurations[statusId(type)] || {};
+  const min = optionalNumber(p.duration_min) ?? spec.roll?.[0];
+  const max = optionalNumber(p.duration_max) ?? spec.roll?.[1];
+  let turns = optionalNumber(p.duration);
+  if (turns === undefined && min !== undefined && max !== undefined) {
+    turns = rollFor(`statusTurns_${statusId(type).replace(/[^a-z0-9]/g, '')}_${t.id}`, `How many turns does ${nameOf(t)}'s ${type} last?`, { min, max });
+  }
+  turns = turns === undefined ? spec.turns : turns + (spec.add || 0);
+  if (turns !== undefined && turns > 0) entry.turns_left = turns;
+  return entry;
+}
+
 /**
  * Applies one rule result's intents (damage, healing, stat stages, statuses, form changes) to `combatants`.
  * `attacker` is the event's attacker: it decides Mold Breaker-style bypasses and "dropped by an opponent".
@@ -1384,9 +1415,9 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     // One major status at a time (PS pokemon.setStatus fails if it has one); no doubled volatiles. Any spelling.
     const blockedByMajor = isMajorStatus(app.status) && t.status_conditions.some((sc: any) => isMajorStatus(sc.type));
     if (blockedByMajor || t.status_conditions.some((sc: any) => statusMatches(sc.type, app.status) && statusMatches(app.status, sc.type))) continue;
-    const type = storedStatusName(app.status);
-    t.status_conditions.push({ type, turns_active: 0, is_volatile: isVolatileStatus(type) });
-    res.badges.push(`✨ ${t.name} was afflicted with ${type}!`);
+    const entry = newStatusEntry(t, app, state);
+    t.status_conditions.push(entry);
+    res.badges.push(`✨ ${t.name} was afflicted with ${entry.type}!`);
   }
 
   for (const fc of res.formChanges || []) {

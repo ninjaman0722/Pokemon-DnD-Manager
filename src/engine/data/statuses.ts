@@ -1,6 +1,39 @@
 import type { Rule } from '../rules/RuleEvaluator';
 
+/** How long an official condition lasts (see StatusDurations). */
+export interface StatusDuration {
+  /** Fixed length: PS `duration`, counted down at the end of each turn; the condition ends when it reaches 0. */
+  turns?: number;
+  /** Or the DM rolls the length in this range (rollFor), plus `add`. */
+  roll?: [number, number];
+  add?: number;
+}
+
+/**
+ * Lengths of the official conditions, by PS id (ruleHelpers statusId). A condition stores its count as `turns_left`
+ * (PS effectState.duration: sim/battle.ts fieldEvent('Residual') does `duration--` and ends it at 0, before its
+ * residual effect). An apply_status `duration` / `duration_min`-`duration_max` overrides these (homebrew statuses).
+ */
+export const StatusDurations: Record<string, StatusDuration> = {
+  // PS data/conditions.ts flinch: duration 1 (it only stops a move later in the same turn)
+  flinch: { turns: 1 }
+};
+
+const flinch: Rule[] = [
+  // PS data/conditions.ts flinch.onBeforeMove: this.add('cant', pokemon, 'flinch'); this.runEvent('Flinch'); return false
+  {
+    event: { id: "on_before_move", parameters: {} },
+    conditions: [],
+    actions: [
+      { id: "skip_turn", parameters: {} },
+      { id: "display_badge", parameters: { target: "self", text: "😖 [name] flinched and couldn't move!" } }
+    ]
+  }
+];
+
 export const StatusMechanics: Record<string, Rule[]> = {
+  "flinched": flinch,
+  "flinch": flinch,
   "burn": [
     {
       event: { id: "passive", parameters: {} },

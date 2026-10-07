@@ -446,6 +446,17 @@ export const ItemMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/items.ts covertcloak.onModifySecondaries: secondaries.filter(effect => !!effect.self); an item, so Mold
+  // Breaker doesn't get past it
+  "covert-cloak": [
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "shield_dust_effect", parameters: { target: "self" } }
+      ]
+    }
+  ],
   "safety-goggles": [
     {
       event: { id: "passive", parameters: {} },

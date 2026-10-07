@@ -129,8 +129,12 @@ export function buildCombatants(
  * stats/types/sprite, a form change, once-per-battle rules and the engine's battle_state), or null if clean.
  */
 export function launchResetUpdates(pkmn: Record<string, any>): Record<string, any> | null {
-  if (!(pkmn.original_stats || pkmn.original_ability_id || pkmn.original_types || pkmn.original_sprite || pkmn.form_base || pkmn.once_rules_fired || pkmn.battle_state)) return null;
+  // Volatile conditions (flinch, confusion, Leech Seed, Taunt...) end with the battle (PS volatiles; a fresh battle)
+  const statuses: any[] = Array.isArray(pkmn.status_conditions) ? pkmn.status_conditions : [];
+  const leftoverStatus = statuses.some(s => s?.is_volatile);
+  if (!(pkmn.original_stats || pkmn.original_ability_id || pkmn.original_types || pkmn.original_sprite || pkmn.form_base || pkmn.once_rules_fired || pkmn.battle_state || leftoverStatus)) return null;
   const updates: Record<string, any> = {};
+  if (leftoverStatus) updates.status_conditions = statuses.filter(s => !s?.is_volatile);
   if (pkmn.original_stats) Object.assign(updates, { base_stats: pkmn.original_stats, original_stats: null });
   if (pkmn.original_ability_id) Object.assign(updates, { ability_id: pkmn.original_ability_id, original_ability_id: null });
   if (pkmn.original_types) Object.assign(updates, { types: pkmn.original_types, original_types: null });

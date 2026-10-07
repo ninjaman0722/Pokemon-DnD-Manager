@@ -31,13 +31,15 @@ const percentOf = ([n, d]: [number, number]) => (100 * n) / d;
 const statusOf = (e: PsEffect) => (e.status && PS_STATUS[e.status]) || (e.volatileStatus && PS_VOLATILE[e.volatileStatus]) || null;
 
 /** The actions of one PS hit effect (moveHit's moveData: boosts, status, volatileStatus) on `target`. */
-function effectActions(e: PsEffect, target: string, chance: number, isSecondary: boolean): any[] {
+function effectActions(e: PsEffect, target: string, chance: number, isSecondary: boolean, secondaryIndex = 0): any[] {
   const actions: any[] = [];
+  // Each secondary has its own roll (secondary_index); the actions of one secondary, its `self` part included, share it
+  const extra = isSecondary ? { is_secondary: true, secondary_index: secondaryIndex } : { is_secondary: false };
   for (const [stat, stages] of Object.entries(e.boosts || {})) {
-    actions.push({ id: 'modify_stat', parameters: { target, stat: PS_STAT[stat] || stat, stages, chance, is_secondary: isSecondary } });
+    actions.push({ id: 'modify_stat', parameters: { target, stat: PS_STAT[stat] || stat, stages, chance, ...extra } });
   }
   const status = statusOf(e);
-  if (status) actions.push({ id: 'apply_status', parameters: { target, status_name: status, chance, is_secondary: isSecondary } });
+  if (status) actions.push({ id: 'apply_status', parameters: { target, status_name: status, chance, ...extra } });
   return actions;
 }
 
@@ -62,11 +64,11 @@ export function showdownMoveRules(move: any): Rule[] {
   if (ps.heal) onHit.push({ id: 'restore_hp', parameters: { target: primaryTarget, heal_type: 'Percent Max HP', amount: String(percentOf(ps.heal)) } });
   if (ps.drain) onHit.push({ id: 'restore_hp', parameters: { target: 'self', heal_type: 'Percent Damage Dealt', amount: String(percentOf(ps.drain)) } });
 
-  for (const sec of ps.secondaries || []) {
+  (ps.secondaries || []).forEach((sec, i) => {
     const chance = sec.chance ?? 100;
-    onHit.push(...effectActions(sec, 'target', chance, true));
-    if (sec.self) onHit.push(...effectActions(sec.self, 'self', chance, true));
-  }
+    onHit.push(...effectActions(sec, 'target', chance, true, i));
+    if (sec.self) onHit.push(...effectActions(sec.self, 'self', chance, true, i));
+  });
 
   if (ps.self) (ps.multihit ? onHit : afterMove).push(...effectActions(ps.self, 'self', ps.self.chance ?? 100, false));
   if (ps.selfBoost) afterMove.push(...effectActions(ps.selfBoost, 'self', 100, false));
@@ -101,12 +103,8 @@ export function mergeMoveRules(psRules: Rule[], mechanicsRules: Rule[]): Rule[] 
   return [...psRules, ...extra];
 }
 
-/** The status a move's first secondary effect inflicts on its target (the preview reads the same roll answer). */
-export function moveSecondaryStatus(move: any): string | null {
+/** The statuses a move's secondaries inflict on its target, with each one's roll index (the preview reads the same answers). */
+export function moveSecondaryStatuses(move: any): { status: string; index: number }[] {
   const ps: PsMove | undefined = move?.ps || getPsMove(move);
-  for (const sec of ps?.secondaries || []) {
-    const status = statusOf(sec);
-    if (status) return status;
-  }
-  return null;
+  return (ps?.secondaries || []).map((sec, index) => ({ status: statusOf(sec) || '', index })).filter(s => s.status);
 }

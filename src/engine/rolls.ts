@@ -98,6 +98,16 @@ export function moveRollKey(kind: 'willHit' | 'isCrit' | 'damageRoll', actorId: 
   return `${kind}_${actorId}_with_${moveName.replace(/ /g, '_')}_on_${targetId}${hitIndex > 0 ? `_hit_${hitIndex}` : ''}`;
 }
 
+/**
+ * Key for a move's secondary-effect roll. PS sim/battle-actions.ts secondaries() rolls each secondary separately, on
+ * every hit (`for (const secondary of secondaries) { const secondaryRoll = this.battle.random(100);`), so Fire Fang's
+ * burn and flinch are two rolls. The first secondary of the first hit keeps the old key.
+ */
+export function secondaryRollKey(actorId: string, moveName: string, targetId: string, secondaryIndex = 0, hitIndex = 0): string {
+  return `willApplyEffect_${actorId}_${moveName.replace(/ /g, '_')}_on_${targetId}` +
+    `${secondaryIndex > 0 ? `_effect_${secondaryIndex + 1}` : ''}${hitIndex > 0 ? `_hit_${hitIndex}` : ''}`;
+}
+
 /** Damage roll range (the official 85-100% random factor). */
 export const DAMAGE_ROLL_MIN = 85;
 export const DAMAGE_ROLL_MAX = 100;

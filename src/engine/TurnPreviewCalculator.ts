@@ -1,11 +1,11 @@
 import { calculateBaseRawDamage, calculateConfusionDamage, weatherBlocksMove } from './DamageCalculator';
 import { getEffectiveSpeed, getInitiativeScore, speedContext } from './turnOrder';
 import { getTypeMultiplier } from './TypeDictionary';
-import { moveSecondaryStatus } from './ShowdownMoveRules';
+import { moveSecondaryStatuses } from './ShowdownMoveRules';
 import { withShowdownData } from './psMoves';
 import { moveHasFlag, statusMatches, isMajorStatus } from './rules/ruleHelpers';
 import { checkDynamicProperty, getModifiedMovePriority, getAbilityStatusOverrideKey, getCritChance } from './CombatantProperties';
-import { moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from './rolls';
+import { moveRollKey, secondaryRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from './rolls';
 
 interface SimulatedAction {
   pokemonId: string;
@@ -48,9 +48,9 @@ function simulateHitStatuses(actor: any, target: any, move: any, moveName: strin
       c.status_conditions.push({ type: status, turns_active: 0 });
     }
   };
-  const effectKey = `willApplyEffect_${actor.id}_${(move.name || moveName).replace(/ /g, '_')}_on_${target.id}`;
-  const statusType = moveSecondaryStatus(move);
-  if (statusType && dmOverrides[effectKey] === true) addStatus(target, statusType);
+  for (const { status, index } of moveSecondaryStatuses(move)) {
+    if (dmOverrides[secondaryRollKey(actor.id, move.name || moveName, target.id, index)] === true) addStatus(target, status);
+  }
 
   const targetAbility = (target.ability_id || '').toLowerCase().replace(/[^a-z]/g, '');
   if (!moveHasFlag(move, 'contact') || !targetAbility) return;
@@ -191,6 +191,12 @@ export function calculateTurnPreview(
 
     for (const cond of conditions) {
       const condType = cond.type.toLowerCase();
+
+      if (statusMatches(condType, 'flinch')) {
+        isImmobilized = true;
+        actionPreview.resolutionText = '😖 Flinched!';
+        break;
+      }
 
       if (['asleep', 'sleep'].includes(condType)) {
         if (dmOverrides[`willWakeUp_${id}`] === true) {

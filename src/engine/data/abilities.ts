@@ -6317,17 +6317,20 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "steadfast": [
+    // PS data/abilities.ts steadfast.onFlinch: this.boost({ spe: 1 })
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "on_flinch",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "modify_stat",
           "parameters": {
-            "text": "[name]'s Steadfast is active!"
+            "target": "self",
+            "stat": "Speed",
+            "stages": 1
           }
         }
       ]

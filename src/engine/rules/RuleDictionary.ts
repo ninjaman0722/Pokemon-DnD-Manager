@@ -134,7 +134,11 @@ export const ACTIONS: RuleActionDef[] = [
     parameters: [
       { id: 'target', label: 'Target', type: 'target_selector' },
       { id: 'status_name', label: 'Status', type: 'string', placeholder: 'e.g., Burn, Paralysis, Bleed' },
-      { id: 'chance', label: 'Chance (%)', type: 'number', min: 1, max: 100, default: 100 }
+      { id: 'chance', label: 'Chance (%)', type: 'number', min: 1, max: 100, default: 100 },
+      // PS condition `duration`: counts down at each end of turn, the status ends at 0 (empty: the official length)
+      { id: 'duration', label: 'Turns (ends at the end of the last one; empty = official length)', type: 'number', min: 1, max: 99 },
+      { id: 'duration_min', label: 'Or the DM rolls the turns, from', type: 'number', min: 1, max: 99 },
+      { id: 'duration_max', label: 'to', type: 'number', min: 1, max: 99 }
     ]
   },
   {

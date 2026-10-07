@@ -1102,7 +1102,8 @@ export function executeMoveAction(
           damageDealt: hpLost,
           moveName: moveName,
           move: moveWithTriggers,
-          isCritical: isCrit
+          isCritical: isCrit,
+          hitIndex: index
         }
       });
       for (const res of results) {

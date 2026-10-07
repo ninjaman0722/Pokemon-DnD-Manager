@@ -3,6 +3,7 @@ import { applyRuleUpdates } from './TurnShared';
 import { checkDynamicProperty, resolveCustomAbilityLog, formatAbilityName } from '../CombatantProperties';
 import { runRules } from '../rules/RuleEvaluator';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
+import { statusId } from '../rules/ruleHelpers';
 
 export function checkImmobilization(
   actor: any,
@@ -12,7 +13,8 @@ export function checkImmobilization(
   hpUpdates: Record<string, number>,
   statusUpdates: Record<string, any[]>,
   statStageUpdates: Record<string, Record<string, number>>,
-  nextLogs: string[]
+  nextLogs: string[],
+  move?: any
 ): boolean {
   const actorLogName = actor.name || actor.species_id;
   let isImmobilized = false;
@@ -85,13 +87,19 @@ export function checkImmobilization(
           activeCombatants: activeStates,
           session,
           dmOverrides,
-          actionDetails
+          move,
+          actionDetails: { ...actionDetails, move, moveName: move?.name, moveCategory: move?.category }
         };
         const res = runRules('on_before_move', rules, ctx);
         if (res.skipTurn) {
           isImmobilized = true;
         }
         applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+        // PS flinch.onBeforeMove: this.runEvent('Flinch', pokemon) (Steadfast: +1 Speed)
+        if (res.skipTurn && statusId(type) === 'flinch') {
+          const flinchRes = runRules('on_flinch', getAbilityTriggers(actor), { attacker: actor, activeCombatants: activeStates, session, dmOverrides });
+          applyRuleUpdates(flinchRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+        }
         if (res.statusUpdates[actor.id] !== undefined) {
           actor.status_conditions = res.statusUpdates[actor.id];
           statusUpdates[actor.id] = actor.status_conditions;

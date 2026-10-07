@@ -173,10 +173,8 @@ export function applyRuleUpdates(
       for (const app of result.statusApplications) {
         const c = activeCombatants.find(x => x.id === app.targetId);
         if (c) {
-          statusUpdates[c.id] = c.status_conditions.map((s: any) => ({
-            type: s.type,
-            turns_active: s.turns_active !== undefined ? s.turns_active : 0
-          }));
+          // The whole entries: counters (turns_left) and sources ride along
+          statusUpdates[c.id] = c.status_conditions.map((s: any) => ({ ...s, turns_active: s.turns_active ?? 0 }));
         }
       }
     }
