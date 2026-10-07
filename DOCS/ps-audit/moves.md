@@ -40,16 +40,19 @@ Executor: `rules = moveData.triggers || translateMoveToRules(moveData)`; only if
   - ours: TurnMoveExecutor.ts:499-501 `Math.round(accuracy * getCombatantAccuracyMultiplier(actor) * getCombatantWeatherEvasion(target))`; CombatantProperties.ts:1076-1097 (separate `accEvaStageMultiplier` for each side).
   - PS: sim/battle-actions.ts hitStepAccuracy — "boost = this.battle.clampIntRange(boost - boosts['evasion'], -6, 6);" … "accuracy = this.battle.trunc(accuracy * (3 + boost) / 3);"
   - fix: stage = clamp(accStage − evaStage, −6, 6) → trunc(acc · (3+s)/3 or 3/(3−s)), then the passive ModifyAccuracy multipliers.
+  - FIXED 50177e7
 - [wrong-scope] [med] Never-miss moves and self-targeting status moves can miss. PokéAPI gives `accuracy: null` for Swift, Aerial Ace, Aura Sphere, Swords Dance, Recover…; ours turns that into 100 and still multiplies by the stage/evasion multipliers, so a target (or the user itself, for self-moves) with +evasion makes them miss.
   - ours: TurnMoveExecutor.ts:499 `(moveData.accuracy ?? 100) * …`; the roll is skipped only at exactly 100.
   - PS: data/moves.ts swift "accuracy: true,"; hitStepAccuracy — "(move.target === 'self' && move.category === 'Status' && !target.isSemiInvulnerable())" … "accuracy = true;"
   - fix: treat `accuracy == null` (and self-target status moves) as always-hit before any multiplier.
+  - FIXED 50177e7
 
 ### OHKO moves (fissure, guillotine, horn-drill, sheer-cold)
 - [wrong-value] [med] OHKO accuracy runs through the normal stage/evasion multipliers and ignores level: no "30 + (user level − target level)", no failure when the target's level is higher, no Sheer Cold 20% for non-Ice users or Ice-type immunity. The `non_ice_accuracy`/`target_immunity_type` params on the sheer-cold entry have no reader.
   - ours: TurnMoveExecutor.ts:499-508 (generic accuracy), 600-606 (only the Raid Boss block); DamageCalculator.ts:86-88 (damage = target HP); MoveMechanics sheer-cold `ohko_move{"base_accuracy":30,"non_ice_accuracy":20,"target_immunity_type":"ice"}` (params unread, grep).
   - PS: sim/battle-actions.ts hitStepAccuracy — "if (move.ohko) { // bypasses accuracy modifiers … accuracy = 30; if (move.ohko === 'Ice' && this.battle.gen >= 7 && !pokemon.hasType('Ice')) { accuracy = 20;" … "accuracy += (pokemon.level - target.level);" else "-immune".
   - fix: OHKO branch in the executor: skip stage multipliers, acc = base + level diff, fail if target level higher or (Ice OHKO and target is Ice).
+  - FIXED 50177e7
 
 ### drain (meta.drain > 0)
 - [wrong-value] [low] Drain heal is floored; PS rounds. Big Root is a floored ×1.3 instead of chainModify 5324/4096.

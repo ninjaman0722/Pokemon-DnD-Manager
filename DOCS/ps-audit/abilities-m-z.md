@@ -74,6 +74,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4067 — display_badge only.
   - PS: data/abilities.ts mindseye.onModifyMove / onTryBoost — "move.ignoreEvasion = true; ... move.ignoreImmunity['Fighting'] = true; move.ignoreImmunity['Normal'] = true;" / "if (boost.accuracy && boost.accuracy < 0) { delete boost.accuracy;"
   - fix: passive `bypass_type` (as Scrappy should), `ignore_stat_drops` accuracy, and an ignore-target-evasion property.
+  - PARTLY 50177e7: evasion ignored and accuracy drops blocked; Normal/Fighting still can't hit Ghost types (needs an ignore-immunity mechanism, see Scrappy)
 
 ### minus
 - [wrong-scope] [med] Always boosts BOTH Attack and Sp. Atk by 1.5×, with no ally check. PS boosts only Sp. Atk, and only while an ally has Plus or Minus (so never in singles).
@@ -388,6 +389,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/turnOrder.ts:5-16 ("return isParalyzed(c) ? Math.floor(speed * 0.5) : speed;"); data src/engine/data/abilities.ts:5394.
   - PS: data/conditions.ts par.onModifySpe — "if (!pokemon.hasAbility('quickfeet')) { spe = Math.floor(spe * 50 / 100); }"
   - fix: a passive "ignore paralysis speed drop" property on quick-feet, checked in turnOrder.ts.
+  - FIXED eb66d86
 
 ### rain-dish
 - [missing-handler] [med] No effect: no 1/16 heal per turn in rain.
@@ -799,6 +801,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7137 — display_badge only.
   - PS: data/abilities.ts tangledfeet.onModifyAccuracy — "if (target?.volatiles['confusion']) { return this.chainModify(0.5);"
   - fix: passive evasion ×2 (multiply_stat evasion) conditioned on self confused.
+  - FIXED 50177e7
 
 ### tangling-hair
 - no separate finding (contact over-match, see static).
@@ -923,6 +926,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7683 — passive ignore_stat_stages; TurnMoveExecutor.ts:499-501 accuracy calc has no Unaware check.
   - PS: data/abilities.ts unaware.onAnyModifyBoost — "boosts['def'] = 0; boosts['spd'] = 0; boosts['evasion'] = 0;" / "boosts['atk'] = 0; boosts['def'] = 0; boosts['spa'] = 0; boosts['accuracy'] = 0;"
   - fix: zero the target's evasion stage when the attacker has Unaware, and the attacker's accuracy stage when the target has it.
+  - FIXED 50177e7
 
 ### unburden
 - [missing-handler] [med] No effect: Speed isn't doubled after the holder's item is used or removed.
@@ -951,6 +955,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7772 — display_badge only.
   - PS: data/abilities.ts victorystar.onAnyModifyAccuracy — "if (source.isAlly(this.effectState.target) && typeof accuracy === 'number') { return this.chainModify([4506, 4096]);"
   - fix: passive multiply_stat accuracy 1.1 (self) plus an ally variant.
+  - FIXED 50177e7
 
 ### vital-spirit
 - no finding.

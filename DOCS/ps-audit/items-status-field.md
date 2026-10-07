@@ -223,6 +223,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:596-606; check_is_last at RuleEvaluator.ts:610-615 (raw `stats.speed` compare against every combatant).
   - PS: data/items.ts zoomlens.onSourceModifyAccuracy: "if (typeof accuracy === 'number' && !this.queue.willMove(target))"
   - fix: base it on the turn queue (target already acted).
+  - FIXED 50177e7 (modify_accuracy + check_will_move, PS queue.willMove)
 
 ### sticky-barb
 - [missing-handler] [low] Doesn't move to an item-less attacker that makes contact.

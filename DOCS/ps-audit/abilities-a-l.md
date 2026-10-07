@@ -702,6 +702,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3072-3096; `turn/TurnMoveExecutor.ts:500` — `getCombatantAccuracyMultiplier(actor, session)`; `CombatantProperties.ts:1081` → getPassiveStatMultiplier(..., 'accuracy') with no move; `RuleEvaluator.ts:522-524` returns false without a move.
   - PS: hustle.onSourceModifyAccuracy — "if (move.category === 'Physical' && typeof accuracy === 'number') { return this.chainModify([3277, 4096]);"
   - fix: pass the move into the accuracy multiplier context.
+  - FIXED 50177e7
 
 ### hydration
 - [missing-handler] [low] Badge only; doesn't cure status in rain.
@@ -740,6 +741,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3282-3298.
   - PS: illuminate.onTryBoost — "if (boost.accuracy && boost.accuracy < 0) { delete boost.accuracy;"; onModifyMove — "move.ignoreEvasion = true;"
   - fix: copy keen-eye's immunity + an ignore-evasion property.
+  - FIXED 50177e7
 
 ### illusion
 - [missing-handler] [low] Badge only; the engine's Illusion support needs `illusion_on_entry`, which the official data never provides.
@@ -846,6 +848,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3605-3628.
   - PS: keeneye.onModifyMove — "move.ignoreEvasion = true;"
   - fix: an ignore-evasion property read by the accuracy calc.
+  - FIXED 50177e7
 
 ### klutz
 - [missing-handler] [med] Badge only; the holder's item still works (Life Orb, Choice items, berries…).
