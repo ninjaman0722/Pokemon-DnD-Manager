@@ -22,6 +22,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:125-136. Conditions are `check_species dialga` (group 0), `steel` (group 0), `dragon` (group 1), and groups are OR'd (RuleEvaluator.ts:666-671).
   - PS: data/items.ts adamantorb.onBasePower: "if (user.baseSpecies.num === 483 && (move.type === 'Steel' || move.type === 'Dragon'))"
   - fix: put the species check in both groups (group 0 and group 1).
+  - FIXED 39a54a6
 - [wrong-scope] [low] Dialga-Origin isn't matched (exact species_id). PS uses baseSpecies.num.
   - ours: items.ts:129 `species_id: "dialga"`, exact match at RuleEvaluator.ts:359.
   - PS: same line as above (`user.baseSpecies.num === 483`).
@@ -32,12 +33,14 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:138-149.
   - PS: data/items.ts lustrousorb.onBasePower: "if (user.baseSpecies.num === 484 && (move.type === 'Water' || move.type === 'Dragon'))"
   - fix: put the Palkia check in both groups.
+  - FIXED 39a54a6
 
 ### soul-dew
 - [wrong-scope] [med] Latios only gets the Psychic boost and Latias only gets the Dragon boost. Groups pair latios with psychic (group 0) and latias with dragon (group 1).
   - ours: items.ts:151-164.
   - PS: data/items.ts souldew.onBasePower: "(user.baseSpecies.num === 380 || user.baseSpecies.num === 381) && (move.type === 'Psychic' || move.type === 'Dragon')"
   - fix: use 4 groups (each species x each type), or one comma list `check_move_type value: "psychic,dragon"` plus a species OR.
+  - FIXED 39a54a6
 
 ### plates / type boosters / incenses (16 plates, 17 boosters, 5 incenses)
 - No findings. All 38 match PS (1.2x = [4915,4096], same type each). Their BasePower placement is a known gap.
@@ -57,12 +60,14 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:250-261.
   - PS: data/items.ts lightball.onModifyAtk: "if (pokemon.baseSpecies.baseSpecies === 'Pikachu')"
   - fix: base-species match.
+  - FIXED 39a54a6
 
 ### thick-club
 - [wrong-scope] [med] Alolan Marowak (the usual Thick Club user) gets no boost, because `marowak-alola` != `marowak`.
   - ours: items.ts:262-273, exact match at RuleEvaluator.ts:359.
   - PS: data/items.ts thickclub.onModifyAtk: "if (pokemon.baseSpecies.baseSpecies === 'Cubone' || pokemon.baseSpecies.baseSpecies === 'Marowak')"
   - fix: base-species match.
+  - FIXED 39a54a6
 
 ### metal-powder / quick-powder
 - [missing-handler] [low] No `!pokemon.transformed` check. A Ditto that has transformed still gets 2x.

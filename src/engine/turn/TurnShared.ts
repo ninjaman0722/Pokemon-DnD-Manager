@@ -259,7 +259,9 @@ export function checkAndTriggerHPMilestones(
     let isBlocked = false;
     if (isBerry) {
       const hasUnnerve = activeStates.some((opp: any) =>
-        opp.side !== c.side && opp.current_hp > 0 && checkDynamicProperty(opp, engineContext, 'block_berry_consumption')
+        opp.side !== c.side && opp.current_hp > 0 && (checkDynamicProperty(opp, engineContext, 'block_berry_consumption') ||
+          // PS unnerve / asone onFoeTryEatItem: the official entries give block_item_effect { item_tag: berry }
+          checkDynamicProperty(opp, engineContext, 'block_item_effect', { item_tag: 'berry' }))
       );
       if (hasUnnerve) {
         isBlocked = true;
