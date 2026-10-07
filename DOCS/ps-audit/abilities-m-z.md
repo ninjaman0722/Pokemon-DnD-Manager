@@ -45,6 +45,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:3931 — display_badge only.
   - PS: data/abilities.ts magnetpull.onFoeTrapPokemon — "if (pokemon.hasType('Steel') && pokemon.isAdjacent(this.effectState.target)) { pokemon.tryTrap(true); }"
   - fix: passive `trap_opponents` with a condition target type = Steel (doesCombatantTrapOpponents already passes the target into context).
+  - FIXED 7f81140 (trap_opponents for Steel-type foes)
 
 ### marvel-scale
 - no finding.
