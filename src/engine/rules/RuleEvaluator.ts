@@ -1000,7 +1000,9 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           const userAbility = user.ability_id || user.custom_ability?.name || user.ability?.name || '';
           // Contact abilities (Static) and other non-move effects are keyed by ability; a move's secondary effect by move
           if (userAbility) {
-            if (context.eventId === 'on_attack_hit' && params.target === 'attacker') {
+            // An ability's own on-hit status (Static on the attacker; Poison Touch / Toxic Chain on the target) gets an
+            // ability key, so it never shares a roll with the move's secondary
+            if (context.eventId === 'on_attack_hit' && (params.target === 'attacker' || (context.ownedRule && params.is_secondary === true))) {
               overrideKey = getAbilityStatusOverrideKey(userAbility, status, user.id, t.id);
             } else if (params.is_secondary !== true) {
               const cleanAb = userAbility.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -1740,7 +1742,7 @@ export function broadcastBattleEvent(
       if (rule.event?.id !== eventName || !ownsEventRule(rule, combatant, eventName, fullContext)) continue;
       if (!checkEventParameters(rule.event, fullContext, combatant)) continue;
       if (!claimOnce(rule, combatant)) continue;
-      results.push(evaluateRuleBlock(rule, combatant, fullContext));
+      results.push(evaluateRuleBlock(rule, combatant, { ...fullContext, ownedRule: true }));
     }
   }
 

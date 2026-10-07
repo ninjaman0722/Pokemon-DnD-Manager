@@ -232,3 +232,24 @@ describe('Synchronize (synchronize.onAfterSetStatus: source.trySetStatus(status,
     expect(has(get('a'), 'paraly')).toBe(true);
   });
 });
+
+describe('Toxic Chain (toxicchain.onSourceDamagingHit: 30% tox, Shield Dust / Covert Cloak block it)', () => {
+  const key = 'willTriggerAbilityStatus_toxicchain_badlypoisoned_a_on_t';
+  const sm = { ...moves, 'Body Slam': { name: 'Body Slam', type: 'normal', category: 'physical', power: 85, accuracy: 100 } };
+  const statusOf = (c: any) => (c.status_conditions || []).map((x: any) => x.type).join(',');
+  it('a damaging hit badly poisons the target when the 30% roll succeeds', () => {
+    expect(statusOf(turn([mon('a', 'player', { ability_id: 'toxic-chain' }), mon('t', 'opponent')], { a: ['Tackle', 't'] }, { [key]: true })('t'))).toMatch(/badly/i);
+    expect(statusOf(turn([mon('a', 'player', { ability_id: 'toxic-chain' }), mon('t', 'opponent')], { a: ['Tackle', 't'] }, { [key]: false })('t'))).toBe('');
+    expect(statusOf(turn([mon('a', 'player', { ability_id: 'toxic-chain' }), mon('t', 'opponent', { ability_id: 'shield-dust' })], { a: ['Tackle', 't'] }, { [key]: true })('t'))).toBe('');
+  });
+
+  it("has its own roll, separate from the move's secondary (Body Slam 30% paralysis)", () => {
+    const get = turn([mon('a', 'player', { ability_id: 'toxic-chain', moves_details: sm }), mon('t', 'opponent', { moves_details: sm })], { a: ['Body Slam', 't'] }, { [key]: true, willApplyEffect_a_Body_Slam_on_t: false });
+    expect(statusOf(get('t'))).toMatch(/badly/i);
+  });
+
+  it('homebrew: on_attack_hit apply_status is_secondary', () => {
+    const custom_ability = { id: 'hb', name: 'Venom Chain', triggers: [{ event: { id: 'on_attack_hit' }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'target', status_name: 'Badly Poisoned', chance: 30, is_secondary: true } }] }] };
+    expect(statusOf(turn([mon('a', 'player', { ability_id: 'hb', custom_ability }), mon('t', 'opponent')], { a: ['Tackle', 't'] }, { willTriggerAbilityStatus_hb_badlypoisoned_a_on_t: true })('t'))).toMatch(/badly/i);
+  });
+});

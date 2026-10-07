@@ -7829,20 +7829,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "toxic-chain": [
+    // PS toxicchain.onSourceDamagingHit: 30% target.trySetStatus('tox', source); Shield Dust / Covert Cloak block it
     {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Toxic Chain is active!"
-          }
-        }
-      ]
+      "event": { "id": "on_attack_hit", "parameters": {} },
+      "conditions": [{ "id": "check_move_category", "parameters": { "operator": "Not Equal To", "value": "Status" } }],
+      "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Badly Poisoned", "chance": 30, "is_secondary": true } }]
     }
   ],
   "toxic-debris": [
