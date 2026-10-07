@@ -472,8 +472,11 @@ The moves have empty rule lists in MoveMechanics.ts, PokeApiTranslator.translate
 - [missing-entry] [med] attract (backlog): the move never infatuates. PS moves.ts attract.condition: "if (this.randomChance(1, 2)) {". Ours: MoveMechanics.ts:1754 empty (only the status data exists).
   - FIXED 2619741 (Attract applies Infatuated from PS volatileStatus)
 - [missing-entry] [med] curse, Ghost-type version (backlog): 1/4 per turn. PS moves.ts curse.condition: "this.damage(pokemon.baseMaxhp / 4);". Ours: MoveMechanics.ts:1655 empty.
+  - FIXED 300cd2f (Ghost: trunc(maxhp/2) direct cost + curse volatile 1/4 at residual 12; non-Ghost boosts)
 - [missing-entry] [med] perishsong (backlog): the move never applies the count. The tick exists at TurnResolver.ts:331-345, but only Perish Body feeds it. PS moves.ts perishsong.condition: "duration: 4,". Ours: MoveMechanics.ts:1698 empty.
+  - FIXED 300cd2f (duration 4 on every active Pokémon without one, Soundproof spared; faints at 0; Perish Body shares it)
 - [missing-entry] [med] yawn (backlog): sleep at the end of the next turn. PS moves.ts yawn.condition: "duration: 2,". Ours: MoveMechanics.ts:2034 empty.
+  - FIXED 300cd2f (fails on statused / sleep-immune targets; sleeps at the end of the next turn)
 - [missing-entry] [low] nightmare (NOT in backlog): 1/4 per turn while asleep. PS moves.ts nightmare.condition: "this.damage(pokemon.baseMaxhp / 4);".
 - [missing-entry] [low] healblock (backlog), embargo (backlog): 5 turns each. PS moves.ts healblock.condition / embargo.condition: "duration: 5,".
   - PARTLY a3d9bdc: embargo done; healblock left
