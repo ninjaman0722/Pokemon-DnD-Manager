@@ -179,6 +179,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4593 — display_badge only.
   - PS: data/abilities.ts overcoat.onImmunity / onTryHit — "if (type === 'sandstorm' || type === 'hail' || type === 'powder') return false;" / "if (move.flags['powder'] && target !== source && this.dex.getImmunity('powder', target)) {"
   - fix: passive immunity "Sandstorm Damage" + "Powder Moves".
+  - FIXED 0a6f6b6
 
 ### overgrow
 - [wrong-value] [low] Threshold is 33% of max HP; PS uses hp <= maxhp/3. A Pokémon between 33% and 33.33% (e.g. 100/300 HP) gets no boost. Same in torrent, swarm (and blaze, a–l).
@@ -393,6 +394,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5422 — display_badge only.
   - PS: data/abilities.ts raindish.onWeather — "if (effect.id === 'raindance' || effect.id === 'primordialsea') { this.heal(target.baseMaxhp / 16);"
   - fix: on_turn_end, check_weather Rain (counts_as covers Heavy Rain), heal_percent 6.25; skip under Utility Umbrella.
+  - FIXED 0a6f6b6
 
 ### rattled
 - [missing-handler] [med] Lacks the Gen 8+ Intimidate trigger (+1 Speed when Intimidated).
@@ -470,6 +472,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5718 — display_badge only.
   - PS: data/abilities.ts sandforce.onBasePower / onImmunity — "if (move.type === 'Rock' || move.type === 'Ground' || move.type === 'Steel') { return this.chainModify([5325, 4096]);" / "if (type === 'sandstorm') return false;"
   - fix: passive multiply_damage 1.3 (check_is_attacker, check_weather Sandstorm, check_move_type Rock,Ground,Steel) + immunity "Sandstorm Damage".
+  - FIXED 0a6f6b6
 
 ### sand-rush
 - [missing-handler] [low] Lacks sandstorm chip immunity.
@@ -495,6 +498,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5810 — evasion ×1.25 in sand only.
   - PS: data/abilities.ts sandveil.onImmunity — "if (type === 'sandstorm') return false;"
   - fix: add immunity "Sandstorm Damage".
+  - FIXED 0a6f6b6
 
 ### sap-sipper
 - [missing-handler] [med] Grass moves are nullified but the +1 Attack never happens (passive modify_stat is never executed; see motor-drive). Ally-targeted Grass moves (onAllyTryHitSide) also don't boost.
@@ -588,6 +592,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6227 — display_badge only.
   - PS: data/abilities.ts slowstart.onModifyAtk / onModifySpe / onStart — "this.effectState.counter = 5;" / "if (this.effectState.counter) { return this.chainModify(0.5);"
   - fix: passive multiply_stat Attack 0.5 and Speed 0.5 with check_turns_on_field < 5.
+  - FIXED 0a6f6b6 (turns_on_field also counts the turn of a mid-turn switch-in; PS needs activeTurns)
 
 ### slush-rush
 - no finding.
@@ -610,6 +615,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6355 — passive Sp. Atk ×1.5 in Sunshine.
   - PS: data/abilities.ts solarpower.onWeather — "if (effect.id === 'sunnyday' || effect.id === 'desolateland') { this.damage(target.baseMaxhp / 8, target, target);"
   - fix: on_turn_end, check_weather Sunshine (counts_as covers Harsh Sunshine) → deal_damage 1/8 (Magic Guard-blockable); skip under Utility Umbrella.
+  - FIXED 0a6f6b6
 
 ### solid-rock
 - [wrong-scope] [med] No check_is_target: the holder's own super-effective attacks are also cut to 0.75× (and any SE hit on the field while it's active). See prism-armor.
@@ -839,6 +845,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7297 — burn immunity only.
   - PS: data/abilities.ts thermalexchange.onDamagingHit — "if (move.type === 'Fire') { this.boost({ atk: 1 }); }"
   - fix: on_attack_hit owner Target, check_move_type Fire → modify_stat Attack +1.
+  - FIXED 0a6f6b6
 
 ### thick-fat
 - [wrong-scope] [high] No check_is_target: the holder's OWN Fire and Ice attacks are halved (Snorlax's Fire Punch/Ice Punch/Ice Beam, Mamoswine's Icicle Crash), and every Fire/Ice attack on the field is halved while it's active. getPassiveDamageMultiplier runs each active Pokémon's passive multiply_damage (CombatantProperties.ts:1009-1015).

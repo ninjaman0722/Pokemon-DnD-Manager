@@ -165,6 +165,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:434-442 (`powder_immunity` only); sandstorm checks `sandstorm_immune` (fields.ts:35-41); hail checks nothing (fields.ts:94-103).
   - PS: data/items.ts safetygoggles.onImmunity: "if (type === 'sandstorm' || type === 'hail' || type === 'powder') return false;"
   - fix: add `sandstorm_immune` plus a hail immunity property to the item, and read it in the hail rule.
+  - FIXED 0a6f6b6
 
 ### flame-orb / toxic-orb
 - [wrong-scope] [med] The orb activates before status damage in the same end-of-turn pass, so the holder takes burn (1/16) or toxic (1/16) damage on the activation turn. In PS the orb is residual order 28, after burn (10) and poison (9), so there's no damage that turn.

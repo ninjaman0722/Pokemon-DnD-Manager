@@ -706,6 +706,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3137-3153.
   - PS: icebody.onWeather — "if (effect.id === 'hail' || effect.id === 'snowscape') { this.heal(target.baseMaxhp / 16);"; onImmunity — "if (type === 'hail') return false;"
   - fix: on_turn_end heal_percent 6.25 with check_weather hail; sandstorm_immune-style hail immunity.
+  - FIXED 0a6f6b6
 
 ### ice-face
 - [extra-behaviour] [med] The mask is restored at every form check (turn start and end) while hail/snow is up; PS restores it only when hail/snow starts or when Eiscue switches in during it.

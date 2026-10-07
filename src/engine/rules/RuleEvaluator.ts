@@ -191,7 +191,7 @@ interface RuleExecutionResult {
   badges: string[];
   damageDealt: Array<{ targetId: string; amount: number; isFlat: boolean }>;
   healingApplied: Array<{ targetId: string; amount: number }>;
-  statModifications: Array<{ targetId: string; stat: string; stages: number; source?: string }>;
+  statModifications: Array<{ targetId: string; stat: string; stages: number; source?: string; sourceId?: string; foeCaused?: boolean }>;
   statusApplications: Array<{ targetId: string; status: string; sourceId?: string; params?: Record<string, any> }>;
   formChanges?: Array<FormChange & { targetId: string; logText?: string }>;
   blockMove?: boolean;
@@ -392,8 +392,11 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
     }
 
     case 'check_weather': {
-      const active = context.battleEngine?.weather || context.battleEngine?.field_effects?.weather ||
+      const raw = context.battleEngine?.weather || context.battleEngine?.field_effects?.weather ||
         context.session?.field_effects?.weather || context.field_effects?.weather || context.weather || 'clear';
+      // PS pokemon.effectiveWeather / field.isWeather: no weather while Cloud Nine / Air Lock is out (suppressingWeather)
+      const suppressed = combatantsOf(context).some((c: any) => c?.current_hp > 0 && checkDynamicProperty(c, engineState(context), 'suppress_weather'));
+      const active = suppressed ? 'clear' : raw;
       const expected = params.value || params.weather_value || 'clear';
       // 'Exactly' skips counts_as (PS field.isWeather('sunnyday') is false in Desolate Land: Protosynthesis)
       if (op === 'Exactly' || op === 'Not Exactly') return (norm(active) === norm(expected)) === (op === 'Exactly');
@@ -962,7 +965,8 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           const chance = evaluateFormula(params.chance !== undefined ? String(params.chance) : '100', user, t, context, true);
           const what = `${stat.replace(/-/g, ' ')} ${stages >= 0 ? '+' : ''}${stages} on ${nameOf(t)}`;
           if (chanceApplies(params, chance, user, t, context, result, what)) {
-            result.statModifications.push({ targetId: t.id, stat, stages, source: params.source });
+            // Who caused it (PS boost source): the rule's owner, or the foe side for an entry hazard (PS stickyweb.onSwitchIn)
+            result.statModifications.push({ targetId: t.id, stat, stages, source: params.source, sourceId: user.id, foeCaused: !!context.isHazard });
           }
         }
         break;
@@ -1517,9 +1521,10 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     if (!t) continue;
     const stat = normalizeStatKey(mod.stat);
     let stages = mod.stages;
-    const isOpponentCaused = !!attacker && attacker.id !== t.id;
+    const cause = (mod.sourceId && find(mod.sourceId)) || attacker;
+    const isOpponentCaused = !!mod.foeCaused || (!!cause && cause.id !== t.id);
     // Mold Breaker ignores breakable Simple / Contrary / Clear Body... (PS ignoringAbility), only for its own effects
-    const abilityIgnored = isOpponentCaused && isBreakableAbility(t) && doesAttackerBypassAbilities(attacker, state);
+    const abilityIgnored = isOpponentCaused && !!cause && cause.id !== t.id && isBreakableAbility(t) && doesAttackerBypassAbilities(cause, state);
     if (stages !== 0 && !abilityIgnored) {
       for (const act of getPassiveActionParameters(t, state, 'multiply_stat_stages')) {
         const m = parseFloat(act.parameters?.multiplier);
@@ -1529,7 +1534,8 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
         res.badges.push(`${m < 0 ? '🔄' : '✨'} ${t.name}'s ${act.sourceName} ${verb} the stat modification!`);
       }
     }
-    if (stages < 0 && !abilityIgnored) {
+    // PS clearbody / hypercutter / bigpecks / keeneye / clearamulet.onTryBoost: `if (source && target === source) return;`
+    if (stages < 0 && !abilityIgnored && isOpponentCaused) {
       const reduction = evaluateStatStageReduction(t, stat, mod.source === 'intimidate', state);
       const abName = t.ability?.name || t.custom_ability?.name || t.ability_id?.replace(/-/g, ' ') || 'Ability';
       if (reduction.isBlocked) {
