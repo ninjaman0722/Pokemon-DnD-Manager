@@ -95,3 +95,40 @@ describe('Curse (PS data/moves.ts curse: onTryHit, onHit directDamage(maxhp / 2)
     expect(get('t').current_hp).toBe(150);
   });
 });
+
+describe('Weather-scaled heals (PS data/moves.ts synthesis / shoreup / floralhealing / junglehealing onHit, PS modify)', () => {
+  const healMoves: Record<string, any> = {
+    Synthesis: status('Synthesis', { type: 'grass' }), 'Shore Up': status('Shore Up', { type: 'ground' }),
+    'Floral Healing': status('Floral Healing', { type: 'fairy' }), 'Jungle Healing': status('Jungle Healing', { type: 'grass' })
+  };
+  const run = (move: string, weather: string, extra: Record<string, any> = {}, target = 'a', terrain?: string) => {
+    const active = [mon('a', 'player', { current_hp: 10, types: ['rock'], moves_details: healMoves }), mon('b', 'player', { current_hp: 10, ...extra }), mon('t', 'opponent')];
+    const res = resolveTurn(active, active, {
+      active_pokemon_ids: ['a', 'b', 't'], field_effects: { weather, ...(terrain ? { terrain } : {}) },
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: [target] } }
+    }, {});
+    return (id: string) => res.updatedCombatants!.find((c: any) => c.id === id);
+  };
+  // 200 max HP: modify(200, 0.5) = 100, modify(200, 0.667) = (200 * 2732 + 2047) >> 12 = 133, modify(200, 0.25) = 50
+  it('Synthesis heals 1/2 in clear weather, 133 in sun (and harsh sun), 50 in rain / sand / snow', () => {
+    expect(run('Synthesis', 'Clear')('a').current_hp).toBe(110);
+    expect(run('Synthesis', 'Sunshine')('a').current_hp).toBe(143);
+    expect(run('Synthesis', 'Harsh Sunshine')('a').current_hp).toBe(143);
+    for (const w of ['Rain', 'Sandstorm', 'Snow']) expect(run('Synthesis', w)('a').current_hp).toBe(60);
+  });
+
+  it('Shore Up heals 133 in sand, else 1/2; Floral Healing heals the target 133 on Grassy Terrain, else 1/2', () => {
+    expect(run('Shore Up', 'Sandstorm')('a').current_hp).toBe(143);
+    expect(run('Shore Up', 'Sunshine')('a').current_hp).toBe(110);
+    expect(run('Floral Healing', 'Clear', {}, 'b', 'Grassy')('b').current_hp).toBe(155); // + floor(200 / 16) = 12 Grassy Terrain heal at the end of the turn
+    expect(run('Floral Healing', 'Clear', {}, 'b')('b').current_hp).toBe(110);
+  });
+
+  it("Jungle Healing heals the user's side 1/4 and cures their status", () => {
+    const get = run('Jungle Healing', 'Clear', { status_conditions: [{ type: 'Paralyzed' }] });
+    expect(get('a').current_hp).toBe(60);
+    expect(get('b').current_hp).toBe(60);
+    expect(get('b').status_conditions.length).toBe(0);
+    expect(get('t').current_hp).toBe(200);
+  });
+});

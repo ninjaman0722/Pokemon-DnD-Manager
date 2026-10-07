@@ -2454,6 +2454,37 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts synthesis / moonlight / morningsun onHit: heal modify(maxhp, 0.667) in sun (Desolate Land too),
+  // 0.25 in rain / sand / hail / snow, else 0.5 (PS modify: 4096ths, rounded half down)
+  "synthesis": [
+    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Sunshine"}}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 2732) + 2047) / 4096)"}}]},
+    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Rain"}, "group": 0}, {"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Sandstorm"}, "group": 1}, {"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Hail"}, "group": 2}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 1024) + 2047) / 4096)"}}]},
+    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Sunshine"}}, {"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Rain"}}, {"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Sandstorm"}}, {"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Hail"}}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 2048) + 2047) / 4096)"}}]}
+  ],
+  "moonlight": [
+    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Sunshine"}}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 2732) + 2047) / 4096)"}}]},
+    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Rain"}, "group": 0}, {"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Sandstorm"}, "group": 1}, {"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Hail"}, "group": 2}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 1024) + 2047) / 4096)"}}]},
+    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Sunshine"}}, {"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Rain"}}, {"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Sandstorm"}}, {"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Hail"}}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 2048) + 2047) / 4096)"}}]}
+  ],
+  "morning-sun": [
+    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Sunshine"}}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 2732) + 2047) / 4096)"}}]},
+    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Rain"}, "group": 0}, {"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Sandstorm"}, "group": 1}, {"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Hail"}, "group": 2}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 1024) + 2047) / 4096)"}}]},
+    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Sunshine"}}, {"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Rain"}}, {"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Sandstorm"}}, {"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Hail"}}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 2048) + 2047) / 4096)"}}]}
+  ],
+  // PS data/moves.ts shoreup onHit: modify(maxhp, 0.667) in sand, else 0.5
+  "shore-up": [
+    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Sandstorm"}}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 2732) + 2047) / 4096)"}}]},
+    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Sandstorm"}}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 2048) + 2047) / 4096)"}}]}
+  ],
+  // PS data/moves.ts floralhealing onHit: the target heals modify(baseMaxhp, 0.667) on Grassy Terrain, else ceil(baseMaxhp / 2)
+  "floral-healing": [
+    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_terrain", "parameters": {"operator": "Equal To", "value": "Grassy"}}], "actions": [{"id": "restore_hp", "parameters": {"target": "target", "heal_type": "Flat HP", "amount": "floor((floor([target.max_hp] * 2732) + 2047) / 4096)"}}]},
+    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_terrain", "parameters": {"operator": "Not Equal To", "value": "Grassy"}}], "actions": [{"id": "restore_hp", "parameters": {"target": "target", "heal_type": "Flat HP", "amount": "ceil([target.max_hp] / 2)"}}]}
+  ],
+  // PS data/moves.ts junglehealing onHit (target allies): each heals modify(maxhp, 0.25) and is cured of its status
+  "jungle-healing": [
+    {"event": {"id": "on_after_move", "parameters": {}}, "conditions": [], "actions": [{"id": "restore_hp", "parameters": {"target": "all_allies", "heal_type": "Flat HP", "amount": "floor((floor([target.max_hp] * 1024) + 2047) / 4096)"}}, {"id": "cure_status", "parameters": {"target": "all_allies", "status_name": "major"}}]}
+  ],
   "healing-wish": [
     {
       "event": {
