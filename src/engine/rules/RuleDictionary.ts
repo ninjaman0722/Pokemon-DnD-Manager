@@ -417,6 +417,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'ignore_stat_stages', label: 'Ignore Stat Stages', parameters: [] },
   { id: 'powder_immunity', label: 'Powder Move Immunity', parameters: [] },
   { id: 'can_bypass_trapping', label: 'Can Always Switch Out', parameters: [] },
+  { id: 'spread_ability', label: "Contact Attacker Gets the Holder's Ability (Mummy) / Swaps (Wandering Spirit)", parameters: [{ id: 'mode', label: 'Mode', type: 'select', options: ['give', 'swap'], default: 'give' }] },
   { id: 'sticky_hold', label: "Holder's Item Can't Be Taken (Sticky Hold)", parameters: [] },
   { id: 'liquid_ooze', label: 'Draining the Holder Hurts the Drainer (Liquid Ooze)', parameters: [] },
   { id: 'recoil_immunity', label: 'No Recoil Damage (Rock Head)', parameters: [] },

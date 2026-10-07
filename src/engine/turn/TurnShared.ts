@@ -461,6 +461,11 @@ export function revertCombatantState(combatant: any) {
     combatant.ability_id = combatant.original_ability_id;
     delete combatant.original_ability_id;
   }
+  if (combatant.original_ability_objects) {
+    combatant.ability = combatant.original_ability_objects.ability;
+    combatant.custom_ability = combatant.original_ability_objects.custom_ability;
+    delete combatant.original_ability_objects;
+  }
   if (combatant.original_moves_details !== undefined) {
     combatant.moves_details = combatant.original_moves_details;
     delete combatant.original_moves_details;

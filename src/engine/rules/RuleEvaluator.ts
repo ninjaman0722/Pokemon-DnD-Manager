@@ -1109,6 +1109,34 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         break;
       }
 
+      case 'spread_ability': {
+        // PS mummy / lingeringaroma / wanderingspirit onDamagingHit: a contact attacker gets the holder's ability
+        // (swap: the two trade); not an unsuppressable ability (cantsuppress) or one it already has, and a swap not
+        // a cannot_be_copied one (failskillswap). Undone on switch-out (original_ability_id).
+        const attacker = context.attacker;
+        if (!attacker || attacker.id === user.id || !attacker.ability_id) break;
+        const state = engineState(context);
+        const swap = params.mode === 'swap';
+        if (attacker.ability_id === user.ability_id || checkDynamicProperty(attacker, state, 'unsuppressable')) break;
+        if (swap && checkDynamicProperty(attacker, state, 'cannot_be_copied')) break;
+        const take = (c: any) => ({ ability_id: c.ability_id, ability: c.ability, custom_ability: c.custom_ability });
+        const give = (c: any, a: any) => {
+          if (c.original_ability_id === undefined) {
+            c.original_ability_id = c.ability_id || 'none';
+            c.original_ability_objects = { ability: c.ability ?? null, custom_ability: c.custom_ability ?? null };
+          }
+          Object.assign(c, a);
+        };
+        const mine = take(user);
+        const theirs = take(attacker);
+        give(attacker, mine);
+        if (swap) give(user, theirs);
+        result.badges.push(swap
+          ? `🔄 ${userName} swapped abilities with ${nameOf(attacker)}! (${formatAbilityName(theirs.ability_id)})`
+          : `🧟 ${nameOf(attacker)}'s ability became ${formatAbilityName(mine.ability_id)}!`);
+        break;
+      }
+
       case 'copy_ability': {
         const combatants = combatantsOf(context);
         const selector = params.target_selector || params.target || 'opponent';

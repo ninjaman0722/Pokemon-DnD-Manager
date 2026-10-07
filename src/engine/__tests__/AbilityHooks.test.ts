@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { AbilityMechanics } from '../data/abilities';
+import { revertCombatantState } from '../turn/TurnShared';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const moves: Record<string, any> = {
@@ -83,5 +84,40 @@ describe('Sticky Hold (stickyhold.onTakeItem: false when another Pokémon takes 
     const thief = { id: 'hb', name: 'Light Fingers', triggers: AbilityMechanics['magician'] };
     expect(turn([mon('a', 'player', { ability_id: 'hb', custom_ability: thief }), mon('t', 'opponent', { held_item_id: 'leftovers' })], { a: ['Tackle', 't'] })('a').held_item_id).toBe('leftovers');
     expect(turn([mon('a', 'player', { ability_id: 'hb', custom_ability: thief }), mon('t', 'opponent', { held_item_id: 'leftovers', ability_id: 'hb2', custom_ability: custom('sticky_hold') })], { a: ['Tackle', 't'] })('t').held_item_id).toBe('leftovers');
+  });
+});
+
+describe('Mummy / Lingering Aroma / Wandering Spirit (onDamagingHit with contact)', () => {
+  const hit = (holder: string, attacker = 'blaze', move = 'Tackle') =>
+    turn([mon('a', 'player', { ability_id: attacker }), mon('t', 'opponent', { ability_id: holder })], { a: [move, 't'] });
+  it('a contact attacker gets Mummy / Lingering Aroma; restored on switch-out via original_ability_id', () => {
+    for (const ability of ['mummy', 'lingering-aroma']) {
+      const get = hit(ability);
+      expect(get('a').ability_id).toBe(ability);
+      expect(get('a').original_ability_id).toBe('blaze');
+      expect(get('t').ability_id).toBe(ability);
+    }
+  });
+
+  it('Wandering Spirit swaps the two abilities', () => {
+    const get = hit('wandering-spirit');
+    expect(get('a').ability_id).toBe('wandering-spirit');
+    expect(get('t').ability_id).toBe('blaze');
+  });
+
+  it('nothing on a non-contact move or against an unsuppressable ability (cantsuppress)', () => {
+    expect(hit('mummy', 'blaze', 'Giga Drain')('a').ability_id).toBe('blaze');
+    expect(hit('mummy', 'battle-bond')('a').ability_id).toBe('battle-bond');
+  });
+
+  it('homebrew: a custom ability with spread_ability', () => {
+    const custom_ability = { id: 'hb', name: 'Rot', triggers: AbilityMechanics['mummy'] };
+    const get = turn([mon('a', 'player', { ability_id: 'blaze' }), mon('t', 'opponent', { ability_id: 'hb', custom_ability })], { a: ['Tackle', 't'] });
+    expect(get('a').ability_id).toBe('hb');
+    expect(get('a').custom_ability?.name).toBe('Rot');
+    const switched = { ...get('a') };
+    revertCombatantState(switched);
+    expect(switched.ability_id).toBe('blaze');
+    expect(switched.custom_ability).toBeFalsy();
   });
 });

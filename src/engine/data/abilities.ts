@@ -3585,15 +3585,25 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "lingering-aroma": [
     {
       "event": {
-        "id": "on_turn_start",
-        "parameters": {}
+        "id": "on_attack_hit",
+        "parameters": {
+          "owner": "Target"
+        }
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "contact"
+          }
+        }
+      ],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "spread_ability",
           "parameters": {
-            "text": "[name]'s Lingering Aroma is active!"
+            "mode": "give"
           }
         }
       ]
@@ -4113,15 +4123,25 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "mummy": [
     {
       "event": {
-        "id": "on_turn_start",
-        "parameters": {}
+        "id": "on_attack_hit",
+        "parameters": {
+          "owner": "Target"
+        }
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "contact"
+          }
+        }
+      ],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "spread_ability",
           "parameters": {
-            "text": "[name]'s Mummy is active!"
+            "mode": "give"
           }
         }
       ]
@@ -8027,15 +8047,25 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "wandering-spirit": [
     {
       "event": {
-        "id": "on_turn_start",
-        "parameters": {}
+        "id": "on_attack_hit",
+        "parameters": {
+          "owner": "Target"
+        }
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "contact"
+          }
+        }
+      ],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "spread_ability",
           "parameters": {
-            "text": "[name]'s Wandering Spirit is active!"
+            "mode": "swap"
           }
         }
       ]
