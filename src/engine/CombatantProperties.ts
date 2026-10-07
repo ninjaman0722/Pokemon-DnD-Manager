@@ -3,7 +3,7 @@ import { TrainerSkillMechanics } from './data/skills';
 import { WeatherMechanics, TerrainMechanics, RoomMechanics, sideConditionRules } from './data/fields';
 import { MoveMechanics } from './data/MoveMechanics';
 import { StatusMechanics } from './data/statuses';
-import { TypeEffectiveness } from './TypeDictionary';
+import { TypeEffectiveness, getTypeMultiplier } from './TypeDictionary';
 import { weatherMatches, moveHasFlag, moveSlug, statusMatches } from './rules/ruleHelpers';
 import { getPsMove, toPsId } from './psMoves';
 import psAbilities from './data/psAbilities.json';
@@ -1145,6 +1145,20 @@ function auraModifiers(holders: any[], move: any, state: any): number[] {
     mods.push(mult);
   }
   return mods;
+}
+
+/**
+ * Type effectiveness of an attacker's move, with PS move.ignoreImmunity (Scrappy, Mind's Eye: Normal and Fighting hit
+ * Ghost): a type that would make the move miss counts as neutral, the others still apply. Homebrew:
+ * ignore_type_immunity { move_types: 'normal,fighting' }.
+ */
+export function typeMultiplierIgnoringImmunity(attacker: any, moveType: string, defenderTypes: string[], state: any, customTypes: Record<string, any> = {}): number {
+  const mult = getTypeMultiplier(moveType, defenderTypes, customTypes);
+  if (mult !== 0 || !attacker) return mult;
+  const ignores = getPassiveActionParameters(attacker, state, 'ignore_type_immunity').some((p: any) =>
+    String(p.parameters?.move_types || '').toLowerCase().split(',').map(s => s.trim()).includes(String(moveType).toLowerCase()));
+  if (!ignores) return mult;
+  return defenderTypes.reduce((m, t) => m * (getTypeMultiplier(moveType, [t], customTypes) || 1), 1);
 }
 
 export function doesCombatantSuppressWeather(combatant: any, state?: any, target?: any): boolean {

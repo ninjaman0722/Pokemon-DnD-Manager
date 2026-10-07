@@ -1,11 +1,10 @@
 import { calculateBaseRawDamage, calculateConfusionDamage, weatherBlocksMove } from './DamageCalculator';
 import { getEffectiveSpeed, getInitiativeScore, getFractionalPriority, speedContext } from './turnOrder';
-import { getTypeMultiplier } from './TypeDictionary';
 import { moveSecondaryStatuses } from './ShowdownMoveRules';
 import { withShowdownData } from './psMoves';
 import { moveHasFlag, statusMatches, isMajorStatus } from './rules/ruleHelpers';
 import { statusTurnsKey } from './rules/RuleEvaluator';
-import { checkDynamicProperty, getModifiedMovePriority, getAbilityStatusOverrideKey, getCritChance } from './CombatantProperties';
+import { checkDynamicProperty, getModifiedMovePriority, getAbilityStatusOverrideKey, getCritChance, typeMultiplierIgnoringImmunity } from './CombatantProperties';
 import { moveRollKey, secondaryRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from './rolls';
 
 interface SimulatedAction {
@@ -318,7 +317,7 @@ export function calculateTurnPreview(
 
         // Damage estimate: the range over the damage roll, or the DM's typed damage / answered roll.
         // Same function and field state as the resolver (TurnMoveExecutor).
-        const typeMultiplier = getTypeMultiplier(move.type, target.types || []);
+        const typeMultiplier = typeMultiplierIgnoringImmunity(actor, move.type, target.types || [], { session, battleEngine: { combatants: simulatedCombatants } });
         const calcMove = { id: move.id || moveName, name: move.name || moveName, category: move.category, type: move.type, power: move.power || move.base_power || 0, spreadHit: isSpreadHit };
         const fieldState = {
           session,

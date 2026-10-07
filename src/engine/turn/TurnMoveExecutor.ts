@@ -21,7 +21,8 @@ import {
   getPassiveActionParameters,
   getModifiedMoveType,
   isTargetImmuneToPriority,
-  terrainBlocksPriority
+  terrainBlocksPriority,
+  typeMultiplierIgnoringImmunity
 } from '../CombatantProperties';
 import { getHitAccuracy } from '../accuracy';
 
@@ -50,7 +51,7 @@ import {
  */
 function getMoveTypeMultiplier(moveType: string, target: any, session: any, engineContext: any): number {
   const customTypes = session?.customTypes || session?.custom_types || {};
-  const mult = getTypeMultiplier(moveType, target.types || [], customTypes);
+  const mult = typeMultiplierIgnoringImmunity(engineContext?.attacker, moveType, target.types || [], engineContext, customTypes);
   if (moveType !== 'ground') return mult;
   const levitating = isCombatantLevitating(target, engineContext);
   if (mult === 0 && !levitating) {

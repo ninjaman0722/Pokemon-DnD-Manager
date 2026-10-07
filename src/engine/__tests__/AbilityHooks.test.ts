@@ -141,3 +141,24 @@ describe('Unseen Fist (unseenfist.onModifyMove: contact moves lose the protect f
     expect(turn([mon('a', 'player', { ability_id: 'hb', custom_ability: custom('contact_ignores_protect') }), shielded()], { a: ['Tackle', 't'] })('t').current_hp).toBe(172);
   });
 });
+
+describe("Scrappy / Mind's Eye (move.ignoreImmunity Normal and Fighting)", () => {
+  // Tackle on a Ghost type: neutral, floor(22 * 40 / 50) + 2 = 19, STAB 28; on Ghost/Steel: x0.5 -> 14
+  it('Normal moves hit Ghost types, other type matchups still apply', () => {
+    for (const ability_id of ['scrappy', 'minds-eye']) {
+      expect(turn([mon('a', 'player', { ability_id }), mon('t', 'opponent', { types: ['ghost'] })], { a: ['Tackle', 't'] })('t').current_hp).toBe(172);
+      expect(turn([mon('a', 'player', { ability_id }), mon('t', 'opponent', { types: ['ghost', 'steel'] })], { a: ['Tackle', 't'] })('t').current_hp).toBe(186);
+    }
+    expect(turn([mon('a', 'player'), mon('t', 'opponent', { types: ['ghost'] })], { a: ['Tackle', 't'] })('t').current_hp).toBe(200);
+  });
+
+  it('Scrappy gives no flinch immunity (that is Inner Focus)', () => {
+    const scrappy = AbilityMechanics['scrappy'];
+    expect(JSON.stringify(scrappy)).not.toContain('flinch');
+  });
+
+  it('homebrew: ignore_type_immunity', () => {
+    const custom_ability = { id: 'hb', name: 'Ghostbuster', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'ignore_type_immunity', parameters: { move_types: 'normal' } }] }] };
+    expect(turn([mon('a', 'player', { ability_id: 'hb', custom_ability }), mon('t', 'opponent', { types: ['ghost'] })], { a: ['Tackle', 't'] })('t').current_hp).toBe(172);
+  });
+});

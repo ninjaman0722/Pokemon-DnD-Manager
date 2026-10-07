@@ -268,8 +268,8 @@ export const ACTIONS: RuleActionDef[] = [
   },
   {
     id: 'pickpocket_steal',
-    label: 'Pickpocket Steal Item',
-    parameters: []
+    label: 'Steal the Other Side\'s Item (Pickpocket, Magician)',
+    parameters: [{ id: 'log_text', label: 'Log ([name], [ability], [item], [target])', type: 'string' }]
   },
   {
     id: 'copy_ally_stat_stages',
@@ -429,6 +429,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'moves_first_in_bracket', label: 'Moves First in Its Bracket (Quick Claw, Custap Berry)', parameters: [{ id: 'chance', label: 'Chance (%, rolled by the DM)', type: 'number', default: 100 }, { id: 'consume', label: 'Eats the held berry (Custap)', type: 'boolean', default: false }] },
   { id: 'modify_accuracy', label: 'Multiply Move Accuracy (event owner: Attacker = own moves, Target = moves at the holder, Attacker Side = allies\' moves too)', parameters: [{ id: 'multiplier', label: 'Multiplier (number or fraction, e.g. 5325/4096)', type: 'string', default: '5325/4096' }] },
   { id: 'set_accuracy', label: 'Move Accuracy Becomes (on a move; gate with conditions, e.g. Thunder in rain)', parameters: [{ id: 'accuracy', label: "Accuracy (% or 'always')", type: 'string', default: 'always' }] },
+  { id: 'ignore_type_immunity', label: 'Own Moves of These Types Hit Immune Types (Scrappy: normal,fighting)', parameters: [{ id: 'move_types', label: 'Move types (comma-separated)', type: 'string', default: 'normal,fighting' }] },
   { id: 'ignore_evasion', label: 'Ignore Targets\' Evasion Stages (Keen Eye)', parameters: [] },
   { id: 'mold_breaker_immune', label: 'Not Bypassed by Mold Breaker (auras)', parameters: [] },
   { id: 'draining_boost', label: 'Boost Draining Heals (Big Root)', parameters: [{ id: 'multiplier', label: 'Multiplier', type: 'number', default: 1.3 }] },
