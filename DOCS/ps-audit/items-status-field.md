@@ -413,6 +413,7 @@ Taken from PS data/items.ts entries that have an `on*` handler or an "implemente
   - ours: statuses.ts:268-347.
   - PS: data/conditions.ts frz.onDamagingHit: "if (move.type === 'Fire' && move.category !== 'Status' && move.id !== 'polarflare') { target.cureStatus();". frz.onBeforeMove: "if (move.flags['defrost'] ...) return;"
   - fix: thaw in the executor on a Fire hit or a thawsTarget move; skip the freeze check and cure when the user's move has the defrost flag.
+  - FIXED fc5d503 (defrost / Fire hit / thawsTarget; Burn Up's non-Fire exception isn't needed: PS Burn Up has no defrost flag)
 
 ### paralyzed / paralysis
 - [missing-handler] [low] The Speed halving ignores Quick Feet. A paralysed Quick Feet user ends up at 0.75x instead of 1.5x.
@@ -521,6 +522,7 @@ The moves have empty rule lists in MoveMechanics.ts, PokeApiTranslator.translate
   - ours: fields.ts:165-263 (no status immunity).
   - PS: data/conditions.ts sunnyday.onImmunity: "if (type === 'frz') return false;"
   - fix: add a passive `block_status freeze` rule to sun (inherited via counts_as by harsh sunshine).
+  - FIXED 4685067 (block_status freeze on sun, inherited by harsh sunshine; Utility Umbrella isn't modelled)
 - [missing-handler] [low] Hydro Steam isn't boosted 1.5x in sun; it gets the Water 0.5x instead.
   - ours: fields.ts:189-211.
   - PS: sunnyday.onWeatherModifyDamage: "if (move.id === 'hydrosteam' && attacker.effectiveWeather() === 'sunnyday') { return this.chainModify(1.5);"
@@ -537,6 +539,7 @@ The moves have empty rule lists in MoveMechanics.ts, PokeApiTranslator.translate
   - ours: absent in fields.ts.
   - PS: data/conditions.ts deltastream.onEffectiveness: "if (move && move.effectType === 'Move' && move.category !== 'Status' && type === 'Flying' && typeMod > 0) { ... return 0;"
   - fix: add a `strong winds` weather that neutralises super-effective hits on the Flying type.
+  - FIXED a7f6fd7 (weather entry + neutralize_weakness action, per-type)
 
 ### grassy
 - No value findings. Heal 1/16 for grounded Pokémon; EQ/Bulldoze/Magnitude 0.5x on grounded targets that aren't underground; Grass 5325/4096 for a grounded attacker. Residual order is covered above.
