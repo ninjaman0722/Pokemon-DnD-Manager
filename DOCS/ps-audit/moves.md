@@ -424,6 +424,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-handler] [med] Empty and not in the fixed-damage path (`isFixedDamageMove` only reads MoveMechanics, DamageCalculator.ts:41-44), so they run as normal 0-power moves instead of returning 2× the physical/special damage taken this turn. (metal-burst and comeuppance have no entry at all: Part 4.)
   - PS: data/moves.ts counter — "damageCallback(pokemon) { if (!pokemon.volatiles['counter']) return 0; return pokemon.volatiles['counter'].damage || 1;" condition onDamagingHit "if (!source.isAlly(target) && this.getCategory(move) === 'Physical') { this.effectState.slot = source.getSlot(); this.effectState.damage = 2 * damage;"
   - fix: record last physical/special damage taken per turn; fixed_damage_move types `counter`/`mirror_coat`.
+  - FIXED c647f63 (returned_hit fixed damage; Metal Burst too; no redirect to the attacker: the DM picks the target)
 
 ### bind (1013), wrap (1086), fire-spin (1270), clamp* (1397), sand-tomb (2189), whirlpool (651), magma-storm (2804), infestation (3378), snap-trap* (3866), thunder-cage (4089)
 - [missing-handler] [high] No partial trapping: no 4-5 turn 1/8 HP residual, no switch prevention (PokéAPI `ailment: trap` is dropped by the translator, entries are empty).
