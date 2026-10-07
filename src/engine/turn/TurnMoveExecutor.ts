@@ -782,9 +782,14 @@ export function executeMoveAction(
         dmg = target.current_hp - 1;
         const targetItemName = String(target.held_item_id || '').replace(/-/g, ' ');
 
+        // Focus Sash is used up (PS useItem); Focus Band is not (survive_fatal_hit consume: false)
+        const consumes = getPassiveActionParameters(withoutAbility(target), engineContext, 'survive_fatal_hit')
+          .every((a: any) => String(a.parameters?.consume) !== 'false');
         if (survivedViaItem) {
-          target.held_item_id = null;
-          target.held_item_consumed = true;
+          if (consumes) {
+            target.held_item_id = null;
+            target.held_item_consumed = true;
+          }
           const cleanItemName = target.held_item?.name || formatAbilityName(targetItemName);
           nextLogs.push(`🛡️ ${targetLogName} hung on using its ${cleanItemName}!`);
         } else {

@@ -61,3 +61,28 @@ describe('Focus Sash (PS data/items.ts focussash)', () => {
     expect(t.current_hp).toBe(1);
   });
 });
+
+describe('Focus Band (PS data/items.ts focusband: 10%, any HP, never used up)', () => {
+  it('official: when the DM rolls it, the holder hangs on at 1 HP from any HP and keeps the Band', () => {
+    const a = mon('a', 'player'); const t = mon('t', 'opponent', { held_item_id: 'focus-band', current_hp: 5 });
+    a.moves_details = { Tackle: tackle };
+    const session: any = { queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Tackle', targetIds: ['t'] } }, active_pokemon_ids: ['a', 't'], field_effects: {} };
+    const overrides: Record<string, any> = { willHit_a_with_Tackle_on_t: true };
+    const first = resolveTurn(JSON.parse(JSON.stringify([a, t])), JSON.parse(JSON.stringify([a, t])), JSON.parse(JSON.stringify(session)), overrides);
+    const band = first.rolls.find((r: any) => r.chance === 10);
+    expect(band).toBeDefined();
+    overrides[band!.key] = true;
+    const res = resolveTurn([a, t], [a, t], session, overrides);
+    const after = res.updatedCombatants!.find((c: any) => c.id === 't');
+    expect(after.current_hp).toBe(1);
+    expect(after.held_item_id).toBe('focus-band');
+  });
+
+  it('homebrew: an item with survive_fatal_hit consume false is kept; without it, it is used up', () => {
+    const item = (consume?: string) => ({ id: 'hb', name: 'Homebrew Band', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'survive_fatal_hit', parameters: consume ? { consume } : {} }] }] });
+    const kept = turn(mon('a', 'player'), mon('t', 'opponent', { held_item_id: 'hb', custom_held_item: item('false'), current_hp: 5 }), tackle);
+    expect([kept.current_hp, kept.held_item_id]).toEqual([1, 'hb']);
+    const used = turn(mon('a', 'player'), mon('t', 'opponent', { held_item_id: 'hb', custom_held_item: item(), current_hp: 5 }), tackle);
+    expect([used.current_hp, used.held_item_id]).toEqual([1, null]);
+  });
+});

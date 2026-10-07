@@ -712,10 +712,12 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6856-6872 (unconditional passive survive_fatal_hit); src/engine/turn/TurnMoveExecutor.ts:659, 688-691.
   - PS: data/abilities.ts sturdy.onDamage — "if (target.hp === target.maxhp && damage >= target.hp && effect && effect.effectType === 'Move') { ... return target.hp - 1;"
   - fix: add condition check_hp_percent (self) = 100 to the rule.
+  - FIXED cd822ca
 - [wrong-value] [med] OHKO moves aren't blocked: they deal current_hp−1 (DamageCalculator.ts:86-88 returns current_hp, Sturdy then trims to 1 HP) instead of failing.
   - ours: src/engine/DamageCalculator.ts:86-88; TurnMoveExecutor.ts:688-691.
   - PS: data/abilities.ts sturdy.onTryHit — "if (move.ohko) { this.add('-immune', pokemon, '[from] ability: Sturdy'); return null; }"
   - fix: an OHKO immunity property on sturdy checked before damage.
+  - FIXED cd822ca
 
 ### suction-cups
 - no finding.

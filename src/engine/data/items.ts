@@ -442,7 +442,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
         { id: "check_chance", parameters: { chance: 10 } }
       ],
       actions: [
-        { id: "survive_fatal_hit", parameters: { target: "self" } }
+        // PS focusband.onDamage: no useItem, so it is never used up
+        { id: "survive_fatal_hit", parameters: { target: "self", consume: false } }
       ]
     }
   ],

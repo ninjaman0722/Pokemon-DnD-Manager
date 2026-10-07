@@ -94,7 +94,10 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
   {
     id: 'survive_fatal_hit',
     label: 'Survive Fatal Hit (Sturdy)',
-    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
+    parameters: [
+      { id: 'target', label: 'Entity', type: 'target_selector' },
+      { id: 'consume', label: 'A Held Item Is Used Up (Focus Sash yes, Focus Band no)', type: 'select', options: ['true', 'false'], default: 'true' }
+    ]
   },
   {
     id: 'ohko_immunity',
