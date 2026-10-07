@@ -82,7 +82,7 @@ interface CombatantState {
 export const ENGINE_EVENTS = [
   { id: 'passive', label: 'Continuous / Passive', parameters: [{ id: 'owner', label: 'Damage modifiers count when the holder is (PS: Attacker = onBasePower/onModifyAtk/onModifyDamage, Target = onSource*/onModifyDef, Side = onAlly*, Any = onAny*)', type: 'select', options: ['Auto (from conditions)', 'Attacker', 'Target', 'Attacker Side', 'Target Side', 'Any'] }] },
   { id: 'on_turn_start', label: 'On Turn Start' },
-  { id: 'on_turn_end', label: 'On Turn End' },
+  { id: 'on_turn_end', label: 'On Turn End', parameters: [{ id: 'residual_order', label: 'Order Slot (PS onResidualOrder: weather 1, Leftovers 5, Leech Seed 8, poison 9, burn 10, binding 13, Speed Boost 28; empty = last)', type: 'number', min: 1, max: 30 }, { id: 'residual_sub', label: 'Sub-Order (within the slot, after speed)', type: 'number', min: 0, max: 20 }] },
   { id: 'on_enter_field', label: 'On Enter Field' },
   { id: 'on_attack_hit', label: 'On Attack Hit', parameters: [{ id: 'move_type', label: 'Move Category', type: 'dynamic_list', list_source: 'move_category' }, { id: 'owner', label: 'Whose Rule (Attacker: when it hits; Target: when it is hit)', type: 'select', options: ['Attacker', 'Target'] }] },
   { id: 'on_after_move', label: "After the User's Move Hits (once per move; damage = the move's total)" },

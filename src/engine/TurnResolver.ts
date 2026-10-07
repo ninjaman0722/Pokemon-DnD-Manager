@@ -16,6 +16,7 @@ import { weatherMatches, isMajorStatus, statusId } from './rules/ruleHelpers';
 import { WeatherMechanics, TerrainMechanics } from './data/fields';
 import { StatusMechanics, StatusDurations } from './data/statuses';
 import { TrainerSkillMechanics } from './data/skills';
+import { residualOrderOf } from './data/residualOrder';
 
 // Shared and sub-module imports
 import {
@@ -324,17 +325,29 @@ function runTurn(
   const hasWeatherSuppression = activeStates.some((c: any) => doesCombatantSuppressWeather(c, engineContext));
   const effectiveWeather = hasWeatherSuppression ? 'clear' : (session.field_effects?.weather || 'clear').toLowerCase();
 
-  // End-of-turn effects resolve in speed order (reversed under Trick Room)
+  // Speed ranks for the end of turn (reversed under Trick Room)
   const speedCtx = speedContext(session, activeStates);
   const endOfTurnOrder = [...activeStates].sort((a: any, b: any) => getEffectiveSpeed(b, speedCtx) - getEffectiveSpeed(a, speedCtx));
   if (isSpeedReversed(session, activeStates)) endOfTurnOrder.reverse();
+
+  // PS sim/battle.ts fieldEvent('Residual'): every end-of-turn effect of every Pokémon is collected and run in one
+  // global order (onResidualOrder, then speed, then onResidualSubOrder: comparePriority), not Pokémon by Pokémon.
+  type Residual = { order: number; sub: number; rank: number; seq: number; holder?: any; run: () => void };
+  const residuals: Residual[] = [];
+  const addResidual = ([order, sub]: [number, number], holder: any, run: () => void) =>
+    residuals.push({ order, sub, rank: holder ? endOfTurnOrder.indexOf(holder) : Number.MAX_SAFE_INTEGER, seq: residuals.length, holder, run });
+  const hpBefore = new Map<string, number>(activeStates.map((c: any) => [c.id, c.current_hp]));
+  const statusTouched = new Set<any>();
+  const runFor = (c: any, rules: any[], extra: Record<string, any> = {}) => {
+    const res = runRules('on_turn_end', rules, { attacker: c, activeCombatants: activeStates, session, dmOverrides, ...extra });
+    applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+  };
+  const turnEndRules = (rules: any[] | undefined) => (rules || []).filter((r: any) => r.event?.id === 'on_turn_end');
 
   for (const c of endOfTurnOrder) {
     if (c.current_hp === 0) continue;
 
     const logName = c.name || c.species_id;
-    let hpChanged = false;
-    let statusChanged = false;
 
     c.turns_on_field = (c.turns_on_field || 0) + 1;
 
@@ -392,72 +405,36 @@ function runTurn(
       }
     }
 
-    // Perish Song tick
-    if (c.status_conditions) {
-      const perishSong = c.status_conditions.find((s: any) => s.type.toLowerCase().includes('perish'));
-      if (perishSong) {
-        if (perishSong.perish_count === undefined) {
-          perishSong.perish_count = 3;
-        }
-        perishSong.perish_count -= 1;
-        nextLogs.push(`⏳ ${logName}'s perish count fell to ${perishSong.perish_count}.`);
-        statusChanged = true;
-        if (perishSong.perish_count <= 0) {
-          c.current_hp = 0;
-          hpChanged = true;
-        }
+    // Item rules, one slot per rule (Leftovers 5.4, Black Sludge 5.4, Flame / Toxic Orb 28.3...)
+    for (const rule of turnEndRules(getItemTriggers(c))) {
+      addResidual(residualOrderOf('item', c.held_item_id, rule), c, () => runFor(c, [rule]));
+    }
+
+    // Trainer skills / perks
+    for (const perkName of c.active_perks || []) {
+      for (const rule of turnEndRules(TrainerSkillMechanics[perkName.toLowerCase()])) {
+        addResidual(residualOrderOf('perk', perkName, rule), c, () => runFor(c, [rule]));
       }
     }
 
-    // Run item rules
-    const itemRes = runRules('on_turn_end', getItemTriggers(c), { attacker: c, activeCombatants: activeStates, session, dmOverrides });
-    applyRuleUpdates(itemRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
-
-    // Run trainer skills / perks triggers
-    const trainerPerks = c.active_perks || [];
-    for (const perkName of trainerPerks) {
-      const rules = TrainerSkillMechanics[perkName.toLowerCase()];
-      if (rules && rules.length > 0) {
-        const ctx = { attacker: c, activeCombatants: activeStates, session, dmOverrides };
-        const res = runRules('on_turn_end', rules, ctx);
-        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
-      }
+    // The weather's damage (PS onFieldResidualOrder 1: eachEvent('Weather'))
+    for (const rule of turnEndRules(effectiveWeather !== 'clear' ? WeatherMechanics[effectiveWeather] : undefined)) {
+      addResidual(residualOrderOf('weather', 'any', rule), c, () => runFor(c, [rule]));
     }
 
-    // Run weather rules dynamically
-    if (effectiveWeather && effectiveWeather !== 'clear') {
-      const rules = WeatherMechanics[effectiveWeather.toLowerCase()];
-      if (rules && rules.length > 0) {
-        const ctx = { attacker: c, activeCombatants: activeStates, session, dmOverrides };
-        const res = runRules('on_turn_end', rules, ctx);
-        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
-      }
-    }
-
-    // Run terrain rules dynamically
+    // The terrain's effect (Grassy Terrain heal: PS onResidualOrder 5, sub 2)
     const activeTerrain = (session.field_effects?.terrain || '').toLowerCase();
-    if (activeTerrain && activeTerrain !== 'none') {
-      const rules = TerrainMechanics[activeTerrain];
-      if (rules && rules.length > 0) {
-        const ctx = { attacker: c, activeCombatants: activeStates, session, dmOverrides };
-        const res = runRules('on_turn_end', rules, ctx);
-        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
-      }
+    for (const rule of turnEndRules(activeTerrain && activeTerrain !== 'none' ? TerrainMechanics[activeTerrain] : undefined)) {
+      addResidual(residualOrderOf('terrain', `${activeTerrain}terrain`, rule), c, () => runFor(c, [rule]));
     }
 
-    // Generic ability/held item/skills end-of-turn triggers
-    if (c.current_hp > 0) {
-      const res = runRules('on_turn_end', abTriggers, {
-        attacker: c,
-        activeCombatants: activeStates,
-        session,
-        dmOverrides
-      });
-      applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+    // Ability rules (Speed Boost 28.2, Rain Dish 1, Shed Skin 5.3...)
+    for (const rule of turnEndRules(abTriggers)) {
+      addResidual(residualOrderOf('ability', c.ability_id || c.custom_ability?.name, rule), c, () => runFor(c, [rule]));
     }
 
-    // Cud Chew berry re-consumption
-    if (c.cud_chew_berry && session.round === c.cud_chew_turn && c.current_hp > 0) {
+    // Cud Chew berry re-consumption (PS cudchew onResidualOrder 28, sub 2)
+    if (c.cud_chew_berry && session.round === c.cud_chew_turn) addResidual(residualOrderOf('ability', 'cudchew'), c, () => {
       const originalBerry = c.cud_chew_berry;
       delete c.cud_chew_berry;
       delete c.cud_chew_turn;
@@ -478,12 +455,12 @@ function runTurn(
         }
         const abChewName = formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id || 'Cud Chew');
         nextLogs.push(`🐮 ${logName} ate its saved ${formatAbilityName(originalBerry)} via ${abChewName}!`);
-        hpChanged = true;
       }
-    }
+    });
 
-    // Harvest berry restoration
-    if (checkDynamicProperty(c, engineContext, 'harvest_active') && c.held_item_consumed && c.current_hp > 0) {
+    // Harvest berry restoration (PS harvest onResidualOrder 28, sub 2)
+    if (checkDynamicProperty(c, engineContext, 'harvest_active')) addResidual(residualOrderOf('ability', 'harvest'), c, () => {
+      if (!c.held_item_consumed) return;
       const isSun = weatherMatches(effectiveWeather, 'sun');
       if (rollFor(`harvest_${c.id}`, `${logName}'s Harvest restores its berry?`, { chance: isSun ? 100 : 50 })) {
         c.held_item_consumed = false;
@@ -491,10 +468,10 @@ function runTurn(
         const itemName = formatAbilityName(c.held_item_id || 'Berry');
         nextLogs.push(`🍎 ${logName}'s ${abName} harvested a ${itemName}!`);
       }
-    }
+    });
 
-    // Healer status curing
-    if (checkDynamicProperty(c, engineContext, 'healer_active') && c.current_hp > 0) {
+    // Healer status curing (PS healer onResidualOrder 5, sub 3)
+    if (checkDynamicProperty(c, engineContext, 'healer_active')) addResidual(residualOrderOf('ability', 'healer'), c, () => {
       const activeAllies = activeStates.filter((other: any) => other.side === c.side && other.id !== c.id && other.current_hp > 0);
       const alliesWithStatus = activeAllies.filter((other: any) => other.status_conditions && other.status_conditions.length > 0);
       if (alliesWithStatus.length > 0 && rollFor(`healer_${c.id}`, `${logName}'s Healer cures an ally?`, { chance: 30 })) {
@@ -511,77 +488,75 @@ function runTurn(
           nextLogs.push(`💖 ${logName}'s ${abName} cured ${targetAlly.name}'s ${removed.type}!`);
         }
       }
-    }
+    });
 
-    const conditions = c.status_conditions || [];
-    for (const cond of [...conditions]) {
+    // Each status: its countdown and its own effect share its slot (PS: duration-- when its handler comes up)
+    for (const cond of [...(c.status_conditions || [])]) {
       const type = cond.type.toLowerCase();
-      // PS sim/battle.ts fieldEvent('Residual'): `duration--`, and at 0 the condition ends instead of acting
-      const lengthSpec = StatusDurations[statusId(cond.type)];
-      // PS partiallytrapped.onResidual: its source has left the field -> it ends silently
-      if (lengthSpec?.ends_with_source && cond.source_id && !activeStates.some((o: any) => o.id === cond.source_id && o.current_hp > 0)) {
-        c.status_conditions = c.status_conditions.filter((s: any) => s !== cond);
-        statusChanged = true;
-        continue;
-      }
-      if (typeof cond.turns_left === 'number' && !lengthSpec?.before_move) {
-        cond.turns_left -= 1;
-        statusChanged = true;
-        if (cond.turns_left <= 0) {
+      const rules = StatusMechanics[type] || [];
+      const slot = residualOrderOf('status', statusId(cond.type), turnEndRules(rules)[0]);
+      addResidual(slot, c, () => {
+        if (!c.status_conditions?.includes(cond)) return;
+        statusTouched.add(c);
+        // Perish Song (PS perishsong onResidualOrder 24)
+        if (type.includes('perish')) {
+          if (cond.perish_count === undefined) cond.perish_count = 3;
+          cond.perish_count -= 1;
+          nextLogs.push(`⏳ ${logName}'s perish count fell to ${cond.perish_count}.`);
+          if (cond.perish_count <= 0) c.current_hp = 0;
+        }
+        // PS sim/battle.ts fieldEvent('Residual'): `duration--`, and at 0 the condition ends instead of acting
+        const lengthSpec = StatusDurations[statusId(cond.type)];
+        // PS partiallytrapped.onResidual: its source has left the field -> it ends silently
+        if (lengthSpec?.ends_with_source && cond.source_id && !activeStates.some((o: any) => o.id === cond.source_id && o.current_hp > 0)) {
           c.status_conditions = c.status_conditions.filter((s: any) => s !== cond);
-          if (lengthSpec?.end_text) nextLogs.push(lengthSpec.end_text.replace(/\[name\]/g, logName));
-          else if (!isSilentEnd(cond.type)) nextLogs.push(`💨 ${logName} is no longer affected by ${cond.type}.`);
-          continue;
+          return;
         }
-      }
-      // turns_active counts its end-of-turn ticks ([status.turns_active]: the toxic stage, PS tox.onResidual stage++)
-      if (c.current_hp > 0) {
-        cond.turns_active = (cond.turns_active || 0) + 1;
-        statusChanged = true;
-      }
-      
-      const rules = StatusMechanics[type];
-      if (rules && rules.length > 0 && c.current_hp > 0) {
-        const res = runRules('on_turn_end', rules, {
-          attacker: c,
-          activeCombatants: activeStates,
-          session,
-          dmOverrides,
-          statusEntry: cond,
-          actionDetails: { turnsActive: cond.turns_active || 0 }
-        });
-        if (res.hpUpdates[c.id] !== undefined) {
-          c.current_hp = res.hpUpdates[c.id];
-          hpChanged = true;
+        if (typeof cond.turns_left === 'number' && !lengthSpec?.before_move) {
+          cond.turns_left -= 1;
+          if (cond.turns_left <= 0) {
+            c.status_conditions = c.status_conditions.filter((s: any) => s !== cond);
+            if (lengthSpec?.end_text) nextLogs.push(lengthSpec.end_text.replace(/\[name\]/g, logName));
+            else if (!isSilentEnd(cond.type)) nextLogs.push(`💨 ${logName} is no longer affected by ${cond.type}.`);
+            return;
+          }
         }
-        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
-      }
-    }
-
-    if (hpChanged) {
-      hpUpdates[c.id] = c.current_hp;
-    }
-    if (statusChanged) {
-      statusUpdates[c.id] = c.status_conditions;
-    }
-
-    if (c.current_hp === 0) {
-      nextLogs.push(`💀 ${logName} fainted!`);
-      if (!pendingFaints.some(f => f.pokemonId === c.id)) {
-        pendingFaints.push({
-          pokemonId: c.id,
-          name: logName,
-          side: c.side,
-          ownerId: c.owner_id || ''
-        });
-      }
+        // turns_active counts its end-of-turn ticks ([status.turns_active]: the toxic stage, PS tox.onResidual stage++)
+        if (c.current_hp > 0) cond.turns_active = (cond.turns_active || 0) + 1;
+        if (rules.length > 0 && c.current_hp > 0) {
+          runFor(c, rules, { statusEntry: cond, actionDetails: { turnsActive: cond.turns_active || 0 } });
+        }
+      });
     }
   }
 
-  // Rooms, then terrain, count down after every Pokémon's end-of-turn effects (PS onFieldResidualOrder 27)
-  maintainStrongWeather(session, activeStates, nextLogs);
-  tickFieldEffect(session, 'room', nextLogs);
-  tickFieldEffect(session, 'terrain', nextLogs);
+  // Rooms, then terrain, count down at PS onFieldResidualOrder 27 (sub 1 Trick Room ... sub 7 terrains)
+  addResidual(residualOrderOf('field', 'room'), null, () => {
+    maintainStrongWeather(session, activeStates, nextLogs);
+    tickFieldEffect(session, 'room', nextLogs);
+  });
+  addResidual(residualOrderOf('field', 'terrain'), null, () => tickFieldEffect(session, 'terrain', nextLogs));
+
+  residuals.sort((a, b) => a.order - b.order || a.rank - b.rank || a.sub - b.sub || a.seq - b.seq);
+  const faintOrder: any[] = [];
+  for (const r of residuals) {
+    // A Pokémon that has fainted has no more end-of-turn effects (PS damage()/heal() do nothing at 0 HP)
+    if (r.holder && r.holder.current_hp === 0) continue;
+    r.run();
+    for (const c of activeStates) if (c.current_hp === 0 && hpBefore.get(c.id)! > 0 && !faintOrder.includes(c)) faintOrder.push(c);
+  }
+
+  for (const c of activeStates) {
+    if (c.current_hp !== hpBefore.get(c.id)) hpUpdates[c.id] = c.current_hp;
+    if (statusTouched.has(c)) statusUpdates[c.id] = c.status_conditions;
+  }
+  for (const c of faintOrder) {
+    const logName = c.name || c.species_id;
+    nextLogs.push(`💀 ${logName} fainted!`);
+    if (!pendingFaints.some(f => f.pokemonId === c.id)) {
+      pendingFaints.push({ pokemonId: c.id, name: logName, side: c.side, ownerId: c.owner_id || '' });
+    }
+  }
 
   for (const c of activeStates) {
     applyActiveFormShifts(c, session.field_effects?.weather || 'Clear', nextLogs, hpUpdates);

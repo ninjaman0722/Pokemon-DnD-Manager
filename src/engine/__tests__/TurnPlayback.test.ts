@@ -224,11 +224,9 @@ describe('Turn Resolver - full round resolution', () => {
     expect(step2.updatedCombatants!.find(c => c.id === 'pika').moves_details['Thunder'].pp).toBe(0); // Remains 0
   });
 
-  it('should execute cleanup ticks in speed order', () => {
-    // We will place a fast pokemon with burn, and a slow pokemon with poison.
-    // Burn and poison ticks must write to logs. Because the fast pokemon has higher Speed,
-    // its burn damage must be logged before the slow pokemon's poison damage,
-    // even though the slow one is listed first.
+  it('should execute cleanup ticks in speed order (the same residual slot: PS comparePriority speed)', () => {
+    // A fast and a slow Pokémon, both burned (PS brn onResidualOrder 10): the faster one's burn comes first,
+    // even though the slow one is listed first. (Poison vs burn is ResidualOrder.test.ts: order beats speed.)
     const session = {
       round: 1,
       active_pokemon_ids: ['fast', 'slow'],
@@ -250,7 +248,7 @@ describe('Turn Resolver - full round resolution', () => {
       name: 'SlowGeo',
       base_stats: { ...geodude.base_stats, speed: 10 },
       current_hp: 120,
-      status_conditions: [{ type: 'poisoned' }]
+      status_conditions: [{ type: 'burned' }]
     };
 
     const cleanup = resolveTurn([slowGeo, fastPika], [slowGeo, fastPika], session, {});
@@ -261,7 +259,7 @@ describe('Turn Resolver - full round resolution', () => {
 
     // Find the log indices to verify Speed sorting order
     const fastBurnIndex = cleanup.logs.findIndex(log => log.includes('FastPika takes damage from its burn'));
-    const slowPoisonIndex = cleanup.logs.findIndex(log => log.includes('SlowGeo is hurt by poison'));
+    const slowPoisonIndex = cleanup.logs.findIndex(log => log.includes('SlowGeo takes damage from its burn'));
 
     expect(fastBurnIndex).toBeGreaterThan(-1);
     expect(slowPoisonIndex).toBeGreaterThan(-1);
