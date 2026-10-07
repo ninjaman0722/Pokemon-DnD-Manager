@@ -75,7 +75,8 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4067 — display_badge only.
   - PS: data/abilities.ts mindseye.onModifyMove / onTryBoost — "move.ignoreEvasion = true; ... move.ignoreImmunity['Fighting'] = true; move.ignoreImmunity['Normal'] = true;" / "if (boost.accuracy && boost.accuracy < 0) { delete boost.accuracy;"
   - fix: passive `bypass_type` (as Scrappy should), `ignore_stat_drops` accuracy, and an ignore-target-evasion property.
-  - PARTLY 50177e7: evasion ignored and accuracy drops blocked; Normal/Fighting still can't hit Ghost types (needs an ignore-immunity mechanism, see Scrappy)
+  - PARTLY 50177e7: evasion ignored and accuracy drops blocked
+  - FIXED 35f0cf2 (Normal/Fighting hit Ghost types)
 
 ### minus
 - [wrong-scope] [med] Always boosts BOTH Attack and Sp. Atk by 1.5×, with no ally check. PS boosts only Sp. Atk, and only while an ally has Plus or Minus (so never in singles).
@@ -308,6 +309,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5049 — display_badge only.
   - PS: data/abilities.ts pressure.onDeductPP — "if (target.isAlly(source)) return; return 1;"
   - fix: passive property read at the PP deduction: +1 PP per non-ally Pressure target.
+  - FIXED f8bde70
 
 ### primordial-sea
 - [missing-handler] [med] Weather is never protected or cleared: other weather can replace Heavy Rain (only restored next turn by the on_turn_start rule), and Heavy Rain is not cleared when the last Primordial Sea holder leaves. Same for desolate-land / delta-stream (a–l).
@@ -525,10 +527,12 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5910 — no bypass rule.
   - PS: data/abilities.ts scrappy.onModifyMove — "move.ignoreImmunity['Fighting'] = true; move.ignoreImmunity['Normal'] = true;"
   - fix: an "ignore Ghost immunity for Normal/Fighting" property read in the type-effectiveness calc (also needed by minds-eye).
+  - FIXED 35f0cf2
 - [extra-behaviour] [med] Gives flinch immunity, which PS Scrappy doesn't have (that's Inner Focus).
   - ours: src/engine/data/abilities.ts:5910-5925 — immunity status flinch.
   - PS: data/abilities.ts scrappy — only onModifyMove and onTryBoost ("if (effect.name === 'Intimidate' && boost.atk) { delete boost.atk;"); no flinch handler.
   - fix: delete the flinch immunity rule.
+  - FIXED 35f0cf2
 
 ### screen-cleaner
 - [missing-handler] [low] No effect: Reflect / Light Screen / Aurora Veil are not removed on entry.
@@ -952,6 +956,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7734 — display_badge only.
   - PS: data/abilities.ts unseenfist.onModifyMove — "if (move.flags['contact']) delete move.flags['protect'];"
   - fix: passive bypass_protection gated on contact (bypass_protection exists as a move action, RuleDictionary).
+  - FIXED 3233c7e
 
 ### vessel-of-ruin
 - no finding.
