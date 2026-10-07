@@ -220,7 +220,7 @@ export function executeMoveAction(
   const isLiberoProtean = checkDynamicProperty(actor, engineContext, 'type_change_on_move_use') ||
                           ['libero', 'protean'].includes(actor.ability_id?.toLowerCase());
   if (isLiberoProtean && !actor.type_changed_this_switch) {
-    const moveType = getModifiedMoveType(actor, moveData.type || 'normal', engineContext);
+    const moveType = getModifiedMoveType(actor, moveData.type || 'normal', engineContext, moveData);
     if (!actor.original_types) {
       actor.original_types = [...actor.types];
     }
@@ -419,7 +419,7 @@ export function executeMoveAction(
   const bounceBack = (holder: any) => {
     const holderName = holder.name || holder.species_id;
     nextLogs.push(`🪞 ${holderName} bounced the ${moveName.replace(/-/g, ' ')} back!`);
-    const moveType = getModifiedMoveType(holder, moveData.type || 'Normal', engineContext).toLowerCase();
+    const moveType = getModifiedMoveType(holder, moveData.type || 'Normal', engineContext, moveData).toLowerCase();
     const backPreview = { targetResolutions: [{
       targetId: actor.id, targetName: actorLogName, resolutionText: '',
       multiplier: getMoveTypeMultiplier(moveType, actor, session, { ...engineContext, attacker: holder })
@@ -446,7 +446,7 @@ export function executeMoveAction(
       // Lightning Rod / Storm Drain draw a single-target move of their type (PS onAnyRedirectTarget); Follow Me's
       // redirectMap (priority 1) wins
       if (preview.targetResolutions.length === 1 && res.targetId !== actor.id && !redirectMap[res.targetId]) {
-        const redirectType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext);
+        const redirectType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext, moveData);
         const rod = findMoveRedirector(actor, moveData, redirectType, activeStates, engineContext);
         if (rod && rod.id !== res.targetId) {
           nextLogs.push(`🧲 ${rod.name || rod.species_id}'s ${formatAbilityName(rod.ability?.name || rod.custom_ability?.name || rod.ability_id)} drew in the move!`);
@@ -468,7 +468,7 @@ export function executeMoveAction(
 
           // Recalculate type multiplier and expected damage against the new ally target
           const moveData = actor.moves_details?.[moveName] || {};
-          const moveType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext).toLowerCase();
+          const moveType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext, moveData).toLowerCase();
           res.multiplier = getMoveTypeMultiplier(moveType, target, session, { ...engineContext, attacker: actor });
         } else {
           const targetLogName = target.name || target.species_id;
@@ -728,9 +728,10 @@ export function executeMoveAction(
         continue;
       }
 
-      const moveType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext).toLowerCase();
-      // Ground vs Levitate / a grounded Flying type (PS sim/pokemon.ts runImmunity, isGrounded); the preview reads the type chart only
-      if (moveType === 'ground' && (moveData.category || '').toLowerCase() !== 'status') {
+      const moveType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext, moveData).toLowerCase();
+      // Effectiveness of the move's final type (PS runEffectiveness after onModifyType: -ate, Normalize), with Ground vs
+      // Levitate / a grounded Flying type (PS runImmunity, isGrounded) and ignoreImmunity (Scrappy)
+      if ((moveData.category || '').toLowerCase() !== 'status') {
         res.multiplier = getMoveTypeMultiplier(moveType, target, session, { ...engineContext, attacker: actor });
       }
 
@@ -977,7 +978,7 @@ export function executeMoveAction(
 
       // Color Change
       if (dmg > 0 && target.current_hp > 0 && hasColorChange(target, engineContext) && !attackerBypasses) {
-        const moveType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext);
+        const moveType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext, moveData);
         const alreadyType = target.types?.length === 1 && target.types[0].toLowerCase() === moveType.toLowerCase();
         if (!alreadyType) {
           target.types = [moveType];
@@ -1380,7 +1381,7 @@ export function executeMoveAction(
       let dancerMultiplier = 1.0;
       
       if (dancerTarget && moveCategory !== 'status') {
-        const dancerMoveType = getModifiedMoveType(dancer, moveData.type || 'Normal', engineContext).toLowerCase();
+        const dancerMoveType = getModifiedMoveType(dancer, moveData.type || 'Normal', engineContext, moveData).toLowerCase();
         dancerMultiplier = getMoveTypeMultiplier(dancerMoveType, dancerTarget, session, engineContext);
       }
       

@@ -22,7 +22,15 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "id": "passive",
         "parameters": {}
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_move_name",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball"
+          }
+        }
+      ],
       "actions": [
         {
           "id": "convert_move_type",
@@ -46,6 +54,13 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {
             "operator": "Equal To",
             "value": "normal"
+          }
+        },
+        {
+          "id": "check_move_name",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball"
           }
         }
       ],
@@ -2162,7 +2177,15 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "id": "passive",
         "parameters": {}
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_move_name",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball"
+          }
+        }
+      ],
       "actions": [
         {
           "id": "convert_move_type",
@@ -2186,6 +2209,13 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {
             "operator": "Equal To",
             "value": "normal"
+          }
+        },
+        {
+          "id": "check_move_name",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball"
           }
         }
       ],
@@ -4284,15 +4314,50 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "normalize": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_move_name",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "Hidden Power,Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball,Struggle"
+          }
+        }
+      ],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "convert_move_type",
           "parameters": {
-            "text": "[name]'s Normalize is active!"
+            "from_type": "any",
+            "to_type": "normal"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {
+          "owner": "Attacker"
+        }
+      },
+      "conditions": [
+        {
+          "id": "check_move_name",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "Hidden Power,Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball,Struggle"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": "4915/4096",
+            "step": "Base Power"
           }
         }
       ]
@@ -4652,7 +4717,15 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "id": "passive",
         "parameters": {}
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_move_name",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball"
+          }
+        }
+      ],
       "actions": [
         {
           "id": "convert_move_type",
@@ -4676,6 +4749,13 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {
             "operator": "Equal To",
             "value": "normal"
+          }
+        },
+        {
+          "id": "check_move_name",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball"
           }
         }
       ],
@@ -5512,7 +5592,15 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "id": "passive",
         "parameters": {}
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_move_name",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball"
+          }
+        }
+      ],
       "actions": [
         {
           "id": "convert_move_type",
@@ -5536,6 +5624,13 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {
             "operator": "Equal To",
             "value": "normal"
+          }
+        },
+        {
+          "id": "check_move_name",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball"
           }
         }
       ],

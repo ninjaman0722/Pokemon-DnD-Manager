@@ -179,7 +179,7 @@ export function calculateBaseRawDamage(
 
   // 3. STAB (Same Type Attack Bonus). The typeless "???" type never gets STAB.
   const attackerTypes = attacker.types ? attacker.types.map(t => t.toLowerCase()) : [];
-  const modifiedMoveType = getModifiedMoveType(attacker, move.type || 'Normal', state);
+  const modifiedMoveType = getModifiedMoveType(attacker, move.type || 'Normal', state, move);
   const isTypeless = ['none', '???', 'typeless', ''].includes(String(modifiedMoveType || '').toLowerCase());
   const isStab = !isTypeless && attackerTypes.includes(modifiedMoveType.toLowerCase());
   const stabMultiplier = isStab 
@@ -500,7 +500,7 @@ export function calculateAttackDamage(
   state?: any,
   random: number = 1
 ): { damage: number; multiplier: number } {
-  const moveType = getModifiedMoveType(attacker, move.type, state);
+  const moveType = getModifiedMoveType(attacker, move.type, state, move);
   const multiplier = getTypeMultiplier(moveType, target.types || []);
   const damage = calculateBaseRawDamage(
     attacker,

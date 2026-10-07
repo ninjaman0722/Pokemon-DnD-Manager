@@ -9,7 +9,9 @@ const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'spec
 const moves: Record<string, any> = {
   Tackle: { name: 'Tackle', type: 'normal', category: 'physical', power: 40, accuracy: 100 },
   'Double-Edge': { name: 'Double-Edge', type: 'normal', category: 'physical', power: 120, accuracy: 100 },
-  'Giga Drain': { name: 'Giga Drain', type: 'grass', category: 'special', power: 75, accuracy: 100 }
+  'Giga Drain': { name: 'Giga Drain', type: 'grass', category: 'special', power: 75, accuracy: 100 },
+  Ember: { name: 'Ember', type: 'fire', category: 'special', power: 40, accuracy: 100 },
+  'Weather Ball': { name: 'Weather Ball', type: 'normal', category: 'special', power: 50, accuracy: 100 }
 };
 export const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -180,5 +182,20 @@ describe('Intimidate reactions (PS rattled.onAfterBoost, owntempo.onTryBoost)', 
   it('homebrew: intimidate_reaction', () => {
     const custom_ability = { id: 'hb', name: 'Spite', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'intimidate_reaction', parameters: { stat: 'Defense', stages: 2 } }] }] };
     expect(intimidated({ ability_id: 'hb', custom_ability })).toMatchObject({ attack: -1, defense: 2 });
+  });
+});
+
+describe('Normalize and the -ate exceptions (normalize / pixilate onModifyType noModifyType, onBasePower [4915, 4096])', () => {
+  // Normalized Ember on a Fire type: BP modify(40, 4915/4096) = 48; floor(22 * 48 / 50) + 2 = 23, STAB 34 -> 166.
+  // Plain Ember: 19, not very effective -> 9 -> 191.
+  it('Normalize makes every move Normal with x4915/4096 power', () => {
+    expect(turn([mon('a', 'player', { ability_id: 'normalize' }), mon('t', 'opponent', { types: ['fire'] })], { a: ['Ember', 't'] })('t').current_hp).toBe(166);
+    expect(turn([mon('a', 'player'), mon('t', 'opponent', { types: ['fire'] })], { a: ['Ember', 't'] })('t').current_hp).toBe(191);
+    expect(turn([mon('a', 'player', { ability_id: 'normalize' }), mon('t', 'opponent', { types: ['ghost'] })], { a: ['Ember', 't'] })('t').current_hp).toBe(200);
+  });
+
+  // Weather Ball stays Normal and unboosted: floor(22 * 50 / 50) + 2 = 24, STAB 36 -> 164 (converted it'd be Fairy 60 BP, 28 -> 172)
+  it('Pixilate leaves Weather Ball alone', () => {
+    expect(turn([mon('a', 'player', { ability_id: 'pixilate' }), mon('t', 'opponent')], { a: ['Weather Ball', 't'] })('t').current_hp).toBe(164);
   });
 });

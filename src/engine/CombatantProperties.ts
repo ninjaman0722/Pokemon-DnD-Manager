@@ -1834,7 +1834,9 @@ function getDirectConvert(combatant: any, state?: any): any {
 
 let isEvaluatingModifiedMoveType = false;
 
-export function getModifiedMoveType(attacker: any, baseType: string, state?: any): string {
+/** The move's type after the attacker's convert_move_type rules (-ate abilities, Normalize; gated by their conditions,
+ *  which see `move`: PS noModifyType exceptions). */
+export function getModifiedMoveType(attacker: any, baseType: string, state?: any, move?: any): string {
   if (!attacker || !baseType) return baseType;
   if (isEvaluatingModifiedMoveType) return baseType;
 
@@ -1849,12 +1851,12 @@ export function getModifiedMoveType(attacker: any, baseType: string, state?: any
       }
     }
 
-    const typeConversionParams = getPassiveActionParameters(attacker, state, 'convert_move_type');
+    const typeConversionParams = getPassiveActionParameters(attacker, move ? { ...state, move } : state, 'convert_move_type');
     if (typeConversionParams && typeConversionParams.length > 0) {
       for (const entry of typeConversionParams) {
         const fromType = (entry.parameters?.from_type || 'normal').toLowerCase();
         const toType = (entry.parameters?.to_type || 'normal').toLowerCase();
-        if (baseType.toLowerCase() === fromType) {
+        if (fromType === 'any' || baseType.toLowerCase() === fromType) {
           return toType;
         }
       }

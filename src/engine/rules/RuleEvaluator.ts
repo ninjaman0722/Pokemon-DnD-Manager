@@ -10,7 +10,7 @@ import { MoveMechanics } from '../data/MoveMechanics';
 import moveGroups from '../data/moveGroups.json';
 import { applyFormChange, type FormChange } from '../formChange';
 import { calculateConfusionDamage, getEffectiveStat, psModify } from '../DamageCalculator';
-import { getPsMove } from '../psMoves';
+import { getPsMove, toPsId } from '../psMoves';
 import { getTypeMultiplier } from '../TypeDictionary';
 import {
   checkDynamicProperty,
@@ -392,7 +392,7 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
 
     case 'check_move_name': {
       const move = moveOf(context) || {};
-      return is(op, String(params.value ?? '').split(',').some(v => norm(v) === norm(move.name || move.id)));
+      return is(op, String(params.value ?? '').split(',').some(v => toPsId(v) === toPsId(move.name || move.id)));
     }
 
     case 'check_weather': {
@@ -525,7 +525,7 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       // value may list several types: 'Bug,Ghost,Dark' matches any of them
       const expected = String(params.value || '').split(',').map(norm);
       if (params.move_property === 'Category') return is(op, expected.includes(norm(move.category)));
-      return is(op, expected.includes(norm(getModifiedMoveType(context.attacker, move.type || 'Normal', context))));
+      return is(op, expected.includes(norm(getModifiedMoveType(context.attacker, move.type || 'Normal', context, move))));
     }
 
     case 'check_original_move_type': {
