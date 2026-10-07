@@ -56,4 +56,17 @@ describe('turn order', () => {
     const { previewActions } = calculateTurnPreview([tail, slow], actions, false, {}, session());
     expect(previewActions.map(a => a.pokemonId)).toEqual(['slow', 'tail']);
   });
+
+  // L50 base 100 Speed (IV 31) = floor((200 + 31) * 50 / 100) + 5 = 120. Quick Feet: 120 * 1.5 = 180; paralysis is
+  // skipped for it, so 180, not floor(180 / 2) = 90. Without Quick Feet: floor(120 * 50 / 100) = 60.
+  it('Quick Feet: 1.5x Speed with a status and no paralysis halving (PS conditions.ts par.onModifySpe, abilities.ts quickfeet)', () => {
+    expect(getEffectiveSpeed(mon('plain', 100))).toBe(120);
+    expect(getEffectiveSpeed(mon('para', 100, { status_conditions: [{ type: 'Paralyzed' }] }))).toBe(60);
+    expect(getEffectiveSpeed(mon('qf', 100, { ability_id: 'quick-feet', status_conditions: [{ type: 'Paralyzed' }] }))).toBe(180);
+  });
+
+  it('homebrew: an ignore_status_effect paralysis / speed_penalty property skips the halving too', () => {
+    const custom_ability = { id: 'homebrew', name: 'Homebrew', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'ignore_status_effect', parameters: { status: 'paralysis', effect: 'speed_penalty' } }] }] };
+    expect(getEffectiveSpeed(mon('hb', 100, { ability_id: 'homebrew', custom_ability, status_conditions: [{ type: 'Paralyzed' }] }))).toBe(120);
+  });
 });

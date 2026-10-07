@@ -1,19 +1,21 @@
 import { getEffectiveStat } from './DamageCalculator';
 import { checkDynamicProperty } from './CombatantProperties';
 import { checkFieldProperty } from './turn/TurnShared';
+import { statusMatches } from './rules/ruleHelpers';
 
-const isParalyzed = (c: any) =>
-  c.status_conditions?.some((s: any) => ['paralyzed', 'paralysis'].includes((s.type || s || '').toLowerCase()));
+const isParalyzed = (c: any) => c.status_conditions?.some((s: any) => statusMatches(s?.type ?? s, 'par'));
 
 /** Battle context the speed helpers read weather, rooms and abilities from. */
 export function speedContext(session: any, combatants: any[]) {
   return { session, battleEngine: { weather: session?.field_effects?.weather || 'Clear', combatants } };
 }
 
-/** Speed after stages, abilities and field effects; paralysis halves it. */
+/** Speed after stages, abilities and field effects; paralysis halves it last (PS conditions.ts par.onModifySpe,
+ *  skipped for Quick Feet: an ignore_status_effect paralysis / speed_penalty property). */
 export function getEffectiveSpeed(c: any, state?: any): number {
   const speed = getEffectiveStat(c, 'speed', state);
-  return isParalyzed(c) ? Math.floor(speed * 0.5) : speed;
+  const halved = isParalyzed(c) && !checkDynamicProperty(c, state, 'ignore_status_effect', { status: 'paralysis', effect: 'speed_penalty' });
+  return halved ? Math.floor(speed * 50 / 100) : speed;
 }
 
 /** Trick Room: the room dropdown's trickRoom flag, or any field effect with reverse_speed_order. */

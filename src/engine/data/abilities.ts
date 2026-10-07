@@ -5242,6 +5242,23 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           }
         }
       ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "ignore_status_effect",
+          "parameters": {
+            "target": "self",
+            "status": "paralysis",
+            "effect": "speed_penalty"
+          }
+        }
+      ]
     }
   ],
   "rain-dish": [
