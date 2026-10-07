@@ -959,6 +959,15 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
               const m = parseFloat(boosts[0].parameters?.multiplier);
               heal = psModify(heal, isNaN(m) ? 5324 / 4096 : m);
             }
+            // PS liquidooze.onSourceTryHeal: a drain heal from the holder hurts the drainer by that much instead
+            const drained = context.eventId === 'on_attack_hit' ? (context.target || context.defender) : null;
+            if (drained && drained.id !== t.id && checkDynamicProperty(drained, engineState(context), 'liquid_ooze')) {
+              if (heal > 0 && !blocksIndirectDamage(t, engineState(context))) {
+                result.damageDealt.push({ targetId: t.id, amount: heal, isFlat: true });
+                result.badges.push(`🫧 ${nameOf(t)} sucked up the liquid ooze! (-${heal} HP)`);
+              }
+              continue;
+            }
           } else {
             heal = hpAmount(params.heal_type, formula, user, t, context);
           }
@@ -1396,6 +1405,12 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         // Big Root: PS bigroot.onTryHeal covers leechseed
         const boost = getPassiveActionParameters(recipient, null, 'draining_boost')[0];
         const heal = boost ? psModify(amount, parseFloat(boost.parameters?.multiplier) || 5324 / 4096) : amount;
+        // PS liquidooze.onSourceTryHeal (leechseed): the seeder loses what it would have healed
+        if (checkDynamicProperty(user, engineState(context), 'liquid_ooze')) {
+          if (!blocksIndirectDamage(recipient, engineState(context))) result.damageDealt.push({ targetId: recipient.id, amount: heal, isFlat: true });
+          result.badges.push(`🌱 ${userName}'s health is sapped by Leech Seed! (-${amount} HP; ${nameOf(recipient)} sucked up the liquid ooze: -${heal} HP)`);
+          break;
+        }
         result.healingApplied.push({ targetId: recipient.id, amount: heal });
         result.badges.push(`🌱 ${userName}'s health is sapped by Leech Seed! (-${amount} HP; ${nameOf(recipient)} +${heal} HP)`);
         break;
