@@ -1571,7 +1571,9 @@ export function newStatusEntry(t: any, app: { status: string; sourceId?: string;
   const source = app.sourceId ? state.combatants.find((c: any) => c.id === app.sourceId) : undefined;
   // PS yawn.onTryHit: `if (target.status || !target.runStatusImmunity('slp')) return false;`
   if (spec.needs_status && ((t.status_conditions || []).some((sc: any) => isMajorStatus(sc.type)) || isImmuneToStatus(t, spec.needs_status, state))) return null;
-  if (spec.needs_airborne && !isCombatantLevitating(t, state)) return null;
+  const cancelled = (t.status_conditions || []).filter((sc: any) => (spec.cancels || []).includes(String(sc.type).toLowerCase()));
+  if (spec.needs_airborne && !isCombatantLevitating(t, state) && cancelled.length === 0) return null;
+  if (cancelled.length) t.status_conditions = t.status_conditions.filter((sc: any) => !cancelled.includes(sc));
   // PS roost.onType: the type goes for the duration; switching out restores original_types (revertCombatantState)
   if (spec.removes_type && (t.types || []).some((x: string) => norm(x) === spec.removes_type)) {
     entry.types_was = [...t.types];

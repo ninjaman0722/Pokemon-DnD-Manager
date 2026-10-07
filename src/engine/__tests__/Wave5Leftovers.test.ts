@@ -195,3 +195,21 @@ describe('Tidy Up removes every Substitute (PS data/moves.ts tidyup.onHit: activ
     expect(run('Sweep', sweep).substitute_hp ?? 0).toBe(0);
   });
 });
+
+describe('Smack Down cancels a Fly / Bounce in progress (PS data/moves.ts smackdown.condition.onStart: removeVolatile(\'fly\'), queue.cancelMove)', () => {
+  const extra = {
+    'Smack Down': { name: 'Smack Down', type: 'rock', category: 'physical', power: 50, accuracy: 100 },
+    // like Smack Down, it reaches a Pokémon in the sky (bypass_semi_invulnerability flying)
+    Swat: { ...status('Swat'), custom: true, triggers: [{ event: { id: 'on_attack_hit' }, conditions: [], actions: [{ id: 'bypass_semi_invulnerability', parameters: { bypasses: 'flying' } }, { id: 'apply_status', parameters: { target: 'target', status_name: 'Smack Down' } }] }] }
+  };
+  const flying = () => mon('f', 'opponent', { status_conditions: [{ type: 'charging_fly', is_volatile: true }, { type: 'semi_invulnerable_flying', is_volatile: true }] });
+  const check = (move: string) => {
+    const f = turn([mon('a', 'player', { moves_details: { ...moves, ...extra } }), flying()], { a: [move, 'f'] }, { [`willHit_a_with_${move.replace(/ /g, '_')}_on_f`]: true })('f');
+    const types = f.status_conditions.map((s: any) => String(s.type).toLowerCase());
+    expect(types.some((t: string) => /smack/.test(t))).toBe(true);
+    expect(types).not.toContain('charging_fly');
+    expect(types).not.toContain('semi_invulnerable_flying');
+  };
+  it('official: a grounded-type Pokémon mid Fly is hit, grounded, and its Fly is cancelled', () => check('Smack Down'));
+  it('homebrew: a custom move applying Smack Down does the same', () => check('Swat'));
+});

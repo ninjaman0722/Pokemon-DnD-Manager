@@ -533,23 +533,6 @@ export const MoveMechanics: Record<string, Rule[]> = {
           }
         }
       ]
-    },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_semi_invulnerability",
-          "parameters": {
-            "bypasses": "flying"
-          }
-        }
-      ]
     }
   ],
   "thunder": [
@@ -618,23 +601,6 @@ export const MoveMechanics: Record<string, Rule[]> = {
     }
   ],
   "thousand-arrows": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_semi_invulnerability",
-          "parameters": {
-            "bypasses": "flying"
-          }
-        }
-      ]
-    },
     {
       "event": {
         "id": "on_attack_hit",

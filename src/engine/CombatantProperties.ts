@@ -1793,9 +1793,9 @@ export function isCombatantSemiInvulnerable(
   if (!move) return { isInvulnerable: true, bypasses: false };
   const moveNameLower = (move.id || move.name || '').toLowerCase().trim().replace(/[\s_]+/g, '-');
 
-  const rules = MoveMechanics[moveNameLower] || [];
-  const bypassAction = rules.find(r => r.actions.some(a => a.id === 'bypass_semi_invulnerability'))
-    ?.actions.find(a => a.id === 'bypass_semi_invulnerability');
+  const rules: any[] = move.triggers?.length ? move.triggers : (MoveMechanics[moveNameLower] || []);
+  const bypassAction = rules.find(r => r.actions?.some((a: any) => a.id === 'bypass_semi_invulnerability'))
+    ?.actions.find((a: any) => a.id === 'bypass_semi_invulnerability');
   const bypassTarget = bypassAction?.parameters?.bypasses;
 
   if (isFlying && bypassTarget === 'flying') {

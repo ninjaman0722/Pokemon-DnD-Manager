@@ -37,6 +37,8 @@ export interface StatusDuration {
   removes_type?: string;
   /** It only starts on a Pokémon that isn't grounded (PS smackdown.condition.onStart: Flying, Levitate...). */
   needs_airborne?: boolean;
+  /** Statuses it removes from the Pokémon as it starts; having one also counts as airborne (Smack Down vs Fly). */
+  cancels?: string[];
 }
 
 /**
@@ -83,8 +85,9 @@ export const StatusDurations: Record<string, StatusDuration> = {
   octolock: { ends_with_source: true },
   // PS moves.ts roost: self volatileStatus 'roost', duration 1, onType removes Flying (Gen 5+: Normal if nothing is left)
   roost: { turns: 1, removes_type: 'flying' },
-  // PS moves.ts smackdown.condition.onStart: fails unless the target is airborne; grounded while it lasts
-  smackdown: { needs_airborne: true },
+  // PS moves.ts smackdown.condition.onStart: fails unless the target is airborne or mid Fly / Bounce, which it cancels
+  // (removeVolatile('fly' | 'bounce'), queue.cancelMove); grounded while it lasts
+  smackdown: { needs_airborne: true, cancels: ['charging_fly', 'charging_bounce', 'semi_invulnerable_flying'] },
   perishsong: { turns: 4, end_faint: true, tick_text: "⏳ [name]'s perish count fell to [turns].", end_text: "💀 [name]'s perish count fell to 0!" }
 };
 
