@@ -460,6 +460,7 @@ The moves have empty rule lists in MoveMechanics.ts, PokeApiTranslator.translate
 - [missing-entry] [med] torment (backlog). PS moves.ts torment.condition.onDisableMove. Ours: MoveMechanics.ts:1893 empty.
   - FIXED 77cad30 (no same move twice in a row; last_move_used)
 - [missing-entry] [med] attract (backlog): the move never infatuates. PS moves.ts attract.condition: "if (this.randomChance(1, 2)) {". Ours: MoveMechanics.ts:1754 empty (only the status data exists).
+  - FIXED 2619741 (Attract applies Infatuated from PS volatileStatus)
 - [missing-entry] [med] curse, Ghost-type version (backlog): 1/4 per turn. PS moves.ts curse.condition: "this.damage(pokemon.baseMaxhp / 4);". Ours: MoveMechanics.ts:1655 empty.
 - [missing-entry] [med] perishsong (backlog): the move never applies the count. The tick exists at TurnResolver.ts:331-345, but only Perish Body feeds it. PS moves.ts perishsong.condition: "duration: 4,". Ours: MoveMechanics.ts:1698 empty.
 - [missing-entry] [med] yawn (backlog): sleep at the end of the next turn. PS moves.ts yawn.condition: "duration: 2,". Ours: MoveMechanics.ts:2034 empty.

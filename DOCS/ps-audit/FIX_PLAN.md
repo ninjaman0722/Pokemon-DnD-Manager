@@ -71,6 +71,22 @@ Work through each audit file's remaining `high` entries, e.g.:
 ## Wave 5: MED findings, then about 65 "badge-only" abilities
 Wire the badge-only abilities to existing engine properties where the engine supports them. Otherwise implement them per PS.
 
+**Open MED findings by shared root cause** (after Wave 4: 126 open + 11 PARTLY; largest groups first):
+1. **Badge-only abilities** (~40 MED; 76 entries have only a `display_badge` rule):
+   - (a) an engine property/action already exists: Mimicry (type_changes_with_terrain), Parental Bond (multi_hit_parental_bond), Perish Body, Pickpocket (pickpocket_steal), Wimp Out (emergency_exit_active), Shed Skin (shed_skin_cure, needs a reader), Zen Mode / Schooling / Shields Down (change_form);
+   - (b) data rules only: Ice Body, Rain Dish, Solar Power drain, Sand Force, Overcoat, Slow Start, Normalize, Stench, Toxic Chain, Steam Engine, Thermal Exchange, Synchronize, Unburden, Rattled / Own Tempo vs Intimidate;
+   - (c) need a small engine hook: Klutz, Rock Head, Liquid Ooze, Magician, Mummy, Mirror Armor, Opportunist, Pressure, Unseen Fist, Infiltrator, Magnet Pull, Scrappy / Mind's Eye, Quick Feet, Sticky Hold.
+2. **Move stubs that need new conditions** (~30, moves.md part 3 + "Other volatile conditions"): Yawn, Curse, Perish Song, Wish, Aqua Ring / Ingrain, screens / Safeguard / Mist / guards, Gravity, item swaps, ability / type changing moves, Transform, call-a-move moves, variable-power moves, Counter / Mirror Coat, trapping, Body Press, Smack Down, Roost, Endure, Shed Tail, Meteor Beam, Electro Shot, Tidy Up, weather-scaled heals.
+3. **Accuracy pipeline** (~10): accuracy/evasion stages combined into one stage, never-miss moves, OHKO level formula, Hustle without the move in context, Unaware vs acc/eva, Zoom Lens, Thunder / Hurricane in weather, multi-accuracy (Triple Axel), 35/35/15/15 hit-count odds.
+4. **X6: stat-drop immunities block self-inflicted drops** (7): Clear Body, Full Metal Body, White Smoke, Hyper Cutter, Big Pecks, Keen Eye; Defiant / Gooey foe-caused drops.
+5. **X5: check_weather ignores Cloud Nine / Air Lock** (5): Air Lock, Cloud Nine, Chlorophyll, Dry Skin (+ every weather-gated ability).
+6. **Items** (~12): species / grouping bugs (Adamant / Lustrous Orb, Soul Dew, Thick Club), berry timing and effects (status berries at onUpdate, pinch-berry confusion, Starf), Safety Goggles weather, Metronome, Quick Claw / Custap, Klutz / Embargo.
+7. **"Moves last" / turn queue** (4): Analytic, Zoom Lens, Custap, Quick Claw should read the queue (pending_action), not raw Speed.
+8. **Once per battle** (2): Dauntless Shield, Intrepid Sword.
+9. **Unnerve / As One** (3): block_item_effect berry is read by the preview only.
+10. **Field / weather leftovers** (4): Strong Winds, sun freeze immunity, thaw by Fire / defrost moves, Substitute bypass (sound, Infiltrator).
+11. **Single entries** (~12): Battle Bond (Gen 9), Beast Boost actual stats, Commander, Imposter, Ice Face timing, Speed Boost activeTurns, Technician vs variable power, Bulletproof heuristics, Aerilate / Galvanize exceptions, Minus / Plus, Wonder Guard scope, Analytic.
+
 ## Wave 6: missing entries
 - 188 standard moves needing mechanics (moves.md part 4; the biggest groups are variable-power and other handlers);
 - 86 held items;

@@ -736,6 +736,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3316-3337; CombatantProperties.ts:1542-1555.
   - PS: immunity.onSetStatus — "if (status.id !== 'psn' && status.id !== 'tox') return;"
   - fix: X7.
+  - FIXED 6f9f60d (X7)
 
 ### imposter
 - [missing-handler] [med] Doesn't copy the target's stat stages (or set copied moves to 5 PP); transforms into the first live foe rather than the one opposite.
@@ -772,6 +773,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3438-3455.
   - PS: insomnia.onTryAddVolatile — "if (status.id === 'yawn') {"
   - fix: X7.
+  - FIXED 6f9f60d (X7)
 
 ### intimidate
 - [missing-handler] [high] The drop isn't tagged as Intimidate (no `source: 'intimidate'` on modify_stat), so evaluateStatStageReduction never runs the Intimidate path: Inner Focus, Oblivious, Own Tempo and Scrappy don't block it, and Guard Dog doesn't reverse it. (Rattled is outside this slice.)
@@ -872,6 +874,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3759-3780.
   - PS: limber.onSetStatus — "if (status.id !== 'par') return;"
   - fix: X7.
+  - FIXED 6f9f60d (X7)
 
 ### lingering-aroma
 - [missing-handler] [low] Badge only; contact doesn't overwrite the attacker's ability.
