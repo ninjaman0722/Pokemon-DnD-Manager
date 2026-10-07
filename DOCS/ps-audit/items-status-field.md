@@ -97,6 +97,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:321-333.
   - PS: data/items.ts starfberry.onEat: "const randomStat = this.sample(stats); ... boost[randomStat] = 2;"
   - fix: a DM `rollFor` pick among atk/def/spa/spd/spe, +2 (+4 with Ripen).
+  - FIXED d3a363e (boost_random_stat: the DM picks among stats below +6; +4 with Ripen)
 
 ### rawst-berry
 - [wrong-value] [high] Never cures a burn from a move or ability. The condition looks for "burn", but those burns are stored as "Burned" and there's no burn<->burned alias. Only Flame Orb's "burn" matches.
