@@ -1296,18 +1296,26 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
       }
 
       case 'imposter_transform': {
-        const opponent = combatantsOf(context).find((c: any) => c.side !== user.side && c.current_hp > 0);
-        if (!opponent) break;
+        // PS imposter.onSwitchIn: the foe opposite (side.foe.active[length - 1 - position]); sim/pokemon.ts transformInto
+        // copies stat stages, the crit volatiles and the moves at 5 PP, and fails on a fainted target
+        const own = combatantsOf(context).filter((c: any) => c.side === user.side);
+        const foes = combatantsOf(context).filter((c: any) => c.side !== user.side);
+        const opponent = foes[foes.length - 1 - Math.max(0, own.findIndex((c: any) => c.id === user.id))] || foes[0];
+        if (!opponent || opponent.current_hp <= 0) break;
         user.original_moves_details = { ...user.moves_details };
         user.original_stats = { ...user.base_stats };
         user.original_types = [...(user.types || [])];
         user.original_sprite = user.sprite_url;
         user.original_ability_id = user.ability_id || 'imposter';
         user.base_stats = { ...opponent.base_stats, hp: user.base_stats.hp };
-        user.moves_details = { ...opponent.moves_details };
+        user.moves_details = Object.fromEntries(Object.entries(opponent.moves_details || {}).map(([k, m]: [string, any]) => [k, { ...m, pp: 5 }]));
         user.types = [...(opponent.types || [])];
         user.sprite_url = opponent.sprite_url;
         user.ability_id = opponent.ability_id;
+        user.stat_stages = { ...(opponent.stat_stages || {}) };
+        const critVolatile = (s: any) => ['focusenergy', 'dragoncheer', 'laserfocus'].includes(statusId(s.type).replace(/ /g, ''));
+        user.status_conditions = [...(user.status_conditions || []).filter((s: any) => !critVolatile(s)),
+          ...(opponent.status_conditions || []).filter(critVolatile).map((s: any) => ({ ...s }))];
         result.badges.push(`🧬 ${userName} transformed into ${nameOf(opponent)} via Imposter!`);
         break;
       }

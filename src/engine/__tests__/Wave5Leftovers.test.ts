@@ -2,6 +2,8 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { AbilityMechanics } from '../data/abilities';
+import { runRules } from '../rules/RuleEvaluator';
+import { getAbilityTriggers } from '../rules/triggers';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const status = (name: string, extra: Record<string, any> = {}) => ({ name, type: 'normal', category: 'status', power: 0, accuracy: null, ...extra });
@@ -97,4 +99,31 @@ describe('Unnerve stops status-cure berries too (PS unnerve.onFoeTryEatItem: ret
     const custom_ability = { id: 'tense', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'block_berry_consumption', parameters: {} }] }] };
     expect(run(mon('a', 'opponent', { ability_id: 'tense', custom_ability })).held_item_consumed).toBeFalsy();
   });
+});
+
+describe('Imposter (PS data/abilities.ts imposter.onSwitchIn: foe.active[length - 1 - position]; sim/pokemon.ts transformInto)', () => {
+  const enter = (user: any, field: any[]) => { runRules('on_enter_field', getAbilityTriggers(user), { attacker: user, activeCombatants: field, session: {} }); return user; };
+  const foeA = () => mon('fa', 'opponent', { types: ['fire'], stat_stages: { attack: 2, speed: -1 }, status_conditions: [{ type: 'Focus Energy' }, { type: 'Confused' }], moves_details: { Tackle: { ...moves.Tackle, pp: 35 } } });
+  const foeB = () => mon('fb', 'opponent', { types: ['water'] });
+  const check = (ability: Record<string, any>) => {
+    const ditto = mon('d', 'player', ability);
+    enter(ditto, [ditto, foeA()]);
+    expect(ditto.types).toEqual(['fire']);
+    expect(ditto.stat_stages).toEqual({ attack: 2, speed: -1 });
+    expect(ditto.status_conditions.map((s: any) => s.type)).toEqual(['Focus Energy']);
+    expect(ditto.moves_details.Tackle.pp).toBe(5);
+    // doubles: position 0 faces the foe in the last slot, position 1 the first
+    const d0 = mon('d0', 'player', ability), d1 = mon('d1', 'player', ability);
+    enter(d0, [d0, d1, foeA(), foeB()]);
+    enter(d1, [d0, d1, foeA(), foeB()]);
+    expect(d0.types).toEqual(['water']);
+    expect(d1.types).toEqual(['fire']);
+    // a fainted target: no transform
+    const d2 = mon('d2', 'player', ability);
+    enter(d2, [d2, { ...foeA(), current_hp: 0 }]);
+    expect(d2.types).toEqual(['normal']);
+  };
+  it('official: copies stat stages, crit volatiles and 5 PP moves, from the foe opposite', () => check({ ability_id: 'imposter' }));
+  it('homebrew: an ability with only the imposter_transform action does the same', () => check({ ability_id: 'mimic',
+    custom_ability: { id: 'mimic', triggers: [{ event: { id: 'on_enter_field' }, conditions: [], actions: [{ id: 'imposter_transform', parameters: {} }] }] } }));
 });
