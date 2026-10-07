@@ -8,7 +8,9 @@ const PS_STATUS: Record<string, string> = {
 };
 /** PS volatiles the engine has a status for. Others (partiallytrapped, leechseed, taunt...) need their own conditions. */
 const PS_VOLATILE: Record<string, string> = {
-  confusion: 'Confused', flinch: 'Flinched', focusenergy: 'Focus Energy', dragoncheer: 'Dragon Cheer'
+  confusion: 'Confused', flinch: 'Flinched', focusenergy: 'Focus Energy', dragoncheer: 'Dragon Cheer',
+  leechseed: 'Leech Seed', partiallytrapped: 'Partially Trapped', taunt: 'Taunt', encore: 'Encore', torment: 'Torment',
+  disable: 'Disable'
 };
 /** PS boost ids -> our stat names. */
 const PS_STAT: Record<string, string> = {

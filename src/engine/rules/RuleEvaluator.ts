@@ -1272,9 +1272,29 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           t.status_conditions = t.status_conditions || [];
           // Disable is a volatile an immunity can stop (PS aromaveil onAllyTryAddVolatile 'disable', e.g. vs Cursed Body)
           if (hasStatus(t, 'disabled') || isImmuneToStatus(t, 'disable', { ...engineState(context), attacker: user })) continue;
-          t.status_conditions.push({ type: 'disabled', turns_active: 0, is_volatile: true, disabled_move: moveName } as any);
+          // PS disable.condition: duration 5, minus one when it's still to move or is the one moving (Cursed Body)
+          const turns = (statusTurns(t, 'disable') ?? 5) - (t.pending_action || t.id === context.attacker?.id ? 1 : 0);
+          t.status_conditions.push({ type: 'disabled', turns_active: 0, is_volatile: true, move: moveName, turns_left: turns } as any);
           result.badges.push(`🔒 ${nameOf(t)}'s ${moveName} was disabled!`);
         }
+        break;
+      }
+
+      case 'leech_hp': {
+        // PS leechseed.onResidual: the Pokémon in the seeder's place (its source, else whoever replaced it on that side)
+        // takes what the seeded one loses (damage(baseMaxhp / 8) returns the HP actually lost); nobody there: nothing
+        const entry = context.statusEntry || {};
+        const field: any[] = context.battleEngine?.combatants || [];
+        const recipient = field.find(c => c.id === entry.source_id && c.current_hp > 0) ||
+          field.find(c => c.side === entry.source_side && c.id !== user.id && c.current_hp > 0);
+        if (!recipient || blocksIndirectDamage(user, engineState(context))) break;
+        const amount = Math.min(user.current_hp, Math.max(1, hpAmount(params.damage_type, params.amount || '1/8', user, user, context)));
+        result.damageDealt.push({ targetId: user.id, amount, isFlat: true });
+        // Big Root: PS bigroot.onTryHeal covers leechseed
+        const boost = getPassiveActionParameters(recipient, null, 'draining_boost')[0];
+        const heal = boost ? psModify(amount, parseFloat(boost.parameters?.multiplier) || 5324 / 4096) : amount;
+        result.healingApplied.push({ targetId: recipient.id, amount: heal });
+        result.badges.push(`🌱 ${userName}'s health is sapped by Leech Seed! (-${amount} HP; ${nameOf(recipient)} +${heal} HP)`);
         break;
       }
 
@@ -1321,12 +1341,30 @@ const optionalNumber = (v: unknown) => (v === undefined || v === null || v === '
  * its length (`turns_left`): the rule's `duration`, or a DM roll in `duration_min`-`duration_max`, else the official
  * length (data/statuses.ts StatusDurations; PS durations and durationCallbacks). Rolled only once the status sticks.
  */
-export function newStatusEntry(t: any, app: { status: string; sourceId?: string; params?: Record<string, any> }, state: { combatants: any[] }): any {
+export function newStatusEntry(t: any, app: { status: string; sourceId?: string; params?: Record<string, any> }, state: { combatants: any[] }): any | null {
   const type = storedStatusName(app.status);
-  const entry: any = { type, turns_active: 0, is_volatile: isVolatileStatus(type) };
+  const id = statusId(type);
+  const spec = StatusDurations[id] || {};
+  const entry: any = { type, turns_active: 0, is_volatile: isVolatileStatus(type), ...(spec.values || {}) };
+  // Encore / Disable lock onto the Pokémon's last move (PS effectState.move) and fail without a usable one
+  if (spec.last_move) {
+    const last = t.last_move_used;
+    if (!last || (spec.last_move.fail_flag && moveHasFlag({ name: last }, spec.last_move.fail_flag))) return null;
+    entry.move = last;
+  }
   const source = app.sourceId ? state.combatants.find((c: any) => c.id === app.sourceId) : undefined;
   if (entry.is_volatile && source && source.id !== t.id) Object.assign(entry, { source_id: source.id, source_side: source.side });
-  const turns = statusTurns(t, type, app.params || {});
+  let turns = statusTurns(t, type, app.params || {}, source);
+  // PS taunt/encore/disable onStart: one more turn if the Pokémon has already acted, one less if it's still to move
+  if (turns !== undefined && !(optionalNumber(app.params?.duration) !== undefined)) {
+    if (spec.if_acted && t.has_acted) turns += spec.if_acted;
+    if (spec.if_pending && t.pending_action) turns += spec.if_pending;
+  }
+  // The source's item can set a number on it (Binding Band: PS boundDivisor = 6)
+  for (const act of source ? getPassiveActionParameters(source, state, 'set_status_value') : []) {
+    const p = act.parameters || {};
+    if (statusMatches(type, p.status) && p.field) entry[p.field] = Number(p.value);
+  }
   if (turns !== undefined) entry.turns_left = turns;
   return entry;
 }
@@ -1338,8 +1376,12 @@ export const statusTurnsKey = (type: string, id: string) => `statusTurns_${statu
  * A status's starting `turns_left`: the rule's `duration`, or a DM roll in `duration_min`-`duration_max`, else the
  * official length (StatusDurations: fixed, or rolled), plus its `add`. Undefined: it has no length.
  */
-export function statusTurns(t: any, type: string, p: Record<string, any> = {}): number | undefined {
+export function statusTurns(t: any, type: string, p: Record<string, any> = {}, source?: any): number | undefined {
   const spec = StatusDurations[statusId(type)] || {};
+  // The source's item can fix the length (Grip Claw: PS partiallytrapped.durationCallback `return 8`)
+  for (const act of source ? getPassiveActionParameters(source, null, 'extend_status_duration') : []) {
+    if (statusMatches(type, act.parameters?.status) && Number(act.parameters?.turns) > 0) return Number(act.parameters.turns);
+  }
   const min = optionalNumber(p.duration_min) ?? spec.roll?.[0];
   const max = optionalNumber(p.duration_max) ?? spec.roll?.[1];
   let turns = optionalNumber(p.duration);
@@ -1429,6 +1471,10 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     const blockedByMajor = isMajorStatus(app.status) && t.status_conditions.some((sc: any) => isMajorStatus(sc.type));
     if (blockedByMajor || t.status_conditions.some((sc: any) => statusMatches(sc.type, app.status) && statusMatches(app.status, sc.type))) continue;
     const entry = newStatusEntry(t, app, state);
+    if (!entry) {
+      res.badges.push(`❌ But it failed against ${t.name}!`);
+      continue;
+    }
     t.status_conditions.push(entry);
     res.badges.push(`✨ ${t.name} was afflicted with ${entry.type}!`);
     // `heal_percent`: heal once the status sticks (PS rest onHit: `if (!result) return result; ... this.heal(target.maxhp)`)

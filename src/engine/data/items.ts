@@ -787,7 +787,14 @@ export const ItemMechanics: Record<string, Rule[]> = {
   "terrain-extender": fieldExtender("Terrain", "all"),
   "light-clay": [],
   "destiny-knot": [],
-  "grip-claw": [],
+  // PS data/conditions.ts partiallytrapped.durationCallback: `if (source?.hasItem('gripclaw')) return 8;`
+  "grip-claw": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "extend_status_duration", parameters: { status: "partially trapped", turns: 8 } }] }
+  ],
+  // PS data/conditions.ts partiallytrapped.onStart: `boundDivisor = source.hasItem('bindingband') ? 6 : 8`
+  "binding-band": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "set_status_value", parameters: { status: "partially trapped", field: "divisor", value: 6 } }] }
+  ],
   "sticky-barb-holder": [],
   "deep-sea-scale": [
     {

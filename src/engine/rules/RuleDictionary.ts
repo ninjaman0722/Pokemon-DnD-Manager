@@ -367,6 +367,10 @@ export const ACTIONS: RuleActionDef[] = [
   // Turn effects for statuses and abilities
   { id: 'skip_turn', label: 'Skip Turn (status checks)', parameters: [] },
   { id: 'confusion_self_damage', label: 'Confusion Self-Damage', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }] },
+  { id: 'leech_hp', label: 'Drain HP to Whoever Caused This Status (Leech Seed)', parameters: [{ id: 'amount', label: 'Amount (of max HP)', type: 'dynamic_string', default: '1/8' }] },
+  { id: 'prevents_switch', label: 'Holder Cannot Switch While Its Source Is In (binding status)', parameters: [] },
+  { id: 'extend_status_duration', label: 'Statuses This Holder Causes Last Longer (Grip Claw)', parameters: [{ id: 'status', label: 'Status', type: 'string', placeholder: 'e.g. partially trapped' }, { id: 'turns', label: 'Turns', type: 'number', default: 8 }] },
+  { id: 'set_status_value', label: 'Statuses This Holder Causes Start With a Number (Binding Band)', parameters: [{ id: 'status', label: 'Status', type: 'string', placeholder: 'e.g. partially trapped' }, { id: 'field', label: 'Field ([status.field] in its rules)', type: 'string', placeholder: 'e.g. divisor' }, { id: 'value', label: 'Value', type: 'number', default: 6 }] },
   { id: 'early_bird_active', label: 'Sleep Counts Down Twice as Fast (Early Bird)', parameters: [] },
   { id: 'moody_trigger', label: 'Moody Stat Shuffle', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }] },
   // Passive properties the engine reads (put them on a 'passive' rule)

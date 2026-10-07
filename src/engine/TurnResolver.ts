@@ -162,11 +162,27 @@ function runTurn(
     }
   }
 
+  // Who still has an action this turn (PS queue.willMove: Taunt/Encore last a turn longer on a Pokémon that has
+  // already acted, Disable a turn shorter on one still to move). Cleared before the turn ends.
+  for (const preview of previewActions) {
+    const c = findActive(preview.pokemonId);
+    if (c) c.pending_action = true;
+  }
+
   for (const preview of previewActions) {
     const actor = findActive(preview.pokemonId);
+    if (actor) delete actor.pending_action;
     if (!actor || actor.current_hp === 0) continue;
+    actor.has_acted = true;
 
     const actorLogName = actor.name || actor.species_id;
+
+    // Encore (PS encore.condition onOverrideAction): the Pokémon uses the encored move instead
+    const encore = actor.status_conditions?.find((s: any) => statusId(s.type) === 'encore' && s.move);
+    if (preview.type === 'FIGHT' && encore && preview.actionDetails?.moveName !== encore.move && actor.moves_details?.[encore.move]) {
+      nextLogs.push(`🎶 ${actorLogName} must use ${encore.move.replace(/-/g, ' ')} because of Encore!`);
+      preview.actionDetails = { ...preview.actionDetails, moveName: encore.move };
+    }
 
     // 1. Resolve Pre-Move Volatile Checks from overrides
     let isImmobilized = false;
@@ -191,7 +207,16 @@ function runTurn(
       const opponent = activeStates.find((c: any) => c.side !== actor.side);
       const hasShadowTagSelf = doesCombatantTrapOpponents(actor, engineContext, opponent);
       let isTrapped = false;
-      if (!isGhost && !hasShadowTagSelf && !checkDynamicProperty(actor, engineContext, 'can_bypass_trapping')) {
+      // A binding move holds it while its user is on the field (PS partiallytrapped.onTrapPokemon: source.isActive);
+      // a status says so with a prevents_switch passive
+      const binding = (actor.status_conditions || []).find((s: any) =>
+        (StatusMechanics[String(s.type).toLowerCase()] || []).some(r => r.event?.id === 'passive' && r.actions?.some(a => a.id === 'prevents_switch')) &&
+        (!s.source_id || activeStates.some((o: any) => o.id === s.source_id && o.current_hp > 0)));
+      if (binding && !isGhost && !checkDynamicProperty(actor, engineContext, 'can_bypass_trapping')) {
+        isTrapped = true;
+        nextLogs.push(`❌ ${actorLogName} is ${binding.type.toLowerCase()} and cannot switch!`);
+      }
+      if (!isTrapped && !isGhost && !hasShadowTagSelf && !checkDynamicProperty(actor, engineContext, 'can_bypass_trapping')) {
         const shadowTagOpponent = activeStates.find((c: any) => doesCombatantTrapOpponents(c, engineContext, actor) && c.side !== actor.side);
         if (shadowTagOpponent) {
           isTrapped = true;
@@ -493,6 +518,12 @@ function runTurn(
       const type = cond.type.toLowerCase();
       // PS sim/battle.ts fieldEvent('Residual'): `duration--`, and at 0 the condition ends instead of acting
       const lengthSpec = StatusDurations[statusId(cond.type)];
+      // PS partiallytrapped.onResidual: its source has left the field -> it ends silently
+      if (lengthSpec?.ends_with_source && cond.source_id && !activeStates.some((o: any) => o.id === cond.source_id && o.current_hp > 0)) {
+        c.status_conditions = c.status_conditions.filter((s: any) => s !== cond);
+        statusChanged = true;
+        continue;
+      }
       if (typeof cond.turns_left === 'number' && !lengthSpec?.before_move) {
         cond.turns_left -= 1;
         statusChanged = true;
@@ -554,6 +585,11 @@ function runTurn(
 
   for (const c of activeStates) {
     applyActiveFormShifts(c, session.field_effects?.weather || 'Clear', nextLogs, hpUpdates);
+  }
+
+  for (const c of [...activeStates, ...switchedOutClones]) {
+    delete c.pending_action;
+    delete c.has_acted;
   }
 
   for (const c of activeStates) {

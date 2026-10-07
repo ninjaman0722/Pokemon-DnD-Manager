@@ -13,6 +13,16 @@ export interface StatusDuration {
   end_text?: string;
   /** The roll prompt ([name] = the Pokémon). */
   label?: string;
+  /** Turns added when the Pokémon has already acted this turn (PS taunt/encore onStart: `!this.queue.willMove(target)`). */
+  if_acted?: number;
+  /** Turns added when it is still to move this turn (PS disable.onStart: `this.queue.willMove(pokemon)`: duration--). */
+  if_pending?: number;
+  /** It works on the Pokémon's last move (PS encore / disable effectState.move); fails without one or on this flag. */
+  last_move?: { fail_flag?: string };
+  /** Starting numbers on the condition ([status.<field>] in its rules), e.g. the binding divisor. */
+  values?: Record<string, number>;
+  /** It ends (silently) once its source has left the field (PS partiallytrapped.onResidual: !source.isActive). */
+  ends_with_source?: boolean;
 }
 
 /**
@@ -27,7 +37,16 @@ export const StatusDurations: Record<string, StatusDuration> = {
   // The DM rolls the turns asleep; turns_left = PS time. Rest sets time 3 (duration 2).
   slp: { roll: [1, 3], add: 1, before_move: true, end_text: '☀️ [name] woke up!', label: 'How many turns does [name] sleep?' },
   // PS confusion.onStart: time = random(2, 6) (3-5 from Axe Kick); onBeforeMove: time--, and at 0 it snaps out and acts
-  confusion: { roll: [2, 5], before_move: true, end_text: '💫 [name] snapped out of its confusion!', label: "Roll [name]'s confusion counter (it snaps out when it runs down)" }
+  confusion: { roll: [2, 5], before_move: true, end_text: '💫 [name] snapped out of its confusion!', label: "Roll [name]'s confusion counter (it snaps out when it runs down)" },
+  // PS conditions.ts partiallytrapped: duration random(5, 7) ('4-5 turns' of damage), 8 with the source's Grip Claw;
+  // boundDivisor 8, 6 with Binding Band; ends when the source leaves
+  partiallytrapped: { roll: [4, 5], add: 1, values: { divisor: 8 }, ends_with_source: true, end_text: '🌀 [name] was freed!', label: 'How many turns is [name] trapped?' },
+  // PS moves.ts taunt.condition: duration 3, +1 if the target already moved this turn
+  taunt: { turns: 3, if_acted: 1, end_text: "😤 [name]'s taunt wore off!" },
+  // PS moves.ts encore.condition: duration 3, +1 if it already moved; fails on a failencore move or no last move
+  encore: { turns: 3, if_acted: 1, last_move: { fail_flag: 'failencore' }, end_text: "🎶 [name]'s encore ended!" },
+  // PS moves.ts disable.condition: duration 5, -1 if it is still to move this turn (or is the one moving: Cursed Body)
+  disable: { turns: 5, if_pending: -1, last_move: {}, end_text: '🔓 [name] is no longer disabled!' }
 };
 
 const confusion: Rule[] = [
@@ -62,6 +81,17 @@ const sleep: Rule[] = [
     event: { id: "on_before_move", parameters: { priority: 10 } },
     conditions: [{ id: "check_move_flag", parameters: { operator: "Equal To", flag_value: "sleepusable" } }],
     actions: [{ id: "display_badge", parameters: { target: "self", text: "💤 [name] is fast asleep, but can still use this move!" } }]
+  }
+];
+
+const taunt: Rule[] = [
+  {
+    event: { id: "on_before_move", parameters: { priority: 5 } },
+    conditions: [{ id: "check_move_category", parameters: { operator: "Equal To", value: "status" } }],
+    actions: [
+      { id: "skip_turn", parameters: {} },
+      { id: "display_badge", parameters: { target: "self", text: "😤 [name] can't use a status move after the taunt!" } }
+    ]
   }
 ];
 
@@ -434,6 +464,26 @@ export const StatusMechanics: Record<string, Rule[]> = {
   ],
   "confused": confusion,
   "confusion": confusion,
+  // PS data/moves.ts leechseed.condition.onResidual (order 8): damage(baseMaxhp / 8), heal the Pokémon in the seeder's place
+  "leech seed": [
+    {
+      event: { id: "on_turn_end", parameters: { residual_order: 8 } },
+      conditions: [],
+      actions: [{ id: "leech_hp", parameters: { amount: "1/8" } }]
+    }
+  ],
+  // PS data/conditions.ts partiallytrapped: onResidual (order 13) damage(baseMaxhp / boundDivisor); onTrapPokemon
+  "partially trapped": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "prevents_switch", parameters: {} }] },
+    {
+      event: { id: "on_turn_end", parameters: { residual_order: 13 } },
+      conditions: [],
+      actions: [{ id: "deal_damage", parameters: { target: "self", damage_type: "Flat HP", amount: "max(1, floor([user.max_hp] / [status.divisor]))", log_text: "🌀 [name] is hurt by the binding! (-[amount] HP)" } }]
+    }
+  ],
+  // PS data/moves.ts taunt.condition.onBeforeMove (priority 5): Status moves fail
+  "taunt": taunt,
+  "taunted": taunt,
   "substitute": [
     {
       event: { id: "passive", parameters: {} },

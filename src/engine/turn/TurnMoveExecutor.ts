@@ -27,10 +27,10 @@ import {
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
 import moveGroups from '../data/moveGroups.json';
-import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, isMajorStatus } from '../rules/ruleHelpers';
+import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, isMajorStatus, statusId } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { showdownMoveRules, mergeMoveRules } from '../ShowdownMoveRules';
-import { withShowdownData, getPsMove } from '../psMoves';
+import { withShowdownData, getPsMove, toPsId } from '../psMoves';
 import { getTypeMultiplier } from '../TypeDictionary';
 
 import {
@@ -89,13 +89,16 @@ export function executeMoveAction(
     }
   };
 
-  // Disabled move check
-  const isDisabled = actor.status_conditions?.some((s: any) => 
-    s.type.toLowerCase() === 'disabled' && 
-    (s.disabled_move || '').toLowerCase().replace(/[\s_-]+/g, '') === moveName.toLowerCase().replace(/[\s_-]+/g, '')
-  );
+  // Disable (PS disable.condition onBeforeMove: the disabled move fails) and Torment (PS torment.onDisableMove: not
+  // the same move twice in a row)
+  const sameMove = (a: unknown) => toPsId(a) === toPsId(moveName);
+  const isDisabled = actor.status_conditions?.some((s: any) => statusId(s.type) === 'disable' && sameMove(s.move || s.disabled_move));
   if (isDisabled) {
     nextLogs.push(`❌ ${actorLogName}'s ${moveName.replace(/-/g, ' ')} is disabled and cannot be used!`);
+    return;
+  }
+  if (actor.status_conditions?.some((s: any) => statusId(s.type) === 'torment') && sameMove(actor.last_move_used) && toPsId(moveName) !== 'struggle') {
+    nextLogs.push(`❌ ${actorLogName} can't use ${moveName.replace(/-/g, ' ')} twice in a row because of Torment!`);
     return;
   }
 
@@ -190,6 +193,8 @@ export function executeMoveAction(
   }
 
   nextLogs.push(`⚔️ ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`);
+  // PS pokemon.lastMove (Encore, Disable, Torment); cleared on switch-out
+  if (!isDancerTriggered) actor.last_move_used = moveName;
 
   // Extreme weather stops a move before it runs (PS data/conditions.ts desolateland / primordialsea onTryMove)
   const weatherFailure = weatherBlocksMove(actor, { ...moveData, name: moveData.name || moveName }, engineContext);

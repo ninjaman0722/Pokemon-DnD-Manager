@@ -15,7 +15,8 @@ export const TypeEffectiveness: Record<string, TypeRelation> = {
   fire: { weak_to: ["water", "ground", "rock"], resistant_to: ["fire", "grass", "ice", "bug", "steel", "fairy"], immune_to: [], status_immunities: ["burn"] },
   water: { weak_to: ["electric", "grass"], resistant_to: ["fire", "water", "ice", "steel"], immune_to: [] },
   electric: { weak_to: ["ground"], resistant_to: ["electric", "flying", "steel"], immune_to: [], status_immunities: ["paralysis"] },
-  grass: { weak_to: ["fire", "ice", "poison", "flying", "bug"], resistant_to: ["water", "electric", "grass", "ground"], immune_to: [] },
+  // PS data/moves.ts leechseed.onTryImmunity: `return !target.hasType('Grass')`
+  grass: { weak_to: ["fire", "ice", "poison", "flying", "bug"], resistant_to: ["water", "electric", "grass", "ground"], immune_to: [], status_immunities: ["leechseed"] },
   ice: { weak_to: ["fire", "fighting", "rock", "steel"], resistant_to: ["ice"], immune_to: [], status_immunities: ["freeze"] },
   fighting: { weak_to: ["flying", "psychic", "fairy"], resistant_to: ["bug", "rock", "dark"], immune_to: [] },
   poison: { weak_to: ["ground", "psychic"], resistant_to: ["grass", "fighting", "poison", "bug", "fairy"], immune_to: [], status_immunities: ["poison"] },
