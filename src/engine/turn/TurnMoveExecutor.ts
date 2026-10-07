@@ -287,7 +287,18 @@ export function executeMoveAction(
       );
       statusUpdates[actor.id] = actor.status_conditions;
     } else {
-      // Turn 1: Check bypass conditions
+      // Turn 1. PS meteorbeam / electroshot / skullbash onTryMove: the charge boost comes before the Power Herb /
+      // weather check, so it happens even when the move skips its charge turn
+      const statBoost = chargeAction.parameters?.stat_boost;
+      if (statBoost === 'special-attack' || statBoost === 'defense') {
+        const stages = { ...(actor.stat_stages || {}) };
+        setStatStageValue(stages, statBoost, Math.min(6, getStatStageValue(stages, statBoost) + 1));
+        nextLogs.push(`📈 ${actorLogName}'s ${statBoost === 'defense' ? 'Defense' : 'Special Attack'} rose!`);
+        actor.stat_stages = stages;
+        statStageUpdates[actor.id] = stages;
+      }
+
+      // Check bypass conditions
       const hasPowerHerb = actor.held_item_id?.toLowerCase() === 'power-herb' && !actor.held_item_consumed;
 
       const bypassWeather = chargeAction.parameters?.bypass_weather;
@@ -308,26 +319,6 @@ export function executeMoveAction(
         const semiInvulnerable = chargeAction.parameters?.semi_invulnerable;
         if (semiInvulnerable) {
           actor.status_conditions.push({ type: `semi_invulnerable_${semiInvulnerable}`, turns_active: 0, is_volatile: true });
-        }
-
-        // Stat boosts
-        const statBoost = chargeAction.parameters?.stat_boost;
-        if (statBoost) {
-          const stages = { ...(actor.stat_stages || {}) };
-          if (statBoost === 'special-attack') {
-            setStatStageValue(stages, 'special-attack', Math.min(6, getStatStageValue(stages, 'special-attack') + 1));
-            nextLogs.push(`📈 ${actorLogName}'s Special Attack rose!`);
-          } else if (statBoost === 'defense') {
-            stages.defense = Math.min(6, (stages.defense || 0) + 1);
-            nextLogs.push(`📈 ${actorLogName}'s Defense rose!`);
-          } else if (statBoost === 'geomancy_special') {
-            setStatStageValue(stages, 'special-attack', Math.min(6, getStatStageValue(stages, 'special-attack') + 2));
-            setStatStageValue(stages, 'special-defense', Math.min(6, getStatStageValue(stages, 'special-defense') + 2));
-            stages.speed = Math.min(6, (stages.speed || 0) + 2);
-            nextLogs.push(`📈 ${actorLogName}'s Special Attack, Special Defense, and Speed rose sharply!`);
-          }
-          actor.stat_stages = stages;
-          statStageUpdates[actor.id] = stages;
         }
 
         // Charging log

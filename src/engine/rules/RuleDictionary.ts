@@ -450,7 +450,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'multiply_base_power', label: 'Multiply Move Base Power (terrain; gate with conditions)', parameters: [{ id: 'multiplier', label: 'Multiplier (number or fraction, e.g. 5325/4096)', type: 'string', default: '1.3' }] },
   // Move mechanics (on a move's own rules; the move executor reads them)
   { id: 'multi_hit_move', label: 'Multi-Hit Move', parameters: [{ id: 'min_hits', label: 'Min Hits', type: 'number', default: 2 }, { id: 'max_hits', label: 'Max Hits', type: 'number', default: 5 }] },
-  { id: 'charge_move', label: 'Two-Turn Charge Move', parameters: [{ id: 'charge_turns', label: 'Charge Turns', type: 'number', default: 1 }, { id: 'semi_invulnerable', label: 'Semi-Invulnerable State', type: 'string' }] },
+  { id: 'charge_move', label: 'Two-Turn Charge Move', parameters: [{ id: 'charge_turns', label: 'Charge Turns', type: 'number', default: 1 }, { id: 'semi_invulnerable', label: 'Semi-Invulnerable State', type: 'string' }, { id: 'stat_boost', label: 'Raises on the Charge Turn, Even With Power Herb (Meteor Beam)', type: 'select', options: ['', 'special-attack', 'defense'] }, { id: 'bypass_weather', label: 'No Charge Turn in This Weather (Solar Beam: sun)', type: 'string' }, { id: 'charge_message', label: 'Charge Message', type: 'string' }] },
   { id: 'recharge_move', label: 'Must Recharge Next Turn', parameters: [] },
   { id: 'ohko_move', label: 'One-Hit KO Move', parameters: [{ id: 'base_accuracy', label: 'Base Accuracy', type: 'number', default: 30 }] },
   { id: 'fixed_damage_move', label: 'Fixed Damage Move', parameters: [{ id: 'damage_type', label: 'Damage Type', type: 'string' }, { id: 'value', label: 'Value', type: 'number' }] },

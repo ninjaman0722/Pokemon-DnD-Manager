@@ -149,3 +149,41 @@ describe("Body Press (PS data/moves.ts bodypress overrideOffensiveStat 'def')", 
     expect(hit({ defense: 2 }, beam, 'Shellbeam')).toBe(72);
   });
 });
+
+describe('Charge-turn boosts (PS data/moves.ts meteorbeam / electroshot onTryMove: boost before the Power Herb / rain check; geomancy boosts on the hit)', () => {
+  const sp = (c: any) => atk(c, /^special-?attack$|^spa$|^special_attack$/i);
+  const charge: Record<string, any> = {
+    'Meteor Beam': { name: 'Meteor Beam', type: 'rock', category: 'special', power: 120, accuracy: 100 },
+    'Electro Shot': { name: 'Electro Shot', type: 'electric', category: 'special', power: 130, accuracy: 100 },
+    Geomancy: status('Geomancy', { type: 'fairy' }),
+    'Star Beam': { name: 'Star Beam', custom: true, type: 'rock', category: 'special', power: 120, accuracy: 100, triggers: [{ event: { id: 'on_attack_hit' }, conditions: [], actions: [{ id: 'charge_move', parameters: { charge_turns: 1, stat_boost: 'special-attack' } }] }] }
+  };
+  const two = (move: string, extra: Record<string, any> = {}, field: Record<string, any> = {}) => {
+    const run = (a: any) => {
+      const active = [a, mon('t', 'opponent', { current_hp: 999, max_hp: 999 })];
+      const res = resolveTurn(active, active, { active_pokemon_ids: ['a', 't'], field_effects: field, queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: [move === 'Geomancy' ? 'a' : 't'] } } }, {});
+      return res.updatedCombatants!.find((c: any) => c.id === 'a');
+    };
+    const first = run(mon('a', 'player', { moves_details: charge, ...extra }));
+    return [first, run(first)];
+  };
+  it('Meteor Beam: +1 SpA on the charge turn and nothing more on the hit', () => {
+    const [first, second] = two('Meteor Beam');
+    expect(sp(first)).toBe(1);
+    expect(sp(second)).toBe(1);
+  });
+  it('Electro Shot: +1 SpA on the charge turn (not on the hit)', () => {
+    expect(sp(two('Electro Shot')[0])).toBe(1);
+    expect(sp(two('Electro Shot')[1])).toBe(1);
+  });
+  it('Geomancy: no boost while charging, +2 SpA on the turn it is used', () => {
+    const [first, second] = two('Geomancy');
+    expect(sp(first)).toBe(0);
+    expect(sp(second)).toBe(2);
+  });
+  it('homebrew: a charge_move stat_boost still raises when Power Herb skips the charge', () => {
+    const [first] = two('Star Beam', { held_item_id: 'power-herb' });
+    expect(first.held_item_id).toBeFalsy();
+    expect(sp(first)).toBe(1);
+  });
+});

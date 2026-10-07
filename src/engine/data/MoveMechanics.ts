@@ -3463,6 +3463,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts geomancy: its boosts (+2 SpA / SpD / Spe, psMoves.json) land on the attack turn, not the charge turn
   "geomancy": [
     {
       "event": {
@@ -3478,7 +3479,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
           "parameters": {
             "charge_turns": 1,
             "semi_invulnerable": null,
-            "stat_boost": "geomancy_special",
+            "stat_boost": null,
             "charge_message": "is absorbing power!",
             "bypass_weather": null
           }
@@ -4042,26 +4043,8 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts meteorbeam.onTryMove: +1 SpA on the charge turn, before the Power Herb check
   "meteor-beam": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "special-attack",
-            "stages": 1
-          }
-        }
-      ]
-    },
     {
       "event": {
         "id": "on_attack_hit",
@@ -4437,26 +4420,8 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts electroshot.onTryMove: +1 SpA on the charge turn, before the Power Herb / rain check
   "electro-shot": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "special-attack",
-            "stages": 1
-          }
-        }
-      ]
-    },
     {
       "event": {
         "id": "on_attack_hit",
@@ -4471,7 +4436,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
           "parameters": {
             "charge_turns": 1,
             "semi_invulnerable": null,
-            "stat_boost": null,
+            "stat_boost": "special-attack",
             "charge_message": "is absorbing energy!",
             "bypass_weather": "rain"
           }
