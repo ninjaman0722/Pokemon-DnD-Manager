@@ -88,6 +88,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - PS: aftermath.onDamagingHit — "if (!target.hp && this.checkMoveMakesContact(move, source, target, true)) {"
   - fix: remove the check_move_is_direct_damage condition.
   - PARTLY 87557c8: contact now follows PS flags; the fixed-damage exclusion is still there
+  - FIXED 09ce61c (exclusion removed)
 
 ### air-lock
 - [missing-handler] [med] Suppression isn't seen by ability check_weather conditions (X5).
