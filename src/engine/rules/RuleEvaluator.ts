@@ -276,6 +276,8 @@ export function evaluateFormula(formula: string, user: CombatantState, target?: 
     if (taken !== undefined) parsed = parsed.replace(/\[damage_taken\]/g, String(taken));
     const turnsActive = context.actionDetails?.turnsActive ?? context.turnsActive ?? 1;
     parsed = parsed.replace(/\[status\.turns_active\]/g, String(turnsActive));
+    // Any other number on the status running this rule (a binding move's divisor...)
+    parsed = parsed.replace(/\[status\.([a-z_]+)\]/g, (_m, field) => String(Number(context.statusEntry?.[field]) || 0));
   }
 
   if (/\d+\s*d\s*\d+/i.test(parsed)) {

@@ -503,7 +503,8 @@ function runTurn(
           continue;
         }
       }
-      if (['badly poisoned', 'bad_poison'].includes(type) && c.current_hp > 0) {
+      // turns_active counts its end-of-turn ticks ([status.turns_active]: the toxic stage, PS tox.onResidual stage++)
+      if (c.current_hp > 0) {
         cond.turns_active = (cond.turns_active || 0) + 1;
         statusChanged = true;
       }
@@ -515,6 +516,7 @@ function runTurn(
           activeCombatants: activeStates,
           session,
           dmOverrides,
+          statusEntry: cond,
           actionDetails: { turnsActive: cond.turns_active || 0 }
         });
         if (res.hpUpdates[c.id] !== undefined) {

@@ -216,6 +216,8 @@ export const StatusMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/conditions.ts tox.onResidual (order 9): stage++ (to 15), damage(clampIntRange(baseMaxhp / 16, 1) * stage);
+  // onSwitchIn: stage = 0 (turns_active, reset by handleEntryFieldResolution)
   "badly poisoned": [
     {
       event: { id: "on_turn_end", parameters: {} },
@@ -231,11 +233,11 @@ export const StatusMechanics: Record<string, Rule[]> = {
       actions: [
         {
           id: "deal_damage",
-          parameters: { target: "self", damage_type: "Flat HP", amount: "([user.max_hp] * [status.turns_active]) / 16" }
+          parameters: { target: "self", damage_type: "Flat HP", amount: "max(1, floor([user.max_hp] / 16)) * min([status.turns_active], 15)" }
         },
         {
           id: "display_badge",
-          parameters: { target: "self", amount: "([user.max_hp] * [status.turns_active]) / 16", text: "💀 [name] takes heavy damage from poison! (-[amount] HP)" }
+          parameters: { target: "self", amount: "max(1, floor([user.max_hp] / 16)) * min([status.turns_active], 15)", text: "💀 [name] takes heavy damage from poison! (-[amount] HP)" }
         }
       ]
     }
@@ -255,11 +257,11 @@ export const StatusMechanics: Record<string, Rule[]> = {
       actions: [
         {
           id: "deal_damage",
-          parameters: { target: "self", damage_type: "Flat HP", amount: "([user.max_hp] * [status.turns_active]) / 16" }
+          parameters: { target: "self", damage_type: "Flat HP", amount: "max(1, floor([user.max_hp] / 16)) * min([status.turns_active], 15)" }
         },
         {
           id: "display_badge",
-          parameters: { target: "self", amount: "([user.max_hp] * [status.turns_active]) / 16", text: "💀 [name] takes heavy damage from poison! (-[amount] HP)" }
+          parameters: { target: "self", amount: "max(1, floor([user.max_hp] / 16)) * min([status.turns_active], 15)", text: "💀 [name] takes heavy damage from poison! (-[amount] HP)" }
         }
       ]
     }

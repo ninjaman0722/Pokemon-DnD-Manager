@@ -76,7 +76,7 @@ describe('VTT Move Secondary Effects Integration Tests', () => {
 
       const res = resolveTurn([pika, target], [pika, target], session, overrides);
 
-      expect(res.statusUpdates['target']).toEqual([expect.objectContaining({ type: 'Paralyzed', turns_active: 0 })]);
+      expect(res.statusUpdates['target']).toEqual([expect.objectContaining({ type: 'Paralyzed' })]);
       expect(res.logs.some(l => l.includes("afflicted with Paralyzed"))).toBe(true);
     });
 
@@ -145,7 +145,7 @@ describe('VTT Move Secondary Effects Integration Tests', () => {
 
       const res = resolveTurn([pika, target], [pika, target], session, overrides);
 
-      expect(res.statusUpdates['target']).toEqual([expect.objectContaining({ type: 'Paralyzed', turns_active: 0 })]);
+      expect(res.statusUpdates['target']).toEqual([expect.objectContaining({ type: 'Paralyzed' })]);
       expect(res.logs.some(l => l.includes("afflicted with Paralyzed"))).toBe(true);
       expect(res.logs.some(l => l.includes("Shield Dust blocked"))).toBe(false);
     });

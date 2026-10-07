@@ -9,6 +9,7 @@ import { MoveMechanics } from '../data/MoveMechanics';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
 import { formRevertsOn, revertForm } from '../formChange';
 import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics } from '../data/fields';
+import { statusId } from '../rules/ruleHelpers';
 
 const isTrue = (v: unknown) => v === true || String(v).toLowerCase() === 'true';
 
@@ -511,6 +512,14 @@ export function handleEntryFieldResolution(
   // Initialize active turns on field
   inCombatant.turns_on_field = 0;
   delete inCombatant.slow_start_ended_log;
+
+  // PS data/conditions.ts tox.onSwitchIn: `this.effectState.stage = 0` (bad poison starts over at 1/16)
+  for (const s of inCombatant.status_conditions || []) {
+    if (statusId(s.type) === 'tox' && s.turns_active) {
+      s.turns_active = 0;
+      statusUpdates[inCombatant.id] = inCombatant.status_conditions;
+    }
+  }
 
   const side = inCombatant.side || 'player';
   const engineContext = {
