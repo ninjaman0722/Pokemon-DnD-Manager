@@ -443,6 +443,7 @@ Taken from PS data/items.ts entries that have an `on*` handler or an "implemente
 ### Other volatile conditions (missing-entry)
 The moves have empty rule lists in MoveMechanics.ts, PokeApiTranslator.translateAilment (PokeApiTranslator.ts:27-37) maps only the 6 basic ailments, and StatusMechanics has no entries. So none of these conditions exist:
 - [missing-entry] [high] leechseed (backlog): 1/8 drain each turn. PS moves.ts leechseed.condition: "const damage = this.damage(pokemon.baseMaxhp / 8, pokemon, target);". Ours: MoveMechanics.ts:1235 empty.
+  - FIXED 77cad30
 - [missing-entry] [high] partiallytrapped (bind/wrap/fire-spin/whirlpool/sand-tomb/magma-storm/infestation are in the backlog): 4-5 turns (7 with Grip Claw), 1/8 per turn (1/6 with Binding Band), traps the target. PS conditions.ts partiallytrapped: "this.effectState.boundDivisor = source.hasItem('bindingband') ? 6 : 8;" / "this.damage(pokemon.baseMaxhp / this.effectState.boundDivisor);". Ours: MoveMechanics.ts:1013 empty.
   - FIXED 77cad30 (DM rolls 4-5 turns, 1/8 (Binding Band 1/6), Grip Claw 8, traps while the binder is in, residual 13)
 - [missing-entry] [high] taunt (backlog): 3 turns, blocks status moves. PS moves.ts taunt.condition: "duration: 3," / "if (move.category === 'Status' && move.id !== 'mefirst')". Ours: MoveMechanics.ts:1943 empty.
