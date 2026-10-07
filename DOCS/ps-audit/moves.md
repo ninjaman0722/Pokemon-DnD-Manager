@@ -395,6 +395,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-handler] [med] Hit airborne targets but don't ground them (no `smackdown` volatile: removes Flying immunity/Levitate/Magnet Rise, cancels Fly/Bounce). Both entries also contain the same rule twice (harmless duplicate).
   - PS: data/moves.ts smackdown — "volatileStatus: 'smackdown'," condition onStart "if (pokemon.removeVolatile('fly') || pokemon.removeVolatile('bounce')) {".
   - fix: a `grounded` volatile read by isCombatantLevitating.
+  - PARTLY 63c1d76: grounding volatile (is_grounded, only on airborne targets) done; cancelling Fly / Bounce / Magnet Rise and the duplicate rule left
 
 ### solar-beam (1247), solar-blade (3414)
 - [missing-handler] [low] No half power in rain/sand/hail/snow.
@@ -405,6 +406,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-handler] [med] Heal is right (translator), but the user keeps its Flying type for the turn; the entry's own rules are skipped because the translator returns the heal.
   - PS: data/moves.ts roost — "self: { volatileStatus: 'roost', }," condition "onType(types, pokemon) { this.effectState.typeWas = types; return types.filter(type => type !== 'Flying');"
   - fix: a 1-turn `roost` volatile that removes Flying.
+  - FIXED 63c1d76 (1-turn roost volatile; pure Flying -> Normal)
 
 ### protect (76), detect (109), spiky-shield (142), baneful-bunker (175), kings-shield* (208), burning-bulwark (241), obstruct* (307), max-guard* (3602)
 - [missing-handler] [med] No consecutive-use penalty: Protect variants always succeed (no grep hit for stall/consecutive). PS: each successive use succeeds with 1/3^n chance (Stall condition). Burning Bulwark and contact/Status issues: Part 2. Max Guard (Past) entry is empty.
