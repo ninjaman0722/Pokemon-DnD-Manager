@@ -1169,8 +1169,9 @@ describe('Abilities Backlog Integration Tests', () => {
       const state = { battleEngine: { combatants: [pkmn] } };
       
       const tauntImmune = isImmuneToStatus(pkmn, 'taunt', state);
-      const cursedBodyImmune = isImmuneToStatus(pkmn, 'cursed_body', state);
-      const psychicNoiseImmune = isImmuneToStatus(pkmn, 'psychic_noise', state);
+      // PS aromaveil: attract, disable (Cursed Body), encore, healblock (Psychic Noise), taunt, torment
+      const cursedBodyImmune = isImmuneToStatus(pkmn, 'disabled', state);
+      const psychicNoiseImmune = isImmuneToStatus(pkmn, 'heal_block', state);
       
       expect(tauntImmune).toBe(true);
       expect(cursedBodyImmune).toBe(true);

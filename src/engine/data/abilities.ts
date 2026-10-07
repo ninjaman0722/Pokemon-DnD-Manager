@@ -319,165 +319,36 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "aroma-veil": [
+    // PS aromaveil onAllyTryAddVolatile
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
+      "event": { "id": "passive", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "immunity",
-
-          "parameters": {
-
-            "immunity_type": "Status Conditions",
-
-            "status": "taunt"
-
-          }
-        }
-      ]
+      "actions": [{ "id": "immunity", "parameters": { "immunity_type": "Status Conditions", "status": "attract", "protects_allies": true } }]
     },
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
+      "event": { "id": "passive", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "immunity",
-
-          "parameters": {
-
-            "immunity_type": "Status Conditions",
-
-            "status": "torment"
-
-          }
-        }
-      ]
+      "actions": [{ "id": "immunity", "parameters": { "immunity_type": "Status Conditions", "status": "disable", "protects_allies": true } }]
     },
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
+      "event": { "id": "passive", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "immunity",
-
-          "parameters": {
-
-            "immunity_type": "Status Conditions",
-
-            "status": "encore"
-
-          }
-        }
-      ]
+      "actions": [{ "id": "immunity", "parameters": { "immunity_type": "Status Conditions", "status": "encore", "protects_allies": true } }]
     },
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
+      "event": { "id": "passive", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "immunity",
-
-          "parameters": {
-
-            "immunity_type": "Status Conditions",
-
-            "status": "disable"
-
-          }
-        }
-      ]
+      "actions": [{ "id": "immunity", "parameters": { "immunity_type": "Status Conditions", "status": "heal block", "protects_allies": true } }]
     },
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
+      "event": { "id": "passive", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "immunity",
-
-          "parameters": {
-
-            "immunity_type": "Status Conditions",
-
-            "status": "heal_block"
-
-          }
-        }
-      ]
+      "actions": [{ "id": "immunity", "parameters": { "immunity_type": "Status Conditions", "status": "taunt", "protects_allies": true } }]
     },
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
+      "event": { "id": "passive", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "immunity",
-
-          "parameters": {
-
-            "immunity_type": "Status Conditions",
-
-            "status": "infatuation"
-
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "immunity",
-
-          "parameters": {
-
-            "immunity_type": "Status Conditions",
-
-            "status": "cursed_body"
-
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "immunity",
-
-          "parameters": {
-
-            "immunity_type": "Status Conditions",
-
-            "status": "psychic_noise"
-
-          }
-        }
-      ]
+      "actions": [{ "id": "immunity", "parameters": { "immunity_type": "Status Conditions", "status": "torment", "protects_allies": true } }]
     }
   ],
   "as-one-glastrier": [
@@ -4555,25 +4426,16 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "pastel-veil": [
+    // PS pastelveil onAllySetStatus (psn/tox); onStart / onAnySwitchIn cure allies and self
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
+      "event": { "id": "passive", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "immunity",
-
-          "parameters": {
-
-            "immunity_type": "Status Conditions",
-
-            "status": "poison"
-
-          }
-        }
-      ]
+      "actions": [{ "id": "immunity", "parameters": { "immunity_type": "Status Conditions", "status": "poison", "protects_allies": true } }]
+    },
+    {
+      "event": { "id": "on_turn_start", "parameters": {} },
+      "conditions": [],
+      "actions": [{ "id": "cure_status", "parameters": { "target": "all_allies", "status_name": "poison", "log_text": "✨ [name] was cured of its poisoning by Pastel Veil!" } }]
     }
   ],
   "perish-body": [
@@ -6932,25 +6794,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "sweet-veil": [
+    // PS sweetveil onAllySetStatus (slp)
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
+      "event": { "id": "passive", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "immunity",
-
-          "parameters": {
-
-            "immunity_type": "Status Conditions",
-
-            "status": "sleep"
-
-          }
-        }
-      ]
+      "actions": [{ "id": "immunity", "parameters": { "immunity_type": "Status Conditions", "status": "sleep", "protects_allies": true } }]
     }
   ],
   "swift-swim": [

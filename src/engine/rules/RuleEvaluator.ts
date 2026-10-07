@@ -1252,7 +1252,8 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         if (!moveName) break;
         for (const t of targets) {
           t.status_conditions = t.status_conditions || [];
-          if (hasStatus(t, 'disabled')) continue;
+          // Disable is a volatile an immunity can stop (PS aromaveil onAllyTryAddVolatile 'disable', e.g. vs Cursed Body)
+          if (hasStatus(t, 'disabled') || isImmuneToStatus(t, 'disable', { ...engineState(context), attacker: user })) continue;
           t.status_conditions.push({ type: 'disabled', turns_active: 0, is_volatile: true, disabled_move: moveName } as any);
           result.badges.push(`🔒 ${nameOf(t)}'s ${moveName} was disabled!`);
         }

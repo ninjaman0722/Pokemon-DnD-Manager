@@ -50,6 +50,13 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
         depends_on: { field: 'immunity_type', value: 'Status Conditions' }
       },
       {
+        id: 'protects_allies',
+        label: 'Also protects allies (Aroma Veil, Sweet Veil, Pastel Veil)',
+        type: 'boolean',
+        default: false,
+        depends_on: { field: 'immunity_type', value: 'Status Conditions' }
+      },
+      {
         id: 'stat',
         label: 'Stat Name',
         type: 'select',
@@ -1492,6 +1499,21 @@ export function isAbilityBypassedFor(holder: any, state?: any): boolean {
   return !abilityHas(holder, 'mold_breaker_immune') && doesAttackerBypassAbilities(attacker, state);
 }
 
+/** Whether a Pokémon's ability or item immunity to this status also protects its allies (protects_allies). */
+function shieldsAllies(ally: any, state: any, status: string): boolean {
+  const rules = [
+    ...(isAbilitySuppressed(ally, state) ? [] : getAbilityTriggers(ally)),
+    ...(ally.held_item_consumed || isMagicRoomActive(state) ? [] : getItemTriggers(ally))
+  ];
+  const context = { ...(state?.battleEngine ? state : { battleEngine: state || {} }), attacker: ally, isEvaluatingPassive: true };
+  return rules.some((rule: any) =>
+    ['passive', 'on_incoming_status'].includes(rule.event?.id) &&
+    (rule.actions || []).some((a: any) => String(a.parameters?.protects_allies).toLowerCase() === 'true' &&
+      (actionProvides(a, 'status_immunity_all') || actionProvides(a, `status_immunity_${status}`) ||
+        (a.id === 'block_status' && a.parameters?.status_value && statusMatches(status, a.parameters.status_value)))) &&
+    evaluateAllConditions(rule.conditions, ally, context));
+}
+
 export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, state?: any): boolean {
   if (!combatantOrAbilityId) return false;
   
@@ -1542,30 +1564,17 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
     };
 
     if (checkStatusRules(combatant)) return true;
-
-    // Check active allies' status immunity rules
-    if (combatant.side) {
-      const engine = state?.battleEngine || state;
-      const combatants = engine?.combatants || [];
-      const allies = combatants.filter((c: any) => c.side === combatant.side && c.id !== combatant.id && c.current_hp > 0);
-      for (const ally of allies) {
-        if (checkStatusRules(ally)) return true;
-      }
-    }
   }
-  
+
   if (checkDynamicProperty(combatant, state, 'status_immunity_all')) return true;
   if (checkDynamicProperty(combatant, state, `status_immunity_${st}`)) return true;
 
-  // Check active allies' status immunities
+  // An ally's immunity covers this Pokémon only when it says protects_allies (PS onAllySetStatus /
+  // onAllyTryAddVolatile: Aroma Veil, Sweet Veil, Pastel Veil); Immunity, Insomnia, Purifying Salt... are the holder's own.
   if (typeof combatantOrAbilityId !== 'string' && combatant.side) {
     const engine = state?.battleEngine || state;
-    const combatants = engine?.combatants || [];
-    const allies = combatants.filter((c: any) => c.side === combatant.side && c.id !== combatant.id && c.current_hp > 0);
-    for (const ally of allies) {
-      if (checkDynamicProperty(ally, state, 'status_immunity_all')) return true;
-      if (checkDynamicProperty(ally, state, `status_immunity_${st}`)) return true;
-    }
+    const allies = (engine?.combatants || []).filter((c: any) => c.side === combatant.side && c.id !== combatant.id && c.current_hp > 0);
+    if (allies.some((ally: any) => shieldsAllies(ally, state, st))) return true;
   }
 
   // Flower Veil check (Grass-types are immune to status conditions if self or ally has Flower Veil active)
