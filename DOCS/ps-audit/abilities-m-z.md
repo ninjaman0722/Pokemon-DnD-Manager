@@ -905,6 +905,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7488 — display_badge only.
   - PS: data/abilities.ts toxicchain.onSourceDamagingHit — "if (target.hasAbility('shielddust') || target.hasItem('covertcloak')) return; if (this.randomChance(3, 10)) { target.trySetStatus('tox', source);"
   - fix: on_attack_hit (attacker) apply_status "badly poisoned" 30% is_secondary true.
+  - FIXED 050fb71
 
 ### toxic-debris
 - [missing-handler] [low] No effect: physical hits don't lay Toxic Spikes on the attacker's side.
@@ -947,6 +948,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7700 — display_badge only.
   - PS: data/abilities.ts unburden.onAfterUseItem / onTakeItem / condition.onModifySpe — "pokemon.addVolatile('unburden');" / "if (!pokemon.item && !pokemon.ignoringAbility()) { return this.chainModify(2);"
   - fix: passive multiply_stat Speed 2 conditioned on "held item was lost this switch-in" (held_item_consumed or removed flag; not if it entered without an item).
+  - FIXED a3251a9 (Skill Swapping Unburden onto an already itemless Pokémon would wrongly boost it; PS adds the volatile only while it has the ability)
 
 ### unnerve
 - [missing-handler] [med] Doesn't stop foes eating berries in the real turn: the resolver checks `block_berry_consumption` (turn/TurnShared.ts:215-218), but the entry provides `block_item_effect` {item_tag: berry}, which only the preview reads (TurnPreviewCalculator.ts:157).
