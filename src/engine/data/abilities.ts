@@ -7026,7 +7026,16 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "id": "on_turn_end",
         "parameters": {}
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_turns_on_field",
+          "parameters": {
+            "target": "self",
+            "operator": "Greater Than",
+            "turns": 0
+          }
+        }
+      ],
       "actions": [
         {
           "id": "display_badge",

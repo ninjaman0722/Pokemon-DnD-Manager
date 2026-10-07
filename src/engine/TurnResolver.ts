@@ -126,6 +126,8 @@ function runTurn(
 
   const activeStates = JSON.parse(JSON.stringify(activeCombatants));
   const findActive = (id: string) => activeStates.find((c: any) => c.id === id);
+  // PS pokemon.activeTurns counts turns started on the field: one that comes in mid-turn has 0 at this turn's residual
+  const activeAtStart = new Set<string>(activeStates.map((c: any) => c.id));
   for (const c of activeStates) {
     applyActiveFormShifts(c, session.field_effects?.weather || 'Clear', nextLogs, hpUpdates);
   }
@@ -371,7 +373,7 @@ function runTurn(
 
     const logName = c.name || c.species_id;
 
-    c.turns_on_field = (c.turns_on_field || 0) + 1;
+    if (activeAtStart.has(c.id)) c.turns_on_field = (c.turns_on_field || 0) + 1;
 
     // Generic expiration/transition check for passive rules containing a check_turns_on_field condition
     const prevC = { ...c, turns_on_field: c.turns_on_field - 1 };
@@ -587,6 +589,7 @@ function runTurn(
   }
 
   for (const c of activeStates) {
+    if (!activeAtStart.has(c.id) && c.current_hp > 0) c.turns_on_field = (c.turns_on_field || 0) + 1;
     if (c.current_hp !== hpBefore.get(c.id)) hpUpdates[c.id] = c.current_hp;
     if (statusTouched.has(c)) statusUpdates[c.id] = c.status_conditions;
   }

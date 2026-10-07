@@ -41,3 +41,25 @@ describe('Plus / Minus (PS data/abilities.ts minus.onModifySpA / plus.onModifySp
     expect(spa(a, [])).toBe(1);
   });
 });
+
+describe('Speed Boost (PS data/abilities.ts speedboost.onResidual: `if (pokemon.activeTurns)`)', () => {
+  const switchTurn = (bench: any) => {
+    const active = [mon('a', 'player'), mon('t', 'opponent')];
+    const queued_actions = { a: { pokemonId: 'a', type: 'SWITCH', newPokemonId: 'b', actionDetails: { newPokemonId: 'b' } } };
+    const res = resolveTurn(active, [...active, bench], { active_pokemon_ids: ['a', 't'], queued_actions }, {});
+    return res.updatedCombatants!.find((c: any) => c.id === 'b');
+  };
+  it('+1 Speed at the end of a turn it started on the field (leads included), none on the turn it switched in', () => {
+    expect(stage(turn([mon('a', 'player', { ability_id: 'speed-boost' }), mon('t', 'opponent')], {})('a'), /^speed$/)).toBe(1);
+    expect(stage(turn([mon('a', 'player', { ability_id: 'speed-boost', turns_on_field: undefined }), mon('t', 'opponent')], {})('a'), /^speed$/)).toBe(1);
+    const b = switchTurn(mon('b', 'player', { ability_id: 'speed-boost', turns_on_field: undefined }));
+    expect(b).toBeTruthy();
+    expect(stage(b, /^speed$/)).toBe(0);
+    expect(b.turns_on_field).toBe(1);
+  });
+  it('homebrew: an on_turn_end boost gated on check_turns_on_field > 0 does the same', () => {
+    const custom_ability = { id: 'rev', triggers: [{ event: { id: 'on_turn_end' }, conditions: [{ id: 'check_turns_on_field', parameters: { target: 'self', operator: 'Greater Than', turns: 0 } }], actions: [{ id: 'modify_stat', parameters: { target: 'self', stat: 'Attack', stages: 1 } }] }] };
+    expect(stage(switchTurn(mon('b', 'player', { ability_id: 'rev', custom_ability, turns_on_field: undefined })), /^attack$/)).toBe(0);
+    expect(stage(turn([mon('a', 'player', { ability_id: 'rev', custom_ability }), mon('t', 'opponent')], {})('a'), /^attack$/)).toBe(1);
+  });
+});
