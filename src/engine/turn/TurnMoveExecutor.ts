@@ -856,10 +856,13 @@ export function executeMoveAction(
         break;
       }
 
+      // PS substitute.condition.onTryPrimaryHit: sound (bypasssub) moves and Infiltrator go around the Substitute
+      const hitsSub = target.substitute_hp > 0 && target.id !== actor.id &&
+        !moveHasFlag({ ...moveData, name: moveName }, 'bypasssub') && !checkDynamicProperty(actor, engineContext, 'infiltrates');
       // A lethal move hit on the Pokémon itself (not its Substitute): PS sturdy.onDamage (priority -30, full HP only, a
       // breakable ability) runs before focussash / focusband.onDamage (-40, items: Mold Breaker doesn't stop them).
       // Each returns hp - 1, so the item is kept when Sturdy already held.
-      const lethal = dmg > 0 && dmg >= target.current_hp && !(target.substitute_hp > 0);
+      const lethal = dmg > 0 && dmg >= target.current_hp && !hitsSub;
       const abilityHolds = lethal && !attackerBypasses && checkDynamicProperty(withoutItem(target), engineContext, 'survive_fatal_hit');
       const survivedViaItem = lethal && !abilityHolds && !!target.held_item_id && !target.held_item_consumed &&
         checkDynamicProperty(withoutAbility(target), engineContext, 'survive_fatal_hit');
@@ -886,7 +889,7 @@ export function executeMoveAction(
 
       // Substitute Redirection Check
       let hpLost = 0; // PS: damage dealt is what the target (or its Substitute) actually lost
-      if (target.substitute_hp !== undefined && target.substitute_hp > 0) {
+      if (hitsSub) {
         const subDmg = Math.min(target.substitute_hp, dmg);
         hpLost = subDmg;
         target.substitute_hp = Math.max(0, target.substitute_hp - subDmg);
@@ -1280,7 +1283,7 @@ export function executeMoveAction(
            });
            nextLogs.push(msg);
           const targetHpBeforeSecond = target.current_hp;
-          if (target.substitute_hp !== undefined && target.substitute_hp > 0) {
+          if (hitsSub && target.substitute_hp > 0) {
             const subDmg = Math.min(target.substitute_hp, secondDmg);
             totalDamage += subDmg;
             target.substitute_hp = Math.max(0, target.substitute_hp - subDmg);

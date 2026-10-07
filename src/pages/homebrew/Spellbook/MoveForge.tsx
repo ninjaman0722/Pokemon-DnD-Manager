@@ -79,7 +79,8 @@ const MOVE_FLAGS = [
   { value: 'heal', label: 'Healing (Triage)' },
   { value: 'recoil', label: 'Recoil (Reckless)' },
   { value: 'defrost', label: 'Thaws the User (Flame Wheel)' },
-  { value: 'thawstarget', label: 'Thaws the Target (Scald)' }
+  { value: 'thawstarget', label: 'Thaws the Target (Scald)' },
+  { value: 'bypasssub', label: 'Goes Through Substitute (sound moves)' }
 ];
 
 const BASE_IDS = Object.keys(MoveMechanics);

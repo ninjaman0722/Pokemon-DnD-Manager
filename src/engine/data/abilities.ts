@@ -3252,16 +3252,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "infiltrator": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Infiltrator is active!"
-          }
+          "id": "infiltrates",
+          "parameters": {}
         }
       ]
     }

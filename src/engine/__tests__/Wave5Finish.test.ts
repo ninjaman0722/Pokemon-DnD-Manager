@@ -17,6 +17,8 @@ const moves: Record<string, any> = {
   Ember: { name: 'Ember', type: 'fire', category: 'special', power: 40, accuracy: 100 },
   Scald: { name: 'Scald', type: 'water', category: 'special', power: 80, accuracy: 100 },
   'Flame Wheel': { name: 'Flame Wheel', type: 'fire', category: 'physical', power: 60, accuracy: 100 },
+  'Hyper Voice': { name: 'Hyper Voice', type: 'normal', category: 'special', power: 90, accuracy: 100 },
+  Sing: status('Sing', { accuracy: 55 }),
   'Bullet Seed': { name: 'Bullet Seed', type: 'grass', category: 'physical', power: 25, accuracy: 100 },
   'Population Bomb': { name: 'Population Bomb', type: 'normal', category: 'physical', power: 20, accuracy: 90 }
 };
@@ -238,5 +240,31 @@ describe('Freeze thaws (PS data/conditions.ts frz: onBeforeMove defrost flag, on
     const a = (extra: any = {}) => mon('a', 'player', { moves_details: { ...moves, Blaze, Thaw }, ...extra });
     expect(stillFrozen(turn([a(), mon('t', 'opponent', { status_conditions: frozen() })], { a: ['Blaze', 't'] })('t'))).toBe(false);
     expect(stillFrozen(turn([a({ status_conditions: frozen() }), mon('t', 'opponent')], { a: ['Thaw', 't'] })('a'))).toBe(false);
+  });
+});
+
+describe('Substitute bypass (PS data/moves.ts substitute.condition.onTryPrimaryHit: bypasssub flag, move.infiltrates; abilities.ts infiltrator)', () => {
+  const subbed = () => mon('t', 'opponent', { substitute_hp: 50, status_conditions: [{ type: 'Substitute', is_volatile: true }] });
+  const hit = (moveName: string, attacker = mon('a', 'player')) =>
+    turn([attacker, subbed()], { a: [moveName, 't'] }, { willHit_a_with_Sing_on_t: true });
+  it('a sound move hits through it (damage and status); a normal hit is taken by the Substitute', () => {
+    const tackle = hit('Tackle');
+    expect(tackle('t').current_hp).toBe(200);
+    expect(tackle('t').substitute_hp).toBeLessThan(50);
+    const voice = hit('Hyper Voice');
+    expect(voice('t').current_hp).toBeLessThan(200);
+    expect(voice('t').substitute_hp).toBe(50);
+    expect(has(hit('Sing')('t'), /asleep|sleep/i)).toBe(true);
+  });
+  it('Infiltrator: every move goes around it', () => {
+    const get = hit('Tackle', mon('a', 'player', { ability_id: 'infiltrator' }));
+    expect(get('t').current_hp).toBeLessThan(200);
+    expect(get('t').substitute_hp).toBe(50);
+  });
+  it('homebrew: an infiltrates ability and a custom move flagged bypasssub do the same', () => {
+    const custom_ability = { id: 'ghostly', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'infiltrates', parameters: {} }] }] };
+    expect(hit('Tackle', mon('a', 'player', { ability_id: 'ghostly', custom_ability }))('t').current_hp).toBeLessThan(200);
+    const Howl = { name: 'Howl', type: 'normal', category: 'special', power: 50, accuracy: 100, custom: true, flags: ['protect', 'bypasssub'] };
+    expect(hit('Howl', mon('a', 'player', { moves_details: { ...moves, Howl } }))('t').current_hp).toBeLessThan(200);
   });
 });

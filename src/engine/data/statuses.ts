@@ -516,6 +516,8 @@ export const StatusMechanics: Record<string, Rule[]> = {
   // PS data/moves.ts taunt.condition.onBeforeMove (priority 5): Status moves fail
   "taunt": taunt,
   "taunted": taunt,
+  // PS data/moves.ts substitute.condition.onTryPrimaryHit: `if (target === source || move.flags['bypasssub'] ||
+  // move.infiltrates) return;` (sound moves, Infiltrator)
   "substitute": [
     {
       event: { id: "passive", parameters: {} },
@@ -523,7 +525,9 @@ export const StatusMechanics: Record<string, Rule[]> = {
         {
           id: "check_is_attacker",
           parameters: { operator: "Not Equal To" }
-        }
+        },
+        { id: "check_move_flag", parameters: { flag_value: "bypasssub", operator: "Not Equal To" } },
+        { id: "check_dynamic_property", parameters: { target: "attacker", property_name: "infiltrates", operator: "Not Equal To" } }
       ],
       actions: [
         {
