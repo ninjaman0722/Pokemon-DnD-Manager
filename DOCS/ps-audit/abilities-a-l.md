@@ -856,6 +856,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3629-3645; no `klutz` reference in engine code.
   - PS: sim/pokemon.ts ignoringItem — "return !this.getItem().ignoreKlutz && this.hasAbility('klutz');"
   - fix: a `suppress_own_item` passive property honoured wherever items are read (like isMagicRoomActive).
+  - FIXED a3d9bdc (Fling is not modelled)
 
 ### leaf-guard
 - [missing-handler] [low] Badge only; no status immunity in sun.

@@ -523,6 +523,7 @@ Each line: ids — PS behaviour (PS data/moves.ts key + decisive field). Severit
   - FIXED 77cad30
 - [med] torment (1893), embargo* (2437), heal-block* (2461), telekinesis* (2828), magnet-rise (2628) — volatiles: torment "onDisableMove … pokemon.disableMove(pokemon.lastMove.id)"; magnetrise "onImmunity(type) { if (type === 'Ground') return false;" duration 5.
   - PARTLY 77cad30: torment done; embargo, heal block, telekinesis, magnet rise left
+  - PARTLY a3d9bdc: embargo done too; heal block, telekinesis, magnet rise left
 - [med] yawn (2034) — "volatileStatus: 'yawn'," condition duration 2, onEnd "target.trySetStatus('slp', this.effectState.source);".
 - [med] attract (1754) — "volatileStatus: 'attract'," onBeforeMove "if (this.randomChance(1, 2)) { this.add('cant', pokemon, 'Attract'); return false;". (translator drops PokéAPI `infatuation`)
   - FIXED 2619741

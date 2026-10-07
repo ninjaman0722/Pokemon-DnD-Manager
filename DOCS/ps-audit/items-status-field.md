@@ -362,6 +362,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: abilities.ts:3629-3660 (badge only); item rules are only skipped for Magic Room (CombatantProperties.ts:463-464, 583-644).
   - PS: data/abilities.ts klutz: "// Item suppression implemented in Pokemon.ignoringItem() within sim/pokemon.js". Items opt out via `ignoreKlutz: true` (e.g. data/items.ts machobrace).
   - fix: add a `suppress_own_item` property (Klutz, Embargo volatile) checked next to isMagicRoomActive, honouring an `ignore_klutz` flag on the EV items and Iron Ball.
+  - FIXED a3d9bdc
 
 ### Missing PS held items with battle effects (missing-entry; none are in DOCS/items_backlog.json, which only lists items we already have)
 Taken from PS data/items.ts entries that have an `on*` handler or an "implemented in…" note. Skipped: isNonstandard other than Past, Mega Stones, Z-Crystals, Poké Balls, Gen 2 "True Past" items, and Mail.
@@ -475,6 +476,7 @@ The moves have empty rule lists in MoveMechanics.ts, PokeApiTranslator.translate
 - [missing-entry] [med] yawn (backlog): sleep at the end of the next turn. PS moves.ts yawn.condition: "duration: 2,". Ours: MoveMechanics.ts:2034 empty.
 - [missing-entry] [low] nightmare (NOT in backlog): 1/4 per turn while asleep. PS moves.ts nightmare.condition: "this.damage(pokemon.baseMaxhp / 4);".
 - [missing-entry] [low] healblock (backlog), embargo (backlog): 5 turns each. PS moves.ts healblock.condition / embargo.condition: "duration: 5,".
+  - PARTLY a3d9bdc: embargo done; healblock left
 - [missing-entry] [low] ingrain, aquaring (backlog): 1/16 heal per turn. PS moves.ts ingrain.condition: "this.heal(pokemon.baseMaxhp / 16);".
 - [missing-entry] [low] focusenergy (backlog): crit +2. PS moves.ts focusenergy.condition: "return critRatio + 2;" (needs crit stages).
   - FIXED 87557c8
