@@ -126,7 +126,8 @@ describe('Abilities Backlog Integration Tests', () => {
       expect(activeDitto.base_stats.attack).toBe(134);
       expect(activeDitto.base_stats.hp).toBe(50); // HP must stay Ditto's original HP!
       expect(activeDitto.ability_id).toBe('multiscale');
-      expect(activeDitto.moves_details).toEqual(dragonite.moves_details);
+      // PS transformInto: the copied moves have 5 PP
+      expect(activeDitto.moves_details).toEqual(Object.fromEntries(Object.entries(dragonite.moves_details).map(([k, m]: [string, any]) => [k, { ...m, pp: 5 }])));
 
       // 2. Switch-out
       const benchGuy = createMockPokemon('bench', 'player', 'none');
