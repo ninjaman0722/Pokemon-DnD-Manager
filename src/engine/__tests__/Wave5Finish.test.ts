@@ -1,7 +1,7 @@
 // Wave 5 closing MED findings (PS data/*.ts, cited per test). L50, base 100, 200 max HP everywhere.
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
-import { getPassiveStatMultiplier, getDamageModifiers } from '../CombatantProperties';
+import { getPassiveStatMultiplier, getDamageModifiers, typeMultiplierIgnoringImmunity } from '../CombatantProperties';
 import { calculateBaseRawDamage } from '../DamageCalculator';
 import { handleFaintAbilities } from '../turn/TurnShared';
 import { rollHitTargets } from '../battleSetup';
@@ -185,5 +185,28 @@ describe('Sun freeze immunity (PS data/conditions.ts sunnyday / desolateland onI
     const a = mon('a', 'player', { moves_details: { ...moves, Chill } });
     expect(freezeIn('clear', [], 'Chill', a)).toBe(true);
     expect(freezeIn('Sunny Day', [], 'Chill', a)).toBe(false);
+  });
+});
+
+describe('Strong Winds (PS data/conditions.ts deltastream.onEffectiveness: super effective on Flying -> neutral on it)', () => {
+  const winds = (types: string[], moveType: string, weather = 'Strong Winds', extra: any[] = []) =>
+    typeMultiplierIgnoringImmunity(null, moveType, types, { session: { field_effects: { weather } }, battleEngine: { combatants: extra } });
+  it('Ice on Dragon/Flying is 2x, Rock on Flying 1x, Electric on Water/Flying 2x; other types keep their weaknesses; Air Lock ends it', () => {
+    expect(winds(['dragon', 'flying'], 'ice')).toBe(2);
+    expect(winds(['flying'], 'rock')).toBe(1);
+    expect(winds(['water', 'flying'], 'electric')).toBe(2);
+    expect(winds(['grass'], 'fire')).toBe(2);
+    expect(winds(['dragon', 'flying'], 'ice', 'clear')).toBe(4);
+    expect(winds(['dragon', 'flying'], 'ice', 'Strong Winds', [mon('x', 'player', { ability_id: 'air-lock' })])).toBe(4);
+  });
+  it('in a turn: Ice Beam on a Dragon/Flying target does the damage it does to a pure Dragon one', () => {
+    const lost = (types: string[]) => 200 - turn([mon('a', 'player'), mon('t', 'opponent', { types })], { a: ['Ice Beam', 't'] }, {}, { field_effects: { weather: 'Strong Winds' } })('t').current_hp;
+    expect(lost(['dragon', 'flying'])).toBe(lost(['dragon']));
+  });
+  it('homebrew: a custom ability that summons Strong Winds (set_weather) gets the same effect', () => {
+    const custom_ability = { id: 'gale', triggers: [{ event: { id: 'on_enter_field' }, conditions: [], actions: [{ id: 'set_weather', parameters: { weather_name: 'Strong Winds' } }] }] };
+    const get = turn([mon('a', 'player', { ability_id: 'gale', custom_ability, turns_on_field: undefined }), mon('t', 'opponent', { types: ['dragon', 'flying'] })], { a: ['Ice Beam', 't'] });
+    const dragon = turn([mon('a', 'player'), mon('t', 'opponent', { types: ['dragon'] })], { a: ['Ice Beam', 't'] });
+    expect(get('t').current_hp).toBe(dragon('t').current_hp);
   });
 });

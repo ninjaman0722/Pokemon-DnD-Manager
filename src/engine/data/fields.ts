@@ -331,6 +331,14 @@ export const WeatherMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/conditions.ts deltastream.onEffectiveness (Delta Stream)
+  "strong winds": [
+    {
+      "event": { "id": "passive", "parameters": {} },
+      "conditions": [],
+      "actions": [{ "id": "neutralize_weakness", "parameters": { "type": "Flying" } }]
+    }
+  ],
   "rain": [
     {
       "event": {

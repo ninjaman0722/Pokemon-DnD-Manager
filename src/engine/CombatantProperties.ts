@@ -1153,12 +1153,22 @@ function auraModifiers(holders: any[], move: any, state: any): number[] {
  * ignore_type_immunity { move_types: 'normal,fighting' }.
  */
 export function typeMultiplierIgnoringImmunity(attacker: any, moveType: string, defenderTypes: string[], state: any, customTypes: Record<string, any> = {}): number {
-  const mult = getTypeMultiplier(moveType, defenderTypes, customTypes);
+  // PS deltastream.onEffectiveness: in Strong Winds a move super effective on the Flying type is neutral on that type
+  // (a passive neutralize_weakness on the effective weather; off under Cloud Nine / Air Lock)
+  const fieldState = state?.battleEngine ? state : { battleEngine: state || {}, session: state?.session };
+  const weather = effectiveWeather(fieldState);
+  const neutral = weather ? weatherRuleChain(weather).filter((r: any) => r.event?.id === 'passive').flatMap((r: any) => r.actions || [])
+    .filter((a: any) => a.id === 'neutralize_weakness').map((a: any) => String(a.parameters?.type || '').toLowerCase()) : [];
+  const perType = (t: string) => {
+    const m = getTypeMultiplier(moveType, [t], customTypes);
+    return m > 1 && neutral.includes(String(t).toLowerCase()) ? 1 : m;
+  };
+  const mult = neutral.length > 0 ? defenderTypes.reduce((m, t) => m * perType(t), 1) : getTypeMultiplier(moveType, defenderTypes, customTypes);
   if (mult !== 0 || !attacker) return mult;
   const ignores = getPassiveActionParameters(attacker, state, 'ignore_type_immunity').some((p: any) =>
     String(p.parameters?.move_types || '').toLowerCase().split(',').map(s => s.trim()).includes(String(moveType).toLowerCase()));
   if (!ignores) return mult;
-  return defenderTypes.reduce((m, t) => m * (getTypeMultiplier(moveType, [t], customTypes) || 1), 1);
+  return defenderTypes.reduce((m, t) => m * (perType(t) || 1), 1);
 }
 
 export function doesCombatantSuppressWeather(combatant: any, state?: any, target?: any): boolean {

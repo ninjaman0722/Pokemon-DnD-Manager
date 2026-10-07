@@ -448,6 +448,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'choice_lock', label: 'Lock Into First Move (Choice)', parameters: [] },
   { id: 'swap_defenses', label: 'Swap Defense and Sp. Def', parameters: [] },
   { id: 'counts_as', label: 'Weather Counts As', parameters: [{ id: 'weather', label: 'Weather', type: 'dynamic_list', list_source: 'weather' }] },
+  { id: 'neutralize_weakness', label: 'Weather: Moves Super Effective on a Type Are Neutral on It (Strong Winds)', parameters: [{ id: 'type', label: 'Type', type: 'string', default: 'Flying' }] },
   { id: 'multiply_base_power', label: 'Multiply Move Base Power (terrain; gate with conditions)', parameters: [{ id: 'multiplier', label: 'Multiplier (number or fraction, e.g. 5325/4096)', type: 'string', default: '1.3' }] },
   // Move mechanics (on a move's own rules; the move executor reads them)
   { id: 'multi_hit_move', label: 'Multi-Hit Move', parameters: [{ id: 'min_hits', label: 'Min Hits', type: 'number', default: 2 }, { id: 'max_hits', label: 'Max Hits', type: 'number', default: 5 }] },
