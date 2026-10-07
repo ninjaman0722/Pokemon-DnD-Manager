@@ -644,7 +644,9 @@ export function executeMoveAction(
       const protection = target.status_conditions?.find((s: any) => s.type.toLowerCase().includes('protected'));
       const protectKind = String(protection?.type || '').toLowerCase().replace(/[^a-z]/g, '');
       const letsStatusThrough = ['kingsshield', 'obstruct', 'silktrap', 'burningbulwark'].some(k => protectKind.includes(k));
-      const blockedByProtect = !!protection && target.id !== actor.id && moveHasFlag(moveData, 'protect') &&
+      // PS unseenfist.onModifyMove: the holder's contact moves lose the protect flag
+      const unseenFist = moveHasFlag(moveData, 'contact') && checkDynamicProperty(actor, engineContext, 'contact_ignores_protect');
+      const blockedByProtect = !!protection && target.id !== actor.id && moveHasFlag(moveData, 'protect') && !unseenFist &&
         getMoveAction(moveName, 'bypass_protection', moveData) === null && !(letsStatusThrough && isStatusCategory);
       if (blockedByProtect) {
         nextLogs.push(`🛡️ ${targetLogName} protected itself!`);

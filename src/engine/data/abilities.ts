@@ -7948,16 +7948,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "unseen-fist": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Unseen Fist is active!"
-          }
+          "id": "contact_ignores_protect",
+          "parameters": {}
         }
       ]
     }

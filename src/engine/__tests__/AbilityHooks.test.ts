@@ -130,3 +130,14 @@ describe('Pressure (pressure.onDeductPP: +1 PP for each foe holder targeted)', (
     expect(turn([mon('a', 'player', { moves_details: withPp() }), mon('t', 'opponent', { ability_id: 'hb', custom_ability: custom('pressure') })], { a: ['Tackle', 't'] })('a').moves_details.Tackle.pp).toBe(33);
   });
 });
+
+describe('Unseen Fist (unseenfist.onModifyMove: contact moves lose the protect flag)', () => {
+  // Tackle on a Fire type: floor(22 * 40 / 50) + 2 = 19, STAB 28
+  it("contact moves hit through Protect; non-contact ones don't", () => {
+    const shielded = () => mon('t', 'opponent', { types: ['fire'], status_conditions: [{ type: 'Protected', turns_left: 1 }] });
+    expect(turn([mon('a', 'player', { ability_id: 'unseen-fist' }), shielded()], { a: ['Tackle', 't'] })('t').current_hp).toBe(172);
+    expect(turn([mon('a', 'player'), shielded()], { a: ['Tackle', 't'] })('t').current_hp).toBe(200);
+    expect(turn([mon('a', 'player', { ability_id: 'unseen-fist', types: ['grass'] }), shielded()], { a: ['Giga Drain', 't'] })('t').current_hp).toBe(200);
+    expect(turn([mon('a', 'player', { ability_id: 'hb', custom_ability: custom('contact_ignores_protect') }), shielded()], { a: ['Tackle', 't'] })('t').current_hp).toBe(172);
+  });
+});

@@ -418,6 +418,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'powder_immunity', label: 'Powder Move Immunity', parameters: [] },
   { id: 'can_bypass_trapping', label: 'Can Always Switch Out', parameters: [] },
   { id: 'spread_ability', label: "Contact Attacker Gets the Holder's Ability (Mummy) / Swaps (Wandering Spirit)", parameters: [{ id: 'mode', label: 'Mode', type: 'select', options: ['give', 'swap'], default: 'give' }] },
+  { id: 'contact_ignores_protect', label: "Contact Moves Go Through Protect (Unseen Fist)", parameters: [] },
   { id: 'pressure', label: "Foes' Moves at the Holder Use 1 More PP (Pressure)", parameters: [] },
   { id: 'sticky_hold', label: "Holder's Item Can't Be Taken (Sticky Hold)", parameters: [] },
   { id: 'liquid_ooze', label: 'Draining the Holder Hurts the Drainer (Liquid Ooze)', parameters: [] },
