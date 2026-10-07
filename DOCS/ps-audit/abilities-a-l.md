@@ -61,6 +61,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `CombatantProperties.ts:735-760` (uses getAbilityTriggers directly; contrast checkDynamicProperty 654-662 which does check suppression).
   - PS: sim/pokemon.ts ignoringAbility() gates every ability handler; grasspelt flags — "flags: { breakable: 1 },".
   - fix: reuse the suppression check from checkDynamicProperty and skip breakable defender abilities when the attacker bypasses abilities.
+  - FIXED 5eec6d6 + 70ce3aa (suppression; breakable defender stat abilities ignored, Grass Pelt test)
 
 ## Entries
 
@@ -133,6 +134,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `turn/TurnMoveExecutor.ts:385-402` broadcasts on_before_move_execution without a bypass check.
   - PS: armortail — "flags: { breakable: 1 },"
   - fix: skip the target side's on_before_move_execution blocks when the attacker bypasses abilities.
+  - FIXED 70ce3aa
 
 ### aroma-veil
 - [wrong-value] [med] Blocks "cursed_body" and "psychic_noise" pseudo-statuses that don't exist as statuses, while Cursed Body's actual disable bypasses immunity entirely (disable_move pushes `disabled` directly), so Aroma Veil doesn't stop Cursed Body's Disable as PS does; `disable` vs our status name `disabled` also don't match.
@@ -144,6 +146,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:333.
   - PS: aromaveil — "flags: { breakable: 1 },"
   - fix: check doesAttackerBypassAbilities wherever volatile statuses are added.
+  - PARTLY 70ce3aa: statuses through applyRuleResult/isImmuneToStatus honour Mold Breaker; Taunt/Encore/Torment moves are still unimplemented (Wave 3)
 
 ### as-one-glastrier
 - [missing-handler] [med] The Unnerve half (block_item_effect berry) is only read by the turn preview, not the resolver, so foes still eat berries.
@@ -185,6 +188,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:670-686; `turn/TurnMoveExecutor.ts:637` and `DamageCalculator.ts:129` check critical_immunity without a bypass check.
   - PS: battlearmor — "flags: { breakable: 1 },"
   - fix: skip critical_immunity when doesAttackerBypassAbilities(attacker).
+  - FIXED 70ce3aa (executor crit check)
 
 ### battle-bond
 - [wrong-value] [med] Implements the Gen 7 Ash-Greninja transformation; Gen 9 PS Battle Bond gives +1 Atk/SpA/Spe once instead (Ash form is only reached via greninjabond and Water Shuriken becomes 3 hits).
@@ -361,6 +365,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - PS: dazzling.onFoeTryMove — "if ((source.isAlly(dazzlingHolder) || move.target === 'all') && move.priority > 0.1) {"; "flags: { breakable: 1 },"
   - fix: X3 + bypass check.
   - PARTLY 87557c8: triggers now (test 342ac76); the Mold Breaker bypass is Wave 2 (breakable)
+  - FIXED 70ce3aa (broadcastBattleEvent ignores breakable abilities during a Mold Breaker move)
 
 ### defeatist
 - no findings.
@@ -455,6 +460,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `turn/TurnMoveExecutor.ts:773` (`&& !attackerBypasses`).
   - PS: electromorphosis — "flags: {},"
   - fix: drop the bypass check.
+  - FIXED 70ce3aa (only breakable target abilities are skipped)
 
 ### emergency-exit
 - [missing-handler] [low] Only checked after move damage; residual damage (weather, poison, hazards on entry…) never triggers it. unsure: settle by a test with poison taking it below 50%.
@@ -529,6 +535,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2251-2275; `CombatantProperties.ts:939-946` (bypass only when the entity is the defender).
   - PS: friendguard — "flags: { breakable: 1 },"
   - fix: treat breakable ally-side defensive rules as bypassable too.
+  - FIXED 70ce3aa (breakable defending-side damage rules)
 
 ### frisk
 - [missing-handler] [low] Badge only; the existing `frisk_opponents` action isn't used.
@@ -546,6 +553,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `RuleEvaluator.ts:1272` skips every reduction check when the attacker bypasses abilities.
   - PS: fullmetalbody — "flags: {},"
   - fix: mark breakable vs non-breakable immunity rules (e.g. an `unbreakable` flag) and honour it in applyRuleResult.
+  - FIXED 70ce3aa (stat-drop bypass needs a breakable ability)
 
 ### fur-coat
 - [wrong-scope] [low] Halves physical-move damage instead of doubling Defense, so special moves that hit Defense (Psyshock, Psystrike, Secret Sword) aren't reduced.
@@ -589,6 +597,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2508-2534.
   - PS: grasspelt — "flags: { breakable: 1 },"
   - fix: X8.
+  - FIXED 70ce3aa
 
 ### grassy-surge
 - [extra-behaviour] [high] X2.
@@ -615,6 +624,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `turn/TurnMoveExecutor.ts:816` (`if (!attackerBypasses && ...)` around on_hit_taken).
   - PS: gulpmissile — "flags: { cantsuppress: 1, notransform: 1 },"
   - fix: run non-breakable on_hit_taken rules even when the attacker bypasses abilities.
+  - FIXED 70ce3aa
 
 ### guts
 - no findings.
@@ -828,6 +838,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3663-3681; `TurnPreviewCalculator.ts:304`; `turn/TurnMoveExecutor.ts:45-53, 608-632`; `CombatantProperties.ts:1239-1249` (isCombatantLevitating only used for grounded checks).
   - PS: sim/pokemon.ts runImmunity — "const notImmune = type === 'Ground' ? this.isGrounded(negateImmunity) :"; isGrounded — "if (this.hasAbility(['levitate', 'eelevate']) && !this.battle.suppressingAbility(this)) return null;"
   - fix: in getMoveTypeMultiplier return 0 for Ground when isCombatantLevitating(target) and the attacker doesn't bypass abilities.
+  - FIXED 70ce3aa (executor getMoveTypeMultiplier: Levitate blocks Ground unless broken; the turn preview still shows damage)
 
 ### libero
 - no findings.

@@ -96,6 +96,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4169 — display_badge only; __tests__/AbilitiesBacklog.test.ts:1612-1620 has to inject a custom bypass_abilities trigger.
   - PS: data/abilities.ts moldbreaker.onModifyMove — "move.ignoreAbility = true;"
   - fix: data: passive `bypass_abilities` on mold-breaker, teravolt, turboblaze.
+  - FIXED 70ce3aa (bypass_abilities; only PS flags.breakable abilities are ignored, data/psAbilities.json)
 
 ### moody
 - no finding (moody_trigger excludes acc/eva, +2/-1 on different stats, RuleEvaluator.ts:1165-1176). Minor: our choices don't drop stats already at +6 (raise) / -6 (lower) from the pick list as PS does ("if (pokemon.boosts[statPlus] < 6) stats.push"); a DM could pick a capped stat. Not counted.
@@ -815,6 +816,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7280 — display_badge only.
   - PS: data/abilities.ts teravolt.onModifyMove — "move.ignoreAbility = true;"
   - fix: passive bypass_abilities.
+  - FIXED 70ce3aa
 
 ### thermal-exchange
 - [missing-handler] [med] No +1 Attack when hit by a Fire move (burn immunity is present).
@@ -891,6 +893,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7666 — display_badge only.
   - PS: data/abilities.ts turboblaze.onModifyMove — "move.ignoreAbility = true;"
   - fix: passive bypass_abilities.
+  - FIXED 70ce3aa
 
 ### unaware
 - [missing-handler] [med] Only Atk/Def/SpA/SpD stages are ignored (DamageCalculator.ts:139-143). Accuracy and evasion stages are not: the hit chance always uses the attacker's accuracy stage (CombatantProperties.ts:1085) and the target's evasion, so an Unaware Clefable/Dondozo still suffers from Double Team / Minimize boosts.

@@ -38,6 +38,16 @@ describe('Mold Breaker family (PS flags.breakable)', () => {
     }
   });
 
+  it('Mold Breaker ignores Grass Pelt\'s Defense boost (grasspelt onModifyDef, breakable)', () => {
+    const terrain = (...c: any[]) => ({ battleEngine: { combatants: c, terrain: 'Grassy' } });
+    const target = mon('t', 'opponent', { ability_id: 'grass-pelt' });
+    const plain = mon('a', 'player');
+    const breaker = mon('a', 'player', { ability_id: 'mold-breaker' });
+    // Def modify(120, 1.5) = 180: int(int(22 * 40 * 120 / 180) / 50) + 2 = int(586 / 50) + 2 = 13
+    expect(calculateBaseRawDamage(plain, target, tackle, 1, 1, 'clear', false, terrain(plain, target))).toBe(13);
+    expect(calculateBaseRawDamage(breaker, target, tackle, 1, 1, 'clear', false, terrain(breaker, target))).toBe(19);
+  });
+
   it('Turboblaze breaks Sturdy: a full-HP holder is KOd (sturdy onDamage is breakable)', () => {
     const sturdy = () => mon('t', 'opponent', { ability_id: 'sturdy', current_hp: 10, max_hp: 10 });
     expect(turn([mon('a', 'player'), sturdy()], 'a', tackle, 't').get('t').current_hp).toBe(1);
