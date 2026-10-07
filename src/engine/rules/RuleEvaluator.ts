@@ -1081,6 +1081,8 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
             ? []
             : t.status_conditions.filter((sc: any) => statusToCure === 'major' ? !isMajorStatus(sc.type) : !statusMatches(sc.type, statusToCure));
           if (t.status_conditions.length < before) {
+            // A Substitute lives in substitute_hp too (PS removeVolatile('substitute'): Tidy Up)
+            if (t.substitute_hp && !t.status_conditions.some((sc: any) => statusId(sc.type) === 'substitute')) delete t.substitute_hp;
             result.badges.push(fillLog(params.log_text || `✨ ${nameOf(t)} was cured of their status!`, {
               '[name]': nameOf(t), '[ability]': abilityName(user)
             }));

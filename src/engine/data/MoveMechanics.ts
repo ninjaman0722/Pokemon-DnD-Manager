@@ -4309,6 +4309,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "conditions": [],
       "actions": [
         { "id": "remove_hazards", "parameters": { "side": "Both Sides" } },
+        { "id": "cure_status", "parameters": { "target": "everyone", "status_name": "substitute", "log_text": "🧹 [name]'s Substitute was tidied away!" } },
         { "id": "modify_stat", "parameters": { "target": "self", "stat": "Attack", "stages": 1 } },
         { "id": "modify_stat", "parameters": { "target": "self", "stat": "Speed", "stages": 1 } }
       ]

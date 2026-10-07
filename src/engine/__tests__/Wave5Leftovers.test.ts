@@ -180,3 +180,18 @@ describe('Endure leaves the user at 1 HP against a move that would KO it (PS dat
     expect(get('e').current_hp).toBe(1);
   });
 });
+
+describe('Tidy Up removes every Substitute (PS data/moves.ts tidyup.onHit: active.removeVolatile(\'substitute\'))', () => {
+  const subbed = () => mon('s', 'opponent', { substitute_hp: 50, status_conditions: [{ type: 'substitute', is_volatile: true }] });
+  const run = (move: string, details: any) => turn([mon('a', 'player', { moves_details: { ...moves, [move]: details } }), subbed()], { a: [move, 'a'] })('s');
+  it('official: the foe\'s Substitute is gone', () => {
+    const s = run('Tidy Up', status('Tidy Up'));
+    expect(s.substitute_hp ?? 0).toBe(0);
+    expect(s.status_conditions.some((c: any) => /substitute/i.test(c.type))).toBe(false);
+  });
+  it('homebrew: a custom move curing "substitute" on everyone does the same', () => {
+    const sweep = { ...status('Sweep'), id: 'sweep', custom: true, priority: 0, flags: [],
+      triggers: [{ event: { id: 'on_attack_hit', parameters: { move_type: 'Any' } }, conditions: [], actions: [{ id: 'cure_status', parameters: { target: 'everyone', status_name: 'substitute' } }] }] };
+    expect(run('Sweep', sweep).substitute_hp ?? 0).toBe(0);
+  });
+});
