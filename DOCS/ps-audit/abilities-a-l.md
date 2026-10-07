@@ -738,6 +738,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3230-3261 (on_form_shift + check_weather Hail); `TurnResolver.ts:93,498` call applyActiveFormShifts each turn.
   - PS: iceface.onWeatherChange — "if (this.field.isWeather(['hail', 'snowscape']) && pokemon.species.id === 'eiscuenoice') {" (and onStart on switch-in)
   - fix: fire the revert on weather change / entry only (e.g. an on_weather_change event).
+  - FIXED d5fc3d1 (on_weather_change, checked after every action and the residuals, + on_enter_field)
 
 ### ice-scales
 - [wrong-scope] [low] Doubles Sp. Def instead of halving special-move damage, so special moves that target Defense (Psyshock, Psystrike) aren't halved; also not bypassed by Mold Breaker (X8).
