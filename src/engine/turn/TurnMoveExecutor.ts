@@ -149,7 +149,16 @@ export function executeMoveAction(
   }
 
   const moveLower = moveName.toLowerCase().replace(/ /g, '-');
-  const isExplosive = getMoveAction(moveName, 'self_destruct_move') !== null || getMoveAction(moveName, 'recoil_half_hp_move') !== null;
+  const moveData = withShowdownData({ name: moveName, ...(actor.moves_details?.[moveName] || {
+    power: 80,
+    accuracy: 100,
+    type: 'normal',
+    category: 'physical'
+  }) } as any);
+  // PS data/abilities.ts damp: explosion, selfdestruct, mistyexplosion (selfdestruct 'always') and mindblown, not the
+  // 'ifHit' ones (Final Gambit, Memento, Healing Wish, Lunar Dance)
+  const isExplosive = (getMoveAction(moveName, 'self_destruct_move', moveData) !== null && getMoveAction(moveName, 'self_destruct_move', moveData)?.parameters?.when !== 'ifHit') ||
+    getMoveAction(moveName, 'recoil_half_hp_move', moveData) !== null;
   
   // Damp check
   let isDamped = false;
@@ -174,12 +183,6 @@ export function executeMoveAction(
 
   if (isDamped) return;
 
-  const moveData = withShowdownData({ name: moveName, ...(actor.moves_details?.[moveName] || {
-    power: 80,
-    accuracy: 100,
-    type: 'normal',
-    category: 'physical'
-  }) } as any);
   const isStatusCategory = (moveData.category || 'physical').toLowerCase() === 'status';
 
   // Homebrew moves run their own rules; official moves run their PS effects plus the MoveMechanics entry
@@ -263,11 +266,11 @@ export function executeMoveAction(
   // 1. Two-Turn Charging Move Logic
   let skipResolutions = false;
 
-  const chargeAction = getMoveAction(moveName, 'charge_move');
-  const selfDestructAction = getMoveAction(moveName, 'self_destruct_move');
-  const halfHpRecoilAction = getMoveAction(moveName, 'recoil_half_hp_move');
-  const substituteAction = getMoveAction(moveName, 'substitute_move');
-  const pivotAction = getMoveAction(moveName, 'pivot_move');
+  const chargeAction = getMoveAction(moveName, 'charge_move', moveData);
+  const selfDestructAction = getMoveAction(moveName, 'self_destruct_move', moveData);
+  const halfHpRecoilAction = getMoveAction(moveName, 'recoil_half_hp_move', moveData);
+  const substituteAction = getMoveAction(moveName, 'substitute_move', moveData);
+  const pivotAction = getMoveAction(moveName, 'pivot_move', moveData);
 
   if (chargeAction) {
     const chargeStatusType = `charging_${moveLower}`;
@@ -330,8 +333,10 @@ export function executeMoveAction(
     }
   }
 
-  // 2. Self-Destruct Move Logic
-  if (!skipResolutions && selfDestructAction) {
+  // 2. Self-Destruct Move Logic: PS selfdestruct 'always' faints before the hit; 'ifHit' (Final Gambit, Memento,
+  // Healing Wish) only once the move connects, after its damage (sim/battle-actions.ts spreadMoveHit)
+  const faintsIfHit = selfDestructAction?.parameters?.when === 'ifHit';
+  if (!skipResolutions && selfDestructAction && !faintsIfHit) {
     actor.current_hp = 0;
     hpUpdates[actor.id] = 0;
     nextLogs.push(`💀 ${actorLogName} fainted from self-destructing!`);
@@ -393,6 +398,7 @@ export function executeMoveAction(
   const isSpreadHit = liveTargetIds.size > 1 && !moveHasFlag(moveData, 'multihit');
   let totalDamage = 0; // PS move.totalDamage, for recoil and Shell Bell
   let moveConnected = false;
+  let hitForSelfDestruct = false;
 
   if (!skipResolutions) {
     for (const res of preview.targetResolutions) {
@@ -598,7 +604,7 @@ export function executeMoveAction(
       const protectKind = String(protection?.type || '').toLowerCase().replace(/[^a-z]/g, '');
       const letsStatusThrough = ['kingsshield', 'obstruct', 'silktrap', 'burningbulwark'].some(k => protectKind.includes(k));
       const blockedByProtect = !!protection && target.id !== actor.id && moveHasFlag(moveData, 'protect') &&
-        getMoveAction(moveName, 'bypass_protection') === null && !(letsStatusThrough && isStatusCategory);
+        getMoveAction(moveName, 'bypass_protection', moveData) === null && !(letsStatusThrough && isStatusCategory);
       if (blockedByProtect) {
         nextLogs.push(`🛡️ ${targetLogName} protected itself!`);
         if (moveHasFlag(moveData, 'contact')) {
@@ -667,7 +673,7 @@ export function executeMoveAction(
 
       // OHKO Boss block
       const isTargetBoss = isRaidBoss(target, engineContext);
-      const isOHKOMove = getMoveAction(moveName, 'ohko_move') !== null;
+      const isOHKOMove = getMoveAction(moveName, 'ohko_move', moveData) !== null;
       if (isOHKOMove && isTargetBoss) {
         nextLogs.push(`❌ The move failed against the Raid Boss!`);
         continue;
@@ -719,7 +725,7 @@ export function executeMoveAction(
 
       const previousHp = target.current_hp;
       // PS modifyDamage spreadModifier: 0.75 when the move has more than one target (spreadHit)
-      const calcMove = { id: moveData.id || moveName, name: moveData.name || moveName, category: moveData.category, type: moveData.type, power: moveData.power || moveData.base_power || 0, spreadHit: isSpreadHit };
+      const calcMove = { id: moveData.id || moveName, name: moveData.name || moveName, category: moveData.category, type: moveData.type, power: moveData.power || moveData.base_power || 0, spreadHit: isSpreadHit, custom: moveData.custom, triggers: moveData.triggers };
       const rollsDamage = (moveData.category || 'physical').toLowerCase() !== 'status' && !isFixedDamageMove(calcMove);
       const isCrit = rollsDamage && (attackerBypasses || !checkDynamicProperty(target, engineContext, 'critical_immunity')) && rollFor(
         moveRollKey('isCrit', actor.id, moveName, target.id, index),
@@ -818,6 +824,8 @@ export function executeMoveAction(
       }
       totalDamage += hpLost;
       moveConnected = true;
+      // PS spreadMoveHit: a type-immune target counts as not hit (damage false), so 'ifHit' self-faint doesn't happen
+      if (res.multiplier !== 0 || isStatusCategory) hitForSelfDestruct = true;
 
       // PS data/moves.ts feint/shadowforce... `breaksProtect` (sim/battle-actions.ts hitStepBreakProtect): lifts the target's protection
       if (getPsMove(moveData)?.breaksProtect && target.status_conditions?.some((s: any) => s.type.toLowerCase().includes('protected'))) {
@@ -955,7 +963,7 @@ export function executeMoveAction(
       }
 
       // Apply complex move hit effects (phazing, pivoting, hazards, stat swaps, recharge)
-      const rechargeAction = getMoveAction(moveName, 'recharge_move');
+      const rechargeAction = getMoveAction(moveName, 'recharge_move', moveData);
       if (rechargeAction) {
         actor.status_conditions = actor.status_conditions || [];
         if (!actor.status_conditions.some((s: any) => s.type.toLowerCase() === 'must_recharge')) {
@@ -966,7 +974,7 @@ export function executeMoveAction(
 
       // Entry hazards land on the user's foe side (PS target 'foeSide' / foeSidesWithConditions), a layer at a time up
       // to max_layers (PS spikes onSideRestart: layers >= 3 fails; toxicspikes 2; Stealth Rock / Sticky Web 1)
-      const hazardAction = getMoveAction(moveName, 'scatter_hazard_move');
+      const hazardAction = getMoveAction(moveName, 'scatter_hazard_move', moveData);
       if (hazardAction) {
         const hazard = hazardAction.parameters?.hazard || 'Spikes';
         const foeSide = actor.side === 'player' ? 'opponent' : 'player';
@@ -982,7 +990,7 @@ export function executeMoveAction(
       }
 
       // Phazing (Forced Switch)
-      const phazeAction = getMoveAction(moveName, 'phaze_move');
+      const phazeAction = getMoveAction(moveName, 'phaze_move', moveData);
       if (phazeAction) {
         const isAnchored = checkDynamicProperty(target, engineContext, 'suction_cups_anchored') ||
                            checkDynamicProperty(target, engineContext, 'block_forced_switch');
@@ -1034,7 +1042,7 @@ export function executeMoveAction(
       }
 
       // Pivot Moves (U-turn, Volt Switch, Flip Turn, Parting Shot, Teleport)
-      const pivotAction = getMoveAction(moveName, 'pivot_move');
+      const pivotAction = getMoveAction(moveName, 'pivot_move', moveData);
       if (pivotAction) {
         const pType = pivotAction.parameters?.pivot_type || 'standard';
         addPendingPivot(actor.id, actorLogName, actor.side, actor.owner_id, pType, { ...actor.stat_stages }, actor.substitute_hp);
@@ -1048,7 +1056,7 @@ export function executeMoveAction(
       }
 
       // Stat & Modifier Swaps
-      const swapAction = getMoveAction(moveName, 'swap_stats_move');
+      const swapAction = getMoveAction(moveName, 'swap_stats_move', moveData);
       if (swapAction) {
         const swapType = swapAction.parameters?.swap_type;
         if (swapType === 'attack_defense') {
@@ -1271,6 +1279,12 @@ export function executeMoveAction(
   // Once per move, after every hit (PS sim/battle-actions.ts useMoveInner: selfBoost, then AfterMoveSecondarySelf;
   // hitStepMoveHitLoop: applyRecoilDamage(move.totalDamage)): the move's own self drops / selfBoost / recoil and
   // the user's Life Orb / Shell Bell
+  if (hitForSelfDestruct && faintsIfHit && actor.current_hp > 0) {
+    actor.current_hp = 0;
+    hpUpdates[actor.id] = 0;
+    nextLogs.push(`💀 ${actorLogName} fainted!`);
+    addPendingFaint(actor.id, actorLogName, actor.side, actor.owner_id);
+  }
   if (moveConnected) {
     const actorHpBefore = actor.current_hp;
     const afterResults = broadcastBattleEvent({ combatants: activeStates }, 'on_after_move', {

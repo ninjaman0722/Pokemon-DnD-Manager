@@ -575,6 +575,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6210 — display_badge only.
   - PS: data/abilities.ts skilllink.onModifyMove — "if (move.multihit && Array.isArray(move.multihit) && move.multihit.length) { move.multihit = move.multihit[1]; } if (move.multiaccuracy) { delete move.multiaccuracy; }"
   - fix: data: passive multi_hit_min with min_hits 5 would cover 2–5 hit moves via the existing Loaded Dice path; plus a no-multiaccuracy property.
+  - FIXED f96fffd (per-hit accuracy for Triple Axel / Triple Kick is not modelled at all)
 
 ### slow-start
 - [missing-handler] [med] No effect: Regigigas's Attack and Speed are never halved. TurnResolver.ts:277-325 only logs the end of a rule gated on check_turns_on_field, and the entry has no such rule.

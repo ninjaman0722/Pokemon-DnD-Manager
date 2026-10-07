@@ -38,9 +38,15 @@ interface MoveDataForDamage {
   [key: string]: any;
 }
 
+/** A move's mechanics rules: a homebrew move's own (custom), then the MoveMechanics entry by name. */
+const mechanicRules = (move: any): any[] => [
+  ...(move?.custom ? move.triggers || [] : []),
+  ...(MoveMechanics[String(move?.id || move?.name || '').toLowerCase().trim().replace(/[\s_]+/g, '-')] || [])
+];
+
 /** Moves whose damage ignores the damage formula (Seismic Toss, Psywave, OHKO moves): no damage roll or crit. */
-export function isFixedDamageMove(move: { id?: string; name?: string }): boolean {
-  const rules = MoveMechanics[(move.id || move.name || '').toLowerCase().trim().replace(/[\s_]+/g, '-')] || [];
+export function isFixedDamageMove(move: { id?: string; name?: string; custom?: boolean; triggers?: any[] }): boolean {
+  const rules = mechanicRules(move);
   return rules.some(r => r.actions.some(a => a.id === 'fixed_damage_move' || a.id === 'ohko_move'));
 }
 
@@ -75,13 +81,12 @@ export function calculateBaseRawDamage(
   // 1. Validate required data
   if (!attacker || !defender || !move) return 0;
 
-  const moveNameLower = (move.id || move.name || '').toLowerCase().trim().replace(/[\s_]+/g, '-');
 
   // Type immunities still apply to fixed-damage moves (e.g. Seismic Toss doesn't hit Ghost-types)
   if (typeMultiplier === 0) return 0;
 
-  // Fixed damage overrides via MoveMechanics actions
-  const rules = MoveMechanics[moveNameLower] || [];
+  // Fixed damage overrides via MoveMechanics actions (a homebrew move's own rules first)
+  const rules = mechanicRules(move);
   const ohkoAction = rules.find(r => r.actions.some(a => a.id === 'ohko_move'))
     ?.actions.find(a => a.id === 'ohko_move');
 

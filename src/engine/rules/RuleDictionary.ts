@@ -436,7 +436,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'recharge_move', label: 'Must Recharge Next Turn', parameters: [] },
   { id: 'ohko_move', label: 'One-Hit KO Move', parameters: [{ id: 'base_accuracy', label: 'Base Accuracy', type: 'number', default: 30 }] },
   { id: 'fixed_damage_move', label: 'Fixed Damage Move', parameters: [{ id: 'damage_type', label: 'Damage Type', type: 'string' }, { id: 'value', label: 'Value', type: 'number' }] },
-  { id: 'self_destruct_move', label: 'User Faints', parameters: [] },
+  { id: 'self_destruct_move', label: 'User Faints', parameters: [{ id: 'when', label: 'When (PS selfdestruct: always = before the hit, Explosion; ifHit = once it connects, Final Gambit / Memento)', type: 'select', options: ['always', 'ifHit'], default: 'always' }] },
   { id: 'recoil_half_hp_move', label: 'User Loses Half Max HP', parameters: [] },
   { id: 'pivot_move', label: 'Switch Out After Use', parameters: [{ id: 'pivot_type', label: 'Pivot Type', type: 'string' }] },
   { id: 'phaze_move', label: 'Force Target to Switch', parameters: [] },

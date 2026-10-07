@@ -56,9 +56,10 @@ export function tickFieldEffect(session: any, kind: 'weather' | 'terrain' | 'roo
   if (kind === 'room') field.trickRoom = false;
 }
 
-export function getMoveAction(moveName: string, actionId: string) {
+/** A move-mechanics action (self_destruct_move, charge_move...) from a homebrew move's own rules, else MoveMechanics. */
+export function getMoveAction(moveName: string, actionId: string, move?: any) {
   const moveLower = moveName.toLowerCase().replace(/ /g, '-').replace(/'/g, '');
-  const rules = MoveMechanics[moveLower] || [];
+  const rules = [...(move?.custom ? move.triggers || [] : []), ...(MoveMechanics[moveLower] || [])];
   for (const rule of rules) {
     for (const action of rule.actions) {
       if (action.id === actionId) {

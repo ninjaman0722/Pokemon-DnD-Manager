@@ -1905,7 +1905,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": [
         {
           "id": "self_destruct_move",
-          "parameters": {}
+          "parameters": {
+            "when": "ifHit"
+          }
         }
       ]
     }
@@ -2056,21 +2058,6 @@ export const MoveMechanics: Record<string, Rule[]> = {
     }
   ],
   "grudge": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "self_destruct_move",
-          "parameters": {}
-        }
-      ]
-    },
     {
       "event": {
         "id": "on_attack_hit",
@@ -2354,7 +2341,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": [
         {
           "id": "self_destruct_move",
-          "parameters": {}
+          "parameters": {
+            "when": "ifHit"
+          }
         }
       ]
     }
@@ -2758,7 +2747,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": [
         {
           "id": "self_destruct_move",
-          "parameters": {}
+          "parameters": {
+            "when": "ifHit"
+          }
         }
       ]
     }
@@ -2924,7 +2915,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": [
         {
           "id": "self_destruct_move",
-          "parameters": {}
+          "parameters": {
+            "when": "ifHit"
+          }
         }
       ]
     },
