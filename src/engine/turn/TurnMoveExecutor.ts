@@ -355,12 +355,16 @@ export function executeMoveAction(
 
   // 4. Substitute Setup Moves
   if (!skipResolutions && substituteAction) {
-    const hpCostPercent = substituteAction.parameters?.hp_cost_percent ?? 25;
-    const subCost = Math.floor(actor.max_hp * (hpCostPercent / 100));
+    // PS substitute: directDamage(maxhp / 4), the doll has floor(maxhp / 4); shedtail: costs ceil(maxhp / 2) (fails
+    // at or below it), the doll still floor(maxhp / 4)
+    const p = substituteAction.parameters || {};
+    const hpCostPercent = p.hp_cost_percent ?? 25;
+    const subCost = (p.cost_rounding === 'ceil' ? Math.ceil : Math.floor)(actor.max_hp * (hpCostPercent / 100));
+    const subHp = p.sub_hp_percent !== undefined ? Math.floor(actor.max_hp * Number(p.sub_hp_percent) / 100) : subCost;
     if (actor.current_hp > subCost) {
       actor.current_hp -= subCost;
       hpUpdates[actor.id] = actor.current_hp;
-      actor.substitute_hp = subCost;
+      actor.substitute_hp = subHp;
       actor.status_conditions = actor.status_conditions || [];
       actor.status_conditions = actor.status_conditions.filter((s: any) => s.type.toLowerCase() !== 'substitute');
       actor.status_conditions.push({ type: 'Substitute', turns_active: 0, is_volatile: true });
@@ -368,7 +372,7 @@ export function executeMoveAction(
 
       if (pivotAction && pivotAction.parameters?.pivot_type === 'shed-tail') {
         nextLogs.push(`🛡️ ${actorLogName} created a Substitute via Shed Tail! (-${subCost} HP)`);
-        addPendingPivot(actor.id, actorLogName, actor.side, actor.owner_id, 'shed-tail', { ...actor.stat_stages }, subCost);
+        addPendingPivot(actor.id, actorLogName, actor.side, actor.owner_id, 'shed-tail', { ...actor.stat_stages }, subHp);
         skipResolutions = true; // Switch out happens immediately, skipping target hits.
       } else {
         nextLogs.push(`🛡️ ${actorLogName} set up a Substitute! (-${subCost} HP)`);

@@ -465,7 +465,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'set_side_condition', label: 'Start a Side Condition (Tailwind)', parameters: [{ id: 'condition', label: 'Side Condition', type: 'string', placeholder: 'e.g. Tailwind' }, { id: 'turns', label: 'Turns (this one included)', type: 'number', min: 1, max: 20, default: 4 }, { id: 'side', label: 'Side', type: 'select', options: ['User Side', 'Target Side'] }, { id: 'log_text', label: 'Log Message Override', type: 'string' }] },
   { id: 'swap_side_conditions', label: 'Swap Both Sides\' Hazards and Tailwind (Court Change)', parameters: [] },
   { id: 'swap_stats_move', label: 'Swap Stats', parameters: [{ id: 'swap_type', label: 'Swap Type', type: 'string' }] },
-  { id: 'substitute_move', label: 'Create a Substitute', parameters: [{ id: 'hp_cost_percent', label: 'HP Cost %', type: 'number', default: 25 }] },
+  { id: 'substitute_move', label: 'Create a Substitute', parameters: [{ id: 'hp_cost_percent', label: 'HP Cost %', type: 'number', default: 25 }, { id: 'cost_rounding', label: 'Cost Rounding (Shed Tail: ceil)', type: 'select', options: ['floor', 'ceil'], default: 'floor' }, { id: 'sub_hp_percent', label: "Substitute's HP % (blank = the cost)", type: 'number' }] },
   { id: 'heal', label: 'Heal (move)', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }, { id: 'amount', label: 'Amount (e.g. 50%)', type: 'string' }] },
   ...ENGINE_PROPERTY_ACTIONS
 ];

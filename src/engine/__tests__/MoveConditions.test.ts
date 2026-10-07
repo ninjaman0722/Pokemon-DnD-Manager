@@ -187,3 +187,21 @@ describe('Charge-turn boosts (PS data/moves.ts meteorbeam / electroshot onTryMov
     expect(sp(first)).toBe(1);
   });
 });
+
+describe('Shed Tail (PS data/moves.ts shedtail onTryHit / onHit directDamage(ceil(maxhp / 2)); substitute hp floor(maxhp / 4))', () => {
+  const tail = { 'Shed Tail': status('Shed Tail') };
+  const use = (hp: number, movesDetails: any = tail, move = 'Shed Tail') =>
+    turn([mon('a', 'player', { max_hp: 201, current_hp: hp, moves_details: movesDetails }), mon('t', 'opponent')], { a: [move, 't'] });
+  it('costs ceil(201 / 2) = 101 and makes a 50 HP substitute; fails at 101 HP', () => {
+    const get = use(201);
+    expect(get('a').current_hp).toBe(100);
+    expect(get('a').substitute_hp).toBe(50);
+    expect(use(101)('a').current_hp).toBe(101);
+  });
+  it('homebrew: substitute_move with cost_rounding ceil and sub_hp_percent 25', () => {
+    const doll = { Doll: status('Doll', { custom: true, triggers: [{ event: { id: 'on_attack_hit' }, conditions: [], actions: [{ id: 'substitute_move', parameters: { hp_cost_percent: 50, cost_rounding: 'ceil', sub_hp_percent: 25 } }] }] }) };
+    const get = use(201, doll, 'Doll');
+    expect(get('a').current_hp).toBe(100);
+    expect(get('a').substitute_hp).toBe(50);
+  });
+});

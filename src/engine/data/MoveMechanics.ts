@@ -4358,7 +4358,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
         {
           "id": "substitute_move",
           "parameters": {
-            "hp_cost_percent": 50
+            "hp_cost_percent": 50,
+            "cost_rounding": "ceil",
+            "sub_hp_percent": 25
           }
         }
       ]
