@@ -70,6 +70,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - PS: data/abilities.ts mimicry.onTerrainChange — "case 'electricterrain': types = ['Electric']; ... default: types = pokemon.baseSpecies.types;"
   - fix: data: passive `type_changes_with_terrain`; also check the engine re-evaluates on terrain set/end mid-battle, not only on entry (TurnShared.ts:499 is an entry check).
   - PARTLY 27d06ce: the type is set on entry; a terrain change mid-battle is not followed yet
+  - FIXED 6cbfc81 (terrain changes followed after every action and the residuals)
 
 ### minds-eye
 - [missing-handler] [med] No effect: no evasion-ignoring, no Normal/Fighting hits on Ghost, no accuracy-drop immunity.
