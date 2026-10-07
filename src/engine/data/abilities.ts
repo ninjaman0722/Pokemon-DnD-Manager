@@ -1259,7 +1259,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
             "stages": 1
           }
         }
-      ]
+      ],
+      "once": true
     }
   ],
   "dazzling": [
@@ -3321,7 +3322,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
             "stages": 1
           }
         }
-      ]
+      ],
+      "once": true
     }
   ],
   "iron-barbs": [

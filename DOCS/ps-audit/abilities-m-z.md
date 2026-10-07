@@ -935,6 +935,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7717.
   - PS: data/abilities.ts unnerve.onFoeTryEatItem — "return !this.effectState.unnerved;"
   - fix: change the action to block_berry_consumption (and check every berry-eating path uses it).
+  - PARTLY 38c7c1b: HP berries are blocked in the real turn; status-cure berries still are not
 
 ### unseen-fist
 - [missing-handler] [med] No effect: Urshifu's contact moves don't go through Protect.
