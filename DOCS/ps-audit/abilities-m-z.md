@@ -1063,6 +1063,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - PS: data/abilities.ts wonderguard.onTryHit — "if (target === source || move.category === 'Status' || move.id === 'struggle') return; ... if (target.runEffectiveness(move) <= 0 || !target.runImmunity(move)) {"
   - fix: add check_is_target; also exempt Struggle.
   - PARTLY 5eec6d6: owner Target; Struggle exemption left
+  - FIXED 5632d10 (Struggle exempt)
 
 ### wonder-skin
 - [missing-handler] [low] No effect: status moves aimed at the holder don't drop to 50% accuracy.
