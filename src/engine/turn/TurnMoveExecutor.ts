@@ -196,7 +196,11 @@ export function executeMoveAction(
     if (currentPP <= 0) {
       nextLogs.push(`⚠️ ${actorLogName} is out of PP for ${moveName.replace(/-/g, ' ')}!`);
     } else {
-      actor.moves_details[moveName].pp = Math.max(0, currentPP - 1);
+      // PS battle-actions.ts useMoveInner: runEvent('DeductPP') per pressure target; pressure.onDeductPP gives 1 per
+      // foe holder the move aims at (not an ally's)
+      const pressure = (preview.targetResolutions || []).map((r: any) => findActive(r.targetId))
+        .filter((t: any) => t && t.side !== actor.side && checkDynamicProperty(t, engineContext, 'pressure')).length;
+      actor.moves_details[moveName].pp = Math.max(0, currentPP - 1 - pressure);
     }
   }
 

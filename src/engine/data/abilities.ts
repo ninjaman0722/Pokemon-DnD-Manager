@@ -4930,16 +4930,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "pressure": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Pressure is active!"
-          }
+          "id": "pressure",
+          "parameters": {}
         }
       ]
     }

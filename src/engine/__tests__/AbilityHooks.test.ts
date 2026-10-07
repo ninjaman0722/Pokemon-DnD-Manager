@@ -121,3 +121,12 @@ describe('Mummy / Lingering Aroma / Wandering Spirit (onDamagingHit with contact
     expect(switched.custom_ability).toBeFalsy();
   });
 });
+
+describe('Pressure (pressure.onDeductPP: +1 PP for each foe holder targeted)', () => {
+  it('Tackle at a Pressure foe uses 2 PP; at a plain foe 1', () => {
+    const withPp = () => ({ ...moves, Tackle: { ...moves.Tackle, pp: 35 } });
+    expect(turn([mon('a', 'player', { moves_details: withPp() }), mon('t', 'opponent', { ability_id: 'pressure' })], { a: ['Tackle', 't'] })('a').moves_details.Tackle.pp).toBe(33);
+    expect(turn([mon('a', 'player', { moves_details: withPp() }), mon('t', 'opponent')], { a: ['Tackle', 't'] })('a').moves_details.Tackle.pp).toBe(34);
+    expect(turn([mon('a', 'player', { moves_details: withPp() }), mon('t', 'opponent', { ability_id: 'hb', custom_ability: custom('pressure') })], { a: ['Tackle', 't'] })('a').moves_details.Tackle.pp).toBe(33);
+  });
+});

@@ -130,6 +130,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4339 — display_badge only.
   - PS: data/abilities.ts mummy.onDamagingHit — "if (this.checkMoveMakesContact(move, source, target, !source.isAlly(target))) { source.setAbility('mummy', target);"
   - fix: on_attack_hit (owner Target, contact) action that sets the attacker's ability_id to mummy unless its ability is unsuppressable or already mummy.
+  - FIXED 33e6b89
 
 ### mycelium-might
 - [missing-handler] [low] No effect: status moves don't move last in their bracket and don't ignore the target's ability.
@@ -973,6 +974,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7829 — display_badge only.
   - PS: data/abilities.ts wanderingspirit.onDamagingHit — "if (this.checkMoveMakesContact(move, source, target)) this.skillSwap(source, target);"
   - fix: on_attack_hit owner Target, contact → swap ability_ids (respect cannot_be_copied).
+  - FIXED 33e6b89
 
 ### water-absorb
 - no finding.

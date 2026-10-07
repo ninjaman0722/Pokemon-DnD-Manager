@@ -904,6 +904,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3781-3797.
   - PS: lingeringaroma.onDamagingHit — "source.setAbility('lingeringaroma', target);"
   - fix: an on_attack_hit (owner Target) set-ability action.
+  - FIXED 33e6b89
 
 ### liquid-ooze
 - [missing-handler] [med] Badge only; draining moves, Leech Seed and Strength Sap heal the user instead of hurting it.
