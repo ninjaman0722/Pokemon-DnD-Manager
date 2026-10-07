@@ -420,6 +420,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'spread_ability', label: "Contact Attacker Gets the Holder's Ability (Mummy) / Swaps (Wandering Spirit)", parameters: [{ id: 'mode', label: 'Mode', type: 'select', options: ['give', 'swap'], default: 'give' }] },
   { id: 'contact_ignores_protect', label: "Contact Moves Go Through Protect (Unseen Fist)", parameters: [] },
   { id: 'intimidate_reaction', label: 'When Intimidated, Raise a Stat (Rattled)', parameters: [{ id: 'stat', label: 'Stat', type: 'string', default: 'Speed' }, { id: 'stages', label: 'Stages', type: 'number', default: 1 }] },
+  { id: 'synchronize', label: 'Pass Burn / Paralysis / Poison Back to Whoever Caused It (Synchronize)', parameters: [] },
   { id: 'pressure', label: "Foes' Moves at the Holder Use 1 More PP (Pressure)", parameters: [] },
   { id: 'sticky_hold', label: "Holder's Item Can't Be Taken (Sticky Hold)", parameters: [] },
   { id: 'liquid_ooze', label: 'Draining the Holder Hurts the Drainer (Liquid Ooze)', parameters: [] },

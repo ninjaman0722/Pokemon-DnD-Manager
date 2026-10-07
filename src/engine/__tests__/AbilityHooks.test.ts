@@ -199,3 +199,36 @@ describe('Normalize and the -ate exceptions (normalize / pixilate onModifyType n
     expect(turn([mon('a', 'player', { ability_id: 'pixilate' }), mon('t', 'opponent')], { a: ['Weather Ball', 't'] })('t').current_hp).toBe(164);
   });
 });
+
+describe('Synchronize (synchronize.onAfterSetStatus: source.trySetStatus(status, target))', () => {
+  const hit = (m: string) => ({ [`willHit_a_with_${m.replace(/ /g, '_')}_on_t`]: true });
+  const sm = {
+    ...moves,
+    'Thunder Wave': { name: 'Thunder Wave', type: 'electric', category: 'status', power: 0, accuracy: 90 },
+    Toxic: { name: 'Toxic', type: 'poison', category: 'status', power: 0, accuracy: 90 },
+    Hypnosis: { name: 'Hypnosis', type: 'psychic', category: 'status', power: 0, accuracy: 60 }
+  };
+  const has = (c: any, s: string) => (c.status_conditions || []).map((x: any) => x.type).join(',').toLowerCase().includes(s);
+  it('paralysis and bad poison from a foe are passed back (tox stays tox); sleep is not', () => {
+    const get = turn([mon('a', 'player', { moves_details: sm }), mon('t', 'opponent', { ability_id: 'synchronize', moves_details: sm })], { a: ['Thunder Wave', 't'] }, hit('Thunder Wave'));
+    expect(has(get('t'), 'paraly')).toBe(true);
+    expect(has(get('a'), 'paraly')).toBe(true);
+    const tox = turn([mon('a', 'player', { moves_details: sm }), mon('t', 'opponent', { ability_id: 'synchronize', moves_details: sm })], { a: ['Toxic', 't'] }, hit('Toxic'));
+    expect(has(tox('a'), 'badly')).toBe(true);
+    const slp = turn([mon('a', 'player', { moves_details: sm }), mon('t', 'opponent', { ability_id: 'synchronize', moves_details: sm })], { a: ['Hypnosis', 't'] }, hit('Hypnosis'));
+    expect(has(slp('t'), 'sl')).toBe(true);
+    expect(slp('a').status_conditions.length).toBe(0);
+  });
+
+  it('the passed status still respects immunity (an Electric type is not paralysed); no Synchronize, nothing passes', () => {
+    const elec = turn([mon('a', 'player', { types: ['electric'], moves_details: sm }), mon('t', 'opponent', { ability_id: 'synchronize', moves_details: sm })], { a: ['Thunder Wave', 't'] }, hit('Thunder Wave'));
+    expect(elec('a').status_conditions.length).toBe(0);
+    const plain = turn([mon('a', 'player', { moves_details: sm }), mon('t', 'opponent', { moves_details: sm })], { a: ['Thunder Wave', 't'] }, hit('Thunder Wave'));
+    expect(plain('a').status_conditions.length).toBe(0);
+  });
+
+  it('homebrew: synchronize', () => {
+    const get = turn([mon('a', 'player', { moves_details: sm }), mon('t', 'opponent', { ability_id: 'hb', custom_ability: custom('synchronize'), moves_details: sm })], { a: ['Thunder Wave', 't'] }, hit('Thunder Wave'));
+    expect(has(get('a'), 'paraly')).toBe(true);
+  });
+});

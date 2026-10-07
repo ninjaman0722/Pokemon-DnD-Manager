@@ -7389,16 +7389,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "synchronize": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Synchronize is active!"
-          }
+          "id": "synchronize",
+          "parameters": {}
         }
       ]
     }

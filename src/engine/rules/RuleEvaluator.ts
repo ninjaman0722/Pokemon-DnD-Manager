@@ -1649,6 +1649,13 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     }
     t.status_conditions.push(entry);
     res.badges.push(`✨ ${t.name} was afflicted with ${entry.type}!`);
+    // PS synchronize.onAfterSetStatus: a burn / paralysis / poison from another Pokémon is passed back to it
+    const giver = app.sourceId && app.sourceId !== t.id ? find(app.sourceId) : null;
+    if (giver && giver.current_hp > 0 && !app.params?.synchronized && ['brn', 'par', 'psn', 'tox'].includes(statusId(entry.type)) &&
+        checkDynamicProperty(t, state, 'synchronize')) {
+      res.statusApplications.push({ targetId: giver.id, status: app.status, sourceId: t.id, params: { synchronized: true } });
+      res.badges.push(`🔁 ${t.name}'s ${abilityName(t)} passed the ${entry.type} status back!`);
+    }
     // `heal_percent`: heal once the status sticks (PS rest onHit: `if (!result) return result; ... this.heal(target.maxhp)`)
     const healPercent = optionalNumber(app.params?.heal_percent);
     if (healPercent && t.current_hp < t.max_hp) {
