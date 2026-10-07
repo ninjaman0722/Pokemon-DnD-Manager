@@ -760,7 +760,8 @@ export default function DMBattlePage() {
                 </Typography>
                 {targetingInfo.isMultiHit && (
                   <div className="flex items-center gap-2 bg-[var(--bg-surface)]/40 px-3 py-1.5 rounded-xl border border-white/10 shrink-0">
-                    <Typography component="span" className="text-[11px] font-bold text-[var(--text-core)] uppercase tracking-wider">Roll for number of hits ({targetingInfo.minHits}–{targetingInfo.maxHits}) · targeted {targetingInfo.selectedIds.length} / {targetingInfo.hitCount}</Typography>
+                    <Typography component="span" className="text-[11px] font-bold text-[var(--text-core)] uppercase tracking-wider">{targetingInfo.minHits === targetingInfo.maxHits ? `Hits: ${targetingInfo.hitCount}` : `Roll for number of hits (${targetingInfo.minHits}–${targetingInfo.maxHits})`} · targeted {targetingInfo.selectedIds.length} / {targetingInfo.hitCount}</Typography>
+                    {targetingInfo.minHits < targetingInfo.maxHits && <>
                     <button 
                       onClick={() => {
                         const prevHits = targetingInfo.hitCount;
@@ -778,6 +779,7 @@ export default function DMBattlePage() {
                       }}
                       className="w-11 h-11 flex items-center justify-center bg-[var(--bg-surface)]/70 hover:bg-slate-850 border border-[var(--border-subtle)] text-white text-xs font-black cursor-pointer rounded transition-colors"
                     >+</button>
+                    </>}
                   </div>
                 )}
               </div>

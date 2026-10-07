@@ -5959,16 +5959,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "skill-link": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Skill Link is active!"
-          }
+          "id": "multi_hit_max",
+          "parameters": {}
         }
       ]
     }

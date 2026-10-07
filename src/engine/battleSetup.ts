@@ -1,6 +1,7 @@
 import { MoveMechanics } from './data/MoveMechanics';
 import { buildTurnOrder } from './turnOrder';
 import { getMovePassiveParams } from './CombatantProperties';
+import { getPsMove } from './psMoves';
 import { revertForm } from './formChange';
 import type { PokemonInstance, Trainer } from '../schema';
 
@@ -196,8 +197,15 @@ export function getTargetOptions(targetType: string, attacker: { id: string; sid
   return { selfOrField: false, potentialIds, initialSelected };
 }
 
-/** Hit range for multi-strike moves; isMultiHit is false for normal moves. hitCount starts at the max. */
+/**
+ * Hit range for multi-strike moves; isMultiHit is false for normal moves. hitCount starts at the max. Official moves
+ * use PS `multihit` (a [min, max] range or a fixed count), homebrew ones their multi_hit_move rule.
+ * PS sim/battle-actions.ts hitStepMoveHitLoop + data/abilities.ts skilllink.onModifyMove: multi_hit_max (Skill Link)
+ * turns a range into its max; then multi_hit_min (Loaded Dice: `targetHits < 4 -> 5 - random(2)` for 2-5 hits,
+ * `10 - random(7)` for 10 hits) sets the floor of a 2-5 range or a 10-hit move.
+ */
 export function getMultiHitRange(moveName: string, attacker: any) {
+  const move = attacker?.moves_details?.[moveName] || { name: moveName };
   const moveLower = moveName.toLowerCase().replace(/ /g, '-');
   const rules = MoveMechanics[moveLower] || [];
   const multiHitAction = rules.find(r => r.actions.some(a => a.id === 'multi_hit_move'))
@@ -206,16 +214,17 @@ export function getMultiHitRange(moveName: string, attacker: any) {
   // A move_override with a fixed hit count (Water Shuriken as Ash-Greninja) wins
   const fixedHits = getMovePassiveParams(attacker, { name: moveName }, null, 'move_override').find(p => p.hits)?.hits;
   if (fixedHits) return { isMultiHit: true, minHits: fixedHits, maxHits: fixedHits, hitCount: fixedHits };
-  if (multiHitAction) {
-    let minHits = multiHitAction.parameters?.min_hits ?? 2;
-    const maxHits = multiHitAction.parameters?.max_hits ?? 5;
-    // multi_hit_min (Loaded Dice) raises the floor of 2-5 hit moves
-    if (maxHits === 5) {
-      for (const p of getMovePassiveParams(attacker, { name: moveName }, null, 'multi_hit_min')) minHits = Math.max(minHits, p.min_hits || 0);
-    }
-    return { isMultiHit: true, minHits, maxHits, hitCount: maxHits };
+  const psHits = getPsMove(move)?.multihit;
+  const range = psHits !== undefined ? (Array.isArray(psHits) ? psHits : [psHits, psHits])
+    : multiHitAction ? [multiHitAction.parameters?.min_hits ?? 2, multiHitAction.parameters?.max_hits ?? 5] : null;
+  if (!range) return { isMultiHit: false, minHits: 2, maxHits: 5, hitCount: 5 };
+  let [minHits, maxHits] = range.map(Number);
+  const passive = (id: string) => getMovePassiveParams(attacker, { name: moveName }, null, id);
+  if (minHits < maxHits && passive('multi_hit_max').length > 0) minHits = maxHits;
+  if ((minHits === 2 && maxHits === 5) || (minHits === 10 && maxHits === 10)) {
+    for (const p of passive('multi_hit_min')) if (p.min_hits) minHits = Math.min(maxHits, Number(p.min_hits));
   }
-  return { isMultiHit: false, minHits: 2, maxHits: 5, hitCount: 5 };
+  return { isMultiHit: true, minHits, maxHits, hitCount: maxHits };
 }
 
 /**

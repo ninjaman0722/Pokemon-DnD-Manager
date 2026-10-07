@@ -150,12 +150,14 @@ Engine facts these findings rely on (all by inspection):
 
 ### focus-sash
 - No findings (full HP, move damage only, consumed; TurnMoveExecutor.ts:659-713).
+  - Rechecked Wave 4 (cd822ca): Mold Breaker no longer stops it; Sturdy now holds first and the Sash is kept
 
 ### focus-band
 - [extra-behaviour] [med] It's consumed when it activates. PS Focus Band is reusable.
   - ours: items.ts:423-433. TurnMoveExecutor.ts:700-713 sets `held_item_consumed = true` for any item-based survive.
   - PS: data/items.ts focusband.onDamage: "if (this.randomChance(1, 10) && damage >= target.hp ...) { this.add(\"-activate\", target, \"item: Focus Band\"); return target.hp - 1;" (no useItem).
   - fix: only consume when the item rule says so (e.g. a `consume` flag on survive_fatal_hit, set for Sash only).
+  - FIXED 0506c6c
 
 ### safety-goggles
 - [missing-handler] [med] No weather-damage immunity. Only powder is blocked; sandstorm (and hail) still hurt the holder.
@@ -426,6 +428,7 @@ Taken from PS data/items.ts entries that have an `on*` handler or an "implemente
   - ours: TurnMoveExecutor.ts:690-713 runs before 719.
   - PS: data/items.ts focussash.onDamage (only runs when the Pokémon itself takes damage; substitute damage doesn't call this.damage on the target).
   - fix: do the sub redirect before the survive check.
+  - FIXED cd822ca (no survive check when the Substitute takes the hit)
 
 ### gastro-acid / core-enforcer
 - No findings (suppress_ability).

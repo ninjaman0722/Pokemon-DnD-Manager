@@ -141,6 +141,26 @@ describe('homebrew parity for engine properties', () => {
       expect(getMultiHitRange('bullet-seed', mon('a', { held_item_id: 'homebrew', custom_held_item: homebrew(passive('multi_hit_min', { min_hits: 4 })) })).minHits).toBe(4);
       expect(getMultiHitRange('bullet-seed', mon('a')).minHits).toBe(2);
     });
+
+    // PS data/abilities.ts skilllink.onModifyMove: `move.multihit = move.multihit[1]` (then Loaded Dice's
+    // `targetHits < 4` branch in sim/battle-actions.ts hitStepMoveHitLoop never runs: the move is no longer a range)
+    const hits = (move: string, a: any) => { const r = getMultiHitRange(move, a); return [r.minHits, r.maxHits]; };
+    it('multi_hit_max: Skill Link makes 2-5 hit moves hit 5 times (no hit-count roll), even with Loaded Dice', () => {
+      expect(hits('bullet-seed', mon('a', { ability_id: 'skill-link' }))).toEqual([5, 5]);
+      expect(hits('bullet-seed', mon('a', { ability_id: 'skill-link', held_item_id: 'loaded-dice' }))).toEqual([5, 5]);
+      // Fixed-count moves are unchanged (PS: multihit isn't an array)
+      expect(hits('double-kick', mon('a', { ability_id: 'skill-link' }))).toEqual([2, 2]);
+      expect(hits('population-bomb', mon('a', { ability_id: 'skill-link' }))).toEqual([10, 10]);
+    });
+
+    it('multi_hit_max: a homebrew ability built only from it does the same', () => {
+      expect(hits('rock-blast', mon('a', { ability_id: 'homebrew', custom_ability: homebrew(passive('multi_hit_max')) }))).toEqual([5, 5]);
+    });
+
+    it('multi_hit_min: Loaded Dice makes Population Bomb hit 4-10 times (PS `targetHits -= random(7)`)', () => {
+      expect(hits('population-bomb', mon('a', { held_item_id: 'loaded-dice' }))).toEqual([4, 10]);
+      expect(hits('population-bomb', mon('a'))).toEqual([10, 10]);
+    });
   });
 
   describe('type status immunities', () => {
