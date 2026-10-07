@@ -406,6 +406,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'override_defending_stat', label: 'Hit the Target\'s Other Defense', parameters: [{ id: 'stat', label: 'Stat', type: 'select', options: ['defense', 'special-defense'] }] },
   // Field (room / terrain / weather) properties
   { id: 'reverse_speed_order', label: 'Reverse Speed Order', parameters: [] },
+  { id: 'priority_immunity', label: 'Foes\' Priority Moves Fail Against the Holder (Psychic Terrain; gate with check_grounded)', parameters: [] },
   { id: 'suppress_held_items', label: 'Suppress Held Items', parameters: [] },
   { id: 'choice_lock', label: 'Lock Into First Move (Choice)', parameters: [] },
   { id: 'swap_defenses', label: 'Swap Defense and Sp. Def', parameters: [] },

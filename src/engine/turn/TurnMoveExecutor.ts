@@ -21,6 +21,7 @@ import {
   getPassiveActionParameters,
   getModifiedMoveType,
   isTargetImmuneToPriority,
+  terrainBlocksPriority,
   getCombatantAccuracyMultiplier,
   getCombatantWeatherEvasion
 } from '../CombatantProperties';
@@ -441,6 +442,12 @@ export function executeMoveAction(
           '[ability]': abName
         });
         nextLogs.push(msg);
+        continue;
+      }
+
+      // Psychic Terrain (PS psychicterrain.condition.onTryHit)
+      if (terrainBlocksPriority(actor, target, moveData, engineContext)) {
+        nextLogs.push(`🧠 ${targetLogName} is protected by the ${session.field_effects?.terrain || 'Psychic'} Terrain!`);
         continue;
       }
 

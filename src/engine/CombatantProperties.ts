@@ -1298,6 +1298,20 @@ export function isTargetImmuneToPriority(attacker: any, target: any, move: any, 
   return false;
 }
 
+/**
+ * PS data/moves.ts psychicterrain.condition.onTryHit: a move whose priority (after Prankster, Gale Wings...) is above
+ * 0.1, aimed at a foe that is grounded and not semi-invulnerable, fails; self-targeting moves don't count. The terrain
+ * says so with a passive priority_immunity for its (grounded) holders, so a homebrew terrain can do the same.
+ */
+export function terrainBlocksPriority(attacker: any, target: any, move: any, state?: any): boolean {
+  if (!attacker || !target || attacker.side === target.side) return false;
+  const psTarget = getPsMove(move)?.target;
+  if (psTarget === 'self' || move.target_type === 'self' || move.target === 'user') return false;
+  if (getModifiedMovePriority(attacker, move, state) <= 0.1) return false;
+  if (isCombatantSemiInvulnerable(target, move, state).isInvulnerable) return false;
+  return checkDynamicProperty(target, state, 'priority_immunity');
+}
+
 export function isCombatantLevitating(combatant: any, state?: any): boolean {
   if (!combatant) return false;
   if (checkDynamicProperty(combatant, state, 'is_grounded')) return false;
