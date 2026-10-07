@@ -268,3 +268,23 @@ describe('Substitute bypass (PS data/moves.ts substitute.condition.onTryPrimaryH
     expect(hit('Howl', mon('a', 'player', { moves_details: { ...moves, Howl } }))('t').current_hp).toBeLessThan(200);
   });
 });
+
+describe('Metronome item (PS data/items.ts metronome.condition: onTryMove streak, onModifyDamage dmgMod[min(5, n)] / 4096)', () => {
+  const foe = mon('t', 'opponent');
+  const mods = (holder: any) => getDamageModifiers(holder, foe, moves.Tackle, { battleEngine: { combatants: [holder, foe] } }, 'damage');
+  it('1x, then 4915/4096, 5734/4096 ... capped at 2x for the same move in a row; a different move or a miss resets it', () => {
+    expect([0, 1, 2, 3, 4, 5, 9].map(n => mods(mon('a', 'player', { held_item_id: 'metronome', move_streak: n })).reduce((a, b) => a * b, 1) * 4096))
+      .toEqual([4096, 4915, 5734, 6553, 7372, 8192, 8192]);
+    let a = mon('a', 'player', { held_item_id: 'metronome' });
+    const streaks: number[] = [];
+    for (const [moveName, answers] of [['Tackle', {}], ['Tackle', {}], ['Tackle', { willHit_a_with_Tackle_on_t: false }], ['Tackle', {}], ['Ember', {}]] as const) {
+      a = turn([a, mon('t', 'opponent')], { a: [moveName, 't'] }, answers)('a');
+      streaks.push(a.move_streak);
+    }
+    expect(streaks).toEqual([0, 1, 2, 0, 0]);
+  });
+  it('homebrew: a custom item using [user.move_streak] scales the same way', () => {
+    const custom_held_item = { id: 'drum', triggers: [{ event: { id: 'passive', parameters: { owner: 'Attacker' } }, conditions: [], actions: [{ id: 'multiply_damage', parameters: { multiplier: '1 + 0.5 * [user.move_streak]' } }] }] };
+    expect(mods(mon('a', 'player', { held_item_id: 'drum', custom_held_item, move_streak: 2 }))).toEqual([2]);
+  });
+});

@@ -258,6 +258,7 @@ export function evaluateFormula(formula: string, user: CombatantState, target?: 
     parsed = parsed.replace(new RegExp(`\\[${prefix}\\.max_hp\\]`, 'g'), String(ent.max_hp || 1));
     parsed = parsed.replace(new RegExp(`\\[${prefix}\\.current_hp\\]`, 'g'), String(ent.current_hp || 0));
     parsed = parsed.replace(new RegExp(`\\[${prefix}\\.fallen_allies\\]`, 'g'), String(ent.fallen_allies || 0));
+    parsed = parsed.replace(new RegExp(`\\[${prefix}\\.move_streak\\]`, 'g'), String(ent.move_streak || 0));
     for (const stat of ['attack', 'defense', 'special-attack', 'special-defense', 'speed']) {
       const token = `[${prefix}.${stat}]`;
       if (parsed.includes(token)) parsed = parsed.split(token).join(String(getEffectiveStat(ent, stat, session)));

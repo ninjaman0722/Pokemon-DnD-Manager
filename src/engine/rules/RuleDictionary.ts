@@ -57,6 +57,7 @@ export const VARIABLES: OptionDef[] = [
   { id: 'user.level', label: 'User Level' },
   { id: 'user.max_hp', label: 'User Max HP' },
   { id: 'user.current_hp', label: 'User Current HP' },
+  { id: 'user.move_streak', label: 'User Same-Move Streak (times in a row, after the first)' },
   { id: 'user.fallen_allies', label: 'User Fainted Allies at Entry (count_fallen_allies)' },
   { id: 'target.max_hp', label: 'Target Max HP' },
   { id: 'target.current_hp', label: 'Target Current HP' },

@@ -218,7 +218,12 @@ export function executeMoveAction(
 
   nextLogs.push(`⚔️ ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`);
   // PS pokemon.lastMove (Encore, Disable, Torment); cleared on switch-out
-  if (!isDancerTriggered && !bouncedMove) actor.last_move_used = moveName;
+  if (!isDancerTriggered && !bouncedMove) {
+    // PS metronome item condition.onTryMove: the same move again after it worked last time adds one to the streak
+    actor.move_streak = sameMove(actor.last_move_used) && !actor.last_move_failed ? (actor.move_streak || 0) + 1 : 0;
+    actor.last_move_failed = true; // until it connects (PS moveLastTurnResult)
+    actor.last_move_used = moveName;
+  }
 
   // Extreme weather stops a move before it runs (PS data/conditions.ts desolateland / primordialsea onTryMove)
   const weatherFailure = weatherBlocksMove(actor, { ...moveData, name: moveData.name || moveName }, engineContext);
@@ -908,6 +913,7 @@ export function executeMoveAction(
       }
       totalDamage += hpLost;
       moveConnected = true;
+      if (!isDancerTriggered && !bouncedMove) actor.last_move_failed = false;
       // PS spreadMoveHit: a type-immune target counts as not hit (damage false), so 'ifHit' self-faint doesn't happen
       if (res.multiplier !== 0 || isStatusCategory) hitForSelfDestruct = true;
 

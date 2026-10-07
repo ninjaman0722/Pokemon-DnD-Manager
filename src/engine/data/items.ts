@@ -654,11 +654,12 @@ export const ItemMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/items.ts metronome.condition.onModifyDamage: dmgMod [4096, 4915, 5734, 6553, 7372, 8192][min(5, streak)]
   "metronome": [
     {
-      event: { id: "passive", parameters: {} },
-      conditions: [],
-      actions: [] // Requires move sequence tracking, passive placeholder rule
+      event: { id: "passive", parameters: { owner: "Attacker" } },
+      conditions: [{ id: "check_move_category", parameters: { operator: "Not Equal To", value: "status" } }],
+      actions: [{ id: "multiply_damage", parameters: { multiplier: "floor(4096 * (1 + 0.2 * min(5, [user.move_streak]))) / 4096", step: "Damage" } }]
     }
   ],
   // PS data/items.ts quickclaw.onFractionalPriority: a 20% roll for +0.1 (not a Mycelium Might status move)
