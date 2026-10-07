@@ -105,6 +105,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4203-4245.
   - PS: data/abilities.ts motordrive.onTryHit — "if (target !== source && move.type === 'Electric') { if (!this.boost({ spe: 1 })) {"
   - fix: add an absorb effect "Boost stat" (stat/stages params) to absorb_damage and apply it at TurnMoveExecutor.ts:614-627.
+  - FIXED 58d983d (absorb_damage boost_stat/boost_stages)
 
 ### moxie
 - no finding.
@@ -489,6 +490,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5837-5879.
   - PS: data/abilities.ts sapsipper.onTryHit — "if (target !== source && move.type === 'Grass') { if (!this.boost({ atk: 1 })) {"
   - fix: as motor-drive.
+  - PARTLY 58d983d: +1 Atk on absorb; the ally-side Grass move boost (onAllyTryHitSide) is still missing
 
 ### schooling
 - [missing-handler] [med] No effect: `schooling_active` has no consumer anywhere in the engine (grep), so Wishiwashi never enters School Form. Also lacks cantsuppress/no-copy flags.
@@ -689,6 +691,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6784-6826.
   - PS: data/abilities.ts stormdrain.onTryHit / onAnyRedirectTarget — "if (target !== source && move.type === 'Water') { if (!this.boost({ spa: 1 })) {" / "return this.effectState.target;"
   - fix: as motor-drive, plus a redirection property.
+  - FIXED 58d983d (boost + redirect)
 
 ### strong-jaw
 - [missing-handler] [high] Never triggers on official moves: flag "bite" isn't on PokeAPI moves and moveGroups.json has no bite group (Global note 2).
@@ -958,6 +961,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7974 — display_badge only.
   - PS: data/abilities.ts wellbakedbody.onTryHit — "if (target !== source && move.type === 'Fire') { if (!this.boost({ def: 2 })) { ... } return null;"
   - fix: absorb_damage Fire + the boost (needs the absorb-boost fix from motor-drive).
+  - FIXED 58d983d
 
 ### white-smoke
 - [wrong-scope] [med] Stat-drop blocking doesn't check who caused the drop: applyRuleResult calls evaluateStatStageReduction for any negative change (RuleEvaluator.ts:1272-1277; it computes isOpponentCaused at :1261 but only uses it for multiply_stat_stages). So White Smoke (and Clear Body, Full Metal Body, Hyper Cutter, Big Pecks, Keen Eye) also block self-inflicted drops such as Overheat's −2 SpA. Not traced whether move self-drops go through applyRuleResult — unsure for those; certain for rule-driven self drops.
@@ -983,6 +987,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - PS: data/abilities.ts windrider.onTryHit / onStart — "if (target !== source && move.flags['wind']) { if (!this.boost({ atk: 1 }, target, target)) {" / "if (pokemon.side.sideConditions['tailwind']) { this.boost({ atk: 1 }, pokemon, pokemon);"
   - fix: absorb-style immunity with +1 Atk on a wind move group; on_enter_field / Tailwind-start +1 Atk.
   - PARTLY 87557c8/5f74e5a: wind flags exist and the immunity covers only the holder; the +1 Attack and Tailwind trigger are still missing
+  - PARTLY 58d983d: wind absorb with +1 Atk done; the Tailwind / switch-in +1 Atk (onStart, onSideConditionStart) is still missing
 - [wrong-scope] [med] Latent: once wind flags exist, the unscoped multiply_damage 0 would zero every wind move on the field (the holder's and foes' against anyone).
   - ours: src/engine/data/abilities.ts:8047.
   - PS: data/abilities.ts windrider.onTryHit — "if (target !== source && move.flags['wind'])" (holder as target only)

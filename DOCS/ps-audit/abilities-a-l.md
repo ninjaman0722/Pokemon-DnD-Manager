@@ -490,6 +490,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2108-2125; `CombatantProperties.ts:1307-1308` (activateFlag), `turn/TurnMoveExecutor.ts:623-625` (sets it); grep `powered_up_by` finds no reader; `turn/TurnShared.ts:406-450` revertCombatantState doesn't clear it.
   - PS: flashfire.condition.onModifyAtk — "if (move.type === 'Fire' && attacker.hasAbility('flashfire')) { ... return this.chainModify(1.5);" (same for onModifySpA); flashfire.onEnd — "pokemon.removeVolatile('flashfire');"
   - fix: add a passive multiply_stat (or multiply_damage + check_is_attacker) gated on check_combatant_field powered_up_by_fire True and check_move_type fire; clear the flag on switch-out.
+  - FIXED 58d983d (poweredUpModifier at the Attack step; flag cleared on switch-out)
 
 ### flower-gift
 - [missing-handler] [low] Uses raw weather (X5); not restricted to Cherrim (PS only boosts when the holder is Cherrim).
@@ -842,10 +843,12 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3735-3757; modify_stat only runs in evaluateRuleBlock for event rules (`RuleEvaluator.ts:857`); absorption at `turn/TurnMoveExecutor.ts:610-632` doesn't apply stat changes.
   - PS: lightningrod.onTryHit — "if (!this.boost({ spa: 1 })) {"
   - fix: an absorb effect "Boost Sp. Atk" (or an on_hit_taken Blocked rule) that raises Sp. Atk.
+  - FIXED 58d983d
 - [missing-handler] [med] No redirection of single-target Electric moves in doubles.
   - ours: absent (lightning-rod not referenced in engine code).
   - PS: lightningrod.onAnyRedirectTarget — "return this.effectState.target;"
   - fix: a redirect property checked when resolving targets.
+  - FIXED 58d983d (findMoveRedirector; with several rods the first active one wins, not PS speed order)
 
 ### limber
 - [extra-behaviour] [med] Also protects allies (X7).
