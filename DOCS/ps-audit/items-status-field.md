@@ -80,6 +80,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:43-68 (pinchHpBerry), used at 298-302.
   - PS: data/items.ts figyberry.onEat: "this.heal(pokemon.baseMaxhp / 3); if (pokemon.getNature().minus === 'atk') { pokemon.addVolatile('confusion');" (Wiki: spa, Mago: spe, Aguav: spd, Iapapa: def.)
   - fix: give the helper a `stat` parameter and add `apply_status confused` when nature minus == stat.
+  - FIXED 17a4236 (check_nature_lowers; confusion goes through the normal immunities, e.g. Own Tempo)
 
 ### liechi / ganlon / petaya / apicot / salac berries
 - No findings (+1, or +2 with Ripen, at 1/4 HP; Gluttony is handled at TurnShared.ts:226-231).
