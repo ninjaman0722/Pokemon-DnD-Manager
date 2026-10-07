@@ -89,6 +89,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4120 — display_badge only.
   - PS: data/abilities.ts mirrorarmor.onTryBoost — "if (boost[b]! < 0) { ... delete boost[b]; if (source.hp) { ... this.boost(negativeBoost, source, target, null, true);"
   - fix: engine: in stat-stage reduction (evaluateStatStageReduction), when the target has a reflect-drops property and source ≠ target, apply the drop to the source instead (skip stats already at -6).
+  - FIXED 56d587e (Sticky Web's drop has no source here, so it is not bounced; PS bounces it to the foe's first active)
 
 ### misty-surge
 - [extra-behaviour] [high] Re-sets Misty Terrain at every turn start while the holder is active, so the terrain never ends and any other terrain set by a foe is overwritten next turn. PS sets it once on entry. Same pattern on psychic-surge, sand-stream, snow-warning, primordial-sea, orichalcum-pulse (and a–l: drizzle, drought, electric-surge, grassy-surge, hadron-engine, delta-stream, desolate-land).
@@ -167,6 +168,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4544 — display_badge only.
   - PS: data/abilities.ts opportunist.onFoeAfterBoost — "if (boost[i]! > 0) { boostPlus[i] = (boostPlus[i] || 0) + boost[i]!;" (applied onAnyAfterMove / onResidual)
   - fix: engine hook in stat-stage application: when a foe gains positive stages from anything but Opportunist/Mirror Herb, queue the same gains for the holder.
+  - FIXED 56d587e (copies at once, not after the move as PS onAnyAfterMove; Mirror Herb item added too)
 
 ### orichalcum-pulse
 - [missing-handler] [high] Sets sun but never boosts Attack: PS gives 5461/4096 (~1.33×) Attack in sun / harsh sun. Koraidon's main damage source is missing. (Hadron Engine, a–l slice, likely the same — check there.)
