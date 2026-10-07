@@ -3593,15 +3593,15 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "magic-bounce": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "bounce_reflectable",
           "parameters": {
-            "text": "[name]'s Magic Bounce is active!"
+            "target": "self"
           }
         }
       ]

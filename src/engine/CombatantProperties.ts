@@ -100,6 +100,11 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
     ]
   },
   {
+    id: 'bounce_reflectable',
+    label: 'Bounce Back Reflectable Moves (Magic Bounce)',
+    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
+  },
+  {
     id: 'ohko_immunity',
     label: 'Immune to One-Hit KO Moves (Sturdy)',
     parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]

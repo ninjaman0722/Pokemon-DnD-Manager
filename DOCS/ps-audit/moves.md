@@ -314,16 +314,19 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [wrong-value] [high] Final Gambit deals 0 damage. `self_destruct_move` sets the user's HP to 0 before the hit loop (TurnMoveExecutor.ts:295-300), then `fixed_damage_move{user_hp}` returns `attacker.current_hp` = 0 (DamageCalculator.ts:111-112). It also faints the user even on a miss.
   - PS: data/moves.ts finalgambit — "damageCallback(pokemon) { const damage = pokemon.hp; pokemon.faint(); return damage;" `selfdestruct: "ifHit",`.
   - fix: snapshot the user's HP before fainting; for `ifHit` moves faint only after a hit.
+  - FIXED 139e10a
 
 ### memento (1905), healing-wish (2365), lunar-dance (2787)
 - [wrong-scope] [med] The user faints before the move resolves, even if it misses, is blocked (Protect, Good as Gold) or fails; PS faints only `ifHit`. Healing Wish / Lunar Dance never heal the replacement (no slot condition). Damp also blocks all three because Damp keys off `self_destruct_move` (TurnMoveExecutor.ts:136-159).
   - PS: data/moves.ts memento `selfdestruct: "ifHit",`; healingwish "slotCondition: 'healingwish'," condition onSwitchIn "target.heal(target.maxhp);" + cure status (lunardance also restores PP); data/abilities.ts damp "if (['explosion', 'mindblown', 'mistyexplosion', 'selfdestruct'].includes(effect.id)) {".
   - fix: `self_destruct_move{when:'ifHit'}`; add a healing-wish/lunar-dance slot heal on the next switch-in; restrict Damp to the four PS ids.
+  - PARTLY 139e10a: faint only if it hits; Damp limited to the PS four; Healing Wish / Lunar Dance slot heal not modelled
 
 ### grudge* (2078)
 - [wrong-value] [med] Grudge makes the user faint (`self_destruct_move`); `destiny_bond_move` has no reader. PS: user stays in; if it faints to a move, that move's PP drops to 0.
   - PS: data/moves.ts grudge condition onFaint — "if (effect.effectType === 'Move' && !effect.flags['futuremove'] && source.lastMove) {" … "source.moveSlots[…].pp = 0".
   - fix: remove `self_destruct_move`; add a `grudge` volatile.
+  - PARTLY 139e10a: no longer faints the user; the grudge volatile (PP to 0) is not modelled
 
 ### tera-blast (4158)
 - [wrong-value] [high] Every Tera Blast lowers the target's Atk and SpA by 1. PokéAPI lists `stat_changes: [attack −1, special-attack −1]` (the Stellar self-drop) with `meta: null`, so the translator emits `modify_stat` on 'target' at 100%. PS applies the drop to the user and only when Terastallized Stellar.

@@ -336,6 +336,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1308-1326; `turn/TurnMoveExecutor.ts:136-150` (`isExplosive` = any self_destruct_move or recoil_half_hp_move); MoveMechanics self_destruct_move on explosion, final-gambit, grudge, healing-wish, lunar-dance, memento, misty-explosion, self-destruct.
   - PS: damp.onAnyTryMove — "if (['explosion', 'mindblown', 'mistyexplosion', 'selfdestruct'].includes(effect.id)) {"
   - fix: gate Damp on a moveGroups `explosion` list (those four ids).
+  - FIXED 139e10a (Grudge no longer self-destructs; Damp skips the ifHit moves)
 - [missing-handler] [low] Not bypassed by a Mold Breaker user's explosion.
   - ours: `turn/TurnMoveExecutor.ts:141-150` (no bypass check).
   - PS: damp — "flags: { breakable: 1 },"

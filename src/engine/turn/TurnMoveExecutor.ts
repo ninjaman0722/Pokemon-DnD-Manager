@@ -82,7 +82,8 @@ export function executeMoveAction(
   statusUpdates: Record<string, any[]>,
   statStageUpdates: Record<string, Record<string, number>>,
   nextLogs: string[],
-  isDancerTriggered: boolean = false
+  isDancerTriggered: boolean = false,
+  bouncedMove: any = null // PS magicbounce: the reflected move (useMove: no PP, Disable or choice lock; can't bounce again)
 ) {
   const actorLogName = actor.name || actor.species_id;
   const engineContext = {
@@ -98,11 +99,11 @@ export function executeMoveAction(
   // the same move twice in a row)
   const sameMove = (a: unknown) => toPsId(a) === toPsId(moveName);
   const isDisabled = actor.status_conditions?.some((s: any) => statusId(s.type) === 'disable' && sameMove(s.move || s.disabled_move));
-  if (isDisabled) {
+  if (isDisabled && !bouncedMove) {
     nextLogs.push(`❌ ${actorLogName}'s ${moveName.replace(/-/g, ' ')} is disabled and cannot be used!`);
     return;
   }
-  if (actor.status_conditions?.some((s: any) => statusId(s.type) === 'torment') && sameMove(actor.last_move_used) && toPsId(moveName) !== 'struggle') {
+  if (!bouncedMove && actor.status_conditions?.some((s: any) => statusId(s.type) === 'torment') && sameMove(actor.last_move_used) && toPsId(moveName) !== 'struggle') {
     nextLogs.push(`❌ ${actorLogName} can't use ${moveName.replace(/-/g, ' ')} twice in a row because of Torment!`);
     return;
   }
@@ -136,7 +137,7 @@ export function executeMoveAction(
 
   const isChoiceLocked = checkDynamicProperty(actor, engineContext, 'choice_lock');
 
-  if (isChoiceLocked) {
+  if (isChoiceLocked && !bouncedMove) {
     const normMove = moveName.toLowerCase().replace(/[\s_-]+/g, '');
     const normFirst = (actor.first_move_used || '').toLowerCase().replace(/[\s_-]+/g, '');
     if (normFirst && normMove !== normFirst) {
@@ -149,7 +150,7 @@ export function executeMoveAction(
   }
 
   const moveLower = moveName.toLowerCase().replace(/ /g, '-');
-  const moveData = withShowdownData({ name: moveName, ...(actor.moves_details?.[moveName] || {
+  const moveData = withShowdownData({ name: moveName, ...(bouncedMove || actor.moves_details?.[moveName] || {
     power: 80,
     accuracy: 100,
     type: 'normal',
@@ -191,7 +192,7 @@ export function executeMoveAction(
   const rules = customRules.length > 0 ? customRules : mergeMoveRules(showdownMoveRules(moveData), MoveMechanics[moveNameKey] || []);
   const moveWithTriggers = { ...moveData, triggers: rules };
 
-  if (actor.moves_details?.[moveName]) {
+  if (actor.moves_details?.[moveName] && !bouncedMove) {
     const currentPP = actor.moves_details[moveName].pp !== undefined ? actor.moves_details[moveName].pp : 20;
     if (currentPP <= 0) {
       nextLogs.push(`⚠️ ${actorLogName} is out of PP for ${moveName.replace(/-/g, ' ')}!`);
@@ -202,7 +203,7 @@ export function executeMoveAction(
 
   nextLogs.push(`⚔️ ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`);
   // PS pokemon.lastMove (Encore, Disable, Torment); cleared on switch-out
-  if (!isDancerTriggered) actor.last_move_used = moveName;
+  if (!isDancerTriggered && !bouncedMove) actor.last_move_used = moveName;
 
   // Extreme weather stops a move before it runs (PS data/conditions.ts desolateland / primordialsea onTryMove)
   const weatherFailure = weatherBlocksMove(actor, { ...moveData, name: moveData.name || moveName }, engineContext);
@@ -400,6 +401,36 @@ export function executeMoveAction(
   let moveConnected = false;
   let hitForSelfDestruct = false;
 
+  // PS data/abilities.ts magicbounce.onTryHit / onAllyTryHitSide: a reflectable move aimed at the holder (or, for a
+  // side move such as Stealth Rock, at its side) is used again by the holder at the user (useMove: hasBounced, so it
+  // can't bounce back). Not the user's own move, not while the holder is semi-invulnerable; Mold Breaker ignores
+  // Magic Bounce (breakable). Protect (onTryHit priority 3) is checked first.
+  const bounces = (holder: any): boolean => {
+    if (bouncedMove || !holder || holder.id === actor.id || holder.current_hp <= 0) return false;
+    if (!moveHasFlag({ ...moveData, name: moveName }, 'reflectable')) return false;
+    if (isCombatantSemiInvulnerable(holder, moveData, engineContext).isInvulnerable) return false;
+    const bypassed = doesAttackerBypassAbilities(actor, engineContext) && isBreakableAbility(holder);
+    return checkDynamicProperty(bypassed ? withoutAbility(holder) : holder, engineContext, 'bounce_reflectable');
+  };
+  const bounceBack = (holder: any) => {
+    const holderName = holder.name || holder.species_id;
+    nextLogs.push(`🪞 ${holderName} bounced the ${moveName.replace(/-/g, ' ')} back!`);
+    const moveType = getModifiedMoveType(holder, moveData.type || 'Normal', engineContext).toLowerCase();
+    const backPreview = { targetResolutions: [{
+      targetId: actor.id, targetName: actorLogName, resolutionText: '',
+      multiplier: getMoveTypeMultiplier(moveType, actor, session, { ...engineContext, attacker: holder })
+    }] };
+    executeMoveAction(holder, moveName, backPreview, activeStates, combatantsAll, session, dmOverrides, {}, nextActiveIds,
+      _switchedOutClones, pendingFaints, pendingPivots, hpUpdates, statusUpdates, statStageUpdates, nextLogs, false, moveData);
+  };
+  if (!skipResolutions && getPsMove(moveData)?.target === 'foeSide') {
+    const sideHolder = activeStates.find((c: any) => c.side !== actor.side && bounces(c));
+    if (sideHolder) {
+      bounceBack(sideHolder);
+      skipResolutions = true;
+    }
+  }
+
   if (!skipResolutions) {
     for (const res of preview.targetResolutions) {
       let resolvedTargetId = res.targetId;
@@ -462,6 +493,11 @@ export function executeMoveAction(
       }
       
       if (isBlocked) {
+        continue;
+      }
+
+      if (bounces(target)) {
+        bounceBack(target);
         continue;
       }
 
