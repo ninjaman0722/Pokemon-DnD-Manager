@@ -351,3 +351,18 @@ describe('Pinch HP berries confuse a nature that dislikes them (PS data/items.ts
     expect(has(hit('Hardy'), /poison/i)).toBe(true);
   });
 });
+
+describe('Starf Berry (PS data/items.ts starfberry.onEat: +2 to a random stat below +6; Ripen doubles)', () => {
+  const eat = (answers: Record<string, any>, extra: Record<string, any> = {}) =>
+    turn([mon('a', 'player'), mon('t', 'opponent', { current_hp: 60, held_item_id: 'starf-berry', ...extra })], { a: ['Tackle', 't'] }, answers)('t');
+  it('the table picks the stat: +2 there (+4 with Ripen)', () => {
+    const t = eat({ randomStat_t: 'speed' });
+    expect(atk(t, /^speed$/i)).toBe(2);
+    expect(atk(t, /^attack$/i)).toBe(0);
+    expect(atk(eat({ randomStat_t: 'defense' }, { ability_id: 'ripen' }), /^defense$/i)).toBe(4);
+  });
+  it('homebrew: boost_random_stat on a custom move', () => {
+    const luck = { Luck: status('Luck', { custom: true, triggers: [{ event: { id: 'on_attack_hit' }, conditions: [], actions: [{ id: 'boost_random_stat', parameters: { target: 'self', stages: 1 } }] }] }) };
+    expect(atk(turn([mon('a', 'player', { moves_details: luck }), mon('t', 'opponent')], { a: ['Luck', 'a'] }, { randomStat_a: 'special-defense' })('a'), /^special-?defense$/i)).toBe(1);
+  });
+});

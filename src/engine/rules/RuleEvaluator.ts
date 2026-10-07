@@ -1356,6 +1356,18 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         }
         break;
 
+      case 'boost_random_stat':
+        // PS starfberry.onEat: this.sample() over atk/def/spa/spd/spe below +6 -> the table picks; nothing if all are maxed
+        for (const t of targets) {
+          const open = ['attack', 'defense', 'special-attack', 'special-defense', 'speed'].filter(s => getStatStageValue(t.stat_stages || {}, s) < 6);
+          if (open.length === 0) continue;
+          const stat: string = rollFor(`randomStat_${t.id}`, `Which stat of ${nameOf(t)} rises?`, {
+            choices: open.map(s => ({ value: s, label: s.replace(/-/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase()) }))
+          }, context.dmOverrides);
+          result.statModifications.push({ targetId: t.id, stat, stages: evaluateFormula(String(params.stages ?? 2), user, t, context), sourceId: user.id });
+        }
+        break;
+
       case 'moody_trigger':
         for (const t of targets) {
           const stats = ['attack', 'defense', 'special-attack', 'special-defense', 'speed'];

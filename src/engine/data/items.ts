@@ -356,11 +356,24 @@ export const ItemMechanics: Record<string, Rule[]> = {
     {
       event: { id: "on_hp_drops_below", parameters: { threshold: 25 } },
       conditions: [
-        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } }
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" } }
       ],
       actions: [
-        // Starf raises a random stat sharply. We can model it by boosting all stats or raising Attack/Sp.Atk sharply.
-        { id: "modify_stat", parameters: { target: "self", stat: "Attack", stages: 2 } },
+        // PS data/items.ts starfberry.onEat: +2 to a random stat below +6 (the table picks)
+        { id: "boost_random_stat", parameters: { target: "self", stages: 2 } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    },
+    {
+      event: { id: "on_hp_drops_below", parameters: { threshold: 25 } },
+      conditions: [
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" } }
+      ],
+      actions: [
+        // Ripen doubles it (PS ripen.onTryEatItem / onChangeBoost: +4)
+        { id: "boost_random_stat", parameters: { target: "self", stages: 4 } },
         { id: "consume_held_item", parameters: { target: "self" } }
       ]
     }
