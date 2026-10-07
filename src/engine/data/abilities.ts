@@ -4000,16 +4000,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "mirror-armor": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Mirror Armor is active!"
-          }
+          "id": "mirror_armor",
+          "parameters": {}
         }
       ]
     }
@@ -4427,16 +4425,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "opportunist": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Opportunist is active!"
-          }
+          "id": "opportunist",
+          "parameters": {}
         }
       ]
     }

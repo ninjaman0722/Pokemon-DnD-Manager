@@ -1580,6 +1580,7 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     if (t) t.current_hp = Math.min(t.max_hp, t.current_hp + heal.amount);
   }
 
+  const herbsUsed = new Set<any>();
   for (const mod of res.statModifications) {
     const t = find(mod.targetId);
     if (!t) continue;
@@ -1597,6 +1598,16 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
         const verb = m < 0 ? 'inverted' : m > 1 ? 'doubled' : 'modified';
         res.badges.push(`${m < 0 ? '🔄' : '✨'} ${t.name}'s ${act.sourceName} ${verb} the stat modification!`);
       }
+    }
+    // PS mirrorarmor.onTryBoost: a drop from another Pokémon goes back to it (not one already bounced; not at -6)
+    if (stages < 0 && !abilityIgnored && cause && cause.id !== t.id && mod.source !== 'mirror_armor' &&
+        checkDynamicProperty(t, state, 'mirror_armor')) {
+      if (getStatStageValue(t.stat_stages || {}, stat) === -6) continue;
+      if (cause.current_hp > 0) {
+        res.badges.push(`🪞 ${t.name}'s ${abilityName(t)} reflected the stat drop!`);
+        res.statModifications.push({ targetId: cause.id, stat: mod.stat, stages, sourceId: t.id, source: 'mirror_armor' });
+      }
+      continue;
     }
     // PS clearbody / hypercutter / bigpecks / keeneye / clearamulet.onTryBoost: `if (source && target === source) return;`
     if (stages < 0 && !abilityIgnored && isOpponentCaused) {
@@ -1625,10 +1636,27 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     const diff = next - current;
     const degree = Math.abs(diff) === 2 ? 'sharply ' : Math.abs(diff) >= 3 ? 'drastically ' : '';
     res.badges.push(`📈 ${t.name}'s ${stat} ${degree}${diff > 0 ? 'rose' : 'fell'}!`);
+    // PS opportunist / mirrorherb.onFoeAfterBoost: a foe's rise (not a copied one) is copied by the holder
+    if (diff > 0 && mod.source !== 'opportunist') {
+      for (const c of state.combatants) {
+        if (c.side === t.side || c.current_hp <= 0) continue;
+        const copy = getPassiveActionParameters(c, state, 'opportunist')[0];
+        if (!copy) continue;
+        res.statModifications.push({ targetId: c.id, stat: mod.stat, stages: diff, sourceId: c.id, source: 'opportunist' });
+        if (copy.parameters?.consume === true || norm(copy.parameters?.consume) === 'true') herbsUsed.add(c);
+      }
+    }
     if (diff < 0) {
       t.stat_was_lowered = true;
       if (isOpponentCaused) t.stat_dropped_by_opponent = true;
     }
+  }
+  // PS mirrorherb.onUse: the herb is used up once it has copied (all of one effect's rises)
+  for (const c of herbsUsed) {
+    res.badges.push(`🌿 ${nameOf(c)} used up its ${String(c.held_item_id || 'item').replace(/-/g, ' ')}!`);
+    c.held_item_id = null;
+    c.held_item_consumed = true;
+    c.item_lost = true;
   }
 
   for (const app of res.statusApplications) {

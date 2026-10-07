@@ -279,3 +279,50 @@ describe('Unburden (unburden.onAfterUseItem / onTakeItem -> volatile; onModifySp
     expect(getEffectiveSpeed(taken)).toBe(240);
   });
 });
+
+describe('Mirror Armor / Opportunist (mirrorarmor.onTryBoost, opportunist.onFoeAfterBoost)', () => {
+  const sm = {
+    ...moves,
+    Growl: { name: 'Growl', type: 'normal', category: 'status', power: 0, accuracy: 100 },
+    'Swords Dance': { name: 'Swords Dance', type: 'normal', category: 'status', power: 0, accuracy: null }
+  };
+  const atk = (c: any) => Object.entries(c.stat_stages || {}).find(([k]) => /^att/i.test(k))?.[1] ?? 0;
+  it("Mirror Armor bounces a foe's Growl back; without it the holder drops", () => {
+    const get = turn([mon('a', 'player', { moves_details: sm }), mon('t', 'opponent', { ability_id: 'mirror-armor', moves_details: sm })], { a: ['Growl', 't'] });
+    expect(atk(get('t'))).toBe(0);
+    expect(atk(get('a'))).toBe(-1);
+    const plain = turn([mon('a', 'player', { moves_details: sm }), mon('t', 'opponent', { moves_details: sm })], { a: ['Growl', 't'] });
+    expect(atk(plain('t'))).toBe(-1);
+    expect(atk(plain('a'))).toBe(0);
+  });
+
+  it('two Mirror Armors bounce only once; Mold Breaker goes through', () => {
+    const both = turn([mon('a', 'player', { ability_id: 'mirror-armor', moves_details: sm }), mon('t', 'opponent', { ability_id: 'mirror-armor', moves_details: sm })], { a: ['Growl', 't'] });
+    expect(atk(both('a'))).toBe(-1);
+    expect(atk(both('t'))).toBe(0);
+    const mb = turn([mon('a', 'player', { ability_id: 'mold-breaker', moves_details: sm }), mon('t', 'opponent', { ability_id: 'mirror-armor', moves_details: sm })], { a: ['Growl', 't'] });
+    expect(atk(mb('t'))).toBe(-1);
+  });
+
+  it("Opportunist copies a foe's Swords Dance (+2); an ally of the user does not", () => {
+    const get = turn([mon('a', 'player', { moves_details: sm }), mon('t', 'opponent', { ability_id: 'opportunist', moves_details: sm })], { a: ['Swords Dance', 'a'] });
+    expect(atk(get('a'))).toBe(2);
+    expect(atk(get('t'))).toBe(2);
+    const ally = turn([mon('a', 'player', { moves_details: sm }), mon('b', 'player', { ability_id: 'opportunist', moves_details: sm })], { a: ['Swords Dance', 'a'] });
+    expect(atk(ally('b'))).toBe(0);
+  });
+
+  it('Mirror Herb (mirrorherb.onFoeAfterBoost / onUse) copies once and is used up', () => {
+    const get = turn([mon('a', 'player', { moves_details: sm }), mon('t', 'opponent', { held_item_id: 'mirror-herb', moves_details: sm })], { a: ['Swords Dance', 'a'] });
+    expect(atk(get('t'))).toBe(2);
+    expect(get('t').held_item_id).toBeFalsy();
+    expect(atk(turn([mon('a', 'player', { moves_details: sm }), mon('t', 'opponent', { moves_details: sm })], { a: ['Swords Dance', 'a'] })('t'))).toBe(0);
+  });
+
+  it('homebrew: mirror_armor and opportunist actions', () => {
+    const get = turn([mon('a', 'player', { moves_details: sm }), mon('t', 'opponent', { ability_id: 'hb', custom_ability: custom('mirror_armor'), moves_details: sm })], { a: ['Growl', 't'] });
+    expect(atk(get('a'))).toBe(-1);
+    const opp = turn([mon('a', 'player', { moves_details: sm }), mon('t', 'opponent', { ability_id: 'hb', custom_ability: custom('opportunist'), moves_details: sm })], { a: ['Swords Dance', 'a'] });
+    expect(atk(opp('t'))).toBe(2);
+  });
+});

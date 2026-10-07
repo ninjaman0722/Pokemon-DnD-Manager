@@ -1065,6 +1065,10 @@ export const ItemMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/items.ts mirrorherb.onFoeAfterBoost / onUse: copies a foe's stat rises once, then is used up
+  "mirror-herb": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "opportunist", parameters: { consume: true } }] }
+  ],
   // PS sim/battle.ts checkMoveMakesContact: attacker.hasItem('protectivepads') -> no contact effects
   "protective-pads": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "prevents_contact", parameters: {} }] }
