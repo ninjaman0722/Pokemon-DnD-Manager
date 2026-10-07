@@ -999,15 +999,16 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [],
       "actions": [
         {
-          "id": "multiply_stat",
+          "id": "modify_accuracy",
           "parameters": {
-            "stat": "accuracy",
-            "multiplier": 1.3
+            "multiplier": "5325/4096"
           }
         }
       ]
@@ -2872,7 +2873,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Attacker"
+        }
       },
       "conditions": [
         {
@@ -2885,11 +2888,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ],
       "actions": [
         {
-          "id": "multiply_stat",
+          "id": "modify_accuracy",
           "parameters": {
-            "target": "self",
-            "stat": "accuracy",
-            "multiplier": 0.8
+            "multiplier": "3277/4096"
           }
         }
       ]
@@ -3109,16 +3110,31 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "illuminate": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "immunity",
           "parameters": {
-            "text": "[name]'s Illuminate is active!"
+            "target": "self",
+            "immunity_type": "Stat Changes",
+            "stat": "Accuracy"
           }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "ignore_evasion",
+          "parameters": {}
         }
       ]
     }
@@ -3429,16 +3445,24 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "actions": [
         {
           "id": "immunity",
-
           "parameters": {
-
             "target": "self",
-
             "immunity_type": "Stat Changes",
-
             "stat": "Accuracy"
-
           }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "ignore_evasion",
+          "parameters": {}
         }
       ]
     }
@@ -3841,16 +3865,31 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "minds-eye": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "immunity",
           "parameters": {
-            "text": "[name]'s Mind's Eye is active!"
+            "target": "self",
+            "immunity_type": "Stat Changes",
+            "stat": "Accuracy"
           }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "ignore_evasion",
+          "parameters": {}
         }
       ]
     }
@@ -5779,7 +5818,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
         {
@@ -5792,11 +5833,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ],
       "actions": [
         {
-          "id": "multiply_stat",
+          "id": "modify_accuracy",
           "parameters": {
-            "target": "self",
-            "stat": "evasion",
-            "multiplier": 1.25
+            "multiplier": "3277/4096"
           }
         }
       ]
@@ -6297,24 +6336,24 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
       "conditions": [
         {
           "id": "check_weather",
           "parameters": {
             "operator": "Equal To",
-            "weather_value": "Snow"
+            "weather_value": "Hail"
           }
         }
       ],
       "actions": [
         {
-          "id": "multiply_stat",
+          "id": "modify_accuracy",
           "parameters": {
-            "target": "self",
-            "stat": "evasion",
-            "multiplier": 1.25
+            "multiplier": "3277/4096"
           }
         }
       ]
@@ -7218,15 +7257,26 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "tangled-feet": [
     {
       "event": {
-        "id": "on_turn_start",
-        "parameters": {}
+        "id": "passive",
+        "parameters": {
+          "owner": "Target"
+        }
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_status",
+          "parameters": {
+            "target": "self",
+            "operator": "Specific Status",
+            "status_value": "confusion"
+          }
+        }
+      ],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "modify_accuracy",
           "parameters": {
-            "text": "[name]'s Tangled Feet is active!"
+            "multiplier": "0.5"
           }
         }
       ]
@@ -7896,15 +7946,17 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "victory-star": [
     {
       "event": {
-        "id": "on_turn_start",
-        "parameters": {}
+        "id": "passive",
+        "parameters": {
+          "owner": "Attacker Side"
+        }
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "modify_accuracy",
           "parameters": {
-            "text": "[name]'s Victory Star is active!"
+            "multiplier": "4506/4096"
           }
         }
       ]

@@ -53,6 +53,9 @@ for (const [id, m] of Object.entries(Moves)) {
   if (m.ignoreImmunity) e.ignoreImmunity = m.ignoreImmunity;
   if (m.breaksProtect) e.breaksProtect = true;
   if (m.ohko) e.ohko = m.ohko;
+  // Never-miss moves and evasion-ignoring moves (PS sim/battle-actions.ts hitStepAccuracy: accuracy true, ignoreEvasion)
+  if (m.accuracy === true) e.accuracy = true;
+  if (m.ignoreEvasion) e.ignoreEvasion = true;
   // Field effects the move sets (PS sim/battle-actions.ts moveHit: field.setWeather / setTerrain / addPseudoWeather)
   // and the side condition (hazards, Tailwind, screens: side.addSideCondition)
   for (const k of ['weather', 'terrain', 'pseudoWeather', 'sideCondition']) if (m[k]) e[k] = m[k];

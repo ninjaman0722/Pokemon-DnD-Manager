@@ -33,7 +33,7 @@ describe('extractAbilityProperties', () => {
     expect(p.block_intimidate).toBe(true);
   });
 
-  it('derives Ruin flags, recoil, accuracy and weather evasion', () => {
+  it('derives Ruin flags and recoil (accuracy / evasion multipliers are read from the triggers)', () => {
     const p = extractAbilityProperties([
       passive([{ id: 'stat_aura', parameters: { stat: 'Sp. Def', multiplier: 0.75 } }]),
       passive([{ id: 'contact_recoil', parameters: { percent: '12.5' } }]),
@@ -44,8 +44,7 @@ describe('extractAbilityProperties', () => {
     expect(p.stat_aura).toBe(true);
     expect(p.beads_of_ruin_active).toBe(true);
     expect(p.contact_recoil_percent).toBe(0.125);
-    expect(p.accuracy_multiplier).toBe(1.3);
-    expect(p.weather_evasion).toEqual({ sandstorm: 0.8 });
+    expect((p as any).accuracy_multiplier).toBeUndefined();
     expect(p.heal_on_type).toEqual(['Water']);
     expect(p.power_up_on_type).toEqual({ Fire: 'Boost Fire' });
   });

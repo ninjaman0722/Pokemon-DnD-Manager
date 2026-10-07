@@ -1,0 +1,75 @@
+// The hit chance of a move on one target, step by step as PS sim/battle-actions.ts hitStepAccuracy.
+import { checkDynamicProperty, getDamageModifiers, getPassiveStatMultiplier, isCombatantSemiInvulnerable } from './CombatantProperties';
+import { psModify, chainModifiers } from './DamageCalculator';
+import { getMoveAction } from './turn/TurnShared';
+import { getPsMove, toPsId } from './psMoves';
+
+const hasType = (c: any, type: string) => (c?.types || []).some((t: string) => String(t).toLowerCase() === type.toLowerCase());
+
+/**
+ * One-hit-KO accuracy (PS hitStepAccuracy `if (move.ohko)`): base 30, or 20 for an Ice OHKO (Sheer Cold) from a
+ * user without that type; + (user level - target level); the target is immune when its level is higher or it has
+ * the OHKO's type. Homebrew: the ohko_move action's base_accuracy, target_immunity_type and non_type_accuracy.
+ */
+function ohkoSpec(move: any): { base: number; type?: string; nonTypeAccuracy?: number } | null {
+  const ps = getPsMove(move);
+  const action = getMoveAction(move?.name || '', 'ohko_move', move);
+  if (!ps?.ohko && !action) return null;
+  const p = action?.parameters || {};
+  const type = p.target_immunity_type || (typeof ps?.ohko === 'string' ? ps.ohko : undefined);
+  const nonTypeAccuracy = p.non_type_accuracy ?? p.non_ice_accuracy ?? (typeof ps?.ohko === 'string' ? 20 : undefined);
+  return { base: Number(p.base_accuracy) || 30, type: type || undefined, nonTypeAccuracy: nonTypeAccuracy ?? undefined };
+}
+
+/** The stage multiplier PS applies once: trunc(acc * (3 + s) / 3) or trunc(acc * 3 / (3 - s)). */
+function applyStage(accuracy: number, stage: number): number {
+  if (stage > 0) return Math.trunc(accuracy * (3 + stage) / 3);
+  if (stage < 0) return Math.trunc(accuracy * 3 / (3 - stage));
+  return accuracy;
+}
+
+/**
+ * `true` = can't miss (no roll), 'immune' = the OHKO move fails, else the % chance to hit:
+ * 1. OHKO moves skip every modifier (level formula above).
+ * 2. Otherwise a never-miss move (PokéAPI accuracy null, PS `accuracy: true`) stays true; a numbered one gets the
+ *    ModifyAccuracy chain (modify_accuracy rules with damage-rule owners: Compound Eyes, Hustle, Victory Star, Wide /
+ *    Zoom Lens are the attacker's (side's); Bright Powder, Lax Incense, Sand Veil, Snow Cloak, Tangled Feet the
+ *    target's, skipped under Mold Breaker when breakable; homebrew multiply_stat accuracy / evasion passives too),
+ *    then ONE stage = clamp(accuracy stage - evasion stage, -6, 6). Unaware zeroes the other side's stage; Keen Eye,
+ *    Mind's Eye, Illuminate (ignore_evasion) and PS ignoreEvasion moves skip the evasion stage.
+ * 3. Self-targeting status moves and Toxic from a Poison type always hit; No Guard on either side (PS noguard
+ *    onAnyAccuracy) too.
+ */
+export function getHitAccuracy(attacker: any, target: any, move: any, state: any): number | true | 'immune' {
+  const ps = getPsMove(move);
+  const raw = move?.accuracy;
+  let accuracy: number | true = ps?.accuracy === true || raw === true || raw == null || Number(raw) <= 0 ? true : Number(raw);
+  const ohko = ohkoSpec(move);
+  const semiInvulnerable = target && target.id !== attacker?.id && isCombatantSemiInvulnerable(target, move, state).isInvulnerable;
+  if (ohko) {
+    if (!semiInvulnerable) {
+      accuracy = ohko.type && ohko.nonTypeAccuracy !== undefined && !hasType(attacker, ohko.type) ? ohko.nonTypeAccuracy : ohko.base;
+      const level = (c: any) => Number(c?.level) || 50;
+      if (level(attacker) < level(target) || (ohko.type && hasType(target, ohko.type))) return 'immune';
+      accuracy += level(attacker) - level(target);
+    }
+  } else if (accuracy !== true) {
+    const withMove = { ...state, attacker, move };
+    const mods = [
+      ...getDamageModifiers(attacker, target, move, withMove, 'accuracy'),
+      getPassiveStatMultiplier(attacker, withMove, 'accuracy'),
+      1 / getPassiveStatMultiplier(target, withMove, 'evasion')
+    ];
+    accuracy = psModify(accuracy, chainModifiers(mods));
+    const bypassState = { ...state, attacker, target };
+    const unaware = (c: any) => checkDynamicProperty(c, bypassState, 'ignore_stat_stages', { target: 'opponent' });
+    let stage = unaware(target) ? 0 : Math.max(-6, Math.min(6, Number(attacker?.stat_stages?.accuracy) || 0));
+    const ignoresEvasion = !!ps?.ignoreEvasion || checkDynamicProperty(attacker, bypassState, 'ignore_evasion') || unaware(attacker);
+    if (!ignoresEvasion) stage = Math.max(-6, Math.min(6, stage - (Number(target?.stat_stages?.evasion) || 0)));
+    accuracy = applyStage(accuracy, stage);
+  }
+  const selfStatus = String(move?.category || '').toLowerCase() === 'status' && (ps?.target === 'self' || target?.id === attacker?.id);
+  if (selfStatus || (toPsId(move?.name) === 'toxic' && hasType(attacker, 'poison'))) return true;
+  const noGuard = [attacker, target].some(c => c && checkDynamicProperty(c, state, 'no_guard_active'));
+  return noGuard ? true : accuracy;
+}

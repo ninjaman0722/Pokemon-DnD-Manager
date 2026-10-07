@@ -4,6 +4,7 @@ import { resolveTurn } from '../TurnResolver';
 import { calculateTurnPreview } from '../TurnPreviewCalculator';
 import { isImmuneToStatus, getPassiveActionParameters, getPassiveStatMultiplier, evaluateStatStageReduction, isTargetImmuneToPriority, getModifiedMovePriority, getDamageModifiers, checkDynamicProperty } from '../CombatantProperties';
 import { handleFaintAbilities } from '../turn/TurnShared';
+import { getHitAccuracy } from '../accuracy';
 
 // Every damage-step multiplier of one hit multiplied together (getDamageModifiers per PS step)
 const getPassiveDamageMultiplier = (a: any, d: any, m: any, s: any, t = 1, c = false) =>
@@ -1150,8 +1151,8 @@ describe('Abilities Backlog Integration Tests', () => {
       const attackMult = getPassiveStatMultiplier(pkmn, state, 'attack');
       expect(attackMult).toBe(1.5);
       
-      const accMult = getPassiveStatMultiplier(pkmn, state, 'accuracy');
-      expect(accMult).toBe(0.8);
+      // PS hustle.onSourceModifyAccuracy: modify(100, 3277/4096) = trunc(329747 / 4096) = 80
+      expect(getHitAccuracy(pkmn, createMockPokemon('foe', 'opponent', 'none'), { ...move, accuracy: 100 }, state)).toBe(80);
     });
 
     it('should boost ally Special damage for Battery', () => {

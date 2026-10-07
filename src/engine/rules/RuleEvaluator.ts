@@ -148,6 +148,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_grounded', label: 'Entity is Grounded', parameters: [target] },
   { id: 'check_dynamic_property', label: 'Entity Has Dynamic Property', parameters: [target, { id: 'operator', label: 'Has Property', type: 'select', options: ['Equal To', 'Not Equal To'] }, { id: 'property_name', label: 'Property Name', type: 'string', placeholder: 'e.g. comatose_status_treatment' }] },
   { id: 'check_move_secondary', label: 'Move has Secondary Effect', parameters: [{ id: 'operator', label: 'Is Secondary', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
+  { id: 'check_will_move', label: 'Entity Still Has to Move This Turn (Zoom Lens: Not Equal To on the target)', parameters: [target, { id: 'operator', label: 'Will Move', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_is_last', label: 'User acts Last', parameters: [{ id: 'operator', label: 'Is Last', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_type_effectiveness', label: 'Move Type Effectiveness Is', parameters: [{ id: 'operator', label: 'Effectiveness', type: 'select', options: ['Super Effective', 'Not Very Effective', 'Immune', 'Normal Effectiveness'] }] },
   { id: 'check_critical', label: 'Hit is Critical', parameters: [] },
@@ -646,6 +647,12 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       const hasSecondary = !!(getPsMove(move)?.hasSecondary ||
         [...(move.rules || []), ...(move.triggers || [])].some((r: any) => r.actions?.some((a: any) => a.parameters?.is_secondary === true)));
       return is(op, hasSecondary);
+    }
+
+    case 'check_will_move': {
+      // PS queue.willMove: the Pokémon still has an action queued this turn (resolveTurn's pending_action)
+      const list = resolveTargets(params.target || 'target', user, context);
+      return is(op, list.some((c: any) => !!c?.pending_action));
     }
 
     case 'check_is_last': {

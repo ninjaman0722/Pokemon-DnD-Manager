@@ -24,6 +24,8 @@ export interface PsMove {
   ignoreImmunity?: boolean | Record<string, boolean>;
   breaksProtect?: boolean;
   ohko?: boolean | string;
+  accuracy?: true;
+  ignoreEvasion?: boolean;
   weather?: string;
   terrain?: string;
   pseudoWeather?: string;

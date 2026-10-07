@@ -577,22 +577,20 @@ export const ItemMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/items.ts brightpowder onModifyAccuracy chainModify([3686, 4096]) on moves at the holder
   "bright-powder": [
     {
-      event: { id: "passive", parameters: {} },
+      event: { id: "passive", parameters: { owner: "Target" } },
       conditions: [],
-      actions: [
-        { id: "multiply_stat", parameters: { stat: "evasion", multiplier: 1.11 } }
-      ]
+      actions: [{ id: "modify_accuracy", parameters: { multiplier: "3686/4096" } }]
     }
   ],
+  // PS data/items.ts laxincense onModifyAccuracy chainModify([3686, 4096]) on moves at the holder
   "lax-incense": [
     {
-      event: { id: "passive", parameters: {} },
+      event: { id: "passive", parameters: { owner: "Target" } },
       conditions: [],
-      actions: [
-        { id: "multiply_stat", parameters: { stat: "evasion", multiplier: 1.11 } }
-      ]
+      actions: [{ id: "modify_accuracy", parameters: { multiplier: "3686/4096" } }]
     }
   ],
   // PS data/items.ts expertbelt onModifyDamage chainModify([4915, 4096])
@@ -647,24 +645,20 @@ export const ItemMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/items.ts widelens onSourceModifyAccuracy chainModify([4505, 4096])
   "wide-lens": [
     {
-      event: { id: "passive", parameters: {} },
+      event: { id: "passive", parameters: { owner: "Attacker" } },
       conditions: [],
-      actions: [
-        { id: "multiply_stat", parameters: { stat: "accuracy", multiplier: 1.1 } }
-      ]
+      actions: [{ id: "modify_accuracy", parameters: { multiplier: "4505/4096" } }]
     }
   ],
+  // PS data/items.ts zoomlens onSourceModifyAccuracy: chainModify([4915, 4096]) if the target won't move after this (queue.willMove)
   "zoom-lens": [
     {
-      event: { id: "passive", parameters: {} },
-      conditions: [
-        { id: "check_is_last", parameters: { operator: "Equal To" } }
-      ],
-      actions: [
-        { id: "multiply_stat", parameters: { stat: "accuracy", multiplier: 1.2 } }
-      ]
+      event: { id: "passive", parameters: { owner: "Attacker" } },
+      conditions: [{ id: "check_will_move", parameters: { target: "target", operator: "Not Equal To" } }],
+      actions: [{ id: "modify_accuracy", parameters: { multiplier: "4915/4096" } }]
     }
   ],
   "sticky-barb": [

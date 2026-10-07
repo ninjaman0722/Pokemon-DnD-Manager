@@ -418,6 +418,8 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'powder_immunity', label: 'Powder Move Immunity', parameters: [] },
   { id: 'can_bypass_trapping', label: 'Can Always Switch Out', parameters: [] },
   { id: 'moves_last', label: 'Moves Last in Its Bracket', parameters: [] },
+  { id: 'modify_accuracy', label: 'Multiply Move Accuracy (event owner: Attacker = own moves, Target = moves at the holder, Attacker Side = allies\' moves too)', parameters: [{ id: 'multiplier', label: 'Multiplier (number or fraction, e.g. 5325/4096)', type: 'string', default: '5325/4096' }] },
+  { id: 'ignore_evasion', label: 'Ignore Targets\' Evasion Stages (Keen Eye)', parameters: [] },
   { id: 'mold_breaker_immune', label: 'Not Bypassed by Mold Breaker (auras)', parameters: [] },
   { id: 'draining_boost', label: 'Boost Draining Heals (Big Root)', parameters: [{ id: 'multiplier', label: 'Multiplier', type: 'number', default: 1.3 }] },
   { id: 'is_grounded', label: 'Always Grounded', parameters: [] },

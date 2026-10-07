@@ -1009,7 +1009,7 @@ export function getDynamicStabMultiplier(combatant: any, _state: any, context: a
 }
 
 /** The PS damage-calc step a damage modifier applies at (sim/battle-actions.ts getDamage / modifyDamage). */
-export type DamageStep = 'base_power' | 'attack' | 'defense' | 'damage';
+export type DamageStep = 'base_power' | 'attack' | 'defense' | 'damage' | 'accuracy';
 
 /**
  * The step of a multiply_damage action: its `step` parameter ('Base Power' = PS onBasePower, 'Attack' = onModifyAtk /
@@ -1018,6 +1018,7 @@ export type DamageStep = 'base_power' | 'attack' | 'defense' | 'damage';
  */
 export function damageStepOf(action: any): DamageStep {
   if (action?.id === 'multiply_base_power') return 'base_power';
+  if (action?.id === 'modify_accuracy') return 'accuracy';
   const step = lettersOnly(action?.parameters?.step);
   if (step.startsWith('base')) return 'base_power';
   if (step.startsWith('att')) return 'attack';
@@ -1099,7 +1100,7 @@ export function getDamageModifiers(
     for (const rule of [...abilityRules, ...itemRules]) {
       if (rule.event?.id !== 'passive' && rule.event?.id !== 'on_damage_calculation') continue;
       const actions = (rule.actions || []).filter((a: any) =>
-        (a.id === 'multiply_damage' || a.id === 'multiply_base_power') && damageStepOf(a) === step);
+        (a.id === 'multiply_damage' || a.id === 'multiply_base_power' || a.id === 'modify_accuracy') && damageStepOf(a) === step);
       if (actions.length === 0 || !holdsDamageRule(damageRuleOwner(rule), holder, attacker, defender)) continue;
       if (!evaluateAllConditions(rule.conditions, holder, context)) continue;
       for (const action of actions) {
@@ -1149,30 +1150,6 @@ function auraModifiers(holders: any[], move: any, state: any): number[] {
 export function doesCombatantSuppressWeather(combatant: any, state?: any, target?: any): boolean {
   if (!combatant || combatant.current_hp <= 0) return false;
   return checkDynamicProperty(combatant, state, 'suppress_weather', undefined, { target });
-}
-
-/** Accuracy/evasion stage multiplier: +1 is 4/3, -1 is 3/4, up to +-6. */
-const accEvaStageMultiplier = (stage: number) => (stage >= 0 ? (stage + 3) / 3 : 3 / (3 - stage));
-
-export function getCombatantAccuracyMultiplier(combatant: any, state?: any): number {
-  if (!combatant) return 1.0;
-  let mult = getPassiveStatMultiplier(combatant, state, 'accuracy');
-  if (combatant.ability?.accuracy_multiplier !== undefined) mult *= combatant.ability.accuracy_multiplier;
-  if (combatant.custom_ability?.accuracy_multiplier !== undefined) mult *= combatant.custom_ability.accuracy_multiplier;
-
-  return mult * accEvaStageMultiplier(combatant.stat_stages?.accuracy || 0);
-}
-
-export function getCombatantWeatherEvasion(combatant: any, weather: string, state?: any): number {
-  if (!combatant) return 1.0;
-  const w = weather ? weather.toLowerCase() : '';
-  const evasionRecord = combatant.ability?.weather_evasion || combatant.custom_ability?.weather_evasion;
-  if (evasionRecord && w && evasionRecord[w] !== undefined) {
-    return evasionRecord[w];
-  }
-
-  const mult = getPassiveStatMultiplier(combatant, state, 'evasion');
-  return 1 / (mult * accEvaStageMultiplier(combatant.stat_stages?.evasion || 0));
 }
 
 /**

@@ -148,8 +148,6 @@ export const CustomAbilitySchema = z.object({
   // Dynamic properties for engine support
   status_immunities: z.array(z.string()).optional(),
   suppresses_weather: z.boolean().optional(),
-  accuracy_multiplier: z.number().optional(),
-  weather_evasion: z.record(z.string(), z.number()).optional(),
   critical_immunity: z.boolean().optional(),
   heal_on_type: z.array(z.string()).optional(),
   power_up_on_type: z.record(z.string(), z.string()).optional(),

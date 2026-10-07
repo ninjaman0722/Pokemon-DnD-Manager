@@ -244,7 +244,7 @@ export function psModify(value: number, multiplier: number): number {
 }
 
 /** PS sim/battle.ts chainModify, folded over several modifiers: ((M * M') + 0x800) >> 12, from 1x. */
-function chainModifiers(multipliers: number[]): number {
+export function chainModifiers(multipliers: number[]): number {
   let mod = 4096;
   for (const m of multipliers) {
     if (m === 1) continue;

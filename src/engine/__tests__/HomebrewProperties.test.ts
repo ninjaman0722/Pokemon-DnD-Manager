@@ -101,9 +101,10 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
   });
 
   describe('3. Accuracy & Weather Evasion Properties', () => {
-    it('should boost accuracy in the resolver hit roll when accuracy_multiplier is configured', () => {
+    // PS hitStepAccuracy: modify(50, 1.5) = 75
+    it('should boost accuracy in the resolver hit roll with a passive multiply_stat accuracy', () => {
       const actor = createMockPokemon('actor', 'player');
-      actor.custom_ability = { accuracy_multiplier: 1.5 };
+      actor.custom_ability = { triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'multiply_stat', parameters: { stat: 'accuracy', multiplier: 1.5 } }] }] };
       actor.moves_details['Slash'].accuracy = 50;
 
       const target = createMockPokemon('target', 'opponent');
@@ -117,10 +118,10 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
       expect(accEvent?.chance).toBe(75);
     });
 
-    it('should drop accuracy in the resolver hit roll when target weather_evasion is active', () => {
+    it('should drop accuracy in the resolver hit roll with a weather-gated passive multiply_stat evasion', () => {
       const actor = createMockPokemon('actor', 'player');
       const target = createMockPokemon('target', 'opponent');
-      target.custom_ability = { weather_evasion: { sandstorm: 0.5 } };
+      target.custom_ability = { triggers: [{ event: { id: 'passive' }, conditions: [{ id: 'check_weather', parameters: { operator: 'Equal To', weather_value: 'Sandstorm' } }], actions: [{ id: 'multiply_stat', parameters: { stat: 'evasion', multiplier: 2 } }] }] };
 
       const queuedActions = {
         'actor': { pokemonId: 'actor', type: 'FIGHT' as const, moveName: 'Slash', targetIds: ['target'] }

@@ -21,10 +21,9 @@ import {
   getPassiveActionParameters,
   getModifiedMoveType,
   isTargetImmuneToPriority,
-  terrainBlocksPriority,
-  getCombatantAccuracyMultiplier,
-  getCombatantWeatherEvasion
+  terrainBlocksPriority
 } from '../CombatantProperties';
+import { getHitAccuracy } from '../accuracy';
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
 import moveGroups from '../data/moveGroups.json';
@@ -594,15 +593,17 @@ export function executeMoveAction(
       const index = hitIndexMap[target.id];
       const hitLabel = index > 0 ? ` (hit ${index + 1})` : '';
 
-      // One accuracy roll per target; every hit of a multi-hit move shares it
+      // One accuracy roll per target (PS hitStepAccuracy); every hit of a multi-hit move shares it
       if (hitsTarget[target.id] === undefined) {
-        const accuracy = Math.round((moveData.accuracy ?? 100)
-          * getCombatantAccuracyMultiplier(actor, session)
-          * getCombatantWeatherEvasion(target, session.field_effects?.weather || session.weather || '', session));
-        hitsTarget[target.id] = hasNoGuard || rollFor(
+        const accuracy = getHitAccuracy(actor, target, moveData, engineContext);
+        if (accuracy === 'immune') {
+          nextLogs.push(`🛡️ ${targetLogName} is unaffected by the one-hit KO move!`);
+          continue;
+        }
+        hitsTarget[target.id] = accuracy === true || rollFor(
           moveRollKey('willHit', actor.id, moveName, target.id),
           `${moveLabel} hits ${targetLogName}?`,
-          { chance: accuracy > 0 ? accuracy : 100, assume: true },
+          { chance: Math.min(100, accuracy), assume: true },
           dmOverrides
         );
       }

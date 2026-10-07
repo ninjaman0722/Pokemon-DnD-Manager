@@ -202,19 +202,6 @@ export function extractAbilityProperties(triggers: any[] | undefined): Record<st
           if (!isNaN(val)) props.contact_recoil_percent = val >= 1 ? val / 100 : val;
           break;
         }
-        case 'multiply_stat': {
-          const stat = params.stat?.toLowerCase();
-          if (stat === 'accuracy' && params.multiplier) {
-            props.accuracy_multiplier = parseFloat(params.multiplier);
-          }
-          if (stat === 'evasion' && params.multiplier) {
-            const weather = trigger.conditions?.find((c: any) => c.id === 'check_weather')?.parameters?.weather_value;
-            if (weather) {
-              props.weather_evasion = { ...props.weather_evasion, [weather.toLowerCase()]: 1 / parseFloat(params.multiplier) };
-            }
-          }
-          break;
-        }
       }
     }
   }
