@@ -117,7 +117,7 @@ const numberOps = ['Equal To', 'Less Than', 'Greater Than', 'Less Than or Equal 
 
 export const ENGINE_CONDITIONS = [
   { id: 'check_type', label: 'Entity Type Is', parameters: [target, isOp, { id: 'type_value', label: 'Type', type: 'dynamic_list', list_source: 'type' }] },
-  { id: 'check_weather', label: 'Current Weather Is', parameters: [isOp, { id: 'weather_value', label: 'Weather', type: 'dynamic_list', list_source: 'weather' }] },
+  { id: 'check_weather', label: 'Current Weather Is', parameters: [{ id: 'operator', label: 'Is', type: 'select', options: ['Equal To', 'Not Equal To', 'Exactly', 'Not Exactly'] }, { id: 'weather_value', label: 'Weather (Equal To includes weathers that count as it)', type: 'dynamic_list', list_source: 'weather' }] },
   { id: 'check_status', label: 'Entity Has Status', parameters: [target, { id: 'operator', label: 'Has', type: 'select', options: ['Any Status', 'No Status', 'Specific Status', 'Not Equal To'] }, { id: 'status_value', label: 'Status', type: 'dynamic_list', list_source: 'status', depends_on: { field: 'operator', value: 'Specific Status' } }] },
   { id: 'check_hp_percent', label: 'Entity HP % Is', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'threshold', label: 'Percent', type: 'number', min: 0, max: 100, default: 100 }] },
   { id: 'check_stat_stage', label: 'Entity Stat Stage Is', parameters: [target, { id: 'stat', label: 'Stat', type: 'select', options: ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed', 'Accuracy', 'Evasion', 'Any'] }, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'stage', label: 'Stage', type: 'number', min: -6, max: 6, default: 0 }] },
@@ -393,7 +393,10 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
     case 'check_weather': {
       const active = context.battleEngine?.weather || context.battleEngine?.field_effects?.weather ||
         context.session?.field_effects?.weather || context.field_effects?.weather || context.weather || 'clear';
-      return is(op, weatherMatches(active, params.value || params.weather_value || 'clear'));
+      const expected = params.value || params.weather_value || 'clear';
+      // 'Exactly' skips counts_as (PS field.isWeather('sunnyday') is false in Desolate Land: Protosynthesis)
+      if (op === 'Exactly' || op === 'Not Exactly') return (norm(active) === norm(expected)) === (op === 'Exactly');
+      return is(op, weatherMatches(active, expected));
     }
 
     case 'check_terrain': {

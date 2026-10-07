@@ -635,6 +635,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2852-2883.
   - PS: hadronengine.onModifySpA — "if (this.field.isTerrain('electricterrain')) { ... return this.chainModify([5461, 4096]);"
   - fix: passive multiply_stat Sp. Atk 5461/4096 with check_terrain Electric.
+  - FIXED 651fb63
 - [extra-behaviour] [high] X2 (terrain re-set every turn).
   - ours: abilities.ts:2868-2882.
   - PS: hadronengine.onStart — "if (!this.field.setTerrain('electricterrain') && ...)"

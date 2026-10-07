@@ -165,6 +165,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4561-4592 — only set_weather rules.
   - PS: data/abilities.ts orichalcumpulse.onModifyAtk — "if (['sunnyday', 'desolateland'].includes(pokemon.effectiveWeather())) { return this.chainModify([5461, 4096]);"
   - fix: add passive multiply_stat Attack 1.3333 with check_weather Sun (counts_as covers Harsh Sunshine); must respect Utility Umbrella via effectiveWeather.
+  - FIXED 651fb63
 - [extra-behaviour] [high] on_turn_start re-sets Sunshine every turn (see misty-surge).
   - ours: src/engine/data/abilities.ts:4561 — on_turn_start set_weather Sunshine.
   - PS: data/abilities.ts orichalcumpulse.onStart — "if (this.field.setWeather('sunnyday')) {" (onStart only)

@@ -130,6 +130,14 @@ export const ACTIONS: RuleActionDef[] = [
     ]
   },
   {
+    id: 'boost_best_stat',
+    label: 'Multiply the Highest Stat (Protosynthesis / Quark Drive; passive)',
+    parameters: [
+      { id: 'multiplier', label: 'Multiplier (or a fraction, e.g. 5325/4096)', type: 'string', default: '5325/4096' },
+      { id: 'speed_multiplier', label: 'Multiplier When Speed Is Highest', type: 'string', default: '1.5' }
+    ]
+  },
+  {
     id: 'apply_status',
     label: 'Apply Status Condition',
     parameters: [

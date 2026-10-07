@@ -10,6 +10,7 @@ import psAbilities from './data/psAbilities.json';
 
 const PS_BREAKABLE = new Set<string>(psAbilities.breakable);
 import { getAbilityTriggers, getItemTriggers, abilityHas } from './rules/triggers';
+import { getEffectiveStat } from './DamageCalculator';
 
 interface TypeInterceptionResult {
   wasAbsorbed: boolean;
@@ -767,6 +768,27 @@ export function getPassiveStatMultiplier(combatant: any, state: any, statName: s
   return getPassiveStatModifiers(combatant, state, statName).reduce((a, b) => a * b, 1);
 }
 
+const normalizeStatName = (s: string) => {
+  const val = String(s || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (val === 'specialattack' || val === 'spatk') return 'spatk';
+  if (val === 'specialdefense' || val === 'spdef') return 'spdef';
+  return val;
+};
+
+/**
+ * PS sim/pokemon.ts getBestStat(false, true): the highest of Atk, Def, SpA, SpD, Spe with stat stages but without
+ * Modify<Stat> effects; a tie keeps the first in that order. (PS fixes it when the boost starts; we read it live.)
+ */
+function bestStatOf(combatant: any, state: any): string {
+  let best = 'attack';
+  let bestValue = 0;
+  for (const stat of ['attack', 'defense', 'special-attack', 'special-defense', 'speed']) {
+    const value = getEffectiveStat(combatant, stat, state, false, false, false, false);
+    if (value > bestValue) { best = stat; bestValue = value; }
+  }
+  return normalizeStatName(best);
+}
+
 /**
  * The Modify<Stat> multipliers on a combatant's stat (PS runEvent ModifyAtk/ModifyDef/...: chained, then one
  * modify): its own multiply_stat passives (ability unless suppressed or, on the defending side, bypassed by Mold
@@ -823,6 +845,13 @@ export function getPassiveStatModifiers(combatant: any, state: any, statName: st
               const multVal = evaluateFormula(String(action.parameters.multiplier), combatant, undefined, context, true);
               mods.push(multVal);
             }
+          }
+          // PS protosynthesis/quarkdrive condition.onModify<Stat>: only the best stat (getBestStat) is boosted;
+          // Speed takes its own multiplier (chainModify(1.5))
+          if (action.id === 'boost_best_stat' && normalizeStatName(statName) === bestStatOf(combatant, state)) {
+            const p = action.parameters || {};
+            const m = normalizeStatName(statName) === 'speed' ? (p.speed_multiplier ?? p.multiplier) : p.multiplier;
+            if (m !== undefined) mods.push(evaluateFormula(String(m), combatant, undefined, context, true));
           }
         }
       }

@@ -4879,15 +4879,34 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "protosynthesis": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Exactly",
+            "weather_value": "Sunshine"
+          },
+          "group": 0
+        },
+        {
+          "id": "check_status",
+          "parameters": {
+            "target": "self",
+            "operator": "Specific Status",
+            "status_value": "Protosynthesis"
+          },
+          "group": 1
+        }
+      ],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "boost_best_stat",
           "parameters": {
-            "text": "[name]'s Protosynthesis is active!"
+            "multiplier": "5325/4096",
+            "speed_multiplier": 1.5
           }
         }
       ]
@@ -5039,15 +5058,34 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "quark-drive": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_terrain",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "Electric"
+          },
+          "group": 0
+        },
+        {
+          "id": "check_status",
+          "parameters": {
+            "target": "self",
+            "operator": "Specific Status",
+            "status_value": "Quark Drive"
+          },
+          "group": 1
+        }
+      ],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "boost_best_stat",
           "parameters": {
-            "text": "[name]'s Quark Drive is active!"
+            "multiplier": "5325/4096",
+            "speed_multiplier": 1.5
           }
         }
       ]

@@ -1014,6 +1014,32 @@ export const ItemMechanics: Record<string, Rule[]> = {
     }
   ],
   "power-herb": [],
+  // PS data/items.ts boosterenergy.onUpdate: Protosynthesis outside sun / Quark Drive outside Electric Terrain uses the
+  // item and gets the boost volatile (fromBooster: it lasts until switch-out). onUpdate ~ entry and each turn start here.
+  "booster-energy": ["on_enter_field", "on_turn_start"].flatMap(event => [
+    {
+      event: { id: event, parameters: {} },
+      conditions: [
+        { id: "check_ability", parameters: { target: "self", operator: "Equal To", value: "protosynthesis" } },
+        { id: "check_weather", parameters: { operator: "Not Exactly", weather_value: "Sunshine" } }
+      ],
+      actions: [
+        { id: "apply_status", parameters: { target: "self", status_name: "Protosynthesis" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    },
+    {
+      event: { id: event, parameters: {} },
+      conditions: [
+        { id: "check_ability", parameters: { target: "self", operator: "Equal To", value: "quark-drive" } },
+        { id: "check_terrain", parameters: { operator: "Not Equal To", value: "Electric" } }
+      ],
+      actions: [
+        { id: "apply_status", parameters: { target: "self", status_name: "Quark Drive" } },
+        { id: "consume_held_item", parameters: { target: "self" } }
+      ]
+    }
+  ]),
   "white-herb": [
     {
       event: { id: "on_enter_field", parameters: {} },

@@ -76,7 +76,8 @@ const STATUS_IDS: Record<string, string> = {
   torment: 'torment', tormented: 'torment',
   'heal block': 'healblock', healblock: 'healblock',
   'leech seed': 'leechseed', leechseed: 'leechseed', seeded: 'leechseed',
-  'partially trapped': 'partiallytrapped', partiallytrapped: 'partiallytrapped', bound: 'partiallytrapped'
+  'partially trapped': 'partiallytrapped', partiallytrapped: 'partiallytrapped', bound: 'partiallytrapped',
+  'quark drive': 'quarkdrive', quarkdrive: 'quarkdrive'
 };
 
 export const statusId = (s: unknown): string => {
@@ -90,7 +91,7 @@ const MAJOR_STATUS_NAMES: Record<string, string> = {
   brn: 'Burned', par: 'Paralyzed', slp: 'Asleep', frz: 'Frozen', psn: 'Poisoned', tox: 'Badly Poisoned'
 };
 /** Volatile conditions the engine stores (cleared on switch-out). */
-const VOLATILE_STATUS_IDS = ['confusion', 'flinch', 'attract', 'disable', 'taunt', 'encore', 'torment', 'healblock', 'focus energy', 'dragon cheer', 'leechseed', 'partiallytrapped', 'protect', 'stall'];
+const VOLATILE_STATUS_IDS = ['confusion', 'flinch', 'attract', 'disable', 'taunt', 'encore', 'torment', 'healblock', 'focus energy', 'dragon cheer', 'leechseed', 'partiallytrapped', 'protect', 'stall', 'protosynthesis', 'quarkdrive'];
 
 export const isMajorStatus = (s: unknown) => statusId(s) in MAJOR_STATUS_NAMES;
 export const isVolatileStatus = (s: unknown) => VOLATILE_STATUS_IDS.includes(statusId(s));
