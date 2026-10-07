@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { getEffectiveStat } from '../DamageCalculator';
+import { getEffectiveStat, calculateBaseRawDamage } from '../DamageCalculator';
+import { handleEntryFieldResolution, revertCombatantState } from '../turn/TurnShared';
 import { runRules } from '../rules/RuleEvaluator';
 import { ItemMechanics } from '../data/items';
 
@@ -111,5 +112,56 @@ describe('Protosynthesis / Quark Drive (PS data/abilities.ts protosynthesis, qua
     });
     expect(getEffectiveStat(c, 'speed', field(c))).toBe(260);
     expect(getEffectiveStat(c, 'special-attack', field(c))).toBe(120);
+  });
+});
+
+describe('Supreme Overlord (PS data/abilities.ts supremeoverlord.onStart / onBasePower)', () => {
+  // L50, Atk = Def = 120, no STAB: damage = trunc(trunc(22 * BP * 120 / 120) / 50) + 2
+  const lv = (id: string, side: string, extra: Record<string, any> = {}) => mon(id, { side, level: 50, types: ['bug'], ...extra });
+  const slash = { name: 'Test Slash', type: 'dark', category: 'physical', base_power: 100 };
+  const dmg = (a: any, d: any) => calculateBaseRawDamage(a, d, slash, 1, 1, 'clear', false, { battleEngine: { combatants: [a, d] } });
+  const enter = (holder: any, roster: any[]) => {
+    const logs: string[] = [];
+    const foe = lv('foe', 'opponent');
+    handleEntryFieldResolution(holder, [holder, foe], { field_effects: {} }, {}, {}, {}, logs, roster);
+    return logs;
+  };
+  const fainted = (id: string, side = 'player') => lv(id, side, { current_hp: 0 });
+
+  it('official: counts fainted allies on entry, max 5, not foes or the living', () => {
+    const k = lv('kingambit', 'player', { ability_id: 'supreme-overlord' });
+    enter(k, [k, fainted('a'), fainted('b'), fainted('c'), fainted('x', 'opponent'), lv('alive', 'player')]);
+    expect(k.fallen_allies).toBe(3);
+    const k6 = lv('kingambit', 'player', { ability_id: 'supreme-overlord' });
+    enter(k6, ['a', 'b', 'c', 'd', 'e', 'f'].map(id => fainted(id)));
+    expect(k6.fallen_allies).toBe(5);
+  });
+
+  // powMod [4096, 4506, 4915, 5325, 5734, 6144]; BP 100 -> modify: 1 -> trunc(452647 / 4096) = 110, 3 -> 130, 5 -> 150
+  // damage: 0 -> trunc(2200 / 50) + 2 = 46; 1 -> trunc(2420 / 50) + 2 = 50; 3 -> trunc(2860 / 50) + 2 = 59; 5 -> 68
+  it('official: +10% base power per fallen ally (46 / 50 / 59 / 68 damage at 0 / 1 / 3 / 5)', () => {
+    const foe = lv('foe', 'opponent');
+    const at = (fallen: number) => dmg(lv('kingambit', 'player', { ability_id: 'supreme-overlord', fallen_allies: fallen }), foe);
+    expect([at(0), at(1), at(3), at(5)]).toEqual([46, 50, 59, 68]);
+    // Not when it is the one being hit
+    expect(dmg(foe, lv('kingambit', 'player', { ability_id: 'supreme-overlord', fallen_allies: 5 }))).toBe(46);
+  });
+
+  it('official: the count is fixed at entry and cleared on switch-out', () => {
+    const k = lv('kingambit', 'player', { ability_id: 'supreme-overlord', fallen_allies: 2 });
+    revertCombatantState(k);
+    expect(k.fallen_allies).toBeUndefined();
+  });
+
+  it('homebrew: count_fallen_allies with its own cap and a [user.fallen_allies] formula', () => {
+    const custom = homebrew(
+      { event: { id: 'on_enter_field' }, conditions: [], actions: [{ id: 'count_fallen_allies', parameters: { target: 'self', max: 2 } }] },
+      { event: { id: 'passive', parameters: { owner: 'Attacker' } }, conditions: [{ id: 'check_is_attacker', parameters: {} }], actions: [{ id: 'multiply_base_power', parameters: { multiplier: '1 + 0.5 * [user.fallen_allies]' } }] }
+    );
+    const c = lv('custom', 'player', { ability_id: 'homebrew', custom_ability: custom });
+    enter(c, [fainted('a'), fainted('b'), fainted('c')]);
+    expect(c.fallen_allies).toBe(2);
+    // BP 100 x 2 = 200: trunc(4400 / 50) + 2 = 90
+    expect(dmg(c, lv('foe', 'opponent'))).toBe(90);
   });
 });

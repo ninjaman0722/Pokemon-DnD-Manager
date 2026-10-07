@@ -56,6 +56,7 @@ export const VARIABLES: OptionDef[] = [
   { id: 'user.level', label: 'User Level' },
   { id: 'user.max_hp', label: 'User Max HP' },
   { id: 'user.current_hp', label: 'User Current HP' },
+  { id: 'user.fallen_allies', label: 'User Fainted Allies at Entry (count_fallen_allies)' },
   { id: 'target.max_hp', label: 'Target Max HP' },
   { id: 'target.current_hp', label: 'Target Current HP' },
   { id: 'user.attack', label: 'User Attack (Effective)' },
@@ -127,6 +128,14 @@ export const ACTIONS: RuleActionDef[] = [
       { id: 'target', label: 'Target', type: 'target_selector' },
       { id: 'stat', label: 'Stat', type: 'select', options: ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed', 'Accuracy', 'Evasion'] },
       { id: 'multiplier', label: 'Multiplier', type: 'number', min: 0, max: 10, default: 1 }
+    ]
+  },
+  {
+    id: 'count_fallen_allies',
+    label: 'Count Fainted Allies on Entry (Supreme Overlord; read as [user.fallen_allies])',
+    parameters: [
+      { id: 'target', label: 'Target', type: 'target_selector' },
+      { id: 'max', label: 'Maximum', type: 'number', min: 0, max: 6, default: 5 }
     ]
   },
   {

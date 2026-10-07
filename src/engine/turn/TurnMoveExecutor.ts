@@ -1020,7 +1020,7 @@ export function executeMoveAction(
             target.stat_stages = { hp: 0, attack: 0, defense: 0, "special-attack": 0, "special-defense": 0, speed: 0, accuracy: 0, evasion: 0 };
             target.status_conditions = (target.status_conditions || []).filter((s: any) => !s.is_volatile);
             
-            handleEntryFieldResolution(newCloned, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
+            handleEntryFieldResolution(newCloned, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, combatantsAll);
             nextLogs.push(`🌪️ ${targetLogName} was dragged out! ${randomAlly.name || randomAlly.species_id} was forced onto the field!`);
             skipResolutions = true; // phazing finishes the move resolutions loop immediately
           } else {

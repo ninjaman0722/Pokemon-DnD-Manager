@@ -6654,15 +6654,38 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "supreme-overlord": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "on_enter_field",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "count_fallen_allies",
           "parameters": {
-            "text": "[name]'s Supreme Overlord is active!"
+            "target": "self",
+            "max": 5
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {
+          "owner": "Attacker"
+        }
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {}
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_base_power",
+          "parameters": {
+            "multiplier": "round(4096 * (1 + 0.1 * [user.fallen_allies])) / 4096"
           }
         }
       ]

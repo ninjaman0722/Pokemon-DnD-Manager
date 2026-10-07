@@ -56,7 +56,7 @@ export function resolveTurn(
 ): TurnResolutionResult {
   // Switch-ins first: leads at battle start and Pokémon sent in after a faint enter before this turn's moves
   const entered = JSON.parse(JSON.stringify(activeCombatants));
-  const entry = recordRolls(dmOverrides, () => resolvePendingEntries(entered, session));
+  const entry = recordRolls(dmOverrides, () => resolvePendingEntries(entered, session, combatantsAll));
   // The preview only orders actions and picks targets; it must not ask for rolls itself.
   const { previewActions } = calculateTurnPreview(
     entered,
@@ -82,7 +82,7 @@ type EntryResult = Pick<TurnResolutionResult, 'logs' | 'hpUpdates' | 'statusUpda
  * every lead in, and sim/battle-actions.ts runSwitch runs all their SwitchIn handlers in one speed-sorted pass
  * (fieldEvent('SwitchIn'); Trick Room reverses it), so the slower weather setter's weather stays.
  */
-export function resolvePendingEntries(activeStates: any[], session: any): EntryResult {
+export function resolvePendingEntries(activeStates: any[], session: any, roster: any[] = []): EntryResult {
   const out: EntryResult = { logs: [], hpUpdates: {}, statusUpdates: {}, statStageUpdates: {} };
   // A strong weather whose source fainted last turn ends before the replacements come in
   maintainStrongWeather(session, activeStates, out.logs);
@@ -92,7 +92,7 @@ export function resolvePendingEntries(activeStates: any[], session: any): EntryR
   pending.sort((a, b) => getEffectiveSpeed(b, ctx) - getEffectiveSpeed(a, ctx));
   if (isSpeedReversed(session, activeStates)) pending.reverse();
   for (const c of pending) {
-    handleEntryFieldResolution(c, activeStates, session, out.hpUpdates, out.statusUpdates, out.statStageUpdates, out.logs);
+    handleEntryFieldResolution(c, activeStates, session, out.hpUpdates, out.statusUpdates, out.statStageUpdates, out.logs, roster);
   }
   return out;
 }
@@ -291,7 +291,7 @@ function runTurn(
         }
         activeStates.push(enteringCloned);
         
-        handleEntryFieldResolution(enteringCloned, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
+        handleEntryFieldResolution(enteringCloned, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, combatantsAll);
       }
       continue;
     }

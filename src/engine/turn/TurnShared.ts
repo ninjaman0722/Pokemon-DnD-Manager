@@ -492,6 +492,7 @@ export function revertCombatantState(combatant: any) {
   delete combatant.illusion_target_name;
   delete combatant.first_move_used;
   delete combatant.last_move_used;
+  delete combatant.fallen_allies; // Supreme Overlord counts again on its next entry
   // Flash Fire's boost ends on switch-out (PS flashfire onEnd removeVolatile)
   for (const key of Object.keys(combatant)) if (key.startsWith('powered_up_by_')) delete combatant[key];
   
@@ -505,7 +506,8 @@ export function handleEntryFieldResolution(
   hpUpdates: any,
   statusUpdates: any,
   statStageUpdates: any,
-  nextLogs: string[]
+  nextLogs: string[],
+  roster: any[] = []
 ) {
   if (!inCombatant) return;
 
@@ -607,7 +609,8 @@ export function handleEntryFieldResolution(
       target: inCombatant,
       defender: inCombatant,
       activeCombatants: activeStates,
-      session
+      session,
+      roster
     });
     for (const res of results) {
       applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);

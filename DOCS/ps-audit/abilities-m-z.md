@@ -335,6 +335,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5156 — display_badge only.
   - PS: data/abilities.ts protosynthesis.onWeatherChange / condition.onModifyAtk..onModifySpe — "if (this.field.isWeather('sunnyday')) { pokemon.addVolatile('protosynthesis');" / "return this.chainModify([5325, 4096]);" (Spe: "return this.chainModify(1.5);")
   - fix: passive best-stat multiplier while weather is Sunshine (PS checks isWeather('sunnyday')) or a Booster Energy flag; not affected by Utility Umbrella. Same for quark-drive with Electric Terrain.
+  - FIXED da78bf9 (best stat read live; see SHOWDOWN_REFERENCE known gaps)
 
 ### psychic-surge
 - [extra-behaviour] [high] on_turn_start re-sets Psychic Terrain every turn (see misty-surge).
@@ -365,6 +366,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5322 — display_badge only.
   - PS: data/abilities.ts quarkdrive.onTerrainChange / condition.onModifyAtk — "if (this.field.isTerrain('electricterrain')) { pokemon.addVolatile('quarkdrive');" / "return this.chainModify([5325, 4096]);"
   - fix: as protosynthesis, keyed on Electric Terrain.
+  - FIXED da78bf9
 
 ### queenly-majesty
 - no finding.

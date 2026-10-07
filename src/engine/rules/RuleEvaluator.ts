@@ -255,6 +255,7 @@ export function evaluateFormula(formula: string, user: CombatantState, target?: 
     parsed = parsed.replace(new RegExp(`\\[${prefix}\\.level\\]`, 'g'), String(ent.level || 1));
     parsed = parsed.replace(new RegExp(`\\[${prefix}\\.max_hp\\]`, 'g'), String(ent.max_hp || 1));
     parsed = parsed.replace(new RegExp(`\\[${prefix}\\.current_hp\\]`, 'g'), String(ent.current_hp || 0));
+    parsed = parsed.replace(new RegExp(`\\[${prefix}\\.fallen_allies\\]`, 'g'), String(ent.fallen_allies || 0));
     for (const stat of ['attack', 'defense', 'special-attack', 'special-defense', 'speed']) {
       const token = `[${prefix}.${stat}]`;
       if (parsed.includes(token)) parsed = parsed.split(token).join(String(getEffectiveStat(ent, stat, session)));
@@ -1250,6 +1251,18 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           result.badges.push(fillLog(params.log_text || `💊 [name]'s stat changes were reset!`, {
             '[name]': nameOf(t), '[ability]': abilityName(user)
           }));
+        }
+        break;
+
+      // PS supremeoverlord.onStart: effectState.fallen = Math.min(pokemon.side.totalFainted, 5), fixed on entry.
+      // Fainted Pokémon on its side from the battle roster (context.roster), the field's copies being the latest.
+      case 'count_fallen_allies':
+        for (const t of targets) {
+          const latest = new Map<string, any>();
+          for (const c of [...(context.roster || []), ...combatantsOf(context)]) if (c?.id) latest.set(c.id, c);
+          const fallen = [...latest.values()].filter(c => c.id !== t.id && c.side === t.side && c.current_hp <= 0).length;
+          t.fallen_allies = Math.min(fallen, params.max !== undefined ? Number(params.max) : 5);
+          if (t.fallen_allies > 0) result.badges.push(`👑 ${nameOf(t)}'s ${abilityName(t, 'Supreme Overlord')}: ${t.fallen_allies} fallen ${t.fallen_allies === 1 ? 'ally' : 'allies'}!`);
         }
         break;
 
