@@ -1203,6 +1203,11 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         // The other side of the hit: the event's attacker, or its target when the thief is the attacker.
         const victim = context.attacker && context.attacker.id !== user.id ? context.attacker : eventTargetOf(context);
         if (!victim || victim.id === user.id || !victim.held_item_id || victim.held_item_consumed || user.held_item_id) break;
+        // PS stickyhold.onTakeItem: another Pokémon can't take the holder's item
+        if (checkDynamicProperty(victim, engineState(context), 'sticky_hold')) {
+          result.badges.push(`🍯 ${nameOf(victim)}'s item is stuck fast!`);
+          break;
+        }
         const stolenItemId = victim.held_item_id;
         user.held_item_id = stolenItemId;
         user.held_item = victim.held_item;

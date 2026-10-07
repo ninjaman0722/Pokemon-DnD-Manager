@@ -417,6 +417,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'ignore_stat_stages', label: 'Ignore Stat Stages', parameters: [] },
   { id: 'powder_immunity', label: 'Powder Move Immunity', parameters: [] },
   { id: 'can_bypass_trapping', label: 'Can Always Switch Out', parameters: [] },
+  { id: 'sticky_hold', label: "Holder's Item Can't Be Taken (Sticky Hold)", parameters: [] },
   { id: 'liquid_ooze', label: 'Draining the Holder Hurts the Drainer (Liquid Ooze)', parameters: [] },
   { id: 'recoil_immunity', label: 'No Recoil Damage (Rock Head)', parameters: [] },
   { id: 'suppress_own_item', label: "Holder's Own Item Has No Effect (Klutz; Embargo as a status)", parameters: [] },

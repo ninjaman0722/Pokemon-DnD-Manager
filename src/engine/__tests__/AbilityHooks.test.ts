@@ -2,6 +2,7 @@
 // L50, base 100 everywhere.
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
+import { AbilityMechanics } from '../data/abilities';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const moves: Record<string, any> = {
@@ -55,5 +56,32 @@ describe('Liquid Ooze (liquidooze.onSourceTryHeal: drain / leechseed heal -> dam
 
   it('homebrew: liquid_ooze', () => {
     expect(turn([mon('a', 'player', { types: ['grass'], current_hp: 100 }), mon('t', 'opponent', { ability_id: 'hb', custom_ability: custom('liquid_ooze') })], { a: ['Giga Drain', 't'] })('a').current_hp).toBe(74);
+  });
+});
+
+describe("Magician (magician.onAfterMoveSecondarySelf: a damaging move takes the target's item)", () => {
+  it('the itemless user takes the hit target\'s item once per move; not with a status move or when holding one', () => {
+    const get = turn([mon('a', 'player', { ability_id: 'magician' }), mon('t', 'opponent', { held_item_id: 'leftovers' })], { a: ['Tackle', 't'] });
+    expect(get('a').held_item_id).toBe('leftovers');
+    expect(get('t').held_item_id).toBeFalsy();
+    expect(turn([mon('a', 'player', { ability_id: 'magician', held_item_id: 'charcoal' }), mon('t', 'opponent', { held_item_id: 'leftovers' })], { a: ['Tackle', 't'] })('t').held_item_id).toBe('leftovers');
+    const growl = { Growl: { name: 'Growl', type: 'normal', category: 'status', power: 0, accuracy: 100 } };
+    expect(turn([mon('a', 'player', { ability_id: 'magician', moves_details: growl }), mon('t', 'opponent', { held_item_id: 'leftovers' })], { a: ['Growl', 't'] })('t').held_item_id).toBe('leftovers');
+  });
+});
+
+describe('Sticky Hold (stickyhold.onTakeItem: false when another Pokémon takes it)', () => {
+  it('Magician and Pickpocket get nothing from the holder', () => {
+    const get = turn([mon('a', 'player', { ability_id: 'magician' }), mon('t', 'opponent', { held_item_id: 'leftovers', ability_id: 'sticky-hold' })], { a: ['Tackle', 't'] });
+    expect(get('t').held_item_id).toBe('leftovers');
+    expect(get('a').held_item_id).toBeFalsy();
+    const pick = turn([mon('a', 'player', { held_item_id: 'charcoal', ability_id: 'sticky-hold' }), mon('t', 'opponent', { ability_id: 'pickpocket' })], { a: ['Tackle', 't'] });
+    expect(pick('a').held_item_id).toBe('charcoal');
+  });
+
+  it('homebrew: Magician\'s rules on a custom ability steal; sticky_hold stops them', () => {
+    const thief = { id: 'hb', name: 'Light Fingers', triggers: AbilityMechanics['magician'] };
+    expect(turn([mon('a', 'player', { ability_id: 'hb', custom_ability: thief }), mon('t', 'opponent', { held_item_id: 'leftovers' })], { a: ['Tackle', 't'] })('a').held_item_id).toBe('leftovers');
+    expect(turn([mon('a', 'player', { ability_id: 'hb', custom_ability: thief }), mon('t', 'opponent', { held_item_id: 'leftovers', ability_id: 'hb2', custom_ability: custom('sticky_hold') })], { a: ['Tackle', 't'] })('t').held_item_id).toBe('leftovers');
   });
 });

@@ -3685,15 +3685,31 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "magician": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "on_after_move",
         "parameters": {}
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_move_category",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "status"
+          }
+        },
+        {
+          "id": "check_held_item",
+          "parameters": {
+            "target": "self",
+            "operator": "No Item"
+          }
+        }
+      ],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "pickpocket_steal",
           "parameters": {
-            "text": "[name]'s Magician is active!"
+            "target": "self",
+            "log_text": "🎩 [name]'s [ability] stole [target]'s [item]!"
           }
         }
       ]
@@ -6891,16 +6907,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "sticky-hold": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Sticky Hold is active!"
-          }
+          "id": "sticky_hold",
+          "parameters": {}
         }
       ]
     }
