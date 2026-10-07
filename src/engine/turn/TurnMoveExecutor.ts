@@ -9,6 +9,7 @@ import {
   doesCombatantBlockExplosions,
   evaluateTypeInterception,
   findMoveRedirector,
+  isBreakableAbility,
   formatAbilityName,
   isImmuneToStatus,
   checkDynamicProperty,
@@ -42,17 +43,20 @@ import {
 } from './TurnShared';
 
 /**
- * Type effectiveness of a move on a target, using the campaign's custom types. A Ground move
- * that Flying would block still lands when the target is grounded (Iron Ball, Gravity, ...).
+ * Type effectiveness of a move on a target, using the campaign's custom types. Ground follows PS sim/pokemon.ts
+ * runImmunity / isGrounded: a Levitate (or otherwise levitating) target is immune, unless the attacker ignores its
+ * breakable ability (pass `engineContext.attacker`); a grounded Flying type (Iron Ball, Gravity, ...) is hit.
  */
 function getMoveTypeMultiplier(moveType: string, target: any, session: any, engineContext: any): number {
   const customTypes = session?.customTypes || session?.custom_types || {};
   const mult = getTypeMultiplier(moveType, target.types || [], customTypes);
-  if (moveType === 'ground' && mult === 0 && !isCombatantLevitating(target, engineContext)) {
+  if (moveType !== 'ground') return mult;
+  const levitating = isCombatantLevitating(target, engineContext);
+  if (mult === 0 && !levitating) {
     const nonFlyingTypes = (target.types || []).filter((t: string) => t.toLowerCase() !== 'flying');
     return getTypeMultiplier(moveType, nonFlyingTypes.length > 0 ? nonFlyingTypes : ['normal'], customTypes);
   }
-  return mult;
+  return levitating ? 0 : mult;
 }
 
 export function executeMoveAction(
@@ -391,7 +395,7 @@ export function executeMoveAction(
           // Recalculate type multiplier and expected damage against the new ally target
           const moveData = actor.moves_details?.[moveName] || {};
           const moveType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext).toLowerCase();
-          res.multiplier = getMoveTypeMultiplier(moveType, target, session, engineContext);
+          res.multiplier = getMoveTypeMultiplier(moveType, target, session, { ...engineContext, attacker: actor });
         } else {
           const targetLogName = target.name || target.species_id;
           nextLogs.push(`❌ ${targetLogName} was already fainted! ${actorLogName}'s move failed.`);
@@ -606,7 +610,9 @@ export function executeMoveAction(
         continue;
       }
 
-      const attackerBypasses = doesAttackerBypassAbilities(actor, engineContext);
+      // Mold Breaker / Teravolt / Turboblaze: the target's ability is ignored if PS marks it breakable (Levitate,
+      // Sturdy, Multiscale, Disguise...), not Color Change, Perish Body, Berserk, Electromorphosis (flags: {})
+      const attackerBypasses = target.id !== actor.id && doesAttackerBypassAbilities(actor, engineContext) && isBreakableAbility(target);
 
       // Status move immunity (e.g. Good as Gold)
       const isStatusMove = (moveData.category || 'physical').toLowerCase() === 'status';
@@ -629,11 +635,15 @@ export function executeMoveAction(
       }
 
       const moveType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext).toLowerCase();
+      // Ground vs Levitate / a grounded Flying type (PS sim/pokemon.ts runImmunity, isGrounded); the preview reads the type chart only
+      if (moveType === 'ground' && (moveData.category || '').toLowerCase() !== 'status') {
+        res.multiplier = getMoveTypeMultiplier(moveType, target, session, { ...engineContext, attacker: actor });
+      }
 
       let wasAbsorbed = false;
       // PS absorb onTryHit: `target !== source` (a Wind Rider using Tailwind isn't absorbing its own move)
       if (!attackerBypasses && target.id !== actor.id) {
-        const typeMult = getMoveTypeMultiplier(moveType, target, session, engineContext);
+        const typeMult = getMoveTypeMultiplier(moveType, target, session, { ...engineContext, attacker: actor });
         const interception = evaluateTypeInterception(target, moveType, moveData.category || 'physical', typeMult, engineContext, moveData);
         if (interception.wasAbsorbed) {
           wasAbsorbed = true;
@@ -667,7 +677,7 @@ export function executeMoveAction(
       // PS modifyDamage spreadModifier: 0.75 when the move has more than one target (spreadHit)
       const calcMove = { id: moveData.id || moveName, name: moveData.name || moveName, category: moveData.category, type: moveData.type, power: moveData.power || moveData.base_power || 0, spreadHit: isSpreadHit };
       const rollsDamage = (moveData.category || 'physical').toLowerCase() !== 'status' && !isFixedDamageMove(calcMove);
-      const isCrit = rollsDamage && !checkDynamicProperty(target, engineContext, 'critical_immunity') && rollFor(
+      const isCrit = rollsDamage && (attackerBypasses || !checkDynamicProperty(target, engineContext, 'critical_immunity')) && rollFor(
         moveRollKey('isCrit', actor.id, moveName, target.id, index),
         `${moveLabel} lands a critical hit on ${targetLogName}${hitLabel}?`,
         { chance: getCritChance(actor, target, moveData, engineContext) },

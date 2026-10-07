@@ -6,6 +6,9 @@ import { StatusMechanics } from './data/statuses';
 import { TypeEffectiveness } from './TypeDictionary';
 import { weatherMatches, moveHasFlag, moveSlug, statusMatches } from './rules/ruleHelpers';
 import { getPsMove, toPsId } from './psMoves';
+import psAbilities from './data/psAbilities.json';
+
+const PS_BREAKABLE = new Set<string>(psAbilities.breakable);
 import { getAbilityTriggers, getItemTriggers, abilityHas } from './rules/triggers';
 
 interface TypeInterceptionResult {
@@ -602,12 +605,17 @@ export function checkDynamicProperty(
   customContext?: Record<string, any>
 ): boolean {
   if (!combatant) return false;
+  // Gastro Acid / Neutralizing Gas, and Mold Breaker for a breakable ability of anyone but the attacker (PS
+  // sim/battle.ts suppressingAbility, sim/pokemon.ts ignoringAbility) switch the ability's properties off
+  const abilityOff = isAbilitySuppressed(combatant, state) || isAbilityBypassedFor(combatant, state);
+  const ability = abilityOff ? undefined : combatant.ability;
+  const customAbility = abilityOff ? undefined : combatant.custom_ability;
 
   // Direct property check on ability / custom_ability / held_item / custom_held_item
   const propName = ACTION_TO_PROPERTY_MAP[actionId];
   if (propName) {
-    if (combatant.ability?.[propName] !== undefined && combatant.ability[propName] !== false) return true;
-    if (combatant.custom_ability?.[propName] !== undefined && combatant.custom_ability[propName] !== false) return true;
+    if (ability?.[propName] !== undefined && ability[propName] !== false) return true;
+    if (customAbility?.[propName] !== undefined && customAbility[propName] !== false) return true;
     if (!combatant.held_item_consumed && !isMagicRoomActive(state)) {
       if (combatant.held_item?.[propName] !== undefined && combatant.held_item[propName] !== false) return true;
       if (combatant.custom_held_item?.[propName] !== undefined && combatant.custom_held_item[propName] !== false) return true;
@@ -619,8 +627,8 @@ export function checkDynamicProperty(
     const targetStatus = actionId.replace('status_immunity_', '');
     const checkArray = (arr: any) => Array.isArray(arr) &&
       arr.some(x => String(x).toLowerCase() === 'all' || statusMatches(targetStatus, x));
-    if (checkArray(combatant.ability?.status_immunities)) return true;
-    if (checkArray(combatant.custom_ability?.status_immunities)) return true;
+    if (checkArray(ability?.status_immunities)) return true;
+    if (checkArray(customAbility?.status_immunities)) return true;
     if (!combatant.held_item_consumed && !isMagicRoomActive(state)) {
       if (checkArray(combatant.held_item?.status_immunities)) return true;
       if (checkArray(combatant.custom_held_item?.status_immunities)) return true;
@@ -640,8 +648,8 @@ export function checkDynamicProperty(
       }
       return false;
     };
-    if (checkDropImmunity(combatant.ability?.stat_drop_immunity)) return true;
-    if (checkDropImmunity(combatant.custom_ability?.stat_drop_immunity)) return true;
+    if (checkDropImmunity(ability?.stat_drop_immunity)) return true;
+    if (checkDropImmunity(customAbility?.stat_drop_immunity)) return true;
     if (!combatant.held_item_consumed && !isMagicRoomActive(state)) {
       if (checkDropImmunity(combatant.held_item?.stat_drop_immunity)) return true;
       if (checkDropImmunity(combatant.custom_held_item?.stat_drop_immunity)) return true;
@@ -650,8 +658,8 @@ export function checkDynamicProperty(
 
   // Direct check for block_intimidate
   if (actionId === 'block_intimidate') {
-    if (combatant.ability?.block_intimidate === true) return true;
-    if (combatant.custom_ability?.block_intimidate === true) return true;
+    if (ability?.block_intimidate === true) return true;
+    if (customAbility?.block_intimidate === true) return true;
     if (!combatant.held_item_consumed && !isMagicRoomActive(state)) {
       if (combatant.held_item?.block_intimidate === true) return true;
       if (combatant.custom_held_item?.block_intimidate === true) return true;
@@ -667,8 +675,8 @@ export function checkDynamicProperty(
       }
       return false;
     };
-    if (checkBoost(combatant.ability?.intimidate_boost)) return true;
-    if (checkBoost(combatant.custom_ability?.intimidate_boost)) return true;
+    if (checkBoost(ability?.intimidate_boost)) return true;
+    if (checkBoost(customAbility?.intimidate_boost)) return true;
     if (!combatant.held_item_consumed && !isMagicRoomActive(state)) {
       if (checkBoost(combatant.held_item?.intimidate_boost)) return true;
       if (checkBoost(combatant.custom_held_item?.intimidate_boost)) return true;
@@ -676,7 +684,7 @@ export function checkDynamicProperty(
   }
   
   // 1. Ability triggers
-  const abTriggers = isAbilitySuppressed(combatant, state) ? [] : (getAbilityTriggers(combatant));
+  const abTriggers = abilityOff ? [] : getAbilityTriggers(combatant);
 
   // 2. Held item triggers
   const itemsSuppressed = isMagicRoomActive(state);
@@ -1034,7 +1042,7 @@ export function getDamageModifiers(
 
   for (const holder of holders) {
     const onDefendingSide = !!defender && holder.id !== attacker?.id && (holder.id === defender.id || holder.side === defender.side);
-    const abilityBypassed = attackerBypasses && onDefendingSide && !abilityHas(holder, 'mold_breaker_immune');
+    const abilityBypassed = attackerBypasses && onDefendingSide && isBreakableAbility(holder);
     const abilityRules = abilityBypassed || isAbilitySuppressed(holder, state) ? [] : getAbilityTriggers(holder);
     const itemRules = holder.held_item_consumed || isMagicRoomActive(state) ? [] : getItemTriggers(holder);
     for (const rule of [...abilityRules, ...itemRules]) {
@@ -1532,16 +1540,27 @@ export function doesAttackerBypassAbilities(attacker: any, state?: any): boolean
 }
 
 /** Whether `holder`'s ability is ignored because the attacker in `state` (someone else) bypasses abilities (Mold Breaker). */
+/**
+ * PS flags.breakable (data/psAbilities.json, built from data/abilities.ts): the abilities Mold Breaker, Teravolt and
+ * Turboblaze ignore. A homebrew ability is breakable unless it says mold_breaker_immune.
+ */
+export function isBreakableAbility(c: any): boolean {
+  if (!c || abilityHas(c, 'mold_breaker_immune')) return false;
+  if (c.custom_ability) return true;
+  return PS_BREAKABLE.has(toPsId(c.ability_id || ''));
+}
+
+/** Whether `state.attacker` ignores the holder's ability right now: it bypasses abilities and this one is breakable. */
 export function isAbilityBypassedFor(holder: any, state?: any): boolean {
   const attacker = state?.attacker;
   if (!holder || !attacker || attacker.id === holder.id) return false;
-  return !abilityHas(holder, 'mold_breaker_immune') && doesAttackerBypassAbilities(attacker, state);
+  return isBreakableAbility(holder) && doesAttackerBypassAbilities(attacker, state);
 }
 
 /** Whether a Pokémon's ability or item immunity to this status also protects its allies (protects_allies). */
 function shieldsAllies(ally: any, state: any, status: string): boolean {
   const rules = [
-    ...(isAbilitySuppressed(ally, state) ? [] : getAbilityTriggers(ally)),
+    ...(isAbilitySuppressed(ally, state) || isAbilityBypassedFor(ally, state) ? [] : getAbilityTriggers(ally)),
     ...(ally.held_item_consumed || isMagicRoomActive(state) ? [] : getItemTriggers(ally))
   ];
   const context = { ...(state?.battleEngine ? state : { battleEngine: state || {} }), attacker: ally, isEvaluatingPassive: true };
@@ -1572,7 +1591,7 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
   // Evaluate dynamic status immunity rules
   if (typeof combatantOrAbilityId !== 'string') {
     const checkStatusRules = (c: any) => {
-      const abTriggers = getAbilityTriggers(c);
+      const abTriggers = isAbilitySuppressed(c, state) || isAbilityBypassedFor(c, state) ? [] : getAbilityTriggers(c);
       const itemTriggers = getItemTriggers(c);
       const rules = [...(abTriggers || []), ...(itemTriggers || [])];
 

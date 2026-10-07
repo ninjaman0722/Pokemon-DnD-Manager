@@ -252,7 +252,7 @@ describe('VTT Pokémon RPG Mechanics Fidelity Integration Tests', () => {
       expect(updatedAttacker.stat_stages.defense).toBe(1);
     });
 
-    it('should ignore Gulp Missile spit-back entirely if attacker has Mold Breaker', () => {
+    it('Mold Breaker does NOT stop Gulp Missile\'s spit-back (PS gulpmissile flags: cantsuppress, notransform; not breakable)', () => {
       const target = createMockPokemon('cramorant', 'opponent', 'gulp-missile', { species_id: 'cramorant-gulping' });
 
       const attacker = createMockPokemon('attacker', 'player');
@@ -273,10 +273,10 @@ describe('VTT Pokémon RPG Mechanics Fidelity Integration Tests', () => {
       const updatedAttacker = res.updatedCombatants?.find(c => c.id === 'attacker') || attacker;
       const updatedTarget = res.updatedCombatants?.find(c => c.id === 'cramorant') || target;
       
-      // Attacker should take NO spit-back damage and Defense should not drop
-      expect(updatedAttacker.current_hp).toBe(100);
-      expect(updatedAttacker.stat_stages.defense).toBe(0);
-      expect(updatedTarget.species_id).toBe('cramorant-gulping'); // Form remains unchanged because Gulp Missile was ignored!
+      // PS gulpmissile onDamagingHit: damage(source.baseMaxhp / 4) = 25, Gulping: Defense -1
+      expect(updatedAttacker.current_hp).toBe(75);
+      expect(updatedAttacker.stat_stages.defense).toBe(-1);
+      expect(updatedTarget).toBeDefined();
     });
   });
 

@@ -1,4 +1,5 @@
-// Builds src/engine/data/psMoves.json from Pokémon Showdown's data/moves.ts (DOCS/SHOWDOWN_REFERENCE.md).
+// Builds src/engine/data/psMoves.json from Pokémon Showdown's data/moves.ts, and psAbilities.json (the ability
+// flags the engine reads, e.g. breakable for Mold Breaker) from data/abilities.ts (DOCS/SHOWDOWN_REFERENCE.md).
 // Only the mechanics fields the engine reads are kept; PS handler functions can't be serialised and are dropped.
 // Usage: npm run build:ps-data [-- /path/to/pokemon-showdown]   (default ~/Projects/reference/pokemon-showdown)
 // Node 22.6+ strips the TypeScript types of moves.ts on import, so no build step or dependency is needed.
@@ -9,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const psRoot = process.argv[2] || join(homedir(), 'Projects/reference/pokemon-showdown');
 const { Moves } = await import(pathToFileURL(join(psRoot, 'data/moves.ts')).href);
+const { Abilities } = await import(pathToFileURL(join(psRoot, 'data/abilities.ts')).href);
 
 // PS isNonstandard values that aren't real Gen 9 / past-gen moves. 'Past' moves are kept.
 const SKIP = new Set(['CAP', 'LGPE', 'Custom', 'Future', 'Unobtainable', 'Gigantamax']);
@@ -60,3 +62,13 @@ for (const [id, m] of Object.entries(Moves)) {
 const dest = join(dirname(fileURLToPath(import.meta.url)), '../src/engine/data/psMoves.json');
 writeFileSync(dest, JSON.stringify(out) + '\n');
 console.log(`psMoves.json: ${Object.keys(out).length} moves, ${JSON.stringify(out).length} bytes`);
+
+// PS ability flags.breakable: the abilities Mold Breaker / Teravolt / Turboblaze ignore (sim/battle.ts suppressingAbility,
+// sim/pokemon.ts ignoringAbility). Sorted PS ids.
+const breakable = Object.entries(Abilities)
+  .filter(([, a]) => !SKIP.has(a.isNonstandard) && a.flags?.breakable)
+  .map(([id]) => id)
+  .sort();
+const abilitiesDest = join(dirname(fileURLToPath(import.meta.url)), '../src/engine/data/psAbilities.json');
+writeFileSync(abilitiesDest, JSON.stringify({ breakable }, null, 1) + '\n');
+console.log(`psAbilities.json: ${breakable.length} breakable abilities`);

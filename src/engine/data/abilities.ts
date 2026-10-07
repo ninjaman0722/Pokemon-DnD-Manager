@@ -3884,20 +3884,16 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "mold-breaker": [
+    // PS moldbreaker onModifyMove: move.ignoreAbility = true (breakable abilities); onStart announces it
     {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
+      "event": { "id": "passive", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Mold Breaker is active!"
-          }
-        }
-      ]
+      "actions": [{ "id": "bypass_abilities", "parameters": {} }]
+    },
+    {
+      "event": { "id": "on_enter_field", "parameters": {} },
+      "conditions": [],
+      "actions": [{ "id": "display_badge", "parameters": { "text": "[name] breaks the mold!" } }]
     }
   ],
   "moody": [
@@ -6910,20 +6906,16 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "teravolt": [
+    // PS teravolt onModifyMove: move.ignoreAbility = true (breakable abilities); onStart announces it
     {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
+      "event": { "id": "passive", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Teravolt is active!"
-          }
-        }
-      ]
+      "actions": [{ "id": "bypass_abilities", "parameters": {} }]
+    },
+    {
+      "event": { "id": "on_enter_field", "parameters": {} },
+      "conditions": [],
+      "actions": [{ "id": "display_badge", "parameters": { "text": "[name] is radiating a bursting aura!" } }]
     }
   ],
   "thermal-exchange": [
@@ -7314,20 +7306,16 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "turboblaze": [
+    // PS turboblaze onModifyMove: move.ignoreAbility = true (breakable abilities); onStart announces it
     {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
+      "event": { "id": "passive", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Turboblaze is active!"
-          }
-        }
-      ]
+      "actions": [{ "id": "bypass_abilities", "parameters": {} }]
+    },
+    {
+      "event": { "id": "on_enter_field", "parameters": {} },
+      "conditions": [],
+      "actions": [{ "id": "display_badge", "parameters": { "text": "[name] is radiating a blazing aura!" } }]
     }
   ],
   "unaware": [

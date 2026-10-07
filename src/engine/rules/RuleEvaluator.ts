@@ -15,6 +15,8 @@ import { getTypeMultiplier } from '../TypeDictionary';
 import {
   checkDynamicProperty,
   doesAttackerBypassAbilities,
+  isBreakableAbility,
+  isAbilityBypassedFor,
   evaluateStatStageReduction,
   formatAbilityName,
   getAbilityStatusOverrideKey,
@@ -735,7 +737,8 @@ function chanceApplies(params: Record<string, any>, chance: number, user: Combat
   }
   const state = engineState(context);
   if (checkDynamicProperty(user, state, 'suppress_secondary_effects')) return false;
-  if (!doesAttackerBypassAbilities(user, state) && checkDynamicProperty(t, state, 'shield_dust_effect')) {
+  // Shield Dust is breakable; Covert Cloak (an item) is not (PS shielddust flags.breakable; isAbilityBypassedFor)
+  if (checkDynamicProperty(t, { ...state, attacker: user }, 'shield_dust_effect')) {
     result.badges.push(`🛡️ ${nameOf(t)}'s ${t.ability?.name || t.custom_ability?.name || 'Shield Dust'} blocked the secondary effect!`);
     return false;
   }
@@ -1319,7 +1322,9 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     const stat = normalizeStatKey(mod.stat);
     let stages = mod.stages;
     const isOpponentCaused = !!attacker && attacker.id !== t.id;
-    if (stages !== 0 && !(isOpponentCaused && doesAttackerBypassAbilities(attacker, state))) {
+    // Mold Breaker ignores breakable Simple / Contrary / Clear Body... (PS ignoringAbility), only for its own effects
+    const abilityIgnored = isOpponentCaused && isBreakableAbility(t) && doesAttackerBypassAbilities(attacker, state);
+    if (stages !== 0 && !abilityIgnored) {
       for (const act of getPassiveActionParameters(t, state, 'multiply_stat_stages')) {
         const m = parseFloat(act.parameters?.multiplier);
         if (isNaN(m)) continue;
@@ -1328,7 +1333,7 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
         res.badges.push(`${m < 0 ? '🔄' : '✨'} ${t.name}'s ${act.sourceName} ${verb} the stat modification!`);
       }
     }
-    if (stages < 0 && !doesAttackerBypassAbilities(attacker, state)) {
+    if (stages < 0 && !abilityIgnored) {
       const reduction = evaluateStatStageReduction(t, stat, mod.source === 'intimidate', state);
       const abName = t.ability?.name || t.custom_ability?.name || t.ability_id?.replace(/-/g, ' ') || 'Ability';
       if (reduction.isBlocked) {
@@ -1357,7 +1362,8 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
   for (const app of res.statusApplications) {
     const t = find(app.targetId);
     if (!t) continue;
-    if (!doesAttackerBypassAbilities(attacker, state) && isImmuneToStatus(t, app.status, state)) {
+    // Mold Breaker drops only breakable ability immunities (Limber, Insomnia...), never type ones (isAbilityBypassedFor)
+    if (isImmuneToStatus(t, app.status, attacker && attacker.id !== t.id ? { ...state, attacker } : state)) {
       const abName = t.ability?.name || t.custom_ability?.name || t.ability_id?.replace(/-/g, ' ') || 'Ability';
       res.badges.push(`🛡️ ${t.name}'s ${abName} prevented ${app.status}!`);
       continue;
@@ -1396,8 +1402,8 @@ function claimOnce(rule: Rule, owner: any): boolean {
 }
 
 /** Rules a combatant brings to a broadcast: ability, held item, trainer perks. */
-const ownedRules = (c: any): Rule[] => [
-  ...getAbilityTriggers(c),
+const ownedRules = (c: any, abilityIgnored = false): Rule[] => [
+  ...(abilityIgnored ? [] : getAbilityTriggers(c)),
   ...getItemTriggers(c),
   ...(c.active_perks || []).flatMap((perk: string) => TrainerSkillMechanics[perk.toLowerCase()] || [])
 ];
@@ -1437,8 +1443,12 @@ export function broadcastBattleEvent(
   const fullContext: EvaluationContext = { ...eventContext, battleEngine: engine, eventId: eventName };
   const results: RuleExecutionResult[] = [];
 
+  // While a Mold Breaker user's move runs, others' breakable abilities are ignored (Dazzling, Armor Tail, Queenly
+  // Majesty...: PS sim/battle.ts suppressingAbility needs an activeMove)
+  const duringMove = eventName === 'on_before_move_execution' || eventName === 'on_attack_hit';
   for (const combatant of engine.combatants) {
-    for (const rule of ownedRules(combatant)) {
+    const ignored = duringMove && isAbilityBypassedFor(combatant, { battleEngine: engine, attacker: eventContext.attacker });
+    for (const rule of ownedRules(combatant, ignored)) {
       if (rule.event?.id !== eventName || !ownsEventRule(rule, combatant, eventName, fullContext)) continue;
       if (!checkEventParameters(rule.event, fullContext, combatant)) continue;
       if (!claimOnce(rule, combatant)) continue;
