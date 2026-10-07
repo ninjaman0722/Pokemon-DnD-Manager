@@ -43,6 +43,7 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
           'Indirect/Passive Damage',
           'Opponent Status Moves',
           'Sandstorm Damage',
+          'Hail Damage',
           'Move Type',
           'Move Attribute',
           'Ability Effects'
@@ -436,6 +437,7 @@ const ACTION_TO_PROPERTY_MAP: Record<string, string> = {
   'survive_fatal_hit': 'sturdy_survival',
   'sturdy_survival': 'sturdy_survival',
   'sandstorm_immune': 'sandstorm_immune',
+  'hail_immune': 'hail_immune',
   'shield_dust_effect': 'shield_dust_effect',
   'shadow_tag_trap': 'shadow_tag_trap',
   'trap_opponents': 'shadow_tag_trap',
@@ -545,6 +547,7 @@ const IMMUNITY_TYPE_PROPERTY: Record<string, string> = {
   'powder moves': 'powder_immunity',
   'ground moves': 'levitate_ground_immune',
   'sandstorm damage': 'sandstorm_immune',
+  'hail damage': 'hail_immune',
   'explosions': 'damp_explosion_block',
   'bulletproof': 'bulletproof_immunity',
   'intimidate': 'block_intimidate'

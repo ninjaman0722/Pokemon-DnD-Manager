@@ -473,7 +473,10 @@ export const ItemMechanics: Record<string, Rule[]> = {
       event: { id: "passive", parameters: {} },
       conditions: [],
       actions: [
-        { id: "powder_immunity", parameters: { target: "self" } }
+        { id: "powder_immunity", parameters: { target: "self" } },
+        // PS safetygoggles.onImmunity: 'sandstorm' / 'hail' too
+        { id: "immunity", parameters: { immunity_type: "Sandstorm Damage" } },
+        { id: "immunity", parameters: { immunity_type: "Hail Damage" } }
       ]
     }
   ],

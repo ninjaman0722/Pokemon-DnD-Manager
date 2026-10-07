@@ -99,6 +99,14 @@ export const WeatherMechanics: Record<string, Rule[]> = {
             "operator": "Not Equal To",
             "type_value": "ice"
           }
+        },
+        {
+          "id": "check_dynamic_property",
+          "parameters": {
+            "target": "self",
+            "property_name": "hail_immune",
+            "operator": "Not Equal To"
+          }
         }
       ],
       "actions": [

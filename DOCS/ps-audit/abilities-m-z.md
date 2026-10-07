@@ -67,6 +67,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4050 — display_badge only.
   - PS: data/abilities.ts mimicry.onTerrainChange — "case 'electricterrain': types = ['Electric']; ... default: types = pokemon.baseSpecies.types;"
   - fix: data: passive `type_changes_with_terrain`; also check the engine re-evaluates on terrain set/end mid-battle, not only on entry (TurnShared.ts:499 is an entry check).
+  - PARTLY 27d06ce: the type is set on entry; a terrain change mid-battle is not followed yet
 
 ### minds-eye
 - [missing-handler] [med] No effect: no evasion-ignoring, no Normal/Fighting hits on Ghost, no accuracy-drop immunity.
@@ -203,6 +204,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4665 — display_badge only.
   - PS: data/abilities.ts parentalbond.onPrepareHit — "move.multihit = 2; move.multihitType = 'parentalbond';" (second hit 0.25×, sim/battle-actions.ts modifyDamage)
   - fix: data: passive multi_hit_parental_bond; then verify the executor's second-hit multiplier is 0.25 and it skips status/multihit/charge/spread moves.
+  - PARTLY 27d06ce: hits twice; the second hit is floor(first x 0.25), not its own damage calc / roll, and spread / noparentalbond moves are not excluded
 
 ### pastel-veil
 - [missing-handler] [low] Only protects the holder; PS also blocks poison on allies and cures poisoned allies on entry (doubles only).
@@ -216,12 +218,14 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4704 — display_badge only; CombatantProperties.ts:158 defines the property.
   - PS: data/abilities.ts perishbody.onDamagingHit — "if (!this.checkMoveMakesContact(move, source, target) || source.volatiles['perishsong']) return; ... source.addVolatile('perishsong'); target.addVolatile('perishsong');"
   - fix: data: passive perish_body_contact_trigger (consumer already exists at turn/TurnMoveExecutor.ts:787).
+  - FIXED 27d06ce
 
 ### pickpocket
 - [missing-handler] [med] No effect: the `pickpocket_steal` action exists (RuleEvaluator.ts:1077) but the official entry only shows a badge.
   - ours: src/engine/data/abilities.ts:4721 — display_badge only.
   - PS: data/abilities.ts pickpocket.onAfterMoveSecondary — "if (source && source !== target && move?.flags['contact']) { if (target.item || ...) return; const yourItem = source.takeItem(target);"
   - fix: on_attack_hit owner Target, check_move_flag contact, holder has no item → pickpocket_steal.
+  - FIXED 27d06ce
 
 ### pickup
 - [missing-handler] [low] No effect: doesn't recover an item another Pokémon consumed this turn.
@@ -548,6 +552,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6071 — display_badge only; CombatantProperties.ts:209 (property definition only).
   - PS: data/abilities.ts shedskin.onResidual — "if (pokemon.hp && pokemon.status && this.randomChance(33, 100)) { ... pokemon.cureStatus();"
   - fix: on_turn_end rule: if any major status, 33% rollFor → cure_status all.
+  - FIXED 27d06ce
 
 ### sheer-force
 - [missing-handler] [high] The 1.3× boost never applies to official moves: the rule needs move flag "secondary", which no PokeAPI move has and moveGroups.json doesn't define (Global note 2; check_move_flag doesn't special-case "secondary" — RuleEvaluator.ts:586-592; a separate `check_move_secondary` condition exists at :599 but isn't used). Secondary suppression itself works (RuleEvaluator.ts:732).
@@ -988,6 +993,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:8013 — display_badge only.
   - PS: data/abilities.ts wimpout.onEmergencyExit — "if (!target.hp || target.hp > target.maxhp / 2 || originalHp <= target.maxhp / 2) return; ... target.switchFlag = true;"
   - fix: passive emergency_exit_active.
+  - FIXED 27d06ce (same switch-out path as Emergency Exit)
 
 ### wind-power
 - [missing-handler] [low] No effect: no Charge when hit by a wind move or when Tailwind starts (wind flag also unavailable, Global note 2).

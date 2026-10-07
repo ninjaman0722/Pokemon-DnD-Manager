@@ -2936,15 +2936,42 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "ice-body": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "immunity",
           "parameters": {
-            "text": "[name]'s Ice Body is active!"
+            "immunity_type": "Hail Damage"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_turn_end",
+        "parameters": {
+          "residual_order": 1
+        }
+      },
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "hail"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "heal_percent",
+          "parameters": {
+            "target": "self",
+            "percent": 6.25,
+            "log_text": "❄️ [name]'s [ability] restored its HP! (+[amount] HP)"
           }
         }
       ]
@@ -4300,16 +4327,44 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "overcoat": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "immunity",
           "parameters": {
-            "text": "[name]'s Overcoat is active!"
+            "immunity_type": "Sandstorm Damage"
           }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+          "parameters": {
+            "immunity_type": "Hail Damage"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "powder_immunity",
+          "parameters": {}
         }
       ]
     }
@@ -5190,15 +5245,27 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "rain-dish": [
     {
       "event": {
-        "id": "on_turn_start",
-        "parameters": {}
+        "id": "on_turn_end",
+        "parameters": {
+          "residual_order": 1
+        }
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "rain"
+          }
+        }
+      ],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "heal_percent",
           "parameters": {
-            "text": "[name]'s Rain Dish is active!"
+            "target": "self",
+            "percent": 6.25,
+            "log_text": "🌧️ [name]'s [ability] restored its HP! (+[amount] HP)"
           }
         }
       ]
@@ -5518,15 +5585,97 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "sand-force": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "immunity",
           "parameters": {
-            "text": "[name]'s Sand Force is active!"
+            "immunity_type": "Sandstorm Damage"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {
+          "owner": "Attacker"
+        }
+      },
+      "conditions": [
+        {
+          "id": "check_is_attacker",
+          "parameters": {},
+          "group": 0
+        },
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Exactly",
+            "weather_value": "Sandstorm"
+          },
+          "group": 0
+        },
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "rock"
+          },
+          "group": 0
+        },
+        {
+          "id": "check_is_attacker",
+          "parameters": {},
+          "group": 1
+        },
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Exactly",
+            "weather_value": "Sandstorm"
+          },
+          "group": 1
+        },
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "ground"
+          },
+          "group": 1
+        },
+        {
+          "id": "check_is_attacker",
+          "parameters": {},
+          "group": 2
+        },
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Exactly",
+            "weather_value": "Sandstorm"
+          },
+          "group": 2
+        },
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "steel"
+          },
+          "group": 2
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_damage",
+          "parameters": {
+            "multiplier": "5325/4096",
+            "step": "Base Power"
           }
         }
       ]
@@ -5553,6 +5702,21 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {
             "stat": "Speed",
             "multiplier": 2
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+          "parameters": {
+            "immunity_type": "Sandstorm Damage"
           }
         }
       ]
@@ -5614,6 +5778,21 @@ export const AbilityMechanics: Record<string, Rule[]> = {
             "target": "self",
             "stat": "evasion",
             "multiplier": 1.25
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+          "parameters": {
+            "immunity_type": "Sandstorm Damage"
           }
         }
       ]
@@ -6007,15 +6186,34 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "slow-start": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_turns_on_field",
+          "parameters": {
+            "target": "self",
+            "operator": "Less Than",
+            "turns": 5
+          }
+        }
+      ],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "multiply_stat",
           "parameters": {
-            "text": "[name]'s Slow Start is active!"
+            "target": "self",
+            "stat": "Attack",
+            "multiplier": 0.5
+          }
+        },
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Speed",
+            "multiplier": 0.5
           }
         }
       ]
@@ -6101,6 +6299,21 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           }
         }
       ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+          "parameters": {
+            "immunity_type": "Hail Damage"
+          }
+        }
+      ]
     }
   ],
   "snow-warning": [
@@ -6142,6 +6355,34 @@ export const AbilityMechanics: Record<string, Rule[]> = {
             "target": "self",
             "stat": "Sp. Atk",
             "multiplier": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_turn_end",
+        "parameters": {
+          "residual_order": 1
+        }
+      },
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "sun"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "deal_damage",
+          "parameters": {
+            "target": "self",
+            "damage_type": "Percent Max HP",
+            "amount": "12.5",
+            "log_text": "☀️ [name] was hurt by its [ability]! (-[amount] HP)"
           }
         }
       ]
@@ -6457,15 +6698,52 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "steam-engine": [
     {
       "event": {
-        "id": "on_turn_start",
-        "parameters": {}
+        "id": "on_attack_hit",
+        "parameters": {
+          "owner": "Target"
+        }
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_move_category",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "status"
+          },
+          "group": 0
+        },
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "water"
+          },
+          "group": 0
+        },
+        {
+          "id": "check_move_category",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "status"
+          },
+          "group": 1
+        },
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "fire"
+          },
+          "group": 1
+        }
+      ],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "modify_stat",
           "parameters": {
-            "text": "[name]'s Steam Engine is active!"
+            "target": "self",
+            "stat": "Speed",
+            "stages": 6
           }
         }
       ]
@@ -7087,13 +7365,43 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "actions": [
         {
           "id": "immunity",
-
           "parameters": {
-
             "immunity_type": "Status Conditions",
-
             "status": "burn"
-
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_attack_hit",
+        "parameters": {
+          "owner": "Target"
+        }
+      },
+      "conditions": [
+        {
+          "id": "check_move_category",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "status"
+          }
+        },
+        {
+          "id": "check_move_type",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "fire"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "modify_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "stages": 1
           }
         }
       ]
