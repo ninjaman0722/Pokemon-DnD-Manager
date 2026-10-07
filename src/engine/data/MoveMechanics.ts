@@ -1749,17 +1749,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts spiderweb onHit: target.addVolatile('trapped', source, move, 'trapper')
   "spider-web": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Trapped" } }] }
   ],
   // PS data/moves.ts curse: a non-Ghost user gets self boosts spe -1, atk +1, def +1 (onTryHit); a Ghost pays
   // directDamage(maxhp / 2) (Magic Guard doesn't stop it) and curses the target, failing if it is already cursed
@@ -1847,17 +1839,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts meanlook onHit: target.addVolatile('trapped', source, move, 'trapper')
   "mean-look": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Trapped" } }] }
   ],
   "attract": [
     {
@@ -2339,17 +2323,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts block onHit: target.addVolatile('trapped', source, move, 'trapper')
   "block": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Trapped" } }] }
   ],
   "frenzy-plant": [
     {
@@ -3487,29 +3463,13 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts thousandwaves onHit: if the source is active, target.addVolatile('trapped')
   "thousand-waves": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Trapped" } }] }
   ],
+  // PS data/moves.ts spiritshackle secondary (100%): onHit, if the source is active, target.addVolatile('trapped')
   "spirit-shackle": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Trapped", "is_secondary": true, "secondary_index": 0 } }] }
   ],
   "solar-blade": [
     {
@@ -3534,17 +3494,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts anchorshot secondary (100%): onHit, if the source is active, target.addVolatile('trapped')
   "anchor-shot": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Trapped", "is_secondary": true, "secondary_index": 0 } }] }
   ],
   "speed-swap": [
     {
@@ -3711,17 +3663,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts jawlock onHit: source and target both get trapped, each by the other
   "jaw-lock": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Trapped" } }, { "id": "apply_status", "parameters": { "target": "self", "status_name": "Trapped", "source_is_target": true } }] }
   ],
   "stuff-cheeks": [
     {
@@ -3735,17 +3679,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts noretreat: volatile noretreat traps the user (onTrapPokemon) for as long as it stays in
   "no-retreat": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "self", "status_name": "Trapped" } }] }
   ],
   "tar-shot": [
     {
@@ -3812,17 +3748,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts octolock: volatile that traps (onTrapPokemon) and lowers Def / SpD by 1 at residual 14
   "octolock": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Octolock" } }] }
   ],
   // PS data/moves.ts courtchange.onHitField: the sides swap their side conditions
   "court-change": [

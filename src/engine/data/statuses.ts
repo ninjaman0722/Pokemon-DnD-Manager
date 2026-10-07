@@ -76,6 +76,9 @@ export const StatusDurations: Record<string, StatusDuration> = {
   // trySetStatus('slp') (so it falls asleep at the end of the next turn)
   yawn: { turns: 2, needs_status: 'Asleep', end_status: 'Asleep' },
   // PS moves.ts perishsong.condition: duration 4; onResidual shows the count left, onEnd faints
+  // PS conditions.ts trapped (Mean Look, Block, Spirit Shackle...): ends when its source leaves (linked 'trapper')
+  trapped: { ends_with_source: true },
+  octolock: { ends_with_source: true },
   // PS moves.ts roost: self volatileStatus 'roost', duration 1, onType removes Flying (Gen 5+: Normal if nothing is left)
   roost: { turns: 1, removes_type: 'flying' },
   // PS moves.ts smackdown.condition.onStart: fails unless the target is airborne; grounded while it lasts
@@ -574,6 +577,22 @@ export const StatusMechanics: Record<string, Rule[]> = {
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "bounce_reflectable", parameters: {} }] }
   ],
   // PS moves.ts embargo.condition / sim/pokemon.ts ignoringItem: the holder's item does nothing for 5 turns
+  // PS data/conditions.ts trapped.onTrapPokemon: can't switch (Ghost types are immune; Shed Shell gets out)
+  "trapped": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "prevents_switch", parameters: {} }] }
+  ],
+  // PS data/moves.ts octolock.condition: onTrapPokemon, onResidual (order 14) boost({ def: -1, spd: -1 })
+  "octolock": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "prevents_switch", parameters: {} }] },
+    {
+      event: { id: "on_turn_end", parameters: { residual_order: 14 } },
+      conditions: [],
+      actions: [
+        { id: "modify_stat", parameters: { target: "self", stat: "Defense", stages: -1 } },
+        { id: "modify_stat", parameters: { target: "self", stat: "Special Defense", stages: -1 } }
+      ]
+    }
+  ],
   // PS moves.ts smackdown: groundedness (sim/pokemon.ts isGrounded: `if ('smackdown' in this.volatiles) return true`)
   "smack down": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "is_grounded", parameters: {} }] }

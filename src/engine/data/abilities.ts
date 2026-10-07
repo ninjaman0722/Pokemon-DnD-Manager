@@ -3777,21 +3777,12 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts magnetpull.onFoeTrapPokemon: Steel-type foes can't switch out
   "magnet-pull": [
     {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Magnet Pull is active!"
-          }
-        }
-      ]
+      "event": { "id": "passive", "parameters": {} },
+      "conditions": [{ "id": "check_type", "parameters": { "target": "target", "operator": "Equal To", "type_value": "Steel" } }],
+      "actions": [{ "id": "trap_opponents", "parameters": {} }]
     }
   ],
   "marvel-scale": [

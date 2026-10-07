@@ -268,3 +268,40 @@ describe('Counter / Mirror Coat / Metal Burst (PS data/moves.ts counter / mirror
     expect(duel('Tackle', 'Payback3')('a').current_hp).toBe(200 - 84);
   });
 });
+
+describe("Trapping (PS data/conditions.ts trapped; data/moves.ts meanlook / jawlock / octolock; data/abilities.ts magnetpull)", () => {
+  const trapMoves: Record<string, any> = {
+    'Mean Look': status('Mean Look', { type: 'normal' }),
+    'Jaw Lock': { name: 'Jaw Lock', type: 'dark', category: 'physical', power: 80, accuracy: 100 },
+    Octolock: status('Octolock', { type: 'fighting', accuracy: 100 }),
+    Snare: status('Snare', { custom: true, triggers: [{ event: { id: 'on_attack_hit' }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'target', status_name: 'Trapped' } }] }] })
+  };
+  const switches = (active: any[], who: string, bench = 'x') => {
+    const all = [...active, mon(bench, active.find(c => c.id === who).side)];
+    const res = resolveTurn(active, all, { active_pokemon_ids: active.map(c => c.id), queued_actions: { [who]: { pokemonId: who, type: 'SWITCH', newPokemonId: bench } } }, {});
+    return res.logs.some((l: string) => l.includes('switched out'));
+  };
+  it('Mean Look traps the target until its user leaves; Ghost types are immune', () => {
+    const get = turn([mon('a', 'player', { moves_details: trapMoves }), mon('t', 'opponent')], { a: ['Mean Look', 't'] });
+    expect(has(get('t'), /trapped/i)).toBe(true);
+    expect(switches([get('a'), get('t')], 't')).toBe(false);
+    expect(switches([get('t')], 't')).toBe(true);
+    expect(has(turn([mon('a', 'player', { moves_details: trapMoves }), mon('g', 'opponent', { types: ['ghost'] })], { a: ['Mean Look', 'g'] })('g'), /trapped/i)).toBe(false);
+  });
+  it('Jaw Lock traps both; Octolock traps and lowers Def / SpD by 1 each turn', () => {
+    const jaw = turn([mon('a', 'player', { moves_details: trapMoves }), mon('t', 'opponent')], { a: ['Jaw Lock', 't'] });
+    expect(switches([jaw('a'), jaw('t')], 'a')).toBe(false);
+    expect(switches([jaw('a'), jaw('t')], 't')).toBe(false);
+    const oct = turn([mon('a', 'player', { moves_details: trapMoves }), mon('t', 'opponent')], { a: ['Octolock', 't'] })('t');
+    expect(atk(oct, /^def/i)).toBe(-1);
+    expect(atk(oct, /^special-?def/i)).toBe(-1);
+  });
+  it('Magnet Pull traps Steel-type foes only', () => {
+    expect(switches([mon('m', 'player', { ability_id: 'magnet-pull' }), mon('s', 'opponent', { types: ['steel'] })], 's')).toBe(false);
+    expect(switches([mon('m', 'player', { ability_id: 'magnet-pull' }), mon('s', 'opponent')], 's')).toBe(true);
+  });
+  it('homebrew: a custom move applying Trapped', () => {
+    const get = turn([mon('a', 'player', { moves_details: trapMoves }), mon('t', 'opponent')], { a: ['Snare', 't'] });
+    expect(switches([get('a'), get('t')], 't')).toBe(false);
+  });
+});

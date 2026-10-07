@@ -25,7 +25,7 @@ export const TypeEffectiveness: Record<string, TypeRelation> = {
   psychic: { weak_to: ["bug", "ghost", "dark"], resistant_to: ["fighting", "psychic"], immune_to: [] },
   bug: { weak_to: ["fire", "flying", "rock"], resistant_to: ["grass", "fighting", "ground"], immune_to: [] },
   rock: { weak_to: ["water", "grass", "fighting", "ground", "steel"], resistant_to: ["normal", "fire", "poison", "flying"], immune_to: [] },
-  ghost: { weak_to: ["ghost", "dark"], resistant_to: ["poison", "bug"], immune_to: ["normal", "fighting"] },
+  ghost: { weak_to: ["ghost", "dark"], resistant_to: ["poison", "bug"], immune_to: ["normal", "fighting"], status_immunities: ["trapped"] },
   dragon: { weak_to: ["ice", "dragon", "fairy"], resistant_to: ["fire", "water", "electric", "grass"], immune_to: [] },
   dark: { weak_to: ["fighting", "bug", "fairy"], resistant_to: ["ghost", "dark"], immune_to: ["psychic"] },
   steel: { weak_to: ["fire", "fighting", "ground"], resistant_to: ["normal", "grass", "ice", "flying", "psychic", "bug", "rock", "dragon", "steel", "fairy"], immune_to: ["poison"], status_immunities: ["poison"] },

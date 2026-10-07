@@ -1019,7 +1019,9 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
             }
           }
           if (chanceApplies(params, chance, user, t, context, result, `${status} on ${nameOf(t)}`, overrideKey)) {
-            result.statusApplications.push({ targetId: t.id, status, sourceId: user.id, params });
+            // source_is_target: the event's target caused it (PS jawlock: the user is trapped by the target)
+            const by = params.source_is_target === true || norm(params.source_is_target) === 'true' ? (context.target || context.defender || user) : user;
+            result.statusApplications.push({ targetId: t.id, status, sourceId: by.id, params });
           }
         }
         break;
