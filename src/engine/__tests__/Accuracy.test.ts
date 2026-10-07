@@ -15,7 +15,10 @@ const moves: Record<string, any> = {
   Swift: { name: 'Swift', type: 'normal', category: 'special', power: 60, accuracy: null },
   Toxic: { name: 'Toxic', type: 'poison', category: 'status', power: 0, accuracy: 90 },
   Fissure: { name: 'Fissure', type: 'ground', category: 'physical', power: 0, accuracy: 30 },
-  'Sheer Cold': { name: 'Sheer Cold', type: 'ice', category: 'special', power: 0, accuracy: 30 }
+  'Sheer Cold': { name: 'Sheer Cold', type: 'ice', category: 'special', power: 0, accuracy: 30 },
+  Thunder: { name: 'Thunder', type: 'electric', category: 'special', power: 110, accuracy: 70 },
+  Hurricane: { name: 'Hurricane', type: 'flying', category: 'special', power: 110, accuracy: 70 },
+  Blizzard: { name: 'Blizzard', type: 'ice', category: 'special', power: 110, accuracy: 70 }
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -49,6 +52,30 @@ describe('accuracy and evasion stages (PS hitStepAccuracy: one clamped stage, tr
     expect(hitChance(mon('a', 'player', { types: ['poison'] }), evasive, 'Toxic').chance).toBe(true);
     // a non-Poison user: trunc(90 * 3 / 9) = 30
     expect(hitChance(mon('a', 'player'), evasive, 'Toxic').chance).toBe(30);
+  });
+});
+
+describe('weather accuracy (PS data/moves.ts thunder / hurricane / blizzard onModifyMove)', () => {
+  const w = (weather: string) => ({ field_effects: { weather } });
+  it('Thunder / Hurricane never miss in rain (Heavy Rain too) and are 50% in sun; Blizzard never misses in hail / snow', () => {
+    expect(hitChance(mon('a', 'player'), mon('t', 'opponent'), 'Thunder', [], w('Rain')).chance).toBe(true);
+    expect(hitChance(mon('a', 'player'), mon('t', 'opponent'), 'Hurricane', [], w('Heavy Rain')).chance).toBe(true);
+    expect(hitChance(mon('a', 'player'), mon('t', 'opponent'), 'Thunder', [], w('Sunshine')).chance).toBe(50);
+    expect(hitChance(mon('a', 'player'), mon('t', 'opponent'), 'Hurricane', [], w('Harsh Sunshine')).chance).toBe(50);
+    expect(hitChance(mon('a', 'player'), mon('t', 'opponent'), 'Blizzard', [], w('Snow')).chance).toBe(true);
+    expect(hitChance(mon('a', 'player'), mon('t', 'opponent'), 'Blizzard', [], w('Hail')).chance).toBe(true);
+    expect(hitChance(mon('a', 'player'), mon('t', 'opponent'), 'Thunder').chance).toBe(70);
+  });
+
+  it('Cloud Nine hides the weather (PS effectiveWeather), so Thunder keeps 70', () => {
+    expect(hitChance(mon('a', 'player'), mon('t', 'opponent'), 'Thunder', [mon('c9', 'opponent', { ability_id: 'cloud-nine' })], w('Rain')).chance).toBe(70);
+  });
+
+  it('homebrew: a set_accuracy passive on a custom move', () => {
+    const bolt = { name: 'Storm Bolt', custom: true, type: 'electric', category: 'special', power: 90, accuracy: 60,
+      triggers: [{ event: { id: 'passive' }, conditions: [{ id: 'check_weather', parameters: { operator: 'Equal To', weather_value: 'Sandstorm' } }], actions: [{ id: 'set_accuracy', parameters: { accuracy: 'always' } }] }] };
+    expect(getHitAccuracy(mon('a', 'player'), mon('t', 'opponent'), bolt, { battleEngine: { weather: 'Sandstorm' } })).toBe(true);
+    expect(getHitAccuracy(mon('a', 'player'), mon('t', 'opponent'), bolt, { battleEngine: { weather: 'Rain' } })).toBe(60);
   });
 });
 

@@ -3,6 +3,26 @@ import { checkDynamicProperty, getDamageModifiers, getPassiveStatMultiplier, isC
 import { psModify, chainModifiers } from './DamageCalculator';
 import { getMoveAction } from './turn/TurnShared';
 import { getPsMove, toPsId } from './psMoves';
+import { evaluateAllConditions } from './rules/RuleEvaluator';
+import { MoveMechanics } from './data/MoveMechanics';
+
+/**
+ * A move's own set_accuracy passives (PS onModifyMove `move.accuracy = ...`: Thunder / Hurricane never miss in rain
+ * and are 50% in sun, Blizzard never misses in hail / snow). The last matching one wins; 'always' = can't miss.
+ */
+function setAccuracy(attacker: any, target: any, move: any, state: any): number | true | undefined {
+  const rules = [...(move?.custom ? move.triggers || [] : []), ...(MoveMechanics[String(move?.name || '').toLowerCase().replace(/ /g, '-').replace(/'/g, '')] || [])];
+  const context: any = { ...state, attacker, target, defender: target, move };
+  let result: number | true | undefined;
+  for (const rule of rules) {
+    if (rule.event?.id !== 'passive') continue;
+    const action = rule.actions?.find((a: any) => a.id === 'set_accuracy');
+    if (!action || !evaluateAllConditions(rule.conditions, attacker, context)) continue;
+    const value = action.parameters?.accuracy;
+    result = String(value).toLowerCase() === 'always' ? true : Number(value);
+  }
+  return result;
+}
 
 const hasType = (c: any, type: string) => (c?.types || []).some((t: string) => String(t).toLowerCase() === type.toLowerCase());
 
@@ -31,7 +51,7 @@ function applyStage(accuracy: number, stage: number): number {
 /**
  * `true` = can't miss (no roll), 'immune' = the OHKO move fails, else the % chance to hit:
  * 1. OHKO moves skip every modifier (level formula above).
- * 2. Otherwise a never-miss move (PokéAPI accuracy null, PS `accuracy: true`) stays true; a numbered one gets the
+ * 2. Otherwise (after the move's own set_accuracy) a never-miss move (PokéAPI accuracy null, PS `accuracy: true`) stays true; a numbered one gets the
  *    ModifyAccuracy chain (modify_accuracy rules with damage-rule owners: Compound Eyes, Hustle, Victory Star, Wide /
  *    Zoom Lens are the attacker's (side's); Bright Powder, Lax Incense, Sand Veil, Snow Cloak, Tangled Feet the
  *    target's, skipped under Mold Breaker when breakable; homebrew multiply_stat accuracy / evasion passives too),
@@ -44,6 +64,7 @@ export function getHitAccuracy(attacker: any, target: any, move: any, state: any
   const ps = getPsMove(move);
   const raw = move?.accuracy;
   let accuracy: number | true = ps?.accuracy === true || raw === true || raw == null || Number(raw) <= 0 ? true : Number(raw);
+  accuracy = setAccuracy(attacker, target, move, state) ?? accuracy;
   const ohko = ohkoSpec(move);
   const semiInvulnerable = target && target.id !== attacker?.id && isCombatantSemiInvulnerable(target, move, state).isInvulnerable;
   if (ohko) {

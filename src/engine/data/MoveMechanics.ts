@@ -1,6 +1,31 @@
 import type { Rule } from '../rules/RuleEvaluator';
 
 export const MoveMechanics: Record<string, Rule[]> = {
+  "blizzard": [
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "Hail"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "set_accuracy",
+          "parameters": {
+            "accuracy": "always"
+          }
+        }
+      ]
+    }
+  ],
   "psyshock": [
     {
       "event": {
@@ -405,6 +430,52 @@ export const MoveMechanics: Record<string, Rule[]> = {
           }
         }
       ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "Rain"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "set_accuracy",
+          "parameters": {
+            "accuracy": "always"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "Sunshine"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "set_accuracy",
+          "parameters": {
+            "accuracy": 50
+          }
+        }
+      ]
     }
   ],
   "twister": [
@@ -495,6 +566,52 @@ export const MoveMechanics: Record<string, Rule[]> = {
           "id": "bypass_semi_invulnerability",
           "parameters": {
             "bypasses": "flying"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "Rain"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "set_accuracy",
+          "parameters": {
+            "accuracy": "always"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "Sunshine"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "set_accuracy",
+          "parameters": {
+            "accuracy": 50
           }
         }
       ]

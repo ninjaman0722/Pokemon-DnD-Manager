@@ -419,6 +419,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'can_bypass_trapping', label: 'Can Always Switch Out', parameters: [] },
   { id: 'moves_last', label: 'Moves Last in Its Bracket', parameters: [] },
   { id: 'modify_accuracy', label: 'Multiply Move Accuracy (event owner: Attacker = own moves, Target = moves at the holder, Attacker Side = allies\' moves too)', parameters: [{ id: 'multiplier', label: 'Multiplier (number or fraction, e.g. 5325/4096)', type: 'string', default: '5325/4096' }] },
+  { id: 'set_accuracy', label: 'Move Accuracy Becomes (on a move; gate with conditions, e.g. Thunder in rain)', parameters: [{ id: 'accuracy', label: "Accuracy (% or 'always')", type: 'string', default: 'always' }] },
   { id: 'ignore_evasion', label: 'Ignore Targets\' Evasion Stages (Keen Eye)', parameters: [] },
   { id: 'mold_breaker_immune', label: 'Not Bypassed by Mold Breaker (auras)', parameters: [] },
   { id: 'draining_boost', label: 'Boost Draining Heals (Big Root)', parameters: [{ id: 'multiplier', label: 'Multiplier', type: 'number', default: 1.3 }] },
