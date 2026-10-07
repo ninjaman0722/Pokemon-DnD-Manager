@@ -3470,16 +3470,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "klutz": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Klutz is active!"
-          }
+          "id": "suppress_own_item",
+          "parameters": {}
         }
       ]
     }

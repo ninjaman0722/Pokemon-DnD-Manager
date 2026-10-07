@@ -57,7 +57,9 @@ export const StatusDurations: Record<string, StatusDuration> = {
   // ends it when the source leaves
   attract: { opposite_gender: true, ends_with_source: true, end_text: '💔 [name] got over its infatuation!' },
   // PS moves.ts magiccoat.condition: duration 1
-  magiccoat: { turns: 1 }
+  magiccoat: { turns: 1 },
+  // PS moves.ts embargo.condition: duration 5
+  embargo: { turns: 5, end_text: "🎒 [name] can use its item again!" }
 };
 
 const confusion: Rule[] = [
@@ -549,6 +551,10 @@ export const StatusMechanics: Record<string, Rule[]> = {
   // condition, so Mold Breaker doesn't stop it)
   "magic coat": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "bounce_reflectable", parameters: {} }] }
+  ],
+  // PS moves.ts embargo.condition / sim/pokemon.ts ignoringItem: the holder's item does nothing for 5 turns
+  "embargo": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "suppress_own_item", parameters: {} }] }
   ],
   "gastro-acid": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "suppress_ability", parameters: {} }] }

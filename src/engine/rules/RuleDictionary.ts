@@ -417,6 +417,8 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'ignore_stat_stages', label: 'Ignore Stat Stages', parameters: [] },
   { id: 'powder_immunity', label: 'Powder Move Immunity', parameters: [] },
   { id: 'can_bypass_trapping', label: 'Can Always Switch Out', parameters: [] },
+  { id: 'suppress_own_item', label: "Holder's Own Item Has No Effect (Klutz; Embargo as a status)", parameters: [] },
+  { id: 'ignores_klutz', label: 'Item Still Works Under Klutz (Macho Brace, Power items)', parameters: [] },
   { id: 'moves_last', label: 'Moves Last in Its Bracket (Stall, Lagging Tail)', parameters: [] },
   { id: 'moves_first_in_bracket', label: 'Moves First in Its Bracket (Quick Claw, Custap Berry)', parameters: [{ id: 'chance', label: 'Chance (%, rolled by the DM)', type: 'number', default: 100 }, { id: 'consume', label: 'Eats the held berry (Custap)', type: 'boolean', default: false }] },
   { id: 'modify_accuracy', label: 'Multiply Move Accuracy (event owner: Attacker = own moves, Target = moves at the holder, Attacker Side = allies\' moves too)', parameters: [{ id: 'multiplier', label: 'Multiplier (number or fraction, e.g. 5325/4096)', type: 'string', default: '5325/4096' }] },

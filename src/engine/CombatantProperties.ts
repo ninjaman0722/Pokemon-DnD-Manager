@@ -9,7 +9,7 @@ import { getPsMove, toPsId } from './psMoves';
 import psAbilities from './data/psAbilities.json';
 
 const PS_BREAKABLE = new Set<string>(psAbilities.breakable);
-import { getAbilityTriggers, getItemTriggers, abilityHas } from './rules/triggers';
+import { getAbilityTriggers, getItemTriggers, abilityHas, ownItemSuppressed } from './rules/triggers';
 import { getEffectiveStat } from './DamageCalculator';
 
 interface TypeInterceptionResult {
@@ -638,7 +638,7 @@ export function checkDynamicProperty(
   if (propName) {
     if (ability?.[propName] !== undefined && ability[propName] !== false) return true;
     if (customAbility?.[propName] !== undefined && customAbility[propName] !== false) return true;
-    if (!combatant.held_item_consumed && !isMagicRoomActive(state)) {
+    if (!combatant.held_item_consumed && !isMagicRoomActive(state) && !ownItemSuppressed(combatant)) {
       if (combatant.held_item?.[propName] !== undefined && combatant.held_item[propName] !== false) return true;
       if (combatant.custom_held_item?.[propName] !== undefined && combatant.custom_held_item[propName] !== false) return true;
     }
@@ -651,7 +651,7 @@ export function checkDynamicProperty(
       arr.some(x => String(x).toLowerCase() === 'all' || statusMatches(targetStatus, x));
     if (checkArray(ability?.status_immunities)) return true;
     if (checkArray(customAbility?.status_immunities)) return true;
-    if (!combatant.held_item_consumed && !isMagicRoomActive(state)) {
+    if (!combatant.held_item_consumed && !isMagicRoomActive(state) && !ownItemSuppressed(combatant)) {
       if (checkArray(combatant.held_item?.status_immunities)) return true;
       if (checkArray(combatant.custom_held_item?.status_immunities)) return true;
     }
@@ -672,7 +672,7 @@ export function checkDynamicProperty(
     };
     if (checkDropImmunity(ability?.stat_drop_immunity)) return true;
     if (checkDropImmunity(customAbility?.stat_drop_immunity)) return true;
-    if (!combatant.held_item_consumed && !isMagicRoomActive(state)) {
+    if (!combatant.held_item_consumed && !isMagicRoomActive(state) && !ownItemSuppressed(combatant)) {
       if (checkDropImmunity(combatant.held_item?.stat_drop_immunity)) return true;
       if (checkDropImmunity(combatant.custom_held_item?.stat_drop_immunity)) return true;
     }
@@ -682,7 +682,7 @@ export function checkDynamicProperty(
   if (actionId === 'block_intimidate') {
     if (ability?.block_intimidate === true) return true;
     if (customAbility?.block_intimidate === true) return true;
-    if (!combatant.held_item_consumed && !isMagicRoomActive(state)) {
+    if (!combatant.held_item_consumed && !isMagicRoomActive(state) && !ownItemSuppressed(combatant)) {
       if (combatant.held_item?.block_intimidate === true) return true;
       if (combatant.custom_held_item?.block_intimidate === true) return true;
     }
@@ -699,7 +699,7 @@ export function checkDynamicProperty(
     };
     if (checkBoost(ability?.intimidate_boost)) return true;
     if (checkBoost(customAbility?.intimidate_boost)) return true;
-    if (!combatant.held_item_consumed && !isMagicRoomActive(state)) {
+    if (!combatant.held_item_consumed && !isMagicRoomActive(state) && !ownItemSuppressed(combatant)) {
       if (checkBoost(combatant.held_item?.intimidate_boost)) return true;
       if (checkBoost(combatant.custom_held_item?.intimidate_boost)) return true;
     }
@@ -1811,7 +1811,7 @@ function getDirectConvert(combatant: any, state?: any): any {
   if (!combatant) return null;
   if (combatant.ability?.convert_move_type) return combatant.ability.convert_move_type;
   if (combatant.custom_ability?.convert_move_type) return combatant.custom_ability.convert_move_type;
-  if (!combatant.held_item_consumed && !isMagicRoomActive(state)) {
+  if (!combatant.held_item_consumed && !isMagicRoomActive(state) && !ownItemSuppressed(combatant)) {
     if (combatant.held_item?.convert_move_type) return combatant.held_item.convert_move_type;
     if (combatant.custom_held_item?.convert_move_type) return combatant.custom_held_item.convert_move_type;
   }

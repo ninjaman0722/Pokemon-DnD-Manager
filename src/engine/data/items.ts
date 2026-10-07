@@ -110,12 +110,14 @@ const statusCuringBerry = (status: string): Rule[] => [
 ];
 
 // Helper to create Speed-halving EV training items
+// PS data/items.ts machobrace / power items: onModifySpe chainModify(0.5), ignoreKlutz
 const speedHalver = (): Rule[] => [
   {
     event: { id: "passive", parameters: {} },
     conditions: [],
     actions: [
-      { id: "multiply_stat", parameters: { stat: "Speed", multiplier: 0.5 } }
+      { id: "multiply_stat", parameters: { stat: "Speed", multiplier: 0.5 } },
+      { id: "ignores_klutz", parameters: {} }
     ]
   }
 ];
