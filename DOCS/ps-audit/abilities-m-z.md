@@ -805,6 +805,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7099 — display_badge only.
   - PS: data/abilities.ts synchronize.onAfterSetStatus — "if (status.id === 'slp' || status.id === 'frz') return; ... source.trySetStatus(status, target, ...);" (not from Toxic Spikes, not self-inflicted)
   - fix: an after-status-applied event (on_status_received) with action apply the same status to the source.
+  - FIXED 266020a (passive `synchronize`, in applyRuleResult)
 
 ### tablets-of-ruin
 - no finding.
