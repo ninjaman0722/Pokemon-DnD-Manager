@@ -81,6 +81,7 @@ Executor: `rules = moveData.triggers || translateMoveToRules(moveData)`; only if
   - ours: PokeApiTranslator.ts:91-96; no MoveMechanics entry for synthesis/moonlight/morning-sun/shore-up.
   - PS: data/moves.ts synthesis onHit — "case 'sunnyday': case 'desolateland': factor = 0.667; break; case 'raindance': … case 'snowscape': factor = 0.25;"
   - fix: MoveMechanics entries with weather-conditioned restore_hp amounts.
+  - PARTLY 0d2b677: Synthesis / Moonlight / Morning Sun / Shore Up / Floral Healing / Jungle Healing done (they healed nothing before); Life Dew still heals only the user
 
 ### stat changes (stat_changes + meta.category)
 - [wrong-scope] [high] Self stat changes on damaging moves are applied to the target. The translator sends every `stat_changes` entry to the move's PokéAPI target and never reads `meta.category` ("damage-raise" = user, "damage-lower" = target). Close Combat lowers the foe's Def/SpD, Overheat/Draco Meteor/Leaf Storm lower the foe's SpA, Rapid Spin/Flame Charge/Trailblaze/Aqua Step raise the foe's Speed, Power-Up Punch/Meteor Mash raise the foe's Attack, and so on.
