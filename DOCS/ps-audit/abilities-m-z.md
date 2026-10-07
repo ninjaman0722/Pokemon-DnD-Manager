@@ -526,6 +526,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5880-5909 — badge + passive schooling_active.
   - PS: data/abilities.ts schooling.onStart / onResidual — "if (pokemon.hp > pokemon.maxhp / 4) { if (pokemon.species.id === 'wishiwashi') { pokemon.formeChange('Wishiwashi-School');"
   - fix: change_form rules on on_enter_field + on_form_shift (level ≥ 20, HP > 25% → School; ≤ 25% → Solo), plus unsuppressable/cannot_be_copied.
+  - FIXED 0f04daf (change_form at 1/4 HP on entry and at the form check, level >= 20; unsuppressable + uncopyable)
 
 ### scrappy
 - [missing-handler] [med] Normal/Fighting moves still can't hit Ghost types: no engine mechanism for ignoring type immunity exists (only TypeDictionary.ts immune_to).
@@ -592,6 +593,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6162-6191.
   - PS: data/abilities.ts shieldsdown.onResidual / onSetStatus — "if (pokemon.hp > pokemon.maxhp / 2) { if (pokemon.species.forme !== 'Meteor') { pokemon.formeChange('Minior-Meteor');" / "if (target.species.id !== 'miniormeteor' || target.transformed) return; ... return false;"
   - fix: change_form rules (enter + on_form_shift at the 50% line) + status_immunity_all gated on check_species minior-meteor + unsuppressable/cannot_be_copied.
+  - FIXED 0f04daf (Meteor above 1/2 incl. status immunity; Core is always minior-red; Yawn not modelled)
 
 ### simple
 - no finding.
@@ -1068,6 +1070,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:8123 — display_badge only.
   - PS: data/abilities.ts zenmode.onResidual — "if (pokemon.hp <= pokemon.maxhp / 2 && !['Zen', 'Galar-Zen'].includes(pokemon.species.forme)) { pokemon.addVolatile('zenmode');"
   - fix: on_form_shift change_form (darmanitan-zen / darmanitan-galar-zen) at ≤ 50%, revert above 50% and on switch-out; unsuppressable + cannot_be_copied.
+  - FIXED 0f04daf (also checked at turn start, PS only at the residual; HP does not change in between)
 
 ### zero-to-hero
 - [missing-handler] [low] Lacks cantsuppress / no-copy flags (no unsuppressable / cannot_be_copied). The switch-out form change matches.
