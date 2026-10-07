@@ -13,6 +13,7 @@ Engine facts these findings rely on (all by inspection):
 - These item actions are read by nothing outside items.ts (grep, excluding tests): `quick_claw_priority`, `focus_critical_rate`, `boost_critical_stage`, `moves_first_in_bracket`. They aren't in RuleDictionary.ts either.
 - Klutz (src/engine/data/abilities.ts:3629) only shows a badge. Item suppression only checks Magic Room (src/engine/CombatantProperties.ts:362-380, 463-464).
 - End of turn is per-Pokémon in speed order: perish, then ALL item on_turn_end rules, then weather, terrain, abilities, then status damage (src/engine/TurnResolver.ts:268-470).
+  - FIXED 10ea375 (one global residual list: order, speed, sub-order; data/residualOrder.ts)
 
 ## Items (src/engine/data/items.ts)
 
@@ -167,6 +168,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:443-464 (on_turn_end). TurnResolver.ts:349 runs item rules before status ticks at 450-470.
   - PS: data/items.ts flameorb: "onResidualOrder: 28, onResidualSubOrder: 3". data/conditions.ts brn: "onResidualOrder: 10".
   - fix: run orb rules after status residuals (honour residual order).
+  - FIXED 10ea375 (Flame/Toxic Orb at 28.3, after brn 10 / tox 9)
 
 ### leftovers / black-sludge
 - No value findings (1/16 heal; Sludge 1/8 damage to non-Poison). Order is covered under Cross-cutting.
@@ -264,6 +266,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:747.
   - PS: data/conditions.ts partiallytrapped.durationCallback: "if (source?.hasItem('gripclaw')) return 8;"
   - fix: do it together with partiallytrapped.
+  - FIXED 77cad30 (extend_status_duration: 8 turns, no roll)
 
 ### deep-sea-scale / deep-sea-tooth
 - No findings.
@@ -372,6 +375,7 @@ Taken from PS data/items.ts entries that have an `on*` handler or an "implemente
   - ours: statuses.ts:140-187 (damage = max_hp * turns_active / 16); incremented at TurnResolver.ts:455-457. The switch-out code (TurnResolver.ts:214-217) only clears volatiles.
   - PS: data/conditions.ts tox.onSwitchIn: "this.effectState.stage = 0;"
   - fix: reset turns_active for badly poisoned on switch-out.
+  - FIXED d15bcc4 (stage restarts on switch-in; clampIntRange(maxhp/16,1)*stage, cap 15)
 - [wrong-value] [low] No cap at 15/16.
   - ours: statuses.ts:155.
   - PS: tox.onResidual: "if (this.effectState.stage < 15) { this.effectState.stage++;"
@@ -382,10 +386,12 @@ Taken from PS data/items.ts entries that have an `on*` handler or an "implemente
   - ours: statuses.ts:188-267; Early Bird at RuleEvaluator.ts:639-641.
   - PS: data/conditions.ts slp.onStart: "this.effectState.startTime = this.random(2, 5);". onBeforeMove: "pokemon.statusState.time--; if (pokemon.statusState.time <= 0) { pokemon.cureStatus();"
   - fix: roll the sleep length once when sleep is applied (a DM pick of 1/2/3) and count down in on_before_move.
+  - FIXED af3ba3f (DM rolls 1-3 at infliction, statusTurns_slp_<id>; counts down before each move; Early Bird x2; Rest 2 turns)
 - [missing-handler] [med] Sleep Talk and Snore can't be used while asleep. `skip_turn` blocks every move.
   - ours: statuses.ts:208-226.
   - PS: slp.onBeforeMove: "this.add('cant', pokemon, 'slp'); if (move.sleepUsable) { return; } return false;"
   - fix: skip skip_turn when the chosen move is in a `sleep_usable` move group (sleep-talk, snore).
+  - PARTLY af3ba3f: sleepUsable moves get through sleep (Snore works); Sleep Talk calling a random move is still missing (Wave 4, call-another-move group)
 
 ### frozen / freeze
 - [missing-handler] [med] No thawing when hit by a damaging Fire move, and no self-thaw from defrost moves (Flame Wheel, Scald, Sacred Fire, Flare Blitz…). Grep finds no thaw logic outside the 20% roll.
@@ -409,6 +415,7 @@ Taken from PS data/items.ts entries that have an `on*` handler or an "implemente
 
 ### confused / confusion
 - No new findings (33% self-hit matches; length is a known gap).
+  - FIXED ea61ff2 (length: DM-rolled 2-5 counter at infliction, statusTurns_confusion_<id>)
 
 ### substitute
 - [missing-handler] [med] Nothing bypasses the Substitute. Sound moves and Infiltrator still hit it, and it still blocks their statuses. The executor always redirects damage (TurnMoveExecutor.ts:719-730), and the status entry blocks every status from a non-attacker.
@@ -431,15 +438,21 @@ Taken from PS data/items.ts entries that have an `on*` handler or an "implemente
   - ours: absent in statuses.ts; RuleEvaluator.ts:1306-1310 stores is_volatile false.
   - PS: data/conditions.ts flinch: "duration: 1, onBeforeMovePriority: 8, onBeforeMove(pokemon) { this.add('cant', pokemon, 'flinch'); ... return false;"
   - fix: add a `flinched` status (skip_turn), mark it volatile, and clear it at end of turn. Steadfast's +1 Speed comes via an on-flinch event.
+  - FIXED 7daed81 (one-turn volatile, before-move priority 8, on_flinch for Steadfast; Inner Focus / Covert Cloak)
 
 ### Other volatile conditions (missing-entry)
 The moves have empty rule lists in MoveMechanics.ts, PokeApiTranslator.translateAilment (PokeApiTranslator.ts:27-37) maps only the 6 basic ailments, and StatusMechanics has no entries. So none of these conditions exist:
 - [missing-entry] [high] leechseed (backlog): 1/8 drain each turn. PS moves.ts leechseed.condition: "const damage = this.damage(pokemon.baseMaxhp / 8, pokemon, target);". Ours: MoveMechanics.ts:1235 empty.
 - [missing-entry] [high] partiallytrapped (bind/wrap/fire-spin/whirlpool/sand-tomb/magma-storm/infestation are in the backlog): 4-5 turns (7 with Grip Claw), 1/8 per turn (1/6 with Binding Band), traps the target. PS conditions.ts partiallytrapped: "this.effectState.boundDivisor = source.hasItem('bindingband') ? 6 : 8;" / "this.damage(pokemon.baseMaxhp / this.effectState.boundDivisor);". Ours: MoveMechanics.ts:1013 empty.
+  - FIXED 77cad30 (DM rolls 4-5 turns, 1/8 (Binding Band 1/6), Grip Claw 8, traps while the binder is in, residual 13)
 - [missing-entry] [high] taunt (backlog): 3 turns, blocks status moves. PS moves.ts taunt.condition: "duration: 3," / "if (move.category === 'Status' && move.id !== 'mefirst')". Ours: MoveMechanics.ts:1943 empty.
+  - FIXED 77cad30 (3 turns, +1 if it already moved; status moves fail, before-move priority 5)
 - [missing-entry] [med] encore (NOT in backlog): 3 turns, locked into the last move. PS moves.ts encore.condition: "duration: 3,". Ours: no MoveMechanics entry.
+  - FIXED 77cad30 (3 turns, +1 if it already moved; overrides the chosen move; fails on failencore / no last move)
 - [missing-entry] [med] disable (the move, NOT in backlog): 4 turns in PS. PS moves.ts disable.condition: "duration: 5," (counted from the user's turn). Ours: the `disable_move` action exists (RuleEvaluator.ts:1192-1199), but there's no duration or expiry and no `disable` MoveMechanics entry.
+  - FIXED 77cad30 (5 turns, -1 if still to move; Cursed Body the same; the last move)
 - [missing-entry] [med] torment (backlog). PS moves.ts torment.condition.onDisableMove. Ours: MoveMechanics.ts:1893 empty.
+  - FIXED 77cad30 (no same move twice in a row; last_move_used)
 - [missing-entry] [med] attract (backlog): the move never infatuates. PS moves.ts attract.condition: "if (this.randomChance(1, 2)) {". Ours: MoveMechanics.ts:1754 empty (only the status data exists).
 - [missing-entry] [med] curse, Ghost-type version (backlog): 1/4 per turn. PS moves.ts curse.condition: "this.damage(pokemon.baseMaxhp / 4);". Ours: MoveMechanics.ts:1655 empty.
 - [missing-entry] [med] perishsong (backlog): the move never applies the count. The tick exists at TurnResolver.ts:331-345, but only Perish Body feeds it. PS moves.ts perishsong.condition: "duration: 4,". Ours: MoveMechanics.ts:1698 empty.
@@ -456,6 +469,7 @@ The moves have empty rule lists in MoveMechanics.ts, PokeApiTranslator.translate
   - ours: TurnResolver.ts:268-470.
   - PS: data/conditions.ts sandstorm "onFieldResidualOrder: 1"; data/items.ts leftovers "onResidualOrder: 5"; data/conditions.ts psn "onResidualOrder: 9", brn "onResidualOrder: 10"; data/items.ts flameorb "onResidualOrder: 28".
   - fix: collect residual handlers with an order number and run them field-wide in PS order.
+  - FIXED 10ea375
 
 ## Weather, terrain, rooms (src/engine/data/fields.ts)
 
@@ -511,6 +525,7 @@ The moves have empty rule lists in MoveMechanics.ts, PokeApiTranslator.translate
   - ours: fields.ts:633-654; grep `priority_immunity` in src/engine finds only fields.ts.
   - PS: data/moves.ts psychicterrain.condition.onTryHit: "if (target.isSemiInvulnerable() || target.isAlly(source)) return; if (!target.isGrounded()) {... return;} this.add('-activate', target, 'move: Psychic Terrain'); return null;"
   - fix: in isTargetImmuneToPriority, block moves with priority > 0 that target a grounded, non-ally, non-semi-invulnerable Pokémon while Psychic Terrain is up.
+  - FIXED e665448 (terrainBlocksPriority reads priority_immunity; homebrew terrains too)
 
 ### misty
 - No findings (Dragon 0.5x vs grounded; status_immunity_all for grounded, which also blocks confusion via isImmuneToStatus, CombatantProperties.ts:1534).
@@ -538,22 +553,26 @@ Engine: hazards are stored as booleans `field_effects.{player,opponent}Hazards[n
   - ours: fields.ts:710-736 (`amount: "12.5"` Percent Max HP).
   - PS: data/moves.ts stealthrock.condition.onSwitchIn: "const typeMod = this.clampIntRange(pokemon.runEffectiveness(this.dex.getActiveMove('stealthrock')), -6, 6); this.damage(pokemon.maxhp * (2 ** typeMod) / 8);"
   - fix: multiply 1/8 by the Rock type multiplier vs the entrant's types.
+  - FIXED f217a2a (deal_damage type_effectiveness: maxhp * 2^typeMod / 8)
 - [missing-entry] [high] (backlog: stealth-rock) The Stealth Rock move never lays the hazard. Its MoveMechanics entry has no `scatter_hazard_move`, unlike spikes/toxic-spikes/sticky-web.
   - ours: MoveMechanics.ts:2726 (`actions: []`).
   - PS: data/moves.ts stealthrock: "sideCondition: 'stealthrock'"
   - fix: add `scatter_hazard_move { hazard: "Stealth Rock" }`.
+  - FIXED f217a2a
 
 ### spikes
 - [missing-handler] [med] No layers. It's always 1/8. PS: 1/8, 1/6, 1/4 for 1-3 layers.
   - ours: fields.ts:737-770; boolean storage at TurnMoveExecutor.ts:880.
   - PS: data/moves.ts spikes.condition: "const damageAmounts = [0, 3, 4, 6]; // 1/8, 1/6, 1/4" and onSideRestart "if (this.effectState.layers >= 3) return false;"
   - fix: store a layer count and scale the damage by it.
+  - FIXED f217a2a (layer counts; [0,3,4,6]/24; a 4th use fails)
 
 ### toxic spikes
 - [missing-handler] [med] No second layer (bad poison), and a grounded Poison type doesn't absorb (remove) them. The rule just skips Poison types.
   - ours: fields.ts:804-852 (always "Poisoned"; Poison/Steel are skipped).
   - PS: data/moves.ts toxicspikes.condition.onSwitchIn: "if (pokemon.hasType('Poison')) { ... pokemon.side.removeSideCondition('toxicspikes'); } ... else if (this.effectState.layers >= 2) { pokemon.trySetStatus('tox', ...)"
   - fix: store layers (max 2), apply badly poisoned at 2 layers, and have a grounded Poison entrant clear the hazard.
+  - FIXED f217a2a (2 layers = bad poison; grounded Poison types absorb, even with Boots)
 
 ### sticky web
 - No value findings (-1 Speed to grounded entrants).
@@ -567,6 +586,7 @@ Engine: hazards are stored as booleans `field_effects.{player,opponent}Hazards[n
   - ours: TurnShared.ts:524-538.
   - PS: data/moves.ts spikes.condition.onSwitchIn: "if (!pokemon.isGrounded() || pokemon.hasItem('heavydutyboots')) return;"
   - fix: add a heavy-duty-boots item with `bypass_hazard`.
+  - FIXED f217a2a (heavy-duty-boots: bypass_hazard all)
 
 ## Summary
 

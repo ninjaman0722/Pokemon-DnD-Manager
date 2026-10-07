@@ -101,18 +101,21 @@ Executor: `rules = moveData.triggers || translateMoveToRules(moveData)`; only if
   - ours: PokeApiTranslator.ts:27-37, 55-57; MoveMechanics.ts entries listed above have `actions: []`.
   - PS: data/moves.ts bind "volatileStatus: 'partiallytrapped'," ; leechseed "volatileStatus: 'leechseed'," ; triattack secondary onHit "const status = this.sample(['brn', 'par', 'frz']);".
   - fix: implement partiallytrapped / leechseed / yawn / attract / perishsong / healblock / embargo / ingrain / tarshot / triattack as statuses + MoveMechanics actions (see Part 4 list).
+  - PARTLY 77cad30: Leech Seed, binding (partiallytrapped), Taunt, Encore, Torment, Disable done; yawn, attract, perishsong, healblock, embargo, ingrain, tarshot and Tri Attack left
 
 ### secondary-effect rolls
 - [wrong-value] [med] All secondary effects of one move on one target share one roll key, so Fire/Ice/Thunder Fang's 10% status and 10% flinch always happen together or not at all; and multi-hit moves reuse the same key on every hit (PS rolls per secondary, per hit).
   - ours: RuleEvaluator.ts:743-745 `effectKey = willApplyEffect_${user.id}_${moveName}_on_${t.id}` (no effect or hit index).
   - PS: sim/battle-actions.ts secondaries — "for (const secondary of secondaries) { const secondaryRoll = this.battle.random(100);"; data/moves.ts firefang "secondaries: [ { chance: 10, status: 'brn', }, { chance: 10, volatileStatus: 'flinch', },".
   - fix: add the effect kind and hit index to the key (keep one key for stat changes that PS groups in one `boosts` object).
+  - FIXED 7daed81 (secondaryRollKey per secondary and per hit)
 
 ### flinch
 - [missing-handler] [high] Flinch is applied but has no effect: the translator adds status 'Flinched', but `StatusMechanics` has no flinch entry, so `checkImmobilization` never stops the flinched Pokémon. (Same for King's Rock / Razor Fang / Stench, which also apply 'Flinched'.)
   - ours: PokeApiTranslator.ts:83-87; data/statuses.ts keys (burn, burned, poison, poisoned, badly poisoned, bad_poison, asleep, sleep, frozen, freeze, infatuated, infatuation, paralyzed, paralysis, confused, confusion, substitute, boss): no flinch; TurnImmobilization.ts:75-93 runs `on_before_move` only from StatusMechanics.
   - PS: data/conditions.ts flinch — "duration: 1, onBeforeMovePriority: 8, onBeforeMove(pokemon) { this.add('cant', pokemon, 'flinch'); this.runEvent('Flinch', pokemon); return false;"
   - fix: add a `flinched` status with `on_before_move` ⇒ skip turn (+ Steadfast hook) that clears at end of turn.
+  - FIXED 7daed81
 
 ### multi-hit hit count
 - [wrong-value] [med] 2-5 hit moves: the DM picks a count on a stepper labelled "Roll for number of hits (2–5)" that defaults to 5. No percentages are shown, so the table will roll uniformly (25% each) or keep the max; PS is 35/35/15/15. Loaded Dice in PS makes it 4-5 (50/50); ours only raises the floor to its `min_hits`.
@@ -258,45 +261,54 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [wrong-value] [high] Defog puts Stealth Rock on the target's side instead of clearing hazards/screens. Entry has `scatter_hazard_move{"hazard":"Stealth Rock"}`, run on every hit (TurnMoveExecutor.ts:873-882). The −1 evasion comes from the translator and is correct.
   - PS: data/moves.ts defog onHit — "const removeTarget = ['reflect', 'lightscreen', 'auroraveil', 'safeguard', 'mist', ...removeAll];" … "if (target.side.removeSideCondition(targetCondition)) {" (removeAll = spikes, toxicspikes, stealthrock, stickyweb, gmaxsteelsurge; also clears both sides' hazards and terrain).
   - fix: replace with a `clear_hazards` action (target side: hazards+screens; user side: hazards; clear terrain).
+  - FIXED f217a2a (both sides' hazards, terrain, target evasion -1; screens aren't modelled yet, so there are none to clear)
 
 ### spikes (1679), toxic-spikes (2578), sticky-web (3232)
 - [wrong-scope] [high] Hazards land on the user's own side. These are field moves, so DMBattlePage queues them with `targetIds: [attackerId]` (DMBattlePage.tsx:107-109); the executor then sets `hazardsKey` from `target.side` (TurnMoveExecutor.ts:877), which is the user's side.
   - PS: data/moves.ts spikes — "target: \"foeSide\"," "sideCondition: 'spikes',".
   - fix: for `opponents-field` moves use the opposing side, not `target.side`.
+  - FIXED f217a2a (always the user's foe side)
 - [missing-handler] [med] No layers: hazards are booleans (TurnShared.ts:398-404), so Spikes stays at 1 layer (PS up to 3: 1/8, 1/6, 1/4) and Toxic Spikes never reaches 2 layers (badly poison).
   - PS: data/moves.ts spikes condition onSideRestart — "if (this.effectState.layers >= 3) return false; this.add('-sidestart', side, 'Spikes'); this.effectState.layers++;"
   - fix: store a layer count; hazard damage/poison by layer (fields audit).
+  - FIXED f217a2a
 
 ### stealth-rock (2726)
 - [missing-handler] [med] Entry is empty, so using Stealth Rock does nothing (the DM can still toggle the hazard by hand in DMBattlePage).
   - PS: data/moves.ts stealthrock — "sideCondition: 'stealthrock'," "target: \"foeSide\",".
   - fix: `scatter_hazard_move{"hazard":"Stealth Rock"}` aimed at the foe side (after the spikes fix).
+  - FIXED f217a2a
 
 ### court-change (3727)
 - [wrong-value] [med] Court Change places Stealth Rock on the user's side (field move ⇒ target = user) instead of swapping side conditions.
   - PS: data/moves.ts courtchange onHitField — "const sideConditions = [ 'mist', 'lightscreen', 'reflect', 'spikes', 'safeguard', 'tailwind', 'toxicspikes', 'stealthrock', 'waterpledge', 'firepledge', 'grasspledge', 'stickyweb', 'auroraveil', …" then swaps them between sides.
   - fix: `swap_side_conditions` action.
+  - FIXED f217a2a (swap_side_conditions: hazards and side conditions, f3abc2b)
 
 ### tidy-up (4311)
 - [wrong-value] [med] Tidy Up places Stealth Rock on the user's side; it should remove all hazards from both sides and every Substitute. (+1 Atk/+1 Spe come from the translator and are right.)
   - PS: data/moves.ts tidyup onHit — "if (active.removeVolatile('substitute')) success = true;" … "if (side.removeSideCondition(sideCondition)) {" (spikes, toxicspikes, stealthrock, stickyweb, gmaxsteelsurge), then "return !!this.boost({ atk: 1, spe: 1 }, pokemon, pokemon, null, false, true) || success;"
   - fix: clear-hazards (both sides) + remove substitutes.
+  - PARTLY f217a2a: hazards off both sides + Atk/Spe; Substitutes are not removed
 
 ### magic-coat* (2015)
 - [wrong-value] [med] Magic Coat places Stealth Rock on the user's side; it should bounce reflectable status moves back.
   - PS: data/moves.ts magiccoat condition onTryHit — "if (target === source || move.hasBounced || !move.flags['reflectable'] || target.isSemiInvulnerable()) {" … `this.actions.useMove(newMove, target, { target: source })`.
   - fix: remove the hazard action; implement a 1-turn `magiccoat` volatile using a `reflectable` group.
+  - PARTLY f217a2a: no longer lays Stealth Rock; bouncing reflectable moves is not modelled
 
 ### rapid-spin (1821)
 - [missing-handler] [high] No hazard/trap/Leech Seed removal (entry empty); and the translator sends the +1 Speed to the target (Part 2 self-stat finding).
   - PS: data/moves.ts rapidspin onAfterHit — "if (pokemon.removeVolatile('leechseed')) {" … "const sideConditions = ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge'];" … "if (pokemon.hp && pokemon.volatiles['partiallytrapped']) { pokemon.removeVolatile('partiallytrapped');"; secondary {chance: 100, self: {boosts: {spe: 1}}} (multi-line).
   - fix: on-hit action clearing the user's side hazards, partial trap and leech seed (skipped under Sheer Force).
   - PARTLY 87557c8: the +1 Speed now goes to the user (PS secondary.self); hazard/trap/Leech Seed removal is still missing
+  - FIXED f217a2a (user side hazards, Leech Seed, binding; not under Sheer Force)
 
 ### mortal-spin (4222)
 - [missing-handler] [med] Poisons (100%, right) but doesn't clear hazards/partial trap/Leech Seed like Rapid Spin.
   - PS: data/moves.ts mortalspin onAfterHit — same body as rapidspin ("if (pokemon.removeVolatile('leechseed')) {" … sideConditions list).
   - fix: share the Rapid Spin clear action.
+  - FIXED f217a2a
 
 ### final-gambit (2953)
 - [wrong-value] [high] Final Gambit deals 0 damage. `self_destruct_move` sets the user's HP to 0 before the hit loop (TurnMoveExecutor.ts:295-300), then `fixed_damage_move{user_hp}` returns `attacker.current_hp` = 0 (DamageCalculator.ts:111-112). It also faints the user even on a miss.
@@ -386,11 +398,13 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-handler] [med] No consecutive-use penalty: Protect variants always succeed (no grep hit for stall/consecutive). PS: each successive use succeeds with 1/3^n chance (Stall condition). Burning Bulwark and contact/Status issues: Part 2. Max Guard (Past) entry is empty.
   - PS: data/moves.ts protect — "stallingMove: true," "onPrepareHit(pokemon) { return !!this.queue.willAct() && this.runEvent('StallMove', pokemon);"; data/conditions.ts stall "counterMax: 729," "const success = this.randomChance(1, counter);".
   - fix: track a stall counter; `rollFor` 1/3^n on repeat use; fail if the user moves last.
+  - FIXED f3abc2b (stall volatile: DM roll 1 in 3/9/27..729, stall_<id>; fails if nobody is left to act; Protect lasts one turn)
 
 ### endure (1730)
 - [missing-handler] [med] Empty: Endure does nothing (no survive-at-1-HP volatile; stall counter too).
   - PS: data/moves.ts endure condition onDamage — "if (effect?.effectType === 'Move' && damage >= target.hp) { this.add('-activate', target, 'move: Endure'); return target.hp - 1;"
   - fix: 1-turn status with `survive_fatal_hit`.
+  - PARTLY f3abc2b: the stall counter applies; surviving at 1 HP is still missing
 
 ### counter (1203), mirror-coat (1833)
 - [missing-handler] [med] Empty and not in the fixed-damage path (`isFixedDamageMove` only reads MoveMechanics, DamageCalculator.ts:41-44), so they run as normal 0-power moves instead of returning 2× the physical/special damage taken this turn. (metal-burst and comeuppance have no entry at all: Part 4.)
@@ -401,11 +415,13 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-handler] [high] No partial trapping: no 4-5 turn 1/8 HP residual, no switch prevention (PokéAPI `ailment: trap` is dropped by the translator, entries are empty).
   - PS: data/moves.ts bind "volatileStatus: 'partiallytrapped',"; data/conditions.ts partiallytrapped "duration: 5, durationCallback(target, source) { if (source?.hasItem('gripclaw')) return 8; return this.random(5, 7);" and onResidual "this.damage(pokemon.baseMaxhp / this.effectState.boundDivisor);" (8, or 6 with Binding Band).
   - fix: `partiallytrapped` status (roll 4/5 turns, 1/8 residual, trap) applied on hit.
+  - FIXED 77cad30
 
 ### leech-seed (1235)
 - [missing-handler] [high] Empty, and PokéAPI `ailment: leech-seed` is dropped: Leech Seed does nothing.
   - PS: data/moves.ts leechseed "volatileStatus: 'leechseed'," condition onResidual "const damage = this.damage(pokemon.baseMaxhp / 8, pokemon, target);" … "this.heal(damage, target, pokemon);"; onTryImmunity "return !target.hasType('Grass');".
   - fix: `leech_seed` status with residual drain to the seeder's slot; Grass immunity.
+  - FIXED 77cad30 (1/8 to the seeder's slot at residual 8; Grass immune; Big Root)
 
 ### mean-look (1742), block (2262), spider-web* (1643), spirit-shackle (3402), anchor-shot* (3437), thousand-waves* (3390), jaw-lock (3614), octolock* (3715), fairy-lock (3306), no-retreat (3638)
 - [missing-handler] [med] No "can't switch" trapping (Octolock's −1 Def/SpD residual and Jaw Lock's mutual trap included). No Retreat's stat raise comes from the translator; its self-trap is missing.
@@ -495,7 +511,9 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 ### Entries that are empty stubs (no rule, no engine code) — [missing-handler] (backlog: all 108 empty entries are listed in DOCS/moves_backlog.json)
 Each line: ids — PS behaviour (PS data/moves.ts key + decisive field). Severity in brackets. Ours: the entry has `on_attack_hit` with `actions: []`; grep shows no engine code for the id.
 - [med] taunt (1943) — "volatileStatus: 'taunt'," condition onDisableMove disables Status moves, 3 turns.
+  - FIXED 77cad30
 - [med] torment (1893), embargo* (2437), heal-block* (2461), telekinesis* (2828), magnet-rise (2628) — volatiles: torment "onDisableMove … pokemon.disableMove(pokemon.lastMove.id)"; magnetrise "onImmunity(type) { if (type === 'Ground') return false;" duration 5.
+  - PARTLY 77cad30: torment done; embargo, heal block, telekinesis, magnet rise left
 - [med] yawn (2034) — "volatileStatus: 'yawn'," condition duration 2, onEnd "target.trySetStatus('slp', this.effectState.source);".
 - [med] attract (1754) — "volatileStatus: 'attract'," onBeforeMove "if (this.randomChance(1, 2)) { this.add('cant', pokemon, 'Attract'); return false;". (translator drops PokéAPI `infatuation`)
 - [med] curse (1655) — Ghost: "this.directDamage(source.maxhp / 2, source, source);" + 1/4 residual on target; non-Ghost (onModifyMove): "move.self = { boosts: { spe: -1, atk: 1, def: 1 } };".

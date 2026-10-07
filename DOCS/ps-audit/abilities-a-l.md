@@ -437,6 +437,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1850-1866; `RuleEvaluator.ts:639-641` reads early_bird_active, which no official rule provides.
   - PS: data/conditions.ts slp.onBeforeMove — "if (pokemon.hasAbility('earlybird')) { pokemon.statusState.time--; }"
   - fix: add a passive early_bird_active action (and model sleep turns as PS does if sleep gets a counter).
+  - FIXED af3ba3f (passive early_bird_active: the sleep counter drops by 2)
 
 ### earth-eater
 - no findings.
@@ -761,6 +762,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3406-3418; `PokeApiTranslator.ts:86` ('Flinched'); `CombatantProperties.ts:502-505`.
   - PS: innerfocus.onTryAddVolatile — "if (status.id === 'flinch') return null;"
   - fix: canonicalise flinched→flinch.
+  - FIXED 7daed81 (statusId canonicalises flinch/flinched)
 
 ### insomnia
 - [extra-behaviour] [med] Also protects allies (X7). Yawn is not blocked (PS blocks it). unsure how Yawn is modelled.

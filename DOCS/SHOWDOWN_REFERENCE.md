@@ -55,7 +55,8 @@ A `multiply_damage` rule (ability, item, homebrew) says **whose** it is and **wh
 | Statuses, weather, volatiles | `data/conditions.ts` |
 | Type chart | `data/typechart.ts` |
 | Forms | `data/pokedex.ts` (`formeOrder`, `otherFormes`), `data/FORMES.md` |
-| Event order and residual (end-of-turn) order | `sim/battle.ts` `runEvent`, `fieldEvent('Residual')`; each handler's `onResidualOrder` |
+| Event order and residual (end-of-turn) order | `sim/battle.ts` `runEvent`, `fieldEvent('Residual')`; each handler's `onResidualOrder` (ours: `src/engine/data/residualOrder.ts`, or a rule's `residual_order`) |
+| Status / volatile lengths | `data/conditions.ts` (slp, confusion, partiallytrapped, stall...) and each move's `condition.duration` (ours: `StatusDurations` in `src/engine/data/statuses.ts`) |
 | Older-gen differences | `data/mods/gen1` … `data/mods/gen8` |
 
 ## Deliberate differences from PS
@@ -69,13 +70,14 @@ A `multiply_damage` rule (ability, item, homebrew) says **whose** it is and **wh
 - **Modifier order within a step:** each step (base power, attack, defense, final damage) chains its modifiers with PS `chainModify` rounding and applies them once, but in data order (attacker's, then target's, then the field's), not by PS handler priority (`onBasePowerPriority`...). With three or more modifiers in one step the result can rarely differ by 1 HP.
 - **DM-typed damage** (`expectedDamage_*`) is final damage: no crit or roll is applied to it.
 - **Effect Spore** rolls three separate 10% statuses; PS rolls once (11% sleep, 10% paralysis, 9% poison) and skips powder-immune attackers.
-- **Confusion length:** a 33.3% snap-out roll each turn; PS sets a 2-5 turn counter when confusion starts.
 - **King's Rock / Razor Fang** aren't treated as secondaries (Shield Dust, Serene Grace) and don't skip moves that already flinch. (Life Orb and Shell Bell now run once per move on `on_after_move`, PS onAfterMoveSecondarySelf.)
-- **One secondary roll per move and target:** all secondaries of a move share the `willApplyEffect_` key (Fire Fang's burn and flinch land together); PS rolls each secondary separately, per hit.
 - **Spread moves blocked by Dazzling / Queenly Majesty / Armor Tail** are blocked per target; PS fails the whole move.
 - **Disguise** doesn't block confusion self-hits (PS: it does, the self-hit is a Move-type effect).
 - **Lightning Rod / Storm Drain redirection** happens in the executor only (the turn preview still shows the original target), and with several holders the first active one wins, not PS speed order. Levitate's Ground immunity is likewise applied in the executor; the preview reads the type chart.
 - **Pastel Veil** cures poisoned allies at turn start, not the instant an ally switches in (PS onAnySwitchIn).
+- **Side conditions:** only Tailwind exists (`field_effects.<side>SideConditions`, data/fields.ts SideConditionMechanics). Reflect, Light Screen, Aurora Veil, Safeguard and Mist aren't modelled, so Defog / Brick Break have no screens to clear.
+- **Sleep Talk** gets through sleep (sleepUsable) but doesn't call a random move yet; Endure has the stall counter but no survive-at-1-HP.
+- **Residual ties:** effects in the same residual slot at equal Speed run in data order; PS breaks speed ties at random.
 - **Mold Breaker vs stat drops** skips the target's whole stat-drop check when its ability is breakable, items included (Clear Amulet should still block).
 
 ## PS vs PokéAPI disagreements (`npm run check:ps-data`, Oct 2026)

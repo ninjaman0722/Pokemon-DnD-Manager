@@ -656,6 +656,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6666 — display_badge only.
   - PS: data/abilities.ts steadfast.onFlinch — "this.boost({ spe: 1 });"
   - fix: rule on the flinch path (on_before_move_execution when flinched) → modify_stat Speed +1.
+  - FIXED 7daed81 (on_flinch -> +1 Spe)
 
 ### steam-engine
 - [missing-handler] [low] No effect: no +6 Speed when hit by Water/Fire moves.
@@ -993,6 +994,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - fix: absorb-style immunity with +1 Atk on a wind move group; on_enter_field / Tailwind-start +1 Atk.
   - PARTLY 87557c8/5f74e5a: wind flags exist and the immunity covers only the holder; the +1 Attack and Tailwind trigger are still missing
   - PARTLY 58d983d: wind absorb with +1 Atk done; the Tailwind / switch-in +1 Atk (onStart, onSideConditionStart) is still missing
+  - FIXED f3abc2b (on_side_condition_start Tailwind and on_enter_field under Tailwind; wind absorb already worked)
 - [wrong-scope] [med] Latent: once wind flags exist, the unscoped multiply_damage 0 would zero every wind move on the field (the holder's and foes' against anyone).
   - ours: src/engine/data/abilities.ts:8047.
   - PS: data/abilities.ts windrider.onTryHit — "if (target !== source && move.flags['wind'])" (holder as target only)
