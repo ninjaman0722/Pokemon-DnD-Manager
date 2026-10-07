@@ -54,6 +54,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `CombatantProperties.ts:1542-1555`.
   - PS: immunity.onSetStatus — "if (status.id !== 'psn' && status.id !== 'tox') return;" (target-only handler, no onAlly*); insomnia/limber likewise.
   - fix: restrict the ally loop to an explicit `ally_status_immunity` property (Aroma Veil, Sweet Veil, Pastel Veil).
+  - FIXED 6f9f60d (only immunities with protects_allies cover allies)
 
 ### X8 Ability suppression and Mold Breaker skipped by stat/accuracy multipliers
 - [missing-handler] [med] getPassiveStatMultiplier (multiply_stat: Huge Power, Guts, Hustle, Chlorophyll, Defeatist, Gorilla Tactics, Flare Boost, Grass Pelt, Ice Scales, Compound Eyes) never checks Gastro Acid / Neutralizing Gas suppression, and the defender's breakable stat abilities (Grass Pelt, Ice Scales) aren't bypassed by Mold Breaker.
@@ -138,6 +139,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:333-494; `RuleEvaluator.ts:1192-1201` disable_move (no isImmuneToStatus); `CombatantProperties.ts:502-505` STATUS_CANON has no disabled→disable.
   - PS: aromaveil.onAllyTryAddVolatile — "if (['attract', 'disable', 'encore', 'healblock', 'taunt', 'torment'].includes(status.id)) {"
   - fix: use the engine's real volatile names and route disable_move through isImmuneToStatus.
+  - FIXED 54d4a0a + 6f9f60d (the six PS volatiles, ally-wide; disable_move asks isImmuneToStatus)
 - [missing-handler] [low] Not bypassed by Mold Breaker for volatiles added outside applyRuleResult. unsure: depends on how Taunt/Encore are applied (MoveMechanics). Settle by tracing a Taunt from a Mold Breaker user.
   - ours: abilities.ts:333.
   - PS: aromaveil — "flags: { breakable: 1 },"

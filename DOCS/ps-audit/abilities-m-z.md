@@ -204,6 +204,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4682 — self poison immunity.
   - PS: data/abilities.ts pastelveil.onAllySetStatus / onStart — "if (!['psn', 'tox'].includes(status.id)) return; ... return false;" / "for (const ally of pokemon.alliesAndSelf()) { if (['psn', 'tox'].includes(ally.status)) {"
   - fix: an ally-scoped immunity (as Flower Veil / Sweet Veil need).
+  - FIXED 6f9f60d (protects_allies; ally poison cure runs at turn start, not the instant an ally switches in)
 
 ### perish-body
 - [missing-handler] [med] No effect: the engine supports `perish_body_contact_trigger` but the official entry never provides it.
@@ -349,6 +350,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/CombatantProperties.ts:1541-1555 ("Check active allies' status immunities"); data src/engine/data/abilities.ts:5280.
   - PS: data/abilities.ts purifyingsalt.onSetStatus — "onSetStatus(status, target, source, effect) { ... return false; }" (no onAllySetStatus; compare pastelveil.onAllySetStatus)
   - fix: drop the generic ally loops; give the veil abilities an explicit ally-scoped immunity.
+  - FIXED 6f9f60d
 - [extra-behaviour] [low] `status_immunity_all` also blocks volatile "statuses" routed through isImmuneToStatus (e.g. confusion); PS blocks only major statuses plus Yawn ("if (status.id === 'yawn')"). unsure whether confusion is routed through isImmuneToStatus for move secondaries; settle by tracing apply_status for confusion.
   - ours: src/engine/CombatantProperties.ts:1534.
   - PS: data/abilities.ts purifyingsalt.onTryAddVolatile — "if (status.id === 'yawn') { ... return null; }"
