@@ -13,6 +13,7 @@ const moves: Record<string, any> = {
   Swift: { name: 'Swift', type: 'normal', category: 'special', power: 60, accuracy: null },
   Splash: status('Splash'),
   'Shadow Ball': { name: 'Shadow Ball', type: 'ghost', category: 'special', power: 80, accuracy: 100 },
+  'Ice Beam': { name: 'Ice Beam', type: 'ice', category: 'special', power: 90, accuracy: 100 },
   'Bullet Seed': { name: 'Bullet Seed', type: 'grass', category: 'physical', power: 25, accuracy: 100 },
   'Population Bomb': { name: 'Population Bomb', type: 'normal', category: 'physical', power: 20, accuracy: 90 }
 };
@@ -167,5 +168,22 @@ describe('2-5 hit count (PS sim/battle-actions.ts hitStepMoveHitLoop: sample 35/
     const a = mon('a', 'player', { moves_details: { ...moves, Flurry } });
     const get = turn([a, mon('t', 'opponent')], { a: ['Flurry', 't'] });
     expect(get.res.rolls.find((r: any) => r.key === 'hitCount_a_Flurry')?.choices?.map((c: any) => c.label)).toEqual(['2 hits (50%)', '3 hits (50%)']);
+  });
+});
+
+describe('Sun freeze immunity (PS data/conditions.ts sunnyday / desolateland onImmunity: frz)', () => {
+  const freezeIn = (weather: string, extra: any[] = [], moveName = 'Ice Beam', attacker = mon('a', 'player')) =>
+    has(turn([attacker, mon('t', 'opponent'), ...extra], { a: [moveName, 't'] }, { willApplyEffect_a_Ice_Beam_on_t: true }, { field_effects: { weather } })('t'), /frozen|freeze/i);
+  it('no freezing in sun or harsh sunshine; Cloud Nine turns the immunity off', () => {
+    expect(freezeIn('clear')).toBe(true);
+    expect(freezeIn('Sunny Day')).toBe(false);
+    expect(freezeIn('Harsh Sunshine')).toBe(false);
+    expect(freezeIn('Sunny Day', [mon('c', 'opponent', { ability_id: 'cloud-nine' })])).toBe(true);
+  });
+  it('homebrew: a custom move that freezes is blocked in sun the same way', () => {
+    const Chill = status('Chill', { custom: true, triggers: [{ event: { id: 'on_attack_hit' }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'target', status_name: 'Frozen' } }] }] });
+    const a = mon('a', 'player', { moves_details: { ...moves, Chill } });
+    expect(freezeIn('clear', [], 'Chill', a)).toBe(true);
+    expect(freezeIn('Sunny Day', [], 'Chill', a)).toBe(false);
   });
 });

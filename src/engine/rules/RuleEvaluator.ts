@@ -1840,7 +1840,9 @@ export function broadcastBattleEvent(
     }
   }
 
-  for (const res of results) applyRuleResult(res, engine, eventContext.attacker, eventContext.target);
+  // The session rides along so status immunities can read the field (sun: no freezing)
+  const applyState = { ...engine, session: engine.session ?? eventContext.session };
+  for (const res of results) applyRuleResult(res, applyState, eventContext.attacker, eventContext.target);
   return results;
 }
 
@@ -1880,7 +1882,7 @@ export function runRules(eventId: string, rules: Rule[] | undefined, context: Re
   for (const rule of matching) {
     if (!checkEventParameters(rule.event, ctx, owner) || !claimOnce(rule, owner)) continue;
     const res = evaluateRuleBlock(rule, owner, ctx);
-    applyRuleResult(res, ctx.battleEngine, ctx.attacker, ctx.target);
+    applyRuleResult(res, { ...ctx.battleEngine, session: ctx.session }, ctx.attacker, ctx.target);
     out.logs.push(...res.badges);
     if (res.skipTurn) out.skipTurn = true;
     if (res.blockMove) out.blockMove = true;

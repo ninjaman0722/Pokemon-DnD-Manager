@@ -4,13 +4,13 @@ import { WeatherMechanics, TerrainMechanics, RoomMechanics, sideConditionRules }
 import { MoveMechanics } from './data/MoveMechanics';
 import { StatusMechanics } from './data/statuses';
 import { TypeEffectiveness, getTypeMultiplier } from './TypeDictionary';
-import { weatherMatches, moveHasFlag, moveSlug, statusMatches } from './rules/ruleHelpers';
+import { weatherMatches, weatherRuleChain, moveHasFlag, moveSlug, statusMatches } from './rules/ruleHelpers';
 import { getPsMove, toPsId } from './psMoves';
 import psAbilities from './data/psAbilities.json';
 
 const PS_BREAKABLE = new Set<string>(psAbilities.breakable);
 import { getAbilityTriggers, getItemTriggers, abilityHas, ownItemSuppressed } from './rules/triggers';
-import { getEffectiveStat } from './DamageCalculator';
+import { getEffectiveStat, effectiveWeather } from './DamageCalculator';
 
 interface TypeInterceptionResult {
   wasAbsorbed: boolean;
@@ -1691,6 +1691,19 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
 
   if (checkDynamicProperty(combatant, state, 'status_immunity_all')) return true;
   if (checkDynamicProperty(combatant, state, `status_immunity_${st}`)) return true;
+
+  // The weather's own immunities (PS sunnyday / desolateland onImmunity: `if (type === 'frz') return false`): a passive
+  // block_status on the weather or one it counts_as (harsh sunshine), off while Cloud Nine / Air Lock is out
+  const fieldState = state?.battleEngine ? state : { battleEngine: state || {}, session: state?.session };
+  const weather = typeof combatantOrAbilityId === 'string' ? '' : effectiveWeather(fieldState);
+  if (weather) {
+    const context = { ...fieldState, target: combatant, isEvaluatingPassive: true };
+    const blocks = weatherRuleChain(weather).some((rule: any) => rule.event?.id === 'passive' &&
+      (rule.actions || []).some((a: any) => a.id === 'block_status' &&
+        (String(a.parameters?.status ?? 'all').toLowerCase() === 'all' || statusMatches(statusName, String(a.parameters.status)))) &&
+      evaluateAllConditions(rule.conditions, combatant, context));
+    if (blocks) return true;
+  }
 
   // An ally's immunity covers this Pokémon only when it says protects_allies (PS onAllySetStatus /
   // onAllyTryAddVolatile: Aroma Veil, Sweet Veil, Pastel Veil); Immunity, Insomnia, Purifying Salt... are the holder's own.

@@ -216,6 +216,21 @@ export const WeatherMechanics: Record<string, Rule[]> = {
           }
         }
       ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "block_status",
+          "parameters": {
+            "status": "freeze"
+          }
+        }
+      ]
     }
   ],
   "sunny day": [
