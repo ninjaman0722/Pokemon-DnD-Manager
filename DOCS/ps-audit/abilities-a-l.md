@@ -369,6 +369,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1375-1399 (on_enter_field, no `once`).
   - PS: dauntlessshield.onStart — "if (pokemon.shieldBoost) return; pokemon.shieldBoost = true;"
   - fix: add `once: true` to the rule.
+  - FIXED d240387
 
 ### dazzling
 - [missing-handler] [high] Never triggers on official moves (priority always 0, X3); not bypassed by Mold Breaker. Same as armor-tail.
@@ -811,6 +812,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3490-3514.
   - PS: intrepidsword.onStart — "if (pokemon.swordBoost) return; pokemon.swordBoost = true;"
   - fix: `once: true`.
+  - FIXED d240387
 
 ### iron-barbs
 - [wrong-scope] [med] No recoil when the Iron Barbs holder is KO'd by the hit, and contact = physical (X3).
