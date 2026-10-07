@@ -21,6 +21,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:3849 — display_badge only; no engine code references magic-bounce.
   - PS: data/abilities.ts magicbounce.onTryHit / onAllyTryHitSide — "if (target === source || move.hasBounced || !move.flags['reflectable'] ...) return; ... this.actions.useMove(newMove, target, { target: source }); return null;"
   - fix: engine: on a reflectable move into a Magic Bounce holder (not semi-invulnerable, not already bounced, breakable by Mold Breaker), cancel it and re-run it from the holder at the user.
+  - FIXED 19a608c (the PS reflectable flag was already in psMoves.json)
 
 ### magic-guard
 - [missing-handler] [med] Engine-coded self-damage paths ignore Magic Guard: contact recoil (Rough Skin/Iron Barbs) and Mind Blown/Steel Beam recoil subtract HP directly. Rule-driven `deal_damage` (status, weather) is blocked correctly (RuleEvaluator.ts:810).

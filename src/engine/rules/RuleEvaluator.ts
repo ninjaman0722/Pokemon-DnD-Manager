@@ -1449,6 +1449,11 @@ export function newStatusEntry(t: any, app: { status: string; sourceId?: string;
     entry.move = last;
   }
   const source = app.sourceId ? state.combatants.find((c: any) => c.id === app.sourceId) : undefined;
+  if (spec.opposite_gender && source) {
+    const g = (c: any) => String(c.gender || '').charAt(0).toUpperCase();
+    const known = (x: string) => x === 'M' || x === 'F' || x === 'G';
+    if (known(g(t)) && known(g(source)) && !((g(t) === 'M' && g(source) === 'F') || (g(t) === 'F' && g(source) === 'M'))) return null;
+  }
   if (entry.is_volatile && source && source.id !== t.id) Object.assign(entry, { source_id: source.id, source_side: source.side });
   let turns = statusTurns(t, type, app.params || {}, source);
   // PS taunt/encore/disable onStart: one more turn if the Pokémon has already acted, one less if it's still to move

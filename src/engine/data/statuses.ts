@@ -23,6 +23,8 @@ export interface StatusDuration {
   values?: Record<string, number>;
   /** It ends (silently) once its source has left the field (PS partiallytrapped.onResidual: !source.isActive). */
   ends_with_source?: boolean;
+  /** It only starts between a male and a female Pokémon (PS attract.condition.onStart); unknown genders are let through. */
+  opposite_gender?: boolean;
 }
 
 /**
@@ -50,7 +52,12 @@ export const StatusDurations: Record<string, StatusDuration> = {
   // PS moves.ts encore.condition: duration 3, +1 if it already moved; fails on a failencore move or no last move
   encore: { turns: 3, if_acted: 1, last_move: { fail_flag: 'failencore' }, end_text: "🎶 [name]'s encore ended!" },
   // PS moves.ts disable.condition: duration 5, -1 if it is still to move this turn (or is the one moving: Cursed Body)
-  disable: { turns: 5, if_pending: -1, last_move: {}, end_text: '🔓 [name] is no longer disabled!' }
+  disable: { turns: 5, if_pending: -1, last_move: {}, end_text: '🔓 [name] is no longer disabled!' },
+  // PS moves.ts attract.condition: onStart fails unless one is male and the other female (Cute Charm too); onUpdate
+  // ends it when the source leaves
+  attract: { opposite_gender: true, ends_with_source: true, end_text: '💔 [name] got over its infatuation!' },
+  // PS moves.ts magiccoat.condition: duration 1
+  magiccoat: { turns: 1 }
 };
 
 const confusion: Rule[] = [
@@ -538,6 +545,11 @@ export const StatusMechanics: Record<string, Rule[]> = {
     }
   ],
   // Ability suppression (Gastro Acid, Core Enforcer): the holder's ability rules stop running
+  // PS moves.ts magiccoat.condition.onTryHit / onAllyTryHitSide: bounces reflectable moves like Magic Bounce (a move
+  // condition, so Mold Breaker doesn't stop it)
+  "magic coat": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "bounce_reflectable", parameters: {} }] }
+  ],
   "gastro-acid": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "suppress_ability", parameters: {} }] }
   ],
