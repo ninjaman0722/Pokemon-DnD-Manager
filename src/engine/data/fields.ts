@@ -707,148 +707,69 @@ export const TerrainMechanics: Record<string, Rule[]> = {
 };
 
 export const HazardMechanics: Record<string, Rule[]> = {
+  // PS data/moves.ts stealthrock.condition.onSwitchIn: damage(maxhp * 2 ** typeMod / 8), typeMod = Rock vs the entrant
+  // (1/32 at 4x resisted ... 1/2 at 4x weak); Heavy-Duty Boots ignore it
   "stealth rock": [
     {
-      "event": {
-        "id": "on_enter_field",
-        "parameters": {}
-      },
+      "event": { "id": "on_enter_field", "parameters": {} },
       "conditions": [],
       "actions": [
         {
           "id": "deal_damage",
-          "parameters": {
-            "target": "self",
-            "damage_type": "Percent Max HP",
-            "amount": "12.5"
-          }
-        },
-        {
-          "id": "display_badge",
-          "parameters": {
-            "target": "self",
-            "amount": "12.5",
-            "text": "🪨 [name] took [amount] damage from Stealth Rock!"
-          }
+          "parameters": { "target": "self", "damage_type": "Percent Max HP", "amount": "1/8", "type_effectiveness": "Rock", "log_text": "🪨 Pointed stones dug into [name]! (-[amount] HP)" }
         }
       ]
     }
   ],
-  "spikes": [
-    {
-      "event": {
-        "id": "on_enter_field",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_grounded",
-          "parameters": {
-            "target": "self"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "deal_damage",
-          "parameters": {
-            "target": "self",
-            "damage_type": "Percent Max HP",
-            "amount": "12.5"
-          }
-        },
-        {
-          "id": "display_badge",
-          "parameters": {
-            "target": "self",
-            "amount": "12.5",
-            "text": "💥 [name] took [amount] damage from Spikes!"
-          }
-        }
-      ]
-    }
-  ],
+  // PS data/moves.ts spikes.condition.onSwitchIn: grounded only; damageAmounts [0, 3, 4, 6] * maxhp / 24 by layer
+  "spikes": [1, 2, 3].map(layers => ({
+    "event": { "id": "on_enter_field", "parameters": {} },
+    "conditions": [
+      { "id": "check_grounded", "parameters": { "target": "self" } },
+      { "id": "check_hazard", "parameters": { "target": "self", "hazard_type": "Spikes", "operator": "Equal To", "layers": layers } }
+    ],
+    "actions": [
+      {
+        "id": "deal_damage",
+        "parameters": { "target": "self", "damage_type": "Percent Max HP", "amount": `${[0, 3, 4, 6][layers]}/24`, "log_text": "💥 [name] is hurt by the spikes! (-[amount] HP)" }
+      }
+    ]
+  })),
+  // PS data/moves.ts stickyweb.condition.onSwitchIn: grounded only, -1 Speed
   "sticky web": [
     {
-      "event": {
-        "id": "on_enter_field",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_grounded",
-          "parameters": {
-            "target": "self"
-          }
-        }
-      ],
+      "event": { "id": "on_enter_field", "parameters": {} },
+      "conditions": [{ "id": "check_grounded", "parameters": { "target": "self" } }],
       "actions": [
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Speed",
-            "stages": -1
-          }
-        },
-        {
-          "id": "display_badge",
-          "parameters": {
-            "target": "self",
-            "text": "🕸️ [name] was caught in a Sticky Web!"
-          }
-        }
+        { "id": "modify_stat", "parameters": { "target": "self", "stat": "Speed", "stages": -1 } },
+        { "id": "display_badge", "parameters": { "target": "self", "text": "🕸️ [name] was caught in a Sticky Web!" } }
       ]
     }
   ],
+  // PS data/moves.ts toxicspikes.condition.onSwitchIn: grounded only; a Poison type removes them (even with Heavy-Duty
+  // Boots: `always`), Steel types and Boots are unaffected, else poison (1 layer) or bad poison (2 layers)
   "toxic spikes": [
     {
-      "event": {
-        "id": "on_enter_field",
-        "parameters": {}
-      },
+      "event": { "id": "on_enter_field", "parameters": { "always": true } },
       "conditions": [
-        {
-          "id": "check_grounded",
-          "parameters": {
-            "target": "self"
-          }
-        },
-        {
-          "id": "check_type",
-          "parameters": {
-            "target": "self",
-            "operator": "Not Equal To",
-            "type_value": "poison"
-          }
-        },
-        {
-          "id": "check_type",
-          "parameters": {
-            "target": "self",
-            "operator": "Not Equal To",
-            "type_value": "steel"
-          }
-        }
+        { "id": "check_grounded", "parameters": { "target": "self" } },
+        { "id": "check_type", "parameters": { "target": "self", "operator": "Equal To", "type_value": "poison" } }
       ],
       "actions": [
-        {
-          "id": "apply_status",
-          "parameters": {
-            "target": "self",
-            "status_name": "Poisoned",
-            "chance": 100
-          }
-        },
-        {
-          "id": "display_badge",
-          "parameters": {
-            "target": "self",
-            "text": "🤢 [name] was poisoned by Toxic Spikes!"
-          }
-        }
+        { "id": "remove_hazards", "parameters": { "side": "User Side", "hazards": "Toxic Spikes", "log_text": "🧪 [name] absorbed the Toxic Spikes!" } }
       ]
-    }
+    },
+    ...[1, 2].map(layers => ({
+      "event": { "id": "on_enter_field", "parameters": {} },
+      "conditions": [
+        { "id": "check_grounded", "parameters": { "target": "self" } },
+        { "id": "check_type", "parameters": { "target": "self", "operator": "Not Equal To", "type_value": "poison" } },
+        { "id": "check_hazard", "parameters": { "target": "self", "hazard_type": "Toxic Spikes", "operator": layers === 1 ? "Equal To" : "Greater Than or Equal To", "layers": layers } }
+      ],
+      "actions": [
+        { "id": "apply_status", "parameters": { "target": "self", "status_name": layers === 1 ? "Poisoned" : "Badly Poisoned", "chance": 100 } }
+      ]
+    }))
   ]
 };
 

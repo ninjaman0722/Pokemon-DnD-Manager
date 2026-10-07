@@ -97,6 +97,7 @@ export const ACTIONS: RuleActionDef[] = [
       { id: 'damage_type', label: 'Damage Type', type: 'select', options: ['Flat HP', 'Percent Max HP', 'Percent of Damage Dealt'] },
       { id: 'amount', label: 'Amount', type: 'dynamic_string' }, // Allows typing '1/16' or '[user.level]'
       { id: 'only_if_status', label: 'Only if Target Status is', type: 'string', placeholder: 'e.g. sleep (optional)' },
+      { id: 'type_effectiveness', label: 'Scaled by This Type\'s Effectiveness (Stealth Rock: Rock)', type: 'dynamic_list', list_source: 'type' },
       { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name] took damage!' }
     ]
   },
@@ -422,7 +423,9 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'phaze_move', label: 'Force Target to Switch', parameters: [] },
   { id: 'bypass_protection', label: 'Bypasses Protect', parameters: [] },
   { id: 'bypass_semi_invulnerability', label: 'Hits Semi-Invulnerable Targets', parameters: [{ id: 'bypasses', label: 'State (flying, underground...)', type: 'string' }] },
-  { id: 'scatter_hazard_move', label: 'Sets a Hazard', parameters: [{ id: 'hazard', label: 'Hazard', type: 'dynamic_list', list_source: 'hazard' }] },
+  { id: 'scatter_hazard_move', label: 'Sets a Hazard on the Foe Side', parameters: [{ id: 'hazard', label: 'Hazard', type: 'dynamic_list', list_source: 'hazard' }, { id: 'max_layers', label: 'Max Layers (Spikes 3, Toxic Spikes 2)', type: 'number', min: 1, max: 9, default: 1 }] },
+  { id: 'remove_hazards', label: 'Remove Entry Hazards (Rapid Spin, Defog)', parameters: [{ id: 'side', label: 'Side', type: 'select', options: ['User Side', 'Target Side', 'Both Sides'] }, { id: 'hazards', label: 'Which (comma list, or all)', type: 'string', placeholder: 'all' }, { id: 'log_text', label: 'Log Message Override', type: 'string' }] },
+  { id: 'swap_side_conditions', label: 'Swap Both Sides\' Hazards and Tailwind (Court Change)', parameters: [] },
   { id: 'swap_stats_move', label: 'Swap Stats', parameters: [{ id: 'swap_type', label: 'Swap Type', type: 'string' }] },
   { id: 'substitute_move', label: 'Create a Substitute', parameters: [{ id: 'hp_cost_percent', label: 'HP Cost %', type: 'number', default: 25 }] },
   { id: 'heal', label: 'Heal (move)', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }, { id: 'amount', label: 'Amount (e.g. 50%)', type: 'string' }] },

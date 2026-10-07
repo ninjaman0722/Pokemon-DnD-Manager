@@ -31,6 +31,11 @@ import { getAbilityTriggers } from '../engine/rules/triggers';
 
 
 
+/** "Stealth Rock, Spikes ×2": a side's hazards with their layers (`true` from setup = 1 layer). */
+const hazardList = (hazards?: Record<string, boolean | number>) =>
+  Object.entries(hazards || {}).filter(([, v]) => v === true || Number(v) > 0)
+    .map(([h, v]) => (Number(v) > 1 ? `${h} ×${v}` : h)).join(', ') || 'None';
+
 export default function DMBattlePage() {
   const navigate = useNavigate();
   const { roomId } = useParams<{ roomId: string }>();
@@ -1007,7 +1012,7 @@ export default function DMBattlePage() {
               <div className="flex justify-between items-end mb-4 border-b border-[var(--color-primary)]/50 pb-2">
                 <Typography variant="h2" className="text-[var(--color-primary)] tracking-wider uppercase">Player Party</Typography>
                 <Typography variant="label" className="bg-[var(--bg-panel)] px-2 py-1 rounded shadow-inner">
-                  Hazards: {Object.entries(session?.field_effects?.playerHazards || {}).filter(([_, active]) => active).map(([h]) => h).join(', ') || 'None'}
+                  Hazards: {hazardList(session?.field_effects?.playerHazards)}
                 </Typography>
               </div>
               
@@ -1069,7 +1074,7 @@ export default function DMBattlePage() {
               <div className="flex justify-between items-end mb-4 border-b border-[var(--color-hp-low)]/50 pb-2">
                 <Typography variant="h2" className="text-[var(--color-hp-low)] tracking-wider uppercase">Enemies</Typography>
                 <Typography variant="label" className="bg-[var(--bg-panel)] px-2 py-1 rounded shadow-inner">
-                  Hazards: {Object.entries(session?.field_effects?.opponentHazards || {}).filter(([_, active]) => active).map(([h]) => h).join(', ') || 'None'}
+                  Hazards: {hazardList(session?.field_effects?.opponentHazards)}
                 </Typography>
               </div>
               

@@ -339,8 +339,8 @@ describe('VTT Complex Moves Archetypes Integration Tests', () => {
     };
 
     const res = resolveTurn([attacker, target], [attacker, target], session, {});
-    expect(res.sessionUpdates.field_effects.opponentHazards?.['Stealth Rock']).toBe(true);
-    expect(res.logs.some(l => l.includes('Stealth Rock were scattered'))).toBe(true);
+    expect(res.sessionUpdates.field_effects.opponentHazards?.['Stealth Rock']).toBe(1); // one layer (PS sideCondition)
+    expect(res.logs.some(l => l.includes('Stealth Rock scattered'))).toBe(true);
   });
 
   // 9. Pivoting (Self-Switch) Moves

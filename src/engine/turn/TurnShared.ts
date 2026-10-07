@@ -2,6 +2,7 @@ import { broadcastBattleEvent, evaluateAllConditions, runRules } from '../rules/
 import {
   formatAbilityName,
   checkDynamicProperty,
+  getPassiveActionParameters,
   resolveCustomAbilityLog
 } from '../CombatantProperties';
 
@@ -442,8 +443,9 @@ export function checkAndTriggerStatDropMilestones(
 function getActiveHazardsForSide(side: 'player' | 'opponent', session: any): string[] {
   const hazardsObj = side === 'player' ? session?.field_effects?.playerHazards : session?.field_effects?.opponentHazards;
   if (!hazardsObj) return [];
+  // `true` (set on the setup screen) or a layer count (set by a move)
   return Object.entries(hazardsObj)
-    .filter(([_, active]) => active === true)
+    .filter(([_, active]) => active === true || Number(active) > 0)
     .map(([hazardName]) => hazardName);
 }
 
@@ -579,13 +581,16 @@ export function handleEntryFieldResolution(
   const activeHazards = getActiveHazardsForSide(side, session);
 
   for (const hazard of activeHazards) {
-    const bypassHazard = checkDynamicProperty(inCombatant, engineContext, 'bypass_hazard', { hazard: hazard.toLowerCase() });
-    if (bypassHazard) {
-      const abName = formatAbilityName(inCombatant.ability?.name || inCombatant.custom_ability?.name || inCombatant.ability_id);
-      nextLogs.push(`🛡️ ${inCombatant.name}'s ${abName} avoids ${hazard.replace(/_/g, ' ')}!`);
-      continue;
+    // A hazard (bypass_hazard <name>) or all of them (Heavy-Duty Boots: PS hasItem('heavydutyboots') in each onSwitchIn);
+    // a rule marked `always` still runs (PS toxicspikes: a Poison type absorbs them before the Boots check)
+    const bypass = checkDynamicProperty(inCombatant, engineContext, 'bypass_hazard', { hazard: hazard.toLowerCase() }) ||
+      checkDynamicProperty(inCombatant, engineContext, 'bypass_hazard', { hazard: 'all' });
+    let rules = HazardMechanics[hazard.toLowerCase()] || [];
+    if (bypass) {
+      const source = getPassiveActionParameters(inCombatant, engineContext, 'bypass_hazard')[0]?.sourceName || 'ability';
+      nextLogs.push(`🛡️ ${inCombatant.name}'s ${source} avoids ${hazard.replace(/_/g, ' ')}!`);
+      rules = rules.filter(r => r.event?.parameters?.always === true);
     }
-    const rules = HazardMechanics[hazard.toLowerCase()];
     if (rules && rules.length > 0) {
       const res = runRules('on_enter_field', rules, { attacker: inCombatant, activeCombatants: activeStates, session, isHazard: true });
       applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);

@@ -932,15 +932,21 @@ export function executeMoveAction(
         }
       }
 
-      // Scatter entry hazards
+      // Entry hazards land on the user's foe side (PS target 'foeSide' / foeSidesWithConditions), a layer at a time up
+      // to max_layers (PS spikes onSideRestart: layers >= 3 fails; toxicspikes 2; Stealth Rock / Sticky Web 1)
       const hazardAction = getMoveAction(moveName, 'scatter_hazard_move');
       if (hazardAction) {
         const hazard = hazardAction.parameters?.hazard || 'Spikes';
-        const hazardsKey = target.side === 'player' ? 'playerHazards' : 'opponentHazards';
+        const foeSide = actor.side === 'player' ? 'opponent' : 'player';
         session.field_effects = session.field_effects || {};
-        session.field_effects[hazardsKey] = session.field_effects[hazardsKey] || {};
-        session.field_effects[hazardsKey][hazard] = true;
-        nextLogs.push(`💥 ${hazard} were scattered on the ${target.side}'s side!`);
+        const hazards = session.field_effects[`${foeSide}Hazards`] = session.field_effects[`${foeSide}Hazards`] || {};
+        const layers = hazards[hazard] === true ? 1 : Number(hazards[hazard]) || 0;
+        if (layers >= (Number(hazardAction.parameters?.max_layers) || 1)) {
+          if (isStatusCategory) nextLogs.push(`❌ But it failed! There's no room for more ${hazard}.`);
+        } else {
+          hazards[hazard] = layers + 1;
+          nextLogs.push(`💥 ${hazard} ${layers > 0 ? `(layer ${layers + 1}) ` : ''}scattered on the ${foeSide}'s side!`);
+        }
       }
 
       // Phazing (Forced Switch)
@@ -1098,6 +1104,7 @@ export function executeMoveAction(
         target: target,
         defender: target,
         move: moveWithTriggers,
+        session,
         damage_dealt: hpLost,
         damage_taken: dmg,
         isCritical: isCrit,

@@ -1676,22 +1676,13 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts spikes: target foeSide; onSideRestart fails at 3 layers
   "spikes": [
     {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
       "conditions": [],
       "actions": [
-        {
-          "id": "scatter_hazard_move",
-          "parameters": {
-            "hazard": "Spikes"
-          }
-        }
+        { "id": "scatter_hazard_move", "parameters": { "hazard": "Spikes", "max_layers": 3 } }
       ]
     }
   ],
@@ -1818,16 +1809,16 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts rapidspin.onAfterHit (not with Sheer Force): removes the user's Leech Seed, hazards and binding
   "rapid-spin": [
     {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
+      "conditions": [{ "id": "check_dynamic_property", "parameters": { "target": "self", "property_name": "suppress_secondary_effects", "operator": "Not Equal To" } }],
+      "actions": [
+        { "id": "cure_status", "parameters": { "target": "self", "status_name": "leech seed", "log_text": "🌀 [name] blew away Leech Seed!" } },
+        { "id": "cure_status", "parameters": { "target": "self", "status_name": "partially trapped", "log_text": "🌀 [name] was freed!" } },
+        { "id": "remove_hazards", "parameters": { "side": "User Side" } }
+      ]
     }
   ],
   "mirror-coat": [
@@ -2012,23 +2003,12 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts magiccoat bounces reflectable status moves back: not modelled (it used to lay Stealth Rock)
   "magic-coat": [
     {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
       "conditions": [],
-      "actions": [
-        {
-          "id": "scatter_hazard_move",
-          "parameters": {
-            "hazard": "Stealth Rock"
-          }
-        }
-      ]
+      "actions": []
     }
   ],
   "yawn": [
@@ -2575,22 +2555,13 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts toxicspikes: target foeSide; onSideRestart fails at 2 layers
   "toxic-spikes": [
     {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
       "conditions": [],
       "actions": [
-        {
-          "id": "scatter_hazard_move",
-          "parameters": {
-            "hazard": "Toxic Spikes"
-          }
-        }
+        { "id": "scatter_hazard_move", "parameters": { "hazard": "Toxic Spikes", "max_layers": 2 } }
       ]
     }
   ],
@@ -2666,22 +2637,15 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts defog.onHit: target evasion -1; hazards off both sides (screens on the target's side); clearTerrain
   "defog": [
     {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
       "conditions": [],
       "actions": [
-        {
-          "id": "scatter_hazard_move",
-          "parameters": {
-            "hazard": "Stealth Rock"
-          }
-        }
+        { "id": "modify_stat", "parameters": { "target": "target", "stat": "Evasion", "stages": -1 } },
+        { "id": "remove_hazards", "parameters": { "side": "Both Sides" } },
+        { "id": "set_terrain", "parameters": { "terrain_name": "None" } }
       ]
     }
   ],
@@ -2723,16 +2687,14 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts stealthrock: sideCondition stealthrock, target foeSide
   "stealth-rock": [
     {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
       "conditions": [],
-      "actions": []
+      "actions": [
+        { "id": "scatter_hazard_move", "parameters": { "hazard": "Stealth Rock" } }
+      ]
     }
   ],
   "charge-beam": [
@@ -3724,22 +3686,13 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts courtchange.onHitField: the sides swap their side conditions
   "court-change": [
     {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
       "conditions": [],
       "actions": [
-        {
-          "id": "scatter_hazard_move",
-          "parameters": {
-            "hazard": "Stealth Rock"
-          }
-        }
+        { "id": "swap_side_conditions", "parameters": {} }
       ]
     }
   ],
@@ -4219,24 +4172,15 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts mortalspin.onAfterHit: the same as Rapid Spin (its poison is the PS secondary)
   "mortal-spin": [
     {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
+      "conditions": [{ "id": "check_dynamic_property", "parameters": { "target": "self", "property_name": "suppress_secondary_effects", "operator": "Not Equal To" } }],
       "actions": [
-        {
-          "id": "apply_status",
-          "parameters": {
-            "target": "target",
-            "status_name": "Poisoned",
-            "chance": 100
-          }
-        }
+        { "id": "cure_status", "parameters": { "target": "self", "status_name": "leech seed", "log_text": "🌀 [name] blew away Leech Seed!" } },
+        { "id": "cure_status", "parameters": { "target": "self", "status_name": "partially trapped", "log_text": "🌀 [name] was freed!" } },
+        { "id": "remove_hazards", "parameters": { "side": "User Side" } }
       ]
     }
   ],
@@ -4308,22 +4252,15 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts tidyup.onHit: hazards off both sides (and every Substitute: not modelled), then +1 Atk / +1 Spe
   "tidy-up": [
     {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
       "conditions": [],
       "actions": [
-        {
-          "id": "scatter_hazard_move",
-          "parameters": {
-            "hazard": "Stealth Rock"
-          }
-        }
+        { "id": "remove_hazards", "parameters": { "side": "Both Sides" } },
+        { "id": "modify_stat", "parameters": { "target": "self", "stat": "Attack", "stages": 1 } },
+        { "id": "modify_stat", "parameters": { "target": "self", "stat": "Speed", "stages": 1 } }
       ]
     }
   ],

@@ -125,7 +125,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_held_item', label: 'Entity Holds Item', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: ['Any Item', 'No Item', 'Specific Item'] }, { id: 'item_name', label: 'Item Name', type: 'dynamic_list', list_source: 'item', depends_on: { field: 'operator', value: 'Specific Item' } }] },
   { id: 'check_move_category', label: 'Move Category Is', parameters: [isOp, { id: 'value', label: 'Category', type: 'dynamic_list', list_source: 'move_category' }] },
   { id: 'check_move_type', label: 'Move Type Is', parameters: [isOp, { id: 'value', label: 'Type', type: 'dynamic_list', list_source: 'type' }] },
-  { id: 'check_hazard', label: 'Entity Affected By Hazard', parameters: [target, { id: 'hazard_type', label: 'Hazard', type: 'dynamic_list', list_source: 'hazard' }] },
+  { id: 'check_hazard', label: 'Hazard Is on the Entity\'s Side', parameters: [target, { id: 'hazard_type', label: 'Hazard', type: 'dynamic_list', list_source: 'hazard' }, { id: 'operator', label: 'Layers', type: 'select', options: numberOps }, { id: 'layers', label: 'Layer Count (empty: any)', type: 'number', min: 1, max: 9 }] },
   { id: 'check_stat_comparison', label: 'Compare Stats', parameters: [{ id: 'target_a', label: 'Entity A', type: 'target_selector' }, { id: 'stat_a', label: 'Stat', type: 'select', options: ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'] }, { id: 'operator', label: 'Is', type: 'select', options: ['Greater Than', 'Less Than', 'Equal To'] }, { id: 'target_b', label: 'Entity B', type: 'target_selector' }] },
   {
     id: 'check_move_flag',
@@ -554,10 +554,12 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
     }
 
     case 'check_hazard': {
+      // The hazard on the entity's side of the field, and (with `layers`) how many layers it has (PS effectState.layers)
       const resolved = subject();
       if (!resolved) return false;
-      const expected = norm(params.hazard_type).replace(/ /g, '_');
-      return !!resolved.active_hazards?.includes(expected);
+      const layers = hazardLayers(context.session, resolved.side || '', params.hazard_type);
+      if (params.layers === undefined || params.layers === '') return layers > 0 || !!resolved.active_hazards?.includes(norm(params.hazard_type).replace(/ /g, '_'));
+      return layers > 0 && compare(op, layers, Number(params.layers));
     }
 
     case 'check_stat_comparison': {
@@ -878,7 +880,15 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         const isIndirect = !['physical', 'special', 'direct'].includes(kind);
         for (const t of targets) {
           if (requiredStatus && !hasStatus(t, requiredStatus)) continue;
-          const raw = hpAmount(params.damage_type, params.amount || '0', user, t, context);
+          let raw = hpAmount(params.damage_type, params.amount || '0', user, t, context);
+          // Scaled by a type's effectiveness on t (PS stealthrock: maxhp * 2 ** typeMod / 8, at least 1)
+          if (params.type_effectiveness) {
+            const typeMult = getTypeMultiplier(norm(params.type_effectiveness), t.types || [], context.session?.customTypes || context.session?.custom_types || {});
+            const frac = String(params.amount || '').trim().match(/^(\d+)\s*\/\s*(\d+)$/);
+            raw = frac ? Math.floor((t.max_hp || 0) * Number(frac[1]) * typeMult / Number(frac[2])) : Math.floor(raw * typeMult);
+            if (typeMult === 0) continue;
+            raw = Math.max(1, raw);
+          }
           const mult = indirectDamageMultiplier(t, raw, user, context);
           if (mult === 0 || (isIndirect && checkDynamicProperty(t, context.session, 'magic_guard'))) {
             result.badges.push(resolveCustomAbilityLog(t, 'magic_guard_block', "[name]'s [ability] protected it from indirect damage!", {
@@ -1280,6 +1290,39 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         break;
       }
 
+      case 'remove_hazards': {
+        // Rapid Spin / Mortal Spin (the user's side), Defog / Tidy Up (both), a Poison type absorbing Toxic Spikes
+        // (PS removeSideCondition: spikes, toxicspikes, stealthrock, stickyweb, gmaxsteelsurge)
+        const field = context.session?.field_effects;
+        if (!field) break;
+        const which = norm(params.side || 'user side');
+        const target = eventTargetOf(context);
+        const sides = which === 'both sides' ? ['player', 'opponent'] : [which === 'target side' && target ? target.side : user.side];
+        const wanted = norm(params.hazards || 'all') === 'all' ? null : String(params.hazards).split(',').map(norm);
+        for (const side of sides) {
+          const hazards = field[`${side}Hazards`] || {};
+          for (const name of Object.keys(hazards)) {
+            if (!hazards[name] || (wanted && !wanted.includes(norm(name)))) continue;
+            delete hazards[name];
+            result.badges.push(fillLog(params.log_text || `🧹 The ${name} disappeared from the ${side}'s side!`, { '[name]': userName, '[ability]': abilityName(user) }));
+          }
+        }
+        break;
+      }
+
+      case 'swap_side_conditions': {
+        // PS courtchange onHitField: the two sides trade their side conditions (hazards, Tailwind)
+        const field = context.session?.field_effects;
+        if (!field) break;
+        for (const kind of ['Hazards', 'Tailwind']) {
+          const mine = field[`player${kind}`];
+          field[`player${kind}`] = field[`opponent${kind}`] ?? null;
+          field[`opponent${kind}`] = mine ?? null;
+        }
+        result.badges.push(`🔄 ${userName} swapped the effects on either side of the field!`);
+        break;
+      }
+
       case 'leech_hp': {
         // PS leechseed.onResidual: the Pokémon in the seeder's place (its source, else whoever replaced it on that side)
         // takes what the seeded one loses (damage(baseMaxhp / 8) returns the HP actually lost); nobody there: nothing
@@ -1332,6 +1375,14 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
   }
 
   return result;
+}
+
+/** Layers of a hazard on a side (session.field_effects.<side>Hazards; `true` from the setup screen = 1 layer). */
+export function hazardLayers(session: any, side: string, hazard: unknown): number {
+  const hazards = session?.field_effects?.[`${side}Hazards`] || {};
+  const key = Object.keys(hazards).find(k => norm(k) === norm(hazard));
+  const v = key ? hazards[key] : undefined;
+  return v === true ? 1 : Number(v) || 0;
 }
 
 const optionalNumber = (v: unknown) => (v === undefined || v === null || v === '' ? undefined : Number(v));

@@ -43,14 +43,14 @@ describe('VTT Weather, Terrain, and Hazards Integration Tests', () => {
       // 1. Grounded pokemon switches in
       const res1 = resolveTurn([active], [active, benchedGrounded], session, {});
       expect(res1.hpUpdates['grounded']).toBe(88); // 100 - 12 = 88
-      expect(res1.logs.some(l => l.includes("took 12 damage from Spikes"))).toBe(true);
+      expect(res1.logs.some(l => l.includes("hurt by the spikes! (-12 HP)"))).toBe(true);
 
       // 2. Levitating pokemon switches in
       session.queued_actions['active'] = { pokemonId: 'active', type: 'SWITCH' as const, newPokemonId: 'floater' };
       active.turns_on_field = 1; // the first switch-out cleared it on the original
       const res2 = resolveTurn([active], [active, benchedLevitating], session, {});
       expect(res2.hpUpdates['floater']).toBeUndefined(); // No damage!
-      expect(res2.logs.some(l => l.includes("from Spikes"))).toBe(false);
+      expect(res2.logs.some(l => l.includes("spikes"))).toBe(false);
     });
 
     it('should damage any Pokémon on Stealth Rock', () => {
@@ -69,7 +69,7 @@ describe('VTT Weather, Terrain, and Hazards Integration Tests', () => {
 
       const res = resolveTurn([active], [active, benched], session, {});
       expect(res.hpUpdates['benched']).toBe(88); // 100 - 12 = 88
-      expect(res.logs.some(l => l.includes("damage from Stealth Rock"))).toBe(true);
+      expect(res.logs.some(l => l.includes("Pointed stones dug into"))).toBe(true);
     });
 
     it('should drop Speed stage of grounded Pokémon on Sticky Web', () => {
