@@ -162,3 +162,23 @@ describe("Scrappy / Mind's Eye (move.ignoreImmunity Normal and Fighting)", () =>
     expect(turn([mon('a', 'player', { ability_id: 'hb', custom_ability }), mon('t', 'opponent', { types: ['ghost'] })], { a: ['Tackle', 't'] })('t').current_hp).toBe(172);
   });
 });
+
+describe('Intimidate reactions (PS rattled.onAfterBoost, owntempo.onTryBoost)', () => {
+  // A lead with Intimidate at battle start (no turns_on_field yet)
+  const intimidated = (extra: any) => {
+    const gyarados = mon('g', 'player', { ability_id: 'intimidate', turns_on_field: undefined });
+    const foe = mon('f', 'opponent', { turns_on_field: undefined, stat_stages: { attack: 0, speed: 0 }, ...extra });
+    return turn([gyarados, foe], {})('f').stat_stages;
+  };
+  it('Rattled: Attack -1 and Speed +1', () => {
+    expect(intimidated({ ability_id: 'rattled' })).toMatchObject({ attack: -1, speed: 1 });
+    expect(intimidated({})).toMatchObject({ attack: -1, speed: 0 });
+  });
+  it('Own Tempo blocks the drop', () => {
+    expect(intimidated({ ability_id: 'own-tempo' })).toMatchObject({ attack: 0 });
+  });
+  it('homebrew: intimidate_reaction', () => {
+    const custom_ability = { id: 'hb', name: 'Spite', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'intimidate_reaction', parameters: { stat: 'Defense', stages: 2 } }] }] };
+    expect(intimidated({ ability_id: 'hb', custom_ability })).toMatchObject({ attack: -1, defense: 2 });
+  });
+});

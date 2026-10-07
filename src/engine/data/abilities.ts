@@ -4509,13 +4509,25 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "actions": [
         {
           "id": "immunity",
-
           "parameters": {
-
             "immunity_type": "Status Conditions",
-
             "status": "confusion"
-
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "immunity",
+          "parameters": {
+            "immunity_type": "Ability Effects",
+            "ability_name": "Intimidate"
           }
         }
       ]
@@ -5409,6 +5421,22 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "id": "modify_stat",
           "parameters": {
             "target": "self",
+            "stat": "Speed",
+            "stages": 1
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "intimidate_reaction",
+          "parameters": {
             "stat": "Speed",
             "stages": 1
           }

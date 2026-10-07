@@ -1605,6 +1605,12 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
         res.badges.push(`🛡️ ${t.name}'s ${abName} boosted its ${stat} instead!`);
       }
     }
+    // PS rattled.onAfterBoost: an Intimidate Attack drop that went through raises another stat
+    if (mod.source === 'intimidate' && stages < 0) {
+      for (const p of getPassiveActionParameters(t, state, 'intimidate_reaction')) {
+        res.statModifications.push({ targetId: t.id, stat: p.parameters?.stat || 'Speed', stages: Number(p.parameters?.stages) || 1, sourceId: t.id });
+      }
+    }
     t.stat_stages = t.stat_stages || {};
     const current = getStatStageValue(t.stat_stages, stat);
     const next = Math.max(-6, Math.min(6, current + stages));
