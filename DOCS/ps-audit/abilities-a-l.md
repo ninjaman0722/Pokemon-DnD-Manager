@@ -770,6 +770,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3338-3365; `RuleEvaluator.ts:1108-1123`.
   - PS: sim/pokemon.ts transformInto — "for (boostName in pokemon.boosts) { this.boosts[boostName] = pokemon.boosts[boostName];" and "const pp = Math.min(5, move.pp);"
   - fix: copy stat_stages (and crit volatiles) in imposter_transform.
+  - FIXED 64ed264 (stages, Focus Energy / Dragon Cheer / Laser Focus, 5 PP, foe opposite, fails on a fainted target)
 
 ### infiltrator
 - [missing-handler] [med] Badge only; doesn't bypass Substitute, Reflect/Light Screen/Aurora Veil, Safeguard or Mist (grep `infiltrat` outside data = 0 hits).
