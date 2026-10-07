@@ -773,6 +773,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3366-3382.
   - PS: infiltrator.onModifyMove — "move.infiltrates = true;"
   - fix: an `infiltrates` property checked by the substitute and screen code.
+  - FIXED ccb6bdb (Substitute bypass via the infiltrates property. Screens must read infiltrates when they are added: Reflect / Light Screen / Aurora Veil / Safeguard / Mist aren't modelled yet, so there is nothing else to bypass)
 
 ### innards-out
 - [missing-handler] [low] The damage ignores the attacker's Magic Guard.

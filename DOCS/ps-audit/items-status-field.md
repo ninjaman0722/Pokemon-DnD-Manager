@@ -439,6 +439,7 @@ Taken from PS data/items.ts entries that have an `on*` handler or an "implemente
   - ours: statuses.ts:520-540; TurnMoveExecutor.ts:719-730.
   - PS: data/moves.ts substitute.condition.onTryPrimaryHit: "if (target === source || move.flags['bypasssub'] || move.infiltrates) { return; }"
   - fix: skip the sub redirect and status block for bypasssub (sound) moves and Infiltrator attackers.
+  - FIXED ccb6bdb (bypasssub flag + infiltrates property)
 - [wrong-scope] [low] Focus Sash, Sturdy and Focus Band are checked against the real HP before the Substitute redirect, so a Sash can be used up on a hit the Substitute absorbs.
   - ours: TurnMoveExecutor.ts:690-713 runs before 719.
   - PS: data/items.ts focussash.onDamage (only runs when the Pokémon itself takes damage; substitute damage doesn't call this.damage on the target).
