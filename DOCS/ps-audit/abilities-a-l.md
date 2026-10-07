@@ -910,6 +910,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3798-3814.
   - PS: liquidooze.onSourceTryHeal — "const canOoze = ['drain', 'leechseed', 'strengthsap']; if (canOoze.includes(effect.id)) { this.damage(damage); return 0;"
   - fix: an "invert drain heal" property checked in restore_hp (Percent of Damage Dealt) and Leech Seed.
+  - FIXED 8d15e35 (Strength Sap is not modelled)
 
 ### liquid-voice
 - [missing-handler] [low] Badge only; sound moves stay their own type.

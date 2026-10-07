@@ -35,6 +35,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:3892 — display_badge only.
   - PS: data/abilities.ts magician.onAfterMoveSecondarySelf — "if (... source.item || ... move.category === 'Status') return; ... const yourItem = pokemon.takeItem(source);"
   - fix: on_attack_hit (once per move, attacker has no item, not Status) take the first hit target's item (reuse pickpocket_steal logic with reversed roles).
+  - FIXED e3c443d
 
 ### magma-armor
 - no finding (an already-frozen holder is thawed at turn start by the immunity sweep, TurnResolver.ts:100-110; PS thaws immediately in onUpdate — timing only).
@@ -452,6 +453,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5627 — display_badge only.
   - PS: data/abilities.ts rockhead.onDamage — "if (effect.id === 'recoil') { ... if (this.activeMove.id !== 'struggle') return null; }"
   - fix: passive "no recoil" property checked wherever recoil is applied.
+  - FIXED 4ee3c6e
 
 ### rocky-payload
 - [wrong-scope] [med] Unscoped passive multiply_damage (no check_is_attacker): while Bombirdier is active, EVERY Rock move on the field is 1.5×, including foes' Rock moves into Bombirdier (getPassiveDamageMultiplier runs each active Pokémon's passive rules, CombatantProperties.ts:1009-1015).
@@ -709,6 +711,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6767 — display_badge only.
   - PS: data/abilities.ts stickyhold.onTakeItem — "if ((source && source !== pokemon) || this.activeMove.id === 'knockoff') { ... return false; }"
   - fix: passive "item can't be removed" property checked by item-removal effects.
+  - PARTLY e3c443d: Magician and Pickpocket blocked; Knock Off, Trick, Switcheroo, Thief and Covet don't take items yet (no engine support)
 
 ### storm-drain
 - [missing-handler] [med] Water moves are nullified but no +1 Sp. Atk (passive modify_stat is never run; see motor-drive), and no Water-move redirection in doubles.
