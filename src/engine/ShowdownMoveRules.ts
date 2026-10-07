@@ -1,5 +1,5 @@
 import type { Rule } from './rules/RuleEvaluator';
-import { getPsMove, type PsEffect, type PsMove } from './psMoves';
+import { getPsMove, toPsId, type PsEffect, type PsMove } from './psMoves';
 import { normalizeStatKey } from './rules/ruleHelpers';
 
 /** PS status ids (data/conditions.ts) -> our status names. */
@@ -31,7 +31,7 @@ const percentOf = ([n, d]: [number, number]) => (100 * n) / d;
 const statusOf = (e: PsEffect) => (e.status && PS_STATUS[e.status]) || (e.volatileStatus && PS_VOLATILE[e.volatileStatus]) || null;
 
 /** The actions of one PS hit effect (moveHit's moveData: boosts, status, volatileStatus) on `target`. */
-function effectActions(e: PsEffect, target: string, chance: number, isSecondary: boolean, secondaryIndex = 0): any[] {
+function effectActions(e: PsEffect, target: string, chance: number, isSecondary: boolean, secondaryIndex = 0, minTurns = 0): any[] {
   const actions: any[] = [];
   // Each secondary has its own roll (secondary_index); the actions of one secondary, its `self` part included, share it
   const extra = isSecondary ? { is_secondary: true, secondary_index: secondaryIndex } : { is_secondary: false };
@@ -39,7 +39,7 @@ function effectActions(e: PsEffect, target: string, chance: number, isSecondary:
     actions.push({ id: 'modify_stat', parameters: { target, stat: PS_STAT[stat] || stat, stages, chance, ...extra } });
   }
   const status = statusOf(e);
-  if (status) actions.push({ id: 'apply_status', parameters: { target, status_name: status, chance, ...extra } });
+  if (status) actions.push({ id: 'apply_status', parameters: { target, status_name: status, chance, ...extra, ...(minTurns ? { duration_min: minTurns, duration_max: 5 } : {}) } });
   return actions;
 }
 
@@ -64,9 +64,11 @@ export function showdownMoveRules(move: any): Rule[] {
   if (ps.heal) onHit.push({ id: 'restore_hp', parameters: { target: primaryTarget, heal_type: 'Percent Max HP', amount: String(percentOf(ps.heal)) } });
   if (ps.drain) onHit.push({ id: 'restore_hp', parameters: { target: 'self', heal_type: 'Percent Damage Dealt', amount: String(percentOf(ps.drain)) } });
 
+  // PS confusion.onStart: `const min = sourceEffect?.id === 'axekick' ? 3 : 2`
+  const confusionMin = toPsId(move?.id || move?.name) === 'axekick' ? 3 : 0;
   (ps.secondaries || []).forEach((sec, i) => {
     const chance = sec.chance ?? 100;
-    onHit.push(...effectActions(sec, 'target', chance, true, i));
+    onHit.push(...effectActions(sec, 'target', chance, true, i, sec.volatileStatus === 'confusion' ? confusionMin : 0));
     if (sec.self) onHit.push(...effectActions(sec.self, 'self', chance, true, i));
   });
 

@@ -25,8 +25,28 @@ export const StatusDurations: Record<string, StatusDuration> = {
   flinch: { turns: 1 },
   // PS slp.onStart: startTime = random(2, 5) ('1-3 turns'); onBeforeMove: time-- (twice with Early Bird), wakes at 0.
   // The DM rolls the turns asleep; turns_left = PS time. Rest sets time 3 (duration 2).
-  slp: { roll: [1, 3], add: 1, before_move: true, end_text: '☀️ [name] woke up!', label: 'How many turns does [name] sleep?' }
+  slp: { roll: [1, 3], add: 1, before_move: true, end_text: '☀️ [name] woke up!', label: 'How many turns does [name] sleep?' },
+  // PS confusion.onStart: time = random(2, 6) (3-5 from Axe Kick); onBeforeMove: time--, and at 0 it snaps out and acts
+  confusion: { roll: [2, 5], before_move: true, end_text: '💫 [name] snapped out of its confusion!', label: "Roll [name]'s confusion counter (it snaps out when it runs down)" }
 };
+
+const confusion: Rule[] = [
+  // PS confusion.onBeforeMove (priority 3), after the counter (engine): '-activate', then a 33% self-hit
+  // (getConfusionDamage(pokemon, 40)) that takes the place of the move
+  {
+    event: { id: "on_before_move", parameters: { priority: 3 } },
+    conditions: [],
+    actions: [{ id: "display_badge", parameters: { target: "self", text: "💫 [name] is confused!" } }]
+  },
+  {
+    event: { id: "on_before_move", parameters: { priority: 3 } },
+    conditions: [{ id: "check_chance", parameters: { chance: 33, override_key: "willHurtSelfInConfusion" } }],
+    actions: [
+      { id: "skip_turn", parameters: {} },
+      { id: "confusion_self_damage", parameters: { target: "self" } }
+    ]
+  }
+];
 
 const sleep: Rule[] = [
   // PS slp.onBeforeMove (priority 10), after the counter (engine): 'cant' unless the move is sleepUsable (Sleep Talk, Snore)
@@ -46,9 +66,9 @@ const sleep: Rule[] = [
 ];
 
 const flinch: Rule[] = [
-  // PS data/conditions.ts flinch.onBeforeMove: this.add('cant', pokemon, 'flinch'); this.runEvent('Flinch'); return false
+  // PS data/conditions.ts flinch.onBeforeMove (priority 8): this.add('cant', pokemon, 'flinch'); this.runEvent('Flinch'); return false
   {
-    event: { id: "on_before_move", parameters: {} },
+    event: { id: "on_before_move", parameters: { priority: 8 } },
     conditions: [],
     actions: [
       { id: "skip_turn", parameters: {} },
@@ -248,7 +268,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
   "sleep": sleep,
   "frozen": [
     {
-      event: { id: "on_before_move", parameters: {} },
+      event: { id: "on_before_move", parameters: { priority: 10 } },
       conditions: [
         {
           id: "check_chance",
@@ -267,7 +287,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
       ]
     },
     {
-      event: { id: "on_before_move", parameters: {} },
+      event: { id: "on_before_move", parameters: { priority: 10 } },
       conditions: [
         {
           id: "check_chance",
@@ -288,7 +308,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
   ],
   "freeze": [
     {
-      event: { id: "on_before_move", parameters: {} },
+      event: { id: "on_before_move", parameters: { priority: 10 } },
       conditions: [
         {
           id: "check_chance",
@@ -307,7 +327,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
       ]
     },
     {
-      event: { id: "on_before_move", parameters: {} },
+      event: { id: "on_before_move", parameters: { priority: 10 } },
       conditions: [
         {
           id: "check_chance",
@@ -328,7 +348,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
   ],
   "infatuated": [
     {
-      event: { id: "on_before_move", parameters: {} },
+      event: { id: "on_before_move", parameters: { priority: 2 } },
       conditions: [
         {
           id: "check_chance",
@@ -349,7 +369,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
   ],
   "infatuation": [
     {
-      event: { id: "on_before_move", parameters: {} },
+      event: { id: "on_before_move", parameters: { priority: 2 } },
       conditions: [
         {
           id: "check_chance",
@@ -370,7 +390,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
   ],
   "paralyzed": [
     {
-      event: { id: "on_before_move", parameters: {} },
+      event: { id: "on_before_move", parameters: { priority: 1 } },
       conditions: [
         {
           id: "check_chance",
@@ -391,7 +411,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
   ],
   "paralysis": [
     {
-      event: { id: "on_before_move", parameters: {} },
+      event: { id: "on_before_move", parameters: { priority: 1 } },
       conditions: [
         {
           id: "check_chance",
@@ -410,94 +430,8 @@ export const StatusMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "confused": [
-    {
-      event: { id: "on_before_move", parameters: {} },
-      conditions: [
-        {
-          id: "check_chance",
-          parameters: { chance: 33.3, override_key: "willSnapOutOfConfusion" }
-        }
-      ],
-      actions: [
-        {
-          id: "cure_status",
-          parameters: { target: "self", status_name: "confused" }
-        },
-        {
-          id: "display_badge",
-          parameters: { target: "self", text: "💫 [name] snapped out of confusion!" }
-        }
-      ]
-    },
-    {
-      event: { id: "on_before_move", parameters: {} },
-      conditions: [
-        {
-          id: "check_chance",
-          parameters: { chance: 33.3, override_key: "willSnapOutOfConfusion", operator: "Invert" }
-        },
-        {
-          id: "check_chance",
-          parameters: { chance: 33, override_key: "willHurtSelfInConfusion" }
-        }
-      ],
-      actions: [
-        {
-          id: "skip_turn",
-          parameters: {}
-        },
-        {
-          id: "confusion_self_damage",
-          parameters: { target: "self" }
-        }
-      ]
-    }
-  ],
-  "confusion": [
-    {
-      event: { id: "on_before_move", parameters: {} },
-      conditions: [
-        {
-          id: "check_chance",
-          parameters: { chance: 33.3, override_key: "willSnapOutOfConfusion" }
-        }
-      ],
-      actions: [
-        {
-          id: "cure_status",
-          parameters: { target: "self", status_name: "confusion" }
-        },
-        {
-          id: "display_badge",
-          parameters: { target: "self", text: "💫 [name] snapped out of confusion!" }
-        }
-      ]
-    },
-    {
-      event: { id: "on_before_move", parameters: {} },
-      conditions: [
-        {
-          id: "check_chance",
-          parameters: { chance: 33.3, override_key: "willSnapOutOfConfusion", operator: "Invert" }
-        },
-        {
-          id: "check_chance",
-          parameters: { chance: 33, override_key: "willHurtSelfInConfusion" }
-        }
-      ],
-      actions: [
-        {
-          id: "skip_turn",
-          parameters: {}
-        },
-        {
-          id: "confusion_self_damage",
-          parameters: { target: "self" }
-        }
-      ]
-    }
-  ],
+  "confused": confusion,
+  "confusion": confusion,
   "substitute": [
     {
       event: { id: "passive", parameters: {} },

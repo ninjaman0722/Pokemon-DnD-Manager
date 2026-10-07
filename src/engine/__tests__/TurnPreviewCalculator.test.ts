@@ -207,8 +207,9 @@ describe('TurnPreviewCalculator Engine', () => {
       }
     };
 
-    // Case 1: snaps out of confusion -> acts normally
-    const { previewActions: snapPreview } = calculateTurnPreview([pika, confusedEevee], actions, false, { willSnapOutOfConfusion_eevee: true });
+    // Case 1: its counter runs out on this move (PS confusion time 1 -> 0): snaps out -> acts normally
+    const snappingEevee = { ...confusedEevee, status_conditions: [{ type: 'Confused', turns_active: 0, turns_left: 1, is_volatile: true }] };
+    const { previewActions: snapPreview } = calculateTurnPreview([pika, snappingEevee], actions, false, {});
     const eeveeSnapPreview = snapPreview.find(p => p.pokemonId === 'eevee');
     expect(eeveeSnapPreview?.resolutionText).toBeUndefined();
 

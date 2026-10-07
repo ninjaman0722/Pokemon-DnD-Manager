@@ -232,7 +232,10 @@ export function calculateTurnPreview(
       }
 
       if (['confused', 'confusion'].includes(condType)) {
-        if (dmOverrides[`willSnapOutOfConfusion_${id}`] === true) {
+        // The resolver's counter (PS confusion time; set by hand: the DM's roll), minus this move
+        const rolled = dmOverrides[statusTurnsKey(cond.type, id)];
+        const time = typeof cond.turns_left === 'number' ? cond.turns_left : (typeof rolled === 'number' ? rolled : 5);
+        if (time - 1 <= 0) {
           clearStatus(['confused', 'confusion']);
         } else if (dmOverrides[`willHurtSelfInConfusion_${id}`] === true) {
           isImmobilized = true;

@@ -37,7 +37,7 @@ describe('Confusion self-hit damage (PS sim/battle-actions.ts getConfusionDamage
     const a = mon('a');
     const t = mon('t', { side: 'opponent', status_conditions: [], stat_stages: {} });
     const session = { active_pokemon_ids: ['a', 't'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT' as const, moveName: 'Tackle', targetIds: ['t'] } } };
-    const hurt = { willSnapOutOfConfusion_a: false, willHurtSelfInConfusion_a: true };
+    const hurt = { statusTurns_confusion_a: 3, willHurtSelfInConfusion_a: true };
 
     const asked = resolveTurn([a, t], [a, t], session, hurt);
     expect(asked.rolls.map(r => r.key)).toContain('confusionDamageRoll_a');

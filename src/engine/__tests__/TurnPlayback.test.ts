@@ -186,7 +186,7 @@ describe('Turn Resolver - full round resolution', () => {
 
     const step = resolveTurn([boostedPika, geodude], [boostedPika, geodude], session, {
       isFullyParalyzed_pika: false,
-      willSnapOutOfConfusion_pika: true
+      statusTurns_confusion_pika: 2
     });
 
     // Assert stat stages (including accuracy and evasion) reset to 0

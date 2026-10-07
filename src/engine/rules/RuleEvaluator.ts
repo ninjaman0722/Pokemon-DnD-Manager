@@ -733,7 +733,6 @@ const CHANCE_LABELS: Record<string, string> = {
   willThaw: 'thaws out',
   isImmobilizedByLove: 'is immobilized by love',
   isFullyParalyzed: 'is fully paralyzed',
-  willSnapOutOfConfusion: 'snaps out of confusion',
   willHurtSelfInConfusion: 'hurts itself in confusion'
 };
 
