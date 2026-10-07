@@ -73,7 +73,7 @@ export function resolveTurn(
 }
 
 /** Conditions that end without a message (PS flinch and Protect have no -end line). */
-const isSilentEnd = (type: string) => ['flinch', 'stall'].includes(statusId(type)) || /protect/i.test(type);
+const isSilentEnd = (type: string) => ['flinch', 'stall', 'roost', 'yawn'].includes(statusId(type)) || /protect/i.test(type);
 
 type EntryResult = Pick<TurnResolutionResult, 'logs' | 'hpUpdates' | 'statusUpdates' | 'statStageUpdates'>;
 
@@ -531,6 +531,10 @@ function runTurn(
           cond.turns_left -= 1;
           if (cond.turns_left <= 0) {
             c.status_conditions = c.status_conditions.filter((s: any) => s !== cond);
+            if (cond.types_was) {
+              c.types = cond.types_was;
+              if (cond.set_original_types) delete c.original_types;
+            }
             if (lengthSpec?.end_text) nextLogs.push(lengthSpec.end_text.replace(/\[name\]/g, logName));
             else if (!isSilentEnd(cond.type)) nextLogs.push(`💨 ${logName} is no longer affected by ${cond.type}.`);
             // PS yawn.onEnd trySetStatus('slp') / perishsong.onEnd faint()

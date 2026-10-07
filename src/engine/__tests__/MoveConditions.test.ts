@@ -205,3 +205,38 @@ describe('Shed Tail (PS data/moves.ts shedtail onTryHit / onHit directDamage(cei
     expect(get('a').substitute_hp).toBe(50);
   });
 });
+
+describe('Roost and Smack Down (PS data/moves.ts roost.condition.onType, smackdown.condition / sim/pokemon.ts isGrounded)', () => {
+  // Earthquake 100 BP from a Normal type into a neutral target: floor(22 * 100 / 50) + 2 = 46
+  const quake = { Earthquake: { name: 'Earthquake', type: 'ground', category: 'physical', power: 100, accuracy: 100 } };
+  const extra = {
+    Roost: status('Roost', { type: 'flying' }),
+    'Smack Down': { name: 'Smack Down', type: 'rock', category: 'physical', power: 50, accuracy: 100 },
+    Perch: status('Perch', { custom: true, triggers: [{ event: { id: 'on_attack_hit' }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'self', status_name: 'Roost' } }] }] }),
+    Swat: status('Swat', { custom: true, triggers: [{ event: { id: 'on_attack_hit' }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'target', status_name: 'Smack Down' } }] }] })
+  };
+  const bird = (types: string[]) => mon('b', 'player', { types, current_hp: 50, moves_details: { ...moves, ...extra } });
+  const digger = () => mon('d', 'opponent', { stat_stages: { speed: -1 }, moves_details: { ...quake, ...extra } });
+  it('Roost: the user loses Flying for the rest of the turn (pure Flying becomes Normal), then gets it back', () => {
+    for (const types of [['normal', 'flying'], ['flying']]) {
+      const get = turn([bird(types), digger()], { b: ['Roost', 'b'], d: ['Earthquake', 'b'] });
+      expect(get('b').current_hp).toBe(150 - 46);
+      expect(get('b').types).toEqual(types);
+    }
+    expect(turn([bird(['normal', 'flying']), digger()], { d: ['Earthquake', 'b'] })('b').current_hp).toBe(50);
+  });
+  it('Smack Down grounds an airborne target for the next Earthquake; not applied to grounded ones', () => {
+    const first = turn([mon('a', 'player', { moves_details: { ...moves, ...extra } }), mon('f', 'opponent', { types: ['normal', 'flying'] }), mon('g', 'opponent')], { a: ['Smack Down', 'f'] });
+    expect(has(first('f'), /smack/i)).toBe(true);
+    const ground = turn([mon('a', 'player', { moves_details: { ...moves, ...extra } }), mon('g', 'opponent')], { a: ['Smack Down', 'g'] });
+    expect(has(ground('g'), /smack/i)).toBe(false);
+    const hp = first('f').current_hp;
+    expect(turn([mon('q', 'player', { moves_details: quake }), first('f')], { q: ['Earthquake', 'f'] })('f').current_hp).toBe(hp - 46);
+  });
+  it('homebrew: custom moves applying Roost / Smack Down do the same', () => {
+    const get = turn([bird(['normal', 'flying']), digger()], { b: ['Perch', 'b'], d: ['Earthquake', 'b'] });
+    expect(get('b').current_hp).toBe(50 - 46);
+    const swat = turn([mon('a', 'player', { moves_details: { ...moves, ...extra } }), mon('f', 'opponent', { types: ['normal', 'flying'] })], { a: ['Swat', 'f'] });
+    expect(turn([mon('q', 'player', { moves_details: quake }), swat('f')], { q: ['Earthquake', 'f'] })('f').current_hp).toBe(200 - 46);
+  });
+});

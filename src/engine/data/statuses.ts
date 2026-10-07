@@ -33,6 +33,10 @@ export interface StatusDuration {
   end_faint?: boolean;
   /** Logged at each end-of-turn tick that doesn't end it ([name], [turns] = turns left). */
   tick_text?: string;
+  /** The Pokémon loses this type while it lasts (Normal if none is left); restored when it ends (PS roost.onType). */
+  removes_type?: string;
+  /** It only starts on a Pokémon that isn't grounded (PS smackdown.condition.onStart: Flying, Levitate...). */
+  needs_airborne?: boolean;
 }
 
 /**
@@ -72,6 +76,10 @@ export const StatusDurations: Record<string, StatusDuration> = {
   // trySetStatus('slp') (so it falls asleep at the end of the next turn)
   yawn: { turns: 2, needs_status: 'Asleep', end_status: 'Asleep' },
   // PS moves.ts perishsong.condition: duration 4; onResidual shows the count left, onEnd faints
+  // PS moves.ts roost: self volatileStatus 'roost', duration 1, onType removes Flying (Gen 5+: Normal if nothing is left)
+  roost: { turns: 1, removes_type: 'flying' },
+  // PS moves.ts smackdown.condition.onStart: fails unless the target is airborne; grounded while it lasts
+  smackdown: { needs_airborne: true },
   perishsong: { turns: 4, end_faint: true, tick_text: "⏳ [name]'s perish count fell to [turns].", end_text: "💀 [name]'s perish count fell to 0!" }
 };
 
@@ -566,6 +574,10 @@ export const StatusMechanics: Record<string, Rule[]> = {
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "bounce_reflectable", parameters: {} }] }
   ],
   // PS moves.ts embargo.condition / sim/pokemon.ts ignoringItem: the holder's item does nothing for 5 turns
+  // PS moves.ts smackdown: groundedness (sim/pokemon.ts isGrounded: `if ('smackdown' in this.volatiles) return true`)
+  "smack down": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "is_grounded", parameters: {} }] }
+  ],
   // PS moves.ts curse.condition.onResidual (order 12): damage(baseMaxhp / 4)
   "curse": [
     {

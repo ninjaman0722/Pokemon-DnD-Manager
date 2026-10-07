@@ -1526,6 +1526,17 @@ export function newStatusEntry(t: any, app: { status: string; sourceId?: string;
   const source = app.sourceId ? state.combatants.find((c: any) => c.id === app.sourceId) : undefined;
   // PS yawn.onTryHit: `if (target.status || !target.runStatusImmunity('slp')) return false;`
   if (spec.needs_status && ((t.status_conditions || []).some((sc: any) => isMajorStatus(sc.type)) || isImmuneToStatus(t, spec.needs_status, state))) return null;
+  if (spec.needs_airborne && !isCombatantLevitating(t, state)) return null;
+  // PS roost.onType: the type goes for the duration; switching out restores original_types (revertCombatantState)
+  if (spec.removes_type && (t.types || []).some((x: string) => norm(x) === spec.removes_type)) {
+    entry.types_was = [...t.types];
+    if (t.original_types === undefined) {
+      t.original_types = [...t.types];
+      entry.set_original_types = true;
+    }
+    const left = t.types.filter((x: string) => norm(x) !== spec.removes_type);
+    t.types = left.length ? left : ['normal'];
+  }
   if (spec.opposite_gender && source) {
     const g = (c: any) => String(c.gender || '').charAt(0).toUpperCase();
     const known = (x: string) => x === 'M' || x === 'F' || x === 'G';
