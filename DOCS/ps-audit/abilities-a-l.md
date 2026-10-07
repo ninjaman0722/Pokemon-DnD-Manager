@@ -202,6 +202,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:687-742 on_foe_ko → change_form greninja-ash.
   - PS: battlebond.onSourceAfterFaint — "this.boost({ atk: 1, spa: 1, spe: 1 }, source, source, this.effect);"
   - fix: replace change_form with modify_stat +1 Atk/SpA/Spe (once), species greninja-bond; add Water Shuriken hits=3 for greninja-ash.
+  - FIXED 4d7ca45 (Gen 9 boost once; the form change remains a homebrew on_foe_ko change_form)
 
 ### beads-of-ruin
 - no findings.

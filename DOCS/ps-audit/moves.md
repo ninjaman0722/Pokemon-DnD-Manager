@@ -127,6 +127,7 @@ Executor: `rules = moveData.triggers || translateMoveToRules(moveData)`; only if
   - ours: battleSetup.ts:193-211 (`hitCount: maxHits`), DMBattlePage.tsx:749.
   - PS: sim/battle-actions.ts hitStepMoveHitLoop — "// 35-35-15-15 out of 100 for 2-3-4-5 hits  targetHits = this.battle.sample([2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5]);"
   - fix: make it a `rollFor` with `choices` weighted 35/35/15/15 (show the %), default 2 or unanswered; Loaded Dice ⇒ 4/5 at 50%.
+  - FIXED a793e66 (rollFor choices with exact %; Loaded Dice 4/5 at 50%; the targeting banner shows the odds, no stepper)
 - [missing-handler] [low] Loaded Dice doesn't affect Population Bomb (PS: 10 hits become 4-10); our `multi_hit_min` is applied only when max_hits is 5. (MoveMechanics `multi_hit_move` covers all 31 PS multihit moves with the right counts, so ignoring PokéAPI `meta.min_hits/max_hits` is not itself a mismatch.)
   - ours: battleSetup.ts:205-208.
   - PS: sim/battle-actions.ts hitStepMoveHitLoop — "if (targetHits === 10 && pokemon.hasItem('loadeddice')) targetHits -= this.battle.random(7);"
