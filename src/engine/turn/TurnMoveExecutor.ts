@@ -61,6 +61,15 @@ function getMoveTypeMultiplier(moveType: string, target: any, session: any, engi
   return levitating ? 0 : mult;
 }
 
+/**
+ * The last damaging hit a foe landed on `target` this turn (PS counter / mirrorcoat condition.onDamagingHit and
+ * metalburst's lastDamagedBy): its category and the HP it took. Substitute hits don't count. Cleared at turn end.
+ */
+function recordFoeHit(target: any, actor: any, move: any, damage: number) {
+  if (damage <= 0 || !actor || actor.side === target.side) return;
+  target.hit_this_turn = { category: String(move?.category || '').toLowerCase(), damage, source_id: actor.id };
+}
+
 /** The combatant as its item alone sees it (Mold Breaker ignores abilities, not items) and as its ability alone does. */
 const withoutAbility = (c: any) => ({ ...c, ability_id: 'none', ability: null, custom_ability: null });
 const withoutItem = (c: any) => ({ ...c, held_item_consumed: true });
@@ -863,6 +872,7 @@ export function executeMoveAction(
         hpLost = Math.min(dmg, target.current_hp);
         target.current_hp = Math.max(0, target.current_hp - dmg);
         hpUpdates[target.id] = target.current_hp;
+        recordFoeHit(target, actor, moveData, hpLost);
       }
       totalDamage += hpLost;
       moveConnected = true;
@@ -1241,9 +1251,11 @@ export function executeMoveAction(
               nextLogs.push(`💥 ${targetLogName}'s Substitute faded!`);
             }
           } else {
-            totalDamage += Math.min(secondDmg, target.current_hp);
+            const secondLost = Math.min(secondDmg, target.current_hp);
+            totalDamage += secondLost;
             target.current_hp = Math.max(0, target.current_hp - secondDmg);
             hpUpdates[target.id] = target.current_hp;
+            recordFoeHit(target, actor, moveData, secondLost);
           }
 
           const resultsOnDamageSecond = broadcastBattleEvent(mockEngine, 'on_damage_taken', {

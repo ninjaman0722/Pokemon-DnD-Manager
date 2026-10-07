@@ -240,3 +240,31 @@ describe('Roost and Smack Down (PS data/moves.ts roost.condition.onType, smackdo
     expect(turn([mon('q', 'player', { moves_details: quake }), swat('f')], { q: ['Earthquake', 'f'] })('f').current_hp).toBe(200 - 46);
   });
 });
+
+describe('Counter / Mirror Coat / Metal Burst (PS data/moves.ts counter / mirrorcoat / metalburst damageCallback)', () => {
+  // Tackle from a Normal type: floor(22 * 40 / 50) + 2 = 19, STAB modify(19, 1.5) = 28; Ember (no STAB) = 19
+  const back: Record<string, any> = {
+    Counter: { name: 'Counter', type: 'fighting', category: 'physical', power: 0, accuracy: 100 },
+    'Mirror Coat': { name: 'Mirror Coat', type: 'psychic', category: 'special', power: 0, accuracy: 100 },
+    'Metal Burst': { name: 'Metal Burst', type: 'steel', category: 'physical', power: 0, accuracy: 100 },
+    Payback3: { name: 'Payback3', custom: true, type: 'normal', category: 'physical', power: 0, accuracy: 100, triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'fixed_damage_move', parameters: { damage_type: 'returned_hit', category: 'physical', multiplier: 3 } }] }] }
+  };
+  const duel = (hit: string, reply: string) => turn([
+    mon('a', 'player', { moves_details: { ...moves, Ember: { name: 'Ember', type: 'fire', category: 'special', power: 40, accuracy: 100 } } }),
+    mon('c', 'opponent', { stat_stages: { speed: -6 }, moves_details: back })
+  ], { a: [hit, 'c'], c: [reply, 'a'] });
+  it('Counter returns 2x a physical hit; fails against a special one', () => {
+    const get = duel('Tackle', 'Counter');
+    expect(get('c').current_hp).toBe(172);
+    expect(get('a').current_hp).toBe(144);
+    expect(duel('Ember', 'Counter')('a').current_hp).toBe(200);
+  });
+  it('Mirror Coat returns 2x a special hit; Metal Burst 1.5x either', () => {
+    expect(duel('Ember', 'Mirror Coat')('a').current_hp).toBe(200 - 38);
+    expect(duel('Tackle', 'Mirror Coat')('a').current_hp).toBe(200);
+    expect(duel('Tackle', 'Metal Burst')('a').current_hp).toBe(200 - 42);
+  });
+  it('homebrew: returned_hit with its own multiplier', () => {
+    expect(duel('Tackle', 'Payback3')('a').current_hp).toBe(200 - 84);
+  });
+});

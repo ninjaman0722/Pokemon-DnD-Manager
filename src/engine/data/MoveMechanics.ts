@@ -1317,17 +1317,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts counter: damageCallback 2x the last physical hit from a foe this turn, else it fails
   "counter": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "fixed_damage_move", "parameters": { "damage_type": "returned_hit", "category": "physical", "multiplier": 2 } }] }
   ],
   "seismic-toss": [
     {
@@ -1946,17 +1938,13 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts mirrorcoat: damageCallback 2x the last special hit from a foe this turn, else it fails
   "mirror-coat": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "fixed_damage_move", "parameters": { "damage_type": "returned_hit", "category": "special", "multiplier": 2 } }] }
+  ],
+  // PS data/moves.ts metalburst: damageCallback 1.5x the last damage taken this turn, else it fails
+  "metal-burst": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "fixed_damage_move", "parameters": { "damage_type": "returned_hit", "category": "any", "multiplier": 1.5 } }] }
   ],
   "uproar": [
     {

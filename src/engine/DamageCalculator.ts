@@ -102,6 +102,13 @@ export function calculateBaseRawDamage(
     if (p.damage_type === 'flat') {
       return p.value ?? 40;
     }
+    // PS counter / mirrorcoat damageCallback: 2x the last physical / special hit a foe dealt the user this turn
+    // (fails without one); metalburst: 1.5x the last hit of either category
+    if (p.damage_type === 'returned_hit') {
+      const hit = (attacker as any).hit_this_turn;
+      if (!hit || (p.category && p.category !== 'any' && hit.category !== p.category)) return 0;
+      return Math.max(1, Math.floor(hit.damage * Number(p.multiplier ?? 2)));
+    }
     if (p.damage_type === 'level_scaled') {
       return attacker.level || 50;
     }

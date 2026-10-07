@@ -605,6 +605,7 @@ function runTurn(
   for (const c of [...activeStates, ...switchedOutClones]) {
     delete c.pending_action;
     delete c.has_acted;
+    delete c.hit_this_turn;
   }
 
   for (const c of activeStates) {
