@@ -121,8 +121,6 @@ describe('Predefined Ability Schema Alignment', () => {
       'forecast_active',
       'natural_cure_cause',
       'regenerator_active',
-      'schooling_active',
-      'shields_down_active',
       'stance_change_active'
     ];
 

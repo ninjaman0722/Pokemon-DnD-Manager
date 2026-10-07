@@ -6043,29 +6043,210 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "schooling": [
     {
       "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name] forms a school at level 20 and > 25% HP!"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
         "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "schooling_active",
+          "id": "unsuppressable",
           "parameters": {}
+        },
+        {
+          "id": "cannot_be_copied",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_species",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "species_id": "wishiwashi",
+            "include_forms": "true"
+          }
+        },
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Not Equal To",
+            "form_suffix": "-school"
+          }
+        },
+        {
+          "id": "check_combatant_field",
+          "parameters": {
+            "target": "self",
+            "field": "level",
+            "operator": "Greater Than or Equal To",
+            "value": 20
+          }
+        },
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Greater Than",
+            "threshold": 25
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "species_id": "wishiwashi-school",
+            "revert_on": "Switch Out",
+            "log_text": "🐟 [name] formed a school!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "form_suffix": "-school"
+          }
+        },
+        {
+          "id": "check_combatant_field",
+          "parameters": {
+            "target": "self",
+            "field": "level",
+            "operator": "Greater Than or Equal To",
+            "value": 20
+          }
+        },
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Less Than or Equal To",
+            "threshold": 25
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "species_id": "wishiwashi-solo",
+            "log_text": "🐟 [name]'s school scattered!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_form_shift",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_species",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "species_id": "wishiwashi",
+            "include_forms": "true"
+          }
+        },
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Not Equal To",
+            "form_suffix": "-school"
+          }
+        },
+        {
+          "id": "check_combatant_field",
+          "parameters": {
+            "target": "self",
+            "field": "level",
+            "operator": "Greater Than or Equal To",
+            "value": 20
+          }
+        },
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Greater Than",
+            "threshold": 25
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "species_id": "wishiwashi-school",
+            "revert_on": "Switch Out",
+            "log_text": "🐟 [name] formed a school!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_form_shift",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "form_suffix": "-school"
+          }
+        },
+        {
+          "id": "check_combatant_field",
+          "parameters": {
+            "target": "self",
+            "field": "level",
+            "operator": "Greater Than or Equal To",
+            "value": 20
+          }
+        },
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Less Than or Equal To",
+            "threshold": 25
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "species_id": "wishiwashi-solo",
+            "log_text": "🐟 [name]'s school scattered!"
+          }
         }
       ]
     }
@@ -6349,16 +6530,18 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "shields-down": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s shell breaks to reveal its core at <= 50% HP!"
-          }
+          "id": "unsuppressable",
+          "parameters": {}
+        },
+        {
+          "id": "cannot_be_copied",
+          "parameters": {}
         }
       ]
     },
@@ -6367,11 +6550,196 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "id": "passive",
         "parameters": {}
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "form_suffix": "-meteor"
+          }
+        }
+      ],
       "actions": [
         {
-          "id": "shields_down_active",
+          "id": "status_immunity_all",
           "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_species",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "species_id": "minior",
+            "include_forms": "true"
+          }
+        },
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Not Equal To",
+            "form_suffix": "-meteor"
+          }
+        },
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Greater Than",
+            "threshold": 50
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "species_id": "minior-red-meteor",
+            "revert_on": "Switch Out",
+            "log_text": "🛡️ [name]'s shell is back up!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_enter_field",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_species",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "species_id": "minior",
+            "include_forms": "true"
+          }
+        },
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "form_suffix": "-meteor"
+          }
+        },
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Less Than or Equal To",
+            "threshold": 50
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "species_id": "minior-red",
+            "revert_on": "Switch Out",
+            "log_text": "💥 [name]'s shell broke!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_form_shift",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_species",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "species_id": "minior",
+            "include_forms": "true"
+          }
+        },
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Not Equal To",
+            "form_suffix": "-meteor"
+          }
+        },
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Greater Than",
+            "threshold": 50
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "species_id": "minior-red-meteor",
+            "revert_on": "Switch Out",
+            "log_text": "🛡️ [name]'s shell is back up!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_form_shift",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_species",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "species_id": "minior",
+            "include_forms": "true"
+          }
+        },
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "form_suffix": "-meteor"
+          }
+        },
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Less Than or Equal To",
+            "threshold": 50
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "species_id": "minior-red",
+            "revert_on": "Switch Out",
+            "log_text": "💥 [name]'s shell broke!"
+          }
         }
       ]
     }
@@ -8488,15 +8856,148 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "zen-mode": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "unsuppressable",
+          "parameters": {}
+        },
+        {
+          "id": "cannot_be_copied",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_form_shift",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_species",
           "parameters": {
-            "text": "[name]'s Zen Mode is active!"
+            "target": "self",
+            "operator": "Equal To",
+            "species_id": "darmanitan",
+            "include_forms": "true"
+          }
+        },
+        {
+          "id": "check_species",
+          "parameters": {
+            "target": "self",
+            "operator": "Not Equal To",
+            "species_id": "darmanitan-galar",
+            "include_forms": "true"
+          }
+        },
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Not Equal To",
+            "form_suffix": "-zen"
+          }
+        },
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Less Than or Equal To",
+            "threshold": 50
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "species_id": "darmanitan-zen",
+            "revert_on": "Switch Out",
+            "log_text": "🧘 [name] entered Zen Mode!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_form_shift",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_species",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "species_id": "darmanitan-galar",
+            "include_forms": "true"
+          }
+        },
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Not Equal To",
+            "form_suffix": "-zen"
+          }
+        },
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Less Than or Equal To",
+            "threshold": 50
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "species_id": "darmanitan-galar-zen",
+            "revert_on": "Switch Out",
+            "log_text": "🧘 [name] entered Zen Mode!"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "on_form_shift",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_form",
+          "parameters": {
+            "target": "self",
+            "operator": "Equal To",
+            "form_suffix": "-zen"
+          }
+        },
+        {
+          "id": "check_hp_percent",
+          "parameters": {
+            "target": "self",
+            "operator": "Greater Than",
+            "threshold": 50
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "change_form",
+          "parameters": {
+            "target": "self",
+            "revert": "True",
+            "log_text": "🔥 [name]'s Zen Mode ended!"
           }
         }
       ]

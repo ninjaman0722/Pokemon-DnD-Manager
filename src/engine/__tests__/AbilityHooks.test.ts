@@ -326,3 +326,43 @@ describe('Mirror Armor / Opportunist (mirrorarmor.onTryBoost, opportunist.onFoeA
     expect(atk(opp('t'))).toBe(2);
   });
 });
+
+describe('HP-threshold forms (PS data/abilities.ts zenmode.onResidual, schooling.onStart / onResidual, shieldsdown.onResidual / onSetStatus)', () => {
+  const zen = { 'darmanitan-zen': { base_stats: { ...stats, attack: 30, 'special-attack': 140 }, types: ['fire', 'psychic'] } };
+  it('Zen Mode: Darmanitan at <= 1/2 HP becomes Zen (Galar too) and changes back above 1/2', () => {
+    const dar = (extra: any) => mon('d', 'player', { ability_id: 'zen-mode', species_id: 'darmanitan-standard', types: ['fire'], form_stats: zen, ...extra });
+    const get = turn([dar({ current_hp: 100 }), mon('t', 'opponent')], {});
+    expect(get('d').species_id).toBe('darmanitan-zen');
+    expect(get('d').types).toEqual(['fire', 'psychic']);
+    expect(turn([dar({ current_hp: 101 }), mon('t', 'opponent')], {})('d').species_id).toBe('darmanitan-standard');
+    expect(turn([dar({ current_hp: 100, ability_id: 'none' }), mon('t', 'opponent')], {})('d').species_id).toBe('darmanitan-standard');
+    expect(turn([dar({ current_hp: 100, species_id: 'darmanitan-galar-standard' }), mon('t', 'opponent')], {})('d').species_id).toBe('darmanitan-galar-zen');
+    const back = turn([dar({ current_hp: 150, species_id: 'darmanitan-zen', form_base: { species_id: 'darmanitan-standard', types: ['fire'], base_stats: stats } }), mon('t', 'opponent')], {});
+    expect(back('d').species_id).toBe('darmanitan-standard');
+  });
+
+  it('Schooling: level >= 20 and HP > 1/4 -> School; at 1/4 or below -> Solo', () => {
+    const fish = (extra: any) => mon('w', 'player', { ability_id: 'schooling', species_id: 'wishiwashi-solo', types: ['water'], ...extra });
+    expect(turn([fish({ current_hp: 51 }), mon('t', 'opponent')], {})('w').species_id).toBe('wishiwashi-school');
+    expect(turn([fish({ current_hp: 50 }), mon('t', 'opponent')], {})('w').species_id).toBe('wishiwashi-solo');
+    expect(turn([fish({ current_hp: 200, level: 19 }), mon('t', 'opponent')], {})('w').species_id).toBe('wishiwashi-solo');
+    expect(turn([fish({ current_hp: 50, species_id: 'wishiwashi-school' }), mon('t', 'opponent')], {})('w').species_id).toBe('wishiwashi-solo');
+  });
+
+  it('Shields Down: Meteor above 1/2 HP (immune to status), Core at 1/2 or below', () => {
+    const toxic = { Toxic: { name: 'Toxic', type: 'poison', category: 'status', power: 0, accuracy: null } };
+    const rock = (extra: any) => mon('m', 'opponent', { ability_id: 'shields-down', species_id: 'minior-red', types: ['rock', 'flying'], ...extra });
+    const get = turn([mon('a', 'player', { moves_details: toxic }), rock({ current_hp: 101 })], { a: ['Toxic', 'm'] });
+    expect(get('m').species_id).toBe('minior-red-meteor');
+    expect(get('m').status_conditions.length).toBe(0);
+    expect(turn([mon('a', 'player'), rock({ current_hp: 100, species_id: 'minior-red-meteor' })], {})('m').species_id).toBe('minior-red');
+    const core = turn([mon('a', 'player', { moves_details: toxic }), rock({ current_hp: 100 })], { a: ['Toxic', 'm'] });
+    expect(core('m').status_conditions.length).toBe(1);
+  });
+
+  it('homebrew: a change_form rule gated on level (check_combatant_field Greater Than or Equal To)', () => {
+    const ab = { id: 'hb', name: 'Homebrew', triggers: [{ event: { id: 'on_form_shift' }, conditions: [{ id: 'check_combatant_field', parameters: { target: 'self', field: 'level', operator: 'Greater Than or Equal To', value: 30 } }], actions: [{ id: 'change_form', parameters: { target: 'self', form_suffix: '-big' } }] }] };
+    expect(turn([mon('h', 'player', { species_id: 'blob', ability_id: 'hb', custom_ability: ab, level: 35 }), mon('t', 'opponent')], {})('h').species_id).toBe('blob-big');
+    expect(turn([mon('h', 'player', { species_id: 'blob', ability_id: 'hb', custom_ability: ab, level: 29 }), mon('t', 'opponent')], {})('h').species_id).toBe('blob');
+  });
+});

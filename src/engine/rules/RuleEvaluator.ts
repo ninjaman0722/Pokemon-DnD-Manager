@@ -169,7 +169,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_damage_category', label: 'Damage Category Is', parameters: [isOp, { id: 'value', label: 'Category', type: 'select', options: ['Attack Move', 'Non-Attack (Indirect)'] }] },
   { id: 'check_damage_will_ko', label: 'Damage Will KO Target', parameters: [] },
   { id: 'check_move_effectiveness', label: 'Move Effectiveness Is', parameters: [{ id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'value', label: 'Effectiveness Multiplier', type: 'number', default: 1.0 }] },
-  { id: 'check_combatant_field', label: 'Entity Custom Field Is', parameters: [target, { id: 'field', label: 'Field Name', type: 'string', placeholder: 'e.g. disguise_busted' }, { id: 'operator', label: 'Value', type: 'select', options: ['True', 'False', 'Null', 'Not Null', 'Equal To', 'Not Equal To'] }, { id: 'value', label: 'Compare To', type: 'string' }] },
+  { id: 'check_combatant_field', label: 'Entity Custom Field Is', parameters: [target, { id: 'field', label: 'Field Name', type: 'string', placeholder: 'e.g. disguise_busted' }, { id: 'operator', label: 'Value', type: 'select', options: ['True', 'False', 'Null', 'Not Null', 'Equal To', 'Not Equal To', 'Less Than', 'Greater Than', 'Less Than or Equal To', 'Greater Than or Equal To'] }, { id: 'value', label: 'Compare To', type: 'string' }] },
   { id: 'check_original_move_type', label: 'Original Move Type Is', parameters: [isOp, { id: 'value', label: 'Type', type: 'dynamic_list', list_source: 'type' }] },
   { id: 'check_move_is_direct_damage', label: 'Move Is Direct Damage', parameters: [isOp] },
   { id: 'check_target_relationship', label: 'Target Relationship is', parameters: [isOp, { id: 'value', label: 'Relationship', type: 'select', options: ['Self', 'Ally', 'Self or Ally'] }] },
@@ -625,6 +625,8 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       if (op === 'False') return val === false || val == null;
       if (op === 'Null') return val == null;
       if (op === 'Not Null') return val != null;
+      // Numbers compare as numbers (Schooling: level >= 20)
+      if (numberOps.includes(op) && op !== 'Equal To') return compare(op, Number(val), Number(params.value));
       return is(op, norm(val || '') === norm(params.value || ''));
     }
 
