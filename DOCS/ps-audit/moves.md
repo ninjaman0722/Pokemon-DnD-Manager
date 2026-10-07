@@ -399,6 +399,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
   - PS: data/moves.ts smackdown — "volatileStatus: 'smackdown'," condition onStart "if (pokemon.removeVolatile('fly') || pokemon.removeVolatile('bounce')) {".
   - fix: a `grounded` volatile read by isCombatantLevitating.
   - PARTLY 63c1d76: grounding volatile (is_grounded, only on airborne targets) done; cancelling Fly / Bounce / Magnet Rise and the duplicate rule left
+  - FIXED 4d599fb (Fly / Bounce cancelled, duplicate rule removed; Magnet Rise / Telekinesis have no volatile in the engine yet, so nothing to cancel)
 
 ### solar-beam (1247), solar-blade (3414)
 - [missing-handler] [low] No half power in rain/sand/hail/snow.
