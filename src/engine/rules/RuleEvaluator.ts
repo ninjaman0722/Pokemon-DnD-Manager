@@ -351,6 +351,8 @@ function resolveTargets(targetId: string, user: CombatantState, context: Evaluat
       }
       const userSide = user.side || 'player';
       if (targetId === 'all_allies') return combatants.filter((c: CombatantState) => (c.side || 'player') === userSide);
+      // PS pokemon.allies(): the holder's side without the holder (Plus / Minus)
+      if (targetId === 'other_allies') return combatants.filter((c: CombatantState) => (c.side || 'player') === userSide && c.id !== user.id);
       if (targetId === 'all_enemies' || targetId === 'opponent' || targetId === 'opponents') {
         return combatants.filter((c: CombatantState) => (c.side || 'player') !== userSide);
       }
@@ -557,9 +559,10 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
     case 'check_ability': {
       const targets = resolveTargets(params.target || 'self', user, context);
       if (targets.length === 0) return false;
-      const expected = slug(params.value);
+      // value may list several abilities: 'plus,minus' matches either (PS hasAbility(['minus', 'plus']))
+      const expected = String(params.value ?? '').split(',').map(slug);
       const has = targets.some(t => t && t.current_hp > 0 && !t.ability_suppressed &&
-        (slug(t.ability_id) === expected || slug(t.custom_ability?.id) === expected));
+        (expected.includes(slug(t.ability_id)) || expected.includes(slug(t.custom_ability?.id))));
       return op === 'Equal To' ? has : !has;
     }
 

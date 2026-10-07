@@ -3958,24 +3958,16 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "id": "passive",
         "parameters": {}
       },
-      "conditions": [],
-      "actions": [
+      "conditions": [
         {
-          "id": "multiply_stat",
+          "id": "check_ability",
           "parameters": {
-            "target": "self",
-            "stat": "Attack",
-            "multiplier": 1.5
+            "target": "other_allies",
+            "operator": "Equal To",
+            "value": "plus,minus"
           }
         }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
+      ],
       "actions": [
         {
           "id": "multiply_stat",
@@ -4763,24 +4755,16 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "id": "passive",
         "parameters": {}
       },
-      "conditions": [],
-      "actions": [
+      "conditions": [
         {
-          "id": "multiply_stat",
+          "id": "check_ability",
           "parameters": {
-            "target": "self",
-            "stat": "Attack",
-            "multiplier": 1.5
+            "target": "other_allies",
+            "operator": "Equal To",
+            "value": "plus,minus"
           }
         }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
+      ],
       "actions": [
         {
           "id": "multiply_stat",

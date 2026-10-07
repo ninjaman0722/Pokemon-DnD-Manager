@@ -46,6 +46,7 @@ export const TARGETS: OptionDef[] = [
   { id: 'target', label: 'Current Target' },
   { id: 'attacker', label: 'The Attacker' },
   { id: 'all_allies', label: 'All Allies' },
+  { id: 'other_allies', label: 'Allies (not self)' },
   { id: 'all_enemies', label: 'All Enemies' },
   { id: 'everyone_except_self', label: 'Everyone Else' },
   { id: 'everyone', label: 'Everyone on Field' }
