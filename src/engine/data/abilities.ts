@@ -760,26 +760,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "actions": [
         {
           "id": "immunity",
-
           "parameters": {
             "immunity_type": "Move Attribute",
             "attribute": "Bullet Moves"
-          }
-        },
-        {
-          "id": "immunity",
-
-          "parameters": {
-            "immunity_type": "Move Attribute",
-            "attribute": "Ball Moves"
-          }
-        },
-        {
-          "id": "immunity",
-
-          "parameters": {
-            "immunity_type": "Move Attribute",
-            "attribute": "Bomb Moves"
           }
         }
       ]

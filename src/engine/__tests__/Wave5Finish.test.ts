@@ -9,7 +9,9 @@ const status = (name: string, extra: Record<string, any> = {}) => ({ name, type:
 const moves: Record<string, any> = {
   Tackle: { name: 'Tackle', type: 'normal', category: 'physical', power: 40, accuracy: 100 },
   Swift: { name: 'Swift', type: 'normal', category: 'special', power: 60, accuracy: null },
-  Splash: status('Splash')
+  Splash: status('Splash'),
+  'Shadow Ball': { name: 'Shadow Ball', type: 'ghost', category: 'special', power: 80, accuracy: 100 },
+  'Population Bomb': { name: 'Population Bomb', type: 'normal', category: 'physical', power: 20, accuracy: 90 }
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -98,5 +100,24 @@ describe('Beast Boost (PS data/abilities.ts beastboost.onSourceAfterFaint: sourc
     const custom_ability = { id: 'apex', triggers: [{ event: { id: 'on_fainting' }, conditions: [{ id: 'check_is_attacker', parameters: {} }], actions: [{ id: 'boost_highest_stat', parameters: { target: 'self' } }] }] };
     const a = turn([mon('a', 'player', { ability_id: 'apex', custom_ability, ...timid }), mon('t', 'opponent', { current_hp: 1 })], { a: ['Tackle', 't'] })('a');
     expect(stage(a, /^speed$/)).toBe(1);
+  });
+});
+
+describe('Bulletproof (PS data/abilities.ts bulletproof.onTryHit: move.flags.bullet; flags breakable)', () => {
+  const blocked = (attacker: any, move: string, target: any) => {
+    const get = turn([attacker, target], { a: [move, 't'] }, { willHit_a_with_Population_Bomb_on_t: true });
+    return get.res.logs.some((l: string) => /immune to bullet/i.test(l)) && get('t').current_hp === 200;
+  };
+  const bp = () => mon('t', 'opponent', { types: ['normal'], ability_id: 'bulletproof' });
+  it('blocks bullet-flag moves only (Shadow Ball yes, Population Bomb no), and Mold Breaker ignores it', () => {
+    expect(blocked(mon('a', 'player'), 'Shadow Ball', mon('t', 'opponent', { types: ['psychic'], ability_id: 'bulletproof' }))).toBe(true);
+    expect(blocked(mon('a', 'player'), 'Population Bomb', bp())).toBe(false);
+    expect(blocked(mon('a', 'player', { ability_id: 'mold-breaker' }), 'Shadow Ball', mon('t', 'opponent', { types: ['psychic'], ability_id: 'bulletproof' }))).toBe(false);
+  });
+  it('homebrew: a Bullet Moves immunity ability does the same, Mold Breaker included', () => {
+    const custom_ability = { id: 'armor', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'immunity', parameters: { immunity_type: 'Move Attribute', attribute: 'Bullet Moves' } }] }] };
+    const t = () => mon('t', 'opponent', { types: ['psychic'], ability_id: 'armor', custom_ability });
+    expect(blocked(mon('a', 'player'), 'Shadow Ball', t())).toBe(true);
+    expect(blocked(mon('a', 'player', { ability_id: 'mold-breaker' }), 'Shadow Ball', t())).toBe(false);
   });
 });

@@ -575,9 +575,11 @@ export function executeMoveAction(
       let isBulletproofBlocked = false;
       let blockReason = '';
 
+      // PS bulletproof flags.breakable: Mold Breaker ignores it (the attacker in the context gives the bypass)
+      const bypassCtx = target.id !== actor.id ? { ...engineContext, attacker: actor } : engineContext;
       if (isBullet && (
-        checkDynamicProperty(target, engineContext, 'bulletproof_immunity') || 
-        checkDynamicProperty(target, engineContext, 'bullet_move_immunity')
+        checkDynamicProperty(target, bypassCtx, 'bulletproof_immunity') ||
+        checkDynamicProperty(target, bypassCtx, 'bullet_move_immunity')
       )) {
         isBulletproofBlocked = true;
         blockReason = 'bullet';
