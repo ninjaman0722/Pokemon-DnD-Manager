@@ -135,6 +135,7 @@ Executor: `rules = moveData.triggers || translateMoveToRules(moveData)`; only if
   - ours: TurnMoveExecutor.ts:497-508 "One accuracy roll per target; every hit of a multi-hit move shares it".
   - PS: sim/battle-actions.ts — "// like this (Triple Kick)  if (target && move.multiaccuracy && hit > 1) {" … "if (accuracy !== true && !this.battle.randomChance(accuracy, 100)) break;"; data/moves.ts triplekick "basePowerCallback(pokemon, target, move) { return 10 * move.hit;".
   - fix: per-hit accuracy keys for `multiaccuracy` moves; BP = base × hit index.
+  - FIXED a66d19e (per-hit accuracy keys, stop at the first miss, Skill Link / Loaded Dice skip; BP x hit for Triple Kick / Axel; the preview still shows flat power)
 
 ### contact flag
 - [wrong-value] [high] Contact = "physical" everywhere, because PokéAPI has no flags. 76 standard physical moves that don't make contact are treated as contact (Earthquake, Rock Slide, Stone Edge, Bullet Seed, Icicle Spear, Rock Blast, Gunk Shot, Explosion, Seed Bomb, Pin Missile, Scale Shot, Dragon Darts, Psycho Cut, Ice Shard, Grav Apple…), and 7 special contact moves are not (Draining Kiss, Grass Knot, Petal Dance, Infestation, Electro Drift, Trump Card*, Wring Out*). This drives Rough Skin/Iron Barbs/Rocky Helmet, Static/Flame Body/Poison Point/Effect Spore, Tough Claws, Perish Body, Spiky Shield/Baneful Bunker/King's Shield/Silk Trap/Obstruct punishments.
@@ -464,6 +465,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 ### triple-kick (1623), triple-axel (4029), population-bomb (4170)
 - [missing-handler] [med] Per-hit accuracy and power escalation: see Part 2 (multi-accuracy).
   - PS: data/moves.ts tripleaxel "basePowerCallback(pokemon, target, move) { return 20 * move.hit;" "multiaccuracy: true,".
+  - FIXED a66d19e
 
 ### water-shuriken (3318)
 - [wrong-scope] [low] The Ash-Greninja override checks species only; PS also requires the Battle Bond ability and not transformed.
