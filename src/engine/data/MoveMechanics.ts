@@ -4478,5 +4478,15 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ],
       "actions": [{ "id": "modify_priority", "parameters": { "amount": 1 } }]
     }
+  ],
+  // PS data/moves.ts rest: onTry fails at full HP; onHit setStatus(slp) (replacing another status), time = 3, then heal(maxhp)
+  "rest": [
+    {
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
+      "conditions": [{ "id": "check_hp_percent", "parameters": { "target": "self", "operator": "Less Than", "threshold": 100 } }],
+      "actions": [
+        { "id": "apply_status", "parameters": { "target": "self", "status_name": "Asleep", "duration": 2, "replace": true, "heal_percent": 100 } }
+      ]
+    }
   ]
 };

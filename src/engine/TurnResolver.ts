@@ -14,7 +14,7 @@ import { evaluateAllConditions, broadcastBattleEvent, runRules } from './rules/R
 import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
 import { weatherMatches, isMajorStatus, statusId } from './rules/ruleHelpers';
 import { WeatherMechanics, TerrainMechanics } from './data/fields';
-import { StatusMechanics } from './data/statuses';
+import { StatusMechanics, StatusDurations } from './data/statuses';
 import { TrainerSkillMechanics } from './data/skills';
 
 // Shared and sub-module imports
@@ -492,12 +492,14 @@ function runTurn(
     for (const cond of [...conditions]) {
       const type = cond.type.toLowerCase();
       // PS sim/battle.ts fieldEvent('Residual'): `duration--`, and at 0 the condition ends instead of acting
-      if (typeof cond.turns_left === 'number') {
+      const lengthSpec = StatusDurations[statusId(cond.type)];
+      if (typeof cond.turns_left === 'number' && !lengthSpec?.before_move) {
         cond.turns_left -= 1;
         statusChanged = true;
         if (cond.turns_left <= 0) {
           c.status_conditions = c.status_conditions.filter((s: any) => s !== cond);
-          if (!isSilentEnd(cond.type)) nextLogs.push(`💨 ${logName} is no longer affected by ${cond.type}.`);
+          if (lengthSpec?.end_text) nextLogs.push(lengthSpec.end_text.replace(/\[name\]/g, logName));
+          else if (!isSilentEnd(cond.type)) nextLogs.push(`💨 ${logName} is no longer affected by ${cond.type}.`);
           continue;
         }
       }

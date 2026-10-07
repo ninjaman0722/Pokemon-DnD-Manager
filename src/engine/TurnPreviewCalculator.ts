@@ -4,6 +4,7 @@ import { getTypeMultiplier } from './TypeDictionary';
 import { moveSecondaryStatuses } from './ShowdownMoveRules';
 import { withShowdownData } from './psMoves';
 import { moveHasFlag, statusMatches, isMajorStatus } from './rules/ruleHelpers';
+import { statusTurnsKey } from './rules/RuleEvaluator';
 import { checkDynamicProperty, getModifiedMovePriority, getAbilityStatusOverrideKey, getCritChance } from './CombatantProperties';
 import { moveRollKey, secondaryRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from './rolls';
 
@@ -199,9 +200,13 @@ export function calculateTurnPreview(
       }
 
       if (['asleep', 'sleep'].includes(condType)) {
-        if (dmOverrides[`willWakeUp_${id}`] === true) {
+        // The resolver's counter (PS slp time; a hand-set sleep uses the DM's length roll), minus this move
+        const rolled = dmOverrides[statusTurnsKey(cond.type, id)];
+        const time = typeof cond.turns_left === 'number' ? cond.turns_left : (typeof rolled === 'number' ? rolled + 1 : 4);
+        const earlyBird = checkDynamicProperty(actor, { session, battleEngine: { combatants } }, 'early_bird_active');
+        if (time - (earlyBird ? 2 : 1) <= 0) {
           clearStatus(['asleep', 'sleep']);
-        } else {
+        } else if (!moveHasFlag({ name: action.moveName, ...(actor.moves_details?.[action.moveName || ''] || {}) }, 'sleepusable')) {
           isImmobilized = true;
           actionPreview.resolutionText = '💤 Fast asleep!';
         }

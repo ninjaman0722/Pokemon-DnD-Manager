@@ -133,7 +133,7 @@ export const ENGINE_CONDITIONS = [
     parameters: [
       { id: 'operator', label: 'Has Flag', type: 'select', options: ['Equal To', 'Not Equal To'] },
       // PS move flags (data/moves.ts `flags`), plus recoil / multihit / secondary, which PS reads from other move fields
-      { id: 'flag_value', label: 'Flag', type: 'select', options: ['contact', 'protect', 'punch', 'bite', 'slicing', 'sound', 'bullet', 'pulse', 'wind', 'dance', 'powder', 'heal', 'charge', 'recharge', 'reflectable', 'snatch', 'mirror', 'gravity', 'defrost', 'distance', 'bypasssub', 'nonsky', 'recoil', 'multihit', 'secondary'] }
+      { id: 'flag_value', label: 'Flag', type: 'select', options: ['contact', 'protect', 'punch', 'bite', 'slicing', 'sound', 'bullet', 'pulse', 'wind', 'dance', 'powder', 'heal', 'charge', 'recharge', 'reflectable', 'snatch', 'mirror', 'gravity', 'defrost', 'distance', 'bypasssub', 'nonsky', 'recoil', 'multihit', 'secondary', 'sleepusable'] }
     ]
   },
   { id: 'check_move_bp', label: 'Move Base Power Is', parameters: [{ id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'value', label: 'Base Power', type: 'number', default: 60 }] },
@@ -650,11 +650,8 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       return context.actionDetails?.isCritical === true || context.isCritical === true;
 
     case 'check_chance': {
-      let chance = params.chance !== undefined ? evaluateFormula(String(params.chance), user, eventTarget, context, true) : 100;
+      const chance = params.chance !== undefined ? evaluateFormula(String(params.chance), user, eventTarget, context, true) : 100;
       const overrideKey = params.override_key;
-      if (overrideKey === 'willWakeUp' && checkDynamicProperty(user, engineState(context), 'early_bird_active')) {
-        chance = chance * 2;
-      }
 
       let resultVal = false;
       const cacheKey = overrideKey ? `chance_result_${overrideKey}` : null;
@@ -733,7 +730,6 @@ function statusDamageModifier(t: CombatantState, kind: string, amount: number, c
 
 /** Names for the built-in status rolls (StatusMechanics override keys). */
 const CHANCE_LABELS: Record<string, string> = {
-  willWakeUp: 'wakes up',
   willThaw: 'thaws out',
   isImmobilizedByLove: 'is immobilized by love',
   isFullyParalyzed: 'is fully paralyzed',
@@ -1329,17 +1325,29 @@ export function newStatusEntry(t: any, app: { status: string; sourceId?: string;
   const entry: any = { type, turns_active: 0, is_volatile: isVolatileStatus(type) };
   const source = app.sourceId ? state.combatants.find((c: any) => c.id === app.sourceId) : undefined;
   if (entry.is_volatile && source && source.id !== t.id) Object.assign(entry, { source_id: source.id, source_side: source.side });
-  const p = app.params || {};
+  const turns = statusTurns(t, type, app.params || {});
+  if (turns !== undefined) entry.turns_left = turns;
+  return entry;
+}
+
+/** The roll key for a status's length on `t`. */
+export const statusTurnsKey = (type: string, id: string) => `statusTurns_${statusId(type).replace(/[^a-z0-9]/g, '')}_${id}`;
+
+/**
+ * A status's starting `turns_left`: the rule's `duration`, or a DM roll in `duration_min`-`duration_max`, else the
+ * official length (StatusDurations: fixed, or rolled), plus its `add`. Undefined: it has no length.
+ */
+export function statusTurns(t: any, type: string, p: Record<string, any> = {}): number | undefined {
   const spec = StatusDurations[statusId(type)] || {};
   const min = optionalNumber(p.duration_min) ?? spec.roll?.[0];
   const max = optionalNumber(p.duration_max) ?? spec.roll?.[1];
   let turns = optionalNumber(p.duration);
   if (turns === undefined && min !== undefined && max !== undefined) {
-    turns = rollFor(`statusTurns_${statusId(type).replace(/[^a-z0-9]/g, '')}_${t.id}`, `How many turns does ${nameOf(t)}'s ${type} last?`, { min, max });
+    const label = (spec.label || `How many turns does [name]'s ${type} last?`).replace('[name]', nameOf(t));
+    turns = rollFor(statusTurnsKey(type, t.id), label, { min, max });
   }
   turns = turns === undefined ? spec.turns : turns + (spec.add || 0);
-  if (turns !== undefined && turns > 0) entry.turns_left = turns;
-  return entry;
+  return turns !== undefined && turns > 0 ? turns : undefined;
 }
 
 /**
@@ -1412,12 +1420,23 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
       continue;
     }
     t.status_conditions = t.status_conditions || [];
+    // `replace`: the new major status takes the old one's place (PS rest onHit: setStatus, not trySetStatus)
+    if ((app.params?.replace === true || norm(app.params?.replace) === 'true') && isMajorStatus(app.status)) {
+      t.status_conditions = t.status_conditions.filter((sc: any) => !isMajorStatus(sc.type) || statusMatches(sc.type, app.status));
+    }
     // One major status at a time (PS pokemon.setStatus fails if it has one); no doubled volatiles. Any spelling.
     const blockedByMajor = isMajorStatus(app.status) && t.status_conditions.some((sc: any) => isMajorStatus(sc.type));
     if (blockedByMajor || t.status_conditions.some((sc: any) => statusMatches(sc.type, app.status) && statusMatches(app.status, sc.type))) continue;
     const entry = newStatusEntry(t, app, state);
     t.status_conditions.push(entry);
     res.badges.push(`✨ ${t.name} was afflicted with ${entry.type}!`);
+    // `heal_percent`: heal once the status sticks (PS rest onHit: `if (!result) return result; ... this.heal(target.maxhp)`)
+    const healPercent = optionalNumber(app.params?.heal_percent);
+    if (healPercent && t.current_hp < t.max_hp) {
+      const heal = Math.min(t.max_hp - t.current_hp, Math.floor(t.max_hp * healPercent / 100));
+      t.current_hp += heal;
+      res.badges.push(`💚 ${t.name} restored ${heal} HP!`);
+    }
   }
 
   for (const fc of res.formChanges || []) {

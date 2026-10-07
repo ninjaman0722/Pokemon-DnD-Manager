@@ -4,9 +4,15 @@ import type { Rule } from '../rules/RuleEvaluator';
 export interface StatusDuration {
   /** Fixed length: PS `duration`, counted down at the end of each turn; the condition ends when it reaches 0. */
   turns?: number;
-  /** Or the DM rolls the length in this range (rollFor), plus `add`. */
+  /** Or the DM rolls the length in this range (rollFor), plus `add` (also added to a rule's fixed duration). */
   roll?: [number, number];
   add?: number;
+  /** Counted down before each of the holder's moves instead (PS slp statusState.time, confusion time). */
+  before_move?: boolean;
+  /** The message when it runs out. */
+  end_text?: string;
+  /** The roll prompt ([name] = the Pokémon). */
+  label?: string;
 }
 
 /**
@@ -16,8 +22,28 @@ export interface StatusDuration {
  */
 export const StatusDurations: Record<string, StatusDuration> = {
   // PS data/conditions.ts flinch: duration 1 (it only stops a move later in the same turn)
-  flinch: { turns: 1 }
+  flinch: { turns: 1 },
+  // PS slp.onStart: startTime = random(2, 5) ('1-3 turns'); onBeforeMove: time-- (twice with Early Bird), wakes at 0.
+  // The DM rolls the turns asleep; turns_left = PS time. Rest sets time 3 (duration 2).
+  slp: { roll: [1, 3], add: 1, before_move: true, end_text: '☀️ [name] woke up!', label: 'How many turns does [name] sleep?' }
 };
+
+const sleep: Rule[] = [
+  // PS slp.onBeforeMove (priority 10), after the counter (engine): 'cant' unless the move is sleepUsable (Sleep Talk, Snore)
+  {
+    event: { id: "on_before_move", parameters: { priority: 10 } },
+    conditions: [{ id: "check_move_flag", parameters: { operator: "Not Equal To", flag_value: "sleepusable" } }],
+    actions: [
+      { id: "skip_turn", parameters: {} },
+      { id: "display_badge", parameters: { target: "self", text: "💤 [name] is fast asleep." } }
+    ]
+  },
+  {
+    event: { id: "on_before_move", parameters: { priority: 10 } },
+    conditions: [{ id: "check_move_flag", parameters: { operator: "Equal To", flag_value: "sleepusable" } }],
+    actions: [{ id: "display_badge", parameters: { target: "self", text: "💤 [name] is fast asleep, but can still use this move!" } }]
+  }
+];
 
 const flinch: Rule[] = [
   // PS data/conditions.ts flinch.onBeforeMove: this.add('cant', pokemon, 'flinch'); this.runEvent('Flinch'); return false
@@ -218,86 +244,8 @@ export const StatusMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "asleep": [
-    {
-      event: { id: "on_before_move", parameters: {} },
-      conditions: [
-        {
-          id: "check_chance",
-          parameters: { chance: 33.3, override_key: "willWakeUp" }
-        }
-      ],
-      actions: [
-        {
-          id: "cure_status",
-          parameters: { target: "self", status_name: "asleep" }
-        },
-        {
-          id: "display_badge",
-          parameters: { target: "self", text: "☀️ [name] woke up!" }
-        }
-      ]
-    },
-    {
-      event: { id: "on_before_move", parameters: {} },
-      conditions: [
-        {
-          id: "check_chance",
-          parameters: { chance: 33.3, override_key: "willWakeUp", operator: "Invert" }
-        }
-      ],
-      actions: [
-        {
-          id: "skip_turn",
-          parameters: {}
-        },
-        {
-          id: "display_badge",
-          parameters: { target: "self", text: "💤 [name] is fast asleep." }
-        }
-      ]
-    }
-  ],
-  "sleep": [
-    {
-      event: { id: "on_before_move", parameters: {} },
-      conditions: [
-        {
-          id: "check_chance",
-          parameters: { chance: 33.3, override_key: "willWakeUp" }
-        }
-      ],
-      actions: [
-        {
-          id: "cure_status",
-          parameters: { target: "self", status_name: "sleep" }
-        },
-        {
-          id: "display_badge",
-          parameters: { target: "self", text: "☀️ [name] woke up!" }
-        }
-      ]
-    },
-    {
-      event: { id: "on_before_move", parameters: {} },
-      conditions: [
-        {
-          id: "check_chance",
-          parameters: { chance: 33.3, override_key: "willWakeUp", operator: "Invert" }
-        }
-      ],
-      actions: [
-        {
-          id: "skip_turn",
-          parameters: {}
-        },
-        {
-          id: "display_badge",
-          parameters: { target: "self", text: "💤 [name] is fast asleep." }
-        }
-      ]
-    }
-  ],
+  "asleep": sleep,
+  "sleep": sleep,
   "frozen": [
     {
       event: { id: "on_before_move", parameters: {} },

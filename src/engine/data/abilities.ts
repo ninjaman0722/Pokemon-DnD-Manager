@@ -1662,18 +1662,17 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "early-bird": [
+    // PS data/conditions.ts slp.onBeforeMove: `if (pokemon.hasAbility('earlybird')) pokemon.statusState.time--;`
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Early Bird is active!"
-          }
+          "id": "early_bird_active",
+          "parameters": {}
         }
       ]
     }

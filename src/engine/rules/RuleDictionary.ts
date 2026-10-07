@@ -138,7 +138,9 @@ export const ACTIONS: RuleActionDef[] = [
       // PS condition `duration`: counts down at each end of turn, the status ends at 0 (empty: the official length)
       { id: 'duration', label: 'Turns (ends at the end of the last one; empty = official length)', type: 'number', min: 1, max: 99 },
       { id: 'duration_min', label: 'Or the DM rolls the turns, from', type: 'number', min: 1, max: 99 },
-      { id: 'duration_max', label: 'to', type: 'number', min: 1, max: 99 }
+      { id: 'duration_max', label: 'to', type: 'number', min: 1, max: 99 },
+      { id: 'replace', label: 'Replaces the current major status (Rest)', type: 'boolean', default: false },
+      { id: 'heal_percent', label: 'Heal % of max HP if it sticks (Rest)', type: 'number', min: 0, max: 100 }
     ]
   },
   {
@@ -365,6 +367,7 @@ export const ACTIONS: RuleActionDef[] = [
   // Turn effects for statuses and abilities
   { id: 'skip_turn', label: 'Skip Turn (status checks)', parameters: [] },
   { id: 'confusion_self_damage', label: 'Confusion Self-Damage', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }] },
+  { id: 'early_bird_active', label: 'Sleep Counts Down Twice as Fast (Early Bird)', parameters: [] },
   { id: 'moody_trigger', label: 'Moody Stat Shuffle', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }] },
   // Passive properties the engine reads (put them on a 'passive' rule)
   { id: 'cannot_be_copied', label: 'Cannot Be Copied (Trace, Receiver...)', parameters: [] },

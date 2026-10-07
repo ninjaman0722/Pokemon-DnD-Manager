@@ -144,7 +144,8 @@ const PS_DERIVED_FLAGS: Record<string, (ps: PsMove) => boolean> = {
   recoil: ps => !!(ps.recoil || ps.hasCrashDamage),
   multihit: ps => !!ps.multihit,
   secondary: ps => !!ps.hasSecondary,
-  ohko: ps => !!ps.ohko
+  ohko: ps => !!ps.ohko,
+  sleepusable: ps => !!ps.sleepUsable
 };
 
 /**

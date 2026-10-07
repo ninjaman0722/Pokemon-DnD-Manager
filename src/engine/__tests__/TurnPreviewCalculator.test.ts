@@ -64,16 +64,18 @@ describe('TurnPreviewCalculator Engine', () => {
       }
     };
 
-    // Case 1: wake up is undefined/false -> immobilized; the resolver asks for the wake-up roll
+    // Case 1: a sleep set by hand has no counter yet: the resolver asks for its length (PS slp startTime), and the
+    // preview assumes it stays asleep
     const { previewActions } = calculateTurnPreview([pika, asleepEevee], actions, false, {});
     const { rolls } = resolveTurn([pika, asleepEevee], [pika, asleepEevee], { queued_actions: actions, active_pokemon_ids: ['pika', 'eevee'] }, {});
-    expect(rolls.some(e => e.key === 'willWakeUp_eevee')).toBe(true);
+    expect(rolls.some(e => e.key === 'statusTurns_slp_eevee')).toBe(true);
     
     const eeveePreview = previewActions.find(p => p.pokemonId === 'eevee');
     expect(eeveePreview?.resolutionText).toBe('💤 Fast asleep!');
 
-    // Case 2: wake up is overridden to true -> moves and hits!
-    const { previewActions: preview2 } = calculateTurnPreview([pika, asleepEevee], actions, false, { willWakeUp_eevee: true });
+    // Case 2: the counter runs out on this move (PS time 1 -> 0) -> wakes, moves and hits!
+    const wakingEevee = { ...asleepEevee, status_conditions: [{ type: 'Asleep', turns_active: 0, turns_left: 1 }] };
+    const { previewActions: preview2 } = calculateTurnPreview([pika, wakingEevee], actions, false, {});
     const eeveePreview2 = preview2.find(p => p.pokemonId === 'eevee');
     expect(eeveePreview2?.resolutionText).toBeUndefined(); // Acts successfully
   });
@@ -112,7 +114,7 @@ describe('TurnPreviewCalculator Engine', () => {
     const { previewActions } = calculateTurnPreview([pika, asleepEevee], actions, false, {});
     // Chesto berry cures sleep instantly at start of turn, so no wake-up roll is asked
     const { rolls } = resolveTurn([pika, asleepEevee], [pika, asleepEevee], { queued_actions: actions, active_pokemon_ids: ['pika', 'eevee'] }, {});
-    expect(rolls.some(e => e.key === 'willWakeUp_eevee')).toBe(false);
+    expect(rolls.some(e => e.key === 'statusTurns_slp_eevee')).toBe(false);
     
     const eeveePreview = previewActions.find(p => p.pokemonId === 'eevee');
     expect(eeveePreview?.resolutionText).toBe('🍓 Ate held chesto berry!');

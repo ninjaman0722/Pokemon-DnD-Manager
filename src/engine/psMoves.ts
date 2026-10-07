@@ -27,6 +27,9 @@ export interface PsMove {
   weather?: string;
   terrain?: string;
   pseudoWeather?: string;
+  sideCondition?: string;
+  sleepUsable?: boolean;
+  stallingMove?: boolean;
   isNonstandard?: string;
 }
 export interface PsEffect {

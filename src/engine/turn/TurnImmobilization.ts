@@ -1,7 +1,7 @@
-import { StatusMechanics } from '../data/statuses';
+import { StatusMechanics, StatusDurations } from '../data/statuses';
 import { applyRuleUpdates } from './TurnShared';
 import { checkDynamicProperty, resolveCustomAbilityLog, formatAbilityName } from '../CombatantProperties';
-import { runRules } from '../rules/RuleEvaluator';
+import { runRules, statusTurns } from '../rules/RuleEvaluator';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
 import { statusId } from '../rules/ruleHelpers';
 
@@ -73,11 +73,29 @@ export function checkImmobilization(
     nextLogs.push(`💤 ${actorLogName} must recharge from using its last move!`);
     isImmobilized = true;
   } else {
-    // Generic status immobilization checks via on_before_move trigger
-    const activeConditions = actor.status_conditions || [];
+    // Generic status immobilization checks via on_before_move trigger, in PS onBeforeMovePriority order (the rule
+    // event's `priority`: sleep/freeze 10, flinch 8, taunt 5, confusion 3, attract 2, paralysis 1)
+    const priority = (cond: any) => Math.max(0, ...(StatusMechanics[String(cond.type || cond || '').toLowerCase()] || [])
+      .filter(r => r.event?.id === 'on_before_move').map(r => Number(r.event.parameters?.priority) || 0));
+    const activeConditions = [...(actor.status_conditions || [])].sort((a, b) => priority(b) - priority(a));
     const actionDetails: Record<string, any> = {};
     for (const cond of activeConditions) {
       const type = (cond.type || cond || '').toLowerCase();
+      // Sleep and confusion count down first (PS slp / confusion onBeforeMove: time--), and when they run out the
+      // Pokémon acts. A status set by hand has no counter yet: the DM rolls it now. Early Bird counts sleep twice.
+      const spec = StatusDurations[statusId(type)];
+      if (spec?.before_move) {
+        if (typeof cond.turns_left !== 'number') cond.turns_left = statusTurns(actor, cond.type) ?? 1;
+        const earlyBird = statusId(type) === 'slp' && checkDynamicProperty(actor, engineContext, 'early_bird_active');
+        cond.turns_left -= earlyBird ? 2 : 1;
+        statusUpdates[actor.id] = actor.status_conditions;
+        if (cond.turns_left <= 0) {
+          actor.status_conditions = actor.status_conditions.filter((s: any) => s !== cond);
+          statusUpdates[actor.id] = actor.status_conditions;
+          if (spec.end_text) nextLogs.push(spec.end_text.replace(/\[name\]/g, actorLogName));
+          continue;
+        }
+      }
       const rules = StatusMechanics[type] || [];
       if (rules.length > 0) {
         const ctx = {

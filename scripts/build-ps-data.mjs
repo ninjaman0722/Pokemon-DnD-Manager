@@ -54,7 +54,11 @@ for (const [id, m] of Object.entries(Moves)) {
   if (m.breaksProtect) e.breaksProtect = true;
   if (m.ohko) e.ohko = m.ohko;
   // Field effects the move sets (PS sim/battle-actions.ts moveHit: field.setWeather / setTerrain / addPseudoWeather)
-  for (const k of ['weather', 'terrain', 'pseudoWeather']) if (m[k]) e[k] = m[k];
+  // and the side condition (hazards, Tailwind, screens: side.addSideCondition)
+  for (const k of ['weather', 'terrain', 'pseudoWeather', 'sideCondition']) if (m[k]) e[k] = m[k];
+  // Usable while asleep (PS slp.onBeforeMove: move.sleepUsable); Protect-style moves (stall counter)
+  if (m.sleepUsable) e.sleepUsable = true;
+  if (m.stallingMove) e.stallingMove = true;
   if (m.isNonstandard) e.isNonstandard = m.isNonstandard;
   out[id] = e;
 }
