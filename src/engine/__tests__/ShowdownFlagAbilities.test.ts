@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getDamageModifiers, getModifiedMovePriority, isTargetImmuneToPriority } from '../CombatantProperties';
+import { getDamageModifiers, getModifiedMovePriority, isTargetImmuneToPriority, evaluateTypeInterception } from '../CombatantProperties';
 import { resolveTurn } from '../TurnResolver';
 import { withShowdownData } from '../psMoves';
 
@@ -59,7 +59,9 @@ describe('flag-based power abilities (PS onBasePower on move.flags)', () => {
     const holder = mon('a', 'player', { ability_id: 'wind-rider' });
     const foe = mon('b', 'opponent');
     const state = { battleEngine: { combatants: [holder, foe] } };
-    expect(getPassiveDamageMultiplier(foe, holder, official('hurricane', 'special', 'flying'), state)).toBe(0);
+    // Now an absorb (Wave 2f): the executor skips it for the holder's own moves (target !== source)
+    expect(evaluateTypeInterception(holder, 'flying', 'special', 1, state, official('hurricane', 'special', 'flying'))).toMatchObject({ wasAbsorbed: true, boost: { stat: 'Attack', stages: 1 } });
+    expect(evaluateTypeInterception(holder, 'flying', 'special', 1, state, official('aerial-ace', 'physical', 'flying')).wasAbsorbed).toBe(false);
     expect(getPassiveDamageMultiplier(holder, foe, official('hurricane', 'special', 'flying'), state)).toBe(1);
   });
 });

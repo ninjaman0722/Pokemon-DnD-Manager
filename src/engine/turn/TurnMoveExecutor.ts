@@ -8,6 +8,7 @@ import {
   isRaidBoss,
   doesCombatantBlockExplosions,
   evaluateTypeInterception,
+  findMoveRedirector,
   formatAbilityName,
   isImmuneToStatus,
   checkDynamicProperty,
@@ -364,6 +365,17 @@ export function executeMoveAction(
       }
       res.targetId = resolvedTargetId;
 
+      // Lightning Rod / Storm Drain draw a single-target move of their type (PS onAnyRedirectTarget); Follow Me's
+      // redirectMap (priority 1) wins
+      if (preview.targetResolutions.length === 1 && res.targetId !== actor.id && !redirectMap[res.targetId]) {
+        const redirectType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext);
+        const rod = findMoveRedirector(actor, moveData, redirectType, activeStates, engineContext);
+        if (rod && rod.id !== res.targetId) {
+          nextLogs.push(`🧲 ${rod.name || rod.species_id}'s ${formatAbilityName(rod.ability?.name || rod.custom_ability?.name || rod.ability_id)} drew in the move!`);
+          res.targetId = rod.id;
+        }
+      }
+
       let target = findActive(res.targetId);
       if (target && target.current_hp === 0) {
         // Try to redirect to active ally in double battles
@@ -619,9 +631,10 @@ export function executeMoveAction(
       const moveType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext).toLowerCase();
 
       let wasAbsorbed = false;
-      if (!attackerBypasses) {
+      // PS absorb onTryHit: `target !== source` (a Wind Rider using Tailwind isn't absorbing its own move)
+      if (!attackerBypasses && target.id !== actor.id) {
         const typeMult = getMoveTypeMultiplier(moveType, target, session, engineContext);
-        const interception = evaluateTypeInterception(target, moveType, moveData.category || 'physical', typeMult, engineContext);
+        const interception = evaluateTypeInterception(target, moveType, moveData.category || 'physical', typeMult, engineContext, moveData);
         if (interception.wasAbsorbed) {
           wasAbsorbed = true;
           const targetAbName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Ability');
@@ -633,9 +646,17 @@ export function executeMoveAction(
             nextLogs.push(`💚 ${targetLogName} restored ${heal} HP!`);
           } else if (interception.activateFlag) {
             target[interception.activateFlag] = true;
-            nextLogs.push(`🛡️ ${targetLogName}'s ${targetAbName} absorbed the move and powered up its Fire moves!`);
+            nextLogs.push(`🛡️ ${targetLogName}'s ${targetAbName} absorbed the move and powered up its ${moveType} moves!`);
           } else {
             nextLogs.push(`🛡️ ${targetLogName}'s ${targetAbName} blocked the attack!`);
+          }
+          if (interception.boost) {
+            // PS this.boost: through the normal stat-change path (Contrary, Simple, the +6 cap)
+            const boostRes = runRules('on_absorb', [{
+              event: { id: 'on_absorb', parameters: {} }, conditions: [],
+              actions: [{ id: 'modify_stat', parameters: { target: 'self', stat: interception.boost.stat, stages: interception.boost.stages } }]
+            }] as any, { attacker: target, target: actor, activeCombatants: activeStates, move: moveData, session, dmOverrides });
+            applyRuleUpdates(boostRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
           }
         }
       }

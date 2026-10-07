@@ -3478,46 +3478,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "lightning-rod": [
+    // PS lightningrod onTryHit: Electric move -> boost spa +1; onAnyRedirectTarget
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
+      "event": { "id": "passive", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "absorb_damage",
-          "parameters": {
-            "type": "Electric",
-            "effect": "Nullify Only"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "electric"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Sp. Atk",
-            "stages": 1
-          }
-        }
-      ]
+      "actions": [{ "id": "absorb_damage", "parameters": { "type": "Electric", "effect": "Nullify Only", "boost_stat": "Sp. Atk", "boost_stages": 1, "redirect": true } }]
     }
   ],
   "limber": [
@@ -3953,46 +3918,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "motor-drive": [
+    // PS motordrive onTryHit: Electric move -> boost spe +1, return null
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
+      "event": { "id": "passive", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "absorb_damage",
-          "parameters": {
-            "type": "Electric",
-            "effect": "Nullify Only"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "electric"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Speed",
-            "stages": 1
-          }
-        }
-      ]
+      "actions": [{ "id": "absorb_damage", "parameters": { "type": "Electric", "effect": "Nullify Only", "boost_stat": "Speed", "boost_stages": 1 } }]
     }
   ],
   "mountaineer": [
@@ -5603,46 +5533,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "sap-sipper": [
+    // PS sapsipper onTryHit: Grass move -> boost atk +1, return null
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
+      "event": { "id": "passive", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "absorb_damage",
-          "parameters": {
-            "type": "Grass",
-            "effect": "Nullify Only"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "grass"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Attack",
-            "stages": 1
-          }
-        }
-      ]
+      "actions": [{ "id": "absorb_damage", "parameters": { "type": "Grass", "effect": "Nullify Only", "boost_stat": "Attack", "boost_stages": 1 } }]
     }
   ],
   "schooling": [
@@ -6559,46 +6454,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "storm-drain": [
+    // PS stormdrain onTryHit: Water move -> boost spa +1; onAnyRedirectTarget
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
+      "event": { "id": "passive", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "absorb_damage",
-          "parameters": {
-            "type": "Water",
-            "effect": "Nullify Only"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "water"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Sp. Atk",
-            "stages": 1
-          }
-        }
-      ]
+      "actions": [{ "id": "absorb_damage", "parameters": { "type": "Water", "effect": "Nullify Only", "boost_stat": "Sp. Atk", "boost_stages": 1, "redirect": true } }]
     }
   ],
   "strong-jaw": [
@@ -7810,20 +7670,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "well-baked-body": [
+    // PS wellbakedbody onTryHit: Fire move -> boost def +2, return null
     {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
+      "event": { "id": "passive", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Well-Baked Body is active!"
-          }
-        }
-      ]
+      "actions": [{ "id": "absorb_damage", "parameters": { "type": "Fire", "effect": "Nullify Only", "boost_stat": "Defense", "boost_stages": 2 } }]
     }
   ],
   "white-smoke": [
@@ -7883,35 +7734,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "wind-rider": [
+    // PS windrider onTryHit: flags.wind move -> boost atk +1, return null (Tailwind start boost not modelled)
     {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_is_target",
-          "parameters": {}
-        },
-        {
-          "id": "check_move_flag",
-          "parameters": {
-            "operator": "Equal To",
-            "flag_value": "wind"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 0,
-            "step": "Damage"
-          }
-        }
-      ]
+      "event": { "id": "passive", "parameters": {} },
+      "conditions": [],
+      "actions": [{ "id": "absorb_damage", "parameters": { "move_flag": "wind", "effect": "Nullify Only", "boost_stat": "Attack", "boost_stages": 1 } }]
     }
   ],
   "wonder-guard": [

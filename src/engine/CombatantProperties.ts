@@ -12,6 +12,8 @@ interface TypeInterceptionResult {
   wasAbsorbed: boolean;
   healPercent?: number;
   activateFlag?: string;
+  /** The absorber's stat boost (PS motordrive/sapsipper/stormdrain/lightningrod/windrider onTryHit this.boost). */
+  boost?: { stat: string; stages: number };
   blockedByWonderGuard?: boolean;
 }
 
@@ -101,7 +103,11 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
     parameters: [
       { id: 'target', label: 'Entity', type: 'target_selector' },
       { id: 'type', label: 'Element Type', type: 'type_selector' },
-      { id: 'effect', label: 'Absorption Effect', type: 'select', options: ['Heal 25%', 'Power Up Offense', 'Nullify Only'] }
+      { id: 'move_flag', label: 'Or: Moves With Flag (e.g. wind)', type: 'string', placeholder: 'e.g. wind' },
+      { id: 'effect', label: 'Absorption Effect', type: 'select', options: ['Heal 25%', 'Power Up Offense', 'Nullify Only'] },
+      { id: 'boost_stat', label: 'Then Raise Stat', type: 'select', options: ['None', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'] },
+      { id: 'boost_stages', label: 'By Stages', type: 'number', default: 1 },
+      { id: 'redirect', label: 'Draws in single-target moves of this type (Lightning Rod)', type: 'boolean', default: false }
     ]
   },
   {
@@ -1045,6 +1051,10 @@ export function getDamageModifiers(
   }
 
   if (step === 'base_power') mods.push(...auraModifiers(holders, move, state));
+  if (step === 'attack' && attacker) {
+    const powered = poweredUpModifier(attacker, move?.type, state);
+    if (powered !== 1) mods.push(powered);
+  }
   return mods;
 }
 
@@ -1279,7 +1289,39 @@ export function isCombatantLevitating(combatant: any, state?: any): boolean {
   return hasGroundImmuneType || false;
 }
 
-function checkDynamicAbsorption(combatant: any, state: any, incomingType: string): TypeInterceptionResult {
+/** Whether an absorb_damage action takes this move: by its type, or by a move flag (Wind Rider: flags.wind). */
+function absorbsMove(params: any, moveType: string, move?: any): boolean {
+  if (params?.move_flag) return !!move && moveHasFlag(move, String(params.move_flag).toLowerCase());
+  return String(params?.type || '').toLowerCase() === String(moveType || '').toLowerCase();
+}
+
+/**
+ * The live Pokémon that draws this move to itself (PS lightningrod / stormdrain onAnyRedirectTarget): an absorb_damage
+ * with redirect for the move's type, on anyone but the user, for single-target moves (PS target normal, any,
+ * adjacentFoe, randomNormal; not pledge combos). Mold Breaker ignores it (breakable).
+ */
+export function findMoveRedirector(actor: any, move: any, moveType: string, combatants: any[], state?: any): any | null {
+  const psTarget = getPsMove(move)?.target;
+  if (psTarget ? !['normal', 'any', 'adjacentFoe', 'randomNormal'].includes(psTarget) : false) return null;
+  if (moveHasFlag(move, 'pledgecombo') || doesAttackerBypassAbilities(actor, state)) return null;
+  return combatants.find((c: any) => c && c.id !== actor.id && c.current_hp > 0 && !isAbilitySuppressed(c, state) &&
+    getAbilityTriggers(c).some((r: any) => r.event?.id === 'passive' && (r.actions || []).some((a: any) =>
+      a.id === 'absorb_damage' && String(a.parameters?.redirect).toLowerCase() === 'true' && absorbsMove(a.parameters, moveType, move)))) || null;
+}
+
+/**
+ * PS flashfire condition onModifyAtk / onModifySpA: 1.5x for moves of the absorbed type while the absorber still has
+ * a "Power Up Offense" absorb for it (the powered_up_by_<type> flag; cleared on switch-out).
+ */
+export function poweredUpModifier(attacker: any, moveType: string, state?: any): number {
+  const type = String(moveType || '').toLowerCase();
+  if (!attacker?.[`powered_up_by_${type}`] || isAbilitySuppressed(attacker, state)) return 1;
+  const still = getAbilityTriggers(attacker).some((r: any) => (r.actions || []).some((a: any) =>
+    a.id === 'absorb_damage' && a.parameters?.effect === 'Power Up Offense' && String(a.parameters?.type || '').toLowerCase() === type));
+  return still ? 1.5 : 1;
+}
+
+function checkDynamicAbsorption(combatant: any, state: any, incomingType: string, move?: any): TypeInterceptionResult {
   if (!combatant) return { wasAbsorbed: false };
   
   // 1. Abilities
@@ -1329,18 +1371,14 @@ function checkDynamicAbsorption(combatant: any, state: any, incomingType: string
       const context = state ? { battleEngine: state.battleEngine || state, ...state } : { battleEngine: {} };
       if (evaluateAllConditions(rule.conditions, combatant, context)) {
         for (const action of rule.actions || []) {
-          if (action.id === 'absorb_damage') {
-            const targetType = (action.parameters?.type || '').toLowerCase();
-            if (targetType === incomingType.toLowerCase()) {
-              const effect = action.parameters?.effect || 'Nullify Only';
-              if (effect === 'Heal 25%') {
-                return { wasAbsorbed: true, healPercent: 0.25 };
-              } else if (effect === 'Power Up Offense') {
-                return { wasAbsorbed: true, activateFlag: `powered_up_by_${incomingType}` };
-              } else {
-                return { wasAbsorbed: true }; // Nullify Only
-              }
-            }
+          if (action.id === 'absorb_damage' && absorbsMove(action.parameters, incomingType, move)) {
+            const p = action.parameters || {};
+            const effect = p.effect || 'Nullify Only';
+            const stages = Number(p.boost_stages ?? 1) || 0;
+            const boost = p.boost_stat && p.boost_stat !== 'None' && stages ? { stat: p.boost_stat, stages } : undefined;
+            if (effect === 'Heal 25%') return { wasAbsorbed: true, healPercent: 0.25, boost };
+            if (effect === 'Power Up Offense') return { wasAbsorbed: true, activateFlag: `powered_up_by_${incomingType.toLowerCase()}`, boost };
+            return { wasAbsorbed: true, boost }; // Nullify Only
           }
         }
       }
@@ -1357,13 +1395,14 @@ export function evaluateTypeInterception(
   moveType: string,
   moveCategory: string,
   typeMultiplier: number,
-  state?: any
+  state?: any,
+  move?: any
 ): TypeInterceptionResult {
   if (!target) return { wasAbsorbed: false };
   const mt = moveType.toLowerCase();
   
   // Evaluate explicit 'absorb_damage' action from homebrew engine
-  const absorbResult = checkDynamicAbsorption(target, state, mt);
+  const absorbResult = checkDynamicAbsorption(target, state, mt, move);
   if (absorbResult.wasAbsorbed) return absorbResult;
   
   // Generic Wonder Guard / Immunity check via rules

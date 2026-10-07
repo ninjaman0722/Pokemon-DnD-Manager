@@ -489,6 +489,8 @@ export function revertCombatantState(combatant: any) {
   delete combatant.illusion_target_id;
   delete combatant.illusion_target_name;
   delete combatant.first_move_used;
+  // Flash Fire's boost ends on switch-out (PS flashfire onEnd removeVolatile)
+  for (const key of Object.keys(combatant)) if (key.startsWith('powered_up_by_')) delete combatant[key];
   
   delete combatant.just_switched_in;
 }
