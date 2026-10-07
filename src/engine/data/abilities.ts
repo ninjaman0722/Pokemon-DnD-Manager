@@ -8818,6 +8818,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
             "value": "status"
           },
           "group": 0
+        },
+        {
+          "id": "check_move_name",
+          "parameters": {
+            "operator": "Not Equal To",
+            "value": "struggle"
+          },
+          "group": 0
         }
       ],
       "actions": [

@@ -1507,7 +1507,7 @@ export function evaluateTypeInterception(
           attacker: state?.attacker || (state?.combatants?.find((c: any) => c.side !== target.side)),
           target: target,
           defender: target,
-          move: { type: moveType, category: moveCategory },
+          move: { ...(move || {}), type: moveType, category: moveCategory },
           typeMultiplier,
           isCritical: false,
           damageType: 'direct'
