@@ -3,6 +3,7 @@ import { calculateBaseRawDamage, isFixedDamageMove, weatherBlocksMove } from '..
 import { rollFor, moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 import {
   doesAttackerBypassAbilities,
+  getMovePassiveParams,
   isCombatantLevitating,
   isCombatantSemiInvulnerable,
   isRaidBoss,
@@ -394,6 +395,12 @@ export function executeMoveAction(
 
   const hitIndexMap: Record<string, number> = {};
   const hitsTarget: Record<string, boolean> = {};
+  // PS multiaccuracy (Triple Kick, Triple Axel, Population Bomb): each hit after the first rolls accuracy again and a
+  // miss ends the move on that target, unless Skill Link / Loaded Dice (multi_hit_max / multi_hit_min) drop it
+  const multiAccuracy = getMoveAction(moveName, 'multi_accuracy', moveData);
+  const rerollsHits = !!multiAccuracy && getMovePassiveParams(actor, moveData, null, 'multi_hit_max').length === 0 &&
+    getMovePassiveParams(actor, moveData, null, 'multi_hit_min').length === 0;
+  const stoppedTargets = new Set<string>();
   const moveLabel = `${actorLogName}'s ${moveName.replace(/-/g, ' ')}`;
   const actorPreviousHp = actor.current_hp;
 
@@ -603,7 +610,22 @@ export function executeMoveAction(
       const index = hitIndexMap[target.id];
       const hitLabel = index > 0 ? ` (hit ${index + 1})` : '';
 
-      // One accuracy roll per target (PS hitStepAccuracy); every hit of a multi-hit move shares it
+      if (stoppedTargets.has(target.id)) continue;
+      // One accuracy roll per target (PS hitStepAccuracy); every hit of a multi-hit move shares it, except multiaccuracy
+      // moves, which roll again for each later hit (PS hitStepMoveHitLoop: `if (... !randomChance(accuracy, 100)) break`)
+      if (rerollsHits && index > 0 && hitsTarget[target.id]) {
+        const accuracy = getHitAccuracy(actor, target, moveData, engineContext);
+        if (accuracy !== true && accuracy !== 'immune' && !rollFor(
+          moveRollKey('willHit', actor.id, moveName, target.id, index),
+          `${moveLabel} hits ${targetLogName}${hitLabel}?`,
+          { chance: Math.min(100, accuracy), assume: true },
+          dmOverrides
+        )) {
+          stoppedTargets.add(target.id);
+          nextLogs.push(`❌ ${moveLabel}${hitLabel} missed ${targetLogName}!`);
+          continue;
+        }
+      }
       if (hitsTarget[target.id] === undefined) {
         const accuracy = getHitAccuracy(actor, target, moveData, engineContext);
         if (accuracy === 'immune') {
@@ -775,7 +797,11 @@ export function executeMoveAction(
 
       const previousHp = target.current_hp;
       // PS modifyDamage spreadModifier: 0.75 when the move has more than one target (spreadHit)
-      const calcMove = { id: moveData.id || moveName, name: moveData.name || moveName, category: moveData.category, type: moveData.type, power: moveData.power || moveData.base_power || 0, spreadHit: isSpreadHit, custom: moveData.custom, triggers: moveData.triggers };
+      // PS triplekick / tripleaxel basePowerCallback: base power x the hit number
+      const basePower = moveData.power || moveData.base_power || 0;
+      const escalates = [true, 'true'].includes(multiAccuracy?.parameters?.escalating_power);
+      const hitPower = escalates ? basePower * (index + 1) : basePower;
+      const calcMove = { id: moveData.id || moveName, name: moveData.name || moveName, category: moveData.category, type: moveData.type, power: hitPower, spreadHit: isSpreadHit, custom: moveData.custom, triggers: moveData.triggers };
       const rollsDamage = (moveData.category || 'physical').toLowerCase() !== 'status' && !isFixedDamageMove(calcMove);
       const isCrit = rollsDamage && (attackerBypasses || !checkDynamicProperty(target, engineContext, 'critical_immunity')) && rollFor(
         moveRollKey('isCrit', actor.id, moveName, target.id, index),

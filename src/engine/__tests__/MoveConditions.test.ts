@@ -305,3 +305,28 @@ describe("Trapping (PS data/conditions.ts trapped; data/moves.ts meanlook / jawl
     expect(switches([get('a'), get('t')], 't')).toBe(false);
   });
 });
+
+describe('Multi-accuracy moves (PS sim/battle-actions.ts hitStepMoveHitLoop multiaccuracy; data/moves.ts triplekick basePowerCallback)', () => {
+  // Triple Kick into a Fire type, no STAB: BP 10 / 20 / 30 -> floor(22 * BP / 50) + 2 = 6 / 10 / 15
+  const kicks: Record<string, any> = {
+    'Triple Kick': { name: 'Triple Kick', type: 'fighting', category: 'physical', power: 10, accuracy: 90 },
+    Stomp3: { name: 'Stomp3', custom: true, type: 'fighting', category: 'physical', power: 10, accuracy: 90, triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'multi_accuracy', parameters: { escalating_power: true } }] }] }
+  };
+  const kick = (move: string, answers: Record<string, any> = {}, extra: Record<string, any> = {}) => {
+    const active = [mon('a', 'player', { moves_details: kicks, ...extra }), mon('t', 'opponent', { types: ['fire'] })];
+    const res = resolveTurn(active, active, { active_pokemon_ids: ['a', 't'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: ['t', 't', 't'] } } }, answers);
+    return 200 - res.updatedCombatants!.find((c: any) => c.id === 't').current_hp;
+  };
+  it('power rises 10 / 20 / 30; a miss on a later hit ends the move', () => {
+    expect(kick('Triple Kick')).toBe(31);
+    expect(kick('Triple Kick', { willHit_a_with_Triple_Kick_on_t_hit_1: false })).toBe(6);
+    expect(kick('Triple Kick', { willHit_a_with_Triple_Kick_on_t_hit_2: false })).toBe(16);
+  });
+  it('Skill Link skips the later accuracy checks', () => {
+    expect(kick('Triple Kick', { willHit_a_with_Triple_Kick_on_t_hit_1: false }, { ability_id: 'skill-link' })).toBe(31);
+  });
+  it('homebrew: multi_accuracy with escalating_power', () => {
+    expect(kick('Stomp3')).toBe(31);
+    expect(kick('Stomp3', { willHit_a_with_Stomp3_on_t_hit_1: false })).toBe(6);
+  });
+});

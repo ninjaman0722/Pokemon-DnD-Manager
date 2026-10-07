@@ -1729,7 +1729,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts triplekick: multiaccuracy and basePowerCallback (base power x hit number)
   "triple-kick": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "multi_accuracy", "parameters": { "escalating_power": true } }] },
     {
       "event": {
         "id": "on_attack_hit",
@@ -4019,7 +4021,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts tripleaxel: multiaccuracy and basePowerCallback (base power x hit number)
   "triple-axel": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "multi_accuracy", "parameters": { "escalating_power": true } }] },
     {
       "event": {
         "id": "on_attack_hit",
@@ -4160,7 +4164,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts populationbomb: multiaccuracy
   "population-bomb": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "multi_accuracy", "parameters": { "escalating_power": false } }] },
     {
       "event": {
         "id": "on_attack_hit",
