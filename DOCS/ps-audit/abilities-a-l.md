@@ -211,6 +211,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:764-785; `rules/ruleHelpers.ts:41-55` getHighestBaseStatKey reads `base_stats`.
   - PS: beastboost.onSourceAfterFaint — "const bestStat = source.getBestStat(true, true);"
   - fix: compare the computed stats (`stats`, no stages) in boost_highest_stat.
+  - FIXED a41bbeb (actual stats without stages/modifiers)
 - [wrong-scope] [low] Triggers for non-move KOs where the KOer is passed as actor; PS needs a move KO ("if (effect && effect.effectType === 'Move') {").
   - ours: abilities.ts:764-785; `turn/TurnShared.ts:602-612`.
   - PS: beastboost.onSourceAfterFaint — "if (effect && effect.effectType === 'Move') {"
@@ -246,6 +247,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:873-907; `turn/TurnMoveExecutor.ts:447-484`; moveGroups.json `bullet`/`ball` lists.
   - PS: bulletproof.onTryHit — "if (move.flags['bullet']) {" ; flags "{ breakable: 1 }"; data/moves.ts bulletpunch flags has no bullet.
   - fix: drive it from PS bullet flags (X3) and add the bypass check.
+  - FIXED e804a85 (PS bullet flag only; Mold Breaker bypass)
 
 ### cheek-pouch
 - [wrong-value] [low] Heals floor(maxHP × 0.33) instead of maxHP/3, and ignores Heal Block.

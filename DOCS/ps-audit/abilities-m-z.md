@@ -84,6 +84,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4084-4119 — two unconditional passive multiply_stat 1.5 (Attack, Sp. Atk).
   - PS: data/abilities.ts minus.onModifySpA — "for (const allyActive of pokemon.allies()) { if (allyActive.hasAbility(['minus', 'plus'])) { return this.chainModify(1.5);"
   - fix: delete the Attack rule; gate the Sp. Atk rule on an ally (not self) having Plus/Minus.
+  - FIXED 9c0f89d (Sp. Atk only, gated on check_ability other_allies plus,minus)
 
 ### mirror-armor
 - [missing-handler] [med] No effect: stat drops from foes are not reflected back to the source.
@@ -260,6 +261,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4790-4825.
   - PS: data/abilities.ts plus.onModifySpA — "for (const allyActive of pokemon.allies()) { if (allyActive.hasAbility(['minus', 'plus'])) { return this.chainModify(1.5);"
   - fix: as minus.
+  - FIXED 9c0f89d (as minus)
 
 ### poison-heal
 - [wrong-value] [high] Poison still hurts and only regular poison heals. (1) Status damage is skipped only when the holder has the `poison_heal` property (data/statuses.ts:92-170, check_dynamic_property poison_heal), which the official entry never provides — so regular poison nets 0 instead of +1/8. (2) The heal rule matches status "Poison", which doesn't match "badly poisoned" (ruleHelpers.ts:57-68) — so a Toxic Orb Gliscor/Breloom takes full escalating toxic damage and never heals.
@@ -654,6 +656,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6442 — on_turn_end +1 Spe, no condition (switch-in sets turns_on_field = 0, TurnShared.ts:467; TurnResolver.ts:275 increments it before the rule runs).
   - PS: data/abilities.ts speedboost.onResidual — "if (pokemon.activeTurns) { this.boost({ spe: 1 }); }"
   - fix: add a condition that the holder was already active at the start of this turn (e.g. check_turns_on_field > 1 given the pre-increment).
+  - FIXED ebcd42e (turns_on_field = PS activeTurns at the residual; check_turns_on_field > 0)
 
 ### stakeout
 - [missing-handler] [low] No effect: no 2× Attack/Sp. Atk against a target that switched in this turn.
@@ -830,6 +833,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7183 — check_move_bp ≤ 60 → multiply_damage 1.5.
   - PS: data/abilities.ts technician.onBasePower — "const basePowerAfterMultiplier = this.modify(basePower, this.event.modifier); ... if (basePowerAfterMultiplier <= 60) {"
   - fix: check_move_bp should read the computed base power used by the damage calc (after basePowerCallback / move_override), and treat null as "variable", not 0.
+  - FIXED 1a29cd5 (check_move_bp: null/0 never passes; move_override power is compared. Hex-style doubling done as a Base Power modifier still compares the listed power: PS chains earlier onBasePower modifiers first)
 
 ### telepathy
 - [missing-handler] [low] No effect: doesn't avoid allies' damaging moves (doubles).
