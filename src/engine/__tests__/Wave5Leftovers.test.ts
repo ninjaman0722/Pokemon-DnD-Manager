@@ -160,3 +160,23 @@ describe('Mimicry follows the terrain mid-battle (PS data/abilities.ts mimicry.o
   it('homebrew: an ability built only from type_changes_with_terrain does the same', () => check({ ability_id: 'chameleon',
     custom_ability: { id: 'chameleon', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'type_changes_with_terrain', parameters: {} }] }] } }));
 });
+
+describe('Endure leaves the user at 1 HP against a move that would KO it (PS data/moves.ts endure: volatileStatus endure, condition.onDamage, priority 4)', () => {
+  const run = (endure: any) => {
+    const get = turn([mon('a', 'player', { base_stats: { ...stats, speed: 150 } }), mon('e', 'opponent', { current_hp: 10, moves_details: { ...moves, Endure: endure } })],
+      { a: ['Tackle', 'e'], e: ['Endure', 'e'] }, { willHit_a_with_Tackle_on_e: true });
+    return get('e');
+  };
+  it('official: Endure moves first (+4) and the Tackle leaves it at 1; the volatile is gone after the turn', () => {
+    const e = run(status('Endure'));
+    expect(e.current_hp).toBe(1);
+    expect(e.status_conditions.some((s: any) => /endure/i.test(s.type))).toBe(false);
+  });
+  it('homebrew: a custom +4 move that applies the Endure status does the same', () => {
+    const brace = { ...status('Brace'), id: 'brace', custom: true, priority: 4, flags: [],
+      triggers: [{ event: { id: 'on_attack_hit', parameters: { move_type: 'Any' } }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'self', status_name: 'Endure', chance: 100 } }] }] };
+    const get = turn([mon('a', 'player', { base_stats: { ...stats, speed: 150 } }), mon('e', 'opponent', { current_hp: 10, moves_details: { ...moves, Brace: brace } })],
+      { a: ['Tackle', 'e'], e: ['Brace', 'e'] }, { willHit_a_with_Tackle_on_e: true });
+    expect(get('e').current_hp).toBe(1);
+  });
+});

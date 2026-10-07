@@ -57,6 +57,8 @@ export const StatusDurations: Record<string, StatusDuration> = {
   partiallytrapped: { roll: [4, 5], add: 1, values: { divisor: 8 }, ends_with_source: true, end_text: '🌀 [name] was freed!', label: 'How many turns is [name] trapped?' },
   // PS data/moves.ts protect.condition (and every variant): duration 1
   protect: { turns: 1 },
+  // PS data/moves.ts endure.condition: duration 1
+  endure: { turns: 1 },
   // PS data/conditions.ts stall: duration 2 (its counter is set by the stalling move, TurnMoveExecutor)
   stall: { turns: 2 },
   // PS moves.ts taunt.condition: duration 3, +1 if the target already moved this turn
@@ -595,6 +597,10 @@ export const StatusMechanics: Record<string, Rule[]> = {
   // PS moves.ts smackdown: groundedness (sim/pokemon.ts isGrounded: `if ('smackdown' in this.volatiles) return true`)
   "smack down": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "is_grounded", parameters: {} }] }
+  ],
+  // PS data/moves.ts endure.condition.onDamage: a move that would KO leaves the user at 1 HP (duration 1)
+  "endure": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "survive_fatal_hit", parameters: { target: "self", consume: "false" } }] }
   ],
   // PS moves.ts curse.condition.onResidual (order 12): damage(baseMaxhp / 4)
   "curse": [

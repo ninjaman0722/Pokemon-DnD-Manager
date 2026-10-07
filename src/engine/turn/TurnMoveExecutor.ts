@@ -868,8 +868,14 @@ export function executeMoveAction(
       // breakable ability) runs before focussash / focusband.onDamage (-40, items: Mold Breaker doesn't stop them).
       // Each returns hp - 1, so the item is kept when Sturdy already held.
       const lethal = dmg > 0 && dmg >= target.current_hp && !hitsSub;
-      const abilityHolds = lethal && !attackerBypasses && checkDynamicProperty(withoutItem(target), engineContext, 'survive_fatal_hit');
-      const survivedViaItem = lethal && !abilityHolds && !!target.held_item_id && !target.held_item_consumed &&
+      // PS endure.condition.onDamage (priority -10) comes first: a status (Endure) holds whatever the ability or item
+      const statusHolds = lethal && checkDynamicProperty(withoutItem(withoutAbility(target)), engineContext, 'survive_fatal_hit');
+      if (statusHolds) {
+        dmg = target.current_hp - 1;
+        nextLogs.push(`🛡️ ${targetLogName} endured the hit!`);
+      }
+      const abilityHolds = lethal && !statusHolds && !attackerBypasses && checkDynamicProperty(withoutItem(target), engineContext, 'survive_fatal_hit');
+      const survivedViaItem = lethal && !statusHolds && !abilityHolds && !!target.held_item_id && !target.held_item_consumed &&
         checkDynamicProperty(withoutAbility(target), engineContext, 'survive_fatal_hit');
       if (abilityHolds || survivedViaItem) {
         dmg = target.current_hp - 1;

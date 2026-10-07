@@ -1838,7 +1838,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
         }
       },
       "conditions": [],
-      "actions": []
+      "actions": [
+        { "id": "apply_status", "parameters": { "target": "self", "status_name": "Endure", "chance": 100 } }
+      ]
     }
   ],
   // PS data/moves.ts meanlook onHit: target.addVolatile('trapped', source, move, 'trapper')
