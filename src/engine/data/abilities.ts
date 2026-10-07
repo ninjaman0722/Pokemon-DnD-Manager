@@ -2650,6 +2650,31 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           }
         }
       ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_terrain",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "Electric"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Sp. Atk",
+            "multiplier": "5461/4096"
+          }
+        }
+      ]
     }
   ],
   "harvest": [
@@ -4244,6 +4269,31 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "id": "set_weather",
           "parameters": {
             "weather_name": "Sunshine"
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_weather",
+          "parameters": {
+            "operator": "Equal To",
+            "weather_value": "Sunshine"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "multiply_stat",
+          "parameters": {
+            "target": "self",
+            "stat": "Attack",
+            "multiplier": "5461/4096"
           }
         }
       ]
