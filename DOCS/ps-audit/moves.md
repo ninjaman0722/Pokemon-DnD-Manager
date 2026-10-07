@@ -421,6 +421,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
   - PS: data/moves.ts endure condition onDamage — "if (effect?.effectType === 'Move' && damage >= target.hp) { this.add('-activate', target, 'move: Endure'); return target.hp - 1;"
   - fix: 1-turn status with `survive_fatal_hit`.
   - PARTLY f3abc2b: the stall counter applies; surviving at 1 HP is still missing
+  - FIXED 50675a7 (Endure volatile, survive_fatal_hit for one turn)
 
 ### counter (1203), mirror-coat (1833)
 - [missing-handler] [med] Empty and not in the fixed-damage path (`isFixedDamageMove` only reads MoveMechanics, DamageCalculator.ts:41-44), so they run as normal 0-power moves instead of returning 2× the physical/special damage taken this turn. (metal-burst and comeuppance have no entry at all: Part 4.)
