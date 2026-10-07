@@ -296,6 +296,7 @@ export function executeMoveAction(
         isBypassed = true;
         actor.held_item_id = null;
         actor.held_item_consumed = true;
+        actor.item_lost = true;
         nextLogs.push(`✨ ${actorLogName} consumed its Power Herb to attack instantly!`);
       }
 
@@ -840,6 +841,7 @@ export function executeMoveAction(
           if (consumes) {
             target.held_item_id = null;
             target.held_item_consumed = true;
+            target.item_lost = true;
           }
           const cleanItemName = target.held_item?.name || formatAbilityName(targetItemName);
           nextLogs.push(`🛡️ ${targetLogName} hung on using its ${cleanItemName}!`);

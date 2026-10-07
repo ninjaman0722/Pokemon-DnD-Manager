@@ -501,6 +501,7 @@ export function revertCombatantState(combatant: any) {
   delete combatant.first_move_used;
   delete combatant.last_move_used;
   delete combatant.fallen_allies; // Supreme Overlord counts again on its next entry
+  delete combatant.item_lost; // Unburden's volatile ends on switch-out
   // Flash Fire's boost ends on switch-out (PS flashfire onEnd removeVolatile)
   for (const key of Object.keys(combatant)) if (key.startsWith('powered_up_by_')) delete combatant[key];
   

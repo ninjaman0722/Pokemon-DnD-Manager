@@ -8031,20 +8031,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "unburden": [
+    // PS unburden.onAfterUseItem / onTakeItem add the volatile; condition.onModifySpe: no item -> chainModify(2)
     {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Unburden is active!"
-          }
-        }
-      ]
+      "event": { "id": "passive", "parameters": {} },
+      "conditions": [{ "id": "check_held_item", "parameters": { "target": "self", "operator": "Lost Its Item" } }],
+      "actions": [{ "id": "multiply_stat", "parameters": { "stat": "Speed", "multiplier": 2 } }]
     }
   ],
   "unnerve": [

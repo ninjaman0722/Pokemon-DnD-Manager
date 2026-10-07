@@ -173,7 +173,7 @@ function runTurn(
     // PS fractional priority: Quick Claw / Quick Draw / Custap Berry activate as the order is set (Custap is eaten)
     if (!c || !preview.movesFirstBy) continue;
     nextLogs.push(`⚡ ${c.name || c.species_id}'s ${preview.movesFirstBy} let it move first!`);
-    if (preview.consumesItem) c.held_item_consumed = true;
+    if (preview.consumesItem) { c.held_item_consumed = true; c.item_lost = true; }
   }
 
   for (const preview of previewActions) {

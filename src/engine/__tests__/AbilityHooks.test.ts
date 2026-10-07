@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { AbilityMechanics } from '../data/abilities';
 import { revertCombatantState } from '../turn/TurnShared';
+import { getEffectiveSpeed } from '../turnOrder';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const moves: Record<string, any> = {
@@ -251,5 +252,30 @@ describe('Toxic Chain (toxicchain.onSourceDamagingHit: 30% tox, Shield Dust / Co
   it('homebrew: on_attack_hit apply_status is_secondary', () => {
     const custom_ability = { id: 'hb', name: 'Venom Chain', triggers: [{ event: { id: 'on_attack_hit' }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'target', status_name: 'Badly Poisoned', chance: 30, is_secondary: true } }] }] };
     expect(statusOf(turn([mon('a', 'player', { ability_id: 'hb', custom_ability }), mon('t', 'opponent')], { a: ['Tackle', 't'] }, { willTriggerAbilityStatus_hb_badlypoisoned_a_on_t: true })('t'))).toMatch(/badly/i);
+  });
+});
+
+describe('Unburden (unburden.onAfterUseItem / onTakeItem -> volatile; onModifySpe x2 with no item)', () => {
+  // Speed at L50, base 100, 31 IVs: floor(231 * 50 / 100) + 5 = 120; doubled 240
+  it('Speed doubles once the item is taken (Magician) or used (Focus Sash), and resets on switch-out', () => {
+    const taken = turn([mon('a', 'player', { ability_id: 'magician' }), mon('t', 'opponent', { held_item_id: 'leftovers', ability_id: 'unburden' })], { a: ['Tackle', 't'] })('t');
+    expect(getEffectiveSpeed(taken)).toBe(240);
+    revertCombatantState(taken);
+    expect(getEffectiveSpeed(taken)).toBe(120);
+    const sash = turn([mon('a', 'player'), mon('t', 'opponent', { held_item_id: 'focus-sash', ability_id: 'unburden', current_hp: 10, max_hp: 10 })], { a: ['Tackle', 't'] })('t');
+    expect(sash.current_hp).toBe(1);
+    expect(getEffectiveSpeed(sash)).toBe(240);
+  });
+
+  it('no boost when it simply entered without an item, or without Unburden', () => {
+    expect(getEffectiveSpeed(mon('t', 'opponent', { ability_id: 'unburden' }))).toBe(120);
+    const plain = turn([mon('a', 'player', { ability_id: 'magician' }), mon('t', 'opponent', { held_item_id: 'leftovers' })], { a: ['Tackle', 't'] })('t');
+    expect(getEffectiveSpeed(plain)).toBe(120);
+  });
+
+  it("homebrew: multiply_stat Speed with check_held_item 'Lost Its Item'", () => {
+    const custom_ability = { id: 'hb', name: 'Lightfoot', triggers: [{ event: { id: 'passive' }, conditions: [{ id: 'check_held_item', parameters: { target: 'self', operator: 'Lost Its Item' } }], actions: [{ id: 'multiply_stat', parameters: { stat: 'Speed', multiplier: 2 } }] }] };
+    const taken = turn([mon('a', 'player', { ability_id: 'magician' }), mon('t', 'opponent', { held_item_id: 'leftovers', ability_id: 'hb', custom_ability })], { a: ['Tackle', 't'] })('t');
+    expect(getEffectiveSpeed(taken)).toBe(240);
   });
 });
