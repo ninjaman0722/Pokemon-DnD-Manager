@@ -125,9 +125,11 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:99-110 and 342-354 (`on_turn_start`), run at TurnResolver.ts:114-119.
   - PS: data/items.ts cheriberry.onUpdate: "if (pokemon.status === 'par') { pokemon.eatItem();". lumberry.onAfterSetStatus: "pokemon.eatItem();"
   - fix: run status-berry rules right after a status is applied (and at end of each action).
+  - FIXED 1a199cf (on_update event after every action and after the residuals; per hit inside a multi-hit move is not modelled)
 - [missing-handler] [low] Unnerve/As One don't block these berries. The Unnerve check only exists on the HP-drop path.
   - ours: Unnerve check only at src/engine/turn/TurnShared.ts:213-221; the TurnResolver.ts:114-119 on_turn_start item rules have none.
   - PS: data/abilities.ts unnerve.onFoeTryEatItem: "return !this.effectState.unnerved;"
+  - FIXED 1a199cf
   - fix: check block_berry_consumption before running any berry rule.
 
 ### lum-berry

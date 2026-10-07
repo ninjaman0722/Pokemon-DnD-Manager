@@ -160,6 +160,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - PS: asoneglastrier.onFoeTryEatItem — "return !this.effectState.unnerved;"
   - fix: use block_berry_consumption (as Unnerve does) or make TurnShared read block_item_effect.
   - PARTLY 38c7c1b: as Unnerve
+  - FIXED 1a199cf (status-cure berries too)
 - [wrong-scope] [low] Chilling Neigh half triggers on any faint where it is the "attacker" (including non-move KOs passed with the actor); PS requires the KO to be from a move.
   - ours: abilities.ts:521-532 on_fainting + check_is_attacker; `turn/TurnShared.ts:602-612`.
   - PS: asoneglastrier.onSourceAfterFaint — "if (effect && effect.effectType === 'Move') {"
@@ -171,6 +172,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - PS: asonespectrier.onFoeTryEatItem — "return !this.effectState.unnerved;"
   - fix: as above.
   - PARTLY 38c7c1b: as Unnerve
+  - FIXED 1a199cf (status-cure berries too)
 
 ### aura-break
 - no findings.
