@@ -210,6 +210,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:571-577 (`actions: []`).
   - PS: data/items.ts metronome.condition.onModifyDamage: "const dmgMod = [4096, 4915, 5734, 6553, 7372, 8192];"
   - fix: track a consecutive-use counter per Pokémon and multiply damage by it.
+  - FIXED 97a5d4d (move_streak + [user.move_streak]; a status move never 'connects', so it resets the streak: PS counts it, which only matters for a status move repeated before a damaging one, impossible since the streak needs the same move)
 
 ### quick-claw
 - [missing-handler] [med] Does nothing: `quick_claw_priority` is read by no code.
