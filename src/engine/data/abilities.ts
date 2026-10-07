@@ -3797,16 +3797,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "mimicry": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Mimicry is active!"
-          }
+          "id": "type_changes_with_terrain",
+          "parameters": {}
         }
       ]
     }
@@ -4377,15 +4375,15 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "parental-bond": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "multi_hit_parental_bond",
           "parameters": {
-            "text": "[name]'s Parental Bond is active!"
+            "second_hit_multiplier": 0.25
           }
         }
       ]
@@ -4407,16 +4405,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "perish-body": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Perish Body is active!"
-          }
+          "id": "perish_body_contact_trigger",
+          "parameters": {}
         }
       ]
     }
@@ -4424,15 +4420,32 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "pickpocket": [
     {
       "event": {
-        "id": "on_turn_start",
-        "parameters": {}
+        "id": "on_attack_hit",
+        "parameters": {
+          "owner": "Target"
+        }
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_move_flag",
+          "parameters": {
+            "operator": "Equal To",
+            "flag_value": "contact"
+          }
+        },
+        {
+          "id": "check_held_item",
+          "parameters": {
+            "target": "self",
+            "operator": "No Item"
+          }
+        }
+      ],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "pickpocket_steal",
           "parameters": {
-            "text": "[name]'s Pickpocket is active!"
+            "target": "self"
           }
         }
       ]
@@ -5818,15 +5831,35 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "shed-skin": [
     {
       "event": {
-        "id": "on_turn_start",
-        "parameters": {}
+        "id": "on_turn_end",
+        "parameters": {
+          "residual_order": 5,
+          "residual_sub": 3
+        }
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_status",
+          "parameters": {
+            "target": "self",
+            "operator": "Any Status"
+          }
+        },
+        {
+          "id": "check_chance",
+          "parameters": {
+            "chance": 33,
+            "override_key": "shedSkin"
+          }
+        }
+      ],
       "actions": [
         {
-          "id": "display_badge",
+          "id": "cure_status",
           "parameters": {
-            "text": "[name]'s Shed Skin is active!"
+            "target": "self",
+            "status_name": "major",
+            "log_text": "🐍 [name]'s [ability] cured its status!"
           }
         }
       ]
@@ -7816,16 +7849,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "wimp-out": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "passive",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Wimp Out is active!"
-          }
+          "id": "emergency_exit_active",
+          "parameters": {}
         }
       ]
     }

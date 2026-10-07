@@ -750,6 +750,7 @@ function statusDamageModifier(t: CombatantState, kind: string, amount: number, c
 /** Names for the built-in status rolls (StatusMechanics override keys). */
 const CHANCE_LABELS: Record<string, string> = {
   willThaw: 'thaws out',
+  shedSkin: 'Shed Skin cures its status',
   isImmobilizedByLove: 'is immobilized by love',
   isFullyParalyzed: 'is fully paralyzed',
   willHurtSelfInConfusion: 'hurts itself in confusion'

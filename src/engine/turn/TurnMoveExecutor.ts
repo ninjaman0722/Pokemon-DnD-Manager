@@ -923,16 +923,14 @@ export function executeMoveAction(
       if (dmg > 0 && !attackerBypasses) {
         const hasPerishBody = checkDynamicProperty(target, engineContext, 'perish_body_contact_trigger');
         if (makesContact(moveData, actor, engineContext) && hasPerishBody) {
-          const targetPerish = target.status_conditions?.some((s: any) => s.type.toLowerCase().includes('perish'));
-          const actorPerish = actor.status_conditions?.some((s: any) => s.type.toLowerCase().includes('perish'));
-          if (!targetPerish && !actorPerish) {
-            target.status_conditions = target.status_conditions || [];
-            target.status_conditions.push({ type: 'Perish Song', perish_count: 3, is_volatile: true });
-            statusUpdates[target.id] = target.status_conditions;
-            
-            actor.status_conditions = actor.status_conditions || [];
-            actor.status_conditions.push({ type: 'Perish Song', perish_count: 3, is_volatile: true });
-            statusUpdates[actor.id] = actor.status_conditions;
+          // PS perishbody.onDamagingHit: nothing if the attacker already has a count; otherwise each of the two without one gets it
+          const hasPerish = (c: any) => c.status_conditions?.some((s: any) => s.type.toLowerCase().includes('perish'));
+          if (!hasPerish(actor)) {
+            for (const c of [target, actor]) {
+              if (hasPerish(c)) continue;
+              c.status_conditions = [...(c.status_conditions || []), { type: 'Perish Song', perish_count: 3, is_volatile: true }];
+              statusUpdates[c.id] = c.status_conditions;
+            }
             
             const targetAbName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Perish Body');
             const msg = resolveCustomAbilityLog(target, 'perish_body_trigger', "Both Pokemon were cursed by [name]'s [ability]! (Perish count: 3)", {
