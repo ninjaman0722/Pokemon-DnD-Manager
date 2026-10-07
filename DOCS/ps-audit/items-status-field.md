@@ -95,18 +95,21 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:339 (statusCuringBerry("burn")); ruleHelpers.ts:57-68 aliases; PokeApiTranslator.ts:30 stores 'Burned'.
   - PS: data/items.ts rawstberry.onUpdate: "if (pokemon.status === 'brn') { pokemon.eatItem();"
   - fix: add `burn: 'burned', burned: 'burn'` (and freeze/frozen) to STATUS_ALIASES.
+  - FIXED 54d4a0a (ruleHelpers statusMatches: every spelling)
 
 ### aspear-berry
 - [wrong-value] [high] Never cures freeze. It looks for "freeze", but freeze is stored as "Frozen" and there's no alias.
   - ours: items.ts:340; PokeApiTranslator.ts:31 stores 'Frozen'.
   - PS: data/items.ts aspearberry.onUpdate: "if (pokemon.status === 'frz') { pokemon.eatItem();"
   - fix: same alias fix as Rawst.
+  - FIXED 54d4a0a
 
 ### pecha-berry
 - [wrong-value] [med] Doesn't cure bad poison. "poison" only matches "poisoned".
   - ours: items.ts:338; ruleHelpers.ts:60.
   - PS: data/items.ts pechaberry.onUpdate: "if (pokemon.status === 'psn' || pokemon.status === 'tox')"
   - fix: check `poison,badly poisoned` (or an alias group).
+  - FIXED 54d4a0a (expecting poison matches bad poison)
 
 ### chesto / cheri / pecha / rawst / aspear / persim / lum (timing)
 - [wrong-scope] [med] Status berries only check at the start of the next turn (`on_turn_start`). PS eats them immediately (onUpdate). So the status acts once before the cure: burn/poison chip, a full-paralysis roll, a sleep turn.
@@ -123,6 +126,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:350 `status_name: "any"`, RuleEvaluator.ts:925-928 (`statusToCure === 'any' ? []`).
   - PS: data/items.ts lumberry.onEat: "pokemon.cureStatus(); pokemon.removeVolatile('confusion');"
   - fix: cure the major status + confusion only.
+  - FIXED 54d4a0a (cure_status major + confusion)
 
 ### leppa-berry
 - [missing-handler] [low] Empty rule; PP isn't restored.
@@ -297,10 +301,12 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:985-986 and 996-997 (`confused`/`confusion`).
   - PS: data/items.ts mentalherb.onUpdate: "const conditions = ['attract', 'taunt', 'encore', 'torment', 'disable', 'healblock'];"
   - fix: remove confusion from both rules.
+  - FIXED 54d4a0a
 - [wrong-value] [low] The attract check looks for "attract", but infatuation is stored as "infatuated"/"infatuation" (statuses.ts:348, 369) and there's no alias. Disable is stored as "disabled" (RuleEvaluator.ts:1198), but the herb looks for "disable". So Mental Herb never cures either.
   - ours: items.ts:987-988, 998-999.
   - PS: same list as above.
   - fix: use the stored names (infatuated, disabled) or add aliases.
+  - FIXED 54d4a0a (attract/infatuated, disable/disabled, heal block aliases)
 - [wrong-scope] [low] Only checks at turn start and end. PS cures immediately (onUpdate).
   - ours: items.ts:981, 1007.
   - PS: mentalherb.onUpdate (above).

@@ -58,6 +58,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4022 (status_value "Poisoned"); src/engine/rules/ruleHelpers.ts:57-68 (STATUS_ALIASES has no badly-poisoned mapping).
   - PS: data/abilities.ts merciless.onModifyCritRatio — "if (target && ['psn', 'tox'].includes(target.status)) return 5;"
   - fix: add a second rule for "Badly Poisoned" (or make "Poisoned" match badly poisoned in statusMatches).
+  - FIXED 54d4a0a
 
 ### mimicry
 - [missing-handler] [med] No effect: the engine supports `type_changes_with_terrain` (turn/TurnShared.ts:499-514) but the official entry never provides it, so the type never changes with terrain.
@@ -244,6 +245,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4826-4859 — on_turn_end, check_status "Poison" → restore_hp 1/8.
   - PS: data/abilities.ts poisonheal.onDamage — "if (effect.id === 'psn' || effect.id === 'tox') { this.heal(target.baseMaxhp / 8); return false; }"
   - fix: replace with passive `poison_heal` + an on_turn_end heal that matches both poisoned and badly poisoned.
+  - FIXED 54d4a0a (passive poison_heal stops the damage; the heal matches bad poison)
 
 ### poison-point
 - no finding.
@@ -849,6 +851,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7460.
   - PS: data/abilities.ts toxicboost.onBasePower — "if ((attacker.status === 'psn' || attacker.status === 'tox') && move.category === 'Physical') {"
   - fix: match both poison statuses (as merciless).
+  - FIXED 54d4a0a
 
 ### toxic-chain
 - [missing-handler] [med] No effect: damaging moves don't get the 30% bad-poison chance (Okidogi, Munkidori, Fezandipiti).
