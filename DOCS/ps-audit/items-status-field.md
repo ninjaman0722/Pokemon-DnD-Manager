@@ -214,6 +214,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:578-586.
   - PS: data/items.ts quickclaw.onFractionalPriority: "if (priority <= 0 && this.randomChance(1, 5)) { ... return 0.1;"
   - fix: a 20% DM roll that, on success, moves the holder first in its priority bracket (not for priority > 0 moves).
+  - FIXED 17bd635 (PS's `priority` there is the fractional priority so far, relayVar 0, not the move's: Quick Claw also works on priority moves, and not after Quick Draw fired)
 
 ### wide-lens
 - No findings (1.1 accuracy).
@@ -299,6 +300,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:830-851.
   - PS: data/items.ts custapberry.onFractionalPriority: "if (priority <= 0 && (pokemon.hp <= pokemon.maxhp / 4 ...)) { if (pokemon.eatItem()) { ... return 0.1;"
   - fix: when it activates, order the holder first in its bracket (priority <= 0) and consume it then.
+  - FIXED 17bd635 (Gluttony 1/2 HP threshold not applied: passive conditions skip it)
 
 ### kee-berry / maranga-berry
 - No findings (physical/special hit gives +1, or +2 with Ripen).

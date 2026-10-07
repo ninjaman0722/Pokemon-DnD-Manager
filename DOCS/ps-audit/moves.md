@@ -376,6 +376,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-handler] [med] No weather accuracy: PS makes them never miss in rain and 50% accurate in sun.
   - PS: data/moves.ts thunder onModifyMove — "case 'raindance': case 'primordialsea': move.accuracy = true; break; case 'sunnyday': case 'desolateland': move.accuracy = 50;"
   - fix: weather-conditioned accuracy override passive.
+  - FIXED e94441c (Blizzard in hail / snow too; Utility Umbrella not modelled)
 
 ### gust (429), twister (410)
 - [missing-handler] [low] Hit Fly/Bounce users (bypass is right) but don't do double damage to them.

@@ -135,6 +135,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4356 — display_badge only.
   - PS: data/abilities.ts myceliummight.onFractionalPriority / onModifyMove — "if (move.category === 'Status') { return -0.1; }" / "move.ignoreAbility = true;"
   - fix: passive moves_last + bypass_abilities, both conditioned on check_move_category Status.
+  - PARTLY 17bd635: status moves go last in their bracket; ignoring the target's ability (move.ignoreAbility) is left
 
 ### natural-cure
 - no finding.
@@ -383,6 +384,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5377 — display_badge only.
   - PS: data/abilities.ts quickdraw.onFractionalPriority — "if (move.category !== \"Status\" && this.randomChance(3, 10)) { ... return 0.1; }"
   - fix: turnOrder: 30% rollFor → act first within bracket (inverse of moves_last).
+  - FIXED 17bd635
 
 ### quick-feet
 - [missing-handler] [med] Paralysis still halves Speed for a Quick Feet holder: getEffectiveSpeed halves for any paralyzed combatant with no ability check, so a paralyzed holder ends at 0.75× instead of 1.5×.

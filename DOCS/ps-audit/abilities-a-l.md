@@ -100,6 +100,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:120-145; `RuleEvaluator.ts:610-616` check_is_last uses `c.stats?.speed || c.base_stats?.speed`.
   - PS: analytic.onBasePower — "if (this.queue.willMove(target)) {"
   - fix: have check_is_last read the resolved turn order (actors yet to move this turn).
+  - FIXED 17bd635 (check_is_last reads pending_action; the turn preview still estimates Analytic as boosted)
 
 ### anger-point
 - no findings.
