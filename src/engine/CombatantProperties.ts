@@ -1,6 +1,6 @@
 import { evaluateAllConditions, evaluateFormula, broadcastBattleEvent } from './rules/RuleEvaluator';
 import { TrainerSkillMechanics } from './data/skills';
-import { WeatherMechanics, TerrainMechanics, RoomMechanics } from './data/fields';
+import { WeatherMechanics, TerrainMechanics, RoomMechanics, sideConditionRules } from './data/fields';
 import { MoveMechanics } from './data/MoveMechanics';
 import { StatusMechanics } from './data/statuses';
 import { TypeEffectiveness } from './TypeDictionary';
@@ -732,7 +732,8 @@ export function checkDynamicProperty(
     ...(bossTriggers || []),
     ...(weatherTriggers || []),
     ...(terrainTriggers || []),
-    ...(roomTriggers || [])
+    ...(roomTriggers || []),
+    ...sideConditionRules(combatant, state?.session)
   ];
   if (allTriggers.length === 0) return false;
 

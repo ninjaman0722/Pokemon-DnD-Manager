@@ -50,12 +50,12 @@ describe('absorb boosts (PS data/abilities.ts onTryHit)', () => {
     expect(get('holder').stat_stages.speed).toBe(6);
   });
 
-  it('Wind Rider absorbs a wind move for +1 Attack, but not its own Tailwind (windrider onTryHit: target !== source && flags.wind)', () => {
+  it('Wind Rider absorbs a wind move for +1 Attack, but not its own Tailwind (windrider onTryHit: target !== source && flags.wind; the +1 is onSideConditionStart)', () => {
     const { get } = turn([attacker('foe', 'player', 'Gust'), mon('holder', 'opponent', { ability_id: 'wind-rider' })], 'foe', 'Gust', 'holder');
     expect(get('holder').current_hp).toBe(200);
     expect(get('holder').stat_stages.attack).toBe(1);
     const own = turn([attacker('holder', 'opponent', 'Tailwind', { ability_id: 'wind-rider' }), mon('foe', 'player')], 'holder', 'Tailwind', 'holder');
-    expect(own.get('holder').stat_stages.attack ?? 0).toBe(0);
+    expect(own.get('holder').stat_stages.attack).toBe(1); // onSideConditionStart only, not +2
   });
 
   it('Lightning Rod draws a single-target Electric move off its partner (lightningrod onAnyRedirectTarget)', () => {

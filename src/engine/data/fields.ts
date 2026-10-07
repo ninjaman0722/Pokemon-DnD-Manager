@@ -706,6 +706,32 @@ export const TerrainMechanics: Record<string, Rule[]> = {
   ]
 };
 
+/**
+ * Side conditions (session.field_effects.<side>SideConditions: { Tailwind: turns left }): passive rules here apply to
+ * every Pokémon on that side; they count down at PS onSideResidualOrder 26 (data/residualOrder.ts).
+ */
+export const SideConditionMechanics: Record<string, Rule[]> = {
+  // PS data/moves.ts tailwind.condition.onModifySpe: chainModify(2)
+  "tailwind": [
+    {
+      "event": { "id": "passive", "parameters": {} },
+      "conditions": [],
+      "actions": [{ "id": "multiply_stat", "parameters": { "target": "self", "stat": "Speed", "multiplier": 2 } }]
+    }
+  ]
+};
+
+/** The side conditions on a side, with turns left (a positive number; `true` = no countdown). */
+export function sideConditionsOf(session: any, side: string | undefined): Record<string, number | boolean> {
+  const all = session?.field_effects?.[`${side}SideConditions`] || {};
+  return Object.fromEntries(Object.entries(all).filter(([, v]) => v === true || Number(v) > 0)) as Record<string, number | boolean>;
+}
+
+/** Rules of the side conditions on `combatant`'s side. */
+export function sideConditionRules(combatant: any, session: any): Rule[] {
+  return Object.keys(sideConditionsOf(session, combatant?.side)).flatMap(name => SideConditionMechanics[name.toLowerCase()] || []);
+}
+
 export const HazardMechanics: Record<string, Rule[]> = {
   // PS data/moves.ts stealthrock.condition.onSwitchIn: damage(maxhp * 2 ** typeMod / 8), typeMod = Rock vs the entrant
   // (1/32 at 4x resisted ... 1/2 at 4x weak); Heavy-Duty Boots ignore it

@@ -235,6 +235,27 @@ export function executeMoveAction(
   });
   applyRuleUpdates(usingMoveRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
 
+  // (After onModifyMove: Stance Change turns Aegislash even when King's Shield then fails.)
+  // Protect, Detect, Endure... (PS stallingMove): onPrepareHit `!!this.queue.willAct() && runEvent('StallMove')`.
+  // It fails when nobody is left to act this turn; used again while its stall counter is up (PS conditions.ts stall:
+  // duration 2, counter 3 -> x3 per success, max 729) it works only on a 1-in-counter roll the DM makes.
+  if (!isDancerTriggered && (moveData.stallingMove ?? getPsMove(moveData)?.stallingMove)) {
+    const stall = actor.status_conditions?.find((s: any) => statusId(s.type) === 'stall');
+    const othersToAct = activeStates.some((o: any) => o.id !== actor.id && o.pending_action && o.current_hp > 0);
+    const counter = Number(stall?.counter) || 1;
+    const works = othersToAct && (!stall || rollFor(`stall_${actor.id}`,
+      `${actorLogName} uses ${moveName.replace(/-/g, ' ')} again in a row: does it work? (1 in ${counter})`, { chance: 100 / counter }));
+    if (!works) {
+      if (stall) actor.status_conditions = actor.status_conditions.filter((s: any) => s !== stall);
+      statusUpdates[actor.id] = actor.status_conditions || [];
+      nextLogs.push(`❌ But it failed!`);
+      return;
+    }
+    if (stall) Object.assign(stall, { counter: Math.min(counter * 3, 729), turns_left: 2 });
+    else actor.status_conditions = [...(actor.status_conditions || []), { type: 'stall', turns_active: 0, is_volatile: true, counter: 3, turns_left: 2 }];
+    statusUpdates[actor.id] = actor.status_conditions;
+  }
+
   // 1. Two-Turn Charging Move Logic
   let skipResolutions = false;
 

@@ -13,7 +13,7 @@ import { evaluateAllConditions, broadcastBattleEvent, runRules } from './rules/R
 
 import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
 import { weatherMatches, isMajorStatus, statusId } from './rules/ruleHelpers';
-import { WeatherMechanics, TerrainMechanics } from './data/fields';
+import { WeatherMechanics, TerrainMechanics, sideConditionsOf } from './data/fields';
 import { StatusMechanics, StatusDurations } from './data/statuses';
 import { TrainerSkillMechanics } from './data/skills';
 import { residualOrderOf } from './data/residualOrder';
@@ -71,7 +71,7 @@ export function resolveTurn(
 }
 
 /** Conditions that end without a message (PS flinch and Protect have no -end line). */
-const isSilentEnd = (type: string) => statusId(type) === 'flinch' || /protect/i.test(type);
+const isSilentEnd = (type: string) => ['flinch', 'stall'].includes(statusId(type)) || /protect/i.test(type);
 
 type EntryResult = Pick<TurnResolutionResult, 'logs' | 'hpUpdates' | 'statusUpdates' | 'statStageUpdates'>;
 
@@ -297,6 +297,7 @@ function runTurn(
     }
 
     if (preview.type === 'FIGHT' && preview.actionDetails.moveName) {
+      const sideBefore = JSON.stringify([sideConditionsOf(session, 'player'), sideConditionsOf(session, 'opponent')]);
       executeMoveAction(
         actor,
         preview.actionDetails.moveName,
@@ -315,6 +316,21 @@ function runTurn(
         statStageUpdates,
         nextLogs
       );
+      // PS onSideConditionStart (Wind Rider: +1 Atk when Tailwind starts on its side)
+      if (JSON.stringify([sideConditionsOf(session, 'player'), sideConditionsOf(session, 'opponent')]) !== sideBefore) {
+        const before = JSON.parse(sideBefore);
+        for (const [n, side] of (['player', 'opponent'] as const).entries()) {
+          for (const name of Object.keys(sideConditionsOf(session, side)).filter(k => !(k in before[n]))) {
+            for (const holder of activeStates.filter((o: any) => o.side === side && o.current_hp > 0)) {
+              const rules = getAbilityTriggers(holder).filter((r: any) => r.event?.id === 'on_side_condition_start' &&
+                (!r.event.parameters?.condition || String(r.event.parameters.condition).toLowerCase() === name.toLowerCase()));
+              if (rules.length === 0) continue;
+              const res = runRules('on_side_condition_start', rules, { attacker: holder, activeCombatants: activeStates, session, dmOverrides });
+              applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+            }
+          }
+        }
+      }
     }
     maintainStrongWeather(session, activeStates, nextLogs);
   }
@@ -525,6 +541,21 @@ function runTurn(
         if (c.current_hp > 0) cond.turns_active = (cond.turns_active || 0) + 1;
         if (rules.length > 0 && c.current_hp > 0) {
           runFor(c, rules, { statusEntry: cond, actionDetails: { turnsActive: cond.turns_active || 0 } });
+        }
+      });
+    }
+  }
+
+  // Side conditions count down at PS onSideResidualOrder 26 (Reflect 1, Light Screen 2, Tailwind 5...)
+  for (const side of ['player', 'opponent']) {
+    for (const [name, left] of Object.entries(sideConditionsOf(session, side))) {
+      if (typeof left !== 'number') continue;
+      addResidual(residualOrderOf('side', name), null, () => {
+        const all = session.field_effects[`${side}SideConditions`];
+        if (all[name] > 1) all[name] -= 1;
+        else {
+          delete all[name];
+          nextLogs.push(`💨 The ${name} on the ${side}'s side ended.`);
         }
       });
     }

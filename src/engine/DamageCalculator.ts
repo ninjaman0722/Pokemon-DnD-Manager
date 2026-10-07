@@ -1,7 +1,7 @@
 import { getPassiveStatModifiers, getDamageModifiers, checkDynamicProperty, getDynamicStabMultiplier, getModifiedMoveType, getMovePassiveParams } from './CombatantProperties';
 import { NATURE_MODIFIERS } from '../utils/constants';
 import { evaluateAllConditions } from './rules/RuleEvaluator';
-import { WeatherMechanics, TerrainMechanics, RoomMechanics } from './data/fields';
+import { WeatherMechanics, TerrainMechanics, RoomMechanics, sideConditionRules } from './data/fields';
 import { MoveMechanics } from './data/MoveMechanics';
 import { getTypeMultiplier } from './TypeDictionary';
 import BattleConstants from './data/BattleConstants.json';
@@ -445,7 +445,9 @@ export function getEffectiveStat(
   const activeTerrain = state?.battleEngine?.terrain || state?.session?.field_effects?.terrain || state?.terrain || '';
   const fieldStatModifiers = [
     ...fieldModifiers(WeatherMechanics[String(activeWeather).toLowerCase()] || [], 'multiply_stat', pokemon, fieldContext, isTargetStat),
-    ...fieldModifiers(TerrainMechanics[String(activeTerrain).toLowerCase()] || [], 'multiply_stat', pokemon, fieldContext, isTargetStat)
+    ...fieldModifiers(TerrainMechanics[String(activeTerrain).toLowerCase()] || [], 'multiply_stat', pokemon, fieldContext, isTargetStat),
+    // Side conditions on its side (Tailwind: PS tailwind.condition.onModifySpe chainModify(2))
+    ...fieldModifiers(sideConditionRules(pokemon, fieldContext.session), 'multiply_stat', pokemon, fieldContext, isTargetStat)
   ];
   return psModify(staged, chainModifiers([...passiveModifiers, ...fieldStatModifiers, ...extraModifiers]));
 }

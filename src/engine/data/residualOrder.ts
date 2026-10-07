@@ -34,6 +34,9 @@ export const RESIDUAL_ORDER: Record<string, [number, number?]> = {
   'status:yawn': [23],
   'status:perishsong': [24],
   'status:roost': [25],
+  // order 26: side conditions end (PS onSideResidualOrder 26, sub-orders)
+  'side:reflect': [26, 1], 'side:lightscreen': [26, 2], 'side:safeguard': [26, 3], 'side:mist': [26, 4],
+  'side:tailwind': [26, 5], 'side:luckychant': [26, 6], 'side:auroraveil': [26, 10],
   // order 27: rooms (Trick Room sub 1, Gravity 2, Magic Room 6...) and terrains (sub 7) count down
   'field:room': [27, 1],
   'field:terrain': [27, 7],

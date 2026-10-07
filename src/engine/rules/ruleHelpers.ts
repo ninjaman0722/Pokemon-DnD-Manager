@@ -81,7 +81,8 @@ const STATUS_IDS: Record<string, string> = {
 
 export const statusId = (s: unknown): string => {
   const key = String(s ?? '').toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  return STATUS_IDS[key] || STATUS_IDS[key.replace(/ /g, '')] || key;
+  // Protect and its variants ('Spiky Shield Protected'...) share PS's one-turn protect volatile
+  return STATUS_IDS[key] || STATUS_IDS[key.replace(/ /g, '')] || (key.endsWith('protected') ? 'protect' : key);
 };
 
 /** The major statuses (one at a time; PS pokemon.status) by id, with the names the engine stores them under. */
@@ -89,7 +90,7 @@ const MAJOR_STATUS_NAMES: Record<string, string> = {
   brn: 'Burned', par: 'Paralyzed', slp: 'Asleep', frz: 'Frozen', psn: 'Poisoned', tox: 'Badly Poisoned'
 };
 /** Volatile conditions the engine stores (cleared on switch-out). */
-const VOLATILE_STATUS_IDS = ['confusion', 'flinch', 'attract', 'disable', 'taunt', 'encore', 'torment', 'healblock', 'focus energy', 'dragon cheer', 'leechseed', 'partiallytrapped'];
+const VOLATILE_STATUS_IDS = ['confusion', 'flinch', 'attract', 'disable', 'taunt', 'encore', 'torment', 'healblock', 'focus energy', 'dragon cheer', 'leechseed', 'partiallytrapped', 'protect', 'stall'];
 
 export const isMajorStatus = (s: unknown) => statusId(s) in MAJOR_STATUS_NAMES;
 export const isVolatileStatus = (s: unknown) => VOLATILE_STATUS_IDS.includes(statusId(s));

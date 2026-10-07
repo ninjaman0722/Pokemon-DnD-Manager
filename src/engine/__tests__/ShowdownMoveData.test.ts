@@ -219,10 +219,13 @@ describe('Protect family (PS data/moves.ts protect / kingsshield / silktrap ... 
   });
 
   it("Silk Trap protects and lowers the contact ATTACKER's Speed; a non-contact move is blocked with no drop", () => {
-    // Using Silk Trap gives the user the protection, not a Speed drop (PS silktrap has no boosts of its own)
+    // Using Silk Trap gives the user the protection, not a Speed drop (PS silktrap has no boosts of its own); the
+    // protection lasts this turn only (PS duration 1), so the foe's Earthquake later this turn is blocked
     const user = mon('target', 'opponent', { moves_details: move('silk-trap', 'bug', 'status', null) });
-    const used = turn([user, mon('attacker', 'player')], [['target', 'silk-trap', ['target']]]);
-    expect(after(used, 'target').status_conditions.map((s: any) => s.type)).toContain('Silk Trap Protected');
+    const used = turn([user, mon('attacker', 'player', { moves_details: move('earthquake', 'ground', 'physical', 100) })],
+      [['target', 'silk-trap', ['target']], ['attacker', 'earthquake', ['target']]]);
+    expect(hp(used, 'target')).toBe(200);
+    expect(after(used, 'target').status_conditions.map((s: any) => s.type)).not.toContain('Silk Trap Protected');
     expect(after(used, 'target').stat_stages.speed).toBe(0);
 
     const tackle = turn([mon('attacker', 'player', { moves_details: move('tackle', 'normal', 'physical', 40) }), shielded('Silk Trap Protected')], [['attacker', 'tackle', ['target']]]);

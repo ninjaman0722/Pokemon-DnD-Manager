@@ -4425,5 +4425,15 @@ export const MoveMechanics: Record<string, Rule[]> = {
         { "id": "apply_status", "parameters": { "target": "self", "status_name": "Asleep", "duration": 2, "replace": true, "heal_percent": 100 } }
       ]
     }
+  ],
+  // PS data/moves.ts tailwind: sideCondition, duration 4 (this turn + 3), Speed x2 (fields.ts SideConditionMechanics)
+  "tailwind": [
+    {
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
+      "conditions": [],
+      "actions": [
+        { "id": "set_side_condition", "parameters": { "condition": "Tailwind", "turns": 4, "log_text": "🌬️ The Tailwind blew from behind [name]'s team!" } }
+      ]
+    }
   ]
 };

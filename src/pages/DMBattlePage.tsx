@@ -36,6 +36,11 @@ const hazardList = (hazards?: Record<string, boolean | number>) =>
   Object.entries(hazards || {}).filter(([, v]) => v === true || Number(v) > 0)
     .map(([h, v]) => (Number(v) > 1 ? `${h} ×${v}` : h)).join(', ') || 'None';
 
+/** " · Tailwind (3 turns)": a side's side conditions with turns left. */
+const sideList = (conditions?: Record<string, boolean | number>) =>
+  Object.entries(conditions || {}).filter(([, v]) => v === true || Number(v) > 0)
+    .map(([c, v]) => ` · ${c}${typeof v === 'number' ? ` (${v} turn${v === 1 ? '' : 's'})` : ''}`).join('');
+
 export default function DMBattlePage() {
   const navigate = useNavigate();
   const { roomId } = useParams<{ roomId: string }>();
@@ -1012,7 +1017,7 @@ export default function DMBattlePage() {
               <div className="flex justify-between items-end mb-4 border-b border-[var(--color-primary)]/50 pb-2">
                 <Typography variant="h2" className="text-[var(--color-primary)] tracking-wider uppercase">Player Party</Typography>
                 <Typography variant="label" className="bg-[var(--bg-panel)] px-2 py-1 rounded shadow-inner">
-                  Hazards: {hazardList(session?.field_effects?.playerHazards)}
+                  Hazards: {hazardList(session?.field_effects?.playerHazards)}{sideList(session?.field_effects?.playerSideConditions)}
                 </Typography>
               </div>
               
@@ -1074,7 +1079,7 @@ export default function DMBattlePage() {
               <div className="flex justify-between items-end mb-4 border-b border-[var(--color-hp-low)]/50 pb-2">
                 <Typography variant="h2" className="text-[var(--color-hp-low)] tracking-wider uppercase">Enemies</Typography>
                 <Typography variant="label" className="bg-[var(--bg-panel)] px-2 py-1 rounded shadow-inner">
-                  Hazards: {hazardList(session?.field_effects?.opponentHazards)}
+                  Hazards: {hazardList(session?.field_effects?.opponentHazards)}{sideList(session?.field_effects?.opponentSideConditions)}
                 </Typography>
               </div>
               

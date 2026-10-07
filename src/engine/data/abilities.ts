@@ -7715,11 +7715,23 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "wind-rider": [
-    // PS windrider onTryHit: flags.wind move -> boost atk +1, return null (Tailwind start boost not modelled)
+    // PS windrider onTryHit: flags.wind move -> boost atk +1, return null
     {
       "event": { "id": "passive", "parameters": {} },
       "conditions": [],
       "actions": [{ "id": "absorb_damage", "parameters": { "move_flag": "wind", "effect": "Nullify Only", "boost_stat": "Attack", "boost_stages": 1 } }]
+    },
+    // PS windrider onSideConditionStart: Tailwind starts on its side -> +1 Atk
+    {
+      "event": { "id": "on_side_condition_start", "parameters": { "condition": "Tailwind" } },
+      "conditions": [],
+      "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "Attack", "stages": 1 } }]
+    },
+    // PS windrider onStart: `if (pokemon.side.sideConditions['tailwind'])` +1 Atk
+    {
+      "event": { "id": "on_enter_field", "parameters": {} },
+      "conditions": [{ "id": "check_side_condition", "parameters": { "target": "self", "condition": "Tailwind" } }],
+      "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "Attack", "stages": 1 } }]
     }
   ],
   "wonder-guard": [

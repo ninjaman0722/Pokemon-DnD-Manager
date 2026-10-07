@@ -84,6 +84,7 @@ export const ENGINE_EVENTS = [
   { id: 'on_turn_start', label: 'On Turn Start' },
   { id: 'on_turn_end', label: 'On Turn End', parameters: [{ id: 'residual_order', label: 'Order Slot (PS onResidualOrder: weather 1, Leftovers 5, Leech Seed 8, poison 9, burn 10, binding 13, Speed Boost 28; empty = last)', type: 'number', min: 1, max: 30 }, { id: 'residual_sub', label: 'Sub-Order (within the slot, after speed)', type: 'number', min: 0, max: 20 }] },
   { id: 'on_enter_field', label: 'On Enter Field' },
+  { id: 'on_side_condition_start', label: 'When a Side Condition Starts on Its Side (Wind Rider)', parameters: [{ id: 'condition', label: 'Side Condition (empty: any)', type: 'string', placeholder: 'e.g. Tailwind' }] },
   { id: 'on_attack_hit', label: 'On Attack Hit', parameters: [{ id: 'move_type', label: 'Move Category', type: 'dynamic_list', list_source: 'move_category' }, { id: 'owner', label: 'Whose Rule (Attacker: when it hits; Target: when it is hit)', type: 'select', options: ['Attacker', 'Target'] }] },
   { id: 'on_after_move', label: "After the User's Move Hits (once per move; damage = the move's total)" },
   { id: 'on_hit_taken', label: 'After Taking a Hit (own rules; not when abilities are bypassed)', parameters: [{ id: 'hit_result', label: 'Hit Result', type: 'select', options: ['Any', 'Blocked', 'Damaged'] }] },
@@ -125,6 +126,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_held_item', label: 'Entity Holds Item', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: ['Any Item', 'No Item', 'Specific Item'] }, { id: 'item_name', label: 'Item Name', type: 'dynamic_list', list_source: 'item', depends_on: { field: 'operator', value: 'Specific Item' } }] },
   { id: 'check_move_category', label: 'Move Category Is', parameters: [isOp, { id: 'value', label: 'Category', type: 'dynamic_list', list_source: 'move_category' }] },
   { id: 'check_move_type', label: 'Move Type Is', parameters: [isOp, { id: 'value', label: 'Type', type: 'dynamic_list', list_source: 'type' }] },
+  { id: 'check_side_condition', label: 'Side Condition Is on the Entity\'s Side (Tailwind)', parameters: [target, { id: 'condition', label: 'Side Condition', type: 'string', placeholder: 'e.g. Tailwind' }, { id: 'operator', label: 'Operator', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_hazard', label: 'Hazard Is on the Entity\'s Side', parameters: [target, { id: 'hazard_type', label: 'Hazard', type: 'dynamic_list', list_source: 'hazard' }, { id: 'operator', label: 'Layers', type: 'select', options: numberOps }, { id: 'layers', label: 'Layer Count (empty: any)', type: 'number', min: 1, max: 9 }] },
   { id: 'check_stat_comparison', label: 'Compare Stats', parameters: [{ id: 'target_a', label: 'Entity A', type: 'target_selector' }, { id: 'stat_a', label: 'Stat', type: 'select', options: ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'] }, { id: 'operator', label: 'Is', type: 'select', options: ['Greater Than', 'Less Than', 'Equal To'] }, { id: 'target_b', label: 'Entity B', type: 'target_selector' }] },
   {
@@ -551,6 +553,15 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       if (!move) return false;
       const rules = MoveMechanics[slug(move.name || move.id).replace(/'/g, '')] || [];
       return is(op, rules.some((r: any) => r.actions.some((a: any) => a.id === params.action_id)));
+    }
+
+    case 'check_side_condition': {
+      // A side condition (Tailwind) is on the entity's side (Wind Rider: PS side.sideConditions['tailwind'])
+      const resolved = subject();
+      if (!resolved) return false;
+      const all = context.session?.field_effects?.[`${resolved.side}SideConditions`] || {};
+      const has = Object.entries(all).some(([k, v]) => norm(k) === norm(params.condition) && (v === true || Number(v) > 0));
+      return op === 'Not Equal To' ? !has : has;
     }
 
     case 'check_hazard': {
@@ -1310,11 +1321,29 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         break;
       }
 
+      case 'set_side_condition': {
+        // PS side.addSideCondition: a side condition (Tailwind) on the user's side for `turns` turns (this one
+        // included: it counts down at the end of every turn, PS onSideResidualOrder 26); already there -> it fails
+        const field = context.session?.field_effects;
+        if (!field || !params.condition) break;
+        const target = eventTargetOf(context);
+        const side = norm(params.side) === 'target side' && target ? target.side : user.side;
+        const all = field[`${side}SideConditions`] = field[`${side}SideConditions`] || {};
+        const name = String(params.condition);
+        if (all[name] === true || Number(all[name]) > 0) {
+          result.badges.push('❌ But it failed!');
+          break;
+        }
+        all[name] = Number(params.turns) > 0 ? Number(params.turns) : true;
+        result.badges.push(fillLog(params.log_text || `🌬️ ${name} started on the ${side}'s side!`, { '[name]': userName, '[ability]': abilityName(user) }));
+        break;
+      }
+
       case 'swap_side_conditions': {
         // PS courtchange onHitField: the two sides trade their side conditions (hazards, Tailwind)
         const field = context.session?.field_effects;
         if (!field) break;
-        for (const kind of ['Hazards', 'Tailwind']) {
+        for (const kind of ['Hazards', 'SideConditions']) {
           const mine = field[`player${kind}`];
           field[`player${kind}`] = field[`opponent${kind}`] ?? null;
           field[`opponent${kind}`] = mine ?? null;

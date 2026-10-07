@@ -41,6 +41,10 @@ export const StatusDurations: Record<string, StatusDuration> = {
   // PS conditions.ts partiallytrapped: duration random(5, 7) ('4-5 turns' of damage), 8 with the source's Grip Claw;
   // boundDivisor 8, 6 with Binding Band; ends when the source leaves
   partiallytrapped: { roll: [4, 5], add: 1, values: { divisor: 8 }, ends_with_source: true, end_text: '🌀 [name] was freed!', label: 'How many turns is [name] trapped?' },
+  // PS data/moves.ts protect.condition (and every variant): duration 1
+  protect: { turns: 1 },
+  // PS data/conditions.ts stall: duration 2 (its counter is set by the stalling move, TurnMoveExecutor)
+  stall: { turns: 2 },
   // PS moves.ts taunt.condition: duration 3, +1 if the target already moved this turn
   taunt: { turns: 3, if_acted: 1, end_text: "😤 [name]'s taunt wore off!" },
   // PS moves.ts encore.condition: duration 3, +1 if it already moved; fails on a failencore move or no last move
