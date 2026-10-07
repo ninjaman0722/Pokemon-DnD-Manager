@@ -104,6 +104,79 @@ const confusion: Rule[] = [
   }
 ];
 
+// PS data/conditions.ts frz: onBeforeMove thaws 20% of the time (the table rolls) or always with a defrost move
+// (onModifyMove: Flame Wheel, Scald, Sacred Fire...); onDamagingHit thaws on a damaging Fire hit (not Polar Flare) and
+// onAfterMoveSecondary on a thawsTarget move (Scald, Scorching Sands, Steam Eruption...).
+const freeze: Rule[] = [
+  {
+    event: { id: "on_before_move", parameters: { priority: 10 } },
+    conditions: [{ id: "check_move_flag", parameters: { flag_value: "defrost", operator: "Equal To" } }],
+    actions: [
+      { id: "cure_status", parameters: { target: "self", status_name: "freeze" } },
+      { id: "display_badge", parameters: { target: "self", text: "🔥 [name] thawed itself out with its move!" } }
+    ]
+  },
+    {
+      event: { id: "on_before_move", parameters: { priority: 10 } },
+      conditions: [
+        { id: "check_move_flag", parameters: { flag_value: "defrost", operator: "Not Equal To" } },
+        {
+          id: "check_chance",
+          parameters: { chance: 20.0, override_key: "willThaw" }
+        }
+      ],
+      actions: [
+        {
+          id: "cure_status",
+          parameters: { target: "self", status_name: "freeze" }
+        },
+        {
+          id: "display_badge",
+          parameters: { target: "self", text: "🔥 [name] thawed out!" }
+        }
+      ]
+    },
+    {
+      event: { id: "on_before_move", parameters: { priority: 10 } },
+      conditions: [
+        { id: "check_move_flag", parameters: { flag_value: "defrost", operator: "Not Equal To" } },
+        {
+          id: "check_chance",
+          parameters: { chance: 20.0, override_key: "willThaw", operator: "Invert" }
+        }
+      ],
+      actions: [
+        {
+          id: "skip_turn",
+          parameters: {}
+        },
+        {
+          id: "display_badge",
+          parameters: { target: "self", text: "❄️ [name] is frozen solid." }
+        }
+      ]
+    },
+  {
+    event: { id: "on_hit_taken", parameters: { hit_result: "Damaged" } },
+    conditions: [
+      { id: "check_move_type", parameters: { operator: "Equal To", value: "Fire" } },
+      { id: "check_move_name", parameters: { operator: "Not Equal To", value: "polar-flare" } }
+    ],
+    actions: [
+      { id: "cure_status", parameters: { target: "self", status_name: "freeze" } },
+      { id: "display_badge", parameters: { target: "self", text: "🔥 [name] was thawed out by the fire!" } }
+    ]
+  },
+  {
+    event: { id: "on_hit_taken", parameters: {} },
+    conditions: [{ id: "check_move_flag", parameters: { flag_value: "thawstarget", operator: "Equal To" } }],
+    actions: [
+      { id: "cure_status", parameters: { target: "self", status_name: "freeze" } },
+      { id: "display_badge", parameters: { target: "self", text: "🔥 [name] thawed out!" } }
+    ]
+  }
+];
+
 const sleep: Rule[] = [
   // PS slp.onBeforeMove (priority 10), after the counter (engine): 'cant' unless the move is sleepUsable (Sleep Talk, Snore)
   {
@@ -335,86 +408,8 @@ export const StatusMechanics: Record<string, Rule[]> = {
   ],
   "asleep": sleep,
   "sleep": sleep,
-  "frozen": [
-    {
-      event: { id: "on_before_move", parameters: { priority: 10 } },
-      conditions: [
-        {
-          id: "check_chance",
-          parameters: { chance: 20.0, override_key: "willThaw" }
-        }
-      ],
-      actions: [
-        {
-          id: "cure_status",
-          parameters: { target: "self", status_name: "frozen" }
-        },
-        {
-          id: "display_badge",
-          parameters: { target: "self", text: "🔥 [name] thawed out!" }
-        }
-      ]
-    },
-    {
-      event: { id: "on_before_move", parameters: { priority: 10 } },
-      conditions: [
-        {
-          id: "check_chance",
-          parameters: { chance: 20.0, override_key: "willThaw", operator: "Invert" }
-        }
-      ],
-      actions: [
-        {
-          id: "skip_turn",
-          parameters: {}
-        },
-        {
-          id: "display_badge",
-          parameters: { target: "self", text: "❄️ [name] is frozen solid." }
-        }
-      ]
-    }
-  ],
-  "freeze": [
-    {
-      event: { id: "on_before_move", parameters: { priority: 10 } },
-      conditions: [
-        {
-          id: "check_chance",
-          parameters: { chance: 20.0, override_key: "willThaw" }
-        }
-      ],
-      actions: [
-        {
-          id: "cure_status",
-          parameters: { target: "self", status_name: "freeze" }
-        },
-        {
-          id: "display_badge",
-          parameters: { target: "self", text: "🔥 [name] thawed out!" }
-        }
-      ]
-    },
-    {
-      event: { id: "on_before_move", parameters: { priority: 10 } },
-      conditions: [
-        {
-          id: "check_chance",
-          parameters: { chance: 20.0, override_key: "willThaw", operator: "Invert" }
-        }
-      ],
-      actions: [
-        {
-          id: "skip_turn",
-          parameters: {}
-        },
-        {
-          id: "display_badge",
-          parameters: { target: "self", text: "❄️ [name] is frozen solid." }
-        }
-      ]
-    }
-  ],
+  "frozen": freeze,
+  "freeze": freeze,
   "infatuated": [
     {
       event: { id: "on_before_move", parameters: { priority: 2 } },

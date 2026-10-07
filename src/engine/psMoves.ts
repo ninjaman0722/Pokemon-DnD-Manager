@@ -23,6 +23,7 @@ export interface PsMove {
   hasSecondary?: boolean;
   ignoreImmunity?: boolean | Record<string, boolean>;
   breaksProtect?: boolean;
+  thawsTarget?: boolean;
   ohko?: boolean | string;
   accuracy?: true;
   ignoreEvasion?: boolean;

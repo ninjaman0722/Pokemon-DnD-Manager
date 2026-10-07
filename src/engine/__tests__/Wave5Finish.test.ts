@@ -14,6 +14,9 @@ const moves: Record<string, any> = {
   Splash: status('Splash'),
   'Shadow Ball': { name: 'Shadow Ball', type: 'ghost', category: 'special', power: 80, accuracy: 100 },
   'Ice Beam': { name: 'Ice Beam', type: 'ice', category: 'special', power: 90, accuracy: 100 },
+  Ember: { name: 'Ember', type: 'fire', category: 'special', power: 40, accuracy: 100 },
+  Scald: { name: 'Scald', type: 'water', category: 'special', power: 80, accuracy: 100 },
+  'Flame Wheel': { name: 'Flame Wheel', type: 'fire', category: 'physical', power: 60, accuracy: 100 },
   'Bullet Seed': { name: 'Bullet Seed', type: 'grass', category: 'physical', power: 25, accuracy: 100 },
   'Population Bomb': { name: 'Population Bomb', type: 'normal', category: 'physical', power: 20, accuracy: 90 }
 };
@@ -208,5 +211,32 @@ describe('Strong Winds (PS data/conditions.ts deltastream.onEffectiveness: super
     const get = turn([mon('a', 'player', { ability_id: 'gale', custom_ability, turns_on_field: undefined }), mon('t', 'opponent', { types: ['dragon', 'flying'] })], { a: ['Ice Beam', 't'] });
     const dragon = turn([mon('a', 'player'), mon('t', 'opponent', { types: ['dragon'] })], { a: ['Ice Beam', 't'] });
     expect(get('t').current_hp).toBe(dragon('t').current_hp);
+  });
+});
+
+describe('Freeze thaws (PS data/conditions.ts frz: onBeforeMove defrost flag, onDamagingHit Fire, onAfterMoveSecondary thawsTarget)', () => {
+  const frozen = () => [{ type: 'Frozen' }];
+  const stillFrozen = (c: any) => has(c, /frozen|freeze/i);
+  it('a defrost move thaws its user with no roll; other moves roll the 20%', () => {
+    const get = turn([mon('a', 'player', { status_conditions: frozen() }), mon('t', 'opponent')], { a: ['Flame Wheel', 't'] });
+    expect(stillFrozen(get('a'))).toBe(false);
+    expect(get('t').current_hp).toBeLessThan(200);
+    expect(get.res.rolls.some((r: any) => /willThaw/.test(r.key))).toBe(false);
+    const tackle = turn([mon('a', 'player', { status_conditions: frozen() }), mon('t', 'opponent')], { a: ['Tackle', 't'] });
+    expect(tackle.res.rolls.some((r: any) => /willThaw/.test(r.key))).toBe(true);
+    expect(stillFrozen(tackle('a'))).toBe(true);
+  });
+  it('a damaging Fire hit or Scald (thawsTarget) thaws the target; a Normal hit does not', () => {
+    const hitBy = (moveName: string) => stillFrozen(turn([mon('a', 'player'), mon('t', 'opponent', { status_conditions: frozen() })], { a: [moveName, 't'] })('t'));
+    expect(hitBy('Ember')).toBe(false);
+    expect(hitBy('Scald')).toBe(false);
+    expect(hitBy('Tackle')).toBe(true);
+  });
+  it('homebrew: a custom Fire move thaws the target, and a custom move flagged defrost thaws its user', () => {
+    const Blaze = { name: 'Blaze', type: 'fire', category: 'physical', power: 50, accuracy: 100, custom: true, flags: ['contact', 'protect'] };
+    const Thaw = { name: 'Thaw', type: 'normal', category: 'physical', power: 50, accuracy: 100, custom: true, flags: ['protect', 'defrost'] };
+    const a = (extra: any = {}) => mon('a', 'player', { moves_details: { ...moves, Blaze, Thaw }, ...extra });
+    expect(stillFrozen(turn([a(), mon('t', 'opponent', { status_conditions: frozen() })], { a: ['Blaze', 't'] })('t'))).toBe(false);
+    expect(stillFrozen(turn([a({ status_conditions: frozen() }), mon('t', 'opponent')], { a: ['Thaw', 't'] })('a'))).toBe(false);
   });
 });

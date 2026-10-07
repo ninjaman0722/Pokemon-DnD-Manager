@@ -52,6 +52,7 @@ for (const [id, m] of Object.entries(Moves)) {
   if (m.secondary || m.secondaries) e.hasSecondary = true;
   if (m.ignoreImmunity) e.ignoreImmunity = m.ignoreImmunity;
   if (m.breaksProtect) e.breaksProtect = true;
+  if (m.thawsTarget) e.thawsTarget = true;
   if (m.ohko) e.ohko = m.ohko;
   // Never-miss moves and evasion-ignoring moves (PS sim/battle-actions.ts hitStepAccuracy: accuracy true, ignoreEvasion)
   if (m.accuracy === true) e.accuracy = true;

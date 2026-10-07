@@ -31,6 +31,7 @@ import { getAbilityTriggers, abilityHas } from '../rules/triggers';
 import moveGroups from '../data/moveGroups.json';
 import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, isMajorStatus, statusId } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
+import { StatusMechanics } from '../data/statuses';
 import { showdownMoveRules, mergeMoveRules } from '../ShowdownMoveRules';
 import { withShowdownData, getPsMove, toPsId } from '../psMoves';
 import { getTypeMultiplier } from '../TypeDictionary';
@@ -991,6 +992,17 @@ export function executeMoveAction(
         checkAndTriggerHPMilestones(target, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, previousHp, true, pendingPivots, false, moveWithTriggers);
       }
 
+      // The target's statuses react to the hit (PS frz.onDamagingHit / onAfterMoveSecondary: a Fire hit or a
+      // thawsTarget move thaws it); Mold Breaker doesn't matter to a status
+      if ((moveData.category || 'physical').toLowerCase() !== 'status' && target.current_hp > 0) {
+        const statusRules = (target.status_conditions || []).flatMap((s: any) => StatusMechanics[String(s.type || '').toLowerCase()] || []);
+        const thawRes = runRules('on_hit_taken', Array.from(new Set<any>(statusRules)), {
+          attacker: target, target: actor, activeCombatants: activeStates, move: moveData, session, dmOverrides,
+          hitResult: shieldBlocked ? 'Blocked' : dmg > 0 ? 'Damaged' : 'None',
+          actionDetails: { moveCategory: moveData.category || 'Any', damageTaken: dmg, moveName, move: moveData }
+        });
+        applyRuleUpdates(thawRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+      }
       // The target's own after-hit rules (Disguise / Ice Face form breaks, Gulp Missile spit-back)
       if (!attackerBypasses && (moveData.category || 'physical').toLowerCase() !== 'status') {
         const actorWasUp = actor.current_hp > 0;

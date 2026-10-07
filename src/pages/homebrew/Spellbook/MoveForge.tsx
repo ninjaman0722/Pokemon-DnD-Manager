@@ -77,7 +77,9 @@ const MOVE_FLAGS = [
   { value: 'wind', label: 'Wind (Wind Rider)' },
   { value: 'dance', label: 'Dance (Dancer)' },
   { value: 'heal', label: 'Healing (Triage)' },
-  { value: 'recoil', label: 'Recoil (Reckless)' }
+  { value: 'recoil', label: 'Recoil (Reckless)' },
+  { value: 'defrost', label: 'Thaws the User (Flame Wheel)' },
+  { value: 'thawstarget', label: 'Thaws the Target (Scald)' }
 ];
 
 const BASE_IDS = Object.keys(MoveMechanics);

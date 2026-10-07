@@ -137,7 +137,8 @@ const PS_DERIVED_FLAGS: Record<string, (ps: PsMove) => boolean> = {
   multihit: ps => !!ps.multihit,
   secondary: ps => !!ps.hasSecondary,
   ohko: ps => !!ps.ohko,
-  sleepusable: ps => !!ps.sleepUsable
+  sleepusable: ps => !!ps.sleepUsable,
+  thawstarget: ps => !!ps.thawsTarget
 };
 
 /**

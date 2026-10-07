@@ -230,7 +230,10 @@ export function calculateTurnPreview(
       }
 
       if (['frozen', 'freeze'].includes(condType)) {
-        if (dmOverrides[`willThaw_${id}`] === true) {
+        // PS frz.onBeforeMove: a defrost move (Flame Wheel, Scald...) thaws its user, no roll
+        const defrosts = action.type === 'FIGHT' && !!action.moveName &&
+          moveHasFlag(withShowdownData({ name: action.moveName, ...(actor.moves_details?.[action.moveName] || {}) }), 'defrost');
+        if (defrosts || dmOverrides[`willThaw_${id}`] === true) {
           clearStatus(['frozen', 'freeze']);
         } else {
           isImmobilized = true;
