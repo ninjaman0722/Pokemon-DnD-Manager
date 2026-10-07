@@ -64,7 +64,9 @@ export function showdownMoveRules(move: any): Rule[] {
   const primaryTarget = SELF_TARGETS.includes(ps.target) ? 'self' : 'target';
 
   onHit.push(...effectActions(ps, primaryTarget, 100, false));
-  if (ps.heal) onHit.push({ id: 'restore_hp', parameters: { target: primaryTarget, heal_type: 'Percent Max HP', amount: String(percentOf(ps.heal)) } });
+  // PS target 'allies' (Life Dew): the heal lands on the user and every ally, once per move
+  if (ps.heal && ps.target === 'allies') afterMove.push({ id: 'restore_hp', parameters: { target: 'all_allies', heal_type: 'Percent Max HP', amount: String(percentOf(ps.heal)) } });
+  else if (ps.heal) onHit.push({ id: 'restore_hp', parameters: { target: primaryTarget, heal_type: 'Percent Max HP', amount: String(percentOf(ps.heal)) } });
   if (ps.drain) onHit.push({ id: 'restore_hp', parameters: { target: 'self', heal_type: 'Percent Damage Dealt', amount: String(percentOf(ps.drain)) } });
 
   // PS confusion.onStart: `const min = sourceEffect?.id === 'axekick' ? 3 : 2`

@@ -213,3 +213,19 @@ describe('Smack Down cancels a Fly / Bounce in progress (PS data/moves.ts smackd
   it('official: a grounded-type Pokémon mid Fly is hit, grounded, and its Fly is cancelled', () => check('Smack Down'));
   it('homebrew: a custom move applying Smack Down does the same', () => check('Swat'));
 });
+
+describe('Life Dew heals the user and its allies by 1/4 (PS data/moves.ts lifedew: heal [1, 4], target allies)', () => {
+  const field = (move: string, details: any) => turn([
+    mon('a', 'player', { current_hp: 100, moves_details: { ...moves, [move]: details } }), mon('b', 'player', { current_hp: 100 }), mon('f', 'opponent', { current_hp: 100 })
+  ], { a: [move, 'a'] });
+  it('official: both allies +50 (200 / 4), the foe nothing', () => {
+    const get = field('Life Dew', { ...status('Life Dew'), type: 'water' });
+    expect([get('a').current_hp, get('b').current_hp, get('f').current_hp]).toEqual([150, 150, 100]);
+  });
+  it('homebrew: a custom move restoring 25% on all_allies after the move does the same', () => {
+    const dew = { ...status('Dew'), id: 'dew', custom: true, priority: 0, flags: [],
+      triggers: [{ event: { id: 'on_after_move' }, conditions: [], actions: [{ id: 'restore_hp', parameters: { target: 'all_allies', heal_type: 'Percent Max HP', amount: '25' } }] }] };
+    const get = field('Dew', dew);
+    expect([get('a').current_hp, get('b').current_hp, get('f').current_hp]).toEqual([150, 150, 100]);
+  });
+});
