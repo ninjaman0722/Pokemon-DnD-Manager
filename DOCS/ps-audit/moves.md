@@ -565,6 +565,7 @@ Each line: ids — PS behaviour (PS data/moves.ts key + decisive field). Severit
   - FIXED 8aa5b40 (pickpocket_steal swap; Sticky Hold blocks)
 - [med] gastro-acid (2492), worry-seed (2566), simple-beam (2864), entrainment (2876), role-play (1967), skill-swap (2066), core-enforcer* (3468) — ability set/suppress; ours only checks the unsuppressable/cannot_be_copied blocks (TurnMoveExecutor.ts:523-533), never changes the ability.
   - PARTLY 2619741: Gastro Acid suppresses the ability; the ability-changing moves are still stubs
+  - FIXED 1be7e75 (set_ability; Core Enforcer = gastro-acid if has_acted; the new ability does not fire its on-entry effect)
 - [med] soak (2840), reflect-type (2941), magic-powder (3671) — type change ("target.setType('Water')").
   - FIXED 67ddc9d (set_type Replace / Copy Target; Arceus / Silvally fail via check_species)
 - [med] transform (1514) — onHit "return pokemon.transformInto(target);" (our Imposter path has a transform action, but the move doesn't use it).
