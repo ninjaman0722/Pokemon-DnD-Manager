@@ -560,6 +560,7 @@ Each line: ids — PS behaviour (PS data/moves.ts key + decisive field). Severit
   - PARTLY 4bc907e: Wide Guard, Quick Guard, Crafty Shield done too; Mat Block left (needs the first-turn check, Wave 6 Fake Out group)
 - [med] gravity (2353), chilly-reception (4299), teatime (3703) — pseudoWeather 'gravity' (accuracy ×5/3, grounds all, 5 turns); chillyreception "weather: 'snowscape'," + "selfSwitch: true,"; teatime eats every active Pokémon's Berry.
   - PARTLY b77d97f: Gravity done (field condition on both sides); Chilly Reception, Teatime left
+  - FIXED be83b30 (Chilly Reception pivot_move + PS weather; Teatime eat_berry on everyone)
 - [med] trick (1955), switcheroo (2640) — onHit swaps held items ("source.setItem(yourItem)"…).
   - FIXED 8aa5b40 (pickpocket_steal swap; Sticky Hold blocks)
 - [med] gastro-acid (2492), worry-seed (2566), simple-beam (2864), entrainment (2876), role-play (1967), skill-swap (2066), core-enforcer* (3468) — ability set/suppress; ours only checks the unsuppressable/cannot_be_copied blocks (TurnMoveExecutor.ts:523-533), never changes the ability.
