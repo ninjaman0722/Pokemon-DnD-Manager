@@ -10,6 +10,7 @@ import {
   doesCombatantBlockExplosions,
   evaluateTypeInterception,
   findMoveRedirector,
+  followMeDrawer,
   isBreakableAbility,
   makesContact,
   formatAbilityName,
@@ -46,7 +47,9 @@ import {
   revertCombatantState,
   handleEntryFieldResolution,
   handleFaintAbilities,
-  triggerEjectPacks
+  triggerEjectPacks,
+  recordTurnMove,
+  bumpFieldCounters
 } from './TurnShared';
 
 /**
@@ -78,6 +81,23 @@ function recordFoeHit(target: any, actor: any, move: any, damage: number) {
 /** The combatant as its item alone sees it (Mold Breaker ignores abilities, not items) and as its ability alone does. */
 const withoutAbility = (c: any) => ({ ...c, ability_id: 'none', ability: null, custom_ability: null });
 const withoutItem = (c: any) => ({ ...c, held_item_consumed: true });
+
+/**
+ * PS sim/battle-actions.ts runMove deductPP: the move loses 1 PP, plus 1 per foe with Pressure it aims at
+ * (pressure.onDeductPP, not an ally's). Also used for a Pledge that waits for its partner (it already ran).
+ */
+export function spendMovePP(actor: any, moveName: string, targetIds: string[], activeStates: any[], state: any, nextLogs: string[]) {
+  const slot = actor.moves_details?.[moveName];
+  if (!slot) return;
+  const currentPP = slot.pp !== undefined ? slot.pp : 20;
+  if (currentPP <= 0) {
+    nextLogs.push(`⚠️ ${actor.name || actor.species_id} is out of PP for ${moveName.replace(/-/g, ' ')}!`);
+    return;
+  }
+  const pressure = targetIds.map(id => activeStates.find((c: any) => c.id === id))
+    .filter((t: any) => t && t.side !== actor.side && checkDynamicProperty(t, state, 'pressure')).length;
+  slot.pp = Math.max(0, currentPP - 1 - pressure);
+}
 
 export function executeMoveAction(
   actor: any,
@@ -345,17 +365,8 @@ export function executeMoveAction(
   const lockedInto = !bouncedMove && !isDancerTriggered
     ? actor.status_conditions?.find((s: any) => statusId(s.type) === 'lockedmove' && sameMove(s.move)) : null;
   // A called move (Sleep Talk, Metronome, Dancer) uses no PP (PS useMove)
-  if (actor.moves_details?.[moveName] && !bouncedMove && !isDancerTriggered && !lockedInto) {
-    const currentPP = actor.moves_details[moveName].pp !== undefined ? actor.moves_details[moveName].pp : 20;
-    if (currentPP <= 0) {
-      nextLogs.push(`⚠️ ${actorLogName} is out of PP for ${moveName.replace(/-/g, ' ')}!`);
-    } else {
-      // PS battle-actions.ts useMoveInner: runEvent('DeductPP') per pressure target; pressure.onDeductPP gives 1 per
-      // foe holder the move aims at (not an ally's)
-      const pressure = (preview.targetResolutions || []).map((r: any) => findActive(r.targetId))
-        .filter((t: any) => t && t.side !== actor.side && checkDynamicProperty(t, engineContext, 'pressure')).length;
-      actor.moves_details[moveName].pp = Math.max(0, currentPP - 1 - pressure);
-    }
+  if (!bouncedMove && !isDancerTriggered && !lockedInto) {
+    spendMovePP(actor, moveName, (preview.targetResolutions || []).map((r: any) => r.targetId), activeStates, engineContext, nextLogs);
   }
 
   nextLogs.push(`⚔️ ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`);
@@ -380,10 +391,7 @@ export function executeMoveAction(
   session.field_effects.last_move = moveName;
   // The moves used this turn, in order (PS battle.lastSuccessfulMoveThisTurn: Fusion Bolt / Flare; Round): the user's
   // check_turn_move conditions read the ones before turn_move_index. Cleared at the end of the turn.
-  const turnMoves = session.field_effects.moves_this_turn = session.field_effects.moves_this_turn || [];
-  actor.turn_move_index = turnMoves.length;
-  const turnMove = { move: toPsId(moveName), side: actor.side, success: false };
-  turnMoves.push(turnMove);
+  const turnMove = recordTurnMove(session, actor, moveName);
 
   // Extreme weather stops a move before it runs (PS data/conditions.ts desolateland / primordialsea onTryMove)
   const weatherFailure = weatherBlocksMove(actor, { ...moveData, name: moveData.name || moveName }, engineContext);
@@ -400,13 +408,7 @@ export function executeMoveAction(
   }
   // PS echoedvoice.onTryMove addPseudoWeather (duration 2; onFieldRestart multiplier++ up to 5 once per turn): a field
   // counter ([field.<name>]) that starts at 1 and rises each turn the move is used again; it ends after a turn without it
-  for (const p of getMovePassiveParams(actor, moveData, engineContext, 'field_counter')) {
-    const counters = session.field_effects.counters = session.field_effects.counters || {};
-    const name = String(p.name || toPsId(moveName));
-    const counter = counters[name];
-    if (!counter) counters[name] = { value: 1, fresh: true };
-    else if (!counter.fresh) Object.assign(counter, { value: Math.min(Number(p.max) || 5, counter.value + 1), fresh: true });
-  }
+  bumpFieldCounters(session, actor, moveData, moveName, engineContext);
 
   // Libero / Protean type-change
   const isLiberoProtean = checkDynamicProperty(actor, engineContext, 'type_change_on_move_use') ||
@@ -669,11 +671,7 @@ export function executeMoveAction(
       // PS followme / ragepowder onFoeRedirectTarget (priority 1, before Lightning Rod; sim/pokemon.ts getMoveTargets: not
       // a tracksTarget move: Snipe Shot, Stalwart, Propeller Tail = track_target): a foe's single-target move goes to the holder
       const tracksTarget = getMovePassiveParams(actor, moveData, engineContext, 'track_target').length > 0;
-      const singleTarget = new Set(preview.targetResolutions.map((r: any) => r.targetId)).size === 1 && res.targetId !== actor.id &&
-        (psTarget ? ['normal', 'any', 'adjacentFoe', 'randomNormal'].includes(psTarget) : !isStatusCategory || String(moveData.target || 'selected-pokemon') === 'selected-pokemon');
-      const drawer = !tracksTarget && singleTarget ? activeStates.find((o: any) => o.side !== actor.side && o.current_hp > 0 && o.id !== res.targetId &&
-        getHolderPassives(o, engineContext, 'redirect_moves').some((p: any) => !p.parameters?.powder ||
-          !((actor.types || []).some((t: string) => t.toLowerCase() === 'grass') || checkDynamicProperty(actor, engineContext, 'powder_immunity')))) : null;
+      const drawer = followMeDrawer(actor, moveData, preview.targetResolutions.map((r: any) => r.targetId), res.targetId, activeStates, engineContext);
       if (drawer) {
         nextLogs.push(`🎯 ${drawer.name || drawer.species_id} drew the attack!`);
         res.targetId = drawer.id;

@@ -32,7 +32,7 @@ import {
 } from './turn/TurnShared';
 
 import { checkImmobilization } from './turn/TurnImmobilization';
-import { executeMoveAction } from './turn/TurnMoveExecutor';
+import { executeMoveAction, spendMovePP } from './turn/TurnMoveExecutor';
 import { recordRolls, rollFor, type Roll } from './rolls';
 import { toPsId, withShowdownData } from './psMoves';
 import { applyTransformation, markTransformationUsed, transformationOption, type Transformation } from './transformations';
@@ -293,7 +293,27 @@ function runTurn(
       isImmobilized = checkImmobilization(actor, activeStates, session, dmOverrides, hpUpdates, statusUpdates, statStageUpdates, nextLogs, move);
     }
 
-    if (isImmobilized) continue;
+    if (isImmobilized) {
+      // PS conditions.ts lockedmove: a lost turn (paralysis, flinch, confusion, sleep) doesn't restart the lock, so it
+      // runs out at this turn's end; it confuses only if this was its last turn (onEnd: trueDuration <= 1), and never
+      // a sleeping Pokémon (onResidual deletes it). Rollout / Ice Ball just end.
+      if (lock) {
+        lock.uses_left = (Number(lock.uses_left) || 1) - 1;
+        actor.status_conditions = actor.status_conditions.filter((s: any) => s !== lock);
+        statusUpdates[actor.id] = actor.status_conditions;
+        const move = withShowdownData({ name: lock.move, ...(actor.moves_details?.[lock.move] || {}) });
+        const spec = getMovePassiveParams(actor, move, engineContext, 'lock_move')[0];
+        const asleep = (actor.status_conditions || []).some((s: any) => statusId(s.type) === 'slp');
+        if (lock.uses_left <= 0 && !asleep && [true, 'true'].includes(spec?.confuse_after) && actor.current_hp > 0) {
+          nextLogs.push(`😵 ${actorLogName} became confused due to fatigue!`);
+          const tired = runRules('on_after_move', [{ event: { id: 'on_after_move', parameters: {} }, conditions: [],
+            actions: [{ id: 'apply_status', parameters: { target: 'self', status_name: 'Confused' } }] }] as any,
+            { attacker: actor, target: actor, activeCombatants: activeStates, session, dmOverrides });
+          applyRuleUpdates(tired, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+        }
+      }
+      continue;
+    }
 
     if (preview.type === 'SWITCH' && preview.actionDetails.newPokemonId) {
       const isGhost = actor.types?.some((t: string) => t.toLowerCase() === 'ghost');
@@ -407,6 +427,8 @@ function runTurn(
       const partner = combo ? laterUse(combo.partners, true) : -1;
       if (partner > here) {
         const ally = findActive(previewActions[partner].pokemonId);
+        // the waiting Pledge has already run (PS runMove deducts PP before onPrepareHit)
+        spendMovePP(actor, moveName, (preview.targetResolutions || []).map((r: any) => r.targetId), activeStates, engineContext, nextLogs);
         nextLogs.push(`⏳ ${actorLogName} is waiting for ${ally.name || ally.species_id}'s move...`);
         ally.combo_source = toPsId(moveName); // check_combatant_field combo_source (PS move.sourceEffect)
         moveUp(partner);

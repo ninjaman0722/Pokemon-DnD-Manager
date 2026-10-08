@@ -3,6 +3,7 @@ import {
   formatAbilityName,
   checkDynamicProperty,
   getPassiveActionParameters,
+  getMovePassiveParams,
   resolveCustomAbilityLog
 } from '../CombatantProperties';
 
@@ -674,6 +675,35 @@ export function handleEntryFieldResolution(
   }
 
   checkAndTriggerStatDropMilestones(inCombatant, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
+}
+
+/**
+ * Records `actor`'s move in the turn's move list (session.field_effects.moves_this_turn, PS
+ * battle.lastSuccessfulMoveThisTurn: Fusion Bolt / Flare, Round; check_turn_move reads the ones before the user's
+ * turn_move_index). Returns the entry; the caller sets `success`. Cleared at the end of the turn (TurnResolver).
+ */
+export function recordTurnMove(session: any, actor: any, moveName: string) {
+  session.field_effects = session.field_effects || {};
+  const turnMoves = session.field_effects.moves_this_turn = session.field_effects.moves_this_turn || [];
+  actor.turn_move_index = turnMoves.length;
+  const turnMove = { move: String(moveName).toLowerCase().replace(/[^a-z0-9]/g, ''), side: actor.side, success: false };
+  turnMoves.push(turnMove);
+  return turnMove;
+}
+
+/**
+ * PS echoedvoice.onTryMove addPseudoWeather (duration 2; onFieldRestart multiplier++ up to 5 once per turn): a
+ * field_counter move's counter ([field.<name>]) starts at 1 and rises each turn the move is used again.
+ */
+export function bumpFieldCounters(session: any, actor: any, moveData: any, moveName: string, state: any) {
+  for (const p of getMovePassiveParams(actor, moveData, state, 'field_counter')) {
+    session.field_effects = session.field_effects || {};
+    const counters = session.field_effects.counters = session.field_effects.counters || {};
+    const name = String(p.name || String(moveName).toLowerCase().replace(/[^a-z0-9]/g, ''));
+    const counter = counters[name];
+    if (!counter) counters[name] = { value: 1, fresh: true };
+    else if (!counter.fresh) Object.assign(counter, { value: Math.min(Number(p.max) || 5, counter.value + 1), fresh: true });
+  }
 }
 
 /**

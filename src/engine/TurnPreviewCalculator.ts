@@ -1,12 +1,30 @@
 import { calculateBaseRawDamage, calculateConfusionDamage, weatherBlocksMove } from './DamageCalculator';
 import { getEffectiveSpeed, getInitiativeScore, getFractionalPriority, speedContext } from './turnOrder';
 import { moveSecondaryStatuses } from './ShowdownMoveRules';
-import { withShowdownData } from './psMoves';
+import { toPsId, withShowdownData } from './psMoves';
+import { bumpFieldCounters, recordTurnMove } from './turn/TurnShared';
+import { mergeMoveRules, showdownMoveRules } from './ShowdownMoveRules';
+import { MoveMechanics } from './data/MoveMechanics';
+import { StatusMechanics } from './data/statuses';
 import { moveHasFlag, statusMatches, isMajorStatus } from './rules/ruleHelpers';
 import { statusTurnsKey } from './rules/RuleEvaluator';
-import { checkDynamicProperty, getMovePassiveParams, getModifiedMovePriority, getAbilityStatusOverrideKey, getCritChance, typeMultiplierIgnoringImmunity, getModifiedMoveType } from './CombatantProperties';
+import { checkDynamicProperty, followMeDrawer, getMovePassiveParams, getModifiedMovePriority, getAbilityStatusOverrideKey, getCritChance, typeMultiplierIgnoringImmunity, getModifiedMoveType } from './CombatantProperties';
 import { moveRollKey, secondaryRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from './rolls';
 import { getMultiHitRange, getTargetOptions, hitAllocationKey, parentalBondModifier, partyStrikers, rollHitTargets, type HitAllocation } from './battleSetup';
+
+/** The status a move gives its user that draws the foes' moves (Follow Me / Rage Powder: a redirect_moves passive). */
+function redirectStatusOf(move: any): string | undefined {
+  const slug = String(move?.name || '').toLowerCase().trim().replace(/[\s_]+/g, '-').replace(/'/g, '');
+  const rules = move?.custom ? move.triggers || [] : mergeMoveRules(showdownMoveRules(move), MoveMechanics[slug] || []);
+  for (const rule of rules) {
+    for (const a of rule.actions || []) {
+      const name = a.id === 'apply_status' && ['self', 'user'].includes(String(a.parameters?.target || '').toLowerCase()) ? String(a.parameters?.status_name || '') : '';
+      const key = name && Object.keys(StatusMechanics).find(k => statusMatches(k, name));
+      if (key && StatusMechanics[key].some(r => r.event?.id === 'passive' && r.actions?.some(x => x.id === 'redirect_moves'))) return name;
+    }
+  }
+  return undefined;
+}
 
 interface SimulatedAction {
   pokemonId: string;
@@ -80,10 +98,14 @@ export function calculateTurnPreview(
   queuedActions: Record<string, SimulatedAction>,
   isTrickRoom: boolean = false,
   dmOverrides: Record<string, any> = {},
-  session?: any,
+  sessionIn?: any,
   party?: any[]
 ): { previewActions: PreviewAction[]; turnOrder: any[] } {
   const previewActions: PreviewAction[] = [];
+  // A copy of the session for the turn's own bookkeeping (the moves used so far, Echoed Voice's counter), so the
+  // preview shows Fusion Bolt / Flare, Round and Echoed Voice boosts like the resolver (never the stored session)
+  const session = { ...(sessionIn || {}), field_effects: { ...(sessionIn?.field_effects || {}), moves_this_turn: [],
+    counters: JSON.parse(JSON.stringify(sessionIn?.field_effects?.counters || {})) } };
 
   // 1. Filter out combatants who actually have queued actions
   const actingCombatants = combatants.filter(c => queuedActions[c.id]);
@@ -290,6 +312,19 @@ export function calculateTurnPreview(
       }) }) as any;
       (actionPreview as any).moveType = move.type || 'normal';
       (actionPreview as any).moveCategory = move.category || 'physical';
+      const simState = { session, battleEngine: { combatants: simulatedCombatants } };
+      const turnMove = recordTurnMove(session, actor, moveName);
+      bumpFieldCounters(session, actor, move, moveName, simState);
+      // PS round.onTry: the next Round moves up to go right after this one (kept there by the re-sort below)
+      for (const p of getMovePassiveParams(actor, move, simState, 'call_forward')) {
+        const wanted = String(p.move || moveName).split(',').map(m => toPsId(m.trim()));
+        const k = sortedTurnOrder.findIndex((o, j) => j > idx && o.action?.type === 'FIGHT' && wanted.includes(toPsId(o.action.moveName)));
+        if (k > idx) {
+          const [called] = sortedTurnOrder.splice(k, 1);
+          (called as any).calledForward = true;
+          sortedTurnOrder.splice(idx + 1, 0, called);
+        }
+      }
 
       // A multi-hit move: the hit count the PS way, split over the attacker's targets (Magic Missile rule), one entry per hit
       // A move whose targets change (PS terastarstorm.onModifyMove: allAdjacentFoes as Terapagos-Stellar): a passive
@@ -321,6 +356,10 @@ export function calculateTurnPreview(
         while (redirectMap[resolvedTargetId]) {
           resolvedTargetId = redirectMap[resolvedTargetId];
         }
+
+        // Follow Me / Rage Powder used earlier this turn draw the move (same rule as the executor)
+        const drawer = followMeDrawer(actor, move, targetIds, resolvedTargetId, simulatedCombatants, simState);
+        if (drawer) resolvedTargetId = drawer.id;
 
         let target = findSimulated(resolvedTargetId);
         // A multi-hit move's hit on a target that faints earlier in the move (or on a fainted target of a split) fizzles;
@@ -355,7 +394,8 @@ export function calculateTurnPreview(
         // Same function and field state as the resolver (TurnMoveExecutor).
         const typeState = { session, battleEngine: { combatants: simulatedCombatants } };
         const typeMultiplier = typeMultiplierIgnoringImmunity(actor, getModifiedMoveType(actor, move.type, typeState, move), target.types || [], typeState, {}, target);
-        const calcMove = { id: move.id || moveName, name: move.name || moveName, category: move.category, type: move.type, power: move.power || move.base_power || 0, spreadHit: isSpreadHit, bondModifier: hitIndex > 0 ? bond : 0 };
+        const calcMove = { id: move.id || moveName, name: move.name || moveName, category: move.category, type: move.type, power: move.power || move.base_power || 0, spreadHit: isSpreadHit, bondModifier: hitIndex > 0 ? bond : 0,
+          ...(move.custom ? { custom: true, triggers: move.triggers } : {}) };
         const fieldState = {
           session,
           battleEngine: {
@@ -377,7 +417,8 @@ export function calculateTurnPreview(
         const attackerTypes = actor.types ? actor.types.map((t: string) => t.toLowerCase()) : [];
         const isStab = move.type && attackerTypes.includes(move.type.toLowerCase());
 
-        let resolutionText: string | undefined = undefined;
+        if (willHit && !weatherFailure) turnMove.success = true;
+        let resolutionText: string | undefined = drawer ? `🎯 Drawn by ${drawer.name || drawer.species_id}` : undefined;
         if (weatherFailure) {
           resolutionText = weatherFailure;
         } else if (!willHit) {
@@ -405,6 +446,11 @@ export function calculateTurnPreview(
         });
       }
 
+      // A move that gives its user a redirect_moves status (Follow Me, Rage Powder) draws the foes' later moves
+      const redirect = redirectStatusOf(move);
+      if (redirect && !(actor.status_conditions || []).some((s: any) => statusMatches(s.type, redirect))) {
+        actor.status_conditions = [...(actor.status_conditions || []), { type: redirect, is_volatile: true }];
+      }
       previewActions.push(actionPreview);
     } else {
       // SWITCH, ITEM, or RUN actions simply preview as-is
@@ -431,6 +477,8 @@ export function calculateTurnPreview(
       };
 
       remaining.sort((a, b) => {
+        const forced = Number(!!(b as any).calledForward) - Number(!!(a as any).calledForward);
+        if (forced) return forced;
         if (a.priority !== b.priority) {
           return b.priority - a.priority;
         }

@@ -1433,6 +1433,24 @@ function absorbsMove(params: any, moveType: string, move?: any): boolean {
  * with redirect for the move's type, on anyone but the user, for single-target moves (PS target normal, any,
  * adjacentFoe, randomNormal; not pledge combos). Mold Breaker ignores it (breakable).
  */
+/**
+ * PS followme / ragepowder condition.onFoeRedirectTarget (sim/pokemon.ts getMoveTargets): the foe of `actor` whose
+ * redirect_moves passive (Follow Me / Rage Powder status) draws this single-target move aimed at `targetId`, or null.
+ * Not for a tracksTarget move (track_target: Snipe Shot, Stalwart, Propeller Tail), and Rage Powder not for a Grass /
+ * powder-immune attacker. Shared by the executor and the turn preview.
+ */
+export function followMeDrawer(actor: any, move: any, targetIds: string[], targetId: string, combatants: any[], state: any): any | null {
+  if (getMovePassiveParams(actor, move, state, 'track_target').length > 0) return null;
+  const psTarget = getPsMove(move)?.target || ({ 'users-field': 'allySide', 'user-and-allies': 'allyTeam' } as Record<string, string>)[move?.target];
+  const isStatus = String(move?.category || 'physical').toLowerCase() === 'status';
+  const singleTarget = new Set(targetIds).size === 1 && targetId !== actor.id &&
+    (psTarget ? ['normal', 'any', 'adjacentFoe', 'randomNormal'].includes(psTarget) : !isStatus || String(move?.target || 'selected-pokemon') === 'selected-pokemon');
+  if (!singleTarget) return null;
+  return combatants.find((o: any) => o.side !== actor.side && o.current_hp > 0 && o.id !== targetId &&
+    getHolderPassives(o, state, 'redirect_moves').some((p: any) => !p.parameters?.powder ||
+      !((actor.types || []).some((t: string) => t.toLowerCase() === 'grass') || checkDynamicProperty(actor, state, 'powder_immunity')))) || null;
+}
+
 export function findMoveRedirector(actor: any, move: any, moveType: string, combatants: any[], state?: any): any | null {
   const psTarget = getPsMove(move)?.target;
   if (psTarget ? !['normal', 'any', 'adjacentFoe', 'randomNormal'].includes(psTarget) : false) return null;
