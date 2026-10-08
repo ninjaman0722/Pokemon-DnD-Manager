@@ -181,6 +181,27 @@ describe('Charge-turn boosts (PS data/moves.ts meteorbeam / electroshot onTryMov
     expect(sp(first)).toBe(0);
     expect(sp(second)).toBe(2);
   });
+  // PS electroshot.onTryMove: `['raindance', 'primordialsea'].includes(attacker.effectiveWeather())` fires at once
+  const firstTurn = (move: string, weather: string, foeExtra: Record<string, any> = {}) => {
+    const active = [mon('a', 'player', { moves_details: charge }), mon('t', 'opponent', { current_hp: 999, max_hp: 999, ...foeExtra })];
+    const res = resolveTurn(active, active, { active_pokemon_ids: ['a', 't'], field_effects: { weather }, queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: ['t'] } } }, {});
+    return { a: res.updatedCombatants!.find((c: any) => c.id === 'a'), t: res.updatedCombatants!.find((c: any) => c.id === 't') };
+  };
+  it('Electro Shot fires on turn 1 in rain or heavy rain (+1 SpA first); a foe\'s Cloud Nine makes it charge', () => {
+    for (const weather of ['Rain', 'Heavy Rain']) {
+      const { a, t } = firstTurn('Electro Shot', weather);
+      expect(sp(a)).toBe(1);
+      expect(t.current_hp).toBeLessThan(999);
+    }
+    const nine = firstTurn('Electro Shot', 'Rain', { ability_id: 'cloud-nine' });
+    expect(sp(nine.a)).toBe(1);
+    expect(nine.t.current_hp).toBe(999);
+  });
+  it('homebrew: a charge_move with bypass_weather rain does the same', () => {
+    charge['Rain Beam'] = { ...charge['Star Beam'], name: 'Rain Beam', triggers: [{ event: { id: 'on_attack_hit' }, conditions: [], actions: [{ id: 'charge_move', parameters: { charge_turns: 1, stat_boost: 'special-attack', bypass_weather: 'rain' } }] }] };
+    expect(firstTurn('Rain Beam', 'Rain').t.current_hp).toBeLessThan(999);
+    expect(firstTurn('Rain Beam', 'Rain', { ability_id: 'cloud-nine' }).t.current_hp).toBe(999);
+  });
   it('homebrew: a charge_move stat_boost still raises when Power Herb skips the charge', () => {
     const [first] = two('Star Beam', { held_item_id: 'power-herb' });
     expect(first.held_item_id).toBeFalsy();

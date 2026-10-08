@@ -1,5 +1,5 @@
 import { broadcastBattleEvent, runRules, blocksIndirectDamage } from '../rules/RuleEvaluator';
-import { calculateBaseRawDamage, isFixedDamageMove, weatherBlocksMove } from '../DamageCalculator';
+import { calculateBaseRawDamage, effectiveWeather, isFixedDamageMove, weatherBlocksMove } from '../DamageCalculator';
 import { rollFor, moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 import {
   doesAttackerBypassAbilities,
@@ -319,7 +319,8 @@ export function executeMoveAction(
       const hasPowerHerb = actor.held_item_id?.toLowerCase() === 'power-herb' && !actor.held_item_consumed;
 
       const bypassWeather = chargeAction.parameters?.bypass_weather;
-      let isBypassed = !!bypassWeather && weatherMatches(session.field_effects?.weather || 'Clear', bypassWeather);
+      // PS electroshot onTryMove: attacker.effectiveWeather() (Cloud Nine / Air Lock suppress it); heavy rain counts as rain
+      let isBypassed = !!bypassWeather && weatherMatches(effectiveWeather(engineContext) || 'Clear', bypassWeather);
       if (!isBypassed && hasPowerHerb) {
         isBypassed = true;
         actor.held_item_id = null;
