@@ -1816,6 +1816,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
     }
   ],
   "spite": [
+    // PS data/moves.ts spite.onHit: the target's last move loses 4 PP; nothing to cut: it fails
     {
       "event": {
         "id": "on_attack_hit",
@@ -1824,7 +1825,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
         }
       },
       "conditions": [],
-      "actions": []
+      "actions": [{ "id": "deduct_pp", "parameters": { "target": "target", "amount": 4, "fail_without": true } }]
     }
   ],
   // PS data/moves.ts spikes: target foeSide; onSideRestart fails at 3 layers
@@ -3872,6 +3873,25 @@ export const MoveMechanics: Record<string, Rule[]> = {
   // randomChance(1, 2) -> roll physicalTie_<user>_on_<target>)
   "shell-side-arm": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "category_by_stat", "parameters": { "mode": "Damage" } }] }
+  ],
+  // PS data/moves.ts throatchop secondary.onHit: addVolatile('throatchop') (2 turns, no sound moves)
+  "throat-chop": [
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Throat Chop", "chance": 100, "is_secondary": true, "secondary_index": 0 } }] }
+  ],
+  // PS data/moves.ts eeriespell secondary.onHit: the target's last move loses 3 PP
+  "eerie-spell": [
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "deduct_pp", "parameters": { "target": "target", "amount": 3, "is_secondary": true, "secondary_index": 0 } }] }
+  ],
+  // PS data/moves.ts relicsong.onAfterMoveSecondarySelf: Meloetta switches between Aria and Pirouette (battle-only:
+  // back to Aria on switch-out)
+  "relic-song": [
+    { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [
+      { "id": "check_species", "parameters": { "target": "self", "operator": "Equal To", "species_id": "meloetta", "include_forms": true } },
+      { "id": "check_form", "parameters": { "target": "self", "operator": "Not Equal To", "form_suffix": "pirouette" } }
+    ], "actions": [{ "id": "change_form", "parameters": { "target": "self", "species_id": "meloetta-pirouette", "types": "normal,fighting",
+      "stats": { "attack": 128, "defense": 90, "special_attack": 77, "special_defense": 77, "speed": 128 }, "revert_on": "Switch Out", "log_text": "[name] changed to Pirouette Forme!" } }] },
+    { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [{ "id": "check_form", "parameters": { "target": "self", "operator": "Equal To", "form_suffix": "pirouette" } }],
+      "actions": [{ "id": "change_form", "parameters": { "target": "self", "revert": true, "log_text": "[name] changed to Aria Forme!" } }] }
   ],
   // PS data/moves.ts incinerate.onHit: the target's Berry or Gem burns up (target.takeItem: Sticky Hold keeps it)
   "incinerate": [

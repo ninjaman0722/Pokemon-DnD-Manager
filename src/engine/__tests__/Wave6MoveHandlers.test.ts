@@ -382,3 +382,32 @@ describe('Stat moves 2 (PS data/moves.ts guardsplit / powersplit / magneticflux 
     expect(turn('Beam', md, { ability_id: 'multiscale' }).dealt).toBe(46);
   });
 });
+
+describe('Special secondaries 2 (PS data/moves.ts throatchop / eeriespell / spite / relicsong)', () => {
+  const ss = { moves_details: { ...JSON.parse(JSON.stringify(moves)),
+    'Throat Chop': mv('Throat Chop', 'dark', 'physical', 80), 'Hyper Voice': mv('Hyper Voice', 'normal', 'special', 90),
+    'Eerie Spell': mv('Eerie Spell', 'psychic', 'special', 80), Spite: mv('Spite', 'ghost', 'status', 0),
+    'Relic Song': mv('Relic Song', 'normal', 'special', 75) } };
+  const slow = { ...ss, base_stats: { ...stats, speed: 50 } };
+  it("official: Throat Chop (37) stops the target's sound moves (throatchop.condition.onBeforeMove)", () => {
+    const t = turn('Throat Chop', ss, ss, { foeMove: 'Hyper Voice' });
+    expect([t.dealt, t.taken]).toEqual([37, 0]);
+    expect(turn('Tackle', ss, ss, { foeMove: 'Hyper Voice' }).taken).toBeGreaterThan(0);
+  });
+  it("official: Eerie Spell cuts 3 PP and Spite 4 from the target's last move (10 - 1 used -> 6 / 5)", () => {
+    expect(turn('Eerie Spell', slow, ss, { foeMove: 'Tackle' }).f.moves_details.Tackle.pp).toBe(6);
+    expect(turn('Spite', slow, ss, { foeMove: 'Tackle' }).f.moves_details.Tackle.pp).toBe(5);
+    expect(turn('Spite', ss).logs.some(l => l.includes('failed'))).toBe(true);
+  });
+  it('official: Relic Song turns Meloetta into Pirouette Forme (Normal / Fighting, Speed 128)', () => {
+    const a = turn('Relic Song', { ...ss, species_id: 'meloetta', name: 'Meloetta', types: ['normal', 'psychic'] }).a;
+    expect([a.species_id, a.types]).toEqual(['meloetta-pirouette', ['normal', 'fighting']]);
+  });
+  it('homebrew: custom moves with deduct_pp and a Throat Chop status', () => {
+    const Drain = hb('Drain', 'ghost', 40, [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'deduct_pp', parameters: { target: 'target', amount: 2 } }] }], 'special');
+    const Gag = hb('Gag', 'dark', 40, [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'target', status_name: 'Throat Chop' } }] }]);
+    const md = { moves_details: { ...JSON.parse(JSON.stringify(ss.moves_details)), Drain, Gag } };
+    expect(turn('Drain', { ...md, base_stats: { ...stats, speed: 50 } }, ss, { foeMove: 'Tackle' }).f.moves_details.Tackle.pp).toBe(7);
+    expect(turn('Gag', md, ss, { foeMove: 'Hyper Voice' }).taken).toBe(0);
+  });
+});

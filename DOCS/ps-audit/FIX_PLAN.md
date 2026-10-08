@@ -123,8 +123,9 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
   - [x] Healing / HP (10): 5 done (see git log "HP moves"): Pain Split, False Swipe, Heal Pulse, Take Heart, Sparkling
     Aria; the other 5 (see git log "HP moves 2"): Pollen Puff, Strength Sap, Lunar Blessing, Heal Bell (benched party
     too), Salt Cure. Liquid Ooze vs Strength Sap isn't modelled.
-  - [~] Special secondaries (7): 4 done (see git log "Special secondaries"): Tri Attack, Dire Claw, Burning Jealousy,
-    Alluring Voice. Left: Throat Chop (sound-move lock volatile), Eerie Spell (last move -3 PP), Relic Song (Meloetta form).
+  - [x] Special secondaries (7): 4 done (see git log "Special secondaries"): Tri Attack, Dire Claw, Burning Jealousy,
+    Alluring Voice; Throat Chop, Eerie Spell, Relic Song (see git log "Special secondaries 2"; Spite's empty entry got
+    its 4 PP cut too). Throat Chop's sound moves still show as selectable (PS onDisableMove); they fail on use.
   - [x] Items (4): Incinerate, Bug Bite, Pluck, Recycle (see git log "Item moves").
   - [ ] Turn order (3): After You, Quash, Beak Blast.
   - [ ] Move copying (2): Mimic, Sketch.

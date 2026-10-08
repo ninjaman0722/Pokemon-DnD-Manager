@@ -484,6 +484,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'ignore_weather', label: "The Holder Doesn't Feel These Weathers (Utility Umbrella: Sun, Rain)", parameters: [{ id: 'weathers', label: 'Weathers (comma-separated)', type: 'string', placeholder: 'Sun,Rain' }] },
   { id: 'split_hp', label: "Move: The User and the Target Share Their HP Evenly (Pain Split)", parameters: [] },
   { id: 'average_stats', label: 'Move: The User and the Target Average These Stats Until They Switch Out (Guard Split, Power Split)', parameters: [{ id: 'target', label: 'With', type: 'target_selector' }, { id: 'stats', label: 'Stats (comma list)', type: 'string', placeholder: 'defense,special-defense' }, { id: 'log_text', label: 'Log ([name], [target])', type: 'string' }] },
+  { id: 'deduct_pp', label: "Cut PP From the Target's Last Move (Spite 4, Eerie Spell 3)", parameters: [{ id: 'target', label: 'Whose', type: 'target_selector' }, { id: 'amount', label: 'PP', type: 'number', default: 4 }, { id: 'fail_without', label: 'Say "But it failed!" When There Is Nothing to Cut', type: 'boolean', default: false }] },
   { id: 'leave_one_hp', label: "Move: Can't KO, Leaves the Target at 1 HP (False Swipe)", parameters: [] },
   { id: 'copy_stat_stages', label: "Move: The User Copies the Target's Stat Changes (Psych Up)", parameters: [] },
   { id: 'invert_stat_stages', label: "Invert the Target's Stat Changes (Topsy-Turvy)", parameters: [] },
