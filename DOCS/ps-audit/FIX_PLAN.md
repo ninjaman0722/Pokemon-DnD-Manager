@@ -109,7 +109,22 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
   confusion / sleep ends an Outrage-style lock (confused only on its last turn); the turn preview shows Echoed Voice /
   Fusion / Round boosts (incl. Round's call-forward order) and Follow Me / Rage Powder redirection (see git log
   "Wave 6 shortcuts").
-- [ ] Special secondaries; misc flags; other onX handlers (see moves.md part 4).
+- [ ] Special secondaries; misc flags; other onX handlers (see moves.md part 4). Inventory (`node scripts/list-unhandled-moves.mjs`:
+  standard Gen 9 PS moves with handler code or misc flags, no non-empty MoveMechanics entry, not named in engine code,
+  not covered generically): 71 moves, grouped by mechanic, groups ordered by how many species learn them (PS learnsets):
+  - [ ] Fail checks / onTry (14): Snore, Dream Eater, Focus Punch, Sucker Punch, Upper Hand, Thunderclap, Poltergeist,
+    Steel Roller, Ice Spinner (terrain removal), Last Resort, Dark Void, Splash, Celebrate, Happy Hour.
+  - [ ] Stat stages / stats (16): Psych Up, Haze, Growth, Clear Smog, Guard Split, Power Split, Fell Stinger, Magnetic
+    Flux, Belly Drum, Topsy-Turvy, Clangorous Soul, Fillet Away, Order Up, Photon Geyser, Shell Side Arm, Syrup Bomb.
+  - [ ] Healing / HP (10): Pain Split, False Swipe, Heal Pulse, Pollen Puff, Strength Sap, Lunar Blessing, Take Heart,
+    Heal Bell, Salt Cure, Sparkling Aria.
+  - [ ] Special secondaries (7): Throat Chop, Tri Attack, Alluring Voice, Burning Jealousy, Dire Claw, Eerie Spell, Relic Song.
+  - [ ] Items (4): Incinerate, Bug Bite, Pluck, Recycle.
+  - [ ] Turn order (3): After You, Quash, Beak Blast.
+  - [ ] Move copying (2): Mimic, Sketch.
+  - [ ] Types / effectiveness (6): Freeze-Dry, Flying Press, Conversion, Conversion 2, Forest's Curse, Doodle.
+  - [ ] Accuracy / misc (9): Bleakwind Storm, Sandsear Storm, Wildbolt Storm, Lock-On, Moongeist Beam, Sunsteel Strike,
+    Present, Future Sight, Doom Desire.
 Held items:
 - [x] Held items with no mechanics. Recount (Oct 2026, PS data/items.ts vs ItemMechanics, PS Past/CAP/Mega/Z excluded):
   36 left before this wave's item commits, 0 now. Done (see git log "held items"): Pixie Plate, Fairy Feather, Adamant
