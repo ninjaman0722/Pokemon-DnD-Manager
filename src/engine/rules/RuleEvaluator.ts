@@ -1262,6 +1262,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
       case 'consume_held_item':
         for (const t of targets) {
           const prevItem = t.held_item_id;
+          if (prevItem) t.last_item = prevItem; // PS pokemon.useItem / eatItem lastItem (Recycle)
           t.held_item_id = null;
           t.held_item_consumed = true;
           t.item_lost = true; // Unburden (PS unburden.onAfterUseItem)
@@ -1508,6 +1509,10 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         const discard = String(params.discard) === 'true', swap = String(params.swap) === 'true';
         if (!victim || victim.id === user.id || user.current_hp <= 0) break;
         if (swap ? !has(victim) && !has(user) : !has(victim) || (!discard && user.held_item_id)) break;
+        // PS incinerate.onHit (item.isBerry || item.isGem), bugbite / pluck.onHit (item.isBerry): only that kind goes
+        const kind = norm(params.item_kind || 'any');
+        const isBerry = (id: unknown) => !!getPsItem(String(id))?.isBerry || /berry$/i.test(String(id));
+        if (kind !== 'any' && !(isBerry(victim.held_item_id) || (kind.includes('gem') && /-gem$/i.test(String(victim.held_item_id))))) break;
         // PS stickyhold.onTakeItem: another Pokémon can't take the holder's item
         if (has(victim) && checkDynamicProperty(victim, engineState(context), 'sticky_hold')) {
           result.badges.push(`🍯 ${nameOf(victim)}'s item is stuck fast!`);
@@ -1531,7 +1536,13 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           };
           give(victim, swap ? mine : null);
           if (swap) give(user, theirs);
-          result.badges.push(swap ? `🔁 ${userName} switched items with ${nameOf(victim)}!` : `👋 ${userName} knocked off ${nameOf(victim)}'s ${lostName}!`);
+          // PS bugbite / pluck.onHit: the user eats the stolen Berry (its Eat effect runs for the user; source.ateBerry)
+          if (isTrue(params.eat) && theirs) {
+            result.badges.push(`🐛 ${userName} stole and ate ${nameOf(victim)}'s ${lostName}!`);
+            eatBerry(String(theirs.id), user, context, result);
+            break;
+          }
+          result.badges.push(swap ? `🔁 ${userName} switched items with ${nameOf(victim)}!` : kind !== 'any' ? `🔥 ${nameOf(victim)}'s ${lostName} was destroyed!` : `👋 ${userName} knocked off ${nameOf(victim)}'s ${lostName}!`);
           break;
         }
         const stolenItemId = victim.held_item_id;
@@ -1573,12 +1584,27 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           if (!item || t.current_hp <= 0 || !(getPsItem(item)?.isBerry || /berry$/i.test(String(item)))) continue;
           result.badges.push(`🍵 ${nameOf(t)} ate its ${String(item).replace(/-/g, ' ')}!`);
           eatBerry(item, t, context, result);
+          t.last_item = item;
           t.held_item_id = null;
           t.held_item_consumed = true;
           t.item_lost = true;
           ate = true;
         }
         if (!ate) result.badges.push('❌ But it failed!');
+        break;
+      }
+
+      case 'restore_item': {
+        // PS recycle.onHit: `if (pokemon.item || !pokemon.lastItem) return false`; setItem(lastItem) (lastItem = the item
+        // it last used up: pokemon.useItem / eatItem, Fling; not one knocked off or stolen)
+        for (const t of targets) {
+          const last = t.last_item || (t.held_item_consumed ? t.held_item_id : null);
+          if ((t.held_item_id && !t.held_item_consumed) || !last) { result.badges.push('❌ But it failed!'); continue; }
+          if (t.held_item && slug(t.held_item.id || t.held_item.name) !== slug(last)) t.held_item = null;
+          Object.assign(t, { held_item_id: last, held_item_consumed: false, item_lost: false });
+          delete t.last_item;
+          result.badges.push(fillLog(params.log_text || '♻️ [name] found one [item]!', { '[name]': nameOf(t), '[item]': String(last).replace(/-/g, ' ') }));
+        }
         break;
       }
 
@@ -1596,6 +1622,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           if (ps?.isBerry || /berry$/i.test(String(item))) eatBerry(item, t, context, result);
         }
         result.badges.push(`🤾 ${userName} flung its ${String(item).replace(/-/g, ' ')}!`);
+        user.last_item = item; // PS fling: pokemon.lastItem = item.id
         user.held_item_id = null;
         user.held_item_consumed = true;
         user.item_lost = true;
@@ -2155,6 +2182,7 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
   // PS mirrorherb.onUse: the herb is used up once it has copied (all of one effect's rises)
   for (const c of herbsUsed) {
     res.badges.push(`🌿 ${nameOf(c)} used up its ${String(c.held_item_id || 'item').replace(/-/g, ' ')}!`);
+    c.last_item = c.held_item_id;
     c.held_item_id = null;
     c.held_item_consumed = true;
     c.item_lost = true;

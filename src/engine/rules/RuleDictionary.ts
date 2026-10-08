@@ -285,7 +285,7 @@ export const ACTIONS: RuleActionDef[] = [
   {
     id: 'pickpocket_steal',
     label: 'Steal the Other Side\'s Item (Pickpocket, Magician, Thief)',
-    parameters: [{ id: 'log_text', label: 'Log ([name], [ability], [item], [target])', type: 'string' }, { id: 'discard', label: 'Knock It Off Instead (Knock Off)', type: 'boolean', default: false }, { id: 'swap', label: 'Trade Items Instead (Trick)', type: 'boolean', default: false }]
+    parameters: [{ id: 'log_text', label: 'Log ([name], [ability], [item], [target])', type: 'string' }, { id: 'discard', label: 'Knock It Off Instead (Knock Off)', type: 'boolean', default: false }, { id: 'swap', label: 'Trade Items Instead (Trick)', type: 'boolean', default: false }, { id: 'item_kind', label: 'Only This Kind of Item', type: 'select', options: ['Any', 'Berry', 'Berry or Gem'], default: 'Any' }, { id: 'eat', label: 'The User Eats the Berry (Bug Bite, Pluck; with Knock Off)', type: 'boolean', default: false }]
   },
   {
     id: 'copy_ally_stat_stages',
@@ -519,6 +519,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'restore_pp', label: 'Restore All PP (Lunar Dance)', parameters: [{ id: 'target', label: 'Whose', type: 'target_selector' }, { id: 'log_text', label: 'Log Message Override', type: 'string' }] },
   { id: 'eat_berry', label: 'Make the Target(s) Eat Their Berry Now (Teatime)', parameters: [{ id: 'target', label: 'Who', type: 'target_selector' }] },
   { id: 'fling_item', label: "Throw the User's Held Item (Fling: the item's status, or the target eats a Berry)", parameters: [] },
+  { id: 'restore_item', label: 'Get Back the Item It Last Used Up (Recycle)', parameters: [{ id: 'target', label: 'Who', type: 'target_selector' }, { id: 'log_text', label: 'Log ([name], [item])', type: 'string' }] },
   { id: 'set_type', label: "Change Types (Soak, Reflect Type, Forest's Curse)", parameters: [{ id: 'target', label: 'Whose', type: 'target_selector' }, { id: 'mode', label: 'How', type: 'select', options: ['Replace', 'Add', 'Copy Target'] }, { id: 'types', label: 'Type(s) (comma list)', type: 'string', placeholder: 'e.g. water' }, { id: 'log_text', label: 'Log Message Override', type: 'string' }] },
   { id: 'protect_side', label: 'Protect This Side From the Move (Wide Guard; on a side condition, with conditions)', parameters: [{ id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: '🛡️ Wide Guard protected [name]!' }] },
   { id: 'swap_side_conditions', label: 'Swap Both Sides\' Hazards and Tailwind (Court Change)', parameters: [] },

@@ -508,6 +508,7 @@ export function executeMoveAction(
       let isBypassed = !!bypassWeather && weatherMatches(effectiveWeather(engineContext, undefined, actor) || 'Clear', bypassWeather);
       if (!isBypassed && hasPowerHerb) {
         isBypassed = true;
+        actor.last_item = actor.held_item_id;
         actor.held_item_id = null;
         actor.held_item_consumed = true;
         actor.item_lost = true;
@@ -1142,6 +1143,7 @@ export function executeMoveAction(
           .every((a: any) => String(a.parameters?.consume) !== 'false');
         if (survivedViaItem) {
           if (consumes) {
+            target.last_item = target.held_item_id;
             target.held_item_id = null;
             target.held_item_consumed = true;
             target.item_lost = true;

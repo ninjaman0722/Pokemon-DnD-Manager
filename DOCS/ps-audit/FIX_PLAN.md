@@ -124,7 +124,7 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
     party), Salt Cure (residual volatile).
   - [~] Special secondaries (7): 4 done (see git log "Special secondaries"): Tri Attack, Dire Claw, Burning Jealousy,
     Alluring Voice. Left: Throat Chop (sound-move lock volatile), Eerie Spell (last move -3 PP), Relic Song (Meloetta form).
-  - [ ] Items (4): Incinerate, Bug Bite, Pluck, Recycle.
+  - [x] Items (4): Incinerate, Bug Bite, Pluck, Recycle (see git log "Item moves").
   - [ ] Turn order (3): After You, Quash, Beak Blast.
   - [ ] Move copying (2): Mimic, Sketch.
   - [ ] Types / effectiveness (6): Freeze-Dry, Flying Press, Conversion, Conversion 2, Forest's Curse, Doodle.

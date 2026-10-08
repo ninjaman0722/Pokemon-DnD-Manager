@@ -35,7 +35,11 @@ export const moves: Record<string, any> = {
   'Tri Attack': mv('Tri Attack', 'normal', 'special', 80),
   'Burning Jealousy': mv('Burning Jealousy', 'fire', 'special', 70),
   'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null),
-  'Wildbolt Storm': mv('Wildbolt Storm', 'electric', 'special', 100, 80)
+  'Wildbolt Storm': mv('Wildbolt Storm', 'electric', 'special', 100, 80),
+  Incinerate: mv('Incinerate', 'fire', 'special', 60),
+  'Bug Bite': mv('Bug Bite', 'bug', 'physical', 60),
+  Pluck: mv('Pluck', 'flying', 'physical', 60),
+  Recycle: mv('Recycle', 'normal', 'status', 0, null)
 };
 export const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -211,5 +215,40 @@ describe('Rain storms (PS data/moves.ts bleakwindstorm / sandsearstorm / wildbol
     const md = { moves_details: { ...JSON.parse(JSON.stringify(moves)), Gale } };
     const t = turn('Gale', md, {}, { session: { field_effects: { weather: 'Rain' } } });
     expect(t.res.rolls.some((r: any) => r.key.startsWith('willHit_a_with_Gale'))).toBe(false);
+  });
+});
+
+describe('Item moves (PS data/moves.ts incinerate / bugbite / pluck / recycle onHit)', () => {
+  it('official: Incinerate (28) burns up a Berry but not Leftovers (incinerate.onHit item.isBerry || item.isGem)', () => {
+    const berry = turn('Incinerate', {}, { held_item_id: 'sitrus-berry' });
+    expect([berry.dealt, berry.f.held_item_id ?? null]).toEqual([28, null]);
+    expect(turn('Incinerate', {}, { held_item_id: 'leftovers' }).f.held_item_id).toBe('leftovers');
+    expect(turn('Incinerate', {}, { held_item_id: 'normal-gem' }).f.held_item_id ?? null).toBe(null);
+  });
+  it('official: Bug Bite / Pluck (28) steal and eat the Berry: Sitrus heals the user 200 / 4 = 50 (bugbite.onHit)', () => {
+    const bite = turn('Bug Bite', { current_hp: 100 }, { held_item_id: 'sitrus-berry' });
+    expect([bite.dealt, bite.a.current_hp, bite.f.held_item_id ?? null, bite.a.ate_berry]).toEqual([28, 150, null, true]);
+    expect(turn('Pluck', { current_hp: 100 }, { held_item_id: 'sitrus-berry' }).a.current_hp).toBe(150);
+    // not a Berry; and Sticky Hold keeps it (stickyhold.onTakeItem)
+    expect(turn('Bug Bite', {}, { held_item_id: 'leftovers' }).f.held_item_id).toBe('leftovers');
+    expect(turn('Bug Bite', { current_hp: 100 }, { held_item_id: 'sitrus-berry', ability_id: 'sticky-hold' }).a.current_hp).toBe(100);
+  });
+  it('official: Recycle gives back the last used-up item and fails while holding one or with none used (recycle.onHit lastItem)', () => {
+    expect(turn('Recycle', { held_item_id: null, last_item: 'white-herb' }).a.held_item_id).toBe('white-herb');
+    const harvested = turn('Recycle', { held_item_id: 'sitrus-berry', held_item_consumed: true }).a;
+    expect([harvested.held_item_id, harvested.held_item_consumed]).toEqual(['sitrus-berry', false]);
+    expect(turn('Recycle', { held_item_id: 'leftovers', last_item: 'white-herb' }).a.held_item_id).toBe('leftovers');
+    expect(turn('Recycle', { held_item_id: null }).logs.some(l => l.includes('failed'))).toBe(true);
+    // an item burnt by Incinerate was taken, not used up: nothing for Recycle (takeItem doesn't set lastItem)
+    const herb = turn('Incinerate', {}, { held_item_id: 'sitrus-berry' });
+    expect(herb.f.last_item).toBeUndefined();
+  });
+  it('homebrew: custom moves with pickpocket_steal item_kind / eat and restore_item', () => {
+    const Nibble = hb('Nibble', 'bug', 60, [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'pickpocket_steal', parameters: { discard: true, item_kind: 'Berry', eat: true } }] }]);
+    const Reuse = { ...hb('Reuse', 'normal', 0, [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'restore_item', parameters: { target: 'self' } }] }], 'status'), accuracy: null };
+    const md = { moves_details: { ...JSON.parse(JSON.stringify(moves)), Nibble, Reuse } };
+    expect(turn('Nibble', { ...md, current_hp: 100 }, { held_item_id: 'sitrus-berry' }).a.current_hp).toBe(150);
+    expect(turn('Nibble', md, { held_item_id: 'leftovers' }).f.held_item_id).toBe('leftovers');
+    expect(turn('Reuse', { ...md, held_item_id: null, last_item: 'white-herb' }).a.held_item_id).toBe('white-herb');
   });
 });

@@ -3794,6 +3794,21 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts incinerate.onHit: the target's Berry or Gem burns up (target.takeItem: Sticky Hold keeps it)
+  "incinerate": [
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "pickpocket_steal", "parameters": { "discard": true, "item_kind": "Berry or Gem" } }] }
+  ],
+  // PS data/moves.ts bugbite / pluck.onHit: if (source.hp && item.isBerry && target.takeItem(source)) the user eats it
+  "bug-bite": [
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "pickpocket_steal", "parameters": { "discard": true, "item_kind": "Berry", "eat": true } }] }
+  ],
+  "pluck": [
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "pickpocket_steal", "parameters": { "discard": true, "item_kind": "Berry", "eat": true } }] }
+  ],
+  // PS data/moves.ts recycle.onHit: the user gets back the item it last used up (pokemon.lastItem)
+  "recycle": [
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "restore_item", "parameters": { "target": "self" } }] }
+  ],
   // PS data/moves.ts teatime.onHitField: every active Pokémon holding a Berry eats it (eatItem(true)); none: it fails
   "teatime": [
     { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "eat_berry", "parameters": { "target": "everyone" } }] }
