@@ -347,3 +347,29 @@ describe('Commander also starts when Dondozo comes in later, and ends when it fa
     expect(has(freed(custom()), /commanding/i)).toBe(false);
   });
 });
+
+describe('Chilly Reception / Teatime (PS data/moves.ts chillyreception: weather snowscape + selfSwitch; teatime.onHitField eatItem(true))', () => {
+  it('official: Chilly Reception starts snow and switches the user out', () => {
+    const cr = { 'Chilly Reception': status('Chilly Reception', { type: 'ice' }) };
+    const active = [mon('a', 'player', { moves_details: cr }), mon('f', 'opponent')];
+    const res = resolveTurn(active, [...active, mon('b', 'player')], { active_pokemon_ids: ['a', 'f'], field_effects: {}, queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Chilly Reception', targetIds: ['a'] } } }, {});
+    expect(res.sessionUpdates.field_effects.weather).toBe('Snow');
+    expect((res.sessionUpdates.replacement_queue || []).some((r: any) => r.pokemonId === 'a')).toBe(true);
+  });
+  const tea = (move: string, details: any) => turn([
+    mon('a', 'player', { moves_details: { [move]: details }, held_item_id: 'sitrus-berry' }),
+    mon('f', 'opponent', { current_hp: 150, held_item_id: 'sitrus-berry' }),
+    mon('g', 'opponent', { held_item_id: 'leftovers' })
+  ], { a: [move, 'a'] });
+  it('official: Teatime makes every Berry holder eat it now (Sitrus at 150/200: +50); other items stay', () => {
+    const get = tea('Teatime', status('Teatime'));
+    expect(get('f').current_hp).toBe(200);
+    expect(get('f').held_item_id).toBeFalsy();
+    expect(get('a').held_item_id).toBeFalsy();
+    expect(get('a').ate_berry).toBe(true);
+    expect(get('g').held_item_id).toBe('leftovers');
+  });
+  it('homebrew: eat_berry on everyone', () => {
+    expect(tea('Picnic', hbMove('Picnic', [{ id: 'eat_berry', parameters: { target: 'everyone' } }]))('f').current_hp).toBe(200);
+  });
+});

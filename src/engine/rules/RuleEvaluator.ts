@@ -904,6 +904,23 @@ const fillLog = (text: string, values: Record<string, string>) =>
   Object.entries(values).reduce((s, [k, v]) => s.split(k).join(v), text);
 
 /**
+ * `eater` eats `item` now (PS pokemon.eatItem(true) / Fling / Teatime): the Berry's own rules run for it without
+ * their HP threshold, and without using up the eater's own item; PS ateBerry is set.
+ */
+function eatBerry(item: string, eater: any, context: EvaluationContext, result: RuleExecutionResult) {
+  eater.ate_berry = true;
+  const rules = getItemTriggers({ held_item_id: item }).filter((r: any) => ['on_hp_drops_below', 'on_update'].includes(r.event?.id))
+    .map((r: any) => ({ ...r, conditions: (r.conditions || []).filter((c: any) => c.id !== 'check_hp_percent'), actions: (r.actions || []).filter((a: any) => a.id !== 'consume_held_item') }));
+  for (const r of rules) {
+    const res = evaluateRuleBlock(r, eater, { ...context, attacker: eater, target: eater, defender: eater });
+    result.healingApplied.push(...res.healingApplied);
+    result.statusApplications.push(...res.statusApplications);
+    result.statModifications.push(...res.statModifications);
+    result.badges.push(...res.badges);
+  }
+}
+
+/**
  * PS sim/pokemon.ts transformInto: the user copies the target's stats (not HP), types, ability, stat stages, the crit
  * volatiles and its moves at 5 PP (all undone on switch-out). Fails on a fainted target, one behind a Substitute, or
  * when either one has already transformed.
@@ -1364,6 +1381,23 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         break;
       }
 
+      case 'eat_berry': {
+        // PS data/moves.ts teatime.onHitField: every target holding a Berry eats it now (eatItem(true): no HP check)
+        let ate = false;
+        for (const t of targets) {
+          const item = t.held_item_consumed ? null : t.held_item_id;
+          if (!item || t.current_hp <= 0 || !(getPsItem(item)?.isBerry || /berry$/i.test(String(item)))) continue;
+          result.badges.push(`🍵 ${nameOf(t)} ate its ${String(item).replace(/-/g, ' ')}!`);
+          eatBerry(item, t, context, result);
+          t.held_item_id = null;
+          t.held_item_consumed = true;
+          t.item_lost = true;
+          ate = true;
+        }
+        if (!ate) result.badges.push('❌ But it failed!');
+        break;
+      }
+
       case 'fling_item': {
         // PS data/moves.ts fling: the user throws its item (lost); the target gets its fling status / volatileStatus,
         // or eats it if it is a Berry (its effect runs for the target; foe.ateBerry)
@@ -1375,19 +1409,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           const fling = ps?.fling;
           const status = fling?.status || (fling?.volatileStatus === 'flinch' ? 'Flinched' : null);
           if (status) result.statusApplications.push({ targetId: t.id, status, sourceId: user.id, params: {} });
-          if (ps?.isBerry || /berry$/i.test(String(item))) {
-            t.ate_berry = true;
-            const eat = getItemTriggers({ held_item_id: item }).filter((r: any) => ['on_hp_drops_below', 'on_update'].includes(r.event?.id))
-              // eaten at once: no HP threshold, and it's the thrower's item, not the target's own that's used up
-              .map((r: any) => ({ ...r, conditions: (r.conditions || []).filter((c: any) => c.id !== 'check_hp_percent'), actions: (r.actions || []).filter((a: any) => a.id !== 'consume_held_item') }));
-            for (const r of eat) {
-              const res = evaluateRuleBlock(r, t, { ...context, attacker: t, target: t, defender: t });
-              result.healingApplied.push(...res.healingApplied);
-              result.statusApplications.push(...res.statusApplications);
-              result.statModifications.push(...res.statModifications);
-              result.badges.push(...res.badges);
-            }
-          }
+          if (ps?.isBerry || /berry$/i.test(String(item))) eatBerry(item, t, context, result);
         }
         result.badges.push(`🤾 ${userName} flung its ${String(item).replace(/-/g, ' ')}!`);
         user.held_item_id = null;

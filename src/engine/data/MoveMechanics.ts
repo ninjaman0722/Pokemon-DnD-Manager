@@ -3687,17 +3687,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts teatime.onHitField: every active Pokémon holding a Berry eats it (eatItem(true)); none: it fails
   "teatime": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "eat_berry", "parameters": { "target": "everyone" } }] }
   ],
   // PS data/moves.ts octolock: volatile that traps (onTrapPokemon) and lowers Def / SpD by 1 at residual 14
   "octolock": [
@@ -4237,17 +4229,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts chillyreception: weather 'snowscape' (from PS data) + selfSwitch: true
   "chilly-reception": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "pivot_move", "parameters": { "pivot_type": "standard" } }] }
   ],
   // PS data/moves.ts tidyup.onHit: hazards off both sides (and every Substitute: not modelled), then +1 Atk / +1 Spe
   "tidy-up": [
