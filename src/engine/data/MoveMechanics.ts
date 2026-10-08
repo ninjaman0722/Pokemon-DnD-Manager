@@ -2659,17 +2659,10 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts magnetrise: volatileStatus, onTry fails under Smack Down / Ingrain / Gravity (and Iron Ball): forced grounding
   "magnet-rise": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [{ "id": "check_dynamic_property", "parameters": { "target": "self", "property_name": "is_grounded", "operator": "Not Equal To" } }],
+      "actions": [{ "id": "apply_status", "parameters": { "target": "self", "status_name": "Magnet Rise" } }] }
   ],
   // PS data/moves.ts switcheroo.onHit: the user and target trade items (fails on Sticky Hold: onTakeItem)
   "switcheroo": [

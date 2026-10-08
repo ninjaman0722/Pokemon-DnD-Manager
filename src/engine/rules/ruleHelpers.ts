@@ -66,7 +66,8 @@ const STATUS_IDS: Record<string, string> = {
   'magic coat': 'magiccoat', magiccoat: 'magiccoat',
   'perish song': 'perishsong', perishsong: 'perishsong',
   'smack down': 'smackdown', smackdown: 'smackdown',
-  'aqua ring': 'aquaring', aquaring: 'aquaring', ingrain: 'ingrain'
+  'aqua ring': 'aquaring', aquaring: 'aquaring', ingrain: 'ingrain',
+  'magnet rise': 'magnetrise', magnetrise: 'magnetrise'
 };
 
 export const statusId = (s: unknown): string => {
@@ -80,7 +81,7 @@ const MAJOR_STATUS_NAMES: Record<string, string> = {
   brn: 'Burned', par: 'Paralyzed', slp: 'Asleep', frz: 'Frozen', psn: 'Poisoned', tox: 'Badly Poisoned'
 };
 /** Volatile conditions the engine stores (cleared on switch-out). */
-const VOLATILE_STATUS_IDS = ['confusion', 'flinch', 'attract', 'disable', 'taunt', 'encore', 'torment', 'healblock', 'focus energy', 'dragon cheer', 'leechseed', 'partiallytrapped', 'protect', 'stall', 'protosynthesis', 'quarkdrive', 'gastroacid', 'magiccoat', 'embargo', 'yawn', 'perishsong', 'curse', 'roost', 'smackdown', 'trapped', 'octolock', 'endure', 'grudge', 'commanding', 'commanded', 'aquaring', 'ingrain'];
+const VOLATILE_STATUS_IDS = ['confusion', 'flinch', 'attract', 'disable', 'taunt', 'encore', 'torment', 'healblock', 'focus energy', 'dragon cheer', 'leechseed', 'partiallytrapped', 'protect', 'stall', 'protosynthesis', 'quarkdrive', 'gastroacid', 'magiccoat', 'embargo', 'yawn', 'perishsong', 'curse', 'roost', 'smackdown', 'trapped', 'octolock', 'endure', 'grudge', 'commanding', 'commanded', 'aquaring', 'ingrain', 'magnetrise'];
 
 export const isMajorStatus = (s: unknown) => statusId(s) in MAJOR_STATUS_NAMES;
 export const isVolatileStatus = (s: unknown) => VOLATILE_STATUS_IDS.includes(statusId(s));

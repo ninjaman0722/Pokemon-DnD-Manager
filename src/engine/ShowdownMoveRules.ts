@@ -12,7 +12,7 @@ const PS_VOLATILE: Record<string, string> = {
   leechseed: 'Leech Seed', partiallytrapped: 'Partially Trapped', taunt: 'Taunt', encore: 'Encore', torment: 'Torment',
   disable: 'Disable', attract: 'Infatuated', gastroacid: 'gastro-acid', magiccoat: 'Magic Coat',
   embargo: 'embargo', yawn: 'Yawn', roost: 'Roost', smackdown: 'Smack Down',
-  aquaring: 'Aqua Ring', ingrain: 'Ingrain'
+  aquaring: 'Aqua Ring', ingrain: 'Ingrain', healblock: 'Heal Block'
 };
 /** PS boost ids -> our stat names. */
 const PS_STAT: Record<string, string> = {
@@ -77,9 +77,13 @@ export function showdownMoveRules(move: any): Rule[] {
 
   // PS confusion.onStart: `const min = sourceEffect?.id === 'axekick' ? 3 : 2`
   const confusionMin = toPsId(move?.id || move?.name) === 'axekick' ? 3 : 0;
+  // PS healblock.condition.durationCallback: `if (effect?.name === 'Psychic Noise') return 2`
+  const healBlockTurns = toPsId(move?.id || move?.name) === 'psychicnoise' ? 2 : 0;
   (ps.secondaries || []).forEach((sec, i) => {
     const chance = sec.chance ?? 100;
-    onHit.push(...effectActions(sec, 'target', chance, true, i, sec.volatileStatus === 'confusion' ? confusionMin : 0));
+    const actions = effectActions(sec, 'target', chance, true, i, sec.volatileStatus === 'confusion' ? confusionMin : 0);
+    if (healBlockTurns && sec.volatileStatus === 'healblock') actions.forEach(a => { if (a.id === 'apply_status') a.parameters.duration = healBlockTurns; });
+    onHit.push(...actions);
     if (sec.self) onHit.push(...effectActions(sec.self, 'self', chance, true, i));
   });
 

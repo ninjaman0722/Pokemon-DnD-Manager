@@ -88,6 +88,9 @@ export const StatusDurations: Record<string, StatusDuration> = {
   // PS moves.ts smackdown.condition.onStart: fails unless the target is airborne or mid Fly / Bounce, which it cancels
   // (removeVolatile('fly' | 'bounce'), queue.cancelMove); grounded while it lasts
   smackdown: { needs_airborne: true, cancels: ['charging_fly', 'charging_bounce', 'semi_invulnerable_flying'] },
+  // PS moves.ts healblock.condition: duration 5 (2 from Psychic Noise: ShowdownMoveRules); magnetrise: duration 5
+  healblock: { turns: 5, end_text: "💚 [name]'s Heal Block wore off!" },
+  magnetrise: { turns: 5, end_text: '🧲 [name]\'s electromagnetism wore off!' },
   perishsong: { turns: 4, end_faint: true, tick_text: "⏳ [name]'s perish count fell to [turns].", end_text: "💀 [name]'s perish count fell to 0!" }
 };
 
@@ -612,6 +615,18 @@ export const StatusMechanics: Record<string, Rule[]> = {
   // PS moves.ts smackdown: groundedness (sim/pokemon.ts isGrounded: `if ('smackdown' in this.volatiles) return true`)
   "smack down": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "is_grounded", parameters: {} }] }
+  ],
+  // PS data/moves.ts healblock.condition: onBeforeMove (priority 6) heal-flag moves can't be used; onTryHeal: no healing
+  "heal block": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "block_healing", parameters: {} }] },
+    { event: { id: "on_before_move", parameters: { priority: 6 } }, conditions: [{ id: "check_move_flag", parameters: { operator: "Equal To", flag_value: "heal" } }], actions: [
+      { id: "skip_turn", parameters: {} },
+      { id: "display_badge", parameters: { target: "self", text: "🚫 [name] can't use a healing move because of Heal Block!" } }
+    ] }
+  ],
+  // PS data/moves.ts magnetrise.condition.onImmunity: `if (type === 'Ground') return false` (5 turns)
+  "magnet rise": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "levitate_ground_immune", parameters: {} }] }
   ],
   // PS data/moves.ts aquaring.condition.onResidual (order 6): heal(baseMaxhp / 16); Big Root boosts it (bigroot.onTryHeal)
   "aqua ring": [

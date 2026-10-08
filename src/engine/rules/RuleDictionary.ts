@@ -422,6 +422,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'powder_immunity', label: 'Powder Move Immunity', parameters: [] },
   { id: 'can_bypass_trapping', label: 'Can Always Switch Out', parameters: [] },
   { id: 'spread_ability', label: "Contact Attacker Gets the Holder's Ability (Mummy) / Swaps (Wandering Spirit)", parameters: [{ id: 'mode', label: 'Mode', type: 'select', options: ['give', 'swap'], default: 'give' }] },
+  { id: 'block_healing', label: 'Can\'t Be Healed (Heal Block)', parameters: [] },
   { id: 'infiltrates', label: "Moves Go Through Substitute (Infiltrator)", parameters: [] },
   { id: 'contact_ignores_protect', label: "Contact Moves Go Through Protect (Unseen Fist)", parameters: [] },
   { id: 'intimidate_reaction', label: 'When Intimidated, Raise a Stat (Rattled)', parameters: [{ id: 'stat', label: 'Stat', type: 'string', default: 'Speed' }, { id: 'stages', label: 'Stages', type: 'number', default: 1 }] },

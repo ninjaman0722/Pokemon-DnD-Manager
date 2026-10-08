@@ -1858,6 +1858,11 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
 
   for (const heal of res.healingApplied) {
     const t = find(heal.targetId);
+    // PS healblock.condition.onTryHeal: return false
+    if (t && heal.amount > 0 && checkDynamicProperty(t, state, 'block_healing')) {
+      res.badges.push(`🚫 ${t.name}'s healing was blocked!`);
+      continue;
+    }
     if (t) t.current_hp = Math.min(t.max_hp, t.current_hp + heal.amount);
   }
 

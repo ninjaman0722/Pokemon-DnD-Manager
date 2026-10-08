@@ -406,3 +406,25 @@ describe('Ability-changing moves (PS data/moves.ts worryseed / simplebeam / entr
     expect([get('a').ability_id, get('t').ability_id]).toEqual(['levitate', 'blaze']);
   });
 });
+
+describe('Heal Block / Psychic Noise and Magnet Rise (PS data/moves.ts healblock condition onBeforeMove / onTryHeal, psychicnoise durationCallback 2; magnetrise.condition.onImmunity)', () => {
+  const hm = { ...moves, 'Psychic Noise': { name: 'Psychic Noise', type: 'psychic', category: 'special', power: 75, accuracy: 100 }, Recover: status('Recover'), 'Magnet Rise': status('Magnet Rise', { type: 'electric' }) };
+  it('official: Psychic Noise heal-blocks for 2 turns (1 left after this one); Recover then fails and Leftovers does nothing', () => {
+    const get = turn([mon('a', 'player', { moves_details: hm, base_stats: { ...stats, speed: 150 } }), mon('t', 'opponent', { held_item_id: 'leftovers', moves_details: hm })], { a: ['Psychic Noise', 't'], t: ['Recover', 't'] });
+    const t = get('t');
+    expect(t.status_conditions.find((s: any) => /heal block/i.test(s.type))?.turns_left).toBe(1);
+    // floor(22 * 75 / 50) + 2 = 35; no Recover, no Leftovers
+    expect(t.current_hp).toBe(165);
+  });
+  it('official: Magnet Rise makes Earthquake miss; it fails under Gravity', () => {
+    const quake = { Earthquake: { name: 'Earthquake', type: 'ground', category: 'physical', power: 100, accuracy: 100 } };
+    const rise = (field: Record<string, any>) => turn([mon('a', 'player', { moves_details: hm, base_stats: { ...stats, speed: 150 } }), mon('d', 'opponent', { moves_details: quake })], { a: ['Magnet Rise', 'a'], d: ['Earthquake', 'a'] }, {}, { field_effects: field })('a');
+    expect(rise({}).current_hp).toBe(200);
+    expect(rise({ playerSideConditions: { Gravity: 3 }, opponentSideConditions: { Gravity: 3 } }).current_hp).toBeLessThan(200);
+  });
+  it('homebrew: custom moves applying Heal Block / Magnet Rise', () => {
+    const hb = { ...hm, Hush: hbMove('Hush', [{ id: 'apply_status', parameters: { target: 'target', status_name: 'Heal Block' } }]) };
+    const get = turn([mon('a', 'player', { moves_details: hb, base_stats: { ...stats, speed: 150 } }), mon('t', 'opponent', { current_hp: 100, moves_details: hm })], { a: ['Hush', 't'], t: ['Recover', 't'] });
+    expect(get('t').current_hp).toBe(100);
+  });
+});
