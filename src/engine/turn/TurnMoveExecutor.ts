@@ -26,11 +26,11 @@ import {
   typeMultiplierIgnoringImmunity
 } from '../CombatantProperties';
 import { getHitAccuracy } from '../accuracy';
-import { getMultiHitRange, parentalBondModifier } from '../battleSetup';
+import { getMultiHitRange, parentalBondModifier, rollHitTargets } from '../battleSetup';
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
 import moveGroups from '../data/moveGroups.json';
-import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, isMajorStatus, statusId } from '../rules/ruleHelpers';
+import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, isMajorStatus, statusId, hasStatus, statusMatches } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { StatusMechanics } from '../data/statuses';
 import { showdownMoveRules, mergeMoveRules } from '../ShowdownMoveRules';
@@ -117,6 +117,44 @@ export function executeMoveAction(
   }
   if (!bouncedMove && actor.status_conditions?.some((s: any) => statusId(s.type) === 'torment') && sameMove(actor.last_move_used) && toPsId(moveName) !== 'struggle') {
     nextLogs.push(`❌ ${actorLogName} can't use ${moveName.replace(/-/g, ' ')} twice in a row because of Torment!`);
+    return;
+  }
+
+  // PS data/moves.ts sleeptalk: onTry `source.status === 'slp' || source.hasAbility('comatose')`; onHit picks one of
+  // the user's moves without flags.nosleeptalk / charge (this.sample -> the table rolls) and useMove()s it (no PP)
+  const callOwn = !bouncedMove && !isDancerTriggered ? getMoveAction(moveName, 'call_own_move', actor.moves_details?.[moveName]) : null;
+  if (callOwn) {
+    const p = callOwn.parameters || {};
+    const ctx = { session, battleEngine: { combatants: activeStates } };
+    if (p.requires_status && !hasStatus(actor, p.requires_status) && !(statusMatches(p.requires_status, 'slp') && checkDynamicProperty(actor, ctx, 'comatose_status_treatment'))) {
+      nextLogs.push(`⚔️ ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`, '❌ But it failed!');
+      return;
+    }
+    const excluded = String(p.exclude_flags || '').split(',').map((f: string) => f.trim().toLowerCase()).filter(Boolean);
+    const options = Object.keys(actor.moves_details || {}).filter(m => toPsId(m) !== toPsId(moveName) &&
+      !getMoveAction(m, 'call_own_move', actor.moves_details[m]) && !excluded.some(f => moveHasFlag({ ...actor.moves_details[m], name: m }, f)));
+    if (options.length === 0) {
+      nextLogs.push(`⚔️ ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`, '❌ But it failed!');
+      return;
+    }
+    const called = String(rollFor(`calledMove_${actor.id}`, `Roll for the move ${actorLogName}'s ${moveName.replace(/-/g, ' ')} uses`,
+      { choices: options.map(m => ({ value: m, label: m.replace(/-/g, ' ') })) }, dmOverrides));
+    const calledData = withShowdownData({ name: called, ...(actor.moves_details[called] || {}) }) as any;
+    const toSelf = ['self', 'allySide', 'allyTeam', 'adjacentAllyOrSelf', 'all'].includes(getPsMove(calledData)?.target || '') ||
+      ['user', 'users-field', 'entire-field', 'user-and-allies'].includes(calledData.target);
+    const foes = activeStates.filter((c: any) => c.side !== actor.side && c.current_hp > 0);
+    // PS useMove with no target: a random foe (the table rolls when there is more than one)
+    const targetId = toSelf || foes.length === 0 ? actor.id : String(rollFor(`calledMoveTarget_${actor.id}`, `Roll for the target of ${actorLogName}'s ${called.replace(/-/g, ' ')}`,
+      { choices: foes.map((f: any) => ({ value: f.id, label: f.name || f.species_id })) }, dmOverrides));
+    nextLogs.push(`💤 ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`);
+    const calledType = getModifiedMoveType(actor, calledData.type || 'Normal', engineContext, calledData).toLowerCase();
+    const target = activeStates.find((c: any) => c.id === targetId);
+    const calledPreview = { targetResolutions: rollHitTargets(actor, called, [targetId], undefined, dmOverrides).map(id => ({
+      targetId: id, targetName: target?.name || target?.species_id || '', resolutionText: '',
+      multiplier: id === actor.id ? 1 : getMoveTypeMultiplier(calledType, target, session, { ...engineContext, attacker: actor })
+    })) };
+    executeMoveAction(actor, called, calledPreview, activeStates, combatantsAll, session, dmOverrides, redirectMap, nextActiveIds, _switchedOutClones,
+      pendingFaints, pendingPivots, hpUpdates, statusUpdates, statStageUpdates, nextLogs, true);
     return;
   }
 

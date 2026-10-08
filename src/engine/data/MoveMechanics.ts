@@ -1834,7 +1834,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
         }
       },
       "conditions": [],
-      "actions": []
+      "actions": [
+        { "id": "call_own_move", "parameters": { "requires_status": "sleep", "exclude_flags": "nosleeptalk, charge" } }
+      ]
     }
   ],
   "safeguard": [

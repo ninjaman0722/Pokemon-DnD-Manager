@@ -372,3 +372,26 @@ describe('Parental Bond: the second hit is its own hit at 0.25 (PS data/abilitie
   it('homebrew: an ability built only from multi_hit_parental_bond does the same', () => check({ ability_id: 'twin',
     custom_ability: { id: 'twin', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'multi_hit_parental_bond', parameters: { second_hit_multiplier: 0.25 } }] }] } }));
 });
+
+describe('Sleep Talk uses one of the user\'s other moves, picked by the table (PS data/moves.ts sleeptalk: onTry slp / Comatose; onHit sample, nosleeptalk / charge excluded)', () => {
+  const extra = { 'Solar Beam': { name: 'Solar Beam', type: 'grass', category: 'special', power: 120, accuracy: 100 } };
+  const run = (move: string, details: any, answers: Record<string, any>, sleeper: Record<string, any> = { status_conditions: [{ type: 'Asleep', turns_left: 2 }] }) => {
+    const active = [mon('a', 'player', { moves_details: { ...moves, ...extra, [move]: details }, ...sleeper }), mon('f', 'opponent')];
+    const res = resolveTurn(active, active, { active_pokemon_ids: ['a', 'f'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: ['a'] } } }, answers);
+    return { f: res.updatedCombatants!.find((c: any) => c.id === 'f'), roll: res.rolls!.find((r: any) => r.key === 'calledMove_a') };
+  };
+  const check = (move: string, details: any) => {
+    const { f, roll } = run(move, details, { calledMove_a: 'Tackle', willHit_a_with_Tackle_on_f: true });
+    // the pick list: Tackle and Splash (Solar Beam has flags.charge; never itself)
+    expect(roll!.choices!.map((c: any) => c.value)).toEqual(['Tackle', 'Splash']);
+    expect(f.current_hp).toBeLessThan(200);
+    // awake: it fails
+    expect(run(move, details, { calledMove_a: 'Tackle' }, {}).f.current_hp).toBe(200);
+  };
+  it('official: Sleep Talk calls Tackle while asleep', () => check('Sleep Talk', { ...status('Sleep Talk') }));
+  it('official: Comatose counts as asleep', () => {
+    expect(run('Sleep Talk', status('Sleep Talk'), { calledMove_a: 'Tackle', willHit_a_with_Tackle_on_f: true }, { ability_id: 'comatose' }).f.current_hp).toBeLessThan(200);
+  });
+  it('homebrew: a custom move with call_own_move does the same', () => check('Dream Echo', { ...status('Dream Echo'), id: 'dream-echo', custom: true, priority: 0, flags: ['sleepusable'],
+    triggers: [{ event: { id: 'on_attack_hit', parameters: { move_type: 'Any' } }, conditions: [], actions: [{ id: 'call_own_move', parameters: { requires_status: 'sleep', exclude_flags: 'nosleeptalk, charge' } }] }] }));
+});

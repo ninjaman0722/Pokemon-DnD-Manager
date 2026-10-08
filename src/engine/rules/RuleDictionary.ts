@@ -462,6 +462,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'fixed_damage_move', label: 'Fixed Damage Move', parameters: [{ id: 'damage_type', label: 'Damage Type', type: 'select', options: ['flat', 'level_scaled', 'half_target_hp', 'match_hp', 'user_hp', 'psywave', 'returned_hit'] }, { id: 'value', label: 'Value (flat)', type: 'number' }, { id: 'category', label: 'Returned Hit: Category (Counter physical, Mirror Coat special)', type: 'select', options: ['any', 'physical', 'special'] }, { id: 'multiplier', label: 'Returned Hit: Multiplier', type: 'number', default: 2 }] },
   { id: 'self_destruct_move', label: 'User Faints', parameters: [{ id: 'when', label: 'When (PS selfdestruct: always = before the hit, Explosion; ifHit = once it connects, Final Gambit / Memento)', type: 'select', options: ['always', 'ifHit'], default: 'always' }] },
   { id: 'recoil_half_hp_move', label: 'User Loses Half Max HP', parameters: [] },
+  { id: 'call_own_move', label: 'Use a Random Move of Its Own (Sleep Talk)', parameters: [{ id: 'requires_status', label: 'Only While (status)', type: 'string', placeholder: 'e.g. sleep' }, { id: 'exclude_flags', label: 'Never Picks Moves With These Flags', type: 'string', placeholder: 'e.g. nosleeptalk, charge' }] },
   { id: 'pivot_move', label: 'Switch Out After Use', parameters: [{ id: 'pivot_type', label: 'Pivot Type', type: 'string' }] },
   { id: 'phaze_move', label: 'Force Target to Switch', parameters: [] },
   { id: 'bypass_protection', label: 'Bypasses Protect', parameters: [] },
