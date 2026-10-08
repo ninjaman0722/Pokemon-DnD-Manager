@@ -706,6 +706,7 @@ function runTurn(
     delete c.has_acted;
     delete c.hit_this_turn;
     delete c.tera_shell_move;
+    delete c.stats_lowered_this_turn;
     delete c.damaged_by_this_turn;
   }
 
@@ -717,6 +718,9 @@ function runTurn(
     }
   }
 
+  // PS side.faintedLastTurn (Retaliate): the sides that lost a Pokémon this turn
+  session.field_effects = session.field_effects || {};
+  session.field_effects.fainted_last_turn = [...new Set(pendingFaints.map((f: any) => f.side))];
   const sessionUpdates: any = {
     queued_actions: {},
     active_pokemon_ids: nextActiveIds,

@@ -3442,6 +3442,22 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts lastrespects.basePowerCallback: 50 + 50 * pokemon.side.totalFainted
+  "last-respects": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "50 + 50 * [user.side_fainted]" } }] }
+  ],
+  // PS data/moves.ts lashout.onBasePower: chainModify(2) if pokemon.statsLoweredThisTurn
+  "lash-out": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "stats_lowered_this_turn", "operator": "True" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 2 } }] }
+  ],
+  // PS data/moves.ts retaliate.onBasePower: chainModify(2) if pokemon.side.faintedLastTurn
+  "retaliate": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "ally_fainted_last_turn", "operator": "True" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 2 } }] }
+  ],
+  // PS data/moves.ts autotomize.onHit: weighthg = max(1, weighthg - 1000) (100 kg lighter until it switches out); +2 Speed is generic
+  "autotomize": [
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "modify_weight", "parameters": { "target": "self", "amount": -100 } }] }
+  ],
   // PS data/moves.ts stompingtantrum.basePowerCallback: `if (pokemon.moveLastTurnResult === false) return move.basePower * 2`
   "stomping-tantrum": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "previous_move_failed", "operator": "True" } }], "actions": [{ "id": "move_override", "parameters": { "base_power": "[move.base_power] * 2" } }] }

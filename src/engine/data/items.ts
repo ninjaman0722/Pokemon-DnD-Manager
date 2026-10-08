@@ -144,6 +144,10 @@ const fieldExtender = (field: string, name: string): Rule[] => [
 ];
 
 export const ItemMechanics: Record<string, Rule[]> = {
+  // PS data/items.ts floatstone.onModifyWeight: trunc(weighthg / 2)
+  "float-stone": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "modify_weight", parameters: { multiplier: "1/2" } }] }
+  ],
   // --- TYPE BOOSTERS & PLATES ---
   // PS data/items.ts adamantorb / lustrousorb / souldew onBasePower chainModify([4915, 4096])
   "adamant-orb": [

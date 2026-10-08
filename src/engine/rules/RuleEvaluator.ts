@@ -253,6 +253,21 @@ function adjustedThreshold(c: any, threshold: number, context: EvaluationContext
  * Supports formulas like "[user.max_hp] * 1/16", "[user.level] * 2", "10", etc.
  * Dice notation (1d6) is not supported: the program never rolls, so a formula containing it counts as 0.
  */
+/**
+ * A Pokémon's weight in kg as moves see it (PS sim/pokemon.ts getWeight: runEvent('ModifyWeight'), at least 0.1 kg):
+ * passive modify_weight multipliers from its ability and item (Heavy Metal x2, Light Metal / Float Stone halve,
+ * truncated to whole hectograms).
+ */
+export function getWeight(c: any, state?: any): number {
+  let hg = Math.round((Number(c?.weight) || 0.1) * 10);
+  for (const p of getPassiveActionParameters(c, state, 'modify_weight')) {
+    const [num, den] = String(p.parameters?.multiplier ?? 1).split('/');
+    const mult = Number(num) / (den === undefined ? 1 : Number(den));
+    if (mult > 0) hg = Math.floor(hg * mult);
+  }
+  return Math.max(1, hg) / 10;
+}
+
 export function evaluateFormula(formula: string, user: CombatantState, target?: CombatantState, context?: EvaluationContext, asFloat = false): number {
   if (!formula) return 0;
   let parsed = String(formula).trim();
@@ -267,7 +282,9 @@ export function evaluateFormula(formula: string, user: CombatantState, target?: 
     parsed = parsed.replace(new RegExp(`\\[${prefix}\\.fallen_allies\\]`, 'g'), String(ent.fallen_allies || 0));
     parsed = parsed.replace(new RegExp(`\\[${prefix}\\.move_streak\\]`, 'g'), String(ent.move_streak || 0));
     // Weight in kg (Low Kick, Heavy Slam), positive stat stages (Stored Power), hits taken (Rage Fist)
-    parsed = parsed.split(`[${prefix}.weight]`).join(String(Number(ent.weight) || 0.1));
+    if (parsed.includes(`[${prefix}.weight]`)) parsed = parsed.split(`[${prefix}.weight]`).join(String(getWeight(ent, context ? engineState(context) : undefined)));
+    // PS side.totalFainted (Last Respects): set on the user by the move executor
+    parsed = parsed.split(`[${prefix}.side_fainted]`).join(String(ent.side_fainted || 0));
     parsed = parsed.split(`[${prefix}.times_attacked]`).join(String(ent.times_attacked || 0));
     if (parsed.includes(`[${prefix}.positive_boosts]`)) {
       const up = STAT_STAGE_KEYS.reduce((sum, k) => sum + Math.max(0, Number(ent.stat_stages?.[k]) || 0), 0);
@@ -1228,6 +1245,20 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         }
         break;
 
+      case 'modify_weight': {
+        // PS autotomize.onHit: weighthg = max(1, weighthg - 1000) while it stays in (restored on switch-out); a passive
+        // modify_weight multiplier (Heavy Metal) is read by getWeight instead
+        const amount = Number(params.amount);
+        if (!amount) break;
+        for (const t of targets) {
+          if (t.current_hp <= 0 || !(Number(t.weight) > 0.1)) continue;
+          if (t.original_weight === undefined) t.original_weight = t.weight ?? null;
+          t.weight = Math.max(0.1, Math.round((Number(t.weight) + amount) * 10) / 10);
+          result.badges.push(`🪶 ${nameOf(t)} became ${amount < 0 ? 'nimble' : 'heavier'}!`);
+        }
+        break;
+      }
+
       case 'change_form': {
         let stats: Record<string, number> | undefined;
         if (params.stats) {
@@ -1987,6 +2018,7 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     }
     if (diff < 0) {
       t.stat_was_lowered = true;
+      t.stats_lowered_this_turn = true; // PS pokemon.statsLoweredThisTurn (Lash Out); cleared at the end of the turn
       if (isOpponentCaused) t.stat_dropped_by_opponent = true;
     }
   }

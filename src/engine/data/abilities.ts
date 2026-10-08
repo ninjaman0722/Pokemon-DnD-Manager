@@ -2786,22 +2786,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts heavymetal.onModifyWeight: weighthg * 2 (breakable)
   "heavy-metal": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Heavy Metal is active!"
-          }
-        }
-      ]
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "modify_weight", "parameters": { "multiplier": 2 } }] }
   ],
   "honey-gather": [
     {
@@ -3595,22 +3582,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts lightmetal.onModifyWeight: trunc(weighthg / 2) (breakable)
   "light-metal": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Light Metal is active!"
-          }
-        }
-      ]
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "modify_weight", "parameters": { "multiplier": "1/2" } }] }
   ],
   "lightning-rod": [
     // PS lightningrod onTryHit: Electric move -> boost spa +1; onAnyRedirectTarget

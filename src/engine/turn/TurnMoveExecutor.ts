@@ -303,6 +303,10 @@ export function executeMoveAction(
   }
 
   nextLogs.push(`⚔️ ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`);
+  // PS side.totalFainted (Last Respects) and side.faintedLastTurn (Retaliate), read by the move's formulas / conditions
+  const fallen = new Set([...combatantsAll, ...activeStates].filter((c: any) => c.side === actor.side && c.current_hp <= 0).map((c: any) => c.id));
+  actor.side_fainted = fallen.size;
+  actor.ally_fainted_last_turn = (session.field_effects?.fainted_last_turn || []).includes(actor.side);
   // PS pokemon.lastMove (Encore, Disable, Torment); cleared on switch-out
   if (!isDancerTriggered && !bouncedMove) {
     // PS metronome item condition.onTryMove: the same move again after it worked last time adds one to the streak
