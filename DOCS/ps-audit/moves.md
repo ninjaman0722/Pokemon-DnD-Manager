@@ -331,6 +331,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
   - PS: data/moves.ts memento `selfdestruct: "ifHit",`; healingwish "slotCondition: 'healingwish'," condition onSwitchIn "target.heal(target.maxhp);" + cure status (lunardance also restores PP); data/abilities.ts damp "if (['explosion', 'mindblown', 'mistyexplosion', 'selfdestruct'].includes(effect.id)) {".
   - fix: `self_destruct_move{when:'ifHit'}`; add a healing-wish/lunar-dance slot heal on the next switch-in; restrict Damp to the four PS ids.
   - PARTLY 139e10a: faint only if it hits; Damp limited to the PS four; Healing Wish / Lunar Dance slot heal not modelled
+  - FIXED 7283980 (Healing Wish / Lunar Dance: a side condition that heals + cures the next hurt or statused entrant, then ends; Lunar Dance's PP restore isn't modelled because the engine keeps no max PP)
 
 ### grudge* (2078)
 - [wrong-value] [med] Grudge makes the user faint (`self_destruct_move`); `destiny_bond_move` has no reader. PS: user stays in; if it faints to a move, that move's PP drops to 0.
