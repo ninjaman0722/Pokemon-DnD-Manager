@@ -8,6 +8,7 @@ import BattleConstants from './data/BattleConstants.json';
 import { evaluateMathExpression } from '../utils/formulaEvaluator';
 import FormulaConstants from './data/FormulaConstants.json';
 import { rollFor } from './rolls';
+import { getPsMove } from './psMoves';
 import { StatusMechanics } from './data/statuses';
 import { weatherRuleChain } from './rules/ruleHelpers';
 import type { DamageStep } from './CombatantProperties';
@@ -154,8 +155,15 @@ export function calculateBaseRawDamage(
   const moveState = { ...(state?.battleEngine ? state : { battleEngine: state || {} }), target: defender, defender };
   const powerOverride = getMovePassiveParams(attacker, move, moveState, 'move_override').find(p => p.base_power !== undefined && p.base_power !== '')?.base_power;
   const overridden = powerOverride === undefined ? 0 : evaluateFormula(String(powerOverride), attacker as any, defender as any, { move: { ...move, base_power: power }, session: state?.session } as any);
+  const dataPower = Number(power) || 0;
   // The override is the power the modifiers see too (PS basePowerCallback runs before onBasePower: Technician)
   if (overridden > 0) { power = overridden; move = { ...move, power, base_power: power }; }
+  // PS terablast / terastarstorm onModifyMove: physical when the user's Attack beats its Sp. Atk (getStat(stat, false,
+  // true): stages in, no modifiers): a passive category_by_stat on the move whose conditions hold
+  if (getMovePassiveParams(attacker, move, moveState, 'category_by_stat').length > 0) {
+    const raw = (stat: string) => getEffectiveStat(attacker, stat, combatContext, false, false, false, false);
+    move = { ...move, category: raw('attack') > raw('special-attack') ? 'physical' : 'special' };
+  }
   if (!power || power === 0) return 0; // Status moves or missing power
 
   const attackerHasUnaware = checkDynamicProperty(attacker, state, 'ignore_stat_stages', { target: 'opponent' }, combatContext);
@@ -221,10 +229,16 @@ export function calculateBaseRawDamage(
   // BasePower event (after the crit is decided): terrain onBasePower in data/moves.ts *terrain conditions, then
   // abilities and items (Technician, Aerilate, Dry Skin's onSourceBasePower, Charcoal, Fairy Aura...)
   const activeTerrain = String(state?.battleEngine?.terrain || state?.session?.field_effects?.terrain || '').toLowerCase().replace(/ terrain$/, '');
-  const basePower = Math.max(1, psModify(power, chainModifiers([
+  let basePower = Math.max(1, psModify(power, chainModifiers([
     ...fieldModifiers(TerrainMechanics[activeTerrain] || [], 'multiply_base_power', attacker, combatContext),
     ...stepMods('base_power')
   ])));
+  // PS getDamage: a Terastallized user's move of its Tera type (Stellar: every type, Terapagos never uses the boost up)
+  // under 60 BP is raised to 60, unless the move has priority, hits several times, or its power is a callback's
+  // (basePower 0 / 150: Dragon Energy, Eruption)
+  const psData = getPsMove(move);
+  if (tera && (tera === 'stellar' || attackerTypes.includes(moveTypeId)) && basePower < 60 && (psData?.priority ?? move.priority ?? 0) <= 0 &&
+      !psData?.multihit && !((dataPower === 0 || dataPower === 150) && overridden > 0)) basePower = 60;
 
   // int(int(int(2 * L / 5 + 2) * BP * A) / D) / 50) + 2
   const level = attacker.level || 50;

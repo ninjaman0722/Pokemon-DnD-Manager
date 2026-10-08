@@ -101,7 +101,7 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
 - [x] Weight changers (Heavy Metal, Light Metal, Float Stone, Autotomize): 3da6109 (getWeight, PS ModifyWeight).
 - [x] Fixed / callback damage (Comeuppance = Metal Burst's returned_hit 1.5x): see git log "Comeuppance".
 - [x] Crash / max-HP recoil (High Jump Kick, Jump Kick, Axe Kick, Supercell Slam, Steel Beam, Struggle): a84470b, 5ace509.
-- [~] Type-changing moves: 778dec7 (all but Tera Starstorm, which needs Tera).
+- [x] Type-changing moves: 778dec7; Tera Starstorm with the Tera gaps (see git log "Tera 60 BP floor").
 - [x] Stat-calc overrides (Foul Play, Darkest Lariat, Sacred Sword): e5f15c0.
 - [x] Volatile status moves not in PS_VOLATILE: Destiny Bond, Helping Hand (see git log "Destiny Bond"); Defense Curl with Rollout; Follow Me / Rage Powder (+ Stalwart, Propeller Tail, Snipe Shot track_target), Imprison, Minimize, Destiny Bond failing twice in a row (see git log "Follow Me"). Disable / Encore are generic.
 - [x] Lock-in self volatiles: Outrage, Thrash, Petal Dance, Raging Fury, Rollout, Ice Ball done (lock_move; see git log "Outrage"). Double Shock (+ Burn Up), Glaive Rush: see git log "Follow Me".
@@ -128,8 +128,9 @@ Kendon's decisions (Oct 2026):
     battle, offered only to that species): Ogerpon -> its mask's Tera form (pure mask type, Tera STAB 2x, Embody
     Aspect boost on every start), Terapagos (Tera Shift on entry -> Terastal; Tera Shell; Terastallize -> Stellar,
     Teraform Zero clears weather and terrain; Tera Starstorm Stellar), Tera Blast takes the Tera type.
-    Not modelled: the Tera 60 BP floor, Tera Blast / Tera Starstorm turning physical and Stellar Tera Blast's 100 BP /
-    drops, Tera Starstorm hitting both foes, Stellar being super effective on a Terastallized target.
+    Since the "Tera 60 BP floor" commit: the 60 BP floor, Tera Blast / Tera Starstorm turning physical, Stellar Tera
+    Blast's 100 BP and drops, Tera Starstorm hitting both foes. Not modelled: Stellar being super effective on a
+    Terastallized target (no general Tera).
 - **Z-moves and Dynamax/Gigantamax: NOT as general mechanics.**
   - Include only a species whose whole gimmick depends on one.
   - By that rule: Necrozma's Ultra Burst (Ultranecrozium Z) is a form change that qualifies.

@@ -4143,11 +4143,17 @@ export const MoveMechanics: Record<string, Rule[]> = {
   // PS data/moves.ts terablast.onModifyType: the Tera type once Terastallized (only Ogerpon / Terapagos can: Kendon's
   // signature-only Tera); otherwise a plain Normal move
   "tera-blast": [
-    {"event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "user_tera_type"}}]}
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "user_tera_type"}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "terastallized", "operator": "Not Null"}}], "actions": [{"id": "category_by_stat", "parameters": {}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "terastallized", "operator": "Equal To", "value": "stellar"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "100"}}]},
+    { "event": {"id": "on_after_move", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "terastallized", "operator": "Equal To", "value": "stellar"}}], "actions": [{"id": "modify_stat", "parameters": {"target": "self", "stat": "Attack", "stages": -1}}, {"id": "modify_stat", "parameters": {"target": "self", "stat": "Special Attack", "stages": -1}}]}
   ],
-  // PS data/moves.ts terastarstorm.onModifyType: Stellar when the user is Terapagos-Stellar (Stellar hits every type neutrally)
+  // PS data/moves.ts terastarstorm: onModifyType Stellar when the user is Terapagos-Stellar (Stellar hits every type neutrally),
+  // physical if Terastallized and Atk > SpA; onModifyMove target allAdjacentFoes
   "tera-starstorm": [
-    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "species_id": "terapagos-stellar"}}], "actions": [{"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "stellar"}}]}
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "species_id": "terapagos-stellar"}}], "actions": [{"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "stellar"}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "species_id": "terapagos-stellar"}}, {"id": "check_combatant_field", "parameters": {"target": "self", "field": "terastallized", "operator": "Not Null"}}], "actions": [{"id": "category_by_stat", "parameters": {}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "species_id": "terapagos-stellar"}}], "actions": [{"id": "modify_target", "parameters": {"target": "all-opponents"}}]}
   ],
   // PS data/moves.ts populationbomb: multiaccuracy
   "population-bomb": [

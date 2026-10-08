@@ -472,6 +472,8 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'track_target', label: 'Moves Ignore Redirection (Stalwart, Propeller Tail, Snipe Shot)', parameters: [] },
   { id: 'imprison_moves', label: "Foes Can't Use Moves the Holder Knows (Imprison)", parameters: [] },
   { id: 'always_hit', label: 'Moves Aimed at the Holder Always Hit (Minimize: gate with a move flag; Glaive Rush)', parameters: [] },
+  { id: 'category_by_stat', label: "Move: Physical If the User's Attack Beats Its Sp. Atk (Tera Blast; gate with conditions)", parameters: [] },
+  { id: 'modify_target', label: 'Move: Aims at Other Targets (Tera Starstorm as Terapagos-Stellar: all foes)', parameters: [{ id: 'target', label: 'Targets', type: 'select', options: ['all-opponents', 'all-other-pokemon'], default: 'all-opponents' }] },
   { id: 'field_counter', label: 'Move: Field Counter That Rises Each Turn It Is Used in a Row ([field.<name>]; Echoed Voice)', parameters: [{ id: 'name', label: 'Counter Name', type: 'string', placeholder: 'echoed_voice' }, { id: 'max', label: 'Highest Value', type: 'number', default: 5 }] },
   { id: 'call_forward', label: 'Move: The Next Queued Use of a Move Goes Right After This One (Round)', parameters: [{ id: 'move', label: 'Move(s), comma-separated', type: 'string' }] },
   { id: 'combo_move', label: 'Move: Waits for an Ally Using a Partner Move, Which Then Combines (combo_source; Pledges)', parameters: [{ id: 'partners', label: 'Partner Moves, comma-separated', type: 'string' }] },

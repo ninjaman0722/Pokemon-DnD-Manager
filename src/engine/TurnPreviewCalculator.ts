@@ -4,7 +4,7 @@ import { moveSecondaryStatuses } from './ShowdownMoveRules';
 import { withShowdownData } from './psMoves';
 import { moveHasFlag, statusMatches, isMajorStatus } from './rules/ruleHelpers';
 import { statusTurnsKey } from './rules/RuleEvaluator';
-import { checkDynamicProperty, getModifiedMovePriority, getAbilityStatusOverrideKey, getCritChance, typeMultiplierIgnoringImmunity, getModifiedMoveType } from './CombatantProperties';
+import { checkDynamicProperty, getMovePassiveParams, getModifiedMovePriority, getAbilityStatusOverrideKey, getCritChance, typeMultiplierIgnoringImmunity, getModifiedMoveType } from './CombatantProperties';
 import { moveRollKey, secondaryRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from './rolls';
 import { getMultiHitRange, getTargetOptions, hitAllocationKey, parentalBondModifier, partyStrikers, rollHitTargets, type HitAllocation } from './battleSetup';
 
@@ -292,8 +292,12 @@ export function calculateTurnPreview(
       (actionPreview as any).moveCategory = move.category || 'physical';
 
       // A multi-hit move: the hit count the PS way, split over the attacker's targets (Magic Missile rule), one entry per hit
+      // A move whose targets change (PS terastarstorm.onModifyMove: allAdjacentFoes as Terapagos-Stellar): a passive
+      // modify_target whose conditions hold aims it at those targets instead of the queued ones
+      const retarget = getMovePassiveParams(actor, move, { session, battleEngine: { combatants: simulatedCombatants } }, 'modify_target')[0];
+      const aimed = retarget ? getTargetOptions(String(retarget.target || 'all-opponents'), actor, simulatedCombatants).initialSelected : action.targetIds || [];
       // (Beat Up counts the strikers on the user's side: [user.party_strikers])
-      let targetIds = rollHitTargets({ ...actor, party_strikers: partyStrikers(actor, combatants, party) }, moveName, action.targetIds || [], action.hitAllocation, dmOverrides);
+      let targetIds = rollHitTargets({ ...actor, party_strikers: partyStrikers(actor, combatants, party) }, moveName, aimed, action.hitAllocation, dmOverrides);
       // Parental Bond: a single-target hit becomes two, the second at 0.25 (PS parentalbond.onPrepareHit)
       const bond = targetIds.length === 1 ? parentalBondModifier(actor, moveName, move, { session, battleEngine: { combatants: simulatedCombatants } }) : 0;
       if (bond) targetIds = [targetIds[0], targetIds[0]];
