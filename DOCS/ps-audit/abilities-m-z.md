@@ -218,6 +218,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - PS: data/abilities.ts parentalbond.onPrepareHit — "move.multihit = 2; move.multihitType = 'parentalbond';" (second hit 0.25×, sim/battle-actions.ts modifyDamage)
   - fix: data: passive multi_hit_parental_bond; then verify the executor's second-hit multiplier is 0.25 and it skips status/multihit/charge/spread moves.
   - PARTLY 27d06ce: hits twice; the second hit is floor(first x 0.25), not its own damage calc / roll, and spread / noparentalbond moves are not excluded
+  - FIXED 3b7e762 (the second hit is its own hit: crit / damage roll, modify(base, 0.25) after the spread step; spread / multihit / noparentalbond / charge / futuremove excluded)
 
 ### pastel-veil
 - [missing-handler] [low] Only protects the holder; PS also blocks poison on allies and cures poisoned allies on entry (doubles only).
