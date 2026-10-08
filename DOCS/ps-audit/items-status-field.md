@@ -270,6 +270,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:745.
   - PS: data/moves.ts reflect.condition.durationCallback: "if (source?.hasItem('lightclay')) { return 8; }"
   - fix: give screens 5 turns, or 8 with Light Clay.
+  - FIXED 3f7d17a (extend_field_duration field Side Condition, read by set_side_condition)
 
 ### destiny-knot
 - [missing-handler] [low] Empty. PS infatuates the source back when the holder is infatuated.
