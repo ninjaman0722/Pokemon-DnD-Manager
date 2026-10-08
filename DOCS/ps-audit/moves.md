@@ -451,6 +451,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
   - PS: data/moves.ts meanlook onHit — "return target.addVolatile('trapped', source, move, 'trapper');"; spiritshackle "secondary: { chance: 100, onHit(target, source, move) { if (source.isActive) target.addVolatile('trapped', source, move, 'trapper');".
   - fix: a `trapped` status that blocks switching (Ghost types immune), applied by these moves.
   - PARTLY 7f81140: Trapped volatile for Mean Look, Block, Spider Web, Spirit Shackle, Anchor Shot, Thousand Waves, Jaw Lock, No Retreat; Octolock with its drops; Fairy Lock left
+  - FIXED 866a84b (Fairy Lock: a 2-turn field condition kept on both sides, set_side_condition side 'Both Sides'; prevents_switch, Ghost / Shed Shell exempt)
 
 ### focus-energy (1344), dragon-cheer (4436)
 - [missing-handler] [med] Empty; there is no crit stage to raise (Part 2).
