@@ -447,3 +447,33 @@ describe('Commander (PS data/abilities.ts commander.onUpdate; data/conditions.ts
   it('official: Commander', () => check({ ability_id: 'commander' }));
   it('homebrew: a copy of the official rules behaves the same', () => check({ ability_id: 'captain', custom_ability: { id: 'captain', triggers: JSON.parse(JSON.stringify(AbilityMechanics.commander)) } }));
 });
+
+describe('Item-taking moves and Sticky Hold (PS data/moves.ts thief / covet / knockoff onAfterHit, trick / switcheroo onHit; data/abilities.ts stickyhold.onTakeItem)', () => {
+  const extra = {
+    Thief: { name: 'Thief', type: 'dark', category: 'physical', power: 60, accuracy: 100 },
+    'Knock Off': { name: 'Knock Off', type: 'dark', category: 'physical', power: 65, accuracy: 100 },
+    Trick: { ...status('Trick'), type: 'psychic', accuracy: 100 }
+  };
+  const run = (move: string, user: Record<string, any>, foe: Record<string, any>, movesExtra: Record<string, any> = {}) => {
+    const active = [mon('a', 'player', { moves_details: { ...moves, ...extra, ...movesExtra }, ...user }), mon('f', 'opponent', foe)];
+    const res = resolveTurn(active, active, { active_pokemon_ids: ['a', 'f'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: ['f'] } } },
+      { [`willHit_a_with_${move.replace(/ /g, '_')}_on_f`]: true });
+    const get = (id: string) => res.updatedCombatants!.find((c: any) => c.id === id);
+    return [get('a').held_item_id ?? null, get('f').held_item_id ?? null];
+  };
+  it('official: Thief takes the item, Knock Off removes it, Trick swaps', () => {
+    expect(run('Thief', {}, { held_item_id: 'leftovers' })).toEqual(['leftovers', null]);
+    expect(run('Knock Off', { held_item_id: 'life-orb' }, { held_item_id: 'leftovers' })).toEqual(['life-orb', null]);
+    expect(run('Trick', { held_item_id: 'choice-scarf' }, { held_item_id: 'leftovers' })).toEqual(['leftovers', 'choice-scarf']);
+  });
+  it('official: Sticky Hold keeps the item against all three', () => {
+    for (const move of ['Thief', 'Knock Off', 'Trick']) expect(run(move, { held_item_id: move === 'Thief' ? null : 'choice-scarf' }, { held_item_id: 'leftovers', ability_id: 'sticky-hold' })[1]).toBe('leftovers');
+  });
+  it('homebrew: a custom move with pickpocket_steal discard, against a homebrew sticky_hold ability, does the same', () => {
+    const swat = { name: 'Swat', type: 'dark', category: 'physical', power: 50, accuracy: 100, custom: true, flags: ['contact', 'protect'],
+      triggers: [{ event: { id: 'on_attack_hit', parameters: { move_type: 'Any' } }, conditions: [], actions: [{ id: 'pickpocket_steal', parameters: { discard: true } }] }] };
+    expect(run('Swat', { held_item_id: 'life-orb' }, { held_item_id: 'leftovers' }, { Swat: swat })).toEqual(['life-orb', null]);
+    const glue = { id: 'glue', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'sticky_hold', parameters: {} }] }] };
+    expect(run('Swat', {}, { held_item_id: 'leftovers', ability_id: 'glue', custom_ability: glue }, { Swat: swat })[1]).toBe('leftovers');
+  });
+});

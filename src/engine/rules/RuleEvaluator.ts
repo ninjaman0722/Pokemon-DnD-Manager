@@ -1262,11 +1262,28 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
 
       case 'pickpocket_steal': {
         // The other side of the hit: the event's attacker, or its target when the thief is the attacker.
+        // discard: the victim just loses it (PS knockoff.onAfterHit takeItem); swap: the two trade (PS trick / switcheroo)
         const victim = context.attacker && context.attacker.id !== user.id ? context.attacker : eventTargetOf(context);
-        if (!victim || victim.id === user.id || !victim.held_item_id || victim.held_item_consumed || user.held_item_id) break;
+        const has = (c: any) => !!c?.held_item_id && !c.held_item_consumed;
+        const discard = String(params.discard) === 'true', swap = String(params.swap) === 'true';
+        if (!victim || victim.id === user.id || user.current_hp <= 0) break;
+        if (swap ? !has(victim) && !has(user) : !has(victim) || (!discard && user.held_item_id)) break;
         // PS stickyhold.onTakeItem: another Pokémon can't take the holder's item
-        if (checkDynamicProperty(victim, engineState(context), 'sticky_hold')) {
+        if (has(victim) && checkDynamicProperty(victim, engineState(context), 'sticky_hold')) {
           result.badges.push(`🍯 ${nameOf(victim)}'s item is stuck fast!`);
+          break;
+        }
+        if (discard || swap) {
+          const mine = has(user) ? { id: user.held_item_id, item: user.held_item, custom: user.custom_held_item } : null;
+          const lostName = victim.held_item?.name || formatAbilityName(String(victim.held_item_id || ''));
+          const theirs = has(victim) ? { id: victim.held_item_id, item: victim.held_item, custom: victim.custom_held_item } : null;
+          const give = (c: any, it: any) => {
+            c.held_item_id = it?.id ?? null; c.held_item = it?.item ?? null; c.custom_held_item = it?.custom ?? null; c.held_item_consumed = false;
+            if (!it) c.item_lost = true; // Unburden (PS unburden.onTakeItem)
+          };
+          give(victim, swap ? mine : null);
+          if (swap) give(user, theirs);
+          result.badges.push(swap ? `🔁 ${userName} switched items with ${nameOf(victim)}!` : `👋 ${userName} knocked off ${nameOf(victim)}'s ${lostName}!`);
           break;
         }
         const stolenItemId = victim.held_item_id;
@@ -1279,7 +1296,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         victim.custom_held_item = null;
         victim.item_lost = true; // Unburden (PS unburden.onTakeItem)
         const abName = formatAbilityName(user.ability?.name || user.custom_ability?.name || user.ability_id || 'Pickpocket');
-        const itemName = user.held_item?.name || formatAbilityName(stolenItemId);
+        const itemName = user.held_item?.name || formatAbilityName(String(stolenItemId));
         result.badges.push(params.log_text
           ? fillLog(params.log_text, { '[name]': userName, '[ability]': abName, '[item]': itemName, '[target]': nameOf(victim) })
           : `🎒 ${userName}'s ${abName} stole the ${itemName} from ${nameOf(victim)}!`);

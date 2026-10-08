@@ -270,8 +270,8 @@ export const ACTIONS: RuleActionDef[] = [
   },
   {
     id: 'pickpocket_steal',
-    label: 'Steal the Other Side\'s Item (Pickpocket, Magician)',
-    parameters: [{ id: 'log_text', label: 'Log ([name], [ability], [item], [target])', type: 'string' }]
+    label: 'Steal the Other Side\'s Item (Pickpocket, Magician, Thief)',
+    parameters: [{ id: 'log_text', label: 'Log ([name], [ability], [item], [target])', type: 'string' }, { id: 'discard', label: 'Knock It Off Instead (Knock Off)', type: 'boolean', default: false }, { id: 'swap', label: 'Trade Items Instead (Trick)', type: 'boolean', default: false }]
   },
   {
     id: 'copy_ally_stat_stages',

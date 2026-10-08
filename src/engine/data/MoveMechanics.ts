@@ -2014,16 +2014,36 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts thief.onAfterHit: an empty-handed user takes the target's item (target.takeItem: Sticky Hold blocks)
+  "thief": [
+    {
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
+      "conditions": [],
+      "actions": [{ "id": "pickpocket_steal", "parameters": { "log_text": "🎒 [name] stole the [item] from [target]!" } }]
+    }
+  ],
+  // PS data/moves.ts covet.onAfterHit: as Thief
+  "covet": [
+    {
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
+      "conditions": [],
+      "actions": [{ "id": "pickpocket_steal", "parameters": { "log_text": "🎒 [name] stole the [item] from [target]!" } }]
+    }
+  ],
+  // PS data/moves.ts knockoff.onAfterHit: if (source.hp) target.takeItem() (Sticky Hold blocks); the 1.5x BP (onBasePower) is not modelled
+  "knock-off": [
+    {
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
+      "conditions": [],
+      "actions": [{ "id": "pickpocket_steal", "parameters": { "discard": true } }]
+    }
+  ],
+  // PS data/moves.ts trick.onHit: the user and target trade items (fails on Sticky Hold: onTakeItem)
   "trick": [
     {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
       "conditions": [],
-      "actions": []
+      "actions": [{ "id": "pickpocket_steal", "parameters": { "swap": true } }]
     }
   ],
   "role-play": [
@@ -2690,16 +2710,12 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts switcheroo.onHit: the user and target trade items (fails on Sticky Hold: onTakeItem)
   "switcheroo": [
     {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
       "conditions": [],
-      "actions": []
+      "actions": [{ "id": "pickpocket_steal", "parameters": { "swap": true } }]
     }
   ],
   "giga-impact": [
