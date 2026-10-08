@@ -210,6 +210,7 @@ const abilityName = (c: any, fallback = 'Ability') => (c?.ability_id || c?.abili
 
 /** 'Not Equal To' negates; any other (or no) operator means "is". */
 const is = (op: unknown, matches: boolean) => (op === 'Not Equal To' ? !matches : matches);
+const isTrue = (v: unknown) => v === true || String(v).toLowerCase() === 'true';
 
 /** Numeric comparison by operator name; no operator means "equal to". */
 function compare(op: unknown, actual: number, expected: number): boolean {
@@ -993,9 +994,12 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
             }
           } else {
             heal = hpAmount(params.heal_type, formula, user, t, context);
+            // drain_heal: a heal Big Root boosts (PS bigroot.onTryHeal: drain, leechseed, ingrain, aquaring, strengthsap)
+            const boost = isTrue(params.drain_heal) ? getPassiveActionParameters(t, null, 'draining_boost')[0] : null;
+            if (boost && heal > 0) heal = psModify(heal, parseFloat(boost.parameters?.multiplier) || 5324 / 4096);
           }
           result.healingApplied.push({ targetId: t.id, amount: heal });
-          result.badges.push(`💚 ${nameOf(t)} restored ${heal} HP!`);
+          result.badges.push(params.log_text ? fillLog(params.log_text, { '[name]': nameOf(t), '[amount]': String(heal) }) : `💚 ${nameOf(t)} restored ${heal} HP!`);
         }
         break;
       }

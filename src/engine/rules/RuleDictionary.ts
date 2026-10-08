@@ -111,7 +111,9 @@ export const ACTIONS: RuleActionDef[] = [
       { id: 'target', label: 'To', type: 'target_selector' },
       { id: 'heal_type', label: 'Heal Type', type: 'select', options: ['Flat HP', 'Percent Max HP', 'Percent of Damage Dealt'] },
       { id: 'amount', label: 'Amount', type: 'dynamic_string' },
-      { id: 'rounding', label: 'Rounding (% of damage dealt)', type: 'select', options: ['Round', 'Floor'] }
+      { id: 'rounding', label: 'Rounding (% of damage dealt)', type: 'select', options: ['Round', 'Floor'] },
+      { id: 'drain_heal', label: 'Big Root Boosts It (Aqua Ring, Ingrain)', type: 'select', options: ['False', 'True'] },
+      { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name] restored [amount] HP!' }
     ]
   },
   {

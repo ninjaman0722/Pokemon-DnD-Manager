@@ -613,6 +613,22 @@ export const StatusMechanics: Record<string, Rule[]> = {
   "smack down": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "is_grounded", parameters: {} }] }
   ],
+  // PS data/moves.ts aquaring.condition.onResidual (order 6): heal(baseMaxhp / 16); Big Root boosts it (bigroot.onTryHeal)
+  "aqua ring": [
+    { event: { id: "on_turn_end", parameters: { residual_order: 6 } }, conditions: [], actions: [
+      { id: "restore_hp", parameters: { target: "self", amount: "1/16", drain_heal: true, log_text: "💧 A veil of water restored [name]'s HP! (+[amount] HP)" } }
+    ] }
+  ],
+  // PS data/moves.ts ingrain.condition: onResidual (order 7) heal(baseMaxhp / 16), onTrapPokemon, onDragOut null;
+  // sim/pokemon.ts isGrounded: `'ingrain' in this.volatiles`
+  "ingrain": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [
+      { id: "prevents_switch", parameters: {} }, { id: "is_grounded", parameters: {} }, { id: "block_forced_switch", parameters: {} }
+    ] },
+    { event: { id: "on_turn_end", parameters: { residual_order: 7 } }, conditions: [], actions: [
+      { id: "restore_hp", parameters: { target: "self", amount: "1/16", drain_heal: true, log_text: "🌱 [name] absorbed nutrients with its roots! (+[amount] HP)" } }
+    ] }
+  ],
   // PS data/moves.ts endure.condition.onDamage: a move that would KO leaves the user at 1 HP (duration 1)
   "endure": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "survive_fatal_hit", parameters: { target: "self", consume: "false" } }] }
