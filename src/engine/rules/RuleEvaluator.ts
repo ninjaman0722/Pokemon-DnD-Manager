@@ -13,7 +13,7 @@ import { applyFormChange, type FormChange } from '../formChange';
 import { itemLockedTo } from '../transformations';
 import { isNfe } from '../pokedex';
 import { calculateConfusionDamage, getEffectiveStat, psModify, weatherIgnoredBy } from '../DamageCalculator';
-import { getPsItem, getPsMove, toPsId } from '../psMoves';
+import { getPsItem, getPsMove, toPsId, withShowdownData } from '../psMoves';
 import { getTypeMultiplier } from '../TypeDictionary';
 import {
   checkDynamicProperty,
@@ -157,6 +157,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_move_secondary', label: 'Move has Secondary Effect', parameters: [{ id: 'operator', label: 'Is Secondary', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_will_move', label: 'Entity Still Has to Move This Turn (Zoom Lens: Not Equal To on the target)', parameters: [target, { id: 'operator', label: 'Will Move', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_is_last', label: 'No Other Pokémon Still Has to Move This Turn (Analytic)', parameters: [{ id: 'operator', label: 'Is Last', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
+  { id: 'check_pending_move', label: 'Entity Still Has a Move Queued This Turn (Sucker Punch: Attacking; Upper Hand: priority above 0.1)', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: ['Equal To', 'Not Equal To'] }, { id: 'category', label: 'Move Kind', type: 'select', options: ['Any', 'Attacking'], default: 'Attacking' }, { id: 'min_priority', label: 'Priority Above (empty: any)', type: 'number' }] },
   { id: 'check_nfe', label: 'Pokémon Can Still Evolve (Eviolite; PS species.nfe, homebrew `nfe: true`)', parameters: [{ id: 'target', label: 'Who', type: 'select', options: ['self', 'target', 'attacker'], default: 'self' }, isOp] },
   { id: 'check_room', label: 'Current Room Is (Trick Room, Magic Room, Wonder Room)', parameters: [isOp, { id: 'value', label: 'Room', type: 'string', placeholder: 'Trick Room' }] },
   { id: 'check_turn_move', label: 'A Move Used Earlier This Turn (Fusion Bolt: the last successful one; Round: any)', parameters: [{ id: 'move', label: 'Move(s), comma-separated', type: 'string' }, { id: 'which', label: 'Which', type: 'select', options: ['Last Successful', 'Any Earlier'], default: 'Last Successful' }, { id: 'operator', label: 'Operator', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
@@ -561,14 +562,13 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       const expected = norm(params.status_value);
       if (op === 'Any Status') return hasMajor;
       if (op === 'No Status') return !hasMajor;
-      if (op === 'Specific Status') {
-        const comatose = statusMatches(expected, 'sleep') &&
-          checkDynamicProperty(resolved, engineState(context), 'comatose_status_treatment');
-        return comatose || hasStatus(resolved, expected);
-      }
+      // Comatose counts as asleep (PS snore / dreameater / hex: `status === 'slp' || hasAbility('comatose')`)
+      const comatose = statusMatches(expected, 'sleep') &&
+        checkDynamicProperty(resolved, engineState(context), 'comatose_status_treatment');
+      if (op === 'Specific Status') return comatose || hasStatus(resolved, expected);
       if (op === 'Not Equal To') {
         if (expected === 'no status' || expected === 'no_status') return hasMajor;
-        return !hasStatus(resolved, expected);
+        return !comatose && !hasStatus(resolved, expected);
       }
       return false;
     }
@@ -594,7 +594,8 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
     case 'check_held_item': {
       const resolved = subject();
       if (!resolved) return false;
-      const held = resolved.held_item_id;
+      // a used-up item is gone (PS pokemon.item === '')
+      const held = resolved.held_item_consumed ? null : resolved.held_item_id;
       if (op === 'Any Item') return !!held;
       if (op === 'No Item') return !held;
       if (op === 'Specific Item') return norm(held) === norm(params.item_name);
@@ -744,6 +745,20 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       // PS queue.willMove: the Pokémon still has an action queued this turn (resolveTurn's pending_action)
       const list = resolveTargets(params.target || 'target', user, context);
       return is(op, list.some((c: any) => !!c?.pending_action && c.current_hp > 0));
+    }
+
+    case 'check_pending_move': {
+      // PS queue.willMove(target) + action.move: the Pokémon still has a move queued this turn (resolveTurn's
+      // pending_move); category Attacking = not a status move (Me First counts: Sucker Punch, Thunderclap);
+      // min_priority = its priority must be above this (Upper Hand: 0.1)
+      const list = resolveTargets(params.target || 'target', user, context);
+      return is(op, list.some((c: any) => {
+        if (!c?.pending_action || !c.pending_move || c.current_hp <= 0) return false;
+        const mv = withShowdownData({ name: c.pending_move, ...(c.moves_details?.[c.pending_move] || {}) });
+        if (params.category === 'Attacking' && String(mv.category || '').toLowerCase() === 'status' && toPsId(mv.name) !== 'mefirst') return false;
+        const min = optionalNumber(params.min_priority);
+        return min === undefined || getModifiedMovePriority(c, mv, engineState(context)) > min;
+      }));
     }
 
     case 'check_nfe': {

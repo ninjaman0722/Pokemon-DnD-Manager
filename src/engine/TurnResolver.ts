@@ -206,6 +206,8 @@ function runTurn(
   for (const preview of previewActions) {
     const c = findActive(preview.pokemonId);
     if (c) c.pending_action = true;
+    // the move it will use (PS queue.willMove(...).move: Sucker Punch, Upper Hand read it via check_pending_move)
+    if (c && preview.type === 'FIGHT') c.pending_move = preview.actionDetails?.moveName;
     // PS fractional priority: Quick Claw / Quick Draw / Custap Berry activate as the order is set (Custap is eaten)
     if (!c || !preview.movesFirstBy) continue;
     nextLogs.push(`⚡ ${c.name || c.species_id}'s ${preview.movesFirstBy} let it move first!`);
@@ -249,7 +251,7 @@ function runTurn(
   for (const preview of previewActions) {
     runUpdate();
     const actor = findActive(preview.pokemonId);
-    if (actor) delete actor.pending_action;
+    if (actor) { delete actor.pending_action; delete actor.pending_move; }
     if (!actor || actor.current_hp === 0) continue;
     actor.has_acted = true;
 
@@ -769,6 +771,7 @@ function runTurn(
   for (const c of [...activeStates, ...switchedOutClones]) {
     delete c.eject_pack_pending;
     delete c.pending_action;
+    delete c.pending_move;
     delete c.has_acted;
     delete c.hit_this_turn;
     delete c.tera_shell_move;

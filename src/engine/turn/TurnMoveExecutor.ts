@@ -365,6 +365,13 @@ export function executeMoveAction(
   const lockedInto = !bouncedMove && !isDancerTriggered
     ? actor.status_conditions?.find((s: any) => statusId(s.type) === 'lockedmove' && sameMove(s.move)) : null;
   // A called move (Sleep Talk, Metronome, Dancer) uses no PP (PS useMove)
+  // A failure checked before PP is spent (PS runMove beforeMoveCallback: Focus Punch's lost focus)
+  const earlyFailure = getMovePassiveParams(actor, { ...moveData, name: moveData.name || moveName }, engineContext, 'move_fails')
+    .find((p: any) => p.before_pp === true || String(p.before_pp) === 'true');
+  if (earlyFailure) {
+    nextLogs.push(String(earlyFailure.log_text || '❌ But it failed!').replace(/\[name\]/g, actorLogName));
+    return;
+  }
   if (!bouncedMove && !isDancerTriggered && !lockedInto) {
     spendMovePP(actor, moveName, (preview.targetResolutions || []).map((r: any) => r.targetId), activeStates, engineContext, nextLogs);
   }

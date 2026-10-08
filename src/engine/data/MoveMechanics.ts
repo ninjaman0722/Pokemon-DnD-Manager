@@ -11,6 +11,29 @@ export const MoveMechanics: Record<string, Rule[]> = {
     { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "move_actions", "operator": "Greater Than", "value": 1 } }],
       "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ [name]'s move only works on its first turn out!" } }] }
   ],
+  // PS data/moves.ts snore.onTry: only while the user is asleep (or has Comatose; sleepUsable from psMoves.json)
+  "snore": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "self", "operator": "Not Equal To", "status_value": "Asleep" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed! [name] isn't asleep." } }] }],
+  // PS data/moves.ts dreameater.onTryImmunity: only a sleeping (or Comatose) target
+  "dream-eater": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "target", "operator": "Not Equal To", "status_value": "Asleep" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ It doesn't affect the target: it isn't asleep!" } }] }],
+  // PS data/moves.ts suckerpunch / thunderclap onTry: the target must still be about to use an attacking move
+  // (queue.willMove; Me First counts)
+  "sucker-punch": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_pending_move", "parameters": { "target": "target", "operator": "Not Equal To", "category": "Attacking" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed!" } }] }],
+  "thunderclap": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_pending_move", "parameters": { "target": "target", "operator": "Not Equal To", "category": "Attacking" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed!" } }] }],
+  // PS data/moves.ts upperhand.onTry: the target must be about to use an attacking move with priority > 0.1
+  "upper-hand": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_pending_move", "parameters": { "target": "target", "operator": "Not Equal To", "category": "Attacking", "min_priority": 0.1 } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed!" } }] }],
+  // PS data/moves.ts poltergeist.onTry: `return !!target.item`
+  "poltergeist": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_held_item", "parameters": { "target": "target", "operator": "No Item" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed! The target has no item." } }] }],
+  // PS data/moves.ts steelroller onTry `!this.field.isTerrain('')` + onHit clearTerrain
+  "steel-roller": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_terrain", "parameters": { "operator": "Equal To", "value": "None" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed! There is no terrain." } }] },
+    { "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "set_terrain", "parameters": { "terrain_name": "None" } }] }
+  ],
+  // PS data/moves.ts icespinner.onAfterHit: `if (!source.hp) return; this.field.clearTerrain()`
+  "ice-spinner": [{ "event": { "id": "on_after_move", "parameters": {} }, "conditions": [{ "id": "check_hp_percent", "parameters": { "target": "self", "operator": "Greater Than", "threshold": 0 } }], "actions": [{ "id": "set_terrain", "parameters": { "terrain_name": "None" } }] }],
+  // PS data/moves.ts darkvoid.onTry: only Darkrai can use it (or a bounced one)
+  "dark-void": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_species", "parameters": { "target": "self", "operator": "Not Equal To", "species_id": "darkrai" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But [name] can't use the move!" } }] }],
+  // PS data/moves.ts focuspunch beforeMoveCallback (before PP is spent): a damaging hit this turn breaks its focus
+  "focus-punch": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "hit_this_turn", "operator": "Not Null" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "😣 [name] lost its focus and couldn't move!", "before_pp": true } }] }],
   // PS data/moves.ts fakeout.onTry: `if (source.activeMoveActions > 1) return false` (the flinch comes from PS secondaries)
   "fake-out": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "move_actions", "operator": "Greater Than", "value": 1 } }],

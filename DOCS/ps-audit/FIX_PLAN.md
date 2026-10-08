@@ -112,8 +112,10 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
 - [ ] Special secondaries; misc flags; other onX handlers (see moves.md part 4). Inventory (`node scripts/list-unhandled-moves.mjs`:
   standard Gen 9 PS moves with handler code or misc flags, no non-empty MoveMechanics entry, not named in engine code,
   not covered generically): 71 moves, grouped by mechanic, groups ordered by how many species learn them (PS learnsets):
-  - [ ] Fail checks / onTry (14): Snore, Dream Eater, Focus Punch, Sucker Punch, Upper Hand, Thunderclap, Poltergeist,
-    Steel Roller, Ice Spinner (terrain removal), Last Resort, Dark Void, Splash, Celebrate, Happy Hour.
+  - [~] Fail checks / onTry (14): 13 done (see git log "Fail checks"): Snore, Dream Eater, Focus Punch, Sucker Punch,
+    Upper Hand, Thunderclap, Poltergeist, Steel Roller, Ice Spinner (terrain removal), Dark Void; Splash (Gravity
+    blocks it through its PS `gravity` flag), Celebrate, Happy Hour (no battle effect). Left: Last Resort (needs a
+    moves-used-since-entry record).
   - [ ] Stat stages / stats (16): Psych Up, Haze, Growth, Clear Smog, Guard Split, Power Split, Fell Stinger, Magnetic
     Flux, Belly Drum, Topsy-Turvy, Clangorous Soul, Fillet Away, Order Up, Photon Geyser, Shell Side Arm, Syrup Bomb.
   - [ ] Healing / HP (10): Pain Split, False Swipe, Heal Pulse, Pollen Puff, Strength Sap, Lunar Blessing, Take Heart,
