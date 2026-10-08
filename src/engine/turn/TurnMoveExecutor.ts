@@ -384,6 +384,10 @@ export function executeMoveAction(
   // PS beatup.onModifyMove (move.allies): who strikes, read per hit by [user.striker_attack] (move_hit = the hit number)
   actor.party_strikers = partyStrikers(actor, activeStates, combatantsAll);
   actor.move_hit = 0;
+  // PS move.ignoreAbility (Moongeist Beam, Sunsteel Strike, Photon Geyser): Mold Breaker for this move only (a passive
+  // bypass_abilities on the move; cleared at the end of the turn)
+  actor.move_ignores_abilities = rules.some((r: any) => r.event?.id === 'passive' &&
+    (r.actions || []).some((a: any) => a.id === 'bypass_abilities'));
   // PS pokemon.lastMove (Encore, Disable, Torment); cleared on switch-out
   if (!isDancerTriggered && !bouncedMove) {
     // PS metronome item condition.onTryMove: the same move again after it worked last time adds one to the streak
@@ -1477,6 +1481,7 @@ export function executeMoveAction(
         damage_taken: dmg,
         isCritical: isCrit,
         dmOverrides,
+        party: combatantsAll,
         actionDetails: {
           moveCategory: moveData.category || 'Any',
           damageDealt: hpLost,
@@ -1593,6 +1598,7 @@ export function executeMoveAction(
       session,
       damage_dealt: totalDamage,
       dmOverrides,
+      party: combatantsAll,
       actionDetails: { moveCategory: moveData.category || 'Any', damageDealt: totalDamage, moveName, move: moveWithTriggers }
     });
     for (const r of afterResults) applyRuleUpdates(r, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);

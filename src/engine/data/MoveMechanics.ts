@@ -3819,6 +3819,29 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "doodle": [
     { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "set_ability", "parameters": { "target": "all_allies", "from": "Target" } }] }
   ],
+  // PS data/moves.ts pollenpuff: on an ally onTryHit basePower = 0, onHit heal(floor(target.baseMaxhp * 0.5)) (Heal
+  // Block on the user: onTryMove fails)
+  "pollen-puff": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_target_is_ally", "parameters": { "operator": "Equal To" } }, { "id": "check_status", "parameters": { "target": "self", "operator": "Specific Status", "status_value": "Heal Block" } }], "actions": [{ "id": "move_fails", "parameters": {} }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_target_is_ally", "parameters": { "operator": "Equal To" } }], "actions": [{ "id": "move_override", "parameters": { "base_power": "0" } }] },
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [{ "id": "check_target_is_ally", "parameters": { "operator": "Equal To" } }], "actions": [{ "id": "restore_hp", "parameters": { "target": "target", "heal_type": "Flat HP", "amount": "floor([target.max_hp] * 0.5)" } }] }
+  ],
+  // PS data/moves.ts strengthsap.onHit: fails at -6 Atk; the user heals the target's Attack (getStat('atk', false, true):
+  // stages in, no modifiers), read before the -1 Atk drop
+  "strength-sap": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_stat_stage", "parameters": { "target": "target", "stat": "Attack", "operator": "Less Than or Equal To", "stage": -6 } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed!" } }] },
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "restore_hp", "parameters": { "target": "self", "heal_type": "Flat HP", "amount": "[move_target.attack]" } }] },
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "modify_stat", "parameters": { "target": "target", "stat": "Attack", "stages": -1 } }] }
+  ],
+  // PS data/moves.ts lunarblessing.onHit (target allies): heal modify(maxhp, 0.25) and cureStatus, like Jungle Healing
+  "lunar-blessing": [
+    {"event": {"id": "on_after_move", "parameters": {}}, "conditions": [], "actions": [{"id": "restore_hp", "parameters": {"target": "all_allies", "heal_type": "Flat HP", "amount": "floor((floor([target.max_hp] * 1024) + 2047) / 4096)"}}, {"id": "cure_status", "parameters": {"target": "all_allies", "status_name": "major"}}]}
+  ],
+  // PS data/moves.ts healbell.onHit (allyTeam): every Pokémon in the party is cured, benched ones included; an ally
+  // with Soundproof or Good as Gold keeps its status
+  "heal-bell": [
+    { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [], "actions": [{ "id": "cure_status", "parameters": { "target": "ally_party", "status_name": "major", "except_abilities": "soundproof,good-as-gold", "log_text": "🔔 [name] was cured of its status!" } }] }
+  ],
   // PS data/moves.ts incinerate.onHit: the target's Berry or Gem burns up (target.takeItem: Sticky Hold keeps it)
   "incinerate": [
     { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "pickpocket_steal", "parameters": { "discard": true, "item_kind": "Berry or Gem" } }] }

@@ -684,6 +684,15 @@ export const StatusMechanics: Record<string, Rule[]> = {
   "endure": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "survive_fatal_hit", parameters: { target: "self", consume: "false" } }] }
   ],
+  // PS data/moves.ts saltcure.condition.onResidual (order 13): baseMaxhp / 4 for Water / Steel, else / 8
+  "salt cure": [
+    { event: { id: "on_turn_end", parameters: {} }, conditions: [{ id: "check_type", parameters: { target: "self", operator: "Equal To", type_value: "Water" } }],
+      actions: [{ id: "deal_damage", parameters: { target: "self", damage_type: "Flat HP", amount: "1/4", log_text: "🧂 [name] is hurt by Salt Cure! (-[amount] HP)" } }] },
+    { event: { id: "on_turn_end", parameters: {} }, conditions: [{ id: "check_type", parameters: { target: "self", operator: "Equal To", type_value: "Steel" } }, { id: "check_type", parameters: { target: "self", operator: "Not Equal To", type_value: "Water" } }],
+      actions: [{ id: "deal_damage", parameters: { target: "self", damage_type: "Flat HP", amount: "1/4", log_text: "🧂 [name] is hurt by Salt Cure! (-[amount] HP)" } }] },
+    { event: { id: "on_turn_end", parameters: {} }, conditions: [{ id: "check_type", parameters: { target: "self", operator: "Not Equal To", type_value: "Steel" } }, { id: "check_type", parameters: { target: "self", operator: "Not Equal To", type_value: "Water" } }],
+      actions: [{ id: "deal_damage", parameters: { target: "self", damage_type: "Flat HP", amount: "1/8", log_text: "🧂 [name] is hurt by Salt Cure! (-[amount] HP)" } }] }
+  ],
   // PS moves.ts curse.condition.onResidual (order 12): damage(baseMaxhp / 4)
   "curse": [
     {

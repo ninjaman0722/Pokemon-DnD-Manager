@@ -287,3 +287,54 @@ describe('Type moves (PS data/moves.ts freezedry / flyingpress onEffectiveness; 
     expect(turn('Shift', md).a.types).toEqual(['normal']);
   });
 });
+
+describe('HP moves 2 (PS data/moves.ts pollenpuff / strengthsap / lunarblessing / healbell onHit, saltcure.condition)', () => {
+  const hm = { moves_details: { ...JSON.parse(JSON.stringify(moves)),
+    'Pollen Puff': mv('Pollen Puff', 'bug', 'special', 90), 'Strength Sap': mv('Strength Sap', 'grass', 'status', 0),
+    'Lunar Blessing': mv('Lunar Blessing', 'psychic', 'status', 0, null), 'Heal Bell': mv('Heal Bell', 'normal', 'status', 0, null),
+    'Salt Cure': mv('Salt Cure', 'rock', 'physical', 40) } };
+  const doubles = (move: string, targetIds: string[], a: Record<string, any> = {}, b: Record<string, any> = {}, bench: any[] = []) => {
+    const A = mon('a', 'player', { ...hm, ...a }), B = mon('b', 'player', b), F = mon('f', 'opponent');
+    const res = resolveTurn([A, B, F], [A, B, F, ...bench], { active_pokemon_ids: ['a', 'b', 'f'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds } } }, {});
+    return { res, get: (id: string) => res.updatedCombatants!.find((c: any) => c.id === id) };
+  };
+  it('official: Pollen Puff heals an ally floor(200 / 2) = 100 and deals no damage; on a foe it hits for 41', () => {
+    expect(doubles('Pollen Puff', ['b'], {}, { current_hp: 50 }).get('b').current_hp).toBe(150);
+    expect(doubles('Pollen Puff', ['b'], {}, { current_hp: 180 }).get('b').current_hp).toBe(200);
+    expect(turn('Pollen Puff', hm).dealt).toBe(41);
+  });
+  it("official: Strength Sap heals the target's Attack (120; +1: 180) and lowers it; fails at -6", () => {
+    const sap = turn('Strength Sap', { ...hm, current_hp: 50 });
+    expect([sap.a.current_hp, sap.f.stat_stages.attack]).toEqual([170, -1]);
+    expect(turn('Strength Sap', { ...hm, current_hp: 10 }, { stat_stages: { attack: 1 } }).a.current_hp).toBe(190);
+    expect(turn('Strength Sap', { ...hm, current_hp: 50 }, { stat_stages: { attack: -6 } }).a.current_hp).toBe(50);
+  });
+  it('official: Lunar Blessing heals both allies modify(202, 0.25) = 50 (round half down) and cures', () => {
+    const lb = doubles('Lunar Blessing', ['a'], { max_hp: 202, current_hp: 100, status_conditions: [{ type: 'Paralyzed' }] }, { current_hp: 100 });
+    expect([lb.get('a').current_hp, lb.get('a').status_conditions.length, lb.get('b').current_hp]).toEqual([150, 0, 150]);
+  });
+  it('official: Heal Bell cures the benched party too, but not a Soundproof ally (healbell.onHit side.pokemon)', () => {
+    const c = mon('c', 'player', { status_conditions: [{ type: 'Poisoned' }] });
+    const d = mon('d', 'player', { ability_id: 'soundproof', status_conditions: [{ type: 'Asleep', turns_left: 2 }] });
+    const hb2 = doubles('Heal Bell', ['a'], { status_conditions: [{ type: 'Burned' }] }, {}, [c, d]);
+    expect(hb2.get('a').status_conditions.length).toBe(0);
+    expect(hb2.res.statusUpdates.c).toEqual([]);
+    expect(hb2.res.statusUpdates.d).toBeUndefined();
+  });
+  it('official: Salt Cure (19) then 200 / 8 = 25 a turn, 200 / 4 = 50 on a Water type (saltcure.condition.onResidual)', () => {
+    expect(turn('Salt Cure', hm).dealt).toBe(44);
+    expect(turn('Salt Cure', hm, { types: ['water'] }).dealt).toBe(69);
+  });
+  it('homebrew: custom moves with cure_status ally_party and a [move_target.attack] heal', () => {
+    const Chime = { ...hb('Chime', 'normal', 0, [{ event: { id: 'on_after_move', parameters: {} }, conditions: [], actions: [{ id: 'cure_status', parameters: { target: 'ally_party', status_name: 'major' } }] }], 'status'), accuracy: null };
+    const Leech = { ...hb('Leech', 'grass', 0, [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'restore_hp', parameters: { target: 'self', heal_type: 'Flat HP', amount: '[move_target.attack]' } }] }], 'status'), accuracy: null };
+    const md = { moves_details: { ...JSON.parse(JSON.stringify(moves)), Chime, Leech } };
+    const c = mon('c', 'player', { status_conditions: [{ type: 'Poisoned' }] });
+    expect(doubles('Chime', ['a'], md, {}, [c]).res.statusUpdates.c).toEqual([]);
+    expect(turn('Leech', { ...md, current_hp: 50 }).a.current_hp).toBe(170);
+    // move_override base_power '0' on an ally: no damage at all, only the heal
+    const ally = { event: { id: 'passive', parameters: {} }, conditions: [{ id: 'check_target_is_ally', parameters: { operator: 'Equal To' } }], actions: [{ id: 'move_override', parameters: { base_power: '0' } }] };
+    const Puff = hb('Puff', 'bug', 90, [ally, { event: { id: 'on_attack_hit', parameters: {} }, conditions: [{ id: 'check_target_is_ally', parameters: { operator: 'Equal To' } }], actions: [{ id: 'restore_hp', parameters: { target: 'target', heal_type: 'Flat HP', amount: '10' } }] }], 'special');
+    expect(doubles('Puff', ['b'], { moves_details: { Puff } }, { current_hp: 50 }).get('b').current_hp).toBe(60);
+  });
+});

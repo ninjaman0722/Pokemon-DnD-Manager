@@ -112,7 +112,7 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
   },
   {
     id: 'bypass_abilities',
-    label: 'Bypass Opponent Abilities (Mold Breaker)',
+    label: 'Bypass Opponent Abilities (Mold Breaker; on a move: Moongeist Beam, Sunsteel Strike, Photon Geyser)',
     parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
   },
   {
@@ -1689,6 +1689,8 @@ export function formatAbilityName(nameOrId: string | undefined): string {
 
 export function doesAttackerBypassAbilities(attacker: any, state?: any): boolean {
   if (!attacker) return false;
+  // A move's own ignoreAbility (PS moongeistbeam / sunsteelstrike / photongeyser): set by the executor for its move
+  if (attacker.move_ignores_abilities === true) return true;
   return checkDynamicProperty(attacker, state, 'bypass_abilities');
 }
 

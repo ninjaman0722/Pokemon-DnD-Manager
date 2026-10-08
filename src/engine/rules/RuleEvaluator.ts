@@ -280,7 +280,7 @@ export function evaluateFormula(formula: string, user: CombatantState, target?: 
   let parsed = String(formula).trim();
   const session = context?.session;
 
-  const sides: Array<[string, any]> = [['user', user], ['target', target]];
+  const sides: Array<[string, any]> = [['user', user], ['target', target], ['move_target', context?.target || context?.defender]];
   for (const [prefix, ent] of sides) {
     if (!ent) continue;
     parsed = parsed.replace(new RegExp(`\\[${prefix}\\.level\\]`, 'g'), String(ent.level || 1));
@@ -410,6 +410,11 @@ function resolveTargets(targetId: string, user: CombatantState, context: Evaluat
       }
       const userSide = user.side || 'player';
       if (targetId === 'all_allies') return combatants.filter((c: CombatantState) => (c.side || 'player') === userSide);
+      // The whole party: the active allies plus the bench (context.party; PS healbell / aromatherapy side.pokemon)
+      if (targetId === 'ally_party') {
+        const active = combatants.filter((c: CombatantState) => (c.side || 'player') === userSide);
+        return [...active, ...(context.party || []).filter((c: any) => (c.side || 'player') === userSide && !active.some((a: any) => a.id === c.id))];
+      }
       // PS pokemon.allies(): the holder's side without the holder (Plus / Minus)
       if (targetId === 'other_allies') return combatants.filter((c: CombatantState) => (c.side || 'player') === userSide && c.id !== user.id);
       if (targetId === 'all_enemies' || targetId === 'opponent' || targetId === 'opponents') {
@@ -1274,8 +1279,11 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
       case 'cure_status': {
         // 'major' = the one major status (PS cureStatus: Lum Berry, Natural Cure); 'any' = everything
         const statusToCure = norm(params.status_name) || 'any';
+        // PS healbell.onHit: an ally (not the user) with Soundproof / Good as Gold keeps its status
+        const exceptAbilities = String(params.except_abilities || '').split(',').map(slug).filter(Boolean);
         for (const t of targets) {
           if (!t.status_conditions) continue;
+          if (t.id !== user.id && exceptAbilities.includes(slug(t.ability_id))) continue;
           const before = t.status_conditions.length;
           t.status_conditions = statusToCure === 'any' || statusToCure === 'all'
             ? []

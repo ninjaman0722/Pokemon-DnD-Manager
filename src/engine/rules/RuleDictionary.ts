@@ -47,6 +47,7 @@ export const TARGETS: OptionDef[] = [
   { id: 'attacker', label: 'The Attacker' },
   { id: 'all_allies', label: 'All Allies' },
   { id: 'other_allies', label: 'Allies (not self)' },
+  { id: 'ally_party', label: 'The Whole Party, Benched Too (Heal Bell)' },
   { id: 'all_enemies', label: 'All Enemies' },
   { id: 'everyone_except_self', label: 'Everyone Else' },
   { id: 'everyone', label: 'Everyone on Field' }
@@ -80,6 +81,7 @@ export const VARIABLES: OptionDef[] = [
   { id: 'target.special-attack', label: 'Target Sp. Atk (Effective)' },
   { id: 'target.special-defense', label: 'Target Sp. Def (Effective)' },
   { id: 'target.speed', label: 'Target Speed (Effective)' },
+  { id: 'move_target.attack', label: "The Move's Target's Attack, Even When Healing the User (Strength Sap)" },
   { id: 'user.stat_stage.attack', label: 'User Attack Stat Stage' },
   { id: 'user.stat_stage.defense', label: 'User Defense Stat Stage' },
   { id: 'user.stat_stage.speed', label: 'User Speed Stat Stage' },
@@ -223,6 +225,7 @@ export const ACTIONS: RuleActionDef[] = [
     parameters: [
       { id: 'target', label: 'Target', type: 'target_selector' },
       { id: 'status_name', label: 'Status ("major" = the one major status, "all" = everything)', type: 'string', placeholder: 'e.g. Burn, Paralysis, major, all' },
+      { id: 'except_abilities', label: "Not Others With These Abilities (Heal Bell: Soundproof)", type: 'string', placeholder: 'soundproof,good-as-gold' },
       { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name] cured status!' }
     ]
   },

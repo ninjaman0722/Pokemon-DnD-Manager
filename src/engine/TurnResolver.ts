@@ -153,7 +153,8 @@ function runTurn(
   const hpUpdates: Record<string, number> = { ...entry.hpUpdates };
   const statusUpdates: Record<string, any[]> = { ...entry.statusUpdates };
   const statStageUpdates: Record<string, Record<string, number>> = { ...entry.statStageUpdates };
-  
+  // Benched Pokémon a move reaches (Heal Bell's ally_party): their status changes are saved too
+  const benchStatusBefore = new Map(combatantsAll.map(c => [c.id, JSON.stringify(c.status_conditions ?? [])]));
   const pendingFaints: any[] = [];
   const pendingPivots: any[] = [];
   const redirectMap: Record<string, string> = {};
@@ -795,6 +796,7 @@ function runTurn(
   for (const c of [...activeStates, ...switchedOutClones]) {
     delete c.turn_move_index;
     delete c.party_strikers;
+    delete c.move_ignores_abilities;
     delete c.move_hit;
   }
   // Field counters (Echoed Voice) last one more turn: used this turn -> kept, else gone (PS pseudoWeather duration 2)
@@ -810,6 +812,10 @@ function runTurn(
   };
 
   const allReplacements = [...pendingFaints, ...pendingPivots];
+  for (const c of combatantsAll) {
+    if (activeStates.some((a: any) => a.id === c.id) || c.id in statusUpdates) continue;
+    if (JSON.stringify(c.status_conditions ?? []) !== benchStatusBefore.get(c.id)) statusUpdates[c.id] = c.status_conditions;
+  }
   if (allReplacements.length > 0) {
     sessionUpdates.phase = 'REPLACEMENT';
     sessionUpdates.replacement_queue = [...(session.replacement_queue || []), ...allReplacements];

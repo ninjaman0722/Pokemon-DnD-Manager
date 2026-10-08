@@ -157,8 +157,9 @@ export function calculateBaseRawDamage(
   const powerOverride = getMovePassiveParams(attacker, move, moveState, 'move_override').find(p => p.base_power !== undefined && p.base_power !== '')?.base_power;
   const overridden = powerOverride === undefined ? 0 : evaluateFormula(String(powerOverride), attacker as any, defender as any, { move: { ...move, base_power: power }, session: state?.session } as any);
   const dataPower = Number(power) || 0;
-  // The override is the power the modifiers see too (PS basePowerCallback runs before onBasePower: Technician)
-  if (overridden > 0) { power = overridden; move = { ...move, power, base_power: power }; }
+  // The override is the power the modifiers see too (PS basePowerCallback runs before onBasePower: Technician); an
+  // explicit '0' means no damage at all (PS pollenpuff.onTryHit basePower = 0 on an ally: getDamage returns undefined)
+  if (overridden > 0 || String(powerOverride ?? '').trim() === '0') { power = overridden; move = { ...move, power, base_power: power }; }
   // PS terablast / terastarstorm onModifyMove: physical when the user's Attack beats its Sp. Atk (getStat(stat, false,
   // true): stages in, no modifiers): a passive category_by_stat on the move whose conditions hold
   if (getMovePassiveParams(attacker, move, moveState, 'category_by_stat').length > 0) {
