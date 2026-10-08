@@ -552,6 +552,7 @@ Each line: ids — PS behaviour (PS data/moves.ts key + decisive field). Severit
 - [med] perish-song (1698) — onHitField adds 'perishsong' (3-turn count) to every active Pokémon without Soundproof. Only Perish Body sets the status in our engine (TurnMoveExecutor.ts:784-808).
   - FIXED 68f28f6 (verified: MoveConditions.test.ts Perish Song; count 3 after the turn, Soundproof spared, faints at 0)
 - [med] wish (1979) — "slotCondition: 'Wish'," onResidual heals "this.effectState.hp" = half the user's max HP at end of next turn.
+  - FIXED d4c237b (side condition, turns 2, value = floor(maxhp/2); heals the source or whoever took its place at residual 4)
 - [med] aqua-ring (2616), ingrain (2003) — residual "this.heal(pokemon.baseMaxhp / 16);" (Ingrain also traps, grounds).
   - FIXED 0f6ebd6 (statuses with on_turn_end restore_hp 1/16 at residual 6 / 7; Ingrain prevents_switch + is_grounded + block_forced_switch; drain_heal = Big Root)
 - [med] safeguard (1778), mist (1174), aurora-veil (3492), wide-guard (2816), quick-guard (2888), crafty-shield* (3294), mat-block* (3208) — side conditions (aurora veil onAnyModifyDamage "return this.chainModify([2732, 4096])" in hail/snow only; wideguard blocks spread moves for the turn). The DM can set some field effects by hand; the moves themselves do nothing.
