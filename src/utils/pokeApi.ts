@@ -704,6 +704,7 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
           friendship: 70,
           height: customPokemon.height || 1,
           weight: customPokemon.weight || 10,
+          ...(customPokemon.transformations?.length ? { transformations: customPokemon.transformations } : {}),
           original_trainer: 'Unknown',
           moveset: [],
           learned_moves: [],

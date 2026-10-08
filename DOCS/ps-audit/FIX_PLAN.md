@@ -116,6 +116,10 @@ Kendon's decisions (Oct 2026):
   - The trainer must hold a Key Stone: a trainer inventory item the DM grants.
   - Mega Evolving happens at the start of the turn, before moves, per PS. The new form's stats, types, ability and weight come from PS pokedex data.
   - Primal Reversion (Kyogre/Groudon with their orbs) and Rayquaza (Dragon Ascent, no stone) follow PS too.
+  - DONE (engine/transformations.ts, data/psPokedex.json): queued FIGHT action `transform: true` (toggle on the DM
+    combat card and the trainer battle panel); `session.transformations_used` per trainer; Key Stone = trainer
+    inventory `key-stone` (or a Mega Ring / Bracelet...); Mega Stones / orbs can't be Knocked Off / Tricked from their
+    species. A homebrew species lists its own `transformations` (Bestiary step 5).
 - **Terastallization: NOT as a general mechanic.**
   - Keep only what the Pokémon whose whole gimmick depends on it need: Ogerpon (masks, Embody Aspect, Ogerpon's Tera forms) and Terapagos (Tera Shift / Tera Shell / Teraform Zero / Stellar form / Tera Starstorm).
   - Implement those as species-specific data (form changes and abilities), with no general Tera button.

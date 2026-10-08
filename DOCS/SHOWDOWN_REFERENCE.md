@@ -24,6 +24,15 @@ Official move mechanics come from PS, not from memory or PokéAPI. `npm run buil
 
 The same script writes `src/engine/data/psItems.json`: per PS item id, `fling` (basePower, status / volatileStatus; the sim/dex-items.ts defaults for Berries, Plates, Drives, Mega Stones and Memories) and `isBerry`; read through `getPsItem` (psMoves.ts).
 
+The same script writes `src/engine/data/psPokedex.json`: every species' `weightkg` (also by National Dex number for the base form), the battle-only forms of the special transformations (Megas, Primals, Ultra Necrozma, Ogerpon / Terapagos forms: stats, types, ability, weight) and the transformations themselves (PS items.ts `megaStone` / `isPrimalOrb`, the Mega form's `requiredMove`, battle-actions.ts `canUltraBurst`, `terastallize` for Ogerpon / Terapagos). psItems.json also carries `megaStone` and `takeLocked` (PS onTakeItem). Read through `engine/pokedex.ts` and `engine/transformations.ts`.
+
+## Special transformations (Kendon, Oct 2026)
+
+- **Mega Evolution:** a toggle on the FIGHT action (`transform: true` on the queued action). Needs the Pokémon's own Mega Stone (or Dragon Ascent for Rayquaza) and a Key Stone in the trainer's inventory (`has_key_stone`, from buildCombatants); one per trainer per battle (`session.transformations_used`). It happens before any move (PS megaEvo order 104), and the turn order uses the Mega form's Speed (gen 8+). Stats, types, ability and weight come from psPokedex.json; the new ability starts at once. It lasts the battle; launchResetUpdates restores the base form.
+- **Primal Reversion** is automatic on switch-in, after the switch-in abilities (PS onSwitchInPriority -1).
+- **Signature transformations** are the only Tera / Z pieces: Ultra Burst (Dusk Mane / Dawn Wings Necrozma + Ultranecrozium Z), Ogerpon's and Terapagos's Terastallization. Each is a once-per-battle (per trainer) toggle offered only to that species. There is no general Tera type, Tera button, Z-Move or Dynamax.
+- A homebrew species defines its own (`transformations` on the species: kind mega / signature / primal, label, item, move, into), with the target form being another homebrew species.
+
 ## Damage modifiers: owner and step
 
 A `multiply_damage` rule (ability, item, homebrew) says **whose** it is and **where** it applies, like a PS handler name:

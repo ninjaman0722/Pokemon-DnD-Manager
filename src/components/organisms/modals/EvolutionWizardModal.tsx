@@ -55,6 +55,8 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
         ability_id: newData.ability_id,
         height: newData.height,
         weight: newData.weight,
+        // A homebrew species' own special transformations (Mega / signature) follow the species
+        transformations: (newData as any).transformations ?? null,
 
         max_hp: newData.max_hp,
         current_hp: Math.round(newData.max_hp * (pokemon.current_hp / pokemon.max_hp)),

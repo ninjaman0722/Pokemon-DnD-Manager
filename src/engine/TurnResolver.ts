@@ -33,6 +33,7 @@ import { checkImmobilization } from './turn/TurnImmobilization';
 import { executeMoveAction } from './turn/TurnMoveExecutor';
 import { recordRolls, rollFor, type Roll } from './rolls';
 import { withShowdownData } from './psMoves';
+import { applyTransformation, markTransformationUsed, transformationOption, type Transformation } from './transformations';
 
 interface TurnResolutionResult {
   logs: string[];
@@ -58,6 +59,10 @@ export function resolveTurn(
   // Switch-ins first: leads at battle start and Pokémon sent in after a faint enter before this turn's moves
   const entered = JSON.parse(JSON.stringify(activeCombatants));
   const entry = recordRolls(dmOverrides, () => resolvePendingEntries(entered, session, combatantsAll));
+  // Mega Evolution / Ultra Burst / a signature Terastallization chosen with this turn's moves happen before any move,
+  // and the turn order uses the new form's Speed (PS sim/battle-queue.ts megaEvo order 104, terastallize 106; gen 8+
+  // sim/battle.ts runAction re-sorts the queue by updated speeds)
+  resolveQueuedTransformations(entered, session, entry.result);
   // The preview orders actions and picks targets; its only rolls are the order's (Quick Claw, Quick Draw).
   const order = recordRolls(dmOverrides, () => calculateTurnPreview(
     entered,
@@ -96,6 +101,32 @@ export function resolvePendingEntries(activeStates: any[], session: any, roster:
   if (isSpeedReversed(session, activeStates)) pending.reverse();
   for (const c of pending) {
     handleEntryFieldResolution(c, activeStates, session, out.hpUpdates, out.statusUpdates, out.statStageUpdates, out.logs, roster);
+  }
+  return out;
+}
+
+/**
+ * Runs the transformations toggled on this turn's FIGHT actions (`transform: true`), Mega Evolution and Ultra Burst
+ * first, then Terastallization, each group fastest first (PS sim/battle-queue.ts orders megaEvo 104 < terastallize
+ * 106, then speed). The new ability starts at once (PS formeChange isPermanent -> setAbility -> Start: Mega
+ * Charizard Y's Drought, Embody Aspect). Exported for the DM page's turn-order preview.
+ */
+export function resolveQueuedTransformations(actives: any[], session: any, out: EntryResult = { logs: [], hpUpdates: {}, statusUpdates: {}, statStageUpdates: {} }): EntryResult {
+  const queued = session.queued_actions || {};
+  const ctx = speedContext(session, actives);
+  const chosen = actives
+    .filter(c => c.current_hp > 0 && queued[c.id]?.transform && queued[c.id]?.type === 'FIGHT')
+    .map(c => ({ c, t: transformationOption(c, session) }))
+    .filter((x): x is { c: any; t: Transformation } => !!x.t)
+    .sort((a, b) => Number(a.t.label === 'Terastallize') - Number(b.t.label === 'Terastallize') || getEffectiveSpeed(b.c, ctx) - getEffectiveSpeed(a.c, ctx));
+  for (const { c, t } of chosen) {
+    // One per trainer: a second Pokémon of the same trainer toggled this turn finds it used up
+    if (transformationOption(c, session) !== t) continue;
+    out.logs.push(applyTransformation(c, t));
+    markTransformationUsed(session, c, t);
+    out.hpUpdates[c.id] = c.current_hp;
+    const res = runRules('on_enter_field', getAbilityTriggers(c), { attacker: c, activeCombatants: actives, session });
+    applyRuleUpdates(res, out.hpUpdates, out.statusUpdates, out.statStageUpdates, out.logs, actives);
   }
   return out;
 }
@@ -688,7 +719,8 @@ function runTurn(
   const sessionUpdates: any = {
     queued_actions: {},
     active_pokemon_ids: nextActiveIds,
-    field_effects: session.field_effects
+    field_effects: session.field_effects,
+    ...(session.transformations_used ? { transformations_used: session.transformations_used } : {})
   };
 
   const allReplacements = [...pendingFaints, ...pendingPivots];

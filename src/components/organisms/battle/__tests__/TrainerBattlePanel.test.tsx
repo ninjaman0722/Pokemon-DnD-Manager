@@ -1,4 +1,4 @@
-import { render, screen, act, fireEvent } from '@testing-library/react';
+import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { TrainerBattlePanel } from '../TrainerBattlePanel';
 import type { Trainer, PokemonInstance } from '../../../../schema';
@@ -342,5 +342,32 @@ describe('TrainerBattlePanel', () => {
     expect((screen.getByLabelText('One more hit on Gengar') as HTMLButtonElement).disabled).toBe(true);
     await act(async () => { fireEvent.click(screen.getByText(/Confirm \(/).closest('button')!); });
     expect(onQueue).toHaveBeenCalledWith('p1', { type: 'FIGHT', moveName: 'triple-dive', targetIds: ['p4', 'p5'], hitAllocation: { p4: 2, p5: 1 } });
+  });
+
+  it('offers Mega Evolve only with the Mega Stone and a Key Stone, and saves it on the queued FIGHT action (PS canMegaEvo)', async () => {
+    const onQueue = vi.fn();
+    const zard = { ...pokemonInstances[0], held_item_id: 'pikanium' };
+    const withStone = { ...dummyTrainer, inventory: { ...dummyTrainer.inventory, 'key-stone': { id: 'key-stone', name: 'Key Stone', quantity: 1, category: 'key', sprite_url: '', effect_text: '' } } };
+    const mega = { ...pokemonInstances[0], name: 'beedrill', species_id: 'beedrill', held_item_id: 'beedrillite' };
+    const renderWith = async (p1: any, trainer: any) => {
+      await act(async () => {
+        render(<TrainerBattlePanel roomId="dev-test-room" myTrainer={trainer} session={dummySession} pokemonInstances={[p1, ...pokemonInstances.slice(1)]}
+          trainers={[trainer]} onQueueAction={onQueue} onCancelAction={onCancelActionMock} onResolveReplacement={onResolveReplacementMock} />);
+      });
+      await act(async () => { fireEvent.click(screen.getByTestId('combatant-card-p1')); });
+    };
+    await renderWith(zard, withStone);
+    expect(screen.queryByText('Mega Evolve')).toBeNull();
+    cleanup();
+    await renderWith(mega, dummyTrainer);
+    expect(screen.queryByText('Mega Evolve')).toBeNull();
+    cleanup();
+    await renderWith(mega, withStone);
+    await act(async () => { fireEvent.click(screen.getByText('Mega Evolve')); });
+    expect(screen.getByText('✓ Mega Evolve this turn')).toBeDefined();
+    await act(async () => { fireEvent.click(screen.getByText('tackle').closest('button')!); });
+    await act(async () => { fireEvent.click(await screen.findByTestId('combatant-card-p4')); });
+    await act(async () => { fireEvent.click(screen.getByText(/Confirm/).closest('button')!); });
+    expect(onQueue).toHaveBeenCalledWith('p1', expect.objectContaining({ type: 'FIGHT', moveName: 'tackle', transform: true }));
   });
 });

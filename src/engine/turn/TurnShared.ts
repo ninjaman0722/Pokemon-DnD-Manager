@@ -9,6 +9,7 @@ import {
 import { MoveMechanics } from '../data/MoveMechanics';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
 import { formRevertsOn, revertForm } from '../formChange';
+import { applyTransformation, transformationsOf } from '../transformations';
 import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics, SideConditionMechanics, sideConditionsOf } from '../data/fields';
 import { statusId } from '../rules/ruleHelpers';
 
@@ -650,6 +651,17 @@ export function handleEntryFieldResolution(
     for (const res of results) {
       applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
     }
+  }
+
+  // Primal Reversion (PS data/items.ts blueorb / redorb onSwitchIn, onSwitchInPriority -1: after the switch-in
+  // abilities), then the new ability starts (Primordial Sea / Desolate Land)
+  const primal = inCombatant.current_hp > 0 && !inCombatant.transformed && !inCombatant.special_form
+    ? transformationsOf(inCombatant).find(t => t.kind === 'primal') : undefined;
+  if (primal) {
+    nextLogs.push(applyTransformation(inCombatant, primal));
+    hpUpdates[inCombatant.id] = inCombatant.current_hp;
+    const res = runRules('on_enter_field', getAbilityTriggers(inCombatant), { attacker: inCombatant, activeCombatants: activeStates, session });
+    applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
   }
 
   checkAndTriggerStatDropMilestones(inCombatant, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs);

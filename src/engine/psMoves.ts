@@ -56,6 +56,11 @@ const PS_MOVES = psMovesJson as unknown as Record<string, PsMove>;
 export interface PsItem {
   fling?: { basePower: number; status?: string; volatileStatus?: string; effect?: boolean };
   isBerry?: boolean;
+  /** Mega Stone: base species -> Mega form (PS ids) */
+  megaStone?: Record<string, string>;
+  /** PS onTakeItem: 'always' = can't be removed; species ids = not from (or to) those species */
+  takeLocked?: 'always' | string[];
+  isPrimalOrb?: boolean;
 }
 const PS_ITEMS = psItemsJson as unknown as Record<string, PsItem>;
 

@@ -4,6 +4,7 @@ import { getMovePassiveParams, getPassiveActionParameters } from './CombatantPro
 import { moveHasFlag } from './rules/ruleHelpers';
 import { getPsMove } from './psMoves';
 import { revertForm } from './formChange';
+import { hasKeyStone } from './transformations';
 import type { PokemonInstance, Trainer } from '../schema';
 import { formatChance, rollFor, type RollChoice } from './rolls';
 
@@ -14,12 +15,13 @@ export interface BattleCombatant extends PokemonInstance {
   moves_details?: Record<string, any>;
   active_perks?: any[];
   custom_ability?: any;
+  has_key_stone?: boolean;
 }
 
 const FALLBACK_MOVE = { power: 80, accuracy: 100, type: 'normal', category: 'physical' };
 
 /** Keys a combatant gets from buildCombatants rather than from the stored Pokémon. */
-const BUILT_KEYS = new Set(['side', 'initiative', 'moves_details', 'active_perks', 'custom_ability', 'original_trainer', 'battle_state']);
+const BUILT_KEYS = new Set(['side', 'initiative', 'moves_details', 'active_perks', 'custom_ability', 'original_trainer', 'battle_state', 'has_key_stone']);
 
 /**
  * The engine-set battle state of a combatant (Disguise used up, a damage shield's flag, Truant's turn, turns on
@@ -113,6 +115,8 @@ export function buildCombatants(
       initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0,
       moves_details,
       active_perks: owner?.active_perks || [],
+      // Mega Evolution needs the trainer to hold a Key Stone (a trainer inventory item the DM grants)
+      has_key_stone: hasKeyStone((owner as any)?.inventory),
       custom_ability: customAbility
     };
   };

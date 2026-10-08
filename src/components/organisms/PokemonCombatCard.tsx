@@ -40,6 +40,10 @@ interface PokemonCombatCardProps {
 	onCatchTriggered?: (combatant: Combatant) => void;
 	isBenched?: boolean;
 	queuedAction?: any;
+	/** The special transformation the FIGHT action can toggle (Mega Evolve, Ultra Burst, Terastallize) */
+	transformLabel?: string;
+	transformOn?: boolean;
+	onToggleTransform?: () => void;
 	onQueueAction?: (id: string, action: any) => Promise<void>;
 	onCancelAction?: (id: string) => Promise<void>;
 	onDeploy?: (id: string) => Promise<void>;
@@ -71,6 +75,9 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 	onCatchTriggered,
 	isBenched = false,
 	queuedAction = null,
+	transformLabel,
+	transformOn = false,
+	onToggleTransform,
 	onQueueAction,
 	onCancelAction,
 	onDeploy: _onDeploy,
@@ -493,6 +500,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 								<Typography variant="body" className="text-xs font-bold">
 									Action Confirmed: <strong className="text-amber-400 font-black tracking-wider capitalize">
 										{queuedAction.type === 'FIGHT' ? `FIGHT (${queuedAction.moveName?.replace(/-/g, ' ')})` : queuedAction.type === 'SWITCH' ? `SWITCH` : queuedAction.type}
+										{queuedAction.transform && transformLabel ? ` + ${transformLabel}` : ''}
 									</strong>
 								</Typography>
 								{onCancelAction && (
@@ -534,6 +542,16 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 
 								{actionTab === 'FIGHT' && (
 									<>
+										{transformLabel && onToggleTransform && (
+											<button
+												type="button"
+												aria-pressed={transformOn}
+												onClick={onToggleTransform}
+												className={`w-full mb-2 min-h-[44px] rounded-xl border-2 text-xs font-black uppercase tracking-widest cursor-pointer transition-colors ${transformOn ? 'bg-[var(--color-primary)] text-white border-[var(--color-primary)]' : 'border-[var(--color-primary)]/50 text-[var(--color-primary)]'}`}
+											>
+												{transformOn ? `✓ ${transformLabel} this turn` : transformLabel}
+											</button>
+										)}
 										{!selectedMove ? (
 											<>
 												<Typography

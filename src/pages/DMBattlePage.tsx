@@ -20,6 +20,8 @@ import { Button } from '../components/atoms/Button';
 import { Sprite } from '../components/atoms/PokemonSprite';
 import { Select } from '../components/atoms/Select';
 import { fetchMoveData, fetchPokemonData } from '../utils/pokeApi';
+import { transformationOption, transformationsOf } from '../engine/transformations';
+import { getPsForm } from '../engine/pokedex';
 import { buildTurnOrder, isSpeedReversed } from '../engine/turnOrder';
 import { buildCombatants, getMultiHitRange, getTargetOptions, hitCountChoices, resolveReplacement, SINGLE_TARGET_TYPES, turnUpdates } from '../engine/battleSetup';
 import { HitAllocator } from '../components/molecules/HitAllocator';
@@ -28,7 +30,7 @@ import { HitAllocator } from '../components/molecules/HitAllocator';
 const hitCounts = (ids: string[]) => ids.reduce<Record<string, number>>((acc, id) => ({ ...acc, [id]: (acc[id] || 0) + 1 }), {});
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
 import { calculateTurnPreview } from '../engine/TurnPreviewCalculator';
-import { resolveTurn, dryRunTurn } from '../engine/TurnResolver';
+import { resolveTurn, dryRunTurn, resolveQueuedTransformations } from '../engine/TurnResolver';
 import { unansweredRolls } from '../engine/rolls';
 import { getAbilityTriggers } from '../engine/rules/triggers';
 // removed MUI imports
@@ -48,6 +50,8 @@ const sideList = (conditions?: Record<string, boolean | number>) =>
 export default function DMBattlePage() {
   const navigate = useNavigate();
   const { roomId } = useParams<{ roomId: string }>();
+  // The FIGHT action carries the special transformation toggle (Mega Evolve / Ultra Burst / Terastallize)
+  const [transformToggles, setTransformToggles] = useState<Record<string, boolean>>({});
   const [session, setSession] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [sessionError, setSessionError] = useState<any>(null);
@@ -309,7 +313,9 @@ export default function DMBattlePage() {
           .filter((a: any) => a.id === 'change_form')
           .map((a: any) => String(a.parameters?.species_id || (a.parameters?.form_suffix ? `${base}${a.parameters.form_suffix}` : '')).toLowerCase().trim())
           .filter((form: string) => form && form !== base.toLowerCase().trim());
-        return [...new Set(forms)];
+        // Special transformation targets: a homebrew form's data, an official form's sprite (Ogerpon's Tera forms have no PokéAPI entry)
+        const transformTargets = transformationsOf(combatant).map(t => getPsForm(t.into)?.name.toLowerCase() || t.into).filter(f => !f.endsWith('-tera'));
+        return [...new Set([...forms, ...transformTargets])];
       };
 
       for (const cbt of combatants) {
@@ -322,7 +328,7 @@ export default function DMBattlePage() {
           try {
             const data = await fetchPokemonData(targetForm, combatant.level || 5, roomId);
             if (data) {
-              formStatsObj[targetForm] = { base_stats: data.base_stats, types: data.types || [], sprite_url: data.sprite_url || '', weight: data.weight };
+              formStatsObj[targetForm] = { base_stats: data.base_stats, types: data.types || [], sprite_url: data.sprite_url || '', weight: data.weight, ability_id: data.ability_id };
             }
           } catch (e) {
             console.error("Failed to prefetch form stats for", targetForm, e);
@@ -565,7 +571,8 @@ export default function DMBattlePage() {
   const handleQueueAction = async (pokemonId: string, action: any) => {
     if (!roomId || !session) return;
     const nextQueued = { ...(session.queued_actions || {}) };
-    nextQueued[pokemonId] = action;
+    nextQueued[pokemonId] = action.type === 'FIGHT' && transformToggles[pokemonId] ? { ...action, transform: true } : action;
+    setTransformToggles(prev => ({ ...prev, [pokemonId]: false }));
     await updateSession(roomId, { queued_actions: nextQueued });
   };
 
@@ -643,10 +650,13 @@ export default function DMBattlePage() {
   };
 
   // Get preview data for resolution modal
+  // Toggled Mega Evolutions / transformations happen before moves, so the order uses the new forms' Speed
+  const previewCombatants = JSON.parse(JSON.stringify(activeCombatants));
+  resolveQueuedTransformations(previewCombatants, JSON.parse(JSON.stringify(session)));
   const previewData = calculateTurnPreview(
-    activeCombatants,
+    previewCombatants,
     session.queued_actions || {},
-    isSpeedReversed(session, activeCombatants),
+    isSpeedReversed(session, previewCombatants),
     dmOverrides,
     session,
     combatants
@@ -1021,6 +1031,9 @@ export default function DMBattlePage() {
                     onUpdate={(id, updates) => updateCombatant(id, updates)} 
                     isBenched={false}
                     queuedAction={session.queued_actions?.[c.id]}
+                    transformLabel={transformationOption(c, session)?.label}
+                    transformOn={!!transformToggles[c.id]}
+                    onToggleTransform={() => setTransformToggles(prev => ({ ...prev, [c.id]: !prev[c.id] }))}
                     onQueueAction={handleQueueAction}
                     onCancelAction={handleCancelAction}
                     onBench={handleBench}
@@ -1088,6 +1101,9 @@ export default function DMBattlePage() {
                     }
                     isBenched={false}
                     queuedAction={session.queued_actions?.[c.id]}
+                    transformLabel={transformationOption(c, session)?.label}
+                    transformOn={!!transformToggles[c.id]}
+                    onToggleTransform={() => setTransformToggles(prev => ({ ...prev, [c.id]: !prev[c.id] }))}
                     onQueueAction={handleQueueAction}
                     onCancelAction={handleCancelAction}
                     onBench={handleBench}

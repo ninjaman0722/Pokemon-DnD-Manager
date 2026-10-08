@@ -10,6 +10,7 @@ import { fetchMoveData } from '../../../utils/pokeApi';
 import { getCustomList } from '../../../firebase/db';
 import { AlertCircle, X } from 'lucide-react';
 import type { PokemonInstance, Trainer } from '../../../schema';
+import { transformationOption } from '../../../engine/transformations';
 import { allocatedHits, buildCombatants, getMultiHitRange, getTargetOptions, SINGLE_TARGET_TYPES, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
 import { HitAllocator } from '../../molecules/HitAllocator';
 
@@ -43,6 +44,9 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
   const [selectedActiveId, setSelectedActiveId] = useState<string | null>(null);
   const [moveDetails, setMoveDetails] = useState<Record<string, any>>({});
   const [isLoadingMove, setIsLoadingMove] = useState(false);
+  // Mega Evolve / Ultra Burst / Terastallize: chosen with the move, saved on the queued FIGHT action
+  const [transformOn, setTransformOn] = useState<Record<string, boolean>>({});
+  const withTransform = (id: string, action: any) => (transformOn[id] ? { ...action, transform: true } : action);
   const [customAbilities, setCustomAbilities] = useState<any[]>([]);
 
   useEffect(() => {
@@ -202,11 +206,11 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
       const { selfOrField, potentialIds: potentials, initialSelected } = getTargetOptions(targetType, attacker, activeCombatants);
       if (selfOrField) {
         // Auto-targets self / field immediately
-        await onQueueAction(attackerId, {
+        await onQueueAction(attackerId, withTransform(attackerId, {
           type: 'FIGHT',
           moveName,
           targetIds: [attackerId]
-        });
+        }));
         setActiveTab(null);
         setSelectedActiveId(null);
         return;
@@ -271,12 +275,12 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
 
   const handleConfirmTargets = async () => {
     if (targetingInfo.selectedIds.length === 0) return;
-    await onQueueAction(targetingInfo.attackerId, {
+    await onQueueAction(targetingInfo.attackerId, withTransform(targetingInfo.attackerId, {
       type: 'FIGHT',
       moveName: targetingInfo.moveName,
       targetIds: targetingInfo.selectedIds,
       ...(targetingInfo.hits > 0 ? { hitAllocation: targetingInfo.allocation } : {})
-    });
+    }));
     setTargetingInfo(NO_TARGETING);
     setSelectedActiveId(null);
   };
@@ -704,6 +708,16 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
               {/* Tab Content: FIGHT */}
               {activeTab === 'FIGHT' && (
                 <div className="space-y-3">
+                  {transformationOption(pkmn, session) && (
+                    <button
+                      type="button"
+                      aria-pressed={!!transformOn[pkmn.id]}
+                      onClick={() => setTransformOn(prev => ({ ...prev, [pkmn.id]: !prev[pkmn.id] }))}
+                      className={`w-full min-h-[44px] rounded-xl border-2 text-xs font-black uppercase tracking-widest cursor-pointer transition-colors ${transformOn[pkmn.id] ? 'bg-[var(--color-primary)] text-white border-[var(--color-primary)]' : 'border-[var(--color-primary)]/50 text-[var(--color-primary)]'}`}
+                    >
+                      {transformOn[pkmn.id] ? `✓ ${transformationOption(pkmn, session)!.label} this turn` : transformationOption(pkmn, session)!.label}
+                    </button>
+                  )}
                   <Typography variant="label" color="subtle" className="text-xs block font-bold border-b border-[var(--border-subtle)] pb-1 mb-2">
                     Select a Move:
                   </Typography>

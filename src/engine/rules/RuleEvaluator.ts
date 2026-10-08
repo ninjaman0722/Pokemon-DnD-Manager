@@ -10,6 +10,7 @@ import { TrainerSkillMechanics } from '../data/skills';
 import { MoveMechanics } from '../data/MoveMechanics';
 import moveGroups from '../data/moveGroups.json';
 import { applyFormChange, type FormChange } from '../formChange';
+import { itemLockedTo } from '../transformations';
 import { calculateConfusionDamage, getEffectiveStat, psModify } from '../DamageCalculator';
 import { getPsItem, getPsMove, toPsId } from '../psMoves';
 import { getTypeMultiplier } from '../TypeDictionary';
@@ -1395,6 +1396,14 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         // PS stickyhold.onTakeItem: another Pokémon can't take the holder's item
         if (has(victim) && checkDynamicProperty(victim, engineState(context), 'sticky_hold')) {
           result.badges.push(`🍯 ${nameOf(victim)}'s item is stuck fast!`);
+          break;
+        }
+        // PS onTakeItem: a Mega Stone / Primal Orb / mask can't be taken from (or Tricked onto) its own species, and
+        // Ultranecrozium Z never (megastone `!item.megaStone?.[source.baseSpecies.baseSpecies]`; trick checks both)
+        if ((has(victim) && itemLockedTo(victim, victim.held_item_id)) ||
+            (swap && has(user) && (itemLockedTo(user, user.held_item_id) || itemLockedTo(victim, user.held_item_id))) ||
+            (swap && has(victim) && itemLockedTo(user, victim.held_item_id))) {
+          result.badges.push(`🔒 ${nameOf(victim)}'s item can't be removed!`);
           break;
         }
         if (discard || swap) {

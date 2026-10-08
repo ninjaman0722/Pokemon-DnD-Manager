@@ -34,6 +34,10 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
     'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
   ];
   
+  const transforms: any[] = pokemon.transformations || [];
+  const setTransforms = (list: any[]) => setPokemon({ ...pokemon, transformations: list });
+  const updateTransform = (idx: number, patch: Record<string, any>) => setTransforms(transforms.map((t, i) => (i === idx ? { ...t, ...patch } : t)));
+
   const addEvolutionPath = () => {
     setPokemon({
       ...pokemon,
@@ -323,14 +327,41 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
           </div>
         </div>
 
-        {/* FORMS (Placeholder for future) */}
-        <div className="border-t border-[var(--border-subtle)] pt-8">
-           <Typography variant="h3" className="opacity-50 flex items-center gap-2 mb-2">
-             Alternate Forms (Coming Soon)
-           </Typography>
-           <Typography variant="body" color="subtle" className="max-w-xl text-sm">
-             The ability to create stance changes (like Aegislash), Mega Evolutions, or regional form toggles is on the backlog.
-           </Typography>
+        {/* SPECIAL TRANSFORMATIONS: a Mega Evolution, a once-per-battle signature transformation, or a switch-in Primal-style one */}
+        <div className="border-t border-[var(--border-subtle)] pt-8 space-y-4">
+          <div className="flex justify-between items-center">
+            <Typography variant="h3">Special Transformations</Typography>
+            <Button variant="ghost" size="sm" onClick={() => setTransforms([...transforms, { kind: 'mega', label: 'Mega Evolve', into: '', item: '' }])}
+              className="text-xs text-[var(--color-primary)] border border-[var(--color-primary)]/50">
+              <Plus size={14} /> Add Transformation
+            </Button>
+          </div>
+          <Typography variant="body" color="subtle" className="max-w-xl text-sm">
+            The battle form this species can become (create the form as its own species first). Mega Evolution: one per trainer per battle, needs the held item and a Key Stone. Signature: a once-per-battle action toggle with its own name. Primal: happens on switch-in while holding the item. The required item can't be knocked off or Tricked away.
+          </Typography>
+          {transforms.map((t: any, idx: number) => (
+            <Card key={idx} variant="glass" padding="md" className="space-y-2" elevation={1}>
+              <div className="flex gap-2 items-center">
+                <Select value={t.kind} aria-label="Transformation kind" onChange={(e: any) => updateTransform(idx, { kind: e.target.value, label: e.target.value === 'mega' ? 'Mega Evolve' : e.target.value === 'primal' ? 'Primal Reversion' : (t.label || '') })} className="flex-1">
+                  <option value="mega">Mega Evolution</option>
+                  <option value="signature">Signature (once per battle)</option>
+                  <option value="primal">Primal (on switch-in)</option>
+                </Select>
+                <Button variant="ghost" size="sm" aria-label="Remove transformation" onClick={() => setTransforms(transforms.filter((_: any, i: number) => i !== idx))}>
+                  <Trash2 size={16} />
+                </Button>
+              </div>
+              {t.kind === 'signature' && (
+                <Input value={t.label || ''} onChange={(e: any) => updateTransform(idx, { label: e.target.value })} placeholder="Action name (e.g., Ultra Burst)" />
+              )}
+              <AutocompleteInput value={t.into || ''} onChange={(val) => updateTransform(idx, { into: val })} onSelect={(val) => updateTransform(idx, { into: val })}
+                placeholder="Becomes species (e.g., Pyrofox-Mega)" sourceList={allSpeciesList} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] font-bold capitalize" />
+              <AutocompleteInput value={t.item || ''} onChange={(val) => updateTransform(idx, { item: val })} onSelect={(val) => updateTransform(idx, { item: val })}
+                placeholder="Required held item (e.g., Pyrofoxite)" sourceList={allItemsList} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] font-bold capitalize" />
+              <AutocompleteInput value={t.move || ''} onChange={(val) => updateTransform(idx, { move: val })} onSelect={(val) => updateTransform(idx, { move: val })}
+                placeholder="Required move (optional)" sourceList={allMovesList} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] font-bold capitalize" />
+            </Card>
+          ))}
         </div>
 
       </div>

@@ -54,6 +54,15 @@ export const PokemonInstanceSchema = z.object({
   original_trainer: z.string().optional(),
   height: z.number().optional(),
   weight: z.number().optional(),
+  /** A homebrew species' own special transformations (engine/transformations.ts Transformation), copied from its species */
+  transformations: z.array(z.object({
+    kind: z.enum(['mega', 'primal', 'signature']),
+    label: z.string(),
+    species: z.string().optional(),
+    item: z.string().optional(),
+    move: z.string().optional(),
+    into: z.string(),
+  })).nullable().optional(),
   /** Engine-set state for the current battle only (engine/battleSetup.ts battleStateOf); cleared at battle launch. */
   battle_state: z.record(z.string(), z.any()).nullable().optional(),
 });
