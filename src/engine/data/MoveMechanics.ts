@@ -67,6 +67,12 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "take-heart": [{ "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "Sp. Atk", "stages": 1 } }, { "id": "modify_stat", "parameters": { "target": "self", "stat": "Sp. Def", "stages": 1 } }, { "id": "cure_status", "parameters": { "target": "self", "status_name": "major" } }] }],
   // PS data/moves.ts sparklingaria.onAfterMove: the targets it hit are cured of a burn
   "sparkling-aria": [{ "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "cure_status", "parameters": { "target": "target", "status_name": "burn", "log_text": "💧 [name] was cured of its burn!" } }] }],
+  // PS data/moves.ts triattack / direclaw secondary.onHit: one status of three, picked at random (the table picks)
+  "tri-attack": [{ "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "chance": 20, "is_secondary": true, "status_choices": "Burned, Paralyzed, Frozen" } }] }],
+  "dire-claw": [{ "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "chance": 50, "is_secondary": true, "status_choices": "Poisoned, Paralyzed, Asleep" } }] }],
+  // PS data/moves.ts burningjealousy / alluringvoice secondary.onHit: only on a target whose stats rose this turn
+  "burning-jealousy": [{ "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "target", "field": "stats_raised_this_turn", "operator": "True" } }], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Burned", "is_secondary": true } }] }],
+  "alluring-voice": [{ "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "target", "field": "stats_raised_this_turn", "operator": "True" } }], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Confused", "is_secondary": true } }] }],
   // PS data/moves.ts fakeout.onTry: `if (source.activeMoveActions > 1) return false` (the flinch comes from PS secondaries)
   "fake-out": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "move_actions", "operator": "Greater Than", "value": 1 } }],

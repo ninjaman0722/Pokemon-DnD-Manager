@@ -776,6 +776,7 @@ function runTurn(
     delete c.hit_this_turn;
     delete c.tera_shell_move;
     delete c.stats_lowered_this_turn;
+    delete c.stats_raised_this_turn;
     delete c.damaged_by_this_turn;
   }
 

@@ -1208,7 +1208,9 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
       }
 
       case 'apply_status': {
-        const status = params.status_name || '';
+        // status_choices: one of several, the table picks (PS triattack / direclaw secondary.onHit: this.random(3))
+        const choices = String(params.status_choices || '').split(',').map((s: string) => s.trim()).filter(Boolean);
+        const status = params.status_name || choices.join(' / ');
         if (!status) break;
         const fromMove = moveOf(context);
         for (const t of targets) {
@@ -1232,7 +1234,10 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           if (chanceApplies(params, chance, user, t, context, result, `${status} on ${nameOf(t)}`, overrideKey)) {
             // source_is_target: the event's target caused it (PS jawlock: the user is trapped by the target)
             const by = params.source_is_target === true || norm(params.source_is_target) === 'true' ? (context.target || context.defender || user) : user;
-            result.statusApplications.push({ targetId: t.id, status, sourceId: by.id, params });
+            const picked = choices.length > 1
+              ? String(rollFor(`statusPick_${user.id}_on_${t.id}`, `Which status does ${userName}'s move inflict on ${nameOf(t)}?`, { choices: choices.map(s => ({ value: s, label: s })) }, context.dmOverrides))
+              : choices[0] || status;
+            result.statusApplications.push({ targetId: t.id, status: picked, sourceId: by.id, params });
           }
         }
         break;
@@ -2137,6 +2142,8 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
         if (copy.parameters?.consume === true || norm(copy.parameters?.consume) === 'true') herbsUsed.add(c);
       }
     }
+    // PS pokemon.statsRaisedThisTurn (Burning Jealousy, Alluring Voice); cleared at the end of the turn
+    if (diff > 0) t.stats_raised_this_turn = true;
     if (diff < 0) {
       t.stat_was_lowered = true;
       t.stats_lowered_this_turn = true; // PS pokemon.statsLoweredThisTurn (Lash Out); cleared at the end of the turn

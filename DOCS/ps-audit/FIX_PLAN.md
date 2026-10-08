@@ -122,7 +122,8 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
   - [~] Healing / HP (10): 5 done (see git log "HP moves"): Pain Split, False Swipe, Heal Pulse, Take Heart, Sparkling
     Aria. Left: Pollen Puff (ally heal), Strength Sap (heal by the target's Attack), Lunar Blessing, Heal Bell (benched
     party), Salt Cure (residual volatile).
-  - [ ] Special secondaries (7): Throat Chop, Tri Attack, Alluring Voice, Burning Jealousy, Dire Claw, Eerie Spell, Relic Song.
+  - [~] Special secondaries (7): 4 done (see git log "Special secondaries"): Tri Attack, Dire Claw, Burning Jealousy,
+    Alluring Voice. Left: Throat Chop (sound-move lock volatile), Eerie Spell (last move -3 PP), Relic Song (Meloetta form).
   - [ ] Items (4): Incinerate, Bug Bite, Pluck, Recycle.
   - [ ] Turn order (3): After You, Quash, Beak Blast.
   - [ ] Move copying (2): Mimic, Sketch.

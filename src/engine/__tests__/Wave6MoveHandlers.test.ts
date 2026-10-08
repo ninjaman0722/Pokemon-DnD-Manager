@@ -31,7 +31,10 @@ export const moves: Record<string, any> = {
   'False Swipe': mv('False Swipe', 'normal', 'physical', 40),
   'Heal Pulse': mv('Heal Pulse', 'psychic', 'status', 0, null),
   'Take Heart': mv('Take Heart', 'psychic', 'status', 0, null),
-  'Sparkling Aria': mv('Sparkling Aria', 'water', 'special', 90)
+  'Sparkling Aria': mv('Sparkling Aria', 'water', 'special', 90),
+  'Tri Attack': mv('Tri Attack', 'normal', 'special', 80),
+  'Burning Jealousy': mv('Burning Jealousy', 'fire', 'special', 70),
+  'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null)
 };
 export const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -162,5 +165,34 @@ describe('HP moves (PS data/moves.ts painsplit, falseswipe.onDamage, healpulse, 
     const md = { moves_details: { ...JSON.parse(JSON.stringify(moves)), Share: { ...Share, accuracy: null }, Tap } };
     expect(turn('Share', { ...md, current_hp: 20 }, { current_hp: 180 }).f.current_hp).toBe(100);
     expect(turn('Tap', md, { current_hp: 3 }).f.current_hp).toBe(1);
+  });
+});
+
+describe('Special secondaries (PS data/moves.ts triattack / direclaw / burningjealousy / alluringvoice secondary.onHit)', () => {
+  const has = (c: any, re: RegExp) => c.status_conditions.some((s: any) => re.test(s.type));
+  it('official: Tri Attack 20%: the table picks burn / paralysis / freeze', () => {
+    // answer every roll: chances yes, numbers max, the status pick Frozen (re-run until nothing is left unanswered)
+    const answers: Record<string, any> = {};
+    let res: any;
+    for (let n = 0; n < 4; n++) {
+      res = resolveTurn([mon('a', 'player'), mon('f', 'opponent')], [mon('a', 'player'), mon('f', 'opponent')], { active_pokemon_ids: ['a', 'f'],
+        queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Tri Attack', targetIds: ['f'] } } }, { ...answers });
+      for (const r of res.rolls) if (!(r.key in answers)) answers[r.key] = r.choices ? (r.choices.find((c: any) => c.value === 'Frozen')?.value ?? r.choices[0].value) : r.max !== undefined ? r.max : !r.key.startsWith('isCrit');
+    }
+    expect(Object.keys(answers).some(k => k.startsWith('statusPick_a_on_f'))).toBe(true);
+    expect(has(res.updatedCombatants.find((c: any) => c.id === 'f'), /froz/i)).toBe(true);
+  });
+  it('official: Burning Jealousy burns only a target whose stats rose this turn', () => {
+    const a = mon('a', 'player', { base_stats: { ...stats, speed: 50 } }), f = mon('f', 'opponent');
+    const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'], queued_actions: {
+      a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Burning Jealousy', targetIds: ['f'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Swords Dance', targetIds: ['f'] } } }, {});
+    expect(has(res.updatedCombatants!.find((c: any) => c.id === 'f'), /burn/i)).toBe(true);
+    expect(has(turn('Burning Jealousy').f, /burn/i)).toBe(false);
+  });
+  it('homebrew: a custom move with status_choices', () => {
+    const Hex = hb('Hexbolt', 'ghost', 40, [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'target', status_choices: 'Paralyzed, Asleep' } }] }], 'special');
+    const md = { moves_details: { ...JSON.parse(JSON.stringify(moves)), Hexbolt: Hex } };
+    const t = turn('Hexbolt', md, { types: ['psychic'] }, { dm: { statusPick_a_on_f: 'Asleep' } });
+    expect(has(t.f, /sleep|asleep/i)).toBe(true);
   });
 });
