@@ -565,7 +565,9 @@ Each line: ids — PS behaviour (PS data/moves.ts key + decisive field). Severit
 - [med] gastro-acid (2492), worry-seed (2566), simple-beam (2864), entrainment (2876), role-play (1967), skill-swap (2066), core-enforcer* (3468) — ability set/suppress; ours only checks the unsuppressable/cannot_be_copied blocks (TurnMoveExecutor.ts:523-533), never changes the ability.
   - PARTLY 2619741: Gastro Acid suppresses the ability; the ability-changing moves are still stubs
 - [med] soak (2840), reflect-type (2941), magic-powder (3671) — type change ("target.setType('Water')").
+  - FIXED 67ddc9d (set_type Replace / Copy Target; Arceus / Silvally fail via check_species)
 - [med] transform (1514) — onHit "return pokemon.transformInto(target);" (our Imposter path has a transform action, but the move doesn't use it).
+  - FIXED 67ddc9d (transform action, shared transformInto with Imposter)
 - [low] acupressure (2394) — raises a random stat by 2 (DM pick list).
 - [low] spite (1667) — "target.deductPP(move.id, 4)".
 - [med] metronome (1368), assist* (1991), copycat (2516), me-first* (2504), sleep-talk (1766), instruct (3480) — call another move.
