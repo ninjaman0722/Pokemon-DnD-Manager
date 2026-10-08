@@ -480,3 +480,25 @@ describe('restore_pp (homebrew)', () => {
     expect(turn([mon('a', 'player', { moves_details: hb }), mon('f', 'opponent')], { a: ['Refresh', 'a'] })('a').moves_details.Tackle.pp).toBe(35);
   });
 });
+
+describe('First-turn moves: Fake Out / First Impression / Mat Block (PS data/moves.ts fakeout / firstimpression / matblock onTry: activeMoveActions > 1)', () => {
+  const fm = { ...moves, 'Fake Out': { name: 'Fake Out', type: 'normal', category: 'physical', power: 40, accuracy: 100, priority: 3 }, 'Mat Block': status('Mat Block', { type: 'fighting' }) };
+  it('official: Fake Out hits and flinches on the first turn out, fails after', () => {
+    const first = turn([mon('a', 'player', { moves_details: fm }), mon('f', 'opponent')], { a: ['Fake Out', 'f'], f: ['Tackle', 'a'] });
+    expect(200 - first('f').current_hp).toBe(28);
+    expect(first('a').current_hp).toBe(200);
+    const second = turn([first('a'), first('f')], { a: ['Fake Out', 'f'] });
+    expect(second('f').current_hp).toBe(first('f').current_hp);
+  });
+  it('official: Mat Block guards the side from Tackle on the first turn only', () => {
+    const run = (extra: Record<string, any>) => turn([mon('a', 'player', { moves_details: fm, ...extra }), mon('f', 'opponent', { stat_stages: { speed: -1 } })], { a: ['Mat Block', 'a'], f: ['Tackle', 'a'] })('a').current_hp;
+    expect(run({})).toBe(200);
+    expect(run({ move_actions: 1 })).toBeLessThan(200);
+  });
+  it('homebrew: move_fails gated on move_actions', () => {
+    const hb = { Jab: { name: 'Jab', id: 'jab', custom: true, priority: 0, flags: ['protect'], type: 'normal', category: 'physical', power: 40, accuracy: 100,
+      triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [{ id: 'check_combatant_field', parameters: { target: 'self', field: 'move_actions', operator: 'Greater Than', value: 1 } }], actions: [{ id: 'move_fails', parameters: {} }] }] } };
+    expect(turn([mon('a', 'player', { moves_details: hb, move_actions: 1 }), mon('f', 'opponent')], { a: ['Jab', 'f'] })('f').current_hp).toBe(200);
+    expect(turn([mon('a', 'player', { moves_details: hb }), mon('f', 'opponent')], { a: ['Jab', 'f'] })('f').current_hp).toBe(172);
+  });
+});

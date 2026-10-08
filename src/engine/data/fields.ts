@@ -789,6 +789,13 @@ export const SideConditionMechanics: Record<string, Rule[]> = {
     { "id": "check_move_category", "parameters": { "operator": "Equal To", "value": "status" } },
     { "id": "check_move_target", "parameters": { "operator": "Not Equal To", "value": "Self, Field" } }
   ]),
+  // PS data/moves.ts matblock.condition.onTryHit: protect-flag moves that aren't Status (checkMoveBypassesProtect(..., false))
+  // and aren't self-targeted
+  "mat block": guardRules('🛡️ [name] was protected by the Mat Block!', [
+    { "id": "check_move_flag", "parameters": { "operator": "Equal To", "flag_value": "protect" } },
+    { "id": "check_move_category", "parameters": { "operator": "Not Equal To", "value": "status" } },
+    { "id": "check_move_target", "parameters": { "operator": "Not Equal To", "value": "Self" } }
+  ]),
   // PS data/moves.ts safeguard.condition.onSetStatus / onTryAddVolatile: no major status, confusion or Yawn from another
   // Pokémon (an infiltrating foe gets through; Yawn's own sleep does too, as the Pokémon puts itself to sleep)
   "safeguard": [

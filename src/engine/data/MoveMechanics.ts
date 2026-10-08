@@ -6,6 +6,16 @@ const screenBreak: Rule[] = [
   ] }
 ];
 export const MoveMechanics: Record<string, Rule[]> = {
+  // PS data/moves.ts firstimpression.onTry: `if (source.activeMoveActions > 1) return false`
+  "first-impression": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "move_actions", "operator": "Greater Than", "value": 1 } }],
+      "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ [name]'s move only works on its first turn out!" } }] }
+  ],
+  // PS data/moves.ts fakeout.onTry: `if (source.activeMoveActions > 1) return false` (the flinch comes from PS secondaries)
+  "fake-out": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "move_actions", "operator": "Greater Than", "value": 1 } }],
+      "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ [name]'s move only works on its first turn out!" } }] }
+  ],
   "blizzard": [
     {
       "event": {
@@ -3181,17 +3191,10 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts matblock: onTry first turn only; sideCondition 'matblock' (ShowdownMoveRules) blocks damaging moves this turn
   "mat-block": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "move_actions", "operator": "Greater Than", "value": 1 } }],
+      "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ [name]'s move only works on its first turn out!" } }] }
   ],
   // PS data/moves.ts belch: onDisableMove / onTry `return source.ateBerry` (a Berry eaten this battle)
   "belch": [
