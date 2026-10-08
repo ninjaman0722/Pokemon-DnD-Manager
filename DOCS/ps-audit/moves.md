@@ -555,6 +555,7 @@ Each line: ids — PS behaviour (PS data/moves.ts key + decisive field). Severit
 - [med] aqua-ring (2616), ingrain (2003) — residual "this.heal(pokemon.baseMaxhp / 16);" (Ingrain also traps, grounds).
   - FIXED 0f6ebd6 (statuses with on_turn_end restore_hp 1/16 at residual 6 / 7; Ingrain prevents_switch + is_grounded + block_forced_switch; drain_heal = Big Root)
 - [med] safeguard (1778), mist (1174), aurora-veil (3492), wide-guard (2816), quick-guard (2888), crafty-shield* (3294), mat-block* (3208) — side conditions (aurora veil onAnyModifyDamage "return this.chainModify([2732, 4096])" in hail/snow only; wideguard blocks spread moves for the turn). The DM can set some field effects by hand; the moves themselves do nothing.
+  - PARTLY 3f7d17a: Safeguard, Mist, Aurora Veil (and Reflect / Light Screen) are side conditions; Wide Guard, Quick Guard, Crafty Shield, Mat Block left
 - [med] gravity (2353), chilly-reception (4299), teatime (3703) — pseudoWeather 'gravity' (accuracy ×5/3, grounds all, 5 turns); chillyreception "weather: 'snowscape'," + "selfSwitch: true,"; teatime eats every active Pokémon's Berry.
   - PARTLY b77d97f: Gravity done (field condition on both sides); Chilly Reception, Teatime left
 - [med] trick (1955), switcheroo (2640) — onHit swaps held items ("source.setItem(yourItem)"…).
