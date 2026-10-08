@@ -814,6 +814,13 @@ export const SideConditionMechanics: Record<string, Rule[]> = {
       { "id": "block_move", "parameters": { "log_text": "🌌 [attacker] can't use [move] because of gravity!" } }
     ] }
   ],
+  // PS data/moves.ts wish: slotCondition; condition.onResidual (order 4) at the end of the next turn ends it, and onEnd
+  // heals whoever is in the slot by effectState.hp (half the wisher's max HP)
+  "wish": [
+    { "event": { "id": "on_turn_end", "parameters": { "residual_order": 4, "last_turn": true, "consume": true } }, "conditions": [], "actions": [
+      { "id": "restore_hp", "parameters": { "target": "self", "heal_type": "Flat HP", "amount": "[condition.value]", "log_text": "🌠 [name]'s wish came true! (+[amount] HP)" } }
+    ] }
+  ],
   // PS data/moves.ts healingwish: slotCondition, onSwap: if the entrant is hurt or has a status, heal(maxhp) + clearStatus
   "healing wish": [
     { "event": { "id": "on_enter_field", "parameters": { "consume": true } }, "conditions": [], "actions": [

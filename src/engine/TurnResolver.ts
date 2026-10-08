@@ -597,12 +597,34 @@ function runTurn(
     }
   }
 
+  // Side (slot) conditions with an end-of-turn effect (Wish, PS onResidualOrder 4): on whoever holds the user's place
+  // (`last_turn`: only on its final turn; `consume`: it ends once it has run)
+  for (const side of ['player', 'opponent']) {
+    for (const [name, left] of Object.entries(sideConditionsOf(session, side))) {
+      for (const rule of turnEndRules(SideConditionMechanics[name.toLowerCase()])) {
+        const p = rule.event?.parameters || {};
+        if (p.last_turn && left !== 1) continue;
+        const kept = session.field_effects[`${side}SideConditionValues`]?.[name] || {};
+        const alive = activeStates.filter((c: any) => c.side === side && c.current_hp > 0);
+        const holder = alive.find((c: any) => c.id === kept.source_id) || alive[0];
+        addResidual(residualOrderOf('side', name, rule), holder, () => {
+          if (holder) runFor(holder, [rule], { conditionValue: kept.value });
+          if (p.consume) {
+            delete session.field_effects[`${side}SideConditions`][name];
+            if (session.field_effects[`${side}SideConditionValues`]) delete session.field_effects[`${side}SideConditionValues`][name];
+          }
+        });
+      }
+    }
+  }
+
   // Side conditions count down at PS onSideResidualOrder 26 (Reflect 1, Light Screen 2, Tailwind 5...)
   for (const side of ['player', 'opponent']) {
     for (const [name, left] of Object.entries(sideConditionsOf(session, side))) {
       if (typeof left !== 'number') continue;
       addResidual(residualOrderOf('side', name), null, () => {
         const all = session.field_effects[`${side}SideConditions`];
+        if (!(name in all)) return;
         if (all[name] > 1) all[name] -= 1;
         else {
           delete all[name];

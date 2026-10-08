@@ -181,3 +181,19 @@ describe('Wide Guard / Quick Guard / Crafty Shield (PS data/moves.ts wideguard /
     expect(res.updatedCombatants!.find((c: any) => c.id === 'w').current_hp).toBe(200);
   });
 });
+
+describe('Wish heals the user\'s place by half the wisher\'s max HP at the end of the next turn (PS data/moves.ts wish: slotCondition, condition.onResidual order 4, onEnd heal(effectState.hp))', () => {
+  const run = (moveName: string, details: any) => {
+    const a = mon('a', 'player', { max_hp: 201, current_hp: 50, moves_details: { ...moves, [moveName]: details } });
+    const first = resolveTurn([a, mon('f', 'opponent')], [a, mon('f', 'opponent')], { active_pokemon_ids: ['a', 'f'], field_effects: {}, queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName, targetIds: ['a'] } } }, {});
+    const a1 = first.updatedCombatants!.find((c: any) => c.id === 'a');
+    expect(a1.current_hp).toBe(50);
+    // the next turn a teammate is in its place: it gets floor(201 / 2) = 100
+    const b = mon('b', 'player', { current_hp: 10 });
+    const second = resolveTurn([b, mon('f', 'opponent')], [b, mon('f', 'opponent'), a1], { active_pokemon_ids: ['b', 'f'], field_effects: JSON.parse(JSON.stringify(first.sessionUpdates.field_effects)), queued_actions: {} }, {});
+    expect(second.updatedCombatants!.find((c: any) => c.id === 'b').current_hp).toBe(110);
+    expect(second.sessionUpdates.field_effects.playerSideConditions).toEqual({});
+  };
+  it('official: Wish', () => run('Wish', status('Wish')));
+  it('homebrew: set_side_condition Wish with a value', () => run('Star Wish', hbMove('Star Wish', [{ id: 'set_side_condition', parameters: { condition: 'Wish', turns: 2, value: '[user.max_hp] / 2' } }])));
+});

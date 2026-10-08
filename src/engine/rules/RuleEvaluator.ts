@@ -289,6 +289,8 @@ export function evaluateFormula(formula: string, user: CombatantState, target?: 
     parsed = parsed.replace(/\[status\.turns_active\]/g, String(turnsActive));
     // Any other number on the status running this rule (a binding move's divisor...)
     parsed = parsed.replace(/\[status\.([a-z_]+)\]/g, (_m, field) => String(Number(context.statusEntry?.[field]) || 0));
+    // The number a side condition keeps (Wish's HP: set_side_condition `value`)
+    parsed = parsed.replace(/\[condition\.value\]/g, String(Number(context.conditionValue) || 0));
   }
 
   if (/\d+\s*d\s*\d+/i.test(parsed)) {
@@ -1519,6 +1521,11 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           if (norm(p.field) === 'side condition' && String(p.name || 'all').split(',').some(n => norm(n) === 'all' || norm(n) === norm(name))) turns = Number(p.turns) || 8;
         }
         for (const s of sides) (field[`${s}SideConditions`] = field[`${s}SideConditions`] || {})[name] = turns || true;
+        // `value`: a number it keeps from its user ([condition.value] in its rules; PS wish effectState.hp = maxhp / 2)
+        if (params.value !== undefined && params.value !== '') {
+          const values = field[`${side}SideConditionValues`] = field[`${side}SideConditionValues`] || {};
+          values[name] = { value: evaluateFormula(String(params.value), user, user, context), source_id: user.id };
+        }
         result.badges.push(fillLog(params.log_text || `🌬️ ${name} started on the ${side}'s side!`, { '[name]': userName, '[ability]': abilityName(user) }));
         break;
       }

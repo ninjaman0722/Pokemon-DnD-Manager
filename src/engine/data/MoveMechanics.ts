@@ -2063,16 +2063,14 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts wish: slotCondition 'Wish', effectState.hp = source.maxhp / 2, heals at the end of the next turn
   "wish": [
     {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
+      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
       "conditions": [],
-      "actions": []
+      "actions": [
+        { "id": "set_side_condition", "parameters": { "condition": "Wish", "turns": 2, "value": "[user.max_hp] / 2", "log_text": "🌠 [name] made a wish!" } }
+      ]
     }
   ],
   "assist": [
