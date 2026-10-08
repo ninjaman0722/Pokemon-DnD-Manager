@@ -87,6 +87,7 @@ export const ENGINE_EVENTS = [
   { id: 'on_enter_field', label: 'On Enter Field' },
   { id: 'on_side_condition_start', label: 'When a Side Condition Starts on Its Side (Wind Rider)', parameters: [{ id: 'condition', label: 'Side Condition (empty: any)', type: 'string', placeholder: 'e.g. Tailwind' }] },
   { id: 'on_attack_hit', label: 'On Attack Hit', parameters: [{ id: 'move_type', label: 'Move Category', type: 'dynamic_list', list_source: 'move_category' }, { id: 'owner', label: 'Whose Rule (Attacker: when it hits; Target: when it is hit)', type: 'select', options: ['Attacker', 'Target'] }] },
+  { id: 'on_try_hit', label: "Just Before the User's Move Hits a Target (Brick Break breaking screens)" },
   { id: 'on_after_move', label: "After the User's Move Hits (once per move; damage = the move's total)" },
   { id: 'on_hit_taken', label: 'After Taking a Hit (own rules; not when abilities are bypassed)', parameters: [{ id: 'hit_result', label: 'Hit Result', type: 'select', options: ['Any', 'Blocked', 'Damaged'] }] },
   { id: 'on_foe_ko', label: 'After Its Damaging Move KOs a Pokémon (battle continues)' },
@@ -153,7 +154,8 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_will_move', label: 'Entity Still Has to Move This Turn (Zoom Lens: Not Equal To on the target)', parameters: [target, { id: 'operator', label: 'Will Move', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_is_last', label: 'No Other Pokémon Still Has to Move This Turn (Analytic)', parameters: [{ id: 'operator', label: 'Is Last', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_type_effectiveness', label: 'Move Type Effectiveness Is', parameters: [{ id: 'operator', label: 'Effectiveness', type: 'select', options: ['Super Effective', 'Not Very Effective', 'Immune', 'Normal Effectiveness'] }] },
-  { id: 'check_critical', label: 'Hit is Critical', parameters: [] },
+  { id: 'check_critical', label: 'Hit is Critical', parameters: [isOp] },
+  { id: 'check_active_count', label: "Pokémon on the Entity's Side of the Field (doubles: 2)", parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'value', label: 'Count', type: 'number', min: 1, max: 6, default: 2 }] },
   {
     id: 'check_chance',
     label: 'Random Chance Check',
@@ -700,7 +702,15 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       return is(op, eventTarget ? user.id === eventTarget.id : false);
 
     case 'check_critical':
-      return context.actionDetails?.isCritical === true || context.isCritical === true;
+      return is(op, context.actionDetails?.isCritical === true || context.isCritical === true);
+
+    case 'check_active_count': {
+      // PS this.activePerHalf (Reflect / Light Screen / Aurora Veil: 2732/4096 in doubles): the Pokémon in battle on
+      // that side, fainted ones included
+      const resolved = subject();
+      if (!resolved) return false;
+      return compare(op, combatantsOf(context).filter((c: any) => c.side === resolved.side).length, Number(params.value ?? 2));
+    }
 
     case 'check_chance': {
       const chance = params.chance !== undefined ? evaluateFormula(String(params.chance), user, eventTarget, context, true) : 100;
@@ -1483,12 +1493,41 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         const sides = norm(params.side) === 'both sides' ? ['player', 'opponent'] : [side];
         const name = String(params.condition);
         const own = field[`${side}SideConditions`] || {};
-        if (own[name] === true || Number(own[name]) > 0) {
+        // requires_weather: it fails outside that weather (PS auroraveil.onTry: field.isWeather(['hail', 'snowscape']))
+        const weatherOk = !params.requires_weather || String(params.requires_weather).split(',').some(w =>
+          evaluateCondition({ id: 'check_weather', parameters: { operator: 'Equal To', value: w.trim() } }, user, context));
+        if (own[name] === true || Number(own[name]) > 0 || !weatherOk) {
           result.badges.push('❌ But it failed!');
           break;
         }
-        for (const s of sides) (field[`${s}SideConditions`] = field[`${s}SideConditions`] || {})[name] = Number(params.turns) > 0 ? Number(params.turns) : true;
+        // The setter's extend_field_duration item (Light Clay: PS reflect.condition.durationCallback `return 8`)
+        let turns = Number(params.turns) > 0 ? Number(params.turns) : 0;
+        for (const ext of turns ? getPassiveActionParameters(user, engineState(context), 'extend_field_duration') : []) {
+          const p = ext.parameters || {};
+          if (norm(p.field) === 'side condition' && String(p.name || 'all').split(',').some(n => norm(n) === 'all' || norm(n) === norm(name))) turns = Number(p.turns) || 8;
+        }
+        for (const s of sides) (field[`${s}SideConditions`] = field[`${s}SideConditions`] || {})[name] = turns || true;
         result.badges.push(fillLog(params.log_text || `🌬️ ${name} started on the ${side}'s side!`, { '[name]': userName, '[ability]': abilityName(user) }));
+        break;
+      }
+
+      case 'remove_side_conditions': {
+        // PS brickbreak / psychicfangs / ragingbull onTryHit: removeSideCondition('reflect' | 'lightscreen' | 'auroraveil')
+        // on the target's side; defog onHit: the target's screens, Safeguard and Mist
+        const field = context.session?.field_effects;
+        const target = eventTargetOf(context);
+        if (!field) break;
+        const which = norm(params.side || 'target side');
+        const sides = which === 'both sides' ? ['player', 'opponent'] : [which === 'target side' && target ? target.side : user.side];
+        const wanted = String(params.conditions || 'all').split(',').map(norm);
+        for (const side of sides) {
+          const all = field[`${side}SideConditions`] || {};
+          for (const name of Object.keys(all)) {
+            if (!(all[name] === true || Number(all[name]) > 0) || !(wanted.includes('all') || wanted.includes(norm(name)))) continue;
+            delete all[name];
+            result.badges.push(fillLog(params.log_text || `💥 ${userName} broke the ${name} on the ${side}'s side!`, { '[name]': userName, '[condition]': name }));
+          }
+        }
         break;
       }
 
@@ -1700,7 +1739,8 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     }
     // PS clearbody / hypercutter / bigpecks / keeneye / clearamulet.onTryBoost: `if (source && target === source) return;`
     if (stages < 0 && !abilityIgnored && isOpponentCaused) {
-      const reduction = evaluateStatStageReduction(t, stat, mod.source === 'intimidate', state);
+      // the cause is the attacker the immunities see (Mist: PS mist.onTryBoost `source && target !== source`)
+      const reduction = evaluateStatStageReduction(t, stat, mod.source === 'intimidate', { battleEngine: state, session: (state as any).session, attacker: cause });
       const abName = t.ability?.name || t.custom_ability?.name || t.ability_id?.replace(/-/g, ' ') || 'Ability';
       if (reduction.isBlocked) {
         res.badges.push(`🛡️ ${t.name}'s ${abName} blocked the stat reduction!`);
@@ -1752,7 +1792,8 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     const t = find(app.targetId);
     if (!t) continue;
     // Mold Breaker drops only breakable ability immunities (Limber, Insomnia...), never type ones (isAbilityBypassedFor)
-    if (isImmuneToStatus(t, app.status, attacker && attacker.id !== t.id ? { ...state, attacker } : state)) {
+    // the attacker is the one the immunities see (Safeguard: PS `target !== source`)
+    if (isImmuneToStatus(t, app.status, attacker && attacker.id !== t.id ? { ...state, battleEngine: state, attacker } : state)) {
       const abName = t.ability?.name || t.custom_ability?.name || t.ability_id?.replace(/-/g, ' ') || 'Ability';
       res.badges.push(`🛡️ ${t.name}'s ${abName} prevented ${app.status}!`);
       continue;

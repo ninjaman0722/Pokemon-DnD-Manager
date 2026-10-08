@@ -830,7 +830,10 @@ export const ItemMechanics: Record<string, Rule[]> = {
   "smooth-rock": fieldExtender("Weather", "sandstorm"),
   "icy-rock": fieldExtender("Weather", "hail,snow"),
   "terrain-extender": fieldExtender("Terrain", "all"),
-  "light-clay": [],
+  // PS data/items.ts lightclay (read by reflect / lightscreen / auroraveil condition.durationCallback: 8 turns)
+  "light-clay": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "extend_field_duration", parameters: { field: "Side Condition", name: "Reflect, Light Screen, Aurora Veil", turns: 8 } }] }
+  ],
   "destiny-knot": [],
   // PS data/conditions.ts partiallytrapped.durationCallback: `if (source?.hasItem('gripclaw')) return 8;`
   "grip-claw": [

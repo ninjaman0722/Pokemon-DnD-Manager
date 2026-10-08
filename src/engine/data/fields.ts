@@ -737,11 +737,51 @@ export const TerrainMechanics: Record<string, Rule[]> = {
   ]
 };
 
+/** The effect comes from another Pokémon without Infiltrator (PS `target !== source`, `!move.infiltrates`). */
+const notFromSelfOrInfiltrator = [
+  { "id": "check_is_attacker", "parameters": { "operator": "Not Equal To" } },
+  { "id": "check_dynamic_property", "parameters": { "target": "attacker", "property_name": "infiltrates", "operator": "Not Equal To" } }
+];
+
+/** Reflect / Light Screen / Aurora Veil: halve hits of these categories on the side (2732/4096 with 2+ Pokémon there). */
+function screenRules(categories: string[], coveredBy: Record<string, string> = {}): Rule[] {
+  return categories.flatMap(category => [['Less Than or Equal To', '0.5'], ['Greater Than', '2732/4096']].map(([op, multiplier]) => ({
+    "event": { "id": "passive", "parameters": {} },
+    "conditions": [
+      { "id": "check_move_category", "parameters": { "operator": "Equal To", "value": category } },
+      { "id": "check_critical", "parameters": { "operator": "Not Equal To" } },
+      ...notFromSelfOrInfiltrator,
+      ...(coveredBy[category] ? [{ "id": "check_side_condition", "parameters": { "target": "self", "condition": coveredBy[category], "operator": "Not Equal To" } }] : []),
+      { "id": "check_active_count", "parameters": { "target": "self", "operator": op, "value": 1 } }
+    ],
+    "actions": [{ "id": "multiply_damage", "parameters": { "multiplier": multiplier, "step": "Damage" } }]
+  })));
+}
+
 /**
  * Side conditions (session.field_effects.<side>SideConditions: { Tailwind: turns left }): passive rules here apply to
  * every Pokémon on that side; they count down at PS onSideResidualOrder 26 (data/residualOrder.ts).
  */
 export const SideConditionMechanics: Record<string, Rule[]> = {
+  // PS data/moves.ts reflect / lightscreen / auroraveil condition.onAnyModifyDamage: a hit on this side (not a
+  // self-hit, crit or infiltrating move) of that category: chainModify(0.5), [2732, 4096] in doubles (activePerHalf > 1);
+  // Aurora Veil does nothing where Reflect / Light Screen already covers the category
+  "reflect": screenRules(['physical']),
+  "light screen": screenRules(['special']),
+  "aurora veil": screenRules(['physical', 'special'], { physical: 'Reflect', special: 'Light Screen' }),
+  // PS data/moves.ts safeguard.condition.onSetStatus / onTryAddVolatile: no major status, confusion or Yawn from another
+  // Pokémon (an infiltrating foe gets through; Yawn's own sleep does too, as the Pokémon puts itself to sleep)
+  "safeguard": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": notFromSelfOrInfiltrator, "actions": [
+      { "id": "block_status", "parameters": { "status": "burn, paralysis, sleep, freeze, poison, confusion, yawn" } }
+    ] }
+  ],
+  // PS data/moves.ts mist.condition.onTryBoost: drops caused by another Pokémon are removed (not an infiltrating foe's)
+  "mist": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": notFromSelfOrInfiltrator, "actions": [
+      { "id": "ignore_stat_drops", "parameters": { "stat": "all" } }
+    ] }
+  ],
   // PS data/moves.ts fairylock: pseudoWeather (kept on both sides), duration 2, condition.onTrapPokemon: tryTrap()
   // PS data/moves.ts gravity: pseudoWeather (kept on both sides), duration 5. onModifyAccuracy chainModify([6840, 4096]);
   // sim/pokemon.ts isGrounded: 'gravity' in pseudoWeather; onBeforeMove: a flags.gravity move can't be used

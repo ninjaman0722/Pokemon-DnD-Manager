@@ -237,8 +237,10 @@ export function calculateBaseRawDamage(
   // Burn (and any status's damage penalty): modify(damage, 0.5) after type effectiveness
   damage = psModify(damage, chainModifiers(statusDamageModifiers(attacker, combatContext)));
 
-  // Final modifiers (runEvent ModifyDamage: Life Orb, Expert Belt, Filter, resist berries... and the caller's multiplier)
-  damage = psModify(damage, chainModifiers([otherMultipliers, ...stepMods('damage')]));
+  // Final modifiers (runEvent ModifyDamage: Life Orb, Expert Belt, Filter, resist berries... and the caller's multiplier),
+  // plus the target side's conditions (PS reflect / lightscreen / auroraveil onAnyModifyDamage)
+  const sideMods = fieldModifiers(sideConditionRules(defender, state?.session), 'multiply_damage', defender, { ...combatContext, isCritical: isCrit });
+  damage = psModify(damage, chainModifiers([otherMultipliers, ...stepMods('damage'), ...sideMods]));
 
   // Gen 6+: at least 1 damage after the final modifiers, then 16-bit truncation
   if (!damage) return 1;

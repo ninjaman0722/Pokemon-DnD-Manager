@@ -874,6 +874,12 @@ export function executeMoveAction(
 
       if (wasAbsorbed) continue;
 
+      // The move's on_try_hit rules, once it is sure to hit this target (PS onTryHit: Brick Break's screen break)
+      if (index === 0) {
+        const tryHit = runRules('on_try_hit', moveWithTriggers.triggers, { attacker: actor, target, defender: target, activeCombatants: activeStates, move: moveData, session, dmOverrides });
+        applyRuleUpdates(tryHit, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+      }
+
       const previousHp = target.current_hp;
       // PS modifyDamage spreadModifier: 0.75 when the move has more than one target (spreadHit)
       // PS triplekick / tripleaxel basePowerCallback: base power x the hit number

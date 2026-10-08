@@ -28,6 +28,10 @@ const PS_FIELD: Record<string, [string, string, string]> = {
   trickroom: ['set_room', 'room_name', 'Trick Room'], magicroom: ['set_room', 'room_name', 'Magic Room'],
   wonderroom: ['set_room', 'room_name', 'Wonder Room']
 };
+/** PS side conditions (move.sideCondition) -> our name and the PS condition.duration (5; Light Clay is the item's). */
+const PS_SIDE: Record<string, [string, number]> = {
+  reflect: ['Reflect', 5], lightscreen: ['Light Screen', 5], auroraveil: ['Aurora Veil', 5], safeguard: ['Safeguard', 5], mist: ['Mist', 5]
+};
 /** PS targets whose primary effects land on the user. */
 const SELF_TARGETS = ['self', 'allySide', 'allyTeam', 'allies', 'adjacentAllyOrSelf'];
 
@@ -85,6 +89,9 @@ export function showdownMoveRules(move: any): Rule[] {
     const field = id && PS_FIELD[id.toLowerCase()];
     if (field) afterMove.push({ id: field[0], parameters: { [field[1]]: field[2] } });
   }
+  // PS moveHit: side.addSideCondition(move.sideCondition); Aurora Veil's onTry needs hail / snow
+  const side = ps.sideCondition && PS_SIDE[ps.sideCondition];
+  if (side) afterMove.push({ id: 'set_side_condition', parameters: { condition: side[0], turns: side[1], ...(ps.sideCondition === 'auroraveil' ? { requires_weather: 'hail' } : {}) } });
   if (ps.recoil) afterMove.push({ id: 'deal_damage', parameters: { target: 'self', damage_type: 'Percent Damage Dealt', amount: String(percentOf(ps.recoil)), source: 'recoil' } });
 
   const rules: Rule[] = [];

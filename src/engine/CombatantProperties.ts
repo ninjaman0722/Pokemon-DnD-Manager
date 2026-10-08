@@ -576,7 +576,8 @@ function actionProvides(action: any, actionId: string): Record<string, any> | nu
   const without = (...keys: string[]) => { const c = { ...p }; keys.forEach(k => delete c[k]); return c; };
   const status = actionId.startsWith('status_immunity_') ? actionId.slice('status_immunity_'.length) : null;
   const stat = actionId === 'stat_drop_immunity_all' ? 'all' : actionId.startsWith('stat_drop_immunity_') ? actionId.slice('stat_drop_immunity_'.length).toLowerCase() : null;
-  const statusOk = (s: any) => status !== null && (String(s || '').toLowerCase() === 'all' || statusMatches(status, s));
+  // a comma list matches any of its statuses (Safeguard: 'burn, paralysis, ..., confusion, yawn')
+  const statusOk = (s: any) => status !== null && String(s || '').split(',').some(x => x.trim().toLowerCase() === 'all' || statusMatches(status, x.trim()));
   const statOk = (s: any) => {
     const v = String(s || '').toLowerCase();
     return stat !== null && (v === 'all' || (stat !== 'all' && v === stat));

@@ -1,5 +1,10 @@
 import type { Rule } from '../rules/RuleEvaluator';
 
+const screenBreak: Rule[] = [
+  { event: { id: 'on_try_hit', parameters: {} }, conditions: [], actions: [
+    { id: 'remove_side_conditions', parameters: { side: 'Target Side', conditions: 'Reflect, Light Screen, Aurora Veil', log_text: '💥 [name] shattered the [condition]!' } }
+  ] }
+];
 export const MoveMechanics: Record<string, Rule[]> = {
   "blizzard": [
     {
@@ -2736,6 +2741,11 @@ export const MoveMechanics: Record<string, Rule[]> = {
     }
   ],
   // PS data/moves.ts defog.onHit: target evasion -1; hazards off both sides (screens on the target's side); clearTerrain
+  // PS data/moves.ts brickbreak / psychicfangs / ragingbull onTryHit: the target side's Reflect, Light Screen and
+  // Aurora Veil break before the hit lands
+  "brick-break": screenBreak,
+  "psychic-fangs": screenBreak,
+  "raging-bull": screenBreak,
   "defog": [
     {
       "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
@@ -2743,6 +2753,8 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": [
         { "id": "modify_stat", "parameters": { "target": "target", "stat": "Evasion", "stages": -1 } },
         { "id": "remove_hazards", "parameters": { "side": "Both Sides" } },
+        // PS defog onHit: removeTarget = ['reflect', 'lightscreen', 'auroraveil', 'safeguard', 'mist', ...hazards]
+        { "id": "remove_side_conditions", "parameters": { "side": "Target Side", "conditions": "Reflect, Light Screen, Aurora Veil, Safeguard, Mist", "log_text": "🌫️ [name] blew away the [condition]!" } },
         { "id": "set_terrain", "parameters": { "terrain_name": "None" } }
       ]
     }

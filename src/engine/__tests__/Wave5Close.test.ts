@@ -54,3 +54,89 @@ describe('Aqua Ring / Ingrain heal 1/16 at the end of every turn (PS data/moves.
     expect(turn([mon('a', 'player', { current_hp: 100, moves_details: ring }), mon('f', 'opponent')], { a: ['Ring', 'a'] })('a').current_hp).toBe(112);
   });
 });
+
+describe('Screens: Reflect / Light Screen / Aurora Veil (PS data/moves.ts reflect / lightscreen / auroraveil condition.onAnyModifyDamage, durationCallback lightclay; brickbreak / psychicfangs onTryHit; defog onHit)', () => {
+  // Tackle with STAB, max roll: floor(22 * 40 / 50) + 2 = 19, modify(19, 1.5) = 28. Ember (no STAB) = 19.
+  const ember = { Ember: { name: 'Ember', type: 'fire', category: 'special', power: 40, accuracy: 100 } };
+  const hit = (move: string, sideConditions: Record<string, any>, extra: { allies?: boolean; answers?: Record<string, any> } = {}) => {
+    const active = [mon('a', 'opponent', { moves_details: { ...moves, ...ember } }), mon('t', 'player'), ...(extra.allies ? [mon('u', 'player')] : [])];
+    const get = turn(active, { a: [move, 't'] }, extra.answers || {}, { field_effects: { playerSideConditions: sideConditions } });
+    return 200 - get('t').current_hp;
+  };
+  it('official: Reflect halves a physical hit: modify(28, 0.5) = 14; Light Screen leaves it alone', () => {
+    expect(hit('Tackle', {})).toBe(28);
+    expect(hit('Tackle', { Reflect: 3 })).toBe(14);
+    expect(hit('Tackle', { 'Light Screen': 3 })).toBe(28);
+  });
+  it('official: Light Screen halves a special hit: modify(19, 0.5) = 9', () => {
+    expect(hit('Ember', { 'Light Screen': 3 })).toBe(9);
+  });
+  it('official: doubles (2 on the side) use 2732/4096: modify(28, 2732/4096) = 19', () => {
+    expect(hit('Tackle', { Reflect: 3 }, { allies: true })).toBe(19);
+  });
+  it('official: a crit ignores it: floor(19 * 1.5) = 28, modify(28, 1.5) = 42', () => {
+    expect(hit('Tackle', { Reflect: 3 }, { answers: { isCrit_a_with_Tackle_on_t: true } })).toBe(42);
+  });
+  it('official: Aurora Veil covers both categories once (with Reflect up a physical hit is still only halved)', () => {
+    expect(hit('Tackle', { 'Aurora Veil': 3 })).toBe(14);
+    expect(hit('Ember', { 'Aurora Veil': 3 })).toBe(9);
+    expect(hit('Tackle', { 'Aurora Veil': 3, Reflect: 3 })).toBe(14);
+  });
+  const setUp = (move: string, extra: Record<string, any> = {}, weather?: string) => {
+    const active = [mon('a', 'player', { moves_details: { [move]: status(move, { type: 'psychic' }) }, ...extra }), mon('f', 'opponent')];
+    const res = resolveTurn(active, active, { active_pokemon_ids: ['a', 'f'], field_effects: weather ? { weather } : {}, queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: ['a'] } } }, {});
+    return res.sessionUpdates.field_effects.playerSideConditions || {};
+  };
+  it('official: the moves set 5 turns (4 left after this one), 8 with Light Clay; Aurora Veil fails without hail / snow', () => {
+    expect(setUp('Reflect')).toEqual({ Reflect: 4 });
+    expect(setUp('Light Screen', { held_item_id: 'light-clay' })).toEqual({ 'Light Screen': 7 });
+    expect(setUp('Aurora Veil')).toEqual({});
+    expect(setUp('Aurora Veil', {}, 'Snow')).toEqual({ 'Aurora Veil': 4 });
+    expect(setUp('Safeguard')).toEqual({ Safeguard: 4 });
+    expect(setUp('Mist')).toEqual({ Mist: 4 });
+  });
+  it('official: Brick Break shatters the screens before it hits (Fighting 75 into Normal: (floor(22 * 75 / 50) + 2) x 2 = 70)', () => {
+    const bb = { 'Brick Break': { name: 'Brick Break', type: 'fighting', category: 'physical', power: 75, accuracy: 100 } };
+    const active = [mon('a', 'opponent', { moves_details: bb }), mon('t', 'player')];
+    const get = turn(active, { a: ['Brick Break', 't'] }, {}, { field_effects: { playerSideConditions: { Reflect: 3, 'Light Screen': 3, Tailwind: 2 } } });
+    expect(200 - get('t').current_hp).toBe(70);
+    expect(get.res.sessionUpdates.field_effects.playerSideConditions).toEqual({ Tailwind: 1 });
+  });
+  it('official: Defog clears the target side\'s screens, Safeguard and Mist', () => {
+    const defog = { Defog: status('Defog', { type: 'flying' }) };
+    const get = turn([mon('a', 'opponent', { moves_details: defog }), mon('t', 'player')], { a: ['Defog', 't'] }, {}, { field_effects: { playerSideConditions: { Reflect: 3, Safeguard: 3, Mist: 3 } } });
+    expect(get.res.sessionUpdates.field_effects.playerSideConditions).toEqual({});
+  });
+  it('homebrew: custom moves with set_side_condition Reflect / remove_side_conditions do the same', () => {
+    const wall = { Wall: hbMove('Wall', [{ id: 'set_side_condition', parameters: { condition: 'Reflect', turns: 5 } }]) };
+    const active = [mon('a', 'player', { moves_details: wall, held_item_id: 'light-clay' }), mon('f', 'opponent')];
+    const res = resolveTurn(active, active, { active_pokemon_ids: ['a', 'f'], field_effects: {}, queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Wall', targetIds: ['a'] } } }, {});
+    expect(res.sessionUpdates.field_effects.playerSideConditions).toEqual({ Reflect: 7 });
+    const smash = { Smash: { name: 'Smash', id: 'smash', custom: true, priority: 0, flags: ['contact', 'protect'], type: 'normal', category: 'physical', power: 40, accuracy: 100,
+      triggers: [{ event: { id: 'on_try_hit', parameters: {} }, conditions: [], actions: [{ id: 'remove_side_conditions', parameters: { side: 'Target Side', conditions: 'Reflect' } }] }] } };
+    const get = turn([mon('a', 'opponent', { moves_details: smash }), mon('t', 'player')], { a: ['Smash', 't'] }, {}, { field_effects: { playerSideConditions: { Reflect: 3 } } });
+    expect(200 - get('t').current_hp).toBe(28);
+  });
+});
+
+describe('Safeguard and Mist (PS data/moves.ts safeguard.condition.onSetStatus / onTryAddVolatile; mist.condition.onTryBoost)', () => {
+  const foeMoves = { ...moves, 'Will-O-Wisp': status('Will-O-Wisp', { type: 'fire', accuracy: 85 }), 'Confuse Ray': status('Confuse Ray', { type: 'ghost', accuracy: 100 }), Growl: status('Growl', { accuracy: 100 }) };
+  const run = (move: string, side: Record<string, any>, foeExtra: Record<string, any> = {}) => turn(
+    [mon('f', 'opponent', { moves_details: foeMoves, ...foeExtra }), mon('t', 'player')], { f: [move, 't'] },
+    { 'willHit_f_with_Will-O-Wisp_on_t': true }, { field_effects: { playerSideConditions: side } })('t');
+  it('official: Safeguard stops a foe\'s burn and confusion', () => {
+    expect(has(run('Will-O-Wisp', {}), /burn/i)).toBe(true);
+    expect(has(run('Will-O-Wisp', { Safeguard: 3 }), /burn/i)).toBe(false);
+    expect(has(run('Confuse Ray', { Safeguard: 3 }), /confus/i)).toBe(false);
+  });
+  it('official: an Infiltrator foe gets through Safeguard', () => {
+    expect(has(run('Will-O-Wisp', { Safeguard: 3 }, { ability_id: 'infiltrator' }), /burn/i)).toBe(true);
+  });
+  it('official: Mist stops a foe\'s drop; the user\'s own Close Combat drops still happen', () => {
+    expect(run('Growl', {}).stat_stages.attack).toBe(-1);
+    expect(run('Growl', { Mist: 3 }).stat_stages.attack ?? 0).toBe(0);
+    const cc = { 'Close Combat': { name: 'Close Combat', type: 'fighting', category: 'physical', power: 120, accuracy: 100 } };
+    const self = turn([mon('t', 'player', { moves_details: cc }), mon('f', 'opponent', { current_hp: 999, max_hp: 999 })], { t: ['Close Combat', 'f'] }, {}, { field_effects: { playerSideConditions: { Mist: 3 } } })('t');
+    expect(self.stat_stages.defense).toBe(-1);
+  });
+});
