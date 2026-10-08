@@ -554,6 +554,7 @@ Each line: ids — PS behaviour (PS data/moves.ts key + decisive field). Severit
 - [med] gravity (2353), chilly-reception (4299), teatime (3703) — pseudoWeather 'gravity' (accuracy ×5/3, grounds all, 5 turns); chillyreception "weather: 'snowscape'," + "selfSwitch: true,"; teatime eats every active Pokémon's Berry.
   - PARTLY b77d97f: Gravity done (field condition on both sides); Chilly Reception, Teatime left
 - [med] trick (1955), switcheroo (2640) — onHit swaps held items ("source.setItem(yourItem)"…).
+  - FIXED 8aa5b40 (pickpocket_steal swap; Sticky Hold blocks)
 - [med] gastro-acid (2492), worry-seed (2566), simple-beam (2864), entrainment (2876), role-play (1967), skill-swap (2066), core-enforcer* (3468) — ability set/suppress; ours only checks the unsuppressable/cannot_be_copied blocks (TurnMoveExecutor.ts:523-533), never changes the ability.
   - PARTLY 2619741: Gastro Acid suppresses the ability; the ability-changing moves are still stubs
 - [med] soak (2840), reflect-type (2941), magic-powder (3671) — type change ("target.setType('Water')").
