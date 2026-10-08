@@ -754,6 +754,20 @@ export const SideConditionMechanics: Record<string, Rule[]> = {
       { "id": "block_move", "parameters": { "log_text": "🌌 [attacker] can't use [move] because of gravity!" } }
     ] }
   ],
+  // PS data/moves.ts healingwish: slotCondition, onSwap: if the entrant is hurt or has a status, heal(maxhp) + clearStatus
+  "healing wish": [
+    { "event": { "id": "on_enter_field", "parameters": { "consume": true } }, "conditions": [], "actions": [
+      { "id": "restore_hp", "parameters": { "target": "self", "heal_type": "Percent Max HP", "amount": "100", "log_text": "💖 [name] was healed by the Healing Wish!" } },
+      { "id": "cure_status", "parameters": { "target": "self", "status_name": "major", "log_text": "💖 [name]'s status was cured by the Healing Wish!" } }
+    ] }
+  ],
+  // PS data/moves.ts lunardance: slotCondition, onSwap: if the entrant is hurt or has a status, heal(maxhp) + clearStatus
+  "lunar dance": [
+    { "event": { "id": "on_enter_field", "parameters": { "consume": true } }, "conditions": [], "actions": [
+      { "id": "restore_hp", "parameters": { "target": "self", "heal_type": "Percent Max HP", "amount": "100", "log_text": "💖 [name] was healed by the Lunar Dance!" } },
+      { "id": "cure_status", "parameters": { "target": "self", "status_name": "major", "log_text": "💖 [name]'s status was cured by the Lunar Dance!" } }
+    ] }
+  ],
   "fairy lock": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "prevents_switch", "parameters": {} }] }
   ],

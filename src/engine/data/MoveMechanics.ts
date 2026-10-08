@@ -2436,7 +2436,8 @@ export const MoveMechanics: Record<string, Rule[]> = {
           "parameters": {
             "when": "ifHit"
           }
-        }
+        },
+        { "id": "set_side_condition", "parameters": { "condition": "Healing Wish", "log_text": "💖 [name] made a wish for the next Pokémon!" } }
       ]
     }
   ],
@@ -2842,7 +2843,8 @@ export const MoveMechanics: Record<string, Rule[]> = {
           "parameters": {
             "when": "ifHit"
           }
-        }
+        },
+        { "id": "set_side_condition", "parameters": { "condition": "Lunar Dance", "log_text": "💖 [name] made a wish for the next Pokémon!" } }
       ]
     }
   ],

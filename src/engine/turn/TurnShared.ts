@@ -9,7 +9,7 @@ import {
 import { MoveMechanics } from '../data/MoveMechanics';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
 import { formRevertsOn, revertForm } from '../formChange';
-import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics } from '../data/fields';
+import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics, SideConditionMechanics, sideConditionsOf } from '../data/fields';
 import { statusId } from '../rules/ruleHelpers';
 
 const isTrue = (v: unknown) => v === true || String(v).toLowerCase() === 'true';
@@ -606,6 +606,21 @@ export function handleEntryFieldResolution(
     if (rules && rules.length > 0) {
       const res = runRules('on_enter_field', rules, { attacker: inCombatant, activeCombatants: activeStates, session, isHazard: true });
       applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
+    }
+  }
+
+  // Side conditions that act on whoever enters (PS slotCondition onSwitchIn / onSwap: Healing Wish, Lunar Dance); one
+  // whose event says `consume` ends once it has changed something (PS: only if the entrant needs healing)
+  for (const name of Object.keys(sideConditionsOf(session, side))) {
+    const rules = (SideConditionMechanics[name.toLowerCase()] || []).filter(r => r.event?.id === 'on_enter_field');
+    if (rules.length === 0 || inCombatant.current_hp <= 0) continue;
+    const before = JSON.stringify([inCombatant.current_hp, inCombatant.status_conditions]);
+    const res = runRules('on_enter_field', rules, { attacker: inCombatant, activeCombatants: activeStates, session });
+    applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
+    hpUpdates[inCombatant.id] = inCombatant.current_hp;
+    statusUpdates[inCombatant.id] = inCombatant.status_conditions;
+    if (rules.some(r => r.event?.parameters?.consume) && JSON.stringify([inCombatant.current_hp, inCombatant.status_conditions]) !== before) {
+      delete session.field_effects[`${side}SideConditions`][name];
     }
   }
 

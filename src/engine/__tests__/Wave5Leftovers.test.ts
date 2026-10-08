@@ -395,3 +395,27 @@ describe('Sleep Talk uses one of the user\'s other moves, picked by the table (P
   it('homebrew: a custom move with call_own_move does the same', () => check('Dream Echo', { ...status('Dream Echo'), id: 'dream-echo', custom: true, priority: 0, flags: ['sleepusable'],
     triggers: [{ event: { id: 'on_attack_hit', parameters: { move_type: 'Any' } }, conditions: [], actions: [{ id: 'call_own_move', parameters: { requires_status: 'sleep', exclude_flags: 'nosleeptalk, charge' } }] }] }));
 });
+
+describe('Healing Wish / Lunar Dance heal the Pokémon that comes in next (PS data/moves.ts healingwish: selfdestruct ifHit, slotCondition onSwap heal(maxhp) + clearStatus)', () => {
+  const check = (move: string, details: any) => {
+    const active = [mon('a', 'player', { moves_details: { ...moves, [move]: details } }), mon('f', 'opponent')];
+    const res = resolveTurn(active, active, { active_pokemon_ids: ['a', 'f'], field_effects: {}, queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: ['a'] } } }, {});
+    expect(res.updatedCombatants!.find((c: any) => c.id === 'a').current_hp).toBe(0);
+    const field = res.sessionUpdates.field_effects;
+    // the replacement, hurt and burned, enters next turn (no turns_on_field yet: resolvePendingEntries)
+    const b = { ...mon('b', 'player', { current_hp: 50, status_conditions: [{ type: 'Burned' }] }), turns_on_field: undefined };
+    const next = resolveTurn([b, mon('f', 'opponent')], [b, mon('f', 'opponent')], { active_pokemon_ids: ['b', 'f'], field_effects: JSON.parse(JSON.stringify(field)), queued_actions: {} }, {});
+    const healed = next.updatedCombatants!.find((c: any) => c.id === 'b');
+    expect(healed.current_hp).toBe(200);
+    expect(healed.status_conditions).toEqual([]);
+    expect(Object.keys(next.sessionUpdates.field_effects.playerSideConditions || {})).toEqual([]);
+    // a healthy entrant leaves the wish for a later one (PS onSwap: only if hp < maxhp or status)
+    const fresh = { ...mon('c', 'player'), turns_on_field: undefined };
+    const kept = resolveTurn([fresh, mon('f', 'opponent')], [fresh, mon('f', 'opponent')], { active_pokemon_ids: ['c', 'f'], field_effects: JSON.parse(JSON.stringify(field)), queued_actions: {} }, {});
+    expect(Object.keys(kept.sessionUpdates.field_effects.playerSideConditions)).toHaveLength(1);
+  };
+  it('official: Healing Wish', () => check('Healing Wish', { ...status('Healing Wish'), type: 'psychic' }));
+  it('official: Lunar Dance', () => check('Lunar Dance', { ...status('Lunar Dance'), type: 'psychic' }));
+  it('homebrew: a custom move that faints the user and starts the Healing Wish side condition does the same', () => check('Last Gift', { ...status('Last Gift'), id: 'last-gift', custom: true, priority: 0, flags: [],
+    triggers: [{ event: { id: 'on_attack_hit', parameters: { move_type: 'Any' } }, conditions: [], actions: [{ id: 'self_destruct_move', parameters: { when: 'ifHit' } }, { id: 'set_side_condition', parameters: { condition: 'Healing Wish' } }] }] }));
+});
