@@ -117,8 +117,9 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
     blocks it through its PS `gravity` flag), Celebrate, Happy Hour (no battle effect). Left: Last Resort (needs a
     moves-used-since-entry record).
   - [~] Stat stages / stats (16): 9 done (see git log "Stat stage moves"): Psych Up, Haze, Growth, Clear Smog, Fell
-    Stinger, Belly Drum, Topsy-Turvy, Clangorous Soul, Fillet Away. Left: Guard Split, Power Split (need stored-stat
-    overrides), Magnetic Flux, Order Up, Photon Geyser, Shell Side Arm, Syrup Bomb.
+    Stinger, Belly Drum, Topsy-Turvy, Clangorous Soul, Fillet Away; 6 more (see git log "Stat moves 2"): Guard Split,
+    Power Split (stored_stats), Magnetic Flux, Photon Geyser, Shell Side Arm, Syrup Bomb. Left: Order Up (needs the
+    Commander source's Tatsugiri form read from the 'Commanded' volatile; skipped, Dondozo-only).
   - [x] Healing / HP (10): 5 done (see git log "HP moves"): Pain Split, False Swipe, Heal Pulse, Take Heart, Sparkling
     Aria; the other 5 (see git log "HP moves 2"): Pollen Puff, Strength Sap, Lunar Blessing, Heal Bell (benched party
     too), Salt Cure. Liquid Ooze vs Strength Sap isn't modelled.
@@ -129,8 +130,9 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
   - [ ] Move copying (2): Mimic, Sketch.
   - [x] Types / effectiveness (6): Freeze-Dry, Flying Press, Conversion, Conversion 2, Forest's Curse, Doodle (see git
     log "Type moves").
-  - [~] Accuracy / misc (9): 3 done (see git log "Rain storms"): Bleakwind Storm, Sandsear Storm, Wildbolt Storm. Left:
-    Lock-On, Moongeist Beam, Sunsteel Strike (move-level Mold Breaker), Present, Future Sight, Doom Desire.
+  - [~] Accuracy / misc (9): 3 done (see git log "Rain storms"): Bleakwind Storm, Sandsear Storm, Wildbolt Storm;
+    Moongeist Beam, Sunsteel Strike (move-level Mold Breaker, see git log "Stat moves 2"). Left:
+    Lock-On, Present, Future Sight, Doom Desire.
 Held items:
 - [x] Held items with no mechanics. Recount (Oct 2026, PS data/items.ts vs ItemMechanics, PS Past/CAP/Mega/Z excluded):
   36 left before this wave's item commits, 0 now. Done (see git log "held items"): Pixie Plate, Fairy Feather, Adamant

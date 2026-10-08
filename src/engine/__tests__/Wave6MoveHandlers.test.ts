@@ -338,3 +338,47 @@ describe('HP moves 2 (PS data/moves.ts pollenpuff / strengthsap / lunarblessing 
     expect(doubles('Puff', ['b'], { moves_details: { Puff } }, { current_hp: 50 }).get('b').current_hp).toBe(60);
   });
 });
+
+describe('Stat moves 2 (PS data/moves.ts guardsplit / powersplit / magneticflux / syrupbomb / photongeyser / shellsidearm; moongeistbeam / sunsteelstrike ignoreAbility)', () => {
+  const sm = { moves_details: { ...JSON.parse(JSON.stringify(moves)),
+    'Guard Split': mv('Guard Split', 'psychic', 'status', 0, null), 'Power Split': mv('Power Split', 'psychic', 'status', 0, null),
+    'Magnetic Flux': mv('Magnetic Flux', 'electric', 'status', 0, null), 'Syrup Bomb': mv('Syrup Bomb', 'grass', 'special', 60, 85),
+    'Photon Geyser': mv('Photon Geyser', 'psychic', 'special', 100), 'Moongeist Beam': mv('Moongeist Beam', 'ghost', 'special', 100),
+    'Sunsteel Strike': mv('Sunsteel Strike', 'steel', 'physical', 100), 'Shell Side Arm': mv('Shell Side Arm', 'poison', 'special', 90) } };
+  const st = (c: any, s: string) => c.stat_stages?.[s] ?? 0;
+  it('official: Power Split averages Attack 120 / 70 -> 95, so the foe Tackle does 15 -> 22 with STAB (18 before)', () => {
+    const t = turn('Power Split', sm, { base_stats: { ...stats, attack: 50 }, moves_details: sm.moves_details }, { foeMove: 'Tackle' });
+    expect([t.a.stored_stats.attack, t.f.stored_stats.attack, t.taken]).toEqual([95, 95, 22]);
+  });
+  it('official: Guard Split averages Defense 120 / 170 -> 145: the foe Tackle does 16 -> 24 (28 before)', () => {
+    const t = turn('Guard Split', sm, { base_stats: { ...stats, defense: 150 }, moves_details: sm.moves_details }, { foeMove: 'Tackle' });
+    expect([t.a.stored_stats.defense, t.f.stored_stats.defense, t.taken]).toEqual([145, 145, 24]);
+  });
+  it('official: Magnetic Flux +1 Def / SpD with Plus, fails without; Syrup Bomb (28) -1 Speed at the end of the turn', () => {
+    const flux = turn('Magnetic Flux', { ...sm, ability_id: 'plus' }).a;
+    expect([st(flux, 'defense'), st(flux, 'special-defense')]).toEqual([1, 1]);
+    expect(st(turn('Magnetic Flux', sm).a, 'defense')).toBe(0);
+    const syrup = turn('Syrup Bomb', sm);
+    expect([syrup.dealt, st(syrup.f, 'speed')]).toEqual([28, -1]);
+  });
+  it("official: Moongeist Beam / Sunsteel Strike / Photon Geyser ignore Multiscale (92 / 46 / 64, not halved)", () => {
+    expect(turn('Moongeist Beam', sm, { types: ['psychic'], ability_id: 'multiscale' }).dealt).toBe(92);
+    expect(turn('Sunsteel Strike', sm, { ability_id: 'multiscale' }).dealt).toBe(46);
+    // Attack 170 beats Sp. Atk 120: physical, floor(floor(floor(22 * 100 * 170) / 120) / 50) + 2 = 64
+    expect(turn('Photon Geyser', { ...sm, base_stats: { ...stats, attack: 150, speed: 150 } }, { ability_id: 'multiscale' }).dealt).toBe(64);
+  });
+  it('official: Shell Side Arm goes physical on the lower Defense (69, not 41); a tie is the table\'s call', () => {
+    expect(turn('Shell Side Arm', sm, { base_stats: { ...stats, defense: 50 } }).dealt).toBe(69);
+    expect(turn('Shell Side Arm', sm).res.rolls.some((r: any) => r.key === 'physicalTie_a_on_f')).toBe(true);
+  });
+  it('homebrew: custom moves with average_stats, category_by_stat Damage and a bypass_abilities passive', () => {
+    const p = (actions: any[]) => ({ event: { id: 'passive', parameters: {} }, conditions: [], actions });
+    const Share = { ...hb('Share', 'psychic', 0, [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'average_stats', parameters: { target: 'target', stats: 'attack' } }] }], 'status'), accuracy: null };
+    const Arm = hb('Arm', 'poison', 90, [p([{ id: 'category_by_stat', parameters: { mode: 'Damage' } }])], 'special');
+    const Beam = hb('Beam', 'steel', 100, [p([{ id: 'bypass_abilities', parameters: {} }])]);
+    const md = { moves_details: { ...JSON.parse(JSON.stringify(moves)), Share, Arm, Beam } };
+    expect(turn('Share', md, { base_stats: { ...stats, attack: 50 } }).a.stored_stats.attack).toBe(95);
+    expect(turn('Arm', md, { base_stats: { ...stats, defense: 50 } }).dealt).toBe(69);
+    expect(turn('Beam', md, { ability_id: 'multiscale' }).dealt).toBe(46);
+  });
+});

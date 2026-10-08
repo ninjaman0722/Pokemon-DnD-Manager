@@ -162,9 +162,19 @@ export function calculateBaseRawDamage(
   if (overridden > 0 || String(powerOverride ?? '').trim() === '0') { power = overridden; move = { ...move, power, base_power: power }; }
   // PS terablast / terastarstorm onModifyMove: physical when the user's Attack beats its Sp. Atk (getStat(stat, false,
   // true): stages in, no modifiers): a passive category_by_stat on the move whose conditions hold
-  if (getMovePassiveParams(attacker, move, moveState, 'category_by_stat').length > 0) {
-    const raw = (stat: string) => getEffectiveStat(attacker, stat, combatContext, false, false, false, false);
-    move = { ...move, category: raw('attack') > raw('special-attack') ? 'physical' : 'special' };
+  const byStat = getMovePassiveParams(attacker, move, moveState, 'category_by_stat');
+  if (byStat.length > 0) {
+    const raw = (c: any, stat: string) => getEffectiveStat(c, stat, combatContext, false, false, false, false);
+    let physical = raw(attacker, 'attack') > raw(attacker, 'special-attack');
+    // PS shellsidearm.onModifyMove (mode 'Damage'): the category whose damage formula on this target is higher; a tie is
+    // randomChance(1, 2) -> the table rolls
+    if (String(byStat[0].mode || '').toLowerCase() === 'damage' && defender) {
+      const lv = tr(2 * (attacker.level || 50) / 5 + 2), bp = Number(power) || 0;
+      const phys = tr(tr(tr(lv * bp * raw(attacker, 'attack')) / Math.max(1, raw(defender, 'defense'))) / 50);
+      const spec = tr(tr(tr(lv * bp * raw(attacker, 'special-attack')) / Math.max(1, raw(defender, 'special-defense'))) / 50);
+      physical = phys > spec || (phys === spec && rollFor(`physicalTie_${(attacker as any).id}_on_${(defender as any).id}`, `${(attacker as any).name || 'The user'}'s ${move.name || 'move'}: physical this time? (a tie)`, { chance: 50 }));
+    }
+    move = { ...move, category: physical ? 'physical' : 'special' };
   }
   if (!power || power === 0) return 0; // Status moves or missing power
 
@@ -483,6 +493,8 @@ export function getEffectiveStat(
       });
     }
   }
+  // PS guardsplit / powersplit: the stored stat set by average_stats (until it switches out)
+  if (pokemon.stored_stats?.[targetStatName] !== undefined) scaledBase = Number(pokemon.stored_stats[targetStatName]);
 
   const getStage = (stages: Record<string, number> | undefined, key: string) => {
     if (!stages) return 0;

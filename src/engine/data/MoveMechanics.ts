@@ -3842,6 +3842,37 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "heal-bell": [
     { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [], "actions": [{ "id": "cure_status", "parameters": { "target": "ally_party", "status_name": "major", "except_abilities": "soundproof,good-as-gold", "log_text": "🔔 [name] was cured of its status!" } }] }
   ],
+  // PS data/moves.ts guardsplit / powersplit.onHit: both get the average of their stored Def / SpD (Atk / SpA)
+  "guard-split": [
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "average_stats", "parameters": { "target": "target", "stats": "defense,special-defense" } }] }
+  ],
+  "power-split": [
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "average_stats", "parameters": { "target": "target", "stats": "attack,special-attack" } }] }
+  ],
+  // PS data/moves.ts magneticflux.onHitSide: +1 Def / SpD for each Pokémon on the user's side with Plus or Minus; fails
+  // if there is none
+  "magnetic-flux": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_ability", "parameters": { "target": "all_allies", "operator": "Not Equal To", "value": "plus,minus" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed!" } }] },
+    { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [{ "id": "check_ability", "parameters": { "target": "self", "operator": "Equal To", "value": "plus,minus" } }], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "Defense", "stages": 1 } }, { "id": "modify_stat", "parameters": { "target": "self", "stat": "Special Defense", "stages": 1 } }] },
+    { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [{ "id": "check_ability", "parameters": { "target": "other_allies", "operator": "Equal To", "value": "plus,minus" } }], "actions": [{ "id": "modify_stat", "parameters": { "target": "other_allies", "stat": "Defense", "stages": 1 } }, { "id": "modify_stat", "parameters": { "target": "other_allies", "stat": "Special Defense", "stages": 1 } }] }
+  ],
+  // PS data/moves.ts photongeyser: physical when Attack beats Sp. Atk (onModifyMove getStat(stat, false, true)) and
+  // ignoreAbility
+  "photon-geyser": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "category_by_stat", "parameters": {} }, { "id": "bypass_abilities", "parameters": {} }] }
+  ],
+  // PS data/moves.ts moongeistbeam / sunsteelstrike: ignoreAbility (Mold Breaker for this move)
+  "moongeist-beam": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "bypass_abilities", "parameters": {} }] }
+  ],
+  "sunsteel-strike": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "bypass_abilities", "parameters": {} }] }
+  ],
+  // PS data/moves.ts shellsidearm.onModifyMove: physical when its physical damage formula on the target is higher (a tie:
+  // randomChance(1, 2) -> roll physicalTie_<user>_on_<target>)
+  "shell-side-arm": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "category_by_stat", "parameters": { "mode": "Damage" } }] }
+  ],
   // PS data/moves.ts incinerate.onHit: the target's Berry or Gem burns up (target.takeItem: Sticky Hold keeps it)
   "incinerate": [
     { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "pickpocket_steal", "parameters": { "discard": true, "item_kind": "Berry or Gem" } }] }

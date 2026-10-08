@@ -85,6 +85,8 @@ export const StatusDurations: Record<string, StatusDuration> = {
   // PS conditions.ts trapped (Mean Look, Block, Spirit Shackle...): ends when its source leaves (linked 'trapper')
   trapped: { ends_with_source: true },
   octolock: { ends_with_source: true },
+  // PS data/moves.ts syrupbomb.condition: duration 4 (three Speed drops), ends when its source leaves (onUpdate)
+  syrupbomb: { turns: 4, ends_with_source: true },
   // PS moves.ts roost: self volatileStatus 'roost', duration 1, onType removes Flying (Gen 5+: Normal if nothing is left)
   roost: { turns: 1, removes_type: 'flying' },
   // PS moves.ts doubleshock / burnup self.onHit: setType(types with Electric / Fire -> '???') until it switches out
@@ -683,6 +685,10 @@ export const StatusMechanics: Record<string, Rule[]> = {
   // PS data/moves.ts endure.condition.onDamage: a move that would KO leaves the user at 1 HP (duration 1)
   "endure": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "survive_fatal_hit", parameters: { target: "self", consume: "false" } }] }
+  ],
+  // PS data/moves.ts syrupbomb.condition.onResidual (order 14): boost({ spe: -1 })
+  "syrup bomb": [
+    { event: { id: "on_turn_end", parameters: {} }, conditions: [], actions: [{ id: "modify_stat", parameters: { target: "self", stat: "Speed", stages: -1 } }] }
   ],
   // PS data/moves.ts saltcure.condition.onResidual (order 13): baseMaxhp / 4 for Water / Steel, else / 8
   "salt cure": [

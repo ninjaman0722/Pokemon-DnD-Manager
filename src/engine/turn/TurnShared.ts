@@ -515,6 +515,7 @@ export function revertCombatantState(combatant: any) {
   delete combatant.move_actions; // PS activeMoveActions
   delete combatant.fallen_allies; // Supreme Overlord counts again on its next entry
   delete combatant.item_lost; // Unburden's volatile ends on switch-out
+  delete combatant.stored_stats; // Guard Split / Power Split (PS storedStats are recalculated on switch-in)
   // Flash Fire's boost ends on switch-out (PS flashfire onEnd removeVolatile)
   for (const key of Object.keys(combatant)) if (key.startsWith('powered_up_by_')) delete combatant[key];
   

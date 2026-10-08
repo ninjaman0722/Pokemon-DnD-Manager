@@ -1703,6 +1703,38 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         }
         break;
 
+      // PS eeriespell secondary.onHit / spite.onHit: target.deductPP(target.lastMove, 3 / 4)
+      case 'deduct_pp': {
+        const amount = Number(params.amount) || 0;
+        for (const t of targets) {
+          const name = t.last_move_used;
+          const m = name ? t.moves_details?.[name] : null;
+          const pp = m ? Number(m.pp ?? getPsMove({ ...m, name })?.pp ?? 0) : 0;
+          const cut = Math.min(pp, amount);
+          if (!m || cut <= 0 || t.current_hp <= 0) {
+            if (isTrue(params.fail_without)) result.badges.push('❌ But it failed!');
+            continue;
+          }
+          m.pp = pp - cut;
+          result.badges.push(`👻 ${nameOf(t)}'s ${name} lost ${cut} PP!`);
+        }
+        break;
+      }
+
+      // PS guardsplit / powersplit.onHit: user and target both get floor((theirs + its) / 2) as the stored stat
+      case 'average_stats': {
+        const stats = String(params.stats || '').split(',').map(s => normalizeStatKey(s.trim())).filter(Boolean);
+        for (const t of targets) {
+          if (t.id === user.id || t.current_hp <= 0) continue;
+          for (const stat of stats) {
+            const avg = Math.floor((getEffectiveStat(user, stat, context.session, false, false, true, false) + getEffectiveStat(t, stat, context.session, false, false, true, false)) / 2);
+            for (const c of [user, t]) c.stored_stats = { ...(c.stored_stats || {}), [stat]: avg };
+          }
+          result.badges.push(fillLog(params.log_text || '⚖️ [name] shared its stats with [target]!', { '[name]': userName, '[target]': nameOf(t) }));
+        }
+        break;
+      }
+
       case 'invert_stat_stages':
         for (const t of targets) {
           const stages = { ...(t.stat_stages || {}) };
