@@ -617,12 +617,13 @@ export function handleEntryFieldResolution(
   for (const name of Object.keys(sideConditionsOf(session, side))) {
     const rules = (SideConditionMechanics[name.toLowerCase()] || []).filter(r => r.event?.id === 'on_enter_field');
     if (rules.length === 0 || inCombatant.current_hp <= 0) continue;
-    const before = JSON.stringify([inCombatant.current_hp, inCombatant.status_conditions]);
+    const snap = () => JSON.stringify([inCombatant.current_hp, inCombatant.status_conditions, Object.values(inCombatant.moves_details || {}).map((m: any) => m?.pp)]);
+    const before = snap();
     const res = runRules('on_enter_field', rules, { attacker: inCombatant, activeCombatants: activeStates, session });
     applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
     hpUpdates[inCombatant.id] = inCombatant.current_hp;
     statusUpdates[inCombatant.id] = inCombatant.status_conditions;
-    if (rules.some(r => r.event?.parameters?.consume) && JSON.stringify([inCombatant.current_hp, inCombatant.status_conditions]) !== before) {
+    if (rules.some(r => r.event?.parameters?.consume) && snap() !== before) {
       delete session.field_effects[`${side}SideConditions`][name];
     }
   }

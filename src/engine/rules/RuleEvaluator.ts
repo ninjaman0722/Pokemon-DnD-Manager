@@ -1408,6 +1408,20 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         break;
       }
 
+      case 'restore_pp': {
+        // PS lunardance slot condition: `for (const moveSlot of target.moveSlots) moveSlot.pp = moveSlot.maxpp` (max PP:
+        // the move's max_pp, else its PS base PP; PP Ups aren't tracked)
+        for (const t of targets) {
+          let restored = false;
+          for (const [name, m] of Object.entries<any>(t.moves_details || {})) {
+            const max = Number(m?.max_pp ?? getPsMove({ ...m, name })?.pp ?? NaN);
+            if (m && max > 0 && (m.pp ?? max) < max) { m.pp = max; restored = true; }
+          }
+          if (restored) result.badges.push(fillLog(params.log_text || `✨ ${nameOf(t)}'s PP was restored!`, { '[name]': nameOf(t) }));
+        }
+        break;
+      }
+
       case 'eat_berry': {
         // PS data/moves.ts teatime.onHitField: every target holding a Berry eats it now (eatItem(true): no HP check)
         let ate = false;

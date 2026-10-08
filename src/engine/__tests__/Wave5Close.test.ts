@@ -460,3 +460,23 @@ describe('Metronome / Copycat / Assist / Instruct (PS data/moves.ts metronome / 
     expect(200 - get('f').current_hp).toBe(28);
   });
 });
+
+describe("Lunar Dance restores the entrant's PP too (PS data/moves.ts lunardance condition.onSwap: moveSlot.pp = moveSlot.maxpp)", () => {
+  const check = (move: string, details: any) => {
+    const active = [mon('a', 'player', { moves_details: { ...moves, [move]: details } }), mon('f', 'opponent')];
+    const res = resolveTurn(active, active, { active_pokemon_ids: ['a', 'f'], field_effects: {}, queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: ['a'] } } }, {});
+    // a healthy entrant whose Tackle is down to 3 of 35 PP (PS base PP)
+    const b = { ...mon('b', 'player', { moves_details: { Tackle: { ...moves.Tackle, pp: 3 } } }), turns_on_field: undefined };
+    const next = resolveTurn([b, mon('f', 'opponent')], [b, mon('f', 'opponent')], { active_pokemon_ids: ['b', 'f'], field_effects: JSON.parse(JSON.stringify(res.sessionUpdates.field_effects)), queued_actions: {} }, {});
+    return next.updatedCombatants!.find((c: any) => c.id === 'b').moves_details.Tackle.pp;
+  };
+  it('official: Lunar Dance', () => expect(check('Lunar Dance', { ...status('Lunar Dance'), type: 'psychic' })).toBe(35));
+  it('official: Healing Wish leaves PP alone', () => expect(check('Healing Wish', { ...status('Healing Wish'), type: 'psychic' })).toBe(3));
+});
+
+describe('restore_pp (homebrew)', () => {
+  it('homebrew: a custom move restoring its user\'s PP to the PS base PP', () => {
+    const hb = { Refresh: hbMove('Refresh', [{ id: 'restore_pp', parameters: { target: 'self' } }]), Tackle: { ...moves.Tackle, pp: 3 } };
+    expect(turn([mon('a', 'player', { moves_details: hb }), mon('f', 'opponent')], { a: ['Refresh', 'a'] })('a').moves_details.Tackle.pp).toBe(35);
+  });
+});

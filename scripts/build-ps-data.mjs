@@ -37,6 +37,7 @@ for (const [id, m] of Object.entries(Moves)) {
   e.category = m.category;
   if (m.basePower) e.basePower = m.basePower;
   if (typeof m.accuracy === 'number') e.accuracyValue = m.accuracy;
+  e.pp = m.pp;
   if (m.priority) e.priority = m.priority;
   e.flags = Object.keys(m.flags || {}).filter(f => m.flags[f]);
   if (m.critRatio) e.critRatio = m.critRatio;

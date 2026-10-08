@@ -9,6 +9,7 @@ export interface PsMove {
   category?: string;
   basePower?: number;
   accuracyValue?: number;
+  pp?: number;
   priority?: number;
   flags: string[];
   critRatio?: number;
