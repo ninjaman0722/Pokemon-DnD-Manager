@@ -85,6 +85,8 @@ export const StatusDurations: Record<string, StatusDuration> = {
   octolock: { ends_with_source: true },
   // PS moves.ts roost: self volatileStatus 'roost', duration 1, onType removes Flying (Gen 5+: Normal if nothing is left)
   roost: { turns: 1, removes_type: 'flying' },
+  // PS moves.ts helpinghand.condition: duration 1, onBasePower chainModify([6144, 4096]) on the ally's moves this turn
+  helpinghand: { turns: 1 },
   // PS moves.ts smackdown.condition.onStart: fails unless the target is airborne or mid Fly / Bounce, which it cancels
   // (removeVolatile('fly' | 'bounce'), queue.cancelMove); grounded while it lasts
   smackdown: { needs_airborne: true, cancels: ['charging_fly', 'charging_bounce', 'semi_invulnerable_flying'] },
@@ -226,6 +228,10 @@ const flinch: Rule[] = [
 ];
 
 export const StatusMechanics: Record<string, Rule[]> = {
+  // PS data/moves.ts helpinghand.condition.onBasePower: chainModify([6144, 4096])
+  "helping hand": [
+    { event: { id: "passive", parameters: { owner: "Attacker" } }, conditions: [], actions: [{ id: "multiply_base_power", parameters: { multiplier: "6144/4096" } }] }
+  ],
   "flinched": flinch,
   "flinch": flinch,
   "burn": [

@@ -1441,8 +1441,9 @@ export function executeMoveAction(
         addPendingFaint(target.id, targetLogName, target.side, target.owner_id);
 
         // DESTINY BOND CHECK
-        if (target.status_conditions?.some((s: any) => s.type === 'destiny_bond')) {
-          if (actor.id !== target.id && actor.current_hp > 0) {
+        // PS destinybond.condition.onFaint: a foe's move that KOs the holder makes the attacker faint too
+        if (target.status_conditions?.some((s: any) => statusId(s.type) === 'destinybond')) {
+          if (actor.id !== target.id && actor.side !== target.side && actor.current_hp > 0) {
             actor.current_hp = 0;
             hpUpdates[actor.id] = 0;
             nextLogs.push(`👻 ${targetLogName} took ${actorLogName} down with it using Destiny Bond!`);

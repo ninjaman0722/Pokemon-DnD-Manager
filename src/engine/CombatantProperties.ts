@@ -1099,7 +1099,11 @@ export function getDamageModifiers(
     const abilityBypassed = attackerBypasses && onDefendingSide && isBreakableAbility(holder);
     const abilityRules = abilityBypassed || isAbilitySuppressed(holder, state) ? [] : getAbilityTriggers(holder);
     const itemRules = holder.held_item_consumed || isMagicRoomActive(state) ? [] : getItemTriggers(holder);
-    for (const rule of [...abilityRules, ...itemRules]) {
+    // A volatile's base-power boost (PS helpinghand.condition.onBasePower); status damage penalties (burn) are
+    // applied separately (statusDamageModifiers)
+    const statusRules = (holder.status_conditions || []).flatMap((s: any) => StatusMechanics[String(s?.type || s || '').toLowerCase()] || [])
+      .filter((r: any) => r.actions?.every((a: any) => a.id === 'multiply_base_power'));
+    for (const rule of [...abilityRules, ...itemRules, ...statusRules]) {
       if (rule.event?.id !== 'passive' && rule.event?.id !== 'on_damage_calculation') continue;
       const actions = (rule.actions || []).filter((a: any) =>
         (a.id === 'multiply_damage' || a.id === 'multiply_base_power' || a.id === 'modify_accuracy') && damageStepOf(a) === step);

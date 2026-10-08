@@ -269,7 +269,7 @@ function runTurn(
       actor.move_actions = (actor.move_actions || 0) + 1;
       // Clear Destiny Bond / Grudge if taking a new action (PS grudge.condition.onBeforeMove: removeVolatile('grudge'))
       if (actor.status_conditions) {
-        actor.status_conditions = actor.status_conditions.filter((s: any) => s.type !== 'destiny_bond' && statusId(s.type) !== 'grudge');
+        actor.status_conditions = actor.status_conditions.filter((s: any) => !['destinybond', 'grudge'].includes(statusId(s.type)));
         statusUpdates[actor.id] = actor.status_conditions;
       }
 
