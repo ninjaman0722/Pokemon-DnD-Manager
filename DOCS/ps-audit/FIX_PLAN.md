@@ -111,7 +111,9 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
   "Wave 6 shortcuts").
 - [ ] Special secondaries; misc flags; other onX handlers (see moves.md part 4). Inventory (`node scripts/list-unhandled-moves.mjs`:
   standard Gen 9 PS moves with handler code or misc flags, no non-empty MoveMechanics entry, not named in engine code,
-  not covered generically): 71 moves, grouped by mechanic, groups ordered by how many species learn them (PS learnsets):
+  not covered generically): 71 moves, grouped by mechanic, groups ordered by how many species learn them (PS learnsets).
+  Re-run after the Wave 6 move handler commits: 6 left (Future Sight, Doom Desire, Order Up skipped as noted below;
+  Celebrate, Happy Hour, Splash have no battle effect):
   - [x] Fail checks / onTry (14): 14 done (see git log "Fail checks"): Snore, Dream Eater, Focus Punch, Sucker Punch,
     Upper Hand, Thunderclap, Poltergeist, Steel Roller, Ice Spinner (terrain removal), Dark Void; Splash (Gravity
     blocks it through its PS `gravity` flag), Celebrate, Happy Hour (no battle effect); Last Resort (see git log "Move
