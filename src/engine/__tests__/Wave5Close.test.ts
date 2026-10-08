@@ -246,3 +246,38 @@ describe('Transform copies the target (PS data/moves.ts transform.onHit; sim/pok
     expect(check(hbMove('Shift', [{ id: 'transform', parameters: { target: 'target' } }])).types).toEqual(['fire']);
   });
 });
+
+describe('Variable power: Stomping Tantrum / Temper Flare / Assurance / Belch (PS data/moves.ts basePowerCallback, belch.onTry)', () => {
+  // Ground 75 BP into a Fire type, Normal user (no STAB): floor(22 * 75 / 50) + 2 = 35, 2x = 70; doubled 150 BP: 68 x 2 = 136
+  const vp: Record<string, any> = {
+    'Stomping Tantrum': { name: 'Stomping Tantrum', type: 'ground', category: 'physical', power: 75, accuracy: 100 },
+    Assurance: { name: 'Assurance', type: 'dark', category: 'physical', power: 60, accuracy: 100 },
+    Belch: { name: 'Belch', type: 'poison', category: 'special', power: 120, accuracy: 90 },
+    Rage2: { name: 'Rage2', id: 'rage2', custom: true, priority: 0, flags: ['protect'], type: 'ground', category: 'physical', power: 75, accuracy: 100,
+      triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [{ id: 'check_combatant_field', parameters: { target: 'self', field: 'previous_move_failed', operator: 'True' } }], actions: [{ id: 'move_override', parameters: { base_power: '[move.base_power] * 2' } }] }] }
+  };
+  const tantrum = (move: string, failed: boolean) => 200 - turn([mon('a', 'player', { moves_details: vp, last_move_failed: failed }), mon('t', 'opponent', { types: ['fire'] })], { a: [move, 't'] })('t').current_hp;
+  it('official: Stomping Tantrum doubles after a failed move: 70 -> 136', () => {
+    expect(tantrum('Stomping Tantrum', false)).toBe(70);
+    expect(tantrum('Stomping Tantrum', true)).toBe(136);
+  });
+  it('homebrew: move_override with a formula and the same condition', () => {
+    expect(tantrum('Rage2', true)).toBe(136);
+  });
+  it('official: Assurance doubles against a target already hit this turn (Dark 60 into Normal: 28 -> 120 BP: 54)', () => {
+    // floor(22 * 60 / 50) + 2 = 28; 120 BP: floor(22 * 120 / 50) + 2 = 54
+    const run = (hitFirst: boolean) => {
+      const active = [mon('h', 'player', { base_stats: { ...stats, speed: 150 } }), mon('a', 'player', { moves_details: vp }), mon('t', 'opponent')];
+      const plan: Record<string, [string, string]> = { a: ['Assurance', 't'] };
+      if (hitFirst) plan.h = ['Tackle', 't'];
+      return 200 - turn(active, plan)('t').current_hp - (hitFirst ? 28 : 0);
+    };
+    expect(run(false)).toBe(28);
+    expect(run(true)).toBe(54);
+  });
+  it('official: Belch fails unless the user has eaten a Berry this battle', () => {
+    const run = (extra: Record<string, any>) => 200 - turn([mon('a', 'player', { moves_details: vp, ...extra }), mon('t', 'opponent')], { a: ['Belch', 't'] }, { willHit_a_with_Belch_on_t: true })('t').current_hp;
+    expect(run({})).toBe(0);
+    expect(run({ ate_berry: true })).toBeGreaterThan(0);
+  });
+});

@@ -260,6 +260,8 @@ export function executeMoveAction(
   if (!isDancerTriggered && !bouncedMove) {
     // PS metronome item condition.onTryMove: the same move again after it worked last time adds one to the streak
     actor.move_streak = sameMove(actor.last_move_used) && !actor.last_move_failed ? (actor.move_streak || 0) + 1 : 0;
+    // PS moveLastTurnResult === false (Stomping Tantrum, Temper Flare): how the previous move went
+    actor.previous_move_failed = actor.last_move_failed === true;
     actor.last_move_failed = true; // until it connects (PS moveLastTurnResult)
     actor.last_move_used = moveName;
   }
@@ -268,6 +270,13 @@ export function executeMoveAction(
   const weatherFailure = weatherBlocksMove(actor, { ...moveData, name: moveData.name || moveName }, engineContext);
   if (weatherFailure) {
     nextLogs.push(weatherFailure);
+    return;
+  }
+  // The move's own failure checks (PS onTry: Belch without a Berry eaten...): a passive move_fails whose conditions hold
+  const firstTarget = findActive(preview.targetResolutions?.[0]?.targetId);
+  const failure = getMovePassiveParams(actor, { ...moveData, name: moveData.name || moveName }, { ...engineContext, target: firstTarget, defender: firstTarget }, 'move_fails')[0];
+  if (failure) {
+    nextLogs.push(String(failure.log_text || '❌ But it failed!').replace(/\[name\]/g, actorLogName));
     return;
   }
 

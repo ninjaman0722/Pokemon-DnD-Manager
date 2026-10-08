@@ -1,6 +1,6 @@
 import { getPassiveStatModifiers, getDamageModifiers, checkDynamicProperty, getDynamicStabMultiplier, getModifiedMoveType, getMovePassiveParams } from './CombatantProperties';
 import { NATURE_MODIFIERS } from '../utils/constants';
-import { evaluateAllConditions } from './rules/RuleEvaluator';
+import { evaluateAllConditions, evaluateFormula } from './rules/RuleEvaluator';
 import { WeatherMechanics, TerrainMechanics, RoomMechanics, sideConditionRules } from './data/fields';
 import { MoveMechanics } from './data/MoveMechanics';
 import { getTypeMultiplier } from './TypeDictionary';
@@ -149,9 +149,13 @@ export function calculateBaseRawDamage(
   
   // Support both custom homebrew moves (base_power) and official database moves (power)
   let power = move.base_power !== undefined ? move.base_power : move.power;
-  const powerOverride = getMovePassiveParams(attacker, move, state, 'move_override').find(p => p.base_power)?.base_power;
+  // PS basePowerCallback: a move_override whose conditions hold sets the power; it may be a formula on the move's own
+  // power and the two Pokémon ([move.base_power] * 2: Stomping Tantrum, Assurance)
+  const moveState = { ...(state?.battleEngine ? state : { battleEngine: state || {} }), target: defender, defender };
+  const powerOverride = getMovePassiveParams(attacker, move, moveState, 'move_override').find(p => p.base_power !== undefined && p.base_power !== '')?.base_power;
+  const overridden = powerOverride === undefined ? 0 : evaluateFormula(String(powerOverride), attacker as any, defender as any, { move: { ...move, base_power: power } } as any);
   // The override is the power the modifiers see too (PS basePowerCallback runs before onBasePower: Technician)
-  if (powerOverride) { power = powerOverride; move = { ...move, power, base_power: power }; }
+  if (overridden > 0) { power = overridden; move = { ...move, power, base_power: power }; }
   if (!power || power === 0) return 0; // Status moves or missing power
 
   const attackerHasUnaware = checkDynamicProperty(attacker, state, 'ignore_stat_stages', { target: 'opponent' }, combatContext);

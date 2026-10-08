@@ -1121,6 +1121,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           t.held_item_id = null;
           t.held_item_consumed = true;
           t.item_lost = true; // Unburden (PS unburden.onAfterUseItem)
+          if (/berry$/i.test(String(prevItem || ''))) t.ate_berry = true; // PS pokemon.ateBerry (Belch), for the battle
           result.badges.push(`🍓 ${nameOf(t)} consumed their held ${prevItem ? prevItem.replace(/-/g, ' ') : 'item'}!`);
         }
         break;

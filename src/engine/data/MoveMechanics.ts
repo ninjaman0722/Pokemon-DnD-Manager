@@ -2499,17 +2499,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts assurance.basePowerCallback: `if (target.hurtThisTurn) return move.basePower * 2` (ours: hit by a move this turn)
   "assurance": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "target", "field": "hit_this_turn", "operator": "Not Null" } }], "actions": [{ "id": "move_override", "parameters": { "base_power": "[move.base_power] * 2" } }] }
   ],
   "embargo": [
     {
@@ -3274,17 +3266,10 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts belch: onDisableMove / onTry `return source.ateBerry` (a Berry eaten this battle)
   "belch": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "ate_berry", "operator": "False" } }],
+      "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ [name] hasn't eaten a Berry, so Belch failed!" } }] }
   ],
   "sticky-web": [
     {
@@ -3537,17 +3522,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts stompingtantrum.basePowerCallback: `if (pokemon.moveLastTurnResult === false) return move.basePower * 2`
   "stomping-tantrum": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "previous_move_failed", "operator": "True" } }], "actions": [{ "id": "move_override", "parameters": { "base_power": "[move.base_power] * 2" } }] }
   ],
   "prismatic-laser": [
     {
@@ -4390,17 +4367,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts temperflare.basePowerCallback: `if (pokemon.moveLastTurnResult === false) return move.basePower * 2`
   "temper-flare": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "previous_move_failed", "operator": "True" } }], "actions": [{ "id": "move_override", "parameters": { "base_power": "[move.base_power] * 2" } }] }
   ],
   "psychic-noise": [
     {

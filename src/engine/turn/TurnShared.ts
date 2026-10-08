@@ -504,6 +504,7 @@ export function revertCombatantState(combatant: any) {
   delete combatant.last_move_used;
   delete combatant.move_streak; // Metronome (item) starts over
   delete combatant.last_move_failed;
+  delete combatant.previous_move_failed;
   delete combatant.fallen_allies; // Supreme Overlord counts again on its next entry
   delete combatant.item_lost; // Unburden's volatile ends on switch-out
   // Flash Fire's boost ends on switch-out (PS flashfire onEnd removeVolatile)
