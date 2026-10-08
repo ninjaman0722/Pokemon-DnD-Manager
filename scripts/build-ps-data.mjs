@@ -30,6 +30,13 @@ const out = {};
 for (const [id, m] of Object.entries(Moves)) {
   if (SKIP.has(m.isNonstandard) || m.isZ || m.isMax) continue;
   const e = {};
+  // Name, type, category, power and accuracy too, for moves a Pokémon doesn't know (Metronome / Copycat calls); the
+  // app otherwise takes these from PokéAPI
+  e.name = m.name;
+  e.type = m.type;
+  e.category = m.category;
+  if (m.basePower) e.basePower = m.basePower;
+  if (typeof m.accuracy === 'number') e.accuracyValue = m.accuracy;
   if (m.priority) e.priority = m.priority;
   e.flags = Object.keys(m.flags || {}).filter(f => m.flags[f]);
   if (m.critRatio) e.critRatio = m.critRatio;

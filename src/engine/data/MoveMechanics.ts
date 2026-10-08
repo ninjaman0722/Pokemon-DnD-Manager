@@ -1445,17 +1445,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts metronome.onHit: a random move with flags.metronome (this.sample -> the table picks from the list)
   "metronome": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "call_own_move", "parameters": { "from": "Any", "require_flag": "metronome" } }] }
   ],
   "self-destruct": [
     {
@@ -2057,17 +2049,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts assist.onHit: a random move of another team member, without flags.noassist
   "assist": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "call_own_move", "parameters": { "from": "Party", "exclude_flags": "noassist" } }] }
   ],
   "ingrain": [
     {
@@ -2561,17 +2545,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts copycat.onHit: this.lastMove, failing on flags.failcopycat
   "copycat": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "call_own_move", "parameters": { "from": "Last Used", "exclude_flags": "failcopycat" } }] }
   ],
   "power-swap": [
     {
@@ -3442,17 +3418,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
     { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "target", "field": "has_acted", "operator": "True" } }],
       "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "gastro-acid" } }] }
   ],
+  // PS data/moves.ts instruct.onHit: the target repeats its last move now
   "instruct": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "instruct_target", "parameters": {} }] }
   ],
   "aurora-veil": [
     {

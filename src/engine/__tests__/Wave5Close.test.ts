@@ -428,3 +428,35 @@ describe('Heal Block / Psychic Noise and Magnet Rise (PS data/moves.ts healblock
     expect(get('t').current_hp).toBe(100);
   });
 });
+
+describe('Metronome / Copycat / Assist / Instruct (PS data/moves.ts metronome / copycat / assist / instruct onHit; useMove)', () => {
+  const cm = { Metronome: status('Metronome'), Copycat: status('Copycat'), Assist: status('Assist'), Instruct: status('Instruct', { type: 'psychic' }) };
+  it('official: Metronome uses the move the table picks from every flags.metronome move (Tackle with STAB: 28), no PP of its own', () => {
+    const get = turn([mon('a', 'player', { moves_details: cm }), mon('f', 'opponent')], { a: ['Metronome', 'f'] }, { calledMove_a: 'Tackle' });
+    expect(200 - get('f').current_hp).toBe(28);
+    expect(get.res.logs.some((l: string) => l.includes('Tackle'))).toBe(true);
+  });
+  it('official: Copycat repeats the last move used in the battle', () => {
+    const get = turn([mon('a', 'player', { moves_details: cm }), mon('f', 'opponent', { base_stats: { ...stats, speed: 150 } })], { a: ['Copycat', 'f'], f: ['Tackle', 'a'] });
+    expect(200 - get('f').current_hp).toBe(28);
+    const none = turn([mon('a', 'player', { moves_details: cm }), mon('f', 'opponent')], { a: ['Copycat', 'f'] });
+    expect(none('f').current_hp).toBe(200);
+  });
+  it("official: Assist uses a teammate's move (Ember, no STAB: 19)", () => {
+    const ember = { Ember: { name: 'Ember', type: 'fire', category: 'special', power: 40, accuracy: 100 } };
+    const a = mon('a', 'player', { moves_details: cm });
+    const get = turn([a, mon('f', 'opponent')], { a: ['Assist', 'f'] }, { calledMove_a: 'Ember' }, {}, [a, mon('f', 'opponent'), mon('b', 'player', { moves_details: ember })]);
+    expect(200 - get('f').current_hp).toBe(19);
+  });
+  it('official: Instruct makes the target use its last move again (with PP)', () => {
+    const tackle = { Tackle: { ...moves.Tackle, pp: 10 } };
+    const get = turn([mon('a', 'player', { moves_details: cm, base_stats: { ...stats, speed: 150 } }), mon('b', 'player', { moves_details: tackle, last_move_used: 'Tackle' }), mon('f', 'opponent')], { a: ['Instruct', 'b'] });
+    expect(200 - get('f').current_hp).toBe(28);
+    expect(get('b').moves_details.Tackle.pp).toBe(9);
+  });
+  it('homebrew: call_own_move from Any with a required flag', () => {
+    const hb = { Chaos: hbMove('Chaos', [{ id: 'call_own_move', parameters: { from: 'Any', require_flag: 'metronome' } }]) };
+    const get = turn([mon('a', 'player', { moves_details: hb }), mon('f', 'opponent')], { a: ['Chaos', 'f'] }, { calledMove_a: 'Tackle' });
+    expect(200 - get('f').current_hp).toBe(28);
+  });
+});

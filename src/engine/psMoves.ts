@@ -4,6 +4,11 @@ import psItemsJson from './data/psItems.json';
 
 /** The mechanics fields scripts/build-ps-data.mjs keeps from PS data/moves.ts. */
 export interface PsMove {
+  name?: string;
+  type?: string;
+  category?: string;
+  basePower?: number;
+  accuracyValue?: number;
   priority?: number;
   flags: string[];
   critRatio?: number;
@@ -58,6 +63,16 @@ export const getPsItem = (id: unknown): PsItem | undefined => PS_ITEMS[toPsId(id
 
 /** PS toID: our ids ('close-combat', "King's Shield", 'u_turn') -> PS ids ('closecombat', 'kingsshield', 'uturn'). */
 export const toPsId = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** Every PS move name we have (Metronome's pool, filtered by flags). */
+export const allPsMoveNames = (): string[] => Object.values(PS_MOVES).filter(m => !m.isNonstandard && m.name).map(m => m.name!);
+
+/** A move the Pokémon doesn't know, as moves_details would hold it, from PS data (Metronome / Copycat calls). */
+export function psMoveDetails(name: string): Record<string, any> {
+  const ps = PS_MOVES[toPsId(name)];
+  if (!ps) return { name, type: 'normal', category: 'status', power: 0, accuracy: null };
+  return { name: ps.name || name, type: String(ps.type || 'normal').toLowerCase(), category: String(ps.category || 'status').toLowerCase(), power: ps.basePower || 0, accuracy: ps.accuracyValue ?? null };
+}
 
 /** The PS data of an official move (by id, else name); undefined for homebrew moves and unknown names. */
 export function getPsMove(move: any): PsMove | undefined {

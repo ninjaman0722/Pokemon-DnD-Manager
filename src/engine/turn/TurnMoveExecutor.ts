@@ -34,7 +34,7 @@ import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, isMa
 import { MoveMechanics } from '../data/MoveMechanics';
 import { StatusMechanics } from '../data/statuses';
 import { showdownMoveRules, mergeMoveRules } from '../ShowdownMoveRules';
-import { withShowdownData, getPsMove, toPsId } from '../psMoves';
+import { withShowdownData, getPsMove, toPsId, allPsMoveNames, psMoveDetails } from '../psMoves';
 import { getTypeMultiplier } from '../TypeDictionary';
 
 import {
@@ -120,41 +120,87 @@ export function executeMoveAction(
     return;
   }
 
-  // PS data/moves.ts sleeptalk: onTry `source.status === 'slp' || source.hasAbility('comatose')`; onHit picks one of
-  // the user's moves without flags.nosleeptalk / charge (this.sample -> the table rolls) and useMove()s it (no PP)
-  const callOwn = !bouncedMove && !isDancerTriggered ? getMoveAction(moveName, 'call_own_move', actor.moves_details?.[moveName]) : null;
-  if (callOwn) {
-    const p = callOwn.parameters || {};
-    const ctx = { session, battleEngine: { combatants: activeStates } };
-    if (p.requires_status && !hasStatus(actor, p.requires_status) && !(statusMatches(p.requires_status, 'slp') && checkDynamicProperty(actor, ctx, 'comatose_status_treatment'))) {
-      nextLogs.push(`⚔️ ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`, '❌ But it failed!');
-      return;
-    }
-    const excluded = String(p.exclude_flags || '').split(',').map((f: string) => f.trim().toLowerCase()).filter(Boolean);
-    const options = Object.keys(actor.moves_details || {}).filter(m => toPsId(m) !== toPsId(moveName) &&
-      !getMoveAction(m, 'call_own_move', actor.moves_details[m]) && !excluded.some(f => moveHasFlag({ ...actor.moves_details[m], name: m }, f)));
-    if (options.length === 0) {
-      nextLogs.push(`⚔️ ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`, '❌ But it failed!');
-      return;
-    }
-    const called = String(rollFor(`calledMove_${actor.id}`, `Roll for the move ${actorLogName}'s ${moveName.replace(/-/g, ' ')} uses`,
-      { choices: options.map(m => ({ value: m, label: m.replace(/-/g, ' ') })) }, dmOverrides));
-    const calledData = withShowdownData({ name: called, ...(actor.moves_details[called] || {}) }) as any;
+  /** `user` uses `called` now against a foe the table rolls (or itself / its side). PS useMove. */
+  const useCalledMove = (user: any, called: string, calledData: any, unknownMove: boolean, withPp = false) => {
+    const userName = user.name || user.species_id;
     const toSelf = ['self', 'allySide', 'allyTeam', 'adjacentAllyOrSelf', 'all'].includes(getPsMove(calledData)?.target || '') ||
       ['user', 'users-field', 'entire-field', 'user-and-allies'].includes(calledData.target);
-    const foes = activeStates.filter((c: any) => c.side !== actor.side && c.current_hp > 0);
+    const foes = activeStates.filter((c: any) => c.side !== user.side && c.current_hp > 0);
     // PS useMove with no target: a random foe (the table rolls when there is more than one)
-    const targetId = toSelf || foes.length === 0 ? actor.id : String(rollFor(`calledMoveTarget_${actor.id}`, `Roll for the target of ${actorLogName}'s ${called.replace(/-/g, ' ')}`,
+    const targetId = toSelf || foes.length === 0 ? user.id : String(rollFor(`calledMoveTarget_${user.id}`, `Roll for the target of ${userName}'s ${called.replace(/-/g, ' ')}`,
       { choices: foes.map((f: any) => ({ value: f.id, label: f.name || f.species_id })) }, dmOverrides));
-    nextLogs.push(`💤 ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`);
-    const calledType = getModifiedMoveType(actor, calledData.type || 'Normal', engineContext, calledData).toLowerCase();
+    const calledType = getModifiedMoveType(user, calledData.type || 'Normal', engineContext, calledData).toLowerCase();
     const target = activeStates.find((c: any) => c.id === targetId);
-    const calledPreview = { targetResolutions: rollHitTargets(actor, called, [targetId], undefined, dmOverrides).map(id => ({
+    const calledPreview = { targetResolutions: rollHitTargets(user, called, [targetId], undefined, dmOverrides).map(id => ({
       targetId: id, targetName: target?.name || target?.species_id || '', resolutionText: '',
-      multiplier: id === actor.id ? 1 : getMoveTypeMultiplier(calledType, target, session, { ...engineContext, attacker: actor })
+      multiplier: id === user.id ? 1 : getMoveTypeMultiplier(calledType, target, session, { ...engineContext, attacker: user })
     })) };
-    executeMoveAction(actor, called, calledPreview, activeStates, combatantsAll, session, dmOverrides, redirectMap, nextActiveIds, _switchedOutClones,
-      pendingFaints, pendingPivots, hpUpdates, statusUpdates, statStageUpdates, nextLogs, true);
+    executeMoveAction(user, called, calledPreview, activeStates, combatantsAll, session, dmOverrides, redirectMap, nextActiveIds, _switchedOutClones,
+      pendingFaints, pendingPivots, hpUpdates, statusUpdates, statStageUpdates, nextLogs, !withPp, unknownMove ? calledData : null);
+  };
+
+  // A move that uses another move (PS useMove: no PP, the called move picks its own target):
+  // - Sleep Talk (from 'Own'): onTry `source.status === 'slp' || comatose`; one of the user's moves without
+  //   flags.nosleeptalk / charge (this.sample -> the table picks);
+  // - Metronome (from 'Any'): any move with flags.metronome (PS metronome.onHit: moves.all().filter(flags.metronome));
+  // - Copycat (from 'Last Used'): the last move anyone used (PS this.lastMove), unless flags.failcopycat.
+  const callAction = !bouncedMove && !isDancerTriggered ? getMoveAction(moveName, 'call_own_move', actor.moves_details?.[moveName]) : null;
+  if (callAction) {
+    const p = callAction.parameters || {};
+    const ctx = { session, battleEngine: { combatants: activeStates } };
+    const fail = () => { nextLogs.push(`⚔️ ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`, '❌ But it failed!'); };
+    if (p.requires_status && !hasStatus(actor, p.requires_status) && !(statusMatches(p.requires_status, 'slp') && checkDynamicProperty(actor, ctx, 'comatose_status_treatment'))) return fail();
+    const excluded = String(p.exclude_flags || '').split(',').map((f: string) => f.trim().toLowerCase()).filter(Boolean);
+    const from = String(p.from || 'Own').toLowerCase();
+    const callsAnother = (m: string, data: any) => getMoveAction(m, 'call_own_move', data) !== null;
+    let options: string[] = [];
+    if (from === 'any') {
+      const needed = String(p.require_flag || '').trim().toLowerCase();
+      options = allPsMoveNames().filter(m => (!needed || moveHasFlag({ name: m }, needed)) && !excluded.some(f => moveHasFlag({ name: m }, f)));
+    } else if (from === 'party') {
+      // Assist (PS assist.onHit: the moves of every other Pokémon on the user's team, without flags.noassist)
+      const seen = new Set<string>();
+      for (const c of combatantsAll.filter((o: any) => o.side === actor.side && o.id !== actor.id)) {
+        for (const m of Object.keys(c.moves_details || {})) {
+          if (seen.has(toPsId(m)) || callsAnother(m, c.moves_details[m]) || excluded.some(f => moveHasFlag({ ...c.moves_details[m], name: m }, f))) continue;
+          seen.add(toPsId(m));
+          options.push(m);
+        }
+      }
+    } else if (from === 'last used') {
+      const last = session.field_effects?.last_move;
+      if (last && !excluded.some(f => moveHasFlag({ name: last }, f)) && !callsAnother(last, null)) options = [last];
+    } else {
+      options = Object.keys(actor.moves_details || {}).filter(m => toPsId(m) !== toPsId(moveName) &&
+        !callsAnother(m, actor.moves_details[m]) && !excluded.some(f => moveHasFlag({ ...actor.moves_details[m], name: m }, f)));
+    }
+    if (options.length === 0) return fail();
+    const called = String(rollFor(`calledMove_${actor.id}`, `Roll for the move ${actorLogName}'s ${moveName.replace(/-/g, ' ')} uses`,
+      { choices: options.map(m => ({ value: m, label: m.replace(/-/g, ' ') })) }, dmOverrides));
+    // A move the user doesn't know comes from PS data (Metronome / Copycat)
+    const known = actor.moves_details?.[called];
+    const teammate = combatantsAll.find((o: any) => o.side === actor.side && o.moves_details?.[called])?.moves_details?.[called];
+    const calledData = withShowdownData({ name: called, ...(known || teammate || psMoveDetails(called)) }) as any;
+    nextLogs.push(`${from === 'own' ? '💤' : '🎲'} ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`);
+    useCalledMove(actor, called, calledData, !known);
+    return;
+  }
+
+  // PS data/moves.ts instruct.onHit: the target uses its last move again at once (with PP), unless it has none, it has
+  // flags.failinstruct / charge, or it calls another move
+  const instruct = !bouncedMove && !isDancerTriggered ? getMoveAction(moveName, 'instruct_target', actor.moves_details?.[moveName]) : null;
+  if (instruct) {
+    nextLogs.push(`⚔️ ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`);
+    const target = activeStates.find((c: any) => c.id === preview.targetResolutions?.[0]?.targetId);
+    const last = target?.last_move_used;
+    const lastData = last ? target.moves_details?.[last] : null;
+    if (!target || target.current_hp <= 0 || !lastData || (lastData.pp ?? 1) <= 0 || getMoveAction(last, 'call_own_move', lastData) ||
+        ['failinstruct', 'charge'].some(f => moveHasFlag({ ...lastData, name: last }, f))) {
+      nextLogs.push('❌ But it failed!');
+      return;
+    }
+    nextLogs.push(`📣 ${target.name || target.species_id} followed ${actorLogName}'s instructions!`);
+    useCalledMove(target, last, withShowdownData({ name: last, ...lastData }) as any, false, true);
     return;
   }
 
@@ -242,7 +288,8 @@ export function executeMoveAction(
   const rules = customRules.length > 0 ? customRules : mergeMoveRules(showdownMoveRules(moveData), MoveMechanics[moveNameKey] || []);
   const moveWithTriggers = { ...moveData, triggers: rules };
 
-  if (actor.moves_details?.[moveName] && !bouncedMove) {
+  // A called move (Sleep Talk, Metronome, Dancer) uses no PP (PS useMove)
+  if (actor.moves_details?.[moveName] && !bouncedMove && !isDancerTriggered) {
     const currentPP = actor.moves_details[moveName].pp !== undefined ? actor.moves_details[moveName].pp : 20;
     if (currentPP <= 0) {
       nextLogs.push(`⚠️ ${actorLogName} is out of PP for ${moveName.replace(/-/g, ' ')}!`);
@@ -265,6 +312,9 @@ export function executeMoveAction(
     actor.last_move_failed = true; // until it connects (PS moveLastTurnResult)
     actor.last_move_used = moveName;
   }
+  // The last move anyone used (PS battle.lastMove: Copycat)
+  session.field_effects = session.field_effects || {};
+  session.field_effects.last_move = moveName;
 
   // Extreme weather stops a move before it runs (PS data/conditions.ts desolateland / primordialsea onTryMove)
   const weatherFailure = weatherBlocksMove(actor, { ...moveData, name: moveData.name || moveName }, engineContext);
