@@ -109,6 +109,19 @@ Held items:
 - [ ] 86 held items (items.md).
 
 ## Not in scope without Kendon
-- Terastallization.
-- Megas/Z-moves/Dynamax beyond what exists.
-- The catch system (deliberate).
+Kendon's decisions (Oct 2026):
+- **Megas: YES, like the games.**
+  - Each trainer gets one Mega Evolution per battle.
+  - The Pokémon must hold its own Mega Stone (PS items.ts `megaStone` / `megaEvolves`).
+  - The trainer must hold a Key Stone: a trainer inventory item the DM grants.
+  - Mega Evolving happens at the start of the turn, before moves, per PS. The new form's stats, types, ability and weight come from PS pokedex data.
+  - Primal Reversion (Kyogre/Groudon with their orbs) and Rayquaza (Dragon Ascent, no stone) follow PS too.
+- **Terastallization: NOT as a general mechanic.**
+  - Keep only what the Pokémon whose whole gimmick depends on it need: Ogerpon (masks, Embody Aspect, Ogerpon's Tera forms) and Terapagos (Tera Shift / Tera Shell / Teraform Zero / Stellar form / Tera Starstorm).
+  - Implement those as species-specific data (form changes and abilities), with no general Tera button.
+- **Z-moves and Dynamax/Gigantamax: NOT as general mechanics.**
+  - Include only a species whose whole gimmick depends on one.
+  - By that rule: Necrozma's Ultra Burst (Ultranecrozium Z) is a form change that qualifies.
+  - No Pokémon's whole gimmick is Dynamax; Eternamax isn't usable in battle. So Dynamax/G-Max is out.
+  - Tera Blast stays a normal Normal-type move unless an Ogerpon or Terapagos form applies.
+- **The catch system is deliberately d20** (see SHOWDOWN_REFERENCE.md).
