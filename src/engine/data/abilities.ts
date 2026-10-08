@@ -6050,7 +6050,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": { "id": "passive", "parameters": {} },
       "conditions": [],
-      "actions": [{ "id": "absorb_damage", "parameters": { "type": "Grass", "effect": "Nullify Only", "boost_stat": "Attack", "boost_stages": 1 } }]
+      "actions": [{ "id": "absorb_damage", "parameters": { "type": "Grass", "effect": "Nullify Only", "boost_stat": "Attack", "boost_stages": 1, "ally_side": true } }]
     }
   ],
   "schooling": [

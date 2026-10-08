@@ -130,7 +130,8 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
       { id: 'effect', label: 'Absorption Effect', type: 'select', options: ['Heal 25%', 'Power Up Offense', 'Nullify Only'] },
       { id: 'boost_stat', label: 'Then Raise Stat', type: 'select', options: ['None', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'] },
       { id: 'boost_stages', label: 'By Stages', type: 'number', default: 1 },
-      { id: 'redirect', label: 'Draws in single-target moves of this type (Lightning Rod)', type: 'boolean', default: false }
+      { id: 'redirect', label: 'Draws in single-target moves of this type (Lightning Rod)', type: 'boolean', default: false },
+      { id: 'ally_side', label: 'Also raises when an ally uses such a move on its own side (Sap Sipper)', type: 'boolean', default: false }
     ]
   },
   {

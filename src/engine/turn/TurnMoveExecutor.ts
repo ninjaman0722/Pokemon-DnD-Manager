@@ -458,6 +458,25 @@ export function executeMoveAction(
     }
   }
 
+  // PS data/abilities.ts sapsipper.onAllyTryHitSide: an ally's move of the absorbed type aimed at its own side
+  // (target allySide / allyTeam) raises the holder's stat too (absorb_damage ally_side); breakable
+  const psTarget = getPsMove(moveData)?.target || ({ 'users-field': 'allySide', 'user-and-allies': 'allyTeam' } as Record<string, string>)[moveData.target];
+  if (!skipResolutions && (psTarget === 'allySide' || psTarget === 'allyTeam')) {
+    const usedType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext, moveData);
+    for (const ally of activeStates.filter((c: any) => c.side === actor.side && c.id !== actor.id && c.current_hp > 0)) {
+      if (doesAttackerBypassAbilities(actor, engineContext) && isBreakableAbility(ally)) continue;
+      const p = getPassiveActionParameters(ally, engineContext, 'absorb_damage').map((a: any) => a.parameters || {}).find((a: any) => String(a.ally_side) === 'true' &&
+        String(a.type || '').toLowerCase() === String(usedType).toLowerCase() && a.boost_stat && a.boost_stat !== 'None');
+      if (!p) continue;
+      const stat = ({ 'Sp. Atk': 'special-attack', 'Sp. Def': 'special-defense' } as Record<string, string>)[p.boost_stat] || String(p.boost_stat).toLowerCase();
+      const stages = { ...(ally.stat_stages || {}) };
+      setStatStageValue(stages, stat, Math.min(6, getStatStageValue(stages, stat) + (Number(p.boost_stages) || 1)));
+      ally.stat_stages = stages;
+      statStageUpdates[ally.id] = stages;
+      nextLogs.push(`📈 ${ally.name || ally.species_id}'s ${p.boost_stat} rose!`);
+    }
+  }
+
   if (!skipResolutions) {
     for (const res of preview.targetResolutions) {
       let resolvedTargetId = res.targetId;

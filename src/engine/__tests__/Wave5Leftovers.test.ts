@@ -326,3 +326,22 @@ describe('Gravity (PS data/moves.ts gravity: pseudoWeather, 5 turns; onModifyAcc
     expect(after(fight('Earthquake', field, mon('f', 'opponent', { types: ['flying'] })), 'f').current_hp).toBeLessThan(200);
   });
 });
+
+describe('Sap Sipper also takes an ally\'s Grass move on its own side (PS data/abilities.ts sapsipper.onAllyTryHitSide: boost atk +1)', () => {
+  const run = (sipper: Record<string, any>, move: string, details: any) => {
+    const active = [mon('a', 'player', { moves_details: { ...moves, [move]: details } }), mon('s', 'player', sipper), mon('f', 'opponent')];
+    const res = resolveTurn(active, active, { active_pokemon_ids: ['a', 's', 'f'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: ['a'] } } }, {});
+    return res.updatedCombatants!.find((c: any) => c.id === 's').stat_stages?.attack || 0;
+  };
+  const aroma = { ...status('Aromatherapy'), type: 'grass' };
+  it('official: an ally\'s Aromatherapy (Grass, PS target allyTeam) gives the holder +1 Atk; a non-Grass side move doesn\'t', () => {
+    expect(run({ ability_id: 'sap-sipper' }, 'Aromatherapy', aroma)).toBe(1);
+    expect(run({ ability_id: 'sap-sipper' }, 'Aromatherapy', { ...aroma, type: 'normal' })).toBe(0);
+    expect(run({}, 'Aromatherapy', aroma)).toBe(0);
+  });
+  it('homebrew: an ability built from absorb_damage with ally_side, and a custom team-side Grass move, do the same', () => {
+    const custom_ability = { id: 'leafy', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'absorb_damage', parameters: { type: 'Grass', effect: 'Nullify Only', boost_stat: 'Attack', boost_stages: 1, ally_side: true } }] }] };
+    const bloom = { ...status('Bloom'), type: 'grass', id: 'bloom', custom: true, target: 'user-and-allies', flags: [], triggers: [] };
+    expect(run({ ability_id: 'leafy', custom_ability }, 'Bloom', bloom)).toBe(1);
+  });
+});
