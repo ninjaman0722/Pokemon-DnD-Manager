@@ -71,6 +71,7 @@ Executor: `rules = moveData.triggers || translateMoveToRules(moveData)`; only if
   - ours: PokeApiTranslator.ts:91.
   - PS: data/moves.ts struggle "struggleRecoil: true," → applyRecoilDamage "clampIntRange(Math.round(pokemon.baseMaxhp / 4), 1)".
   - fix: negative `meta.healing` ⇒ self damage round(maxHP·|healing|/100), min 1, ignoring Rock Head.
+  - FIXED 5ace509 (MoveMechanics struggle: on_after_move direct deal_damage 1/4; floors where PS rounds)
 
 ### healing (meta.healing > 0)
 - [wrong-value] [low] Heal is floor(maxHP·pct/100); PS rounds.
@@ -604,6 +605,7 @@ Standard (188), grouped by first matching mechanic:
 - **Weather / terrain / rooms / Gravity (pseudoWeather, weather, terrain)** (11): electricterrain, grassyterrain, magicroom, mistyterrain, psychicterrain, raindance, sandstorm, snowscape, sunnyday, trickroom, wonderroom
 - **Fixed / callback damage** (2): comeuppance, metalburst
 - **Crash or max-HP recoil** (5): axekick, highjumpkick, steelbeam, struggle, supercellslam
+  - FIXED a84470b / 5ace509 (hasCrashDamage + crash_damage action; Steel Beam on_after_move 50% + crash; Struggle 1/4 direct). Jump Kick (Past) is covered by hasCrashDamage too.
 - **Type-changing moves** (8): aurawheel, ivycudgel, judgment, ragingbull, revelationdance, terastarstorm, terrainpulse, weatherball
 - **Variable base power (basePowerCallback / onBasePower)** (46): acrobatics, avalanche, barbbarrage, beatup, brine, collisioncourse, crushgrip, dragonenergy, echoedvoice, electroball, electrodrift, eruption, expandingforce, facade, ficklebeam, firepledge, flail, furycutter, fusionbolt, fusionflare, grassknot, grasspledge, gravapple, gyroball, hardpress, heatcrash, heavyslam, hex, infernalparade, knockoff, lashout, lastrespects, lowkick, payback, powertrip, psyblade, ragefist, retaliate, reversal, risingvoltage, rollout, round, storedpower, venoshock, waterpledge, waterspout
   - PARTLY f37b140 / 97ce895 / 81bdd03: 34 of 46 done (knockoff earlier). Left: beatup, echoedvoice, round, fusionbolt/fusionflare, the 3 pledges (combos), rollout (lock-in group), lashout (needs a stats-lowered-this-turn flag at every stage-change site), lastrespects / retaliate (need side faint counters). Weight modifiers (Heavy/Light Metal, Float Stone, Autotomize) aren't applied to [weight]; Expanding Force's spread in Psychic Terrain isn't modelled.
