@@ -544,10 +544,13 @@ Each line: ids — PS behaviour (PS data/moves.ts key + decisive field). Severit
   - PARTLY 77cad30: torment done; embargo, heal block, telekinesis, magnet rise left
   - PARTLY a3d9bdc: embargo done too; heal block, telekinesis, magnet rise left
 - [med] yawn (2034) — "volatileStatus: 'yawn'," condition duration 2, onEnd "target.trySetStatus('slp', this.effectState.source);".
+  - FIXED 68f28f6 (verified: MoveConditions.test.ts Yawn; fails on statused / sleep-immune targets, sleeps at the end of the next turn)
 - [med] attract (1754) — "volatileStatus: 'attract'," onBeforeMove "if (this.randomChance(1, 2)) { this.add('cant', pokemon, 'Attract'); return false;". (translator drops PokéAPI `infatuation`)
   - FIXED 2619741
 - [med] curse (1655) — Ghost: "this.directDamage(source.maxhp / 2, source, source);" + 1/4 residual on target; non-Ghost (onModifyMove): "move.self = { boosts: { spe: -1, atk: 1, def: 1 } };".
+  - FIXED 68f28f6 (verified: MoveConditions.test.ts Curse; Ghost pays trunc(maxhp/2), 1/4 residual; non-Ghost boosts)
 - [med] perish-song (1698) — onHitField adds 'perishsong' (3-turn count) to every active Pokémon without Soundproof. Only Perish Body sets the status in our engine (TurnMoveExecutor.ts:784-808).
+  - FIXED 68f28f6 (verified: MoveConditions.test.ts Perish Song; count 3 after the turn, Soundproof spared, faints at 0)
 - [med] wish (1979) — "slotCondition: 'Wish'," onResidual heals "this.effectState.hp" = half the user's max HP at end of next turn.
 - [med] aqua-ring (2616), ingrain (2003) — residual "this.heal(pokemon.baseMaxhp / 16);" (Ingrain also traps, grounds).
 - [med] safeguard (1778), mist (1174), aurora-veil (3492), wide-guard (2816), quick-guard (2888), crafty-shield* (3294), mat-block* (3208) — side conditions (aurora veil onAnyModifyDamage "return this.chainModify([2732, 4096])" in hail/snow only; wideguard blocks spread moves for the turn). The DM can set some field effects by hand; the moves themselves do nothing.
