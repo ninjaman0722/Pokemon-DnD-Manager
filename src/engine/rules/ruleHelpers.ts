@@ -140,6 +140,10 @@ export function weatherRuleChain(name: string): Rule[] {
 /** 'Sleep Powder', 'sleep_powder' -> 'sleep-powder' */
 export const moveSlug = (move: any) => String(move?.name || move?.id || move || '').toLowerCase().trim().replace(/[\s_]+/g, '-').replace(/['’]/g, '');
 
+/** PS mimic: the copied move's slot goes back to Mimic (switch-out, the next battle); `mimicked` = { move, slot, details } */
+export const unmimic = (moves: Record<string, any> = {}, mimicked: { move: string; slot: string; details: any }) =>
+  Object.fromEntries(Object.entries(moves).map(([k, v]) => (k === mimicked.move ? [mimicked.slot, mimicked.details] : [k, v])));
+
 /** Flags PS has no flag for, derived from the move's PS fields (Reckless: move.recoil || move.hasCrashDamage; ...). */
 const PS_DERIVED_FLAGS: Record<string, (ps: PsMove) => boolean> = {
   recoil: ps => !!(ps.recoil || ps.hasCrashDamage),

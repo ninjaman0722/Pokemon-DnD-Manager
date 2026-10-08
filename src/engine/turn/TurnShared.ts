@@ -12,7 +12,7 @@ import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
 import { formRevertsOn, revertForm } from '../formChange';
 import { applyTransformation, transformationsOf } from '../transformations';
 import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics, SideConditionMechanics, sideConditionsOf } from '../data/fields';
-import { statusId } from '../rules/ruleHelpers';
+import { statusId, unmimic } from '../rules/ruleHelpers';
 
 const isTrue = (v: unknown) => v === true || String(v).toLowerCase() === 'true';
 
@@ -468,6 +468,10 @@ export function revertCombatantState(combatant: any) {
     combatant.custom_ability = combatant.original_ability_objects.custom_ability;
     delete combatant.original_ability_objects;
   }
+  if (combatant.mimicked) {
+    combatant.moves_details = unmimic(combatant.moves_details, combatant.mimicked);
+    delete combatant.mimicked;
+  }
   if (combatant.original_moves_details !== undefined) {
     combatant.moves_details = combatant.original_moves_details;
     delete combatant.original_moves_details;
@@ -516,6 +520,7 @@ export function revertCombatantState(combatant: any) {
   delete combatant.fallen_allies; // Supreme Overlord counts again on its next entry
   delete combatant.item_lost; // Unburden's volatile ends on switch-out
   delete combatant.stored_stats; // Guard Split / Power Split (PS storedStats are recalculated on switch-in)
+  delete combatant.moves_used; // Last Resort (PS moveSlot.used: the slots are rebuilt on switch-in)
   // Flash Fire's boost ends on switch-out (PS flashfire onEnd removeVolatile)
   for (const key of Object.keys(combatant)) if (key.startsWith('powered_up_by_')) delete combatant[key];
   

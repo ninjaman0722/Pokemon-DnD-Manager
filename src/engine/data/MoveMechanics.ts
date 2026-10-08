@@ -3893,6 +3893,17 @@ export const MoveMechanics: Record<string, Rule[]> = {
     { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [{ "id": "check_form", "parameters": { "target": "self", "operator": "Equal To", "form_suffix": "pirouette" } }],
       "actions": [{ "id": "change_form", "parameters": { "target": "self", "revert": true, "log_text": "[name] changed to Aria Forme!" } }] }
   ],
+  // PS data/moves.ts lastresort.onTry: fails unless every other move it knows was used since it came in
+  "last-resort": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_moves_used", "parameters": { "target": "self", "operator": "Not Equal To" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed!" } }] }
+  ],
+  // PS data/moves.ts mimic / sketch onHit: the target's last move takes this move's slot
+  "mimic": [
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "copy_last_move", "parameters": { "fail_flag": "failmimic" } }] }
+  ],
+  "sketch": [
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "copy_last_move", "parameters": { "fail_flag": "nosketch", "permanent": true } }] }
+  ],
   // PS data/moves.ts incinerate.onHit: the target's Berry or Gem burns up (target.takeItem: Sticky Hold keeps it)
   "incinerate": [
     { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "pickpocket_steal", "parameters": { "discard": true, "item_kind": "Berry or Gem" } }] }

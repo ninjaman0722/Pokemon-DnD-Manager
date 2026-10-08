@@ -156,6 +156,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_dynamic_property', label: 'Entity Has Dynamic Property', parameters: [target, { id: 'operator', label: 'Has Property', type: 'select', options: ['Equal To', 'Not Equal To'] }, { id: 'property_name', label: 'Property Name', type: 'string', placeholder: 'e.g. comatose_status_treatment' }] },
   { id: 'check_move_secondary', label: 'Move has Secondary Effect', parameters: [{ id: 'operator', label: 'Is Secondary', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_will_move', label: 'Entity Still Has to Move This Turn (Zoom Lens: Not Equal To on the target)', parameters: [target, { id: 'operator', label: 'Will Move', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
+  { id: 'check_moves_used', label: 'Entity Has Used Each of Its Other Moves Since It Came In, and Knows Another (Last Resort)', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_is_last', label: 'No Other Pokémon Still Has to Move This Turn (Analytic)', parameters: [{ id: 'operator', label: 'Is Last', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_pending_move', label: 'Entity Still Has a Move Queued This Turn (Sucker Punch: Attacking; Upper Hand: priority above 0.1)', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: ['Equal To', 'Not Equal To'] }, { id: 'category', label: 'Move Kind', type: 'select', options: ['Any', 'Attacking'], default: 'Attacking' }, { id: 'min_priority', label: 'Priority Above (empty: any)', type: 'number' }] },
   { id: 'check_nfe', label: 'Pokémon Can Still Evolve (Eviolite; PS species.nfe, homebrew `nfe: true`)', parameters: [{ id: 'target', label: 'Who', type: 'select', options: ['self', 'target', 'attacker'], default: 'self' }, isOp] },
@@ -744,6 +745,16 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       const hasSecondary = !!(getPsMove(move)?.hasSecondary ||
         [...(move.rules || []), ...(move.triggers || [])].some((r: any) => r.actions?.some((a: any) => a.parameters?.is_secondary === true)));
       return is(op, hasSecondary);
+    }
+
+    case 'check_moves_used': {
+      // PS lastresort.onTry: it knows at least one other move and has used (moveSlot.used) every other one since entry
+      const list = resolveTargets(params.target || 'self', user, context);
+      const current = toPsId(moveOf(context)?.name);
+      return is(op, list.some((c: any) => {
+        const others = Object.keys(c?.moves_details || {}).filter(k => toPsId(k) !== current);
+        return others.length > 0 && others.every(k => (c.moves_used || []).includes(k));
+      }));
     }
 
     case 'check_will_move': {
@@ -1702,6 +1713,28 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           result.badges.push(`⚖️ ${userName} and ${nameOf(t)} shared their pain!`);
         }
         break;
+
+      // PS mimic / sketch onHit: the target's last move replaces this move (at its base PP); fails while transformed,
+      // without a last move, on a move it knows already or one with the fail flag (failmimic / nosketch). Mimic's lasts
+      // until switch-out (mimicked); Sketch's is permanent.
+      case 'copy_last_move': {
+        const from = eventTargetOf(context);
+        const slotName = params.slot_move || moveOf(context)?.name;
+        const slot = Object.keys(user.moves_details || {}).find(k => toPsId(k) === toPsId(slotName));
+        const last = from?.id !== user.id ? from?.last_move_used : null;
+        const known = !!last && Object.keys(user.moves_details || {}).some(k => toPsId(k) === toPsId(last));
+        if (!slot || !last || user.transformed || known || (params.fail_flag && moveHasFlag({ name: last }, params.fail_flag))) {
+          result.badges.push('❌ But it failed!');
+          break;
+        }
+        const details = JSON.parse(JSON.stringify(from?.moves_details?.[last] || { name: last }));
+        const pp = Number(getPsMove({ ...details, name: last })?.pp ?? details.max_pp ?? details.pp ?? 5);
+        const old = user.moves_details[slot];
+        user.moves_details = Object.fromEntries(Object.entries(user.moves_details).map(([k, v]) => (k === slot ? [last, { ...details, name: last, pp, max_pp: pp }] : [k, v])));
+        if (!isTrue(params.permanent)) user.mimicked = { move: last, slot, details: old };
+        result.badges.push(`✏️ ${userName} learned ${last}!`);
+        break;
+      }
 
       // PS eeriespell secondary.onHit / spite.onHit: target.deductPP(target.lastMove, 3 / 4)
       case 'deduct_pp': {

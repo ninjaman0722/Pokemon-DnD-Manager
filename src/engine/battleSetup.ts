@@ -1,7 +1,7 @@
 import { MoveMechanics } from './data/MoveMechanics';
 import { buildTurnOrder } from './turnOrder';
 import { getMovePassiveParams, getPassiveActionParameters } from './CombatantProperties';
-import { isMajorStatus, moveHasFlag } from './rules/ruleHelpers';
+import { isMajorStatus, moveHasFlag, unmimic } from './rules/ruleHelpers';
 import { evaluateFormula } from './rules/RuleEvaluator';
 import { getPsMove } from './psMoves';
 import { revertForm } from './formChange';
@@ -161,6 +161,9 @@ export function launchResetUpdates(pkmn: Record<string, any>): Record<string, an
     if (pkmn.form_base.moveset) updates.moveset = reverted.moveset;
   }
   if (pkmn.once_rules_fired) updates.once_rules_fired = null;
+  // Mimic's copied move goes back to Mimic (PS: a volatile moveSlot)
+  const mimicked = pkmn.battle_state?.mimicked;
+  if (mimicked) updates.moves_details = unmimic(updates.moves_details || pkmn.moves_details, mimicked);
   if (pkmn.battle_state) updates.battle_state = null;
   return updates;
 }

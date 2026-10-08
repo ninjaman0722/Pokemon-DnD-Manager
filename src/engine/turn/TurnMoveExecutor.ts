@@ -89,6 +89,8 @@ const withoutItem = (c: any) => ({ ...c, held_item_consumed: true });
 export function spendMovePP(actor: any, moveName: string, targetIds: string[], activeStates: any[], state: any, nextLogs: string[]) {
   const slot = actor.moves_details?.[moveName];
   if (!slot) return;
+  // PS deductPP: moveSlot.used = true (Last Resort), until it switches out
+  if (!(actor.moves_used || []).includes(moveName)) actor.moves_used = [...(actor.moves_used || []), moveName];
   const currentPP = slot.pp !== undefined ? slot.pp : 20;
   if (currentPP <= 0) {
     nextLogs.push(`⚠️ ${actor.name || actor.species_id} is out of PP for ${moveName.replace(/-/g, ' ')}!`);

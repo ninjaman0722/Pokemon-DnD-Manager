@@ -3,6 +3,7 @@
 // floor(22 * BP / 50) + 2 (no STAB, neutral; unanswered rolls take the max / no secondary).
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
+import { launchResetUpdates } from '../battleSetup';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100, pp = 10) => ({ name, type, category, power, accuracy, pp });
@@ -409,5 +410,35 @@ describe('Special secondaries 2 (PS data/moves.ts throatchop / eeriespell / spit
     const md = { moves_details: { ...JSON.parse(JSON.stringify(ss.moves_details)), Drain, Gag } };
     expect(turn('Drain', { ...md, base_stats: { ...stats, speed: 50 } }, ss, { foeMove: 'Tackle' }).f.moves_details.Tackle.pp).toBe(7);
     expect(turn('Gag', md, ss, { foeMove: 'Hyper Voice' }).taken).toBe(0);
+  });
+});
+
+describe('Move copying and Last Resort (PS data/moves.ts mimic / sketch onHit, lastresort.onTry)', () => {
+  const kit = (names: string[], extra: Record<string, any> = {}) => ({ moves_details: Object.fromEntries(names.map(n => [n, extra[n] || ({
+    Mimic: mv('Mimic', 'normal', 'status', 0, null), Sketch: mv('Sketch', 'normal', 'status', 0, null), Splash: moves.Splash,
+    Tackle: moves.Tackle, 'Last Resort': mv('Last Resort', 'normal', 'physical', 140) } as any)[n]])) });
+  const slow = { base_stats: { ...stats, speed: 50 } };
+  it("official: Mimic takes the foe's Tackle at its full 35 PP until switch-out; Sketch keeps it", () => {
+    const m = turn('Mimic', { ...kit(['Mimic', 'Sketch', 'Splash']), ...slow }, {}, { foeMove: 'Tackle' }).a;
+    expect([Object.keys(m.moves_details), m.moves_details.Tackle.pp, m.mimicked?.slot]).toEqual([['Tackle', 'Sketch', 'Splash'], 35, 'Mimic']);
+    const s = turn('Sketch', { ...kit(['Mimic', 'Sketch', 'Splash']), ...slow }, {}, { foeMove: 'Tackle' }).a;
+    expect([Object.keys(s.moves_details), s.mimicked]).toEqual([['Mimic', 'Tackle', 'Splash'], undefined]);
+    // nothing to copy yet: it fails
+    expect(Object.keys(turn('Mimic', kit(['Mimic', 'Splash'])).a.moves_details)).toEqual(['Mimic', 'Splash']);
+    // the next battle starts with Mimic back (launchResetUpdates reads battle_state.mimicked)
+    const reset = launchResetUpdates({ moves_details: { Tackle: moves.Tackle, Splash: moves.Splash }, battle_state: { mimicked: { move: 'Tackle', slot: 'Mimic', details: { name: 'Mimic' } } } });
+    expect(Object.keys(reset!.moves_details)).toEqual(['Mimic', 'Splash']);
+  });
+  it('official: Last Resort (floor(22 * 140 / 50) + 2 = 63) only after every other move was used since entry', () => {
+    expect(turn('Last Resort', kit(['Last Resort', 'Tackle'])).dealt).toBe(0);
+    expect(turn('Last Resort', { ...kit(['Last Resort', 'Tackle']), moves_used: ['Tackle'] }).dealt).toBe(63);
+    expect(turn('Last Resort', kit(['Last Resort'])).dealt).toBe(0);
+  });
+  it('homebrew: custom moves with copy_last_move and a check_moves_used failure', () => {
+    const Copy = { ...hb('Copy', 'normal', 0, [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'copy_last_move', parameters: { permanent: true } }] }], 'status'), accuracy: null };
+    const Finale = hb('Finale', 'normal', 140, [fails([{ id: 'check_moves_used', parameters: { target: 'self', operator: 'Not Equal To' } }])]);
+    expect(Object.keys(turn('Copy', { ...kit(['Copy', 'Splash'], { Copy }), ...slow }, {}, { foeMove: 'Tackle' }).a.moves_details)).toEqual(['Tackle', 'Splash']);
+    expect(turn('Finale', kit(['Finale', 'Tackle'], { Finale })).dealt).toBe(0);
+    expect(turn('Finale', { ...kit(['Finale', 'Tackle'], { Finale }), moves_used: ['Tackle'] }).dealt).toBe(63);
   });
 });
