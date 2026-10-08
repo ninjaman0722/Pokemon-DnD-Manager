@@ -1901,6 +1901,10 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "metal-burst": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "fixed_damage_move", "parameters": { "damage_type": "returned_hit", "category": "any", "multiplier": 1.5 } }] }
   ],
+  // PS data/moves.ts comeuppance: the same damageCallback as Metal Burst (lastDamagedBy.damage * 1.5, fails unless hit this turn)
+  "comeuppance": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "fixed_damage_move", "parameters": { "damage_type": "returned_hit", "category": "any", "multiplier": 1.5 } }] }
+  ],
   "uproar": [
     {
       "event": {

@@ -268,6 +268,8 @@ describe('Counter / Mirror Coat / Metal Burst (PS data/moves.ts counter / mirror
     Counter: { name: 'Counter', type: 'fighting', category: 'physical', power: 0, accuracy: 100 },
     'Mirror Coat': { name: 'Mirror Coat', type: 'psychic', category: 'special', power: 0, accuracy: 100 },
     'Metal Burst': { name: 'Metal Burst', type: 'steel', category: 'physical', power: 0, accuracy: 100 },
+    // PokéAPI gives Comeuppance power 1 (DOCS/SHOWDOWN_REFERENCE.md); PS: no base power, damageCallback
+    Comeuppance: { name: 'Comeuppance', type: 'dark', category: 'physical', power: 1, accuracy: 100 },
     Payback3: { name: 'Payback3', custom: true, type: 'normal', category: 'physical', power: 0, accuracy: 100, triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'fixed_damage_move', parameters: { damage_type: 'returned_hit', category: 'physical', multiplier: 3 } }] }] }
   };
   const duel = (hit: string, reply: string) => turn([
@@ -284,6 +286,10 @@ describe('Counter / Mirror Coat / Metal Burst (PS data/moves.ts counter / mirror
     expect(duel('Ember', 'Mirror Coat')('a').current_hp).toBe(200 - 38);
     expect(duel('Tackle', 'Mirror Coat')('a').current_hp).toBe(200);
     expect(duel('Tackle', 'Metal Burst')('a').current_hp).toBe(200 - 42);
+  });
+  it('Comeuppance returns 1.5x the last hit of either category (PS comeuppance damageCallback): Tackle 28 -> 42, Ember 19 -> 28', () => {
+    expect(duel('Tackle', 'Comeuppance')('a').current_hp).toBe(200 - 42);
+    expect(duel('Ember', 'Comeuppance')('a').current_hp).toBe(200 - 28);
   });
   it('homebrew: returned_hit with its own multiplier', () => {
     expect(duel('Tackle', 'Payback3')('a').current_hp).toBe(200 - 84);

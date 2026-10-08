@@ -99,7 +99,7 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
 - [x] Badly poison; Clanging Scales (FIXED 87557c8).
 - [~] Variable base power: 37 / 46 (f37b140, 97ce895, 81bdd03, 3da6109: Lash Out, Last Respects, Retaliate). Left: Beat Up, Echoed Voice, Round, Fusion Bolt/Flare, Pledges, Rollout.
 - [x] Weight changers (Heavy Metal, Light Metal, Float Stone, Autotomize): 3da6109 (getWeight, PS ModifyWeight).
-- [ ] Fixed / callback damage (Comeuppance).
+- [x] Fixed / callback damage (Comeuppance = Metal Burst's returned_hit 1.5x): see git log "Comeuppance".
 - [x] Crash / max-HP recoil (High Jump Kick, Jump Kick, Axe Kick, Supercell Slam, Steel Beam, Struggle): a84470b, 5ace509.
 - [~] Type-changing moves: 778dec7 (all but Tera Starstorm, which needs Tera).
 - [x] Stat-calc overrides (Foul Play, Darkest Lariat, Sacred Sword): e5f15c0.
