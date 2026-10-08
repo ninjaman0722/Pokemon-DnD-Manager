@@ -143,7 +143,137 @@ const fieldExtender = (field: string, name: string): Rule[] => [
   }
 ];
 
+// PS data/items.ts adamantcrystal / lustrousglobe / griseouscore / griseousorb onBasePower: chainModify([4915, 4096]) for
+// the species' (any form) moves of its two types
+const speciesBooster = (species: string, types: string[]): Rule[] => [
+  {
+    event: { id: "passive", parameters: { owner: "Attacker" } },
+    conditions: types.flatMap((type, group) => [
+      { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: species, include_forms: true }, group },
+      { id: "check_move_type", parameters: { operator: "Equal To", value: type }, group }
+    ]),
+    actions: [{ id: "multiply_damage", parameters: { multiplier: "4915/4096", step: "Base Power" } }]
+  }
+];
+// PS data/items.ts cornerstonemask / hearthflamemask / wellspringmask onBasePower: chainModify([4915, 4096]) for every
+// move of an Ogerpon
+const ogerponMask: Rule[] = [
+  {
+    event: { id: "passive", parameters: { owner: "Attacker" } },
+    conditions: [{ id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "ogerpon", include_forms: true } }],
+    actions: [{ id: "multiply_damage", parameters: { multiplier: "4915/4096", step: "Base Power" } }]
+  }
+];
+// PS data/items.ts absorbbulb / cellbattery / luminousmoss / snowball onDamagingHit: a damaging hit of `type` raises
+// `stat` by 1 and uses the item up
+const typeHitBooster = (type: string, stat: string): Rule[] => [
+  {
+    event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+    conditions: [{ id: "check_move_type", parameters: { operator: "Equal To", value: type } }],
+    actions: [
+      { id: "modify_stat", parameters: { target: "self", stat, stages: 1 } },
+      { id: "consume_held_item", parameters: { target: "self" } }
+    ]
+  }
+];
+// PS data/items.ts electricseed / grassyseed / mistyseed / psychicseed onStart / onTerrainChange: the terrain raises
+// `stat` by 1 and uses the seed up (checked after every action: on_update)
+const terrainSeed = (terrain: string, stat: string): Rule[] => [
+  {
+    event: { id: "on_update", parameters: {} },
+    conditions: [{ id: "check_terrain", parameters: { operator: "Equal To", value: terrain } }],
+    actions: [
+      { id: "modify_stat", parameters: { target: "self", stat, stages: 1 } },
+      { id: "consume_held_item", parameters: { target: "self" } }
+    ]
+  }
+];
 export const ItemMechanics: Record<string, Rule[]> = {
+  // --- Wave 6 held items (PS data/items.ts) ---
+  "pixie-plate": typeBooster("fairy"),
+  "fairy-feather": typeBooster("fairy"),
+  "adamant-crystal": speciesBooster("dialga", ["steel", "dragon"]),
+  "lustrous-globe": speciesBooster("palkia", ["water", "dragon"]),
+  "griseous-orb": speciesBooster("giratina", ["ghost", "dragon"]),
+  "griseous-core": speciesBooster("giratina", ["ghost", "dragon"]),
+  "cornerstone-mask": ogerponMask,
+  "hearthflame-mask": ogerponMask,
+  "wellspring-mask": ogerponMask,
+  // PS data/items.ts normalgem.onSourceTryPrimaryHit: a damaging Normal move (not a Pledge combination) uses the gem up
+  // for a 1.3x boost (gem condition onBasePower chainModify([5325, 4096])) for the whole move
+  "normal-gem": [
+    { event: { id: "passive", parameters: { owner: "Attacker" } }, conditions: [
+      { id: "check_move_type", parameters: { operator: "Equal To", value: "normal" } },
+      { id: "check_move_category", parameters: { operator: "Not Equal To", value: "status" } }
+    ], actions: [{ id: "multiply_damage", parameters: { multiplier: "5325/4096", step: "Base Power" } }] },
+    { event: { id: "on_after_move", parameters: {} }, conditions: [
+      { id: "check_move_type", parameters: { operator: "Equal To", value: "normal" } },
+      { id: "check_move_category", parameters: { operator: "Not Equal To", value: "status" } }
+    ], actions: [{ id: "consume_held_item", parameters: { target: "self", log_text: "💎 [name]'s Normal Gem strengthened its move!" } }] }
+  ],
+  // PS data/items.ts punchingglove: onBasePower chainModify([4506, 4096]) for punch moves; onModifyMove deletes their contact flag
+  "punching-glove": [
+    { event: { id: "passive", parameters: { owner: "Attacker" } }, conditions: [
+      { id: "check_move_flag", parameters: { operator: "Equal To", flag_value: "punch" } }
+    ], actions: [
+      { id: "multiply_damage", parameters: { multiplier: "4506/4096", step: "Base Power" } },
+      { id: "prevents_contact", parameters: {} }
+    ] }
+  ],
+  "absorb-bulb": typeHitBooster("water", "Special Attack"),
+  "cell-battery": typeHitBooster("electric", "Attack"),
+  "luminous-moss": typeHitBooster("water", "Special Defense"),
+  "snowball": typeHitBooster("ice", "Attack"),
+  // PS data/items.ts weaknesspolicy.onDamagingHit: a super-effective hit: +2 Atk, +2 SpA, used up
+  "weakness-policy": [
+    { event: { id: "on_damage_taken", parameters: { damage_type: "Any" } }, conditions: [
+      { id: "check_type_effectiveness", parameters: { operator: "Super Effective" } }
+    ], actions: [
+      { id: "modify_stat", parameters: { target: "self", stat: "Attack", stages: 2 } },
+      { id: "modify_stat", parameters: { target: "self", stat: "Special Attack", stages: 2 } },
+      { id: "consume_held_item", parameters: { target: "self" } }
+    ] }
+  ],
+  // PS data/items.ts rockyhelmet.onDamagingHit: a contact move's user loses baseMaxhp / 6 (with an ability's too)
+  "rocky-helmet": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "contact_recoil", parameters: { percent: "1/6" } }] }
+  ],
+  // PS data/items.ts airballoon: Ground immunity while held (sim/pokemon.ts isGrounded); onDamagingHit pops it
+  "air-balloon": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "levitate_ground_immune", parameters: {} }] },
+    { event: { id: "on_damage_taken", parameters: { damage_type: "Any" } }, conditions: [], actions: [
+      { id: "consume_held_item", parameters: { target: "self", log_text: "🎈 [name]'s Air Balloon popped!" } }
+    ] }
+  ],
+  "electric-seed": terrainSeed("Electric", "Defense"),
+  "grassy-seed": terrainSeed("Grassy", "Defense"),
+  "misty-seed": terrainSeed("Misty", "Special Defense"),
+  "psychic-seed": terrainSeed("Psychic", "Special Defense"),
+  // PS data/items.ts roomservice onStart / onAnyPseudoWeatherChange: Trick Room lowers Speed by 1, used up
+  "room-service": [
+    { event: { id: "on_update", parameters: {} }, conditions: [{ id: "check_room", parameters: { operator: "Equal To", value: "Trick Room" } }], actions: [
+      { id: "modify_stat", parameters: { target: "self", stat: "Speed", stages: -1 } },
+      { id: "consume_held_item", parameters: { target: "self" } }
+    ] }
+  ],
+  // PS data/items.ts throatspray.onAfterMoveSecondarySelf: after a sound move, +1 SpA, used up
+  "throat-spray": [
+    { event: { id: "on_after_move", parameters: {} }, conditions: [{ id: "check_move_flag", parameters: { operator: "Equal To", flag_value: "sound" } }], actions: [
+      { id: "modify_stat", parameters: { target: "self", stat: "Special Attack", stages: 1 } },
+      { id: "consume_held_item", parameters: { target: "self" } }
+    ] }
+  ],
+  // PS data/items.ts clearamulet.onTryBoost: other Pokémon can't lower the holder's stats
+  "clear-amulet": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "immunity", parameters: { immunity_type: "Stat Changes", stat: "all" } }] }
+  ],
+  // PS data/items.ts assaultvest: onModifySpD chainModify(1.5); onDisableMove: no Status moves (Me First excepted)
+  "assault-vest": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [
+      { id: "multiply_stat", parameters: { stat: "Sp. Def", multiplier: 1.5 } },
+      { id: "disable_status_moves", parameters: { except: "Me First" } }
+    ] }
+  ],
   // PS data/items.ts floatstone.onModifyWeight: trunc(weighthg / 2)
   "float-stone": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "modify_weight", parameters: { multiplier: "1/2" } }] }

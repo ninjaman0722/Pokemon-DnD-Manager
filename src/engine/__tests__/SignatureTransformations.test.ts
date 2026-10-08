@@ -53,13 +53,14 @@ describe('Ogerpon Terastallizes (PS terastallize: ogerpon<mask>tera; embodyaspec
     expect(o.ability_id).toBe('embody-aspect-wellspring');
     expect(o.stat_stages['special-defense']).toBe(1);
   });
-  it('official: Tera STAB: Aqua Jet (40 BP, Atk 140 vs Def 120) = 22 base; 1.5x = 33 before, 2x = 44 once Terastallized into Water', () => {
+  // The Wellspring Mask itself is 1.2x (PS wellspringmask.onBasePower chainModify([4915, 4096])): 40 -> 48 BP
+  it('official: Tera STAB: Aqua Jet (48 BP with the mask, Atk 140 vs Def 120) = 26 base; 1.5x = 39 before, 2x = 52 once Terastallized into Water', () => {
     const hit = (transform: boolean) => {
       const get = turn([wellspring(), mon('f', 'opponent')], { o: act('Aqua Jet', 'f', { transform }), f: act('Splash', 'f') });
       return 200 - get('f').current_hp;
     };
-    expect(hit(false)).toBe(33);
-    expect(hit(true)).toBe(44);
+    expect(hit(false)).toBe(39);
+    expect(hit(true)).toBe(52);
   });
   it('official: plain Ogerpon (Teal) -> Ogerpon-Teal-Tera, Grass, +1 Speed', () => {
     const o = turn([mon('o', 'player', { name: 'ogerpon', species_id: '1017', types: ['grass'], ability_id: 'defiant', base_stats: ogerStats }), mon('f', 'opponent')],

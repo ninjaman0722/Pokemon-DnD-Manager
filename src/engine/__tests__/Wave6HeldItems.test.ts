@@ -1,0 +1,124 @@
+// Wave 6 held items (PS data/items.ts): power boosters, hit reactions, terrain seeds / Room Service, Throat Spray,
+// Clear Amulet, Assault Vest. L50, base 100 everywhere (120), Water user vs a Normal target (no STAB, neutral):
+// damage = floor(22 * BP / 50) + 2.
+import { describe, it, expect } from 'vitest';
+import { resolveTurn } from '../TurnResolver';
+
+const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
+const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100) => ({ name, type, category, power, accuracy });
+const moves: Record<string, any> = {
+  Tackle: mv('Tackle', 'normal', 'physical', 40),
+  Moonblast: mv('Moonblast', 'fairy', 'special', 95),
+  'Flash Cannon': mv('Flash Cannon', 'steel', 'special', 80),
+  'Mega Punch': mv('Mega Punch', 'normal', 'physical', 80, 85),
+  'Water Gun': mv('Water Gun', 'water', 'special', 40),
+  'Leaf Blade': mv('Leaf Blade', 'grass', 'physical', 90),
+  'Earth Power': mv('Earth Power', 'ground', 'special', 90),
+  'Hyper Voice': mv('Hyper Voice', 'normal', 'special', 90),
+  Growl: mv('Growl', 'normal', 'status', 0),
+  Splash: mv('Splash', 'normal', 'status', 0, null)
+};
+const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
+  id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
+  base_stats: { ...stats, speed: side === 'player' ? 150 : 100 }, stat_stages: {}, status_conditions: [], turns_on_field: 1, moves_details: moves, ...extra
+});
+/** a (fast, Water) uses `move` on f (Normal); f uses `foeMove` on a. */
+const turn = (move: string, user: Record<string, any> = {}, foe: Record<string, any> = {}, opts: { foeMove?: string; session?: any } = {}) => {
+  const a = mon('a', 'player', user), f = mon('f', 'opponent', foe);
+  const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'], ...opts.session,
+    queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: [move === 'Splash' ? 'a' : 'f'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: opts.foeMove || 'Splash', targetIds: [opts.foeMove ? 'a' : 'f'] } }
+  }, {});
+  const get = (id: string) => res.updatedCombatants!.find((c: any) => c.id === id);
+  return { a: get('a'), f: get('f'), dealt: 200 - get('f').current_hp, taken: 200 - get('a').current_hp, logs: res.logs as string[] };
+};
+const item = (triggers: any[]) => ({ held_item_id: 'homebrew-charm', custom_held_item: { name: 'Charm', triggers } });
+
+describe('Power items (PS onBasePower chainModify)', () => {
+  it('official: Pixie Plate / Fairy Feather 95 -> 114 BP = 52 (43 without)', () => {
+    expect(turn('Moonblast').dealt).toBe(43);
+    expect(turn('Moonblast', { held_item_id: 'pixie-plate' }).dealt).toBe(52);
+    expect(turn('Moonblast', { held_item_id: 'fairy-feather' }).dealt).toBe(52);
+  });
+  it('official: Adamant Crystal on Dialga-Origin (Steel 80 -> 96 BP = 44), nothing on others; an Ogerpon mask boosts Tackle 40 -> 48 BP = 23', () => {
+    expect(turn('Flash Cannon', { species_id: 'dialga-origin', held_item_id: 'adamant-crystal' }).dealt).toBe(44);
+    expect(turn('Flash Cannon', { species_id: 'lapras', held_item_id: 'adamant-crystal' }).dealt).toBe(37);
+    expect(turn('Tackle', { species_id: 'ogerpon-wellspring', held_item_id: 'wellspring-mask' }).dealt).toBe(23);
+  });
+  it('official: Normal Gem 40 -> 52 BP = 24 and is used up', () => {
+    const t = turn('Tackle', { held_item_id: 'normal-gem' });
+    expect(t.dealt).toBe(24);
+    expect(t.a.held_item_consumed).toBe(true);
+  });
+  it('official: Punching Glove 80 -> 88 BP = 40, and the punch no longer makes contact (no Rocky Helmet recoil)', () => {
+    const t = turn('Mega Punch', { held_item_id: 'punching-glove' }, { held_item_id: 'rocky-helmet' });
+    expect(t.dealt).toBe(40);
+    expect(t.taken).toBe(0);
+  });
+});
+
+describe('Hit reactions (PS onDamagingHit)', () => {
+  it('official: Absorb Bulb +1 SpA on a Water hit; Weakness Policy +2 / +2 on a super-effective hit; both used up', () => {
+    const bulb = turn('Water Gun', {}, { held_item_id: 'absorb-bulb' });
+    expect(bulb.f.stat_stages['special-attack']).toBe(1);
+    expect(bulb.f.held_item_consumed).toBe(true);
+    const policy = turn('Splash', {}, { held_item_id: 'weakness-policy', types: ['normal'] }, { foeMove: 'Tackle' });
+    expect(policy.f.stat_stages.attack ?? 0).toBe(0); // not hit
+    const wp = turn('Leaf Blade', {}, { held_item_id: 'weakness-policy', types: ['water'] });
+    expect(wp.f.stat_stages.attack).toBe(2);
+    expect(wp.f.stat_stages['special-attack']).toBe(2);
+  });
+  it('official: Rocky Helmet costs a contact attacker floor(200 / 6) = 33', () => {
+    expect(turn('Tackle', {}, { held_item_id: 'rocky-helmet' }).taken).toBe(33);
+  });
+  it('official: Air Balloon makes the holder immune to Ground until a hit pops it', () => {
+    const t = turn('Earth Power', {}, { held_item_id: 'air-balloon' });
+    expect(t.dealt).toBe(0);
+    const popped = turn('Tackle', {}, { held_item_id: 'air-balloon' });
+    expect(popped.f.held_item_consumed).toBe(true);
+  });
+  it('homebrew: a custom item with contact_recoil and a type-hit boost', () => {
+    const charm = item([
+      { event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'contact_recoil', parameters: { percent: '1/4' } }] },
+      { event: { id: 'on_damage_taken', parameters: { damage_type: 'Any' } }, conditions: [{ id: 'check_move_type', parameters: { operator: 'Equal To', value: 'normal' } }], actions: [{ id: 'modify_stat', parameters: { target: 'self', stat: 'Defense', stages: 1 } }] }
+    ]);
+    const t = turn('Tackle', {}, charm);
+    expect(t.taken).toBe(50);
+    expect(t.f.stat_stages.defense).toBe(1);
+  });
+});
+
+describe('Field reactions: terrain seeds, Room Service (PS onStart / onTerrainChange / onAnyPseudoWeatherChange)', () => {
+  it('official: Electric Seed +1 Def in Electric Terrain; Room Service -1 Spe under Trick Room; both used up', () => {
+    const seed = turn('Splash', { held_item_id: 'electric-seed' }, {}, { session: { field_effects: { terrain: 'Electric' } } });
+    expect(seed.a.stat_stages.defense).toBe(1);
+    expect(seed.a.held_item_consumed).toBe(true);
+    const room = turn('Splash', { held_item_id: 'room-service' }, {}, { session: { field_effects: { room: 'Trick Room' } } });
+    expect(room.a.stat_stages.speed).toBe(-1);
+  });
+  it('homebrew: a custom item reacting to a room (check_room)', () => {
+    const charm = item([{ event: { id: 'on_update', parameters: {} }, conditions: [{ id: 'check_room', parameters: { operator: 'Equal To', value: 'Magic Room' } }], actions: [{ id: 'modify_stat', parameters: { target: 'self', stat: 'Attack', stages: 1 } }, { id: 'consume_held_item', parameters: { target: 'self' } }] }]);
+    expect(turn('Splash', charm, {}, { session: { field_effects: { room: 'Magic Room' } } }).a.stat_stages.attack).toBe(1);
+  });
+});
+
+describe('Throat Spray, Clear Amulet, Assault Vest', () => {
+  it('official: Throat Spray +1 SpA after a sound move', () => {
+    const t = turn('Hyper Voice', { held_item_id: 'throat-spray' });
+    expect(t.a.stat_stages['special-attack']).toBe(1);
+    expect(t.a.held_item_consumed).toBe(true);
+  });
+  it('official: Clear Amulet blocks the foe\'s Growl', () => {
+    expect(turn('Splash', { held_item_id: 'clear-amulet' }, {}, { foeMove: 'Growl' }).a.stat_stages.attack ?? 0).toBe(0);
+  });
+  it('official: Assault Vest: Water Gun on SpD 180 = 13 x 1.5 STAB = 19 (28 without); the holder can\'t use Growl', () => {
+    expect(turn('Water Gun').dealt).toBe(28);
+    expect(turn('Water Gun', {}, { held_item_id: 'assault-vest' }).dealt).toBe(19);
+    const t = turn('Growl', { held_item_id: 'assault-vest' });
+    expect(t.f.stat_stages.attack ?? 0).toBe(0);
+    expect(t.logs.some(l => l.includes("can't use the status move"))).toBe(true);
+  });
+  it('homebrew: a custom item with disable_status_moves', () => {
+    const t = turn('Growl', item([{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'disable_status_moves', parameters: {} }] }]));
+    expect(t.f.stat_stages.attack ?? 0).toBe(0);
+  });
+});

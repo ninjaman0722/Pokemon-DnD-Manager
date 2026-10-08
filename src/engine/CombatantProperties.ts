@@ -1228,7 +1228,8 @@ export function hasColorChange(combatant: any, state?: any): boolean {
  * prevents_contact (Long Reach: longreach onModifyMove deletes flags.contact; Protective Pads).
  */
 export function makesContact(move: any, attacker: any, state?: any): boolean {
-  return moveHasFlag(move || {}, 'contact') && !checkDynamicProperty(attacker, state, 'prevents_contact');
+  // (with the move in context: Punching Glove's prevents_contact is for punch moves only)
+  return moveHasFlag(move || {}, 'contact') && !checkDynamicProperty(attacker, state, 'prevents_contact', undefined, { move });
 }
 
 export function getContactRecoilPercent(combatant: any, _state?: any): number {

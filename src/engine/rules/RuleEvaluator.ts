@@ -155,6 +155,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_move_secondary', label: 'Move has Secondary Effect', parameters: [{ id: 'operator', label: 'Is Secondary', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_will_move', label: 'Entity Still Has to Move This Turn (Zoom Lens: Not Equal To on the target)', parameters: [target, { id: 'operator', label: 'Will Move', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_is_last', label: 'No Other Pokémon Still Has to Move This Turn (Analytic)', parameters: [{ id: 'operator', label: 'Is Last', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
+  { id: 'check_room', label: 'Current Room Is (Trick Room, Magic Room, Wonder Room)', parameters: [isOp, { id: 'value', label: 'Room', type: 'string', placeholder: 'Trick Room' }] },
   { id: 'check_turn_move', label: 'A Move Used Earlier This Turn (Fusion Bolt: the last successful one; Round: any)', parameters: [{ id: 'move', label: 'Move(s), comma-separated', type: 'string' }, { id: 'which', label: 'Which', type: 'select', options: ['Last Successful', 'Any Earlier'], default: 'Last Successful' }, { id: 'operator', label: 'Operator', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_type_effectiveness', label: 'Move Type Effectiveness Is', parameters: [{ id: 'operator', label: 'Effectiveness', type: 'select', options: ['Super Effective', 'Not Very Effective', 'Immune', 'Normal Effectiveness'] }] },
   { id: 'check_critical', label: 'Hit is Critical', parameters: [isOp] },
@@ -736,6 +737,11 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       // PS queue.willMove: the Pokémon still has an action queued this turn (resolveTurn's pending_action)
       const list = resolveTargets(params.target || 'target', user, context);
       return is(op, list.some((c: any) => !!c?.pending_action && c.current_hp > 0));
+    }
+
+    case 'check_room': {
+      // session.field_effects.room (PS pseudoWeather trickroom / magicroom / wonderroom); Room Service
+      return is(op, norm(context.session?.field_effects?.room || context.battleEngine?.room) === norm(params.value));
     }
 
     case 'check_turn_move': {

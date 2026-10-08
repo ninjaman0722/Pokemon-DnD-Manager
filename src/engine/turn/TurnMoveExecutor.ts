@@ -121,6 +121,13 @@ export function executeMoveAction(
     return;
   }
 
+  // PS data/items.ts assaultvest.onDisableMove: the holder can't use Status moves (Me First excepted); disable_status_moves
+  const vest = bouncedMove || isDancerTriggered ? null : getPassiveActionParameters(actor, engineContext, 'disable_status_moves')[0];
+  if (vest && String(actor.moves_details?.[moveName]?.category || getPsMove({ name: moveName })?.category || '').toLowerCase() === 'status' &&
+      !String(vest.parameters?.except || '').split(',').some((m: string) => m.trim() && sameMove(m.trim()))) {
+    nextLogs.push(`❌ ${actorLogName} can't use the status move ${moveName.replace(/-/g, ' ')} while holding its ${vest.sourceName}!`);
+    return;
+  }
   // PS imprison.condition.onFoeBeforeMove: a foe holding Imprison that also knows this move stops it (not Struggle)
   const jailer = bouncedMove || toPsId(moveName) === 'struggle' ? null : activeStates.find((o: any) => o.side !== actor.side && o.current_hp > 0 &&
     Object.keys(o.moves_details || {}).some(sameMove) && getHolderPassives(o, engineContext, 'imprison_moves').length > 0);
@@ -1258,14 +1265,20 @@ export function executeMoveAction(
       // Contact Recoil (Rough Skin, Iron Barbs, Rocky Helmet): PS data/abilities.ts roughskin onDamagingHit,
       // `checkMoveMakesContact`; not breakable, so Mold Breaker doesn't stop it, and it fires when the hit KOs the holder
       // The attacker's Magic Guard stops it (magicguard onDamage), Long Reach / Protective Pads mean no contact
-      if (dmg > 0) {
-        const recoilPercent = getContactRecoilPercent(target, engineContext);
-        if (recoilPercent > 0 && makesContact(moveData, actor, engineContext) && !blocksIndirectDamage(actor, engineContext)) {
+      // The ability's and the item's (PS rockyhelmet.onDamagingHit: baseMaxhp / 6) each hurt the attacker
+      const contactRecoils: [number, string][] = [];
+      const abilityRecoil = getContactRecoilPercent(target, engineContext);
+      if (abilityRecoil > 0) contactRecoils.push([abilityRecoil, formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Rough Skin')]);
+      for (const p of getPassiveActionParameters(target, engineContext, 'contact_recoil').filter((p: any) => p.source === 'item')) {
+        const share = evaluateFormula(String(p.parameters?.percent ?? p.parameters?.amount ?? 0), target, actor, {} as any, true);
+        if (share > 0) contactRecoils.push([share >= 1 ? share / 100 : share, p.sourceName]);
+      }
+      for (const [recoilPercent, sourceName] of dmg > 0 ? contactRecoils : []) {
+        if (actor.current_hp > 0 && makesContact(moveData, actor, engineContext) && !blocksIndirectDamage(actor, engineContext)) {
           const recoil = Math.max(1, Math.floor(actor.max_hp * recoilPercent));
           actor.current_hp = Math.max(0, actor.current_hp - recoil);
           hpUpdates[actor.id] = actor.current_hp;
-          const targetAbName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Rough Skin');
-          nextLogs.push(`💥 ${actorLogName} took ${targetAbName} recoil! (-${recoil} HP)`);
+          nextLogs.push(`💥 ${actorLogName} took ${sourceName} recoil! (-${recoil} HP)`);
           if (actor.current_hp === 0) {
             nextLogs.push(`💀 ${actorLogName} fainted!`);
             addPendingFaint(actor.id, actorLogName, actor.side, actor.owner_id);
