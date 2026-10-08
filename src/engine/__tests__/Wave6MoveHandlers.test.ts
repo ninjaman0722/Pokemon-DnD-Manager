@@ -442,3 +442,41 @@ describe('Move copying and Last Resort (PS data/moves.ts mimic / sketch onHit, l
     expect(turn('Finale', { ...kit(['Finale', 'Tackle'], { Finale }), moves_used: ['Tackle'] }).dealt).toBe(63);
   });
 });
+
+describe('Turn order moves (PS data/moves.ts afteryou / quash onHit, beakblast priorityChargeCallback)', () => {
+  const tm = { ...JSON.parse(JSON.stringify(moves)), 'After You': mv('After You', 'normal', 'status', 0, null), Quash: mv('Quash', 'dark', 'status', 0, 100),
+    'Beak Blast': mv('Beak Blast', 'flying', 'physical', 100), 'Hyper Voice': mv('Hyper Voice', 'normal', 'special', 90) };
+  const four = (acts: Record<string, [string, string]>, extraA: Record<string, any> = {}) => {
+    const sp = (s: number) => ({ base_stats: { ...stats, speed: s }, moves_details: tm });
+    const A = mon('a', 'player', { ...sp(150), ...extraA }), B = mon('b', 'player', sp(50)), F = mon('f', 'opponent', sp(100)), G = mon('g', 'opponent', sp(80));
+    const queued = Object.fromEntries(Object.entries(acts).map(([id, [m, t]]) => [id, { pokemonId: id, type: 'FIGHT', moveName: m, targetIds: [t] }]));
+    return resolveTurn([A, B, F, G], [A, B, F, G], { active_pokemon_ids: ['a', 'b', 'f', 'g'], queued_actions: queued }, {});
+  };
+  const first = (logs: string[], a: string, b: string) => logs.findIndex(l => l.includes(a)) < logs.findIndex(l => l.includes(b));
+  it('official: After You makes the slow ally move next (b hits f before f hits g)', () => {
+    const acts: Record<string, [string, string]> = { a: ['After You', 'b'], b: ['Tackle', 'f'], f: ['Tackle', 'g'], g: ['Splash', 'g'] };
+    expect(first(four(acts).logs, 'f took', 'g took')).toBe(true);
+    expect(first(four({ ...acts, a: ['Splash', 'a'] }).logs, 'g took', 'f took')).toBe(true);
+    expect(turn('After You', { moves_details: tm }).logs.some(l => l.includes('failed'))).toBe(true); // singles
+  });
+  it('official: Quash sends the target to the end of the turn (b hits g before f hits b)', () => {
+    const acts: Record<string, [string, string]> = { a: ['Quash', 'f'], b: ['Tackle', 'g'], f: ['Tackle', 'b'], g: ['Splash', 'g'] };
+    expect(first(four(acts).logs, 'g took', 'b took')).toBe(true);
+    expect(first(four({ ...acts, a: ['Splash', 'a'] }).logs, 'b took', 'g took')).toBe(true);
+  });
+  it('official: Beak Blast burns a foe that makes contact with the user before it moves (46 + 200 / 16 burn = 58), not a Hyper Voice user', () => {
+    const slow = { moves_details: tm, base_stats: { ...stats, speed: 50 } };
+    const burnt = (c: any) => c.status_conditions.some((s: any) => /burn/i.test(s.type));
+    const t = turn('Beak Blast', slow, { moves_details: tm }, { foeMove: 'Tackle' });
+    expect([t.dealt, burnt(t.f), t.a.status_conditions.some((s: any) => /beak/i.test(s.type))]).toEqual([58, true, false]);
+    expect(burnt(turn('Beak Blast', slow, { moves_details: tm }, { foeMove: 'Hyper Voice' }).f)).toBe(false);
+  });
+  it('homebrew: custom moves with reorder_target Last and charge_status', () => {
+    const Hush = { ...hb('Hush', 'dark', 0, [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'reorder_target', parameters: { position: 'Last' } }] }], 'status'), accuracy: null };
+    const Spines = hb('Spines', 'bug', 40, [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'charge_status', parameters: { status_name: 'Beak Blast' } }] }]);
+    Object.assign(tm, { Hush, Spines });
+    expect(first(four({ a: ['Hush', 'f'], b: ['Tackle', 'g'], f: ['Tackle', 'b'], g: ['Splash', 'g'] }).logs, 'g took', 'b took')).toBe(true);
+    const t = turn('Spines', { moves_details: tm, base_stats: { ...stats, speed: 50 } }, { moves_details: tm }, { foeMove: 'Tackle' });
+    expect(t.f.status_conditions.some((s: any) => /burn/i.test(s.type))).toBe(true);
+  });
+});

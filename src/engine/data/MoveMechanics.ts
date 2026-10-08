@@ -3893,6 +3893,23 @@ export const MoveMechanics: Record<string, Rule[]> = {
     { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [{ "id": "check_form", "parameters": { "target": "self", "operator": "Equal To", "form_suffix": "pirouette" } }],
       "actions": [{ "id": "change_form", "parameters": { "target": "self", "revert": true, "log_text": "[name] changed to Aria Forme!" } }] }
   ],
+  // PS data/moves.ts afteryou / quash onHit: fail in singles (activePerHalf 1) or when the target has already moved;
+  // the target's action moves right after the user's (After You) or to the end of the turn (Quash)
+  "after-you": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_active_count", "parameters": { "target": "self", "operator": "Less Than", "value": 2 } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed!" } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_will_move", "parameters": { "target": "target", "operator": "Not Equal To" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed!" } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "reorder_target", "parameters": { "position": "Next" } }] }
+  ],
+  "quash": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_active_count", "parameters": { "target": "self", "operator": "Less Than", "value": 2 } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed!" } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_will_move", "parameters": { "target": "target", "operator": "Not Equal To" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed!" } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "reorder_target", "parameters": { "position": "Last" } }] }
+  ],
+  // PS data/moves.ts beakblast: priorityChargeCallback addVolatile('beakblast') before any move; onAfterMove removes it
+  "beak-blast": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "charge_status", "parameters": { "status_name": "Beak Blast", "log_text": "🔥 [name] started heating up its beak!" } }] },
+    { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [], "actions": [{ "id": "cure_status", "parameters": { "target": "self", "status_name": "Beak Blast", "log_text": "🐦 [name]'s beak cooled down." } }] }
+  ],
   // PS data/moves.ts lastresort.onTry: fails unless every other move it knows was used since it came in
   "last-resort": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_moves_used", "parameters": { "target": "self", "operator": "Not Equal To" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed!" } }] }

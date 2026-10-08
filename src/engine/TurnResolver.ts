@@ -13,7 +13,7 @@ import {
 import { evaluateAllConditions, broadcastBattleEvent, runRules } from './rules/RuleEvaluator';
 
 import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
-import { weatherMatches, isMajorStatus, statusId } from './rules/ruleHelpers';
+import { weatherMatches, isMajorStatus, statusId, hasStatus } from './rules/ruleHelpers';
 import { WeatherMechanics, TerrainMechanics, sideConditionsOf, SideConditionMechanics } from './data/fields';
 import { StatusMechanics, StatusDurations } from './data/statuses';
 import { TrainerSkillMechanics } from './data/skills';
@@ -209,6 +209,18 @@ function runTurn(
     if (c) c.pending_action = true;
     // the move it will use (PS queue.willMove(...).move: Sucker Punch, Upper Hand read it via check_pending_move)
     if (c && preview.type === 'FIGHT') c.pending_move = preview.actionDetails?.moveName;
+    // PS beakblast.priorityChargeCallback: before any move the user gets the move's charge status (a passive
+    // charge_status on the move)
+    if (c && preview.type === 'FIGHT') {
+      const moveName = preview.actionDetails?.moveName;
+      const move = withShowdownData({ name: moveName, ...(c.moves_details?.[moveName] || {}) });
+      for (const p of getMovePassiveParams(c, move, engineContext, 'charge_status')) {
+        if (!p.status_name || hasStatus(c, p.status_name)) continue;
+        c.status_conditions = [...(c.status_conditions || []), { type: p.status_name, turns_left: 1, turns_active: 0, is_volatile: true }];
+        statusUpdates[c.id] = c.status_conditions;
+        if (p.log_text) nextLogs.push(String(p.log_text).replace(/\[name\]/g, c.name || c.species_id));
+      }
+    }
     // PS fractional priority: Quick Claw / Quick Draw / Custap Berry activate as the order is set (Custap is eaten)
     if (!c || !preview.movesFirstBy) continue;
     nextLogs.push(`⚡ ${c.name || c.species_id}'s ${preview.movesFirstBy} let it move first!`);
@@ -460,6 +472,16 @@ function runTurn(
       );
       delete actor.combo_source;
       delete actor.destiny_bond_was_up;
+      // PS afteryou.onHit queue.prioritizeAction / quash.onHit action.order = 201: the target's queued action moves to
+      // right after this one / to the end of the turn (a passive reorder_target on the move; only if it worked)
+      for (const p of actor.last_move_failed ? [] : getMovePassiveParams(actor, usedMove, engineContext, 'reorder_target')) {
+        const targetId = preview.targetResolutions?.[0]?.targetId;
+        const at = previewActions.indexOf(preview);
+        const k = previewActions.findIndex((o: any, j: number) => j > at && o.pokemonId === targetId);
+        if (k < 0) continue;
+        if (String(p.position || '').toLowerCase() === 'last') previewActions.push(previewActions.splice(k, 1)[0]);
+        else if (k > at + 1) previewActions.splice(at + 1, 0, previewActions.splice(k, 1)[0]);
+      }
       // PS onSideConditionStart (Wind Rider: +1 Atk when Tailwind starts on its side)
       if (JSON.stringify([sideConditionsOf(session, 'player'), sideConditionsOf(session, 'opponent')]) !== sideBefore) {
         const before = JSON.parse(sideBefore);

@@ -127,7 +127,7 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
     Alluring Voice; Throat Chop, Eerie Spell, Relic Song (see git log "Special secondaries 2"; Spite's empty entry got
     its 4 PP cut too). Throat Chop's sound moves still show as selectable (PS onDisableMove); they fail on use.
   - [x] Items (4): Incinerate, Bug Bite, Pluck, Recycle (see git log "Item moves").
-  - [ ] Turn order (3): After You, Quash, Beak Blast.
+  - [x] Turn order (3): After You, Quash, Beak Blast (see git log "Turn order moves").
   - [x] Move copying (2): Mimic, Sketch (see git log "Move copying").
   - [x] Types / effectiveness (6): Freeze-Dry, Flying Press, Conversion, Conversion 2, Forest's Curse, Doodle (see git
     log "Type moves").

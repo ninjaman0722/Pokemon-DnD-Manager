@@ -89,6 +89,10 @@ export const StatusDurations: Record<string, StatusDuration> = {
   syrupbomb: { turns: 4, ends_with_source: true },
   // PS data/moves.ts throatchop.condition: duration 2
   throatchop: { turns: 2, end_text: '🗣️ [name] can use sound moves again!' },
+  // PS data/moves.ts beakblast.condition: duration 1 (also removed after Beak Blast: onAfterMove)
+  beakblast: { turns: 1 },
+  // PS data/moves.ts lockon.condition: duration 2 (on the user; effectState.target = the locked target)
+  lockon: { turns: 2 },
   // PS moves.ts roost: self volatileStatus 'roost', duration 1, onType removes Flying (Gen 5+: Normal if nothing is left)
   roost: { turns: 1, removes_type: 'flying' },
   // PS moves.ts doubleshock / burnup self.onHit: setType(types with Electric / Fire -> '???') until it switches out
@@ -687,6 +691,11 @@ export const StatusMechanics: Record<string, Rule[]> = {
   // PS data/moves.ts endure.condition.onDamage: a move that would KO leaves the user at 1 HP (duration 1)
   "endure": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "survive_fatal_hit", parameters: { target: "self", consume: "false" } }] }
+  ],
+  // PS data/moves.ts beakblast.condition.onHit: a contact move on the holder burns its user (trySetStatus)
+  "beak blast": [
+    { event: { id: "on_attack_hit", parameters: { owner: "Target" } }, conditions: [{ id: "check_move_flag", parameters: { operator: "Equal To", flag_value: "contact" } }],
+      actions: [{ id: "apply_status", parameters: { target: "attacker", status_name: "Burned", chance: 100, is_secondary: false } }] }
   ],
   // PS data/moves.ts throatchop.condition.onBeforeMove (priority 6): sound moves can't be used
   "throat chop": [
