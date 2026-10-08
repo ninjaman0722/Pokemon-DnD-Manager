@@ -393,7 +393,7 @@ export function calculateTurnPreview(
         // Damage estimate: the range over the damage roll, or the DM's typed damage / answered roll.
         // Same function and field state as the resolver (TurnMoveExecutor).
         const typeState = { session, battleEngine: { combatants: simulatedCombatants } };
-        const typeMultiplier = typeMultiplierIgnoringImmunity(actor, getModifiedMoveType(actor, move.type, typeState, move), target.types || [], typeState, {}, target);
+        const typeMultiplier = typeMultiplierIgnoringImmunity(actor, getModifiedMoveType(actor, move.type, typeState, move), target.types || [], { ...typeState, move }, {}, target);
         const calcMove = { id: move.id || moveName, name: move.name || moveName, category: move.category, type: move.type, power: move.power || move.base_power || 0, spreadHit: isSpreadHit, bondModifier: hitIndex > 0 ? bond : 0,
           ...(move.custom ? { custom: true, triggers: move.triggers } : {}) };
         const fieldState = {

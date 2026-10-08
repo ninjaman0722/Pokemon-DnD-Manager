@@ -3794,6 +3794,31 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts freezedry.onEffectiveness: `if (type === 'Water') return 1` (super effective on Water)
+  "freeze-dry": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "modify_type_effectiveness", "parameters": { "defender_type": "water", "multiplier": 2 } }] }
+  ],
+  // PS data/moves.ts flyingpress.onEffectiveness: typeMod + getEffectiveness('Flying', type)
+  "flying-press": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "modify_type_effectiveness", "parameters": { "also_type": "flying" } }] }
+  ],
+  // PS data/moves.ts forestscurse.onHit: target.addType('Grass'); fails on a Grass type
+  "forests-curse": [
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "set_type", "parameters": { "target": "target", "mode": "Add", "types": "grass" } }] }
+  ],
+  // PS data/moves.ts conversion.onHit: the user becomes the type of its first move (fails if it has that type)
+  "conversion": [
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "set_type", "parameters": { "target": "self", "mode": "First Move" } }] }
+  ],
+  // PS data/moves.ts conversion2.onHit: the user becomes a type resisting the target's last move (this.sample)
+  "conversion-2": [
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "set_type", "parameters": { "target": "self", "mode": "Resist Target Last Move" } }] }
+  ],
+  // PS data/moves.ts doodle.onHit: the user and its allies get the target's ability (not if it has it already or can't
+  // lose its own: cantsuppress; a failroleplay ability fails: the ability_swap move group)
+  "doodle": [
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "set_ability", "parameters": { "target": "all_allies", "from": "Target" } }] }
+  ],
   // PS data/moves.ts incinerate.onHit: the target's Berry or Gem burns up (target.takeItem: Sticky Hold keeps it)
   "incinerate": [
     { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "pickpocket_steal", "parameters": { "discard": true, "item_kind": "Berry or Gem" } }] }

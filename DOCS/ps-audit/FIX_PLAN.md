@@ -127,7 +127,8 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
   - [x] Items (4): Incinerate, Bug Bite, Pluck, Recycle (see git log "Item moves").
   - [ ] Turn order (3): After You, Quash, Beak Blast.
   - [ ] Move copying (2): Mimic, Sketch.
-  - [ ] Types / effectiveness (6): Freeze-Dry, Flying Press, Conversion, Conversion 2, Forest's Curse, Doodle.
+  - [x] Types / effectiveness (6): Freeze-Dry, Flying Press, Conversion, Conversion 2, Forest's Curse, Doodle (see git
+    log "Type moves").
   - [~] Accuracy / misc (9): 3 done (see git log "Rain storms"): Bleakwind Storm, Sandsear Storm, Wildbolt Storm. Left:
     Lock-On, Moongeist Beam, Sunsteel Strike (move-level Mold Breaker), Present, Future Sight, Doom Desire.
 Held items:

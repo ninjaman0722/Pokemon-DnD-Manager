@@ -32,7 +32,7 @@ import { getMultiHitRange, parentalBondModifier, partyStrikers, rollHitTargets }
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
 import moveGroups from '../data/moveGroups.json';
-import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, isMajorStatus, statusId, hasStatus, statusMatches } from '../rules/ruleHelpers';
+import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, isMajorStatus, statusId, hasStatus, statusMatches, moveSlug } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { StatusMechanics } from '../data/statuses';
 import { showdownMoveRules, mergeMoveRules } from '../ShowdownMoveRules';
@@ -357,7 +357,7 @@ export function executeMoveAction(
 
   // Homebrew moves run their own rules; official moves run their PS effects plus the MoveMechanics entry
   const customRules = moveData.triggers || [];
-  const moveNameKey = moveName.toLowerCase().trim().replace(/[\s_]+/g, '-');
+  const moveNameKey = moveSlug(moveName);
   const rules = customRules.length > 0 ? customRules : mergeMoveRules(showdownMoveRules(moveData), MoveMechanics[moveNameKey] || []);
   const moveWithTriggers = { ...moveData, triggers: rules };
 
@@ -715,7 +715,7 @@ export function executeMoveAction(
           // Recalculate type multiplier and expected damage against the new ally target
           const moveData = actor.moves_details?.[moveName] || {};
           const moveType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext, moveData).toLowerCase();
-          res.multiplier = getMoveTypeMultiplier(moveType, target, session, { ...engineContext, attacker: actor });
+          res.multiplier = getMoveTypeMultiplier(moveType, target, session, { ...engineContext, attacker: actor, move: moveData });
         } else {
           const targetLogName = target.name || target.species_id;
           nextLogs.push(`❌ ${targetLogName} was already fainted! ${actorLogName}'s move failed.`);
@@ -1002,7 +1002,7 @@ export function executeMoveAction(
       // Effectiveness of the move's final type (PS runEffectiveness after onModifyType: -ate, Normalize), with Ground vs
       // Levitate / a grounded Flying type (PS runImmunity, isGrounded) and ignoreImmunity (Scrappy)
       if ((moveData.category || '').toLowerCase() !== 'status') {
-        res.multiplier = getMoveTypeMultiplier(moveType, target, session, { ...engineContext, attacker: actor });
+        res.multiplier = getMoveTypeMultiplier(moveType, target, session, { ...engineContext, attacker: actor, move: moveData });
         // PS terashell.onEffectiveness: at full HP every move that can hit is not very effective (-1), for the whole
         // move (effectState.resisted until onAnyAfterMove); not Struggle; Mold Breaker ignores it
         const shellKey = `${actor.id}:${moveName}`;
@@ -1018,7 +1018,7 @@ export function executeMoveAction(
       let wasAbsorbed = false;
       // PS absorb onTryHit: `target !== source` (a Wind Rider using Tailwind isn't absorbing its own move)
       if (!attackerBypasses && target.id !== actor.id) {
-        const typeMult = getMoveTypeMultiplier(moveType, target, session, { ...engineContext, attacker: actor });
+        const typeMult = getMoveTypeMultiplier(moveType, target, session, { ...engineContext, attacker: actor, move: moveData });
         const interception = evaluateTypeInterception(target, moveType, moveData.category || 'physical', typeMult, engineContext, moveData);
         if (interception.wasAbsorbed) {
           wasAbsorbed = true;

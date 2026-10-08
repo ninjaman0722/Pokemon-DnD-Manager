@@ -252,3 +252,38 @@ describe('Item moves (PS data/moves.ts incinerate / bugbite / pluck / recycle on
     expect(turn('Reuse', { ...md, held_item_id: null, last_item: 'white-herb' }).a.held_item_id).toBe('white-herb');
   });
 });
+
+describe('Type moves (PS data/moves.ts freezedry / flyingpress onEffectiveness; forestscurse / conversion / conversion2 / doodle onHit)', () => {
+  const tm = { moves_details: { ...JSON.parse(JSON.stringify(moves)),
+    'Freeze-Dry': mv('Freeze-Dry', 'ice', 'special', 70), 'Flying Press': mv('Flying Press', 'fighting', 'physical', 100, 95),
+    "Forest's Curse": mv("Forest's Curse", 'grass', 'status', 0), Conversion: mv('Conversion', 'normal', 'status', 0, null),
+    'Conversion 2': mv('Conversion 2', 'normal', 'status', 0, null), Doodle: mv('Doodle', 'normal', 'status', 0) } };
+  it('official: Freeze-Dry is super effective on Water: (floor(22*70/50)+2) x2 = 64 (not 16)', () => {
+    expect(turn('Freeze-Dry', tm, { types: ['water'] }).dealt).toBe(64);
+  });
+  it('official: Flying Press adds the Flying matchup: 46 x2 on Normal (Fighting) and on Grass (Flying), 0 on Ghost', () => {
+    expect(turn('Flying Press', tm).dealt).toBe(92);
+    expect(turn('Flying Press', tm, { types: ['grass'] }).dealt).toBe(92);
+    expect(turn('Flying Press', tm, { types: ['ghost'] }).dealt).toBe(0);
+  });
+  it("official: Forest's Curse adds Grass; Conversion takes the first move's type; Conversion 2 a type resisting the foe's last move", () => {
+    expect(turn("Forest's Curse", tm).f.types).toEqual(['normal', 'grass']);
+    expect(turn("Forest's Curse", tm, { types: ['grass'] }).f.types).toEqual(['grass']);
+    expect(turn('Conversion', tm).a.types).toEqual(['normal']);
+    // the foe's Tackle (Normal) lands first: Rock, Steel and Ghost resist it; the table picks Steel
+    const c2 = turn('Conversion 2', { ...tm, base_stats: { ...stats, speed: 50 } }, {}, { foeMove: 'Tackle', dm: { conversion2_a: 'steel' } });
+    expect((c2.res.rolls || []).find((r: any) => r.key === 'conversion2_a')?.choices?.map((c: any) => c.value).sort()).toEqual(['ghost', 'rock', 'steel']);
+    expect(c2.a.types).toEqual(['steel']);
+    expect(turn('Conversion 2', tm).a.types).toEqual(['water']); // no last move: fails
+  });
+  it("official: Doodle gives the user the target's ability", () => {
+    expect(turn('Doodle', tm, { ability_id: 'blaze' }).a.ability_id).toBe('blaze');
+  });
+  it('homebrew: custom moves with modify_type_effectiveness and set_type First Move', () => {
+    const Frost = hb('Frost', 'ice', 70, [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'modify_type_effectiveness', parameters: { defender_type: 'water', multiplier: 2 } }] }], 'special');
+    const Shift = { ...hb('Shift', 'normal', 0, [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'set_type', parameters: { target: 'self', mode: 'First Move' } }] }], 'status'), accuracy: null };
+    const md = { moves_details: { Tackle: mv('Tackle', 'normal', 'physical', 40), ...JSON.parse(JSON.stringify(moves)), Frost, Shift, 'Bug Bite': mv('Bug Bite', 'bug', 'physical', 60) } };
+    expect(turn('Frost', md, { types: ['water'] }).dealt).toBe(64);
+    expect(turn('Shift', md).a.types).toEqual(['normal']);
+  });
+});

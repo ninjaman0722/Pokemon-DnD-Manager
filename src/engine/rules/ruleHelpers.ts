@@ -136,7 +136,7 @@ export function weatherRuleChain(name: string): Rule[] {
 }
 
 /** 'Sleep Powder', 'sleep_powder' -> 'sleep-powder' */
-export const moveSlug = (move: any) => String(move?.name || move?.id || move || '').toLowerCase().trim().replace(/[\s_]+/g, '-');
+export const moveSlug = (move: any) => String(move?.name || move?.id || move || '').toLowerCase().trim().replace(/[\s_]+/g, '-').replace(/['’]/g, '');
 
 /** Flags PS has no flag for, derived from the move's PS fields (Reckless: move.recoil || move.hasCrashDamage; ...). */
 const PS_DERIVED_FLAGS: Record<string, (ps: PsMove) => boolean> = {

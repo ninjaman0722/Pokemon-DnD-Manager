@@ -1206,11 +1206,20 @@ export function typeMultiplierIgnoringImmunity(attacker: any, moveType: string, 
   const weather = effectiveWeather(fieldState);
   const neutral = weather ? weatherRuleChain(weather).filter((r: any) => r.event?.id === 'passive').flatMap((r: any) => r.actions || [])
     .filter((a: any) => a.id === 'neutralize_weakness').map((a: any) => String(a.parameters?.type || '').toLowerCase()) : [];
+  // The move's own effectiveness handler (pass `state.move`): PS freezedry.onEffectiveness (Water: 2x), flyingpress
+  // (typeMod + Flying's effectiveness); immunity still comes from the move's type alone (runImmunity)
+  const effMods = attacker && state?.move ? getMovePassiveParams(attacker, state.move, state, 'modify_type_effectiveness') : [];
   const perType = (t: string) => {
-    const m = getTypeMultiplier(moveType, [t], customTypes);
-    return m > 1 && neutral.includes(String(t).toLowerCase()) ? 1 : m;
+    let m = getTypeMultiplier(moveType, [t], customTypes);
+    if (m > 1 && neutral.includes(String(t).toLowerCase())) m = 1;
+    if (m === 0) return 0;
+    for (const p of effMods) {
+      if (p.also_type) m *= getTypeMultiplier(String(p.also_type).toLowerCase(), [t], customTypes) || 1;
+      if (p.defender_type && String(p.defender_type).toLowerCase() === String(t).toLowerCase()) m = Number(p.multiplier ?? 2);
+    }
+    return m;
   };
-  const mult = neutral.length > 0 ? defenderTypes.reduce((m, t) => m * perType(t), 1) : getTypeMultiplier(moveType, defenderTypes, customTypes);
+  const mult = neutral.length > 0 || effMods.length > 0 ? defenderTypes.reduce((m, t) => m * perType(t), 1) : getTypeMultiplier(moveType, defenderTypes, customTypes);
   if (mult !== 0) return mult;
   // PS data/items.ts ringtarget onNegateImmunity false: the holder's types give no immunity (Normal hits a Ghost)
   if (defender && checkDynamicProperty(defender, state, 'negate_type_immunity')) return defenderTypes.reduce((m, t) => m * (perType(t) || 1), 1);
@@ -1863,7 +1872,7 @@ export function isCombatantSemiInvulnerable(
   }
 
   if (!move) return { isInvulnerable: true, bypasses: false };
-  const moveNameLower = (move.id || move.name || '').toLowerCase().trim().replace(/[\s_]+/g, '-');
+  const moveNameLower = moveSlug(move.id || move.name || '');
 
   const rules: any[] = move.triggers?.length ? move.triggers : (MoveMechanics[moveNameLower] || []);
   const bypassAction = rules.find(r => r.actions?.some((a: any) => a.id === 'bypass_semi_invulnerability'))

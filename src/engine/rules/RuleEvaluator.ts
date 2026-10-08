@@ -14,7 +14,7 @@ import { itemLockedTo } from '../transformations';
 import { isNfe } from '../pokedex';
 import { calculateConfusionDamage, getEffectiveStat, psModify, weatherIgnoredBy } from '../DamageCalculator';
 import { getPsItem, getPsMove, toPsId, withShowdownData } from '../psMoves';
-import { getTypeMultiplier } from '../TypeDictionary';
+import { getTypeMultiplier, TypeEffectiveness } from '../TypeDictionary';
 import {
   checkDynamicProperty,
   doesAttackerBypassAbilities,
@@ -1640,6 +1640,18 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           const own = (t.types || []).filter((x: string) => norm(x) !== norm(t.added_type));
           let types: string[];
           if (mode === 'copy target') types = (source?.types || []).filter((x: string) => x && x !== '???' && norm(x) !== norm(source?.added_type));
+          else if (mode === 'first move') {
+            // PS conversion.onHit: the type of its first move; fails if it already has that type (hasType)
+            const first: any = Object.values(t.moves_details || {})[0];
+            types = first?.type && !(t.types || []).some((x: string) => norm(x) === norm(first.type)) ? [norm(first.type)] : [];
+          } else if (mode === 'resist target last move') {
+            // PS conversion2.onHit: a type (not one it has) that resists or is immune to the type of the target's last
+            // move (damageTaken 2 / 3); this.sample -> the table picks
+            const lastType = norm(source?.moves_details?.[source?.last_move_used]?.type);
+            const options = lastType ? Object.keys(TypeEffectiveness).filter(x => !(t.types || []).some((y: string) => norm(y) === x) && getTypeMultiplier(lastType, [x]) < 1) : [];
+            const pick = options.length ? rollFor(`conversion2_${t.id}`, `${nameOf(t)}'s Conversion 2: which type?`, { choices: options.map(x => ({ value: x, label: x })) }, context.dmOverrides) : null;
+            types = pick ? [String(pick)] : [];
+          }
           else types = String(params.types || params.type || '').split(',').map((x: string) => x.trim().toLowerCase()).filter(Boolean);
           if (mode === 'add') types = (t.types || []).some((x: string) => norm(x) === norm(types[0])) ? [] : [...own, ...types.slice(0, 1)];
           const same = types.length === (t.types || []).length && types.every(x => (t.types || []).some((y: string) => norm(y) === norm(x)));
