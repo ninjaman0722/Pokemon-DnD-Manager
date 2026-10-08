@@ -351,6 +351,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
   - PS: data/moves.ts electroshot onTryMove — "this.boost({ spa: 1 }, attacker, attacker, move); if (['raindance', 'primordialsea'].includes(attacker.effectiveWeather())) {".
   - fix: `charge_move{stat_boost:'special-attack'}` applied before the bypass check; drop the translator stat change.
   - PARTLY 87557c8: the +1 SpA now goes to the user (MoveMechanics rule), but still on the hit turn, not the charge turn
+  - FIXED 832d1cd (charge-turn boost since 002907d; now skips the charge only in the effective rain / heavy rain, not under Cloud Nine / Air Lock)
 
 ### meteor-beam (3951)
 - [wrong-value] [med] User gains +2 SpA instead of +1: +1 from `charge_move.stat_boost` on the charge turn (TurnMoveExecutor.ts:265-271) and +1 again from the entry's on-hit `modify_stat` (translator is empty for this move, so the entry's rules run). With Power Herb the charge boost is skipped (only the on-hit +1 remains).
