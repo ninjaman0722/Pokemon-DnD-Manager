@@ -154,6 +154,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_move_secondary', label: 'Move has Secondary Effect', parameters: [{ id: 'operator', label: 'Is Secondary', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_will_move', label: 'Entity Still Has to Move This Turn (Zoom Lens: Not Equal To on the target)', parameters: [target, { id: 'operator', label: 'Will Move', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_is_last', label: 'No Other Pokémon Still Has to Move This Turn (Analytic)', parameters: [{ id: 'operator', label: 'Is Last', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
+  { id: 'check_turn_move', label: 'A Move Used Earlier This Turn (Fusion Bolt: the last successful one; Round: any)', parameters: [{ id: 'move', label: 'Move(s), comma-separated', type: 'string' }, { id: 'which', label: 'Which', type: 'select', options: ['Last Successful', 'Any Earlier'], default: 'Last Successful' }, { id: 'operator', label: 'Operator', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_type_effectiveness', label: 'Move Type Effectiveness Is', parameters: [{ id: 'operator', label: 'Effectiveness', type: 'select', options: ['Super Effective', 'Not Very Effective', 'Immune', 'Normal Effectiveness'] }] },
   { id: 'check_critical', label: 'Hit is Critical', parameters: [isOp] },
   { id: 'check_move_target', label: 'Move Aims At', parameters: [isOp, { id: 'value', label: 'Target', type: 'select', options: ['Spread', 'Self', 'Field', 'Single'] }] },
@@ -306,6 +307,8 @@ export function evaluateFormula(formula: string, user: CombatantState, target?: 
     parsed = parsed.split('[user.fling_power]').join(String(item ? Number(user?.held_item?.fling_power ?? getPsItem(item)?.fling?.basePower ?? 0) : 0));
   }
 
+  // A field counter's value (PS echoedvoice pseudoWeather multiplier; field_counter action), 0 when it isn't up
+  parsed = parsed.replace(/\[field\.([a-z_]+)\]/g, (_m, name) => String(Number(session?.field_effects?.counters?.[name]?.value) || 0));
   if (context?.move) {
     parsed = parsed.replace(/\[move\.base_power\]/g, String(context.move.base_power || 0));
     parsed = parsed.replace(/\[move\.accuracy\]/g, String(context.move.accuracy || 100));
@@ -724,6 +727,19 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       // PS queue.willMove: the Pokémon still has an action queued this turn (resolveTurn's pending_action)
       const list = resolveTargets(params.target || 'target', user, context);
       return is(op, list.some((c: any) => !!c?.pending_action && c.current_hp > 0));
+    }
+
+    case 'check_turn_move': {
+      // The moves used before this one this turn (session.field_effects.moves_this_turn, up to the user's
+      // turn_move_index): PS battle.lastSuccessfulMoveThisTurn (fusionbolt / fusionflare onBasePower) or any earlier use
+      // (round: sourceEffect 'round' once an earlier Round called it forward)
+      const list: any[] = context.session?.field_effects?.moves_this_turn || [];
+      const before = list.slice(0, context.attacker?.turn_move_index ?? list.length);
+      const wanted = String(params.move || '').split(',').map(m => toPsId(m.trim())).filter(Boolean);
+      const found = norm(params.which) === 'any earlier'
+        ? before.some(e => wanted.includes(e.move))
+        : wanted.includes([...before].reverse().find(e => e.success)?.move);
+      return is(op, found);
     }
 
     case 'check_is_last': {

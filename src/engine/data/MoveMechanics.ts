@@ -3446,6 +3446,45 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts echoedvoice: basePowerCallback basePower * pseudoWeather.echoedvoice.multiplier; onTryMove addPseudoWeather (x1, +1 each turn in a row, max 5)
+  "echoed-voice": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "field_counter", "parameters": {"name": "echoed_voice", "max": 5}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * max(1, [field.echoed_voice])"}}]}
+  ],
+  // PS data/moves.ts fusionbolt / fusionflare onBasePower: chainModify(2) if lastSuccessfulMoveThisTurn is the other one
+  "fusion-bolt": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_turn_move", "parameters": {"move": "Fusion Flare", "which": "Last Successful", "operator": "Equal To"}}], "actions": [{"id": "multiply_base_power", "parameters": {"multiplier": 2}}]}
+  ],
+  "fusion-flare": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_turn_move", "parameters": {"move": "Fusion Bolt", "which": "Last Successful", "operator": "Equal To"}}], "actions": [{"id": "multiply_base_power", "parameters": {"multiplier": 2}}]}
+  ],
+  // PS data/moves.ts round: onTry queue.prioritizeAction (the next Round moves up); basePowerCallback x2 for the Round it called (sourceEffect 'round')
+  "round": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "call_forward", "parameters": {"move": "Round"}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_turn_move", "parameters": {"move": "Round", "which": "Any Earlier", "operator": "Equal To"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2"}}]}
+  ],
+  // PS data/moves.ts firepledge / waterpledge / grasspledge: onPrepareHit waits for an ally's other Pledge; that one (sourceEffect) is 150 BP (basePowerCallback), forceSTAB, and by pair (onModifyMove): Fire+Grass = Fire, sea of fire on the foes' side; Fire+Water = Water, rainbow on the user's side; Grass+Water = Grass, swamp on the foes' side
+  "fire-pledge": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "combo_move", "parameters": {"partners": "Grass Pledge, Water Pledge"}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "grasspledge"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "150"}}, {"id": "force_stab", "parameters": {}}, {"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "fire"}}]},
+    { "event": {"id": "on_after_move", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "grasspledge"}}], "actions": [{"id": "set_side_condition", "parameters": {"condition": "Fire Pledge", "turns": 4, "side": "Target Side"}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "waterpledge"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "150"}}, {"id": "force_stab", "parameters": {}}, {"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "water"}}]},
+    { "event": {"id": "on_after_move", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "waterpledge"}}], "actions": [{"id": "set_side_condition", "parameters": {"condition": "Water Pledge", "turns": 4, "side": "User Side"}}]}
+  ],
+  "water-pledge": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "combo_move", "parameters": {"partners": "Fire Pledge, Grass Pledge"}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "grasspledge"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "150"}}, {"id": "force_stab", "parameters": {}}, {"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "grass"}}]},
+    { "event": {"id": "on_after_move", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "grasspledge"}}], "actions": [{"id": "set_side_condition", "parameters": {"condition": "Grass Pledge", "turns": 4, "side": "Target Side"}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "firepledge"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "150"}}, {"id": "force_stab", "parameters": {}}, {"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "water"}}]},
+    { "event": {"id": "on_after_move", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "firepledge"}}], "actions": [{"id": "set_side_condition", "parameters": {"condition": "Water Pledge", "turns": 4, "side": "User Side"}}]}
+  ],
+  "grass-pledge": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "combo_move", "parameters": {"partners": "Water Pledge, Fire Pledge"}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "waterpledge"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "150"}}, {"id": "force_stab", "parameters": {}}, {"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "grass"}}]},
+    { "event": {"id": "on_after_move", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "waterpledge"}}], "actions": [{"id": "set_side_condition", "parameters": {"condition": "Grass Pledge", "turns": 4, "side": "Target Side"}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "firepledge"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "150"}}, {"id": "force_stab", "parameters": {}}, {"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "fire"}}]},
+    { "event": {"id": "on_after_move", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "firepledge"}}], "actions": [{"id": "set_side_condition", "parameters": {"condition": "Fire Pledge", "turns": 4, "side": "Target Side"}}]}
+  ],
   // PS data/moves.ts lastrespects.basePowerCallback: 50 + 50 * pokemon.side.totalFainted
   "last-respects": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "50 + 50 * [user.side_fainted]" } }] }

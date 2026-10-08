@@ -319,6 +319,12 @@ export function executeMoveAction(
   // The last move anyone used (PS battle.lastMove: Copycat)
   session.field_effects = session.field_effects || {};
   session.field_effects.last_move = moveName;
+  // The moves used this turn, in order (PS battle.lastSuccessfulMoveThisTurn: Fusion Bolt / Flare; Round): the user's
+  // check_turn_move conditions read the ones before turn_move_index. Cleared at the end of the turn.
+  const turnMoves = session.field_effects.moves_this_turn = session.field_effects.moves_this_turn || [];
+  actor.turn_move_index = turnMoves.length;
+  const turnMove = { move: toPsId(moveName), side: actor.side, success: false };
+  turnMoves.push(turnMove);
 
   // Extreme weather stops a move before it runs (PS data/conditions.ts desolateland / primordialsea onTryMove)
   const weatherFailure = weatherBlocksMove(actor, { ...moveData, name: moveData.name || moveName }, engineContext);
@@ -332,6 +338,15 @@ export function executeMoveAction(
   if (failure) {
     nextLogs.push(String(failure.log_text || '❌ But it failed!').replace(/\[name\]/g, actorLogName));
     return;
+  }
+  // PS echoedvoice.onTryMove addPseudoWeather (duration 2; onFieldRestart multiplier++ up to 5 once per turn): a field
+  // counter ([field.<name>]) that starts at 1 and rises each turn the move is used again; it ends after a turn without it
+  for (const p of getMovePassiveParams(actor, moveData, engineContext, 'field_counter')) {
+    const counters = session.field_effects.counters = session.field_effects.counters || {};
+    const name = String(p.name || toPsId(moveName));
+    const counter = counters[name];
+    if (!counter) counters[name] = { value: 1, fresh: true };
+    else if (!counter.fresh) Object.assign(counter, { value: Math.min(Number(p.max) || 5, counter.value + 1), fresh: true });
   }
 
   // Libero / Protean type-change
@@ -1081,6 +1096,7 @@ export function executeMoveAction(
       if (actor && actor.id !== target.id) target.times_attacked = (target.times_attacked || 0) + 1;
       totalDamage += hpLost;
       moveConnected = true;
+      turnMove.success = true;
       if (!isDancerTriggered && !bouncedMove) actor.last_move_failed = false;
       // PS spreadMoveHit: a type-immune target counts as not hit (damage false), so 'ifHit' self-faint doesn't happen
       if (res.multiplier !== 0 || isStatusCategory) hitForSelfDestruct = true;

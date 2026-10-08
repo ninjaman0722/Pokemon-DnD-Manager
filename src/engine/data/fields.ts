@@ -847,6 +847,20 @@ export const SideConditionMechanics: Record<string, Rule[]> = {
   "fairy lock": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "prevents_switch", "parameters": {} }] }
   ],
+  // The Pledge combinations (PS data/moves.ts firepledge / waterpledge / grasspledge condition, duration 4):
+  // Fire Pledge (sea of fire) onResidual (order 5, sub 1): non-Fire Pokémon lose baseMaxhp / 8;
+  // Water Pledge (rainbow) onModifyMove: secondary chances x2; Grass Pledge (swamp) onModifySpe: chainModify(0.25)
+  "fire pledge": [
+    { "event": { "id": "on_turn_end", "parameters": { "residual_order": 5, "residual_sub": 1, "each": true } }, "conditions": [
+      { "id": "check_type", "parameters": { "target": "self", "operator": "Not Equal To", "type_value": "fire" } }
+    ], "actions": [{ "id": "deal_damage", "parameters": { "target": "self", "amount": "1/8", "log_text": "🔥 [name] is hurt by the sea of fire!" } }] }
+  ],
+  "water pledge": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "secondary_chance_multiplier", "parameters": { "multiplier": 2 } }] }
+  ],
+  "grass pledge": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "multiply_stat", "parameters": { "target": "self", "stat": "Speed", "multiplier": 0.25 } }] }
+  ],
   // PS data/moves.ts tailwind.condition.onModifySpe: chainModify(2)
   "tailwind": [
     {

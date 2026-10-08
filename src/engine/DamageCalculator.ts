@@ -153,7 +153,7 @@ export function calculateBaseRawDamage(
   // power and the two Pokémon ([move.base_power] * 2: Stomping Tantrum, Assurance)
   const moveState = { ...(state?.battleEngine ? state : { battleEngine: state || {} }), target: defender, defender };
   const powerOverride = getMovePassiveParams(attacker, move, moveState, 'move_override').find(p => p.base_power !== undefined && p.base_power !== '')?.base_power;
-  const overridden = powerOverride === undefined ? 0 : evaluateFormula(String(powerOverride), attacker as any, defender as any, { move: { ...move, base_power: power } } as any);
+  const overridden = powerOverride === undefined ? 0 : evaluateFormula(String(powerOverride), attacker as any, defender as any, { move: { ...move, base_power: power }, session: state?.session } as any);
   // The override is the power the modifiers see too (PS basePowerCallback runs before onBasePower: Technician)
   if (overridden > 0) { power = overridden; move = { ...move, power, base_power: power }; }
   if (!power || power === 0) return 0; // Status moves or missing power
@@ -208,7 +208,9 @@ export function calculateBaseRawDamage(
   const tera = String((attacker as any).terastallized || '').toLowerCase();
   const baseTypes: string[] = ((attacker as any).tera_base_types || []).map((t: string) => String(t).toLowerCase());
   const moveTypeId = String(modifiedMoveType || '').toLowerCase();
-  const isStab = !isTypeless && (attackerTypes.includes(moveTypeId) || baseTypes.includes(moveTypeId));
+  // PS move.forceSTAB (a Pledge combination): a passive force_stab on the move
+  const isStab = !isTypeless && (attackerTypes.includes(moveTypeId) || baseTypes.includes(moveTypeId) ||
+    getMovePassiveParams(attacker, move, moveState, 'force_stab').length > 0);
   let stabMultiplier = isStab
     ? getDynamicStabMultiplier(attacker, state, combatContext, BattleConstants.DEFAULT_STAB_MULTIPLIER)
     : 1.0;

@@ -6,6 +6,7 @@ import {
   formatAbilityName,
   isImmuneToStatus,
   checkDynamicProperty,
+  getMovePassiveParams,
   resolveCustomAbilityLog
 } from './CombatantProperties';
 
@@ -32,7 +33,7 @@ import {
 import { checkImmobilization } from './turn/TurnImmobilization';
 import { executeMoveAction } from './turn/TurnMoveExecutor';
 import { recordRolls, rollFor, type Roll } from './rolls';
-import { withShowdownData } from './psMoves';
+import { toPsId, withShowdownData } from './psMoves';
 import { applyTransformation, markTransformationUsed, transformationOption, type Transformation } from './transformations';
 
 interface TurnResolutionResult {
@@ -377,6 +378,28 @@ function runTurn(
     }
 
     if (preview.type === 'FIGHT' && preview.actionDetails.moveName) {
+      const moveName = preview.actionDetails.moveName;
+      const usedMove = withShowdownData({ name: moveName, ...(actor.moves_details?.[moveName] || {}) });
+      const here = previewActions.indexOf(preview);
+      const laterUse = (names: unknown, allyOnly: boolean) => {
+        const wanted = String(names || moveName).split(',').map(m => toPsId(m.trim()));
+        return previewActions.findIndex((o: any, k: number) => k > here && o.type === 'FIGHT' && wanted.includes(toPsId(o.actionDetails?.moveName)) &&
+          (findActive(o.pokemonId)?.current_hp ?? 0) > 0 && (!allyOnly || (findActive(o.pokemonId)?.side === actor.side && o.pokemonId !== actor.id)));
+      };
+      const moveUp = (k: number) => { if (k > here + 1) previewActions.splice(here + 1, 0, previewActions.splice(k, 1)[0]); };
+      // PS data/moves.ts firepledge / grasspledge / waterpledge onPrepareHit: an ally still to use a partner Pledge
+      // makes this one wait, and moves right after it (queue.prioritizeAction) as the combination (sourceEffect)
+      const combo = getMovePassiveParams(actor, usedMove, engineContext, 'combo_move')[0];
+      const partner = combo ? laterUse(combo.partners, true) : -1;
+      if (partner > here) {
+        const ally = findActive(previewActions[partner].pokemonId);
+        nextLogs.push(`⏳ ${actorLogName} is waiting for ${ally.name || ally.species_id}'s move...`);
+        ally.combo_source = toPsId(moveName); // check_combatant_field combo_source (PS move.sourceEffect)
+        moveUp(partner);
+        continue;
+      }
+      // PS data/moves.ts round.onTry: the next Round in the queue moves up to go right after this one
+      for (const p of getMovePassiveParams(actor, usedMove, engineContext, 'call_forward')) moveUp(laterUse(p.move, false));
       const sideBefore = JSON.stringify([sideConditionsOf(session, 'player'), sideConditionsOf(session, 'opponent')]);
       executeMoveAction(
         actor,
@@ -396,6 +419,7 @@ function runTurn(
         statStageUpdates,
         nextLogs
       );
+      delete actor.combo_source;
       // PS onSideConditionStart (Wind Rider: +1 Atk when Tailwind starts on its side)
       if (JSON.stringify([sideConditionsOf(session, 'player'), sideConditionsOf(session, 'opponent')]) !== sideBefore) {
         const before = JSON.parse(sideBefore);
@@ -639,8 +663,8 @@ function runTurn(
         if (p.last_turn && left !== 1) continue;
         const kept = session.field_effects[`${side}SideConditionValues`]?.[name] || {};
         const alive = activeStates.filter((c: any) => c.side === side && c.current_hp > 0);
-        const holder = alive.find((c: any) => c.id === kept.source_id) || alive[0];
-        addResidual(residualOrderOf('side', name, rule), holder, () => {
+        // `each`: every Pokémon on the side, in speed order (PS onResidual on a side condition: Fire Pledge)
+        for (const holder of p.each ? alive : [alive.find((c: any) => c.id === kept.source_id) || alive[0]]) addResidual(residualOrderOf('side', name, rule), holder, () => {
           if (holder) runFor(holder, [rule], { conditionValue: kept.value });
           if (p.consume) {
             delete session.field_effects[`${side}SideConditions`][name];
@@ -721,6 +745,13 @@ function runTurn(
   // PS side.faintedLastTurn (Retaliate): the sides that lost a Pokémon this turn
   session.field_effects = session.field_effects || {};
   session.field_effects.fainted_last_turn = [...new Set(pendingFaints.map((f: any) => f.side))];
+  delete session.field_effects.moves_this_turn;
+  for (const c of [...activeStates, ...switchedOutClones]) delete c.turn_move_index;
+  // Field counters (Echoed Voice) last one more turn: used this turn -> kept, else gone (PS pseudoWeather duration 2)
+  for (const [name, counter] of Object.entries<any>(session.field_effects.counters || {})) {
+    if (counter.fresh) counter.fresh = false;
+    else delete session.field_effects.counters[name];
+  }
   const sessionUpdates: any = {
     queued_actions: {},
     active_pokemon_ids: nextActiveIds,
