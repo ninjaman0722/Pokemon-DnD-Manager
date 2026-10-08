@@ -575,6 +575,7 @@ The moves have empty rule lists in MoveMechanics.ts, PokeApiTranslator.translate
   - ours: absent in RoomMechanics; MoveMechanics.ts:2353 empty.
   - PS: data/moves.ts gravity.condition: "onModifyAccuracy(accuracy) { if (typeof accuracy !== 'number') return; return this.chainModify([6840, 4096]);"
   - fix: add a `gravity` room entry (grounds everyone, 6840/4096 accuracy, blocks Fly/Bounce/etc.).
+  - FIXED b77d97f (a 5-turn field condition kept on both sides: 6840/4096 accuracy, is_grounded, flags.gravity moves fail, Fly / Bounce cancelled on start)
 
 ## Entry hazards (fields.ts HazardMechanics + engine)
 Engine: hazards are stored as booleans `field_effects.{player,opponent}Hazards[name] = true` (TurnMoveExecutor.ts:873-881) and applied on switch-in (TurnShared.ts:524-538). No layers.

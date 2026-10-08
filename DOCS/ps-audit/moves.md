@@ -551,6 +551,7 @@ Each line: ids — PS behaviour (PS data/moves.ts key + decisive field). Severit
 - [med] aqua-ring (2616), ingrain (2003) — residual "this.heal(pokemon.baseMaxhp / 16);" (Ingrain also traps, grounds).
 - [med] safeguard (1778), mist (1174), aurora-veil (3492), wide-guard (2816), quick-guard (2888), crafty-shield* (3294), mat-block* (3208) — side conditions (aurora veil onAnyModifyDamage "return this.chainModify([2732, 4096])" in hail/snow only; wideguard blocks spread moves for the turn). The DM can set some field effects by hand; the moves themselves do nothing.
 - [med] gravity (2353), chilly-reception (4299), teatime (3703) — pseudoWeather 'gravity' (accuracy ×5/3, grounds all, 5 turns); chillyreception "weather: 'snowscape'," + "selfSwitch: true,"; teatime eats every active Pokémon's Berry.
+  - PARTLY b77d97f: Gravity done (field condition on both sides); Chilly Reception, Teatime left
 - [med] trick (1955), switcheroo (2640) — onHit swaps held items ("source.setItem(yourItem)"…).
 - [med] gastro-acid (2492), worry-seed (2566), simple-beam (2864), entrainment (2876), role-play (1967), skill-swap (2066), core-enforcer* (3468) — ability set/suppress; ours only checks the unsuppressable/cannot_be_copied blocks (TurnMoveExecutor.ts:523-533), never changes the ability.
   - PARTLY 2619741: Gastro Acid suppresses the ability; the ability-changing moves are still stubs
