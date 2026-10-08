@@ -1886,6 +1886,27 @@ export function getModifiedMoveType(attacker: any, baseType: string, state?: any
 
   isEvaluatingModifiedMoveType = true;
   try {
+    // The move's own onModifyType (PS data/moves.ts weatherball / terrainpulse / judgment / revelationdance /
+    // aurawheel / ivycudgel / ragingbull): its passive convert_move_type rules whose conditions hold. These moves are
+    // in PS's noModifyType list, so an -ate ability doesn't change them afterwards.
+    if (move) {
+      const ctx = { ...(state?.battleEngine ? state : { battleEngine: state || {} }), attacker, move, isEvaluatingPassive: true };
+      for (const rule of [...(MoveMechanics[moveSlug(move)] || []), ...(move.triggers || [])]) {
+        if (rule.event?.id !== 'passive') continue;
+        const action = (rule.actions || []).find((a: any) => a.id === 'convert_move_type');
+        if (!action || !evaluateAllConditions(rule.conditions, attacker, ctx)) continue;
+        const from = String(action.parameters?.from_type || 'any').toLowerCase();
+        if (from !== 'any' && from !== baseType.toLowerCase()) continue;
+        const to = String(action.parameters?.to_type || baseType).toLowerCase();
+        // PS revelationdance: the user's first type ('???' falls through to the second)
+        if (to === 'user_first_type') {
+          const types = (attacker.types || []).map((t: string) => String(t).toLowerCase()).filter((t: string) => t && t !== '???');
+          return types[0] || baseType;
+        }
+        return to;
+      }
+    }
+
     const directConvert = getDirectConvert(attacker, state);
     if (directConvert) {
       const fromType = (directConvert.from_type || 'normal').toLowerCase();
