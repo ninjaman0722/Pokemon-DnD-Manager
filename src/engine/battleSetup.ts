@@ -150,6 +150,8 @@ export function launchResetUpdates(pkmn: Record<string, any>): Record<string, an
     revertForm(reverted);
     Object.assign(updates, { species_id: reverted.species_id, base_stats: reverted.base_stats, types: reverted.types, sprite_url: reverted.sprite_url ?? null, form_base: null });
     if (reverted.stats) updates.stats = reverted.stats;
+    if (pkmn.form_base.ability_id !== undefined) updates.ability_id = reverted.ability_id;
+    if (pkmn.form_base.weight != null) updates.weight = reverted.weight;
   }
   if (pkmn.once_rules_fired) updates.once_rules_fired = null;
   if (pkmn.battle_state) updates.battle_state = null;

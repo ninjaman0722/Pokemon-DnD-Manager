@@ -322,7 +322,7 @@ export default function DMBattlePage() {
           try {
             const data = await fetchPokemonData(targetForm, combatant.level || 5, roomId);
             if (data) {
-              formStatsObj[targetForm] = { base_stats: data.base_stats, types: data.types || [], sprite_url: data.sprite_url || '' };
+              formStatsObj[targetForm] = { base_stats: data.base_stats, types: data.types || [], sprite_url: data.sprite_url || '', weight: data.weight };
             }
           } catch (e) {
             console.error("Failed to prefetch form stats for", targetForm, e);

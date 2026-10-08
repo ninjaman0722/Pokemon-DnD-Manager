@@ -1,5 +1,6 @@
 // Form changes (Disguise, Ice Face, Gulp Missile, Battle Bond, Zero to Hero, homebrew forms) all run through here.
 // The `change_form` rule action builds a FormChange; nothing in the engine switches forms by species name.
+import { speciesWeight } from './pokedex';
 
 export interface FormChange {
   speciesId?: string;      // the new form's species id
@@ -10,6 +11,8 @@ export interface FormChange {
   stats?: Record<string, number>;
   types?: string[];
   spriteUrl?: string;
+  ability?: string;        // the new form's ability id (PS formeChange isPermanent: Mega Evolution, Tera Shift...)
+  weight?: number;         // the new form's weight in kg
   revertOn?: string;       // 'Faint', 'Switch Out' or 'Faint or Switch Out'
 }
 
@@ -17,6 +20,8 @@ export interface FormChange {
  * Moves `c` into another form. The first change remembers the base form in `form_base`, so revertForm, the
  * revert_on triggers and the battle-start cleanup can restore it. Species, base stats, types and sprite come from
  * the prefetched `form_stats[species]` when there is one; explicit stats / types / sprite override them.
+ * Weight follows the form (PS sim/pokemon.ts setSpecies: `this.weighthg = species.weighthg`): explicit, else the
+ * prefetched form's, else PS's weight for the species id; a form PS doesn't know keeps the current weight.
  */
 export function applyFormChange(c: any, fc: FormChange): boolean {
   if (fc.revert) return revertForm(c);
@@ -28,7 +33,8 @@ export function applyFormChange(c: any, fc: FormChange): boolean {
       base_stats: c.base_stats ? { ...c.base_stats } : null,
       stats: c.stats ? { ...c.stats } : null,
       types: [...(c.types || [])],
-      sprite_url: c.sprite_url ?? null
+      sprite_url: c.sprite_url ?? null,
+      weight: c.weight ?? null
     };
   }
   if (fc.revertOn) c.form_base.revert_on = fc.revertOn;
@@ -42,6 +48,14 @@ export function applyFormChange(c: any, fc: FormChange): boolean {
       if (data.sprite_url) c.sprite_url = data.sprite_url;
       if (c.stats) c.stats = { ...c.base_stats };
     }
+    const weight = fc.weight ?? data?.weight ?? speciesWeight(speciesId);
+    if (weight) c.weight = weight;
+  } else if (fc.weight) {
+    c.weight = fc.weight;
+  }
+  if (fc.ability) {
+    if (c.form_base.ability_id === undefined) c.form_base.ability_id = c.ability_id ?? null;
+    c.ability_id = fc.ability;
   }
   if (fc.stats) {
     c.base_stats = { ...(c.base_stats || {}), ...fc.stats };
@@ -71,6 +85,8 @@ export function revertForm(c: any): boolean {
   c.types = [...(base.types || [])];
   if (base.sprite_url == null) delete c.sprite_url;
   else c.sprite_url = base.sprite_url;
+  if (base.weight != null) c.weight = base.weight;
+  if (base.ability_id !== undefined) c.ability_id = base.ability_id ?? '';
   delete c.form_base;
   return true;
 }

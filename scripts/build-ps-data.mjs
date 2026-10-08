@@ -16,6 +16,8 @@ const { Items } = await import(pathToFileURL(join(psRoot, 'data/items.ts')).href
 
 // PS isNonstandard values that aren't real Gen 9 / past-gen moves. 'Past' moves are kept.
 const SKIP = new Set(['CAP', 'LGPE', 'Custom', 'Future', 'Unobtainable', 'Gigantamax']);
+/** PS toID. */
+const toId = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /** A secondary / self effect without its functions: chance, status, volatileStatus, boosts, self. */
 function effect(e) {
@@ -107,8 +109,61 @@ for (const [id, it] of Object.entries(Items)) {
     if (it.fling.effect) e.fling.effect = true;
   }
   if (it.isBerry) e.isBerry = true;
+  // Mega Stones: base species -> Mega form (PS sim/battle-actions.ts canMegaEvo reads item.megaStone)
+  if (it.megaStone) e.megaStone = Object.fromEntries(Object.entries(it.megaStone).map(([from, to]) => [toId(from), toId(to)]));
+  // PS onTakeItem: `false` = nobody can take it (Ultranecrozium Z); a handler = not from its own species (Mega Stones,
+  // Primal Orbs, masks, plates...: `!item.megaStone?.[source.baseSpecies.baseSpecies]`, itemUser)
+  if (it.onTakeItem === false) e.takeLocked = 'always';
+  else if (typeof it.onTakeItem === 'function') e.takeLocked = (it.itemUser || Object.keys(it.megaStone || {})).map(toId);
+  if (it.isPrimalOrb) e.isPrimalOrb = true;
   if (Object.keys(e).length) items[id] = e;
 }
 const itemsDest = join(dirname(fileURLToPath(import.meta.url)), '../src/engine/data/psItems.json');
 writeFileSync(itemsDest, JSON.stringify(items) + '\n');
 console.log(`psItems.json: ${Object.keys(items).length} items`);
+
+// PS data/pokedex.ts: every species' weight (weightkg; the base forms also by National Dex number, for instances saved
+// with PokéAPI's numeric species id), and the full data of the battle-only forms the special transformations move into
+// (Mega Evolution, Primal Reversion, Ultra Burst, Ogerpon / Terapagos Terastallization) plus Ogerpon's mask forms.
+const { Pokedex } = await import(pathToFileURL(join(psRoot, 'data/pokedex.ts')).href);
+const STAT = { hp: 'hp', atk: 'attack', def: 'defense', spa: 'special-attack', spd: 'special-defense', spe: 'speed' };
+const weights = {};
+const forms = {};
+const formData = s => ({
+  name: s.name,
+  base: toId(s.baseSpecies || s.name),
+  types: s.types.map(t => t.toLowerCase()),
+  base_stats: Object.fromEntries(Object.entries(s.baseStats).map(([k, v]) => [STAT[k], v])),
+  ability: s.abilities[0],
+  weight: s.weightkg,
+});
+for (const [id, s] of Object.entries(Pokedex)) {
+  if (s.isNonstandard === 'CAP' || s.num <= 0) continue;
+  weights[id] = s.weightkg;
+  if (!s.forme && !(s.num in weights)) weights[s.num] = s.weightkg;
+  if (SKIP.has(s.isNonstandard)) continue;
+  if (/^(Mega|Primal)/.test(s.forme || '') || ['Ultra', 'Terastal', 'Stellar'].includes(s.forme) || s.baseSpecies === 'Ogerpon') forms[id] = formData(s);
+}
+// Transformations (see src/engine/transformations.ts). kind mega: one per trainer per battle, needs a Key Stone;
+// primal: automatic on switch-in (PS redorb / blueorb onSwitchIn); signature: the species' own once-per-battle toggle.
+const transformations = [];
+for (const [id, it] of Object.entries(Items)) {
+  if (SKIP.has(it.isNonstandard)) continue;
+  for (const [from, to] of Object.entries(it.megaStone || {})) transformations.push({ kind: 'mega', label: 'Mega Evolve', species: toId(from), item: id, into: toId(to) });
+  if (it.isPrimalOrb) for (const user of it.itemUser) transformations.push({ kind: 'primal', label: 'Primal Reversion', species: toId(user), item: id, into: toId(user + 'primal') });
+}
+// PS canMegaEvo: Mega Rayquaza needs Dragon Ascent and no stone (its altForme's requiredMove)
+for (const [id, s] of Object.entries(Pokedex)) {
+  if (/^Mega/.test(s.forme || '') && s.requiredMove && !SKIP.has(s.isNonstandard)) transformations.push({ kind: 'mega', label: 'Mega Evolve', species: toId(s.baseSpecies), move: toId(s.requiredMove), into: id });
+}
+// PS canUltraBurst: Dusk Mane / Dawn Wings Necrozma holding Ultranecrozium Z
+for (const from of ['necrozmaduskmane', 'necrozmadawnwings']) transformations.push({ kind: 'signature', label: 'Ultra Burst', species: from, item: 'ultranecroziumz', into: 'necrozmaultra' });
+// PS terastallize: Ogerpon -> its mask's Tera form (`species.battleOnly || species.id` + 'tera', 'ogerpon' -> 'ogerpontealtera');
+// Terapagos-Terastal -> Terapagos-Stellar. Tera Shift (Terapagos -> Terastal) is the ability's own switch-in rule.
+for (const mask of ['', 'wellspring', 'hearthflame', 'cornerstone']) {
+  transformations.push({ kind: 'signature', label: 'Terastallize', species: 'ogerpon' + mask, ...(mask ? { item: mask + 'mask' } : {}), into: 'ogerpon' + (mask || 'teal') + 'tera' });
+}
+transformations.push({ kind: 'signature', label: 'Terastallize', species: 'terapagosterastal', into: 'terapagosstellar' });
+const pokedexDest = join(dirname(fileURLToPath(import.meta.url)), '../src/engine/data/psPokedex.json');
+writeFileSync(pokedexDest, JSON.stringify({ weights, forms, transformations }) + '\n');
+console.log(`psPokedex.json: ${Object.keys(weights).length} weights, ${Object.keys(forms).length} forms, ${transformations.length} transformations`);

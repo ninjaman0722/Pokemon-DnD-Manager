@@ -950,7 +950,7 @@ function eatBerry(item: string, eater: any, context: EvaluationContext, result: 
 }
 
 /**
- * PS sim/pokemon.ts transformInto: the user copies the target's stats (not HP), types, ability, stat stages, the crit
+ * PS sim/pokemon.ts transformInto: the user copies the target's stats (not HP), types, ability, weight, stat stages, the crit
  * volatiles and its moves at 5 PP (all undone on switch-out). Fails on a fainted target, one behind a Substitute, or
  * when either one has already transformed.
  */
@@ -965,6 +965,8 @@ function transformInto(user: any, target: any): boolean {
   user.base_stats = { ...target.base_stats, hp: user.base_stats?.hp };
   user.moves_details = Object.fromEntries(Object.entries(target.moves_details || {}).map(([k, m]: [string, any]) => [k, { ...m, pp: 5 }]));
   user.types = [...(target.types || [])];
+  // PS transformInto: this.weighthg = pokemon.weighthg
+  if (target.weight !== undefined) { user.original_weight = user.weight ?? null; user.weight = target.weight; }
   user.sprite_url = target.sprite_url;
   user.ability_id = target.ability_id;
   user.stat_stages = { ...(target.stat_stages || {}) };
