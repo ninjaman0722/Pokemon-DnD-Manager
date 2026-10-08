@@ -1771,6 +1771,26 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts embodyaspectcornerstone.onStart: +1 defense each time the Terastallized Ogerpon starts (its Tera form only)
+  "embody-aspect-cornerstone": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "cannot_be_copied", "parameters": {} }] },
+    { "event": { "id": "on_enter_field", "parameters": {} }, "conditions": [], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "defense", "stages": 1 } }] }
+  ],
+  // PS data/abilities.ts embodyaspecthearthflame.onStart: +1 attack each time the Terastallized Ogerpon starts (its Tera form only)
+  "embody-aspect-hearthflame": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "cannot_be_copied", "parameters": {} }] },
+    { "event": { "id": "on_enter_field", "parameters": {} }, "conditions": [], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "attack", "stages": 1 } }] }
+  ],
+  // PS data/abilities.ts embodyaspectteal.onStart: +1 speed each time the Terastallized Ogerpon starts (its Tera form only)
+  "embody-aspect-teal": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "cannot_be_copied", "parameters": {} }] },
+    { "event": { "id": "on_enter_field", "parameters": {} }, "conditions": [], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "speed", "stages": 1 } }] }
+  ],
+  // PS data/abilities.ts embodyaspectwellspring.onStart: +1 special-defense each time the Terastallized Ogerpon starts (its Tera form only)
+  "embody-aspect-wellspring": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "cannot_be_copied", "parameters": {} }] },
+    { "event": { "id": "on_enter_field", "parameters": {} }, "conditions": [], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "special-defense", "stages": 1 } }] }
+  ],
   "emergency-exit": [
     {
       "event": {
@@ -7886,56 +7906,22 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts terashell.onEffectiveness: at full HP (Terapagos-Terastal), every damaging move but Struggle that
+  // can hit it is not very effective (effectiveness -1, so a double resistance is 0.5x too); Mold Breaker ignores it
   "tera-shell": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Tera Shell is active!"
-          }
-        }
-      ]
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "resist_at_full_hp", "parameters": {} }] }
   ],
+  // PS data/abilities.ts terashift.onSwitchIn: Terapagos becomes Terapagos-Terastal (formeChange permanent: Tera Shell;
+  // updateMaxHp: base HP 90 -> 95 keeps the damage taken)
   "tera-shift": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Tera Shift is active!"
-          }
-        }
-      ]
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "cannot_be_copied", "parameters": {} }] },
+    { "event": { "id": "on_enter_field", "parameters": {} }, "conditions": [{ "id": "check_species", "parameters": { "target": "self", "operator": "Equal To", "species_id": "terapagos" } }], "actions": [{ "id": "change_form", "parameters": { "target": "self", "species_id": "terapagos-terastal", "ability_id": "tera-shell", "hp_change": "floor(221 * [user.level] / 100) - floor(211 * [user.level] / 100)", "log_text": "✨ [name]'s Tera Shift transformed it into its Terastal Form!" } }] }
   ],
+  // PS data/abilities.ts teraformzero.onAfterTerastallization: clears the weather and the terrain (once: it only runs
+  // as Terapagos-Stellar Terastallizes; the Stellar form starts there)
   "teraform-zero": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Teraform Zero is active!"
-          }
-        }
-      ]
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "cannot_be_copied", "parameters": {} }] },
+    { "event": { "id": "on_enter_field", "parameters": {} }, "once": true, "conditions": [], "actions": [{ "id": "set_weather", "parameters": { "weather_name": "Clear", "clear": true } }, { "id": "set_terrain", "parameters": { "terrain_name": "None" } }] }
   ],
   "teravolt": [
     // PS teravolt onModifyMove: move.ignoreAbility = true (breakable abilities); onStart announces it

@@ -1,6 +1,6 @@
 // Form changes (Disguise, Ice Face, Gulp Missile, Battle Bond, Zero to Hero, homebrew forms) all run through here.
 // The `change_form` rule action builds a FormChange; nothing in the engine switches forms by species name.
-import { speciesWeight } from './pokedex';
+import { getPsForm, speciesWeight } from './pokedex';
 
 export interface FormChange {
   speciesId?: string;      // the new form's species id
@@ -41,7 +41,8 @@ export function applyFormChange(c: any, fc: FormChange): boolean {
 
   if (speciesId) {
     c.species_id = speciesId;
-    const data = c.form_stats?.[speciesId];
+    // The prefetched form, else PS's data for the battle-only forms (Terapagos-Terastal...)
+    const data = c.form_stats?.[speciesId] || getPsForm(speciesId);
     if (data) {
       c.base_stats = { ...data.base_stats };
       c.types = [...(data.types || [])];

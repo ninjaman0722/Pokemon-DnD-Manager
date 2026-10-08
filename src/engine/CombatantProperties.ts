@@ -1898,6 +1898,11 @@ export function getModifiedMoveType(attacker: any, baseType: string, state?: any
         const from = String(action.parameters?.from_type || 'any').toLowerCase();
         if (from !== 'any' && from !== baseType.toLowerCase()) continue;
         const to = String(action.parameters?.to_type || baseType).toLowerCase();
+        // PS terablast: the Tera type, only once Terastallized
+        if (to === 'user_tera_type') {
+          if (!attacker.terastallized) continue;
+          return String(attacker.terastallized).toLowerCase();
+        }
         // PS revelationdance: the user's first type ('???' falls through to the second)
         if (to === 'user_first_type') {
           const types = (attacker.types || []).map((t: string) => String(t).toLowerCase()).filter((t: string) => t && t !== '???');

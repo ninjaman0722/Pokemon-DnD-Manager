@@ -202,10 +202,18 @@ export function calculateBaseRawDamage(
   const attackerTypes = attacker.types ? attacker.types.map(t => t.toLowerCase()) : [];
   const modifiedMoveType = getModifiedMoveType(attacker, move.type || 'Normal', state, move);
   const isTypeless = ['none', '???', 'typeless', ''].includes(String(modifiedMoveType || '').toLowerCase());
-  const isStab = !isTypeless && attackerTypes.includes(modifiedMoveType.toLowerCase());
-  const stabMultiplier = isStab 
-    ? getDynamicStabMultiplier(attacker, state, combatContext, BattleConstants.DEFAULT_STAB_MULTIPLIER) 
+  // A Terastallized Pokémon (Ogerpon, Terapagos: the signature transformations) keeps STAB on its pre-Tera types
+  // (PS getTypes(false, true)); its Tera type matching one of them is 2x; Stellar is 2x on those, else 4915/4096
+  // (Terapagos-Stellar never uses the boost up) (PS sim/battle-actions.ts modifyDamage)
+  const tera = String((attacker as any).terastallized || '').toLowerCase();
+  const baseTypes: string[] = ((attacker as any).tera_base_types || []).map((t: string) => String(t).toLowerCase());
+  const moveTypeId = String(modifiedMoveType || '').toLowerCase();
+  const isStab = !isTypeless && (attackerTypes.includes(moveTypeId) || baseTypes.includes(moveTypeId));
+  let stabMultiplier = isStab
+    ? getDynamicStabMultiplier(attacker, state, combatContext, BattleConstants.DEFAULT_STAB_MULTIPLIER)
     : 1.0;
+  if (tera === 'stellar' && !isTypeless) stabMultiplier = isStab ? 2 : 4915 / 4096;
+  else if (tera && tera === moveTypeId && baseTypes.includes(moveTypeId)) stabMultiplier = 2;
 
   // 4. The damage formula in PS order and rounding (sim/battle-actions.ts getDamage + modifyDamage).
   // BasePower event (after the crit is decided): terrain onBasePower in data/moves.ts *terrain conditions, then

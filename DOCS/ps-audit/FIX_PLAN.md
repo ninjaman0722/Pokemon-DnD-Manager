@@ -123,6 +123,12 @@ Kendon's decisions (Oct 2026):
 - **Terastallization: NOT as a general mechanic.**
   - Keep only what the Pokémon whose whole gimmick depends on it need: Ogerpon (masks, Embody Aspect, Ogerpon's Tera forms) and Terapagos (Tera Shift / Tera Shell / Teraform Zero / Stellar form / Tera Starstorm).
   - Implement those as species-specific data (form changes and abilities), with no general Tera button.
+  - DONE as signature transformations (engine/transformations.ts, the same queued-action toggle, once per trainer per
+    battle, offered only to that species): Ogerpon -> its mask's Tera form (pure mask type, Tera STAB 2x, Embody
+    Aspect boost on every start), Terapagos (Tera Shift on entry -> Terastal; Tera Shell; Terastallize -> Stellar,
+    Teraform Zero clears weather and terrain; Tera Starstorm Stellar), Tera Blast takes the Tera type.
+    Not modelled: the Tera 60 BP floor, Tera Blast / Tera Starstorm turning physical and Stellar Tera Blast's 100 BP /
+    drops, Tera Starstorm hitting both foes, Stellar being super effective on a Terastallized target.
 - **Z-moves and Dynamax/Gigantamax: NOT as general mechanics.**
   - Include only a species whose whole gimmick depends on one.
   - By that rule: Necrozma's Ultra Burst (Ultranecrozium Z) is a form change that qualifies.

@@ -705,6 +705,7 @@ function runTurn(
     delete c.pending_action;
     delete c.has_acted;
     delete c.hit_this_turn;
+    delete c.tera_shell_move;
     delete c.damaged_by_this_turn;
   }
 

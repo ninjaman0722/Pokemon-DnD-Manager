@@ -175,7 +175,8 @@ export const ACTIONS: RuleActionDef[] = [
     parameters: [
       { id: 'weather_name', label: 'Weather', type: 'dynamic_list', list_source: 'weather' },
       { id: 'duration', label: 'Turns (0 = until replaced; rocks make it 8)', type: 'number', min: 0, max: 99, default: 5 },
-      { id: 'strong', label: 'Strong weather (only another strong one replaces it; ends when its setter leaves)', type: 'boolean', default: false }
+      { id: 'strong', label: 'Strong weather (only another strong one replaces it; ends when its setter leaves)', type: 'boolean', default: false },
+      { id: 'clear', label: 'With Clear: end any weather, strong ones too (Teraform Zero)', type: 'boolean', default: false }
     ]
   },
   {
@@ -240,6 +241,7 @@ export const ACTIONS: RuleActionDef[] = [
       { id: 'stats', label: 'Base Stat Overrides (JSON)', type: 'string', placeholder: 'e.g. {"speed": 130, "defense": 70}' },
       { id: 'types', label: 'Types (comma-separated)', type: 'string', placeholder: 'e.g. Fire, Electric' },
       { id: 'sprite_url', label: 'Sprite URL', type: 'string', placeholder: '/sprites/...' },
+      { id: 'ability_id', label: 'New Ability (permanent form change, e.g. Tera Shift)', type: 'string', placeholder: 'e.g. tera-shell' },
       { id: 'log_text', label: 'Log Text Override', type: 'string', placeholder: '[name] transformed!' }
     ]
   },
@@ -460,6 +462,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'choice_lock', label: 'Lock Into First Move (Choice)', parameters: [] },
   { id: 'swap_defenses', label: 'Swap Defense and Sp. Def', parameters: [] },
   { id: 'counts_as', label: 'Weather Counts As', parameters: [{ id: 'weather', label: 'Weather', type: 'dynamic_list', list_source: 'weather' }] },
+  { id: 'resist_at_full_hp', label: 'At Full HP, Every Damaging Move Is Not Very Effective (Tera Shell)', parameters: [] },
   { id: 'neutralize_weakness', label: 'Weather: Moves Super Effective on a Type Are Neutral on It (Strong Winds)', parameters: [{ id: 'type', label: 'Type', type: 'string', default: 'Flying' }] },
   { id: 'multiply_base_power', label: 'Multiply Move Base Power (terrain; gate with conditions)', parameters: [{ id: 'multiplier', label: 'Multiplier (number or fraction, e.g. 5325/4096)', type: 'string', default: '1.3' }] },
   // Move mechanics (on a move's own rules; the move executor reads them)

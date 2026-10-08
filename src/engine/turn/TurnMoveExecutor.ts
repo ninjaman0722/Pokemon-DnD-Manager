@@ -905,6 +905,16 @@ export function executeMoveAction(
       // Levitate / a grounded Flying type (PS runImmunity, isGrounded) and ignoreImmunity (Scrappy)
       if ((moveData.category || '').toLowerCase() !== 'status') {
         res.multiplier = getMoveTypeMultiplier(moveType, target, session, { ...engineContext, attacker: actor });
+        // PS terashell.onEffectiveness: at full HP every move that can hit is not very effective (-1), for the whole
+        // move (effectState.resisted until onAnyAfterMove); not Struggle; Mold Breaker ignores it
+        const shellKey = `${actor.id}:${moveName}`;
+        if (res.multiplier > 0 && toPsId(moveName) !== 'struggle' && !attackerBypasses &&
+            (target.current_hp >= target.max_hp || target.tera_shell_move === shellKey) &&
+            checkDynamicProperty(target, engineContext, 'resist_at_full_hp')) {
+          if (target.tera_shell_move !== shellKey) nextLogs.push(`🐢 ${targetLogName} made its shell gleam! It's distorting type matchups!`);
+          target.tera_shell_move = shellKey;
+          res.multiplier = 0.5;
+        }
       }
 
       let wasAbsorbed = false;

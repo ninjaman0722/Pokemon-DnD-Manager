@@ -4029,17 +4029,14 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts terablast.onModifyType: the Tera type once Terastallized (only Ogerpon / Terapagos can: Kendon's
+  // signature-only Tera); otherwise a plain Normal move
   "tera-blast": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "user_tera_type"}}]}
+  ],
+  // PS data/moves.ts terastarstorm.onModifyType: Stellar when the user is Terapagos-Stellar (Stellar hits every type neutrally)
+  "tera-starstorm": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "species_id": "terapagos-stellar"}}], "actions": [{"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "stellar"}}]}
   ],
   // PS data/moves.ts populationbomb: multiaccuracy
   "population-bomb": [

@@ -22,6 +22,8 @@ export interface Transformation {
   move?: string;
   /** The form it becomes: a PS species id, or a homebrew species id (its data prefetched into form_stats). */
   into: string;
+  /** A signature Terastallization's Tera type (Ogerpon: its mask's type; Terapagos: 'stellar'). */
+  tera_type?: string;
 }
 
 const OFFICIAL = PS_POKEDEX.transformations as Transformation[];
@@ -103,6 +105,13 @@ export function applyTransformation(c: any, t: Transformation): string {
     c.max_hp = newMax;
   }
   c.special_form = t.kind === 'mega' ? 'mega' : toPsId(t.label);
+  // PS terastallize: `pokemon.terastallized = type`; getTypes() is then just the Tera type (Stellar keeps its types);
+  // the types before it still give STAB (getTypes(false, true))
+  if (t.tera_type) {
+    c.terastallized = t.tera_type.toLowerCase();
+    c.tera_base_types = [...(c.types || [])];
+    if (c.terastallized !== 'stellar') c.types = [c.terastallized];
+  }
   const into = ps?.name || t.into;
   if (t.kind === 'mega') return `💎 ${name} has Mega Evolved into ${into}!`;
   if (t.kind === 'primal') return `🌋 ${name}'s Primal Reversion! It reverted to its primal form!`;

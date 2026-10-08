@@ -160,10 +160,12 @@ for (const [id, s] of Object.entries(Pokedex)) {
 for (const from of ['necrozmaduskmane', 'necrozmadawnwings']) transformations.push({ kind: 'signature', label: 'Ultra Burst', species: from, item: 'ultranecroziumz', into: 'necrozmaultra' });
 // PS terastallize: Ogerpon -> its mask's Tera form (`species.battleOnly || species.id` + 'tera', 'ogerpon' -> 'ogerpontealtera');
 // Terapagos-Terastal -> Terapagos-Stellar. Tera Shift (Terapagos -> Terastal) is the ability's own switch-in rule.
+// The Tera type is the species' requiredTeraType (Ogerpon: its mask's type; Terapagos: Stellar)
 for (const mask of ['', 'wellspring', 'hearthflame', 'cornerstone']) {
-  transformations.push({ kind: 'signature', label: 'Terastallize', species: 'ogerpon' + mask, ...(mask ? { item: mask + 'mask' } : {}), into: 'ogerpon' + (mask || 'teal') + 'tera' });
+  const from = 'ogerpon' + mask;
+  transformations.push({ kind: 'signature', label: 'Terastallize', species: from, ...(mask ? { item: mask + 'mask' } : {}), into: 'ogerpon' + (mask || 'teal') + 'tera', tera_type: Pokedex[from].requiredTeraType.toLowerCase() });
 }
-transformations.push({ kind: 'signature', label: 'Terastallize', species: 'terapagosterastal', into: 'terapagosstellar' });
+transformations.push({ kind: 'signature', label: 'Terastallize', species: 'terapagosterastal', into: 'terapagosstellar', tera_type: Pokedex.terapagosstellar.requiredTeraType.toLowerCase() });
 const pokedexDest = join(dirname(fileURLToPath(import.meta.url)), '../src/engine/data/psPokedex.json');
 writeFileSync(pokedexDest, JSON.stringify({ weights, forms, transformations }) + '\n');
 console.log(`psPokedex.json: ${Object.keys(weights).length} weights, ${Object.keys(forms).length} forms, ${transformations.length} transformations`);

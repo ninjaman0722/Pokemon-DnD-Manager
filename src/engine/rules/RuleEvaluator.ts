@@ -411,7 +411,9 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       const want = norm(params.species_id);
       const forms = params.include_forms === true || norm(params.include_forms) === 'true';
       // another Pokémon counts only while it hasn't fainted (PS ally.fainted: Commander)
-      return is(op, list.some(r => (r.id === user.id || r.current_hp > 0) && (norm(r.species_id) === want || (forms && norm(r.species_id).startsWith(want + '-')))));
+      // PokéAPI instances store the National Dex number as species_id ('746'); their species name is `name`
+      const speciesOf = (r: any) => norm(/^\d+$/.test(String(r.species_id ?? '').trim()) ? r.name : r.species_id);
+      return is(op, list.some(r => (r.id === user.id || r.current_hp > 0) && (speciesOf(r) === want || (forms && speciesOf(r).startsWith(want + '-')))));
     }
 
     case 'check_nature_lowers': {
@@ -895,6 +897,12 @@ export function setFieldEffect(kind: 'weather' | 'terrain' | 'room', value: stri
     field.trickRoom = false;
     return `🌀 ${name} returned the twisted dimensions to normal!`;
   }
+  // PS field.clearWeather (Teraform Zero): ends any weather, strong ones too
+  if (kind === 'weather' && none(value) && (params.clear === true || norm(params.clear) === 'true')) {
+    if (none(current)) return null;
+    Object.assign(field, { weather: 'Clear', weather_strong: null, weather_source: null, weather_turns: null });
+    return `🌤️ ${name} cleared the ${current}!`;
+  }
   if (kind === 'weather') {
     const strong = params.strong === true || norm(params.strong) === 'true';
     if (field.weather_strong && !none(current) && !strong) return null;
@@ -1245,6 +1253,8 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
             stats,
             types,
             spriteUrl: params.sprite_url,
+            // PS formeChange isPermanent (Tera Shift): the form's ability replaces the current one
+            ability: params.ability_id || undefined,
             revertOn: params.revert_on && params.revert_on !== 'Never' ? params.revert_on : undefined,
             logText: params.log_text
           });
