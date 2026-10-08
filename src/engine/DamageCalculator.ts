@@ -174,13 +174,22 @@ export function calculateBaseRawDamage(
   // PS bodypress overrideOffensiveStat 'def': the user's own Defense (with its stages) in place of Attack
   const customOffenseStat = rules.find(r => r.actions.some(a => a.id === 'scale_by_stat'))
     ?.actions.find(a => a.id === 'scale_by_stat')?.parameters?.stat;
+  // PS foulplay overrideOffensivePokemon 'target': the target's level, nature and stages (calculateStat), then the
+  // user's own ModifyAtk (its Choice Band / Huge Power and damage-step modifiers)
+  const offenseFromTarget = rules.some(r => r.actions.some(a => a.id === 'use_target_offense'));
+  const offense = (stat: string) => offenseFromTarget
+    ? psModify(getEffectiveStat(defender, stat, combatContext, isCrit, false, ignoreAttackerStages, false),
+      chainModifiers([...getPassiveStatModifiers(attacker, combatContext, stat), ...stepMods('attack')]))
+    : getEffectiveStat(attacker, stat, combatContext, isCrit, false, ignoreAttackerStages, true, stepMods('attack'));
+  // PS darkestlariat / sacredsword ignoreDefensive: the target's defense stages count as 0
+  const ignoreDefenseStages = ignoreDefenderStages || rules.some(r => r.actions.some(a => a.id === 'ignore_defense_stages'));
   let attackStat: number, defenseStat: number;
   if (move.category === 'physical') {
-    attackStat = getEffectiveStat(attacker, customOffenseStat || 'attack', combatContext, isCrit, false, ignoreAttackerStages, true, stepMods('attack'));
-    defenseStat = getEffectiveStat(defender, customDefenseStat || 'defense', combatContext, isCrit, true, ignoreDefenderStages, true, stepMods('defense'));
+    attackStat = offense(customOffenseStat || 'attack');
+    defenseStat = getEffectiveStat(defender, customDefenseStat || 'defense', combatContext, isCrit, true, ignoreDefenseStages, true, stepMods('defense'));
   } else if (move.category === 'special') {
-    attackStat = getEffectiveStat(attacker, customOffenseStat || 'special-attack', combatContext, isCrit, false, ignoreAttackerStages, true, stepMods('attack'));
-    defenseStat = getEffectiveStat(defender, customDefenseStat || 'special-defense', combatContext, isCrit, true, ignoreDefenderStages, true, stepMods('defense'));
+    attackStat = offense(customOffenseStat || 'special-attack');
+    defenseStat = getEffectiveStat(defender, customDefenseStat || 'special-defense', combatContext, isCrit, true, ignoreDefenseStages, true, stepMods('defense'));
   } else {
     // Status moves do 0 direct damage
     return 0;

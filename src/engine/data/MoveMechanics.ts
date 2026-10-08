@@ -3737,6 +3737,17 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "body-press": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "scale_by_stat", "parameters": { "stat": "defense" } }] }
   ],
+  // PS data/moves.ts foulplay overrideOffensivePokemon: 'target' (sim/battle-actions.ts getDamage: the target's Attack and stages)
+  "foul-play": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "use_target_offense", "parameters": {} }] }
+  ],
+  // PS data/moves.ts darkestlariat / sacredsword ignoreDefensive: true (defense stages 0); ignoreEvasion comes from psMoves.json
+  "darkest-lariat": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "ignore_defense_stages", "parameters": {} }] }
+  ],
+  "sacred-sword": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "ignore_defense_stages", "parameters": {} }] }
+  ],
   "snap-trap": [
     {
       "event": {
