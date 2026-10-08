@@ -290,6 +290,13 @@ export const ItemMechanics: Record<string, Rule[]> = {
   // PS data/items.ts utilityumbrella + sim/pokemon.ts effectiveWeather: the holder ignores sun and rain (their damage
   // changes on its side, Weather Ball, Solar Beam, Hydration, Rain Dish, Chlorophyll, Swift Swim...)
   "utility-umbrella": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "ignore_weather", parameters: { weathers: "Sun,Rain" } }] }],
+  // PS data/items.ts abilityshield: onSetAbility null; Neutralizing Gas / Gastro Acid (sim/pokemon.ts ignoringAbility) and
+  // Mold Breaker (sim/battle.ts suppressingAbility) don't reach the holder's ability
+  "ability-shield": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "protect_ability", parameters: {} }] }],
+  // PS data/items.ts ringtarget onNegateImmunity false: the holder's type immunities are gone
+  "ring-target": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "negate_type_immunity", parameters: {} }] }],
+  // PS data/items.ts adrenalineorb.onAfterBoost: Intimidate (even blocked) -> +1 Speed, used up
+  "adrenaline-orb": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "intimidate_reaction", parameters: { stat: "Speed", stages: 1, even_if_blocked: true, consume: true } }] }],
   // PS data/items.ts floatstone.onModifyWeight: trunc(weighthg / 2)
   "float-stone": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "modify_weight", parameters: { multiplier: "1/2" } }] }

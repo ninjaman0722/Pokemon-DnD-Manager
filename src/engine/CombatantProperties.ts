@@ -624,12 +624,22 @@ function actionProvides(action: any, actionId: string): Record<string, any> | nu
 }
 
 /**
+ * PS data/items.ts abilityshield (protect_ability on the held item): the holder's ability can't be changed
+ * (onSetAbility), suppressed by Gastro Acid / Neutralizing Gas (sim/pokemon.ts ignoringAbility) or ignored by Mold
+ * Breaker (sim/battle.ts suppressingAbility). ignoreKlutz: Klutz doesn't stop it; Magic Room does.
+ */
+export function hasAbilityShield(c: any, state?: any): boolean {
+  if (!c || c.held_item_consumed || isMagicRoomActive(state)) return false;
+  return getItemTriggers(c).some((r: any) => r.event?.id === 'passive' && (r.actions || []).some((a: any) => a.id === 'protect_ability'));
+}
+
+/**
  * Whether a combatant's ability is switched off: by a status whose rules say suppress_ability (Gastro Acid), or by
  * another active Pokémon whose ability has suppress_field_abilities (Neutralizing Gas). Unsuppressable abilities
  * (Battle Bond) never are.
  */
 export function isAbilitySuppressed(combatant: any, state: any): boolean {
-  if (!combatant || abilityHas(combatant, 'unsuppressable')) return false;
+  if (!combatant || abilityHas(combatant, 'unsuppressable') || hasAbilityShield(combatant, state)) return false;
   const others = state?.battleEngine?.combatants || state?.combatants || [];
   return (combatant.status_conditions || []).some((s: any) =>
     (StatusMechanics[(s.type || s || '').toLowerCase()] || []).some(r => r.actions?.some(a => a.id === 'suppress_ability'))
@@ -1189,7 +1199,7 @@ function auraModifiers(holders: any[], move: any, state: any): number[] {
  * Ghost): a type that would make the move miss counts as neutral, the others still apply. Homebrew:
  * ignore_type_immunity { move_types: 'normal,fighting' }.
  */
-export function typeMultiplierIgnoringImmunity(attacker: any, moveType: string, defenderTypes: string[], state: any, customTypes: Record<string, any> = {}): number {
+export function typeMultiplierIgnoringImmunity(attacker: any, moveType: string, defenderTypes: string[], state: any, customTypes: Record<string, any> = {}, defender?: any): number {
   // PS deltastream.onEffectiveness: in Strong Winds a move super effective on the Flying type is neutral on that type
   // (a passive neutralize_weakness on the effective weather; off under Cloud Nine / Air Lock)
   const fieldState = state?.battleEngine ? state : { battleEngine: state || {}, session: state?.session };
@@ -1201,7 +1211,10 @@ export function typeMultiplierIgnoringImmunity(attacker: any, moveType: string, 
     return m > 1 && neutral.includes(String(t).toLowerCase()) ? 1 : m;
   };
   const mult = neutral.length > 0 ? defenderTypes.reduce((m, t) => m * perType(t), 1) : getTypeMultiplier(moveType, defenderTypes, customTypes);
-  if (mult !== 0 || !attacker) return mult;
+  if (mult !== 0) return mult;
+  // PS data/items.ts ringtarget onNegateImmunity false: the holder's types give no immunity (Normal hits a Ghost)
+  if (defender && checkDynamicProperty(defender, state, 'negate_type_immunity')) return defenderTypes.reduce((m, t) => m * (perType(t) || 1), 1);
+  if (!attacker) return mult;
   const ignores = getPassiveActionParameters(attacker, state, 'ignore_type_immunity').some((p: any) =>
     String(p.parameters?.move_types || '').toLowerCase().split(',').map(s => s.trim()).includes(String(moveType).toLowerCase()));
   if (!ignores) return mult;
@@ -1666,7 +1679,7 @@ export function isBreakableAbility(c: any): boolean {
 /** Whether `state.attacker` ignores the holder's ability right now: it bypasses abilities and this one is breakable. */
 export function isAbilityBypassedFor(holder: any, state?: any): boolean {
   const attacker = state?.attacker;
-  if (!holder || !attacker || attacker.id === holder.id) return false;
+  if (!holder || !attacker || attacker.id === holder.id || hasAbilityShield(holder, state)) return false;
   return isBreakableAbility(holder) && doesAttackerBypassAbilities(attacker, state);
 }
 

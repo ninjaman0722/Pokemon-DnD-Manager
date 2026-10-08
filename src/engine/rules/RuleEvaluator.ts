@@ -21,6 +21,7 @@ import {
   isBreakableAbility,
   makesContact,
   isAbilityBypassedFor,
+  hasAbilityShield,
   evaluateStatStageReduction,
   formatAbilityName,
   getAbilityStatusOverrideKey,
@@ -1349,6 +1350,12 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
             result.badges.push('❌ But it failed!');
             continue;
           }
+          // PS abilityshield.onSetAbility: return null (a swap needs both sides' abilities to change)
+          const shielded = [t, ...(isTrue(params.swap) && src ? [src] : [])].find(c => hasAbilityShield(c, engineState(context)));
+          if (shielded) {
+            result.badges.push(`🛡️ ${nameOf(shielded)}'s Ability Shield blocked the ability change!`);
+            continue;
+          }
           const old = abilityOf(t);
           giveAbility(t, newAbility);
           if (isTrue(params.swap) && src && src.id !== t.id) giveAbility(src, old);
@@ -1368,6 +1375,8 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         const state = engineState(context);
         const swap = params.mode === 'swap';
         if (attacker.ability_id === user.ability_id || checkDynamicProperty(attacker, state, 'unsuppressable')) break;
+        // PS abilityshield.onSetAbility (either side's ability would change)
+        if (hasAbilityShield(attacker, state) || (swap && hasAbilityShield(user, state))) break;
         if (swap && checkDynamicProperty(attacker, state, 'cannot_be_copied')) break;
         const mine = abilityOf(user);
         const theirs = abilityOf(attacker);
@@ -1383,6 +1392,8 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         const combatants = combatantsOf(context);
         const selector = params.target_selector || params.target || 'opponent';
         const copyable = (c: any) => c.ability_id && c.ability_id !== 'none' && !checkDynamicProperty(c, engineState(context), 'cannot_be_copied');
+        // PS abilityshield.onSetAbility: the holder's own Trace / Receiver can't change its ability either
+        if (hasAbilityShield(user, engineState(context))) break;
         let candidates: any[] = [];
         if (selector === 'opponent') {
           candidates = combatants.filter((c: any) => c.side !== user.side && c.current_hp > 0 && copyable(c));
@@ -2003,6 +2014,18 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     const isOpponentCaused = !!mod.foeCaused || (!!cause && cause.id !== t.id);
     // Mold Breaker ignores breakable Simple / Contrary / Clear Body... (PS ignoringAbility), only for its own effects
     const abilityIgnored = isOpponentCaused && !!cause && cause.id !== t.id && isBreakableAbility(t) && doesAttackerBypassAbilities(cause, state);
+    // PS adrenalineorb.onAfterBoost: Intimidate raises Speed even when an ability / Clear Amulet blocks the drop, but
+    // not when Attack is already at -6 (boost.atk === 0) or Speed at +6; the orb is used up (intimidate_reaction
+    // with even_if_blocked)
+    if (mod.source === 'intimidate' && stages < 0 && getStatStageValue(t.stat_stages || {}, stat) > -6) {
+      for (const p of getPassiveActionParameters(t, state, 'intimidate_reaction')) {
+        if (!isTrue(p.parameters?.even_if_blocked)) continue;
+        const boostStat = p.parameters?.stat || 'Speed';
+        if (getStatStageValue(t.stat_stages || {}, normalizeStatKey(boostStat)) >= 6) continue;
+        res.statModifications.push({ targetId: t.id, stat: boostStat, stages: Number(p.parameters?.stages) || 1, sourceId: t.id });
+        if (isTrue(p.parameters?.consume)) herbsUsed.add(t);
+      }
+    }
     if (stages !== 0 && !abilityIgnored) {
       for (const act of getPassiveActionParameters(t, state, 'multiply_stat_stages')) {
         const m = parseFloat(act.parameters?.multiplier);
@@ -2039,6 +2062,7 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     // PS rattled.onAfterBoost: an Intimidate Attack drop that went through raises another stat
     if (mod.source === 'intimidate' && stages < 0) {
       for (const p of getPassiveActionParameters(t, state, 'intimidate_reaction')) {
+        if (isTrue(p.parameters?.even_if_blocked)) continue;
         res.statModifications.push({ targetId: t.id, stat: p.parameters?.stat || 'Speed', stages: Number(p.parameters?.stages) || 1, sourceId: t.id });
       }
     }

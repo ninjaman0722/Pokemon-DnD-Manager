@@ -20,7 +20,8 @@ const moves: Record<string, any> = {
   Splash: mv('Splash', 'normal', 'status', 0, null),
   Flamethrower: mv('Flamethrower', 'fire', 'special', 90),
   'Weather Ball': mv('Weather Ball', 'normal', 'special', 50),
-  Thunder: mv('Thunder', 'electric', 'special', 110, 70)
+  Thunder: mv('Thunder', 'electric', 'special', 110, 70),
+  'Simple Beam': mv('Simple Beam', 'normal', 'status', 0)
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -166,6 +167,41 @@ describe('Utility Umbrella (PS data/items.ts utilityumbrella, sim/pokemon.ts eff
     // 24 + the sandstorm's 1/16 chip (12) on the Normal target; without it Rock 100 BP = 46 + 12
     expect(turn('Weather Ball', charm, {}, { session: { field_effects: { weather: 'Sandstorm' } } }).dealt).toBe(36);
     expect(turn('Weather Ball', {}, {}, { session: { field_effects: { weather: 'Sandstorm' } } }).dealt).toBe(58);
+  });
+});
+
+describe('Ability Shield, Ring Target, Adrenaline Orb', () => {
+  it("official: Ability Shield (PS abilityshield onSetAbility; Mold Breaker via sim/battle.ts suppressingAbility): Simple Beam fails, a Mold Breaker's Earth Power still misses the Levitate holder", () => {
+    expect(turn('Simple Beam', {}, { ability_id: 'levitate' }).f.ability_id).toBe('simple');
+    expect(turn('Simple Beam', {}, { ability_id: 'levitate', held_item_id: 'ability-shield' }).f.ability_id).toBe('levitate');
+    expect(turn('Earth Power', { ability_id: 'mold-breaker' }, { ability_id: 'levitate' }).dealt).toBeGreaterThan(0);
+    expect(turn('Earth Power', { ability_id: 'mold-breaker' }, { ability_id: 'levitate', held_item_id: 'ability-shield' }).dealt).toBe(0);
+  });
+  it('official: Ring Target (PS ringtarget onNegateImmunity false): Tackle hits a Ghost holder for 19 (0 without)', () => {
+    expect(turn('Tackle', {}, { types: ['ghost'] }).dealt).toBe(0);
+    expect(turn('Tackle', {}, { types: ['ghost'], held_item_id: 'ring-target' }).dealt).toBe(19);
+  });
+  const intimidated = (holder: Record<string, any>) => {
+    const a = mon('a', 'player'), f = mon('f', 'opponent', holder), g = mon('g', 'player', { ability_id: 'intimidate' });
+    const res = resolveTurn([a, f], [a, f, g], { active_pokemon_ids: ['a', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'SWITCH', newPokemonId: 'g' }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, {});
+    return res.updatedCombatants!.find((c: any) => c.id === 'f');
+  };
+  it('official: Adrenaline Orb (PS adrenalineorb.onAfterBoost): Intimidate -> -1 Atk, +1 Spe, used up; also when Clear Body blocks the drop; not at -6 Attack', () => {
+    const f = intimidated({ held_item_id: 'adrenaline-orb' });
+    expect(f.stat_stages.attack).toBe(-1);
+    expect(f.stat_stages.speed).toBe(1);
+    expect(f.held_item_consumed).toBe(true);
+    const blocked = intimidated({ held_item_id: 'adrenaline-orb', ability_id: 'clear-body' });
+    expect(blocked.stat_stages.attack ?? 0).toBe(0);
+    expect(blocked.stat_stages.speed).toBe(1);
+    expect(intimidated({ held_item_id: 'adrenaline-orb', stat_stages: { attack: -6 } }).stat_stages.speed ?? 0).toBe(0);
+  });
+  it('homebrew: custom items with protect_ability / negate_type_immunity / an even_if_blocked intimidate_reaction', () => {
+    const rule = (id: string, parameters: Record<string, any> = {}) => item([{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id, parameters }] }]);
+    expect(turn('Simple Beam', {}, { ability_id: 'levitate', ...rule('protect_ability') }).f.ability_id).toBe('levitate');
+    expect(turn('Tackle', {}, { types: ['ghost'], ...rule('negate_type_immunity') }).dealt).toBe(19);
+    expect(intimidated({ ability_id: 'clear-body', ...rule('intimidate_reaction', { stat: 'Defense', stages: 2, even_if_blocked: true }) }).stat_stages.defense).toBe(2);
   });
 });
 
