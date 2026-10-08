@@ -35,6 +35,8 @@ export interface StatusDuration {
   tick_text?: string;
   /** The Pokémon loses this type while it lasts (Normal if none is left); restored when it ends (PS roost.onType). */
   removes_type?: string;
+  /** With removes_type: that type becomes this one instead of going (PS doubleshock / burnup setType: '???'). */
+  replace_with?: string;
   /** It only starts on a Pokémon that isn't grounded (PS smackdown.condition.onStart: Flying, Levitate...). */
   needs_airborne?: boolean;
   /** Statuses it removes from the Pokémon as it starts; having one also counts as airborne (Smack Down vs Fly). */
@@ -85,6 +87,9 @@ export const StatusDurations: Record<string, StatusDuration> = {
   octolock: { ends_with_source: true },
   // PS moves.ts roost: self volatileStatus 'roost', duration 1, onType removes Flying (Gen 5+: Normal if nothing is left)
   roost: { turns: 1, removes_type: 'flying' },
+  // PS moves.ts doubleshock / burnup self.onHit: setType(types with Electric / Fire -> '???') until it switches out
+  doubleshock: { removes_type: 'electric', replace_with: '???' },
+  burnup: { removes_type: 'fire', replace_with: '???' },
   // PS moves.ts helpinghand.condition: duration 1, onBasePower chainModify([6144, 4096]) on the ally's moves this turn
   helpinghand: { turns: 1 },
   // PS moves.ts followme / ragepowder condition: duration 1 (the user draws the foes' single-target moves this turn)
@@ -231,6 +236,28 @@ const flinch: Rule[] = [
 ];
 
 export const StatusMechanics: Record<string, Rule[]> = {
+  // PS data/moves.ts minimize.condition: onSourceModifyDamage chainModify(2) and onAccuracy true for flags.minimize
+  // moves (Stomp, Body Slam, Heavy Slam, Dragon Rush...)
+  "minimize": [
+    { event: { id: "passive", parameters: { owner: "Target" } }, conditions: [{ id: "check_move_flag", parameters: { operator: "Equal To", flag_value: "minimize" } }], actions: [
+      { id: "multiply_damage", parameters: { multiplier: 2, step: "Damage" } },
+      { id: "always_hit", parameters: {} }
+    ] }
+  ],
+  // PS data/moves.ts glaiverush.condition: until the user's next move, every move hits it (onAccuracy true) for double
+  // damage (onSourceModifyDamage chainModify(2)); onBeforeMove removes it (TurnResolver)
+  "glaive rush": [
+    { event: { id: "passive", parameters: { owner: "Target" } }, conditions: [], actions: [
+      { id: "multiply_damage", parameters: { multiplier: 2, step: "Damage" } },
+      { id: "always_hit", parameters: {} }
+    ] }
+  ],
+  // PS data/moves.ts followme / ragepowder condition.onFoeRedirectTarget: the foes' single-target moves go to the
+  // holder; Rage Powder only for attackers that powder can affect (runStatusImmunity('powder'))
+  "follow me": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "redirect_moves", parameters: {} }] }],
+  "rage powder": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "redirect_moves", parameters: { powder: true } }] }],
+  // PS data/moves.ts imprison.condition.onFoeBeforeMove: a foe can't use a move the holder also knows (not Struggle)
+  "imprison": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "imprison_moves", parameters: {} }] }],
   // PS data/moves.ts helpinghand.condition.onBasePower: chainModify([6144, 4096])
   "helping hand": [
     { event: { id: "passive", parameters: { owner: "Attacker" } }, conditions: [], actions: [{ id: "multiply_base_power", parameters: { multiplier: "6144/4096" } }] }

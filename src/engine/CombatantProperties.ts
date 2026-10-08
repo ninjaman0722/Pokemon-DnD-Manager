@@ -492,6 +492,22 @@ const ACTION_TO_PROPERTY_MAP: Record<string, string> = {
   'dry_skin_active': 'dry_skin_active'
 };
 
+/**
+ * getPassiveActionParameters plus the holder's statuses and its side's conditions (StatusMechanics /
+ * SideConditionMechanics passives): Follow Me, Imprison, Minimize, the Water Pledge rainbow.
+ */
+export function getHolderPassives(combatant: any, state: any, actionId: string): any[] {
+  if (!combatant) return [];
+  const baseContext = state ? (state.battleEngine ? state : { battleEngine: state }) : { battleEngine: {} };
+  const ctx = { attacker: combatant, target: baseContext.target || baseContext.defender, defender: baseContext.defender || baseContext.target, ...baseContext, isEvaluatingPassive: true };
+  const extra = [
+    ...(combatant.status_conditions || []).flatMap((s: any) => StatusMechanics[String(s?.type || '').toLowerCase()] || []),
+    ...sideConditionRules(combatant, baseContext.session)
+  ].filter((r: any) => r.event?.id === 'passive' && evaluateAllConditions(r.conditions, combatant, ctx))
+    .flatMap((r: any) => (r.actions || []).filter((a: any) => a.id === actionId).map((a: any) => ({ parameters: a.parameters, source: 'status' })));
+  return [...getPassiveActionParameters(combatant, state, actionId), ...extra];
+}
+
 export function getPassiveActionParameters(combatant: any, state: any, actionId: string): any[] {
   if (!combatant) return [];
   const results: any[] = [];
@@ -1102,7 +1118,7 @@ export function getDamageModifiers(
     // A volatile's base-power boost (PS helpinghand.condition.onBasePower); status damage penalties (burn) are
     // applied separately (statusDamageModifiers)
     const statusRules = (holder.status_conditions || []).flatMap((s: any) => StatusMechanics[String(s?.type || s || '').toLowerCase()] || [])
-      .filter((r: any) => r.actions?.every((a: any) => a.id === 'multiply_base_power'));
+      .filter((r: any) => r.event?.parameters?.owner || r.actions?.every((a: any) => a.id === 'multiply_base_power'));
     for (const rule of [...abilityRules, ...itemRules, ...statusRules]) {
       if (rule.event?.id !== 'passive' && rule.event?.id !== 'on_damage_calculation') continue;
       const actions = (rule.actions || []).filter((a: any) =>

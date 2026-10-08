@@ -20,6 +20,7 @@ import {
   getCritChance,
   resolveCustomAbilityLog,
   getPassiveActionParameters,
+  getHolderPassives,
   getModifiedMoveType,
   isTargetImmuneToPriority,
   terrainBlocksPriority,
@@ -117,6 +118,14 @@ export function executeMoveAction(
   }
   if (!bouncedMove && actor.status_conditions?.some((s: any) => statusId(s.type) === 'torment') && sameMove(actor.last_move_used) && toPsId(moveName) !== 'struggle') {
     nextLogs.push(`❌ ${actorLogName} can't use ${moveName.replace(/-/g, ' ')} twice in a row because of Torment!`);
+    return;
+  }
+
+  // PS imprison.condition.onFoeBeforeMove: a foe holding Imprison that also knows this move stops it (not Struggle)
+  const jailer = bouncedMove || toPsId(moveName) === 'struggle' ? null : activeStates.find((o: any) => o.side !== actor.side && o.current_hp > 0 &&
+    Object.keys(o.moves_details || {}).some(sameMove) && getHolderPassives(o, engineContext, 'imprison_moves').length > 0);
+  if (jailer) {
+    nextLogs.push(`🔒 ${actorLogName} can't use the sealed ${moveName.replace(/-/g, ' ')}! (${jailer.name || jailer.species_id}'s Imprison)`);
     return;
   }
 
@@ -611,9 +620,20 @@ export function executeMoveAction(
       }
       res.targetId = resolvedTargetId;
 
-      // Lightning Rod / Storm Drain draw a single-target move of their type (PS onAnyRedirectTarget); Follow Me's
-      // redirectMap (priority 1) wins
-      if (preview.targetResolutions.length === 1 && res.targetId !== actor.id && !redirectMap[res.targetId]) {
+      // PS followme / ragepowder onFoeRedirectTarget (priority 1, before Lightning Rod; sim/pokemon.ts getMoveTargets: not
+      // a tracksTarget move: Snipe Shot, Stalwart, Propeller Tail = track_target): a foe's single-target move goes to the holder
+      const tracksTarget = getMovePassiveParams(actor, moveData, engineContext, 'track_target').length > 0;
+      const singleTarget = new Set(preview.targetResolutions.map((r: any) => r.targetId)).size === 1 && res.targetId !== actor.id &&
+        (psTarget ? ['normal', 'any', 'adjacentFoe', 'randomNormal'].includes(psTarget) : !isStatusCategory || String(moveData.target || 'selected-pokemon') === 'selected-pokemon');
+      const drawer = !tracksTarget && singleTarget ? activeStates.find((o: any) => o.side !== actor.side && o.current_hp > 0 && o.id !== res.targetId &&
+        getHolderPassives(o, engineContext, 'redirect_moves').some((p: any) => !p.parameters?.powder ||
+          !((actor.types || []).some((t: string) => t.toLowerCase() === 'grass') || checkDynamicProperty(actor, engineContext, 'powder_immunity')))) : null;
+      if (drawer) {
+        nextLogs.push(`🎯 ${drawer.name || drawer.species_id} drew the attack!`);
+        res.targetId = drawer.id;
+      }
+      // Lightning Rod / Storm Drain draw a single-target move of their type (PS onAnyRedirectTarget)
+      if (preview.targetResolutions.length === 1 && res.targetId !== actor.id && !redirectMap[res.targetId] && !tracksTarget && !drawer) {
         const redirectType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext, moveData);
         const rod = findMoveRedirector(actor, moveData, redirectType, activeStates, engineContext);
         if (rod && rod.id !== res.targetId) {

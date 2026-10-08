@@ -103,8 +103,8 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
 - [x] Crash / max-HP recoil (High Jump Kick, Jump Kick, Axe Kick, Supercell Slam, Steel Beam, Struggle): a84470b, 5ace509.
 - [~] Type-changing moves: 778dec7 (all but Tera Starstorm, which needs Tera).
 - [x] Stat-calc overrides (Foul Play, Darkest Lariat, Sacred Sword): e5f15c0.
-- [~] Volatile status moves not in PS_VOLATILE: Destiny Bond, Helping Hand done (see git log "Destiny Bond"). Defense Curl done with Rollout. Left: Follow Me, Imprison, Minimize, Rage Powder (and Destiny Bond failing when used twice in a row); Disable / Encore are generic.
-- [~] Lock-in self volatiles: Outrage, Thrash, Petal Dance, Raging Fury, Rollout, Ice Ball done (lock_move; see git log "Outrage"). Left: Double Shock, Glaive Rush.
+- [x] Volatile status moves not in PS_VOLATILE: Destiny Bond, Helping Hand (see git log "Destiny Bond"); Defense Curl with Rollout; Follow Me / Rage Powder (+ Stalwart, Propeller Tail, Snipe Shot track_target), Imprison, Minimize, Destiny Bond failing twice in a row (see git log "Follow Me"). Disable / Encore are generic.
+- [x] Lock-in self volatiles: Outrage, Thrash, Petal Dance, Raging Fury, Rollout, Ice Ball done (lock_move; see git log "Outrage"). Double Shock (+ Burn Up), Glaive Rush: see git log "Follow Me".
 - [ ] Special secondaries; misc flags; other onX handlers (see moves.md part 4).
 Held items:
 - [ ] 86 held items (items.md).

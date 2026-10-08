@@ -5069,22 +5069,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts propellertail.onModifyMove: move.tracksTarget (Follow Me, Rage Powder, Lightning Rod don't redirect)
   "propeller-tail": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Propeller Tail is active!"
-          }
-        }
-      ]
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "track_target", "parameters": {} }] }
   ],
   "protean": [
     {
@@ -7124,22 +7111,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts stalwart.onModifyMove: move.tracksTarget (Follow Me, Rage Powder, Lightning Rod don't redirect)
   "stalwart": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Stalwart is active!"
-          }
-        }
-      ]
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "track_target", "parameters": {} }] }
   ],
   "stamina": [
     {

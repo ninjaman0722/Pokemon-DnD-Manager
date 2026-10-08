@@ -103,6 +103,12 @@ describe('Pledges combine (PS data/moves.ts firepledge / waterpledge / grasspled
     expect(swamp.lost('f')).toBe(102);
     expect(swamp.res.sessionUpdates.field_effects.opponentSideConditions['Grass Pledge']).toBe(3);
   });
+  it('official: the rainbow doubles the side\'s secondary chances (Headbutt flinch 30% -> 60%)', () => {
+    const Headbutt = { name: 'Headbutt', type: 'normal', category: 'physical', power: 70, accuracy: 100 };
+    const rainbow = { field_effects: { playerSideConditions: { 'Water Pledge': 3 } } };
+    const { res } = turn({ a: ['Headbutt', 'f'] }, { extra: { a: { moves_details: { ...moves, Headbutt } } }, session: rainbow });
+    expect(res.rolls.find((r: any) => /flinch/i.test(r.label))?.chance).toBe(60);
+  });
   it('official: alone a Pledge is 80 BP (37), nothing is set', () => {
     const { res, lost } = turn({ a: ['Fire Pledge', 'f'] });
     expect(lost('f')).toBe(37);

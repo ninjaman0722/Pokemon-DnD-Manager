@@ -3513,6 +3513,30 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "beat-up": [
     { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "move_override", "parameters": {"hits": "[user.party_strikers]", "base_power": "5 + floor([user.striker_attack] / 10)"}}]}
   ],
+  // PS data/moves.ts followme / ragepowder onTry: activePerHalf > 1 (fails in a single battle); the volatile redirects (StatusMechanics)
+  "follow-me": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_active_count", "parameters": {"target": "self", "operator": "Equal To", "value": 1}}], "actions": [{"id": "move_fails", "parameters": {}}]}
+  ],
+  "rage-powder": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_active_count", "parameters": {"target": "self", "operator": "Equal To", "value": 1}}], "actions": [{"id": "move_fails", "parameters": {}}]}
+  ],
+  // PS data/moves.ts snipeshot: tracksTarget (Follow Me, Rage Powder, Lightning Rod and Storm Drain don't redirect it)
+  "snipe-shot": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "track_target", "parameters": {}}]}
+  ],
+  // PS data/moves.ts destinybond.onPrepareHit: return !pokemon.removeVolatile('destinybond') (fails if still up from last turn)
+  "destiny-bond": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "destiny_bond_was_up", "operator": "True"}}], "actions": [{"id": "move_fails", "parameters": {}}]}
+  ],
+  // PS data/moves.ts doubleshock / burnup: onTryMove fails unless the user has the type; self.onHit turns that type into '???' (StatusDurations)
+  "double-shock": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_type", "parameters": {"target": "self", "operator": "Not Equal To", "type_value": "electric"}}], "actions": [{"id": "move_fails", "parameters": {}}]},
+    { "event": {"id": "on_after_move", "parameters": {}}, "conditions": [], "actions": [{"id": "apply_status", "parameters": {"target": "self", "status_name": "Double Shock"}}]}
+  ],
+  "burn-up": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_type", "parameters": {"target": "self", "operator": "Not Equal To", "type_value": "fire"}}], "actions": [{"id": "move_fails", "parameters": {}}]},
+    { "event": {"id": "on_after_move", "parameters": {}}, "conditions": [], "actions": [{"id": "apply_status", "parameters": {"target": "self", "status_name": "Burn Up"}}]}
+  ],
   // PS data/moves.ts lastrespects.basePowerCallback: 50 + 50 * pokemon.side.totalFainted
   "last-respects": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "50 + 50 * [user.side_fainted]" } }] }

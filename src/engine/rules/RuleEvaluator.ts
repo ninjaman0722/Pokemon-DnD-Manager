@@ -26,6 +26,7 @@ import {
   getModifiedMovePriority,
   getModifiedMoveType,
   getPassiveActionParameters,
+  getHolderPassives,
   isCombatantLevitating,
   isImmuneToStatus,
   resolveCustomAbilityLog
@@ -899,7 +900,8 @@ function chanceApplies(params: Record<string, any>, chance: number, user: Combat
     return false;
   }
   let finalChance = chance;
-  for (const act of getPassiveActionParameters(user, state, 'secondary_chance_multiplier')) {
+  // (and the Water Pledge rainbow on the user's side: PS waterpledge.condition.onModifyMove)
+  for (const act of getHolderPassives(user, state, 'secondary_chance_multiplier')) {
     const m = parseFloat(act.parameters?.multiplier);
     finalChance *= isNaN(m) ? 2 : m;
   }
@@ -1903,7 +1905,8 @@ export function newStatusEntry(t: any, app: { status: string; sourceId?: string;
       t.original_types = [...t.types];
       entry.set_original_types = true;
     }
-    const left = t.types.filter((x: string) => norm(x) !== spec.removes_type);
+    const left = spec.replace_with ? t.types.map((x: string) => norm(x) === spec.removes_type ? spec.replace_with : x)
+      : t.types.filter((x: string) => norm(x) !== spec.removes_type);
     t.types = left.length ? left : ['normal'];
   }
   if (spec.opposite_gender && source) {

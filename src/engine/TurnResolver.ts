@@ -279,8 +279,11 @@ function runTurn(
       // PS runMove: pokemon.activeMoveActions++ (Fake Out, First Impression, Mat Block: only the first since entering)
       actor.move_actions = (actor.move_actions || 0) + 1;
       // Clear Destiny Bond / Grudge if taking a new action (PS grudge.condition.onBeforeMove: removeVolatile('grudge'))
+      // and Glaive Rush's drawback (PS glaiverush.condition.onBeforeMove). PS destinybond.onPrepareHit: Destiny Bond used
+      // while its volatile is still up fails (destiny_bond_was_up, read by its move_fails rule)
       if (actor.status_conditions) {
-        actor.status_conditions = actor.status_conditions.filter((s: any) => !['destinybond', 'grudge'].includes(statusId(s.type)));
+        if (actor.status_conditions.some((s: any) => statusId(s.type) === 'destinybond')) actor.destiny_bond_was_up = true;
+        actor.status_conditions = actor.status_conditions.filter((s: any) => !['destinybond', 'grudge', 'glaiverush'].includes(statusId(s.type)));
         statusUpdates[actor.id] = actor.status_conditions;
       }
 
@@ -430,6 +433,7 @@ function runTurn(
         nextLogs
       );
       delete actor.combo_source;
+      delete actor.destiny_bond_was_up;
       // PS onSideConditionStart (Wind Rider: +1 Atk when Tailwind starts on its side)
       if (JSON.stringify([sideConditionsOf(session, 'player'), sideConditionsOf(session, 'opponent')]) !== sideBefore) {
         const before = JSON.parse(sideBefore);
