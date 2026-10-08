@@ -101,7 +101,7 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
 - [ ] Fixed / callback damage (Comeuppance).
 - [ ] Crash / max-HP recoil (High Jump Kick, Axe Kick, Supercell Slam, Steel Beam, Struggle).
 - [ ] Type-changing moves (Weather Ball, Terrain Pulse, Judgment, Revelation Dance, Aura Wheel, Ivy Cudgel, Raging Bull; Tera Starstorm needs Tera: skip).
-- [ ] Stat-calc overrides (Foul Play, Darkest Lariat, Sacred Sword).
+- [x] Stat-calc overrides (Foul Play, Darkest Lariat, Sacred Sword): e5f15c0.
 - [ ] Volatile status moves not in PS_VOLATILE (Defense Curl, Destiny Bond, Follow Me, Helping Hand, Imprison, Minimize, Rage Powder); Disable / Encore are generic.
 - [ ] Lock-in self volatiles (Outrage, Thrash, Petal Dance, Raging Fury; Double Shock, Glaive Rush).
 - [ ] Special secondaries; misc flags; other onX handlers (see moves.md part 4).
