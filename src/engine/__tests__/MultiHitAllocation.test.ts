@@ -100,6 +100,6 @@ describe('Multi-hit moves split their hits like Magic Missile (deliberate differ
     const preview = calculateTurnPreview(active, fight('Triple Dive', ['x', 'y'], { x: 2, y: 1 }) as any, false, {}, { active_pokemon_ids: ['a', 'x', 'y'] }, active);
     const act: any = preview.previewActions.find((p: any) => p.pokemonId === 'a');
     expect(act.targetResolutions.map((r: any) => [r.targetId, r.minDamage, r.expectedDamage])).toEqual([['x', 12, 15], ['x', 12, 15], ['y', 12, 15]]);
-    expect(act.multiHit).toMatchObject({ hits: 3, allocation: { x: 2, y: 1 }, candidateIds: ['x', 'y'] });
+    expect(act.multiHit).toMatchObject({ hits: 3, allocation: { x: 2, y: 1 }, candidates: [{ id: 'x', name: 'x' }, { id: 'y', name: 'y' }] });
   });
 });

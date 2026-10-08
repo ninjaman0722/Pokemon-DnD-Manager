@@ -69,6 +69,7 @@ A `multiply_damage` rule (ability, item, homebrew) says **whose** it is and **wh
   - Each hit resolves on its own target with its own crit and damage roll. Accuracy follows PS: once per target, or per hit for moves PS checks per hit (Triple Kick, Triple Axel, Population Bomb).
   - Hits allocated to a target that faints earlier in the sequence fizzle, just as the base game ends the sequence.
   - Per-move effects (Life Orb, Shell Bell, recoil and so on) still run once per move.
+  - How it is built: the queued FIGHT action carries `hitAllocation` ({targetId: hits}); the DM targeting banner and the trainer battle panel show a − / + counter per legal target ("N of M hits assigned"), and Queue stays disabled until all M are assigned. For a rolled count M is the most it can roll; if fewer land, the last target loses hits first, and the DM can re-split in the turn preview once the count is answered (dmOverrides `hitAllocation_<actor>_<Move>`; Execute waits until it sums). Engine: `rollHitTargets` / `fitHitAllocation` (engine/battleSetup.ts); split hits are not spread hits (no 0.75).
 - **Homebrew moves saved before move flags existed** load as Protect-able, and contact if physical (the engine's old behaviour). New homebrew moves default to contact + protect; the DM ticks flags in Move Forge.
 
 ## Known gaps (not deliberate; fix when touched)

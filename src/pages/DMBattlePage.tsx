@@ -22,6 +22,10 @@ import { Select } from '../components/atoms/Select';
 import { fetchMoveData, fetchPokemonData } from '../utils/pokeApi';
 import { buildTurnOrder, isSpeedReversed } from '../engine/turnOrder';
 import { buildCombatants, getMultiHitRange, getTargetOptions, hitCountChoices, resolveReplacement, SINGLE_TARGET_TYPES, turnUpdates } from '../engine/battleSetup';
+import { HitAllocator } from '../components/molecules/HitAllocator';
+
+/** Hits per target from a per-hit target list ([a, a, b] -> {a: 2, b: 1}). */
+const hitCounts = (ids: string[]) => ids.reduce<Record<string, number>>((acc, id) => ({ ...acc, [id]: (acc[id] || 0) + 1 }), {});
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
 import { calculateTurnPreview } from '../engine/TurnPreviewCalculator';
 import { resolveTurn, dryRunTurn } from '../engine/TurnResolver';
@@ -127,9 +131,8 @@ export default function DMBattlePage() {
       targetType,
       potentialIds,
       selectedIds: initialSelected,
-      ...getMultiHitRange(moveName, attacker),
-      // A move with a hit range gets its hit count from a roll at execution (hitCountChoices); here the DM picks its target
-      ...(() => { const r = getMultiHitRange(moveName, attacker); return r.minHits < r.maxHits ? { hitCount: 1 } : {}; })()
+      // A multi-hit move: the DM splits its hits (the most it can roll) over the targets, Magic Missile style
+      ...getMultiHitRange(moveName, attacker)
     });
   };
 
@@ -137,20 +140,8 @@ export default function DMBattlePage() {
     if (!targetingInfo.isActive || !targetingInfo.potentialIds.includes(cardId)) return;
 
     if (targetingInfo.isMultiHit) {
-      setTargetingInfo(prev => {
-        const currentHitsOnCard = prev.selectedIds.filter(id => id === cardId).length;
-        const totalAllocated = prev.selectedIds.length;
-        
-        if (totalAllocated < prev.hitCount) {
-          return { ...prev, selectedIds: [...prev.selectedIds, cardId] };
-        } else {
-          if (currentHitsOnCard > 0) {
-            const newSelection = prev.selectedIds.filter(id => id !== cardId);
-            return { ...prev, selectedIds: newSelection };
-          }
-          return prev;
-        }
-      });
+      // Clicking a target puts every hit on it (the base game); the counters split them
+      setTargetingInfo(prev => ({ ...prev, selectedIds: Array(prev.hitCount).fill(cardId) }));
       return;
     }
 
@@ -174,7 +165,9 @@ export default function DMBattlePage() {
     await handleQueueAction(targetingInfo.attackerId, {
       type: 'FIGHT',
       moveName: targetingInfo.moveName,
-      targetIds: targetingInfo.selectedIds
+      ...(targetingInfo.isMultiHit
+        ? { targetIds: [...new Set(targetingInfo.selectedIds)], hitAllocation: hitCounts(targetingInfo.selectedIds) }
+        : { targetIds: targetingInfo.selectedIds })
     });
     setTargetingInfo({
       isActive: false,
@@ -763,8 +756,18 @@ export default function DMBattlePage() {
                 {targetingInfo.isMultiHit && (
                   <div className="flex items-center gap-2 bg-[var(--bg-surface)]/40 px-3 py-1.5 rounded-xl border border-white/10 shrink-0">
                     <Typography component="span" className="text-[11px] font-bold text-[var(--text-core)] uppercase tracking-wider">{targetingInfo.minHits === targetingInfo.maxHits
-                      ? `Hits: ${targetingInfo.hitCount} · targeted ${targetingInfo.selectedIds.length} / ${targetingInfo.hitCount}`
-                      : `Hits rolled at execution: ${hitCountChoices(targetingInfo.minHits, targetingInfo.maxHits).map(c => c.label).join(' · ')}`}</Typography>
+                      ? `Hits: ${targetingInfo.hitCount}`
+                      : `Hits rolled at execution: ${hitCountChoices(targetingInfo.minHits, targetingInfo.maxHits).map(c => c.label).join(' · ')}. Split all ${targetingInfo.maxHits}: if fewer land, the last target loses hits first (re-split in the turn preview).`}</Typography>
+                  </div>
+                )}
+                {targetingInfo.isMultiHit && targetingInfo.potentialIds.length > 1 && (
+                  <div className="bg-[var(--bg-surface)]/80 px-3 py-2 rounded-xl w-full sm:w-80">
+                    <HitAllocator
+                      targets={targetingInfo.potentialIds.map(id => { const c = combatants.find(x => x.id === id); return { id, name: c?.name || c?.species_id || id }; })}
+                      allocation={hitCounts(targetingInfo.selectedIds)}
+                      total={targetingInfo.hitCount}
+                      onChange={next => setTargetingInfo(prev => ({ ...prev, selectedIds: prev.potentialIds.flatMap(id => Array(next[id] || 0).fill(id)) }))}
+                    />
                   </div>
                 )}
               </div>

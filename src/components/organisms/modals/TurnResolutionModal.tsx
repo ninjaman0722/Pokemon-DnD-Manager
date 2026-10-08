@@ -7,6 +7,8 @@ import { Button } from '../../atoms/Button';
 import { TYPE_COLORS } from '../../../utils/constants';
 import { getCustomList } from '../../../firebase/db';
 import { isAnswered, type Roll } from '../../../engine/rolls';
+import { allocatedHits } from '../../../engine/battleSetup';
+import { HitAllocator } from '../../molecules/HitAllocator';
 
 // Helper to generate a consistent color for unknown types
 function getCustomTypeColor(type: string): string {
@@ -75,6 +77,8 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
   if (!isOpen) return null;
 
   const unanswered = rolls.filter(r => !isAnswered(r, dmOverrides[r.key])).length;
+  // A multi-hit move the DM re-split here must hand out exactly its hit count (Magic Missile rule)
+  const unsplit = previewActions.filter(a => a.multiHit && dmOverrides[a.multiHit.key] && allocatedHits(dmOverrides[a.multiHit.key]) !== a.multiHit.hits).length;
   const pick = (selected: boolean) =>
     `min-h-[44px] min-w-[44px] px-3 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
       selected
@@ -153,6 +157,14 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                             <Typography variant="body" className="text-sm font-bold capitalize">
                               Uses: <strong className="text-[var(--color-danger)] font-black">{action.actionDetails.moveName?.replace(/-/g, ' ')}</strong>
                             </Typography>
+                            {action.multiHit && action.multiHit.candidates.length > 1 && (
+                              <HitAllocator
+                                targets={action.multiHit.candidates}
+                                allocation={dmOverrides[action.multiHit.key] ?? action.multiHit.allocation}
+                                total={action.multiHit.hits}
+                                onChange={next => onOverrideChange(action.multiHit.key, next)}
+                              />
+                            )}
                           </div>
                         ) : action.type === 'SWITCH' ? (
                           <Typography component="span" className="text-[var(--color-primary)] font-bold text-sm">🏃 Switch Out Action</Typography>
@@ -294,7 +306,7 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
         
         <Button variant="primary" 
           onClick={onExecute} 
-          disabled={isExecuting || previewActions.length === 0 || unanswered > 0}
+          disabled={isExecuting || previewActions.length === 0 || unanswered > 0 || unsplit > 0}
           className="flex-grow py-3 text-sm font-bold bg-gradient-to-r from-red-600 via-orange-500 to-red-600 border-none shadow-lg shadow-[var(--shadow-card)]/20 text-white cursor-pointer relative overflow-hidden flex items-center justify-center gap-2 p-3">
           {isExecuting ? (
             <Typography component="span" className="flex items-center gap-2">
@@ -304,6 +316,10 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
           ) : unanswered > 0 ? (
             <Typography component="span" className="flex items-center gap-2 uppercase tracking-wider">
               Answer {unanswered} roll{unanswered === 1 ? '' : 's'} first
+            </Typography>
+          ) : unsplit > 0 ? (
+            <Typography component="span" className="flex items-center gap-2 uppercase tracking-wider">
+              Assign every hit first
             </Typography>
           ) : (
             <Typography component="span" className="flex items-center gap-2 uppercase tracking-wider">

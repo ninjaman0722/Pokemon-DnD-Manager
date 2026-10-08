@@ -10,7 +10,10 @@ import { fetchMoveData } from '../../../utils/pokeApi';
 import { getCustomList } from '../../../firebase/db';
 import { AlertCircle, X } from 'lucide-react';
 import type { PokemonInstance, Trainer } from '../../../schema';
-import { buildCombatants, getTargetOptions, SINGLE_TARGET_TYPES, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
+import { allocatedHits, buildCombatants, getMultiHitRange, getTargetOptions, SINGLE_TARGET_TYPES, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
+import { HitAllocator } from '../../molecules/HitAllocator';
+
+const NO_TARGETING = { isActive: false, attackerId: '', moveName: '', targetType: 'selected-pokemon', potentialIds: [] as string[], selectedIds: [] as string[], hits: 0, allocation: {} as Record<string, number> };
 import { checkDynamicProperty } from '../../../engine/CombatantProperties';
 
 interface TrainerBattlePanelProps {
@@ -67,14 +70,10 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
     targetType: string;
     potentialIds: string[];
     selectedIds: string[];
-  }>({
-    isActive: false,
-    attackerId: '',
-    moveName: '',
-    targetType: 'selected-pokemon',
-    potentialIds: [],
-    selectedIds: []
-  });
+    /** A multi-hit move: the hits to split (its most) and the split, Magic Missile style; 0 otherwise */
+    hits: number;
+    allocation: Record<string, number>;
+  }>(NO_TARGETING);
 
   // 1. Resolve Combatants
   const combatants = buildCombatants(session, pokemonInstances, trainers, customAbilities, moveDetails);
@@ -216,13 +215,16 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
       // Pre-cache details
       setMoveDetails(prev => ({ ...prev, [moveName]: moveData }));
 
+      const range = getMultiHitRange(moveName, attacker);
       setTargetingInfo({
         isActive: true,
         attackerId,
         moveName,
         targetType,
         potentialIds: potentials,
-        selectedIds: initialSelected
+        selectedIds: initialSelected,
+        hits: range.isMultiHit ? range.maxHits : 0,
+        allocation: {}
       });
       setActiveTab(null);
     } catch (e) {
@@ -252,6 +254,8 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
     const isSingleTarget = SINGLE_TARGET_TYPES.includes(targetingInfo.targetType);
 
     setTargetingInfo(prev => {
+      // A multi-hit move: the picked target takes every hit (the base game); the counters split them
+      if (prev.hits > 0) return { ...prev, selectedIds: [cardId], allocation: { [cardId]: prev.hits } };
       if (isSingleTarget) {
         return { ...prev, selectedIds: prev.selectedIds.includes(cardId) ? [] : [cardId] };
       } else {
@@ -270,28 +274,15 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
     await onQueueAction(targetingInfo.attackerId, {
       type: 'FIGHT',
       moveName: targetingInfo.moveName,
-      targetIds: targetingInfo.selectedIds
+      targetIds: targetingInfo.selectedIds,
+      ...(targetingInfo.hits > 0 ? { hitAllocation: targetingInfo.allocation } : {})
     });
-    setTargetingInfo({
-      isActive: false,
-      attackerId: '',
-      moveName: '',
-      targetType: 'selected-pokemon',
-      potentialIds: [],
-      selectedIds: []
-    });
+    setTargetingInfo(NO_TARGETING);
     setSelectedActiveId(null);
   };
 
   const handleCancelTargeting = () => {
-    setTargetingInfo({
-      isActive: false,
-      attackerId: '',
-      moveName: '',
-      targetType: 'selected-pokemon',
-      potentialIds: [],
-      selectedIds: []
-    });
+    setTargetingInfo(NO_TARGETING);
     setSelectedActiveId(null);
   };
 
@@ -576,6 +567,16 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
             <Typography variant="body" className="text-[var(--text-core)] text-[10px] leading-tight font-medium mt-0.5">
               Choose targets for <strong className="font-bold capitalize">{targetingInfo.moveName.replace(/-/g, ' ')}</strong>
             </Typography>
+            {targetingInfo.hits > 0 && targetingInfo.potentialIds.length > 1 && (
+              <div className="mt-2 bg-[var(--bg-surface)]/80 px-2 py-1.5 rounded-lg">
+                <HitAllocator
+                  targets={targetingInfo.potentialIds.map(id => { const c = activeCombatants.find(x => x.id === id); return { id, name: c?.name || c?.species_id || id }; })}
+                  allocation={targetingInfo.allocation}
+                  total={targetingInfo.hits}
+                  onChange={next => setTargetingInfo(prev => ({ ...prev, allocation: next, selectedIds: prev.potentialIds.filter(id => next[id] > 0) }))}
+                />
+              </div>
+            )}
           </div>
           <div className="flex gap-1.5">
             <Button
@@ -590,7 +591,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
               variant="primary"
               size="sm"
               onClick={handleConfirmTargets}
-              disabled={targetingInfo.selectedIds.length === 0}
+              disabled={targetingInfo.selectedIds.length === 0 || (targetingInfo.hits > 0 && allocatedHits(targetingInfo.allocation) !== targetingInfo.hits)}
               className="py-1 px-3 text-[10px] font-black bg-[var(--color-danger)] hover:bg-[var(--color-danger)] text-white disabled:opacity-50 cursor-pointer border border-[var(--color-danger)] uppercase tracking-wider shadow h-7"
             >
               Confirm ({targetingInfo.selectedIds.length})

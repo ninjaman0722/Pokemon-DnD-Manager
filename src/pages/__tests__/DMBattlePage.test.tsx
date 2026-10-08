@@ -1,4 +1,5 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
+import { updateSession } from '../../firebase/db';
 import { describe, it, expect, vi } from 'vitest';
 import DMBattlePage from '../DMBattlePage';
 
@@ -51,6 +52,19 @@ vi.mock('../../hooks/useFirebaseCollection', () => ({
             status_conditions: [],
             base_stats: { hp: 78, attack: 84, defense: 78, 'special-attack': 109, 'special-defense': 85, speed: 100 },
             sprites: {}
+          },
+          {
+            id: 'p3',
+            owner_id: 'wild',
+            name: 'Gengar',
+            level: 50,
+            current_hp: 120,
+            max_hp: 120,
+            types: ['ghost', 'poison'],
+            is_shiny: false,
+            status_conditions: [],
+            base_stats: { hp: 60, attack: 65, defense: 60, 'special-attack': 130, 'special-defense': 75, speed: 110 },
+            sprites: {}
           }
         ],
         loading: false
@@ -77,9 +91,9 @@ vi.mock('../../firebase/db', () => ({
     callback({
       id: 'room123',
       battle_type: 'WILD',
-      active_pokemon_ids: ['p1', 'p2'],
+      active_pokemon_ids: ['p1', 'p2', 'p3'],
       playerTeamIds: ['p1'],
-      opponentTeamIds: ['p2'],
+      opponentTeamIds: ['p2', 'p3'],
       customOpponents: [],
       fieldSettings: {
         weather: 'Clear',
@@ -98,11 +112,18 @@ vi.mock('../../firebase/db', () => ({
   updatePokemon: vi.fn()
 }));
 
+vi.mock('../../utils/pokeApi', () => ({
+  fetchMoveData: vi.fn(async (name: string) => ({ name, type: 'water', category: 'physical', power: 30, accuracy: 95, target: 'selected-pokemon' })),
+  fetchPokemonData: vi.fn(async () => ({}))
+}));
+
 // Mock PokemonCombatCard
 vi.mock('../../components/organisms/PokemonCombatCard', () => ({
-  PokemonCombatCard: ({ combatant, onCatchTriggered }: any) => (
+  PokemonCombatCard: ({ combatant, onCatchTriggered, onEnterTargetingMode, selectedLabel }: any) => (
     <div data-testid={`combat-card-${combatant.id}`}>
       <span>{combatant.name} ({combatant.side})</span>
+      {selectedLabel && <span>{combatant.name}: {selectedLabel}</span>}
+      {combatant.side === 'player' && <button onClick={() => onEnterTargetingMode(combatant.id, 'triple-dive')}>Use Triple Dive</button>}
       {onCatchTriggered && (
         <button onClick={() => onCatchTriggered(combatant)}>Catch Sparky</button>
       )}
@@ -136,5 +157,19 @@ describe('DMBattlePage Integration', () => {
     
     // CatchAssistantModal title should appear
     expect(screen.getByText(/Catching Assistant/)).toBeDefined();
+  });
+
+  it('splits a multi-hit move over the foes with +/- counters and queues the allocation (Magic Missile rule)', async () => {
+    render(<DMBattlePage />);
+    await act(async () => { fireEvent.click(screen.getByText('Use Triple Dive')); });
+    expect(await screen.findByText('0 of 3 hits assigned')).toBeDefined();
+    expect(screen.getByText(/Confirm Targets/).closest('button')!.disabled).toBe(true);
+    for (const name of ['Charizard', 'Charizard', 'Gengar']) {
+      await act(async () => { fireEvent.click(screen.getByLabelText(`One more hit on ${name}`)); });
+    }
+    expect(screen.getByText('3 of 3 hits assigned')).toBeDefined();
+    expect(screen.getByText('Charizard: 2 HITS')).toBeDefined();
+    await act(async () => { fireEvent.click(screen.getByText(/Confirm Targets/).closest('button')!); });
+    expect(updateSession).toHaveBeenCalledWith('room123', { queued_actions: { p1: { type: 'FIGHT', moveName: 'triple-dive', targetIds: ['p2', 'p3'], hitAllocation: { p2: 2, p3: 1 } } } });
   });
 });

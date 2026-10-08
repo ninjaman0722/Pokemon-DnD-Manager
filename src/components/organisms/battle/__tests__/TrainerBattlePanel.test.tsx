@@ -5,15 +5,15 @@ import type { Trainer, PokemonInstance } from '../../../../schema';
 
 // Mock fetchMoveData
 vi.mock('../../../../utils/pokeApi', () => ({
-  fetchMoveData: vi.fn().mockResolvedValue({
-    name: 'tackle',
+  fetchMoveData: vi.fn().mockImplementation(async (name: string) => ({
+    name,
     type: 'normal',
     category: 'physical',
     power: 40,
     accuracy: 100,
     pp: 35,
     target: 'selected-pokemon'
-  })
+  }))
 }));
 
 describe('TrainerBattlePanel', () => {
@@ -319,5 +319,28 @@ describe('TrainerBattlePanel', () => {
     expect(screen.getByText(/Switch-in Required!/)).toBeDefined();
     // Benched Charizard should be shown
     expect(screen.getByText('Charizard')).toBeDefined();
+  });
+
+  it('splits a multi-hit move over the foes with +/- counters and queues the allocation (Magic Missile rule)', async () => {
+    const onQueue = vi.fn();
+    const mons = pokemonInstances.map(p => p.id === 'p1' ? { ...p, moveset: ['triple-dive'] } : p);
+    const second = { ...pokemonInstances[3], id: 'p5', name: 'Haunter', species_id: 'haunter' };
+    const session = { ...dummySession, active_pokemon_ids: ['p1', 'p3', 'p4', 'p5'], opponentTeamIds: ['p4', 'p5'] };
+    await act(async () => {
+      render(<TrainerBattlePanel roomId="dev-test-room" myTrainer={dummyTrainer} session={session} pokemonInstances={[...mons, second]}
+        trainers={[]} onQueueAction={onQueue} onCancelAction={onCancelActionMock} onResolveReplacement={onResolveReplacementMock} />);
+    });
+    await act(async () => { fireEvent.click(screen.getByTestId('combatant-card-p1')); });
+    await act(async () => { fireEvent.click(screen.getByText('triple-dive').closest('button')!); });
+    expect(await screen.findByText('0 of 3 hits assigned')).toBeDefined();
+    const confirm = screen.getByText(/Confirm \(/).closest('button')!;
+    expect(confirm.disabled).toBe(true);
+    for (const name of ['Gengar', 'Gengar', 'Haunter']) {
+      await act(async () => { fireEvent.click(screen.getByLabelText(`One more hit on ${name}`)); });
+    }
+    expect(screen.getByText('3 of 3 hits assigned')).toBeDefined();
+    expect((screen.getByLabelText('One more hit on Gengar') as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => { fireEvent.click(screen.getByText(/Confirm \(/).closest('button')!); });
+    expect(onQueue).toHaveBeenCalledWith('p1', { type: 'FIGHT', moveName: 'triple-dive', targetIds: ['p4', 'p5'], hitAllocation: { p4: 2, p5: 1 } });
   });
 });

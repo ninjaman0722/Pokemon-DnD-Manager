@@ -45,7 +45,7 @@ interface PreviewAction {
   targetResolutions: TargetResolution[];
   resolutionText?: string;
   /** A multi-hit move: its hit count, the split over targets, who it could hit, and the dmOverrides key to re-split */
-  multiHit?: { hits: number; allocation: HitAllocation; candidateIds: string[]; key: string };
+  multiHit?: { hits: number; allocation: HitAllocation; candidates: { id: string; name: string }[]; key: string };
 }
 
 /** Statuses the DM has said a hit causes (secondary ailment, contact abilities), so the preview's later steps see them. */
@@ -297,8 +297,9 @@ export function calculateTurnPreview(
       if (isMultiHit && targetIds.length > 0) {
         const allocation: HitAllocation = {};
         for (const t of targetIds) allocation[t] = (allocation[t] || 0) + 1;
-        const candidateIds = getTargetOptions(move.target || 'selected-pokemon', actor, simulatedCombatants).potentialIds;
-        (actionPreview as PreviewAction).multiHit = { hits: targetIds.length, allocation, candidateIds, key: hitAllocationKey(id, moveName) };
+        const candidates = getTargetOptions(move.target || 'selected-pokemon', actor, simulatedCombatants).potentialIds
+          .map((c: string) => ({ id: c, name: findSimulated(c)?.name || findSimulated(c)?.species_id || c }));
+        (actionPreview as PreviewAction).multiHit = { hits: targetIds.length, allocation, candidates, key: hitAllocationKey(id, moveName) };
       }
       const startHp = Object.fromEntries(targetIds.map((t: string) => [t, findSimulated(t)?.current_hp ?? 0]));
       const splitHits = new Set(targetIds).size > 1;

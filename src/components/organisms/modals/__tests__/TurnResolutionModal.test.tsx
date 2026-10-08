@@ -117,4 +117,16 @@ describe('TurnResolutionModal', () => {
     fireEvent.click(screen.getByText(/Execute Round Actions/i));
     expect(onExecuteMock).toHaveBeenCalled();
   });
+
+  it('lets the DM re-split a multi-hit move once its count is known; Execute waits until every hit is assigned (Magic Missile rule)', () => {
+    const multi = [{ ...samplePreviewActions[0], actionDetails: { moveName: 'Bullet Seed' },
+      multiHit: { hits: 3, allocation: { t1: 3 }, candidates: [{ id: 't1', name: 'Squirtle' }, { id: 't2', name: 'Psyduck' }], key: 'hitAllocation_p1_Bullet_Seed' } }];
+    renderModal(allAnswered, { previewActions: multi });
+    expect(screen.getByText('3 of 3 hits assigned')).toBeDefined();
+    fireEvent.click(screen.getByLabelText('One hit fewer on Squirtle'));
+    expect(onOverrideChangeMock).toHaveBeenCalledWith('hitAllocation_p1_Bullet_Seed', { t1: 2 });
+    const { unmount } = renderModal({ ...allAnswered, hitAllocation_p1_Bullet_Seed: { t1: 2 } }, { previewActions: multi });
+    expect(screen.getByText(/Assign every hit first/).closest('button')!.disabled).toBe(true);
+    unmount();
+  });
 });
