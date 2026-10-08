@@ -63,6 +63,12 @@ A `multiply_damage` rule (ability, item, homebrew) says **whose** it is and **wh
 
 - **Rolls:** every chance event is rolled by the table and entered by the DM (PROJECT_STANDARDS §1).
 - **Catching:** uses the d20 DC + modifier system (`src/utils/catchFormula.ts`), not the official capture formula. This is Kendon's choice for the tabletop.
+- **Multi-hit moves split their hits like D&D's Magic Missile.** This is Kendon's decision. It applies to every multi-hit move: 2–5 hit moves, fixed-count moves (Double Kick, Triple Kick, Dragon Darts, Population Bomb...), and Skill Link / Loaded Dice counts.
+  - The hit count is still decided the PS way (the DM rolls 2–5 with 35/35/15/15 shown, or the fixed count, plus Skill Link and Loaded Dice).
+  - The attacker then distributes the hits across any targets the move could legally hit. With 3 hits that means 3 on one target, 2 + 1, or 1 + 1 + 1, and the same idea scales to any count. The default is everything on the chosen target, which is the base-game behaviour.
+  - Each hit resolves on its own target with its own crit and damage roll. Accuracy follows PS: once per target, or per hit for moves PS checks per hit (Triple Kick, Triple Axel, Population Bomb).
+  - Hits allocated to a target that faints earlier in the sequence fizzle, just as the base game ends the sequence.
+  - Per-move effects (Life Orb, Shell Bell, recoil and so on) still run once per move.
 - **Homebrew moves saved before move flags existed** load as Protect-able, and contact if physical (the engine's old behaviour). New homebrew moves default to contact + protect; the DM ticks flags in Move Forge.
 
 ## Known gaps (not deliberate; fix when touched)
