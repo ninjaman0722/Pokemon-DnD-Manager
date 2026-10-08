@@ -524,6 +524,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - PS: data/abilities.ts sapsipper.onTryHit — "if (target !== source && move.type === 'Grass') { if (!this.boost({ atk: 1 })) {"
   - fix: as motor-drive.
   - PARTLY 58d983d: +1 Atk on absorb; the ally-side Grass move boost (onAllyTryHitSide) is still missing
+  - FIXED 310fd5c (absorb_damage ally_side: an ally's Grass allySide / allyTeam move raises it too)
 
 ### schooling
 - [missing-handler] [med] No effect: `schooling_active` has no consumer anywhere in the engine (grep), so Wishiwashi never enters School Form. Also lacks cantsuppress/no-copy flags.
