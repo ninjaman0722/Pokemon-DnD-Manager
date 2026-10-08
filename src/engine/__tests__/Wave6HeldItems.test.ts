@@ -17,7 +17,10 @@ const moves: Record<string, any> = {
   'Hyper Voice': mv('Hyper Voice', 'normal', 'special', 90),
   Growl: mv('Growl', 'normal', 'status', 0),
   'Parting Shot': mv('Parting Shot', 'dark', 'status', 0),
-  Splash: mv('Splash', 'normal', 'status', 0, null)
+  Splash: mv('Splash', 'normal', 'status', 0, null),
+  Flamethrower: mv('Flamethrower', 'fire', 'special', 90),
+  'Weather Ball': mv('Weather Ball', 'normal', 'special', 50),
+  Thunder: mv('Thunder', 'electric', 'special', 110, 70)
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -135,6 +138,30 @@ describe('Eviolite (PS data/items.ts eviolite onModifyDef / onModifySpD, species
     const charm = item([{ event: { id: 'passive', parameters: {} }, conditions: [{ id: 'check_nfe', parameters: { target: 'self', operator: 'Equal To' } }], actions: [{ id: 'multiply_stat', parameters: { stat: 'Defense', multiplier: 1.5 } }] }]);
     expect(turn('Tackle', {}, { species_id: 'homebrew-pup', nfe: true, ...charm }).dealt).toBe(13);
     expect(turn('Tackle', {}, { species_id: 'homebrew-pup', ...charm }).dealt).toBe(19);
+  });
+});
+
+describe('Utility Umbrella (PS data/items.ts utilityumbrella, sim/pokemon.ts effectiveWeather)', () => {
+  const sun = { session: { field_effects: { weather: 'Sunshine' } } };
+  const rain = { session: { field_effects: { weather: 'Rain' } } };
+  it("official: sun's 1.5x on Flamethrower (41 -> 61) is gone when the TARGET holds it (PS sunnyday.onWeatherModifyDamage defender.effectiveWeather)", () => {
+    expect(turn('Flamethrower', {}, {}, sun).dealt).toBe(61);
+    expect(turn('Flamethrower', {}, { held_item_id: 'utility-umbrella' }, sun).dealt).toBe(41);
+    expect(turn('Flamethrower', { held_item_id: 'utility-umbrella' }, {}, sun).dealt).toBe(61);
+  });
+  it("official: the user's umbrella keeps Weather Ball a 50 BP Normal move in rain (24); Thunder in rain still needs a roll on an umbrella target", () => {
+    expect(turn('Weather Ball', { held_item_id: 'utility-umbrella' }, {}, rain).dealt).toBe(24);
+    expect(turn('Weather Ball', {}, {}, rain).dealt).not.toBe(24);
+    const a = mon('a', 'player'), f = mon('f', 'opponent', { held_item_id: 'utility-umbrella' });
+    const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'], field_effects: { weather: 'Rain' },
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Thunder', targetIds: ['f'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, {});
+    expect(res.rolls.some((r: any) => r.key.startsWith('willHit_a_with_Thunder'))).toBe(true);
+  });
+  it('homebrew: a custom item with ignore_weather Sandstorm keeps Weather Ball Normal in a sandstorm', () => {
+    const charm = item([{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'ignore_weather', parameters: { weathers: 'Sandstorm' } }] }]);
+    // 24 + the sandstorm's 1/16 chip (12) on the Normal target; without it Rock 100 BP = 46 + 12
+    expect(turn('Weather Ball', charm, {}, { session: { field_effects: { weather: 'Sandstorm' } } }).dealt).toBe(36);
+    expect(turn('Weather Ball', {}, {}, { session: { field_effects: { weather: 'Sandstorm' } } }).dealt).toBe(58);
   });
 });
 

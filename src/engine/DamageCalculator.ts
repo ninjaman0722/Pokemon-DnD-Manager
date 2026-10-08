@@ -10,7 +10,8 @@ import FormulaConstants from './data/FormulaConstants.json';
 import { rollFor } from './rolls';
 import { getPsMove } from './psMoves';
 import { StatusMechanics } from './data/statuses';
-import { weatherRuleChain } from './rules/ruleHelpers';
+import { weatherMatches, weatherRuleChain } from './rules/ruleHelpers';
+import { getPassiveActionParameters } from './CombatantProperties';
 import type { DamageStep } from './CombatantProperties';
 
 interface AttackingStatsData {
@@ -251,7 +252,8 @@ export function calculateBaseRawDamage(
   else if (move.bondModifier) damage = psModify(damage, Number(move.bondModifier));
 
   // Weather (runEvent WeatherModifyDamage; data/conditions.ts raindance/sunnyday/...). counts_as weathers share the rules.
-  const activeWeather = effectiveWeather(state, weather);
+  // The defender's weather (sunnyday.onWeatherModifyDamage: `defender.effectiveWeather()`, so its Utility Umbrella)
+  const activeWeather = effectiveWeather(state, weather, defender);
   damage = psModify(damage, chainModifiers(fieldModifiers(weatherRuleChain(activeWeather), 'multiply_damage', attacker, combatContext)));
 
   // Critical hit: not a modifier, a plain truncation
@@ -309,12 +311,24 @@ function parseMultiplier(value: unknown): number {
   return frac ? Number(frac[1]) / Number(frac[2]) : parseFloat(String(value));
 }
 
-/** The weather on the field, or '' while a Pokémon suppresses it (Cloud Nine, Air Lock: PS field.suppressingWeather). */
-export function effectiveWeather(state: any, weather?: string): string {
+/** Whether `holder` doesn't feel `weather` (PS sim/pokemon.ts effectiveWeather: Utility Umbrella ignores sun and rain;
+ *  homebrew: ignore_weather { weathers: 'Sun,Rain' }, weathers that count as one included). */
+export function weatherIgnoredBy(holder: any, weather: string, state: any): boolean {
+  if (!holder || !weather) return false;
+  return getPassiveActionParameters(holder, state, 'ignore_weather').some((p: any) =>
+    String(p.parameters?.weathers || '').split(',').some(w => w.trim() !== '' && weatherMatches(weather, w.trim())));
+}
+
+/**
+ * The weather on the field, or '' while a Pokémon suppresses it (Cloud Nine, Air Lock: PS field.suppressingWeather).
+ * With a `holder`, the weather that Pokémon feels (PS pokemon.effectiveWeather: '' under its Utility Umbrella).
+ */
+export function effectiveWeather(state: any, weather?: string, holder?: any): string {
   const active = weather || state?.battleEngine?.weather || state?.session?.field_effects?.weather || '';
   const combatants = state?.battleEngine?.combatants || [];
   if (combatants.some((c: any) => c?.current_hp > 0 && checkDynamicProperty(c, state, 'suppress_weather'))) return '';
-  return String(active).toLowerCase().trim();
+  const w = String(active).toLowerCase().trim();
+  return holder && weatherIgnoredBy(holder, w, state) ? '' : w;
 }
 
 /** The status penalties on the attacker's damage (burn): `multiply_damage` on its statuses' passive rules. */

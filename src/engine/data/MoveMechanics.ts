@@ -455,6 +455,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
         {
           "id": "check_weather",
           "parameters": {
+            "target": "target",
             "operator": "Equal To",
             "weather_value": "Rain"
           }
@@ -478,6 +479,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
         {
           "id": "check_weather",
           "parameters": {
+            "target": "target",
             "operator": "Equal To",
             "weather_value": "Sunshine"
           }
@@ -577,6 +579,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
         {
           "id": "check_weather",
           "parameters": {
+            "target": "target",
             "operator": "Equal To",
             "weather_value": "Rain"
           }
@@ -600,6 +603,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
         {
           "id": "check_weather",
           "parameters": {
+            "target": "target",
             "operator": "Equal To",
             "weather_value": "Sunshine"
           }

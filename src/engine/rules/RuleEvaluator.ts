@@ -12,7 +12,7 @@ import moveGroups from '../data/moveGroups.json';
 import { applyFormChange, type FormChange } from '../formChange';
 import { itemLockedTo } from '../transformations';
 import { isNfe } from '../pokedex';
-import { calculateConfusionDamage, getEffectiveStat, psModify } from '../DamageCalculator';
+import { calculateConfusionDamage, getEffectiveStat, psModify, weatherIgnoredBy } from '../DamageCalculator';
 import { getPsItem, getPsMove, toPsId } from '../psMoves';
 import { getTypeMultiplier } from '../TypeDictionary';
 import {
@@ -122,7 +122,7 @@ const numberOps = ['Equal To', 'Less Than', 'Greater Than', 'Less Than or Equal 
 
 export const ENGINE_CONDITIONS = [
   { id: 'check_type', label: 'Entity Type Is', parameters: [target, isOp, { id: 'type_value', label: 'Type', type: 'dynamic_list', list_source: 'type' }] },
-  { id: 'check_weather', label: 'Current Weather Is', parameters: [{ id: 'operator', label: 'Is', type: 'select', options: ['Equal To', 'Not Equal To', 'Exactly', 'Not Exactly'] }, { id: 'weather_value', label: 'Weather (Equal To includes weathers that count as it)', type: 'dynamic_list', list_source: 'weather' }] },
+  { id: 'check_weather', label: 'Current Weather Is (as the Pokémon feels it: Utility Umbrella hides sun and rain)', parameters: [{ id: 'target', label: 'Whose', type: 'select', options: ['self', 'target'], default: 'self' }, { id: 'operator', label: 'Is', type: 'select', options: ['Equal To', 'Not Equal To', 'Exactly', 'Not Exactly'] }, { id: 'weather_value', label: 'Weather (Equal To includes weathers that count as it)', type: 'dynamic_list', list_source: 'weather' }] },
   { id: 'check_status', label: 'Entity Has Status', parameters: [target, { id: 'operator', label: 'Has', type: 'select', options: ['Any Status', 'No Status', 'Specific Status', 'Not Equal To'] }, { id: 'status_value', label: 'Status', type: 'dynamic_list', list_source: 'status', depends_on: { field: 'operator', value: 'Specific Status' } }] },
   { id: 'check_hp_percent', label: 'Entity HP % Is', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'threshold', label: 'Percent', type: 'number', min: 0, max: 100, default: 100 }] },
   { id: 'check_stat_stage', label: 'Entity Stat Stage Is', parameters: [target, { id: 'stat', label: 'Stat', type: 'select', options: ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed', 'Accuracy', 'Evasion', 'Any'] }, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'stage', label: 'Stage', type: 'number', min: -6, max: 6, default: 0 }] },
@@ -472,7 +472,10 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
         context.session?.field_effects?.weather || context.field_effects?.weather || context.weather || 'clear';
       // PS pokemon.effectiveWeather / field.isWeather: no weather while Cloud Nine / Air Lock is out (suppressingWeather)
       const suppressed = combatantsOf(context).some((c: any) => c?.current_hp > 0 && checkDynamicProperty(c, engineState(context), 'suppress_weather'));
-      const active = suppressed ? 'clear' : raw;
+      // ... and the weather the Pokémon in question feels (PS pokemon.effectiveWeather: its Utility Umbrella hides sun
+      // and rain): the rule's holder, or the move's target with target: 'target' (Thunder / Hurricane accuracy)
+      const feeler = resolveTargets(params.target || 'self', user, context)[0];
+      const active = suppressed || (feeler && weatherIgnoredBy(feeler, String(raw), engineState(context))) ? 'clear' : raw;
       const expected = params.value || params.weather_value || 'clear';
       // 'Exactly' skips counts_as (PS field.isWeather('sunnyday') is false in Desolate Land: Protosynthesis)
       if (op === 'Exactly' || op === 'Not Exactly') return (norm(active) === norm(expected)) === (op === 'Exactly');

@@ -495,7 +495,8 @@ export function executeMoveAction(
 
       const bypassWeather = chargeAction.parameters?.bypass_weather;
       // PS electroshot onTryMove: attacker.effectiveWeather() (Cloud Nine / Air Lock suppress it); heavy rain counts as rain
-      let isBypassed = !!bypassWeather && weatherMatches(effectiveWeather(engineContext) || 'Clear', bypassWeather);
+      // (and the user's Utility Umbrella: PS solarbeam / electroshot read pokemon.effectiveWeather())
+      let isBypassed = !!bypassWeather && weatherMatches(effectiveWeather(engineContext, undefined, actor) || 'Clear', bypassWeather);
       if (!isBypassed && hasPowerHerb) {
         isBypassed = true;
         actor.held_item_id = null;

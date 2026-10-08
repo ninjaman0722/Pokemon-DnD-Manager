@@ -287,6 +287,9 @@ export const ItemMechanics: Record<string, Rule[]> = {
       { id: "multiply_stat", parameters: { stat: "Sp. Def", multiplier: 1.5 } }
     ] }
   ],
+  // PS data/items.ts utilityumbrella + sim/pokemon.ts effectiveWeather: the holder ignores sun and rain (their damage
+  // changes on its side, Weather Ball, Solar Beam, Hydration, Rain Dish, Chlorophyll, Swift Swim...)
+  "utility-umbrella": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "ignore_weather", parameters: { weathers: "Sun,Rain" } }] }],
   // PS data/items.ts floatstone.onModifyWeight: trunc(weighthg / 2)
   "float-stone": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "modify_weight", parameters: { multiplier: "1/2" } }] }
