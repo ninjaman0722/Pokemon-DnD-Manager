@@ -345,3 +345,30 @@ describe('Sap Sipper also takes an ally\'s Grass move on its own side (PS data/a
     expect(run({ ability_id: 'leafy', custom_ability }, 'Bloom', bloom)).toBe(1);
   });
 });
+
+describe('Parental Bond: the second hit is its own hit at 0.25 (PS data/abilities.ts parentalbond.onPrepareHit; sim/battle-actions.ts modifyDamage bondModifier)', () => {
+  // Tackle 40 BP, Atk = Def 120, STAB: hit 1 at roll 100 = 19 -> STAB tr((19 * 6144 + 2047) / 4096) = 28;
+  // hit 2: 19 -> modify(19, 0.25) = tr((19 * 1024 + 2047) / 4096) = 5 -> roll 85: 4 -> STAB tr((4 * 6144 + 2047) / 4096) = 6
+  const run = (ability: Record<string, any>) => {
+    const active = [mon('a', 'player', ability), mon('f', 'opponent')];
+    const res = resolveTurn(active, active, { active_pokemon_ids: ['a', 'f'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Tackle', targetIds: ['f'] } } },
+      { damageRoll_a_with_Tackle_on_f: 100, damageRoll_a_with_Tackle_on_f_hit_1: 85 });
+    return { lost: 200 - res.updatedCombatants!.find((c: any) => c.id === 'f').current_hp, keys: res.rolls!.map((r: any) => r.key) };
+  };
+  const spread = (ability: Record<string, any>) => {
+    const surf = { name: 'Surf', type: 'water', category: 'special', power: 90, accuracy: 100 };
+    const active = [mon('a', 'player', { ...ability, moves_details: { ...moves, Surf: surf } }), mon('x', 'opponent'), mon('y', 'opponent')];
+    const res = resolveTurn(active, active, { active_pokemon_ids: ['a', 'x', 'y'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Surf', targetIds: ['x', 'y'] } } }, {});
+    return res.rolls!.filter((r: any) => r.key.startsWith('damageRoll_')).length;
+  };
+  const check = (ability: Record<string, any>) => {
+    const { lost, keys } = run(ability);
+    expect(lost).toBe(28 + 6);
+    expect(keys).toContain('isCrit_a_with_Tackle_on_f_hit_1');
+    // a spread move hits each target once (PS: no Parental Bond on move.spreadHit)
+    expect(spread(ability)).toBe(2);
+  };
+  it('official: Parental Bond', () => check({ ability_id: 'parental-bond' }));
+  it('homebrew: an ability built only from multi_hit_parental_bond does the same', () => check({ ability_id: 'twin',
+    custom_ability: { id: 'twin', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'multi_hit_parental_bond', parameters: { second_hit_multiplier: 0.25 } }] }] } }));
+});

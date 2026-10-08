@@ -26,7 +26,7 @@ import {
   typeMultiplierIgnoringImmunity
 } from '../CombatantProperties';
 import { getHitAccuracy } from '../accuracy';
-import { getMultiHitRange } from '../battleSetup';
+import { getMultiHitRange, parentalBondModifier } from '../battleSetup';
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
 import moveGroups from '../data/moveGroups.json';
@@ -421,7 +421,10 @@ export function executeMoveAction(
   // (a multi-hit move hitting one target several times is not a spread move)
   const liveTargetIds = new Set(preview.targetResolutions.map((r: any) => r.targetId).filter((id: string) => (findActive(id)?.current_hp ?? 0) > 0));
   // A multi-hit move split over several targets (Magic Missile rule, DOCS/SHOWDOWN_REFERENCE.md) is not a spread move
-  const isMultiHit = getMultiHitRange(moveName, actor).isMultiHit || moveHasFlag(moveData, 'multihit');
+  // Parental Bond: the preview gave a single-target move a second hit (PS parentalbond.onPrepareHit), at 0.25
+  const bondModifier = new Set(preview.targetResolutions.map((r: any) => r.targetId)).size === 1 && preview.targetResolutions.length === 2
+    ? parentalBondModifier(actor, moveName, moveData, engineContext) : 0;
+  const isMultiHit = getMultiHitRange(moveName, actor).isMultiHit || moveHasFlag(moveData, 'multihit') || !!bondModifier;
   const splitHits = isMultiHit && new Set(preview.targetResolutions.map((r: any) => r.targetId)).size > 1;
   const isSpreadHit = liveTargetIds.size > 1 && !isMultiHit;
   let totalDamage = 0; // PS move.totalDamage, for recoil and Shell Bell
@@ -839,7 +842,7 @@ export function executeMoveAction(
       const basePower = moveData.power || moveData.base_power || 0;
       const escalates = [true, 'true'].includes(multiAccuracy?.parameters?.escalating_power);
       const hitPower = escalates ? basePower * (index + 1) : basePower;
-      const calcMove = { id: moveData.id || moveName, name: moveData.name || moveName, category: moveData.category, type: moveData.type, power: hitPower, spreadHit: isSpreadHit, custom: moveData.custom, triggers: moveData.triggers };
+      const calcMove = { id: moveData.id || moveName, name: moveData.name || moveName, category: moveData.category, type: moveData.type, power: hitPower, spreadHit: isSpreadHit, bondModifier: index > 0 ? bondModifier : 0, custom: moveData.custom, triggers: moveData.triggers };
       const rollsDamage = (moveData.category || 'physical').toLowerCase() !== 'status' && !isFixedDamageMove(calcMove);
       const isCrit = rollsDamage && (attackerBypasses || !checkDynamicProperty(target, engineContext, 'critical_immunity')) && rollFor(
         moveRollKey('isCrit', actor.id, moveName, target.id, index),
@@ -1303,71 +1306,6 @@ export function executeMoveAction(
       checkAndTriggerStatDropMilestones(target, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
       checkAndTriggerStatDropMilestones(actor, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
 
-      // Parental Bond secondary hit
-      const parentalBondActs = getPassiveActionParameters(actor, engineContext, 'multi_hit_parental_bond');
-      const isParentalBond = parentalBondActs.length > 0;
-      const isDamaging = (moveData.category || 'physical').toLowerCase() !== 'status';
-      const isMultiHitMove = rules.some((r: any) => r.actions?.some((a: any) => a.id === 'multi_hit_move')) ||
-                             moveHasFlag({ ...moveData, name: moveName }, 'multihit');
-      const isTwoTurn = moveData.rules?.some((r: any) => r.actions?.some((a: any) => a.id === 'two_turn_move'));
-
-      if (isParentalBond && isDamaging && !isMultiHitMove && !isTwoTurn && !actor.parental_bond_hitting && target.current_hp > 0) {
-        actor.parental_bond_hitting = true;
-        let secondHitMult = 0.25;
-        const customMult = parseFloat(parentalBondActs[0].parameters?.second_hit_multiplier);
-        if (!isNaN(customMult)) {
-          secondHitMult = customMult;
-        }
-        const secondDmg = Math.floor(dmg * secondHitMult);
-        if (secondDmg > 0) {
-           const msg = resolveCustomAbilityLog(actor, 'parental_bond_hit', "Parental Bond secondary hit!", {
-             '[name]': actorLogName
-           });
-           nextLogs.push(msg);
-          const targetHpBeforeSecond = target.current_hp;
-          if (hitsSub && target.substitute_hp > 0) {
-            const subDmg = Math.min(target.substitute_hp, secondDmg);
-            totalDamage += subDmg;
-            target.substitute_hp = Math.max(0, target.substitute_hp - subDmg);
-            nextLogs.push(`🛡️ The Substitute took the hit! (-${subDmg} HP)`);
-            if (target.substitute_hp === 0) {
-              target.status_conditions = target.status_conditions?.filter((s: any) => s.type.toLowerCase() !== 'substitute') || [];
-              statusUpdates[target.id] = target.status_conditions;
-              nextLogs.push(`💥 ${targetLogName}'s Substitute faded!`);
-            }
-          } else {
-            const secondLost = Math.min(secondDmg, target.current_hp);
-            totalDamage += secondLost;
-            target.current_hp = Math.max(0, target.current_hp - secondDmg);
-            hpUpdates[target.id] = target.current_hp;
-            recordFoeHit(target, actor, moveData, secondLost);
-          }
-
-          const resultsOnDamageSecond = broadcastBattleEvent(mockEngine, 'on_damage_taken', {
-            attacker: actor,
-            target: target,
-            defender: target,
-            move: moveData,
-            damage_taken: secondDmg,
-            typeMultiplier: res.multiplier,
-            isCritical: isCrit,
-            dmOverrides,
-            actionDetails: {
-              moveCategory: moveData.category || 'Any',
-              damageTaken: secondDmg,
-              moveName: moveName,
-              move: moveData,
-              isCritical: isCrit
-            }
-          });
-          for (const r of resultsOnDamageSecond) {
-            applyRuleUpdates(r, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
-          }
-
-          checkAndTriggerHPMilestones(target, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, targetHpBeforeSecond, true, pendingPivots, false, moveData);
-        }
-        delete actor.parental_bond_hitting;
-      }
 
       if (target.current_hp === 0) {
         nextLogs.push(`💀 ${targetLogName} fainted!`);

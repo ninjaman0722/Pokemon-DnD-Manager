@@ -209,6 +209,9 @@ export function calculateBaseRawDamage(
 
   // Spread move (PS modifyDamage: `if (move.spreadHit) baseDamage = modify(baseDamage, 0.75)`), before weather
   if (move.spreadHit) damage = psModify(damage, 0.75);
+  // Parental Bond's later hit (PS modifyDamage: `else if (move.multihitType === 'parentalbond' && move.hit > 1)
+  // baseDamage = modify(baseDamage, 0.25)`)
+  else if (move.bondModifier) damage = psModify(damage, Number(move.bondModifier));
 
   // Weather (runEvent WeatherModifyDamage; data/conditions.ts raindance/sunnyday/...). counts_as weathers share the rules.
   const activeWeather = effectiveWeather(state, weather);

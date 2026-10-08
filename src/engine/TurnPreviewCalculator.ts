@@ -6,7 +6,7 @@ import { moveHasFlag, statusMatches, isMajorStatus } from './rules/ruleHelpers';
 import { statusTurnsKey } from './rules/RuleEvaluator';
 import { checkDynamicProperty, getModifiedMovePriority, getAbilityStatusOverrideKey, getCritChance, typeMultiplierIgnoringImmunity, getModifiedMoveType } from './CombatantProperties';
 import { moveRollKey, secondaryRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from './rolls';
-import { getMultiHitRange, getTargetOptions, hitAllocationKey, rollHitTargets, type HitAllocation } from './battleSetup';
+import { getMultiHitRange, getTargetOptions, hitAllocationKey, parentalBondModifier, rollHitTargets, type HitAllocation } from './battleSetup';
 
 interface SimulatedAction {
   pokemonId: string;
@@ -292,9 +292,13 @@ export function calculateTurnPreview(
       (actionPreview as any).moveCategory = move.category || 'physical';
 
       // A multi-hit move: the hit count the PS way, split over the attacker's targets (Magic Missile rule), one entry per hit
-      const targetIds = rollHitTargets(actor, moveName, action.targetIds || [], action.hitAllocation, dmOverrides);
-      const isMultiHit = getMultiHitRange(moveName, actor).isMultiHit || moveHasFlag(move, 'multihit');
-      if (isMultiHit && targetIds.length > 0) {
+      let targetIds = rollHitTargets(actor, moveName, action.targetIds || [], action.hitAllocation, dmOverrides);
+      // Parental Bond: a single-target hit becomes two, the second at 0.25 (PS parentalbond.onPrepareHit)
+      const bond = targetIds.length === 1 ? parentalBondModifier(actor, moveName, move, { session, battleEngine: { combatants: simulatedCombatants } }) : 0;
+      if (bond) targetIds = [targetIds[0], targetIds[0]];
+      const allocatable = getMultiHitRange(moveName, actor).isMultiHit || moveHasFlag(move, 'multihit');
+      const isMultiHit = allocatable || !!bond;
+      if (allocatable && targetIds.length > 0) {
         const allocation: HitAllocation = {};
         for (const t of targetIds) allocation[t] = (allocation[t] || 0) + 1;
         const candidates = getTargetOptions(move.target || 'selected-pokemon', actor, simulatedCombatants).potentialIds
@@ -346,7 +350,7 @@ export function calculateTurnPreview(
         // Same function and field state as the resolver (TurnMoveExecutor).
         const typeState = { session, battleEngine: { combatants: simulatedCombatants } };
         const typeMultiplier = typeMultiplierIgnoringImmunity(actor, getModifiedMoveType(actor, move.type, typeState, move), target.types || [], typeState);
-        const calcMove = { id: move.id || moveName, name: move.name || moveName, category: move.category, type: move.type, power: move.power || move.base_power || 0, spreadHit: isSpreadHit };
+        const calcMove = { id: move.id || moveName, name: move.name || moveName, category: move.category, type: move.type, power: move.power || move.base_power || 0, spreadHit: isSpreadHit, bondModifier: hitIndex > 0 ? bond : 0 };
         const fieldState = {
           session,
           battleEngine: {

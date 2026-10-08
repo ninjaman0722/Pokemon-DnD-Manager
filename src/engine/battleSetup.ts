@@ -1,6 +1,7 @@
 import { MoveMechanics } from './data/MoveMechanics';
 import { buildTurnOrder } from './turnOrder';
-import { getMovePassiveParams } from './CombatantProperties';
+import { getMovePassiveParams, getPassiveActionParameters } from './CombatantProperties';
+import { moveHasFlag } from './rules/ruleHelpers';
 import { getPsMove } from './psMoves';
 import { revertForm } from './formChange';
 import type { PokemonInstance, Trainer } from '../schema';
@@ -242,6 +243,20 @@ export function hitCountChoices(minHits: number, maxHits: number): RollChoice[] 
     choices.push({ value: String(n), label: `${n} hits (${formatChance(chance)})` });
   }
   return choices;
+}
+
+/**
+ * Parental Bond's damage modifier for the second hit of this move, or 0 when it doesn't hit twice. PS data/abilities.ts
+ * parentalbond.onPrepareHit: not Status, multihit, noparentalbond, charge or futuremove moves (nor spread hits: the
+ * caller checks it has one target). Homebrew: multi_hit_parental_bond's second_hit_multiplier (default 0.25).
+ */
+export function parentalBondModifier(actor: any, moveName: string, move: any, state: any): number {
+  const bond = getPassiveActionParameters(actor, state, 'multi_hit_parental_bond')[0];
+  if (!bond || String(move?.category || 'physical').toLowerCase() === 'status' || getMultiHitRange(moveName, actor).isMultiHit) return 0;
+  const named = { ...move, name: move?.name || moveName };
+  if (['multihit', 'noparentalbond', 'charge', 'futuremove'].some(f => moveHasFlag(named, f))) return 0;
+  const m = parseFloat(bond.parameters?.second_hit_multiplier);
+  return isNaN(m) ? 0.25 : m;
 }
 
 /** Hits per target id of a multi-hit move (Kendon's Magic Missile rule, DOCS/SHOWDOWN_REFERENCE.md). */

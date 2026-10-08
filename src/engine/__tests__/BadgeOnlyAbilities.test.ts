@@ -28,10 +28,10 @@ describe('badge-only abilities wired to existing engine support (Wave 5)', () =>
     expect(m.types).toEqual(['Electric']);
   });
 
-  // PS parentalbond.onPrepareHit: multihit 2; modifyDamage: the second hit x0.25 (Gen 7+). Ours: 19 + floor(19 * 0.25) = 23
-  it('Parental Bond hits twice, the second hit at 1/4 (200 -> 177)', () => {
+  // PS parentalbond.onPrepareHit: multihit 2; modifyDamage: the second hit x0.25 (Gen 7+). The second hit is its own calc: modify(19, 0.25) = tr((19 * 1024 + 2047) / 4096) = 5, so 19 + 5 = 24
+  it('Parental Bond hits twice, the second hit at 1/4 (200 -> 176)', () => {
     const { get } = turn([mon('kangaskhan', 'player', { ability_id: 'parental-bond' }), mon('t', 'opponent')], { kangaskhan: ['Tackle', 't'] }, { damageRoll_kangaskhan_with_Tackle_on_t: 100 });
-    expect(get('t').current_hp).toBe(177);
+    expect(get('t').current_hp).toBe(176);
   });
 
   it('Perish Body: a contact hit gives both Pokémon a perish count (PS perishbody.onDamagingHit)', () => {
