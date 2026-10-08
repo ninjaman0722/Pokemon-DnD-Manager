@@ -42,6 +42,20 @@ describe('High Jump Kick crashes for half max HP when it hits no one (PS highjum
   });
 });
 
+describe('Struggle loses a quarter of max HP (PS struggle struggleRecoil: directDamage(round(baseMaxhp / 4)))', () => {
+  const st = { Struggle: { name: 'Struggle', type: 'normal', category: 'physical', power: 50, accuracy: null } };
+  it('official: 50 of 200, even with Magic Guard or Rock Head', () => {
+    expect(use('Struggle', true, { moves_details: st }).user).toBe(50);
+    expect(use('Struggle', true, { moves_details: st, ability_id: 'magic-guard' }).user).toBe(50);
+    expect(use('Struggle', true, { moves_details: st, ability_id: 'rock-head' }).user).toBe(50);
+  });
+  it('homebrew: a custom move with the same on_after_move direct deal_damage', () => {
+    const Flail2 = { name: 'Flail2', id: 'flail2', custom: true, priority: 0, flags: ['protect'], type: 'normal', category: 'physical', power: 50, accuracy: null,
+      triggers: [{ event: { id: 'on_after_move', parameters: {} }, conditions: [], actions: [{ id: 'deal_damage', parameters: { target: 'self', damage_type: 'direct', amount: '1/4' } }] }] };
+    expect(use('Flail2', true, { moves_details: { Flail2 }, ability_id: 'magic-guard' }).user).toBe(50);
+  });
+});
+
 describe('Steel Beam costs half max HP hit or miss (PS steelbeam mindBlownRecoil / onMoveFail)', () => {
   it('official: on a hit the user loses 100 and the target takes damage', () => {
     const r = use('Steel Beam', true);
