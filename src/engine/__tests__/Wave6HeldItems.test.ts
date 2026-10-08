@@ -157,6 +157,10 @@ describe('Utility Umbrella (PS data/items.ts utilityumbrella, sim/pokemon.ts eff
       queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Thunder', targetIds: ['f'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, {});
     expect(res.rolls.some((r: any) => r.key.startsWith('willHit_a_with_Thunder'))).toBe(true);
   });
+  it('official: Protosynthesis still starts under the umbrella (PS protosynthesis reads field.isWeather)', () => {
+    // Atk 120 x 5325/4096 = 156: Tackle floor(floor(22*40*156/120)/50)+2 = 24 (19 without the boost)
+    expect(turn('Tackle', { ability_id: 'protosynthesis', held_item_id: 'utility-umbrella', base_stats: stats }, {}, sun).dealt).toBe(24);
+  });
   it('homebrew: a custom item with ignore_weather Sandstorm keeps Weather Ball Normal in a sandstorm', () => {
     const charm = item([{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'ignore_weather', parameters: { weathers: 'Sandstorm' } }] }]);
     // 24 + the sandstorm's 1/16 chip (12) on the Normal target; without it Rock 100 BP = 46 + 12

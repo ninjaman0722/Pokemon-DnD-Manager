@@ -5100,6 +5100,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "check_weather",
           "parameters": {
+            "target": "field",
             "operator": "Exactly",
             "weather_value": "Sunshine"
           },
