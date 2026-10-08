@@ -575,6 +575,7 @@ Each line: ids — PS behaviour (PS data/moves.ts key + decisive field). Severit
 - [low] ally-switch (2900), sky-drop* (2912), bide* (1356), uproar (1845), pursuit* (1809), powder* (3343), revival-blessing (4190) — PS: allyswitch swaps positions; skydrop two-turn carry; bide stores 2× damage; uproar 3-turn lock + no sleep; pursuit 2× on switching target; powder explodes Fire move users; revivalblessing revives a fainted party member at half HP.
 - [med] stomping-tantrum (3504), temper-flare (4448), assurance (2425), belch (3220), natural-gift* (2382), fling (2449) — basePowerCallback/onTry: stompingtantrum "if (pokemon.moveLastTurnResult === false) {" (BP ×2); assurance "if (target.hurtThisTurn) {" … "return move.basePower * 2;"; belch needs a Berry eaten; fling power from item.
   - PARTLY 38cc929: Stomping Tantrum, Temper Flare, Assurance (hit by a move this turn), Belch (fails; the move is still selectable) done; Fling and Natural Gift (Past) left
+  - FIXED 940377c (Fling via psItems.json fling data + fling_item; Natural Gift is a Past move, left for Wave 6 Past list; Belch stays selectable but fails)
 - [low] hyper-drill (4330), mighty-cleave (4404) — no `protect` flag in PS (go through Protect); see Part 3 protect.
   - FIXED 87557c8
 - [low] max-flutterby*, max-strike*, max-phantasm*, max-ooze*, max-airstream*, max-wyrmwind*, max-quake*, max-darkness*, max-steelspike* (3746-3842) — Dynamax moves (Past): self.onHit "this.boost({ spa: -1 }, pokemon);" on each foe, etc. Out of Gen 9 play; listed for completeness.
