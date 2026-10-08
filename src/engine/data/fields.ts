@@ -743,6 +743,11 @@ const notFromSelfOrInfiltrator = [
   { "id": "check_dynamic_property", "parameters": { "target": "attacker", "property_name": "infiltrates", "operator": "Not Equal To" } }
 ];
 
+/** Wide Guard-style protection of a side: a passive protect_side action, read by the executor (sideGuardBlocks). */
+function guardRules(log: string, conditions: any[]): Rule[] {
+  return [{ "event": { "id": "passive", "parameters": {} }, "conditions": conditions, "actions": [{ "id": "protect_side", "parameters": { "log_text": log } }] }];
+}
+
 /** Reflect / Light Screen / Aurora Veil: halve hits of these categories on the side (2732/4096 with 2+ Pokémon there). */
 function screenRules(categories: string[], coveredBy: Record<string, string> = {}): Rule[] {
   return categories.flatMap(category => [['Less Than or Equal To', '0.5'], ['Greater Than', '2732/4096']].map(([op, multiplier]) => ({
@@ -769,6 +774,21 @@ export const SideConditionMechanics: Record<string, Rule[]> = {
   "reflect": screenRules(['physical']),
   "light screen": screenRules(['special']),
   "aurora veil": screenRules(['physical', 'special'], { physical: 'Reflect', special: 'Light Screen' }),
+  // PS data/moves.ts wideguard / quickguard / craftyshield condition.onTryHit (duration 1): the side's Pokémon are
+  // protected from spread moves / moves with raised priority (both: only if the move has the protect flag) / Status
+  // moves that aren't aimed at the user or the field. Feint and Unseen Fist get through (executor, like Protect).
+  "wide guard": guardRules('🛡️ Wide Guard protected [name]!', [
+    { "id": "check_move_flag", "parameters": { "operator": "Equal To", "flag_value": "protect" } },
+    { "id": "check_move_target", "parameters": { "operator": "Equal To", "value": "Spread" } }
+  ]),
+  "quick guard": guardRules('🛡️ Quick Guard protected [name]!', [
+    { "id": "check_move_flag", "parameters": { "operator": "Equal To", "flag_value": "protect" } },
+    { "id": "check_move_priority", "parameters": { "operator": "Greater Than", "value": 0 } }
+  ]),
+  "crafty shield": guardRules('🛡️ Crafty Shield protected [name]!', [
+    { "id": "check_move_category", "parameters": { "operator": "Equal To", "value": "status" } },
+    { "id": "check_move_target", "parameters": { "operator": "Not Equal To", "value": "Self, Field" } }
+  ]),
   // PS data/moves.ts safeguard.condition.onSetStatus / onTryAddVolatile: no major status, confusion or Yawn from another
   // Pokémon (an infiltrating foe gets through; Yawn's own sleep does too, as the Pokémon puts itself to sleep)
   "safeguard": [

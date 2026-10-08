@@ -30,7 +30,8 @@ const PS_FIELD: Record<string, [string, string, string]> = {
 };
 /** PS side conditions (move.sideCondition) -> our name and the PS condition.duration (5; Light Clay is the item's). */
 const PS_SIDE: Record<string, [string, number]> = {
-  reflect: ['Reflect', 5], lightscreen: ['Light Screen', 5], auroraveil: ['Aurora Veil', 5], safeguard: ['Safeguard', 5], mist: ['Mist', 5]
+  reflect: ['Reflect', 5], lightscreen: ['Light Screen', 5], auroraveil: ['Aurora Veil', 5], safeguard: ['Safeguard', 5], mist: ['Mist', 5],
+  wideguard: ['Wide Guard', 1], quickguard: ['Quick Guard', 1], craftyshield: ['Crafty Shield', 1]
 };
 /** PS targets whose primary effects land on the user. */
 const SELF_TARGETS = ['self', 'allySide', 'allyTeam', 'allies', 'adjacentAllyOrSelf'];

@@ -306,6 +306,20 @@ export function weatherBlocksMove(attacker: any, move: any, state: any): string 
 }
 
 /**
+ * The log line when a side condition on the target's side stops this hit (PS wideguard / quickguard / craftyshield
+ * condition.onTryHit), or null. Data: a passive `protect_side` action on SideConditionMechanics, gated by conditions.
+ */
+export function sideGuardBlocks(attacker: any, target: any, move: any, state: any): string | null {
+  const context = { session: state?.session, battleEngine: state?.battleEngine || {}, attacker, target, defender: target, move };
+  for (const rule of sideConditionRules(target, state?.session)) {
+    if (rule.event?.id !== 'passive' || !evaluateAllConditions(rule.conditions, target, context)) continue;
+    const guard = rule.actions.find((a: any) => a.id === 'protect_side');
+    if (guard) return String(guard.parameters?.log_text || '🛡️ [name] was protected!').replace(/\[name\]/g, target?.name || target?.species_id || '');
+  }
+  return null;
+}
+
+/**
  * Confusion self-hit damage, as PS sim/battle-actions.ts getConfusionDamage(pokemon, 40): a 40 BP typeless physical
  * hit with the user's own Attack and Defense (stages only, no other modifiers), no crit, STAB or type, then the
  * damage roll (sim/battle.ts randomizer) and at least 1. `random` is the DM's roll / 100.

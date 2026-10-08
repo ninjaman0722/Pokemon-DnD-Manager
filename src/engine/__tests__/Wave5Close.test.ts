@@ -140,3 +140,44 @@ describe('Safeguard and Mist (PS data/moves.ts safeguard.condition.onSetStatus /
     expect(self.stat_stages.defense).toBe(-1);
   });
 });
+
+describe('Wide Guard / Quick Guard / Crafty Shield (PS data/moves.ts wideguard / quickguard / craftyshield condition.onTryHit, duration 1)', () => {
+  const foeMoves: Record<string, any> = { ...moves,
+    Earthquake: { name: 'Earthquake', type: 'ground', category: 'physical', power: 100, accuracy: 100, target: 'all-other-pokemon' },
+    'Quick Attack': { name: 'Quick Attack', type: 'normal', category: 'physical', power: 40, accuracy: 100 },
+    Growl: status('Growl', { accuracy: 100 }), Feint: { name: 'Feint', type: 'normal', category: 'physical', power: 30, accuracy: 100 } };
+  const run = (guard: string, move: string, foeExtra: Record<string, any> = {}) => {
+    const active = [mon('f', 'opponent', { moves_details: foeMoves, ...foeExtra }), mon('t', 'player')];
+    return turn(active, { f: [move, 't'] }, {}, { field_effects: { playerSideConditions: guard ? { [guard]: 1 } : {} } })('t');
+  };
+  it('official: Wide Guard stops Earthquake, not Tackle', () => {
+    expect(run('Wide Guard', 'Earthquake').current_hp).toBe(200);
+    expect(run('Wide Guard', 'Tackle').current_hp).toBeLessThan(200);
+  });
+  it('official: Quick Guard stops Quick Attack (+1) and a Prankster status move, not Tackle; Feint breaks through', () => {
+    expect(run('Quick Guard', 'Quick Attack').current_hp).toBe(200);
+    expect(run('Quick Guard', 'Tackle').current_hp).toBeLessThan(200);
+    expect(run('', 'Growl', { ability_id: 'prankster' }).stat_stages.attack).toBe(-1);
+    expect(run('Quick Guard', 'Growl', { ability_id: 'prankster' }).stat_stages.attack ?? 0).toBe(0);
+    expect(run('Quick Guard', 'Feint').current_hp).toBeLessThan(200);
+  });
+  it('official: Crafty Shield stops Growl, not Tackle', () => {
+    expect(run('Crafty Shield', 'Growl').stat_stages.attack ?? 0).toBe(0);
+    expect(run('Crafty Shield', 'Tackle').current_hp).toBeLessThan(200);
+  });
+  it('official: Wide Guard the move sets a one-turn condition that guards the rest of the turn', () => {
+    const wg = { ...foeMoves, 'Wide Guard': status('Wide Guard', { type: 'rock' }) };
+    const active = [mon('w', 'player', { moves_details: wg }), mon('f', 'opponent', { moves_details: foeMoves })];
+    const res = resolveTurn(active, active, { active_pokemon_ids: ['w', 'f'], field_effects: {}, queued_actions: {
+      w: { pokemonId: 'w', type: 'FIGHT', moveName: 'Wide Guard', targetIds: ['w'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Earthquake', targetIds: ['w'] } } }, {});
+    expect(res.updatedCombatants!.find((c: any) => c.id === 'w').current_hp).toBe(200);
+    expect(res.sessionUpdates.field_effects.playerSideConditions).toEqual({});
+  });
+  it('homebrew: a custom move starting Wide Guard does the same', () => {
+    const hb = { ...foeMoves, Bulwark: hbMove('Bulwark', [{ id: 'set_side_condition', parameters: { condition: 'Wide Guard', turns: 1 } }], { priority: 3 }) };
+    const active = [mon('w', 'player', { moves_details: hb }), mon('f', 'opponent', { moves_details: foeMoves })];
+    const res = resolveTurn(active, active, { active_pokemon_ids: ['w', 'f'], field_effects: {}, queued_actions: {
+      w: { pokemonId: 'w', type: 'FIGHT', moveName: 'Bulwark', targetIds: ['w'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Earthquake', targetIds: ['w'] } } }, {});
+    expect(res.updatedCombatants!.find((c: any) => c.id === 'w').current_hp).toBe(200);
+  });
+});

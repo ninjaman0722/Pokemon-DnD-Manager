@@ -155,6 +155,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_is_last', label: 'No Other Pokémon Still Has to Move This Turn (Analytic)', parameters: [{ id: 'operator', label: 'Is Last', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_type_effectiveness', label: 'Move Type Effectiveness Is', parameters: [{ id: 'operator', label: 'Effectiveness', type: 'select', options: ['Super Effective', 'Not Very Effective', 'Immune', 'Normal Effectiveness'] }] },
   { id: 'check_critical', label: 'Hit is Critical', parameters: [isOp] },
+  { id: 'check_move_target', label: 'Move Aims At', parameters: [isOp, { id: 'value', label: 'Target', type: 'select', options: ['Spread', 'Self', 'Field', 'Single'] }] },
   { id: 'check_active_count', label: "Pokémon on the Entity's Side of the Field (doubles: 2)", parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'value', label: 'Count', type: 'number', min: 1, max: 6, default: 2 }] },
   {
     id: 'check_chance',
@@ -703,6 +704,17 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
 
     case 'check_critical':
       return is(op, context.actionDetails?.isCritical === true || context.isCritical === true);
+
+    case 'check_move_target': {
+      // The move's range (its target field, PokéAPI names, else PS move.target): Spread = every foe / everyone around
+      // (PS allAdjacent, allAdjacentFoes: Wide Guard), Self, Field (a side or the whole field), Single = anything else
+      const move = moveOf(context) || {};
+      const t = String(move.target || getPsMove(move)?.target || '');
+      const kind = ['all-opponents', 'all-other-pokemon', 'allAdjacent', 'allAdjacentFoes'].includes(t) ? 'spread'
+        : ['user', 'self'].includes(t) ? 'self'
+        : ['users-field', 'opponents-field', 'entire-field', 'all', 'allySide', 'foeSide'].includes(t) ? 'field' : 'single';
+      return is(op, String(params.value || 'single').split(',').some(v => norm(v) === kind));
+    }
 
     case 'check_active_count': {
       // PS this.activePerHalf (Reflect / Light Screen / Aurora Veil: 2732/4096 in doubles): the Pokémon in battle on

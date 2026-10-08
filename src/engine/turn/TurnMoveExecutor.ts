@@ -1,5 +1,5 @@
 import { broadcastBattleEvent, runRules, blocksIndirectDamage } from '../rules/RuleEvaluator';
-import { calculateBaseRawDamage, effectiveWeather, isFixedDamageMove, weatherBlocksMove } from '../DamageCalculator';
+import { calculateBaseRawDamage, effectiveWeather, isFixedDamageMove, sideGuardBlocks, weatherBlocksMove } from '../DamageCalculator';
 import { rollFor, moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 import {
   doesAttackerBypassAbilities,
@@ -794,6 +794,13 @@ export function executeMoveAction(
             lowerStat('defense', 2, 'Defense fell harshly from Obstruct!');
           }
         }
+        continue;
+      }
+      // Wide Guard / Quick Guard / Crafty Shield on the target's side (Feint and Unseen Fist get through, as with Protect)
+      const guardLog = target.id !== actor.id && !unseenFist && getMoveAction(moveName, 'bypass_protection', moveData) === null
+        ? sideGuardBlocks(actor, target, { ...moveData, name: moveName }, engineContext) : null;
+      if (guardLog) {
+        nextLogs.push(guardLog);
         continue;
       }
 
