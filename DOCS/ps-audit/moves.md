@@ -560,6 +560,7 @@ Each line: ids — PS behaviour (PS data/moves.ts key + decisive field). Severit
 - [low] acupressure (2394) — raises a random stat by 2 (DM pick list).
 - [low] spite (1667) — "target.deductPP(move.id, 4)".
 - [med] metronome (1368), assist* (1991), copycat (2516), me-first* (2504), sleep-talk (1766), instruct (3480) — call another move.
+  - PARTLY 3fbb039: Sleep Talk done (call_own_move); Metronome, Assist, Copycat, Me First, Instruct left
 - [low] ally-switch (2900), sky-drop* (2912), bide* (1356), uproar (1845), pursuit* (1809), powder* (3343), revival-blessing (4190) — PS: allyswitch swaps positions; skydrop two-turn carry; bide stores 2× damage; uproar 3-turn lock + no sleep; pursuit 2× on switching target; powder explodes Fire move users; revivalblessing revives a fainted party member at half HP.
 - [med] stomping-tantrum (3504), temper-flare (4448), assurance (2425), belch (3220), natural-gift* (2382), fling (2449) — basePowerCallback/onTry: stompingtantrum "if (pokemon.moveLastTurnResult === false) {" (BP ×2); assurance "if (target.hurtThisTurn) {" … "return move.basePower * 2;"; belch needs a Berry eaten; fling power from item.
 - [low] hyper-drill (4330), mighty-cleave (4404) — no `protect` flag in PS (go through Protect); see Part 3 protect.

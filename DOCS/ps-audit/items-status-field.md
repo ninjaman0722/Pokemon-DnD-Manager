@@ -410,6 +410,7 @@ Taken from PS data/items.ts entries that have an `on*` handler or an "implemente
   - PS: slp.onBeforeMove: "this.add('cant', pokemon, 'slp'); if (move.sleepUsable) { return; } return false;"
   - fix: skip skip_turn when the chosen move is in a `sleep_usable` move group (sleep-talk, snore).
   - PARTLY af3ba3f: sleepUsable moves get through sleep (Snore works); Sleep Talk calling a random move is still missing (Wave 4, call-another-move group)
+  - FIXED 3fbb039 (Sleep Talk calls a table-rolled move of its own: call_own_move)
 
 ### frozen / freeze
 - [missing-handler] [med] No thawing when hit by a damaging Fire move, and no self-thaw from defrost moves (Flame Wheel, Scald, Sacred Fire, Flare Blitz…). Grep finds no thaw logic outside the 20% roll.
