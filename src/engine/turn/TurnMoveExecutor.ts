@@ -26,6 +26,7 @@ import {
   typeMultiplierIgnoringImmunity
 } from '../CombatantProperties';
 import { getHitAccuracy } from '../accuracy';
+import { getMultiHitRange } from '../battleSetup';
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
 import moveGroups from '../data/moveGroups.json';
@@ -418,7 +419,10 @@ export function executeMoveAction(
   // PS sim/battle-actions.ts trySpreadMoveHit: `spreadHit` when the move starts with more than one live target
   // (a multi-hit move hitting one target several times is not a spread move)
   const liveTargetIds = new Set(preview.targetResolutions.map((r: any) => r.targetId).filter((id: string) => (findActive(id)?.current_hp ?? 0) > 0));
-  const isSpreadHit = liveTargetIds.size > 1 && !moveHasFlag(moveData, 'multihit');
+  // A multi-hit move split over several targets (Magic Missile rule, DOCS/SHOWDOWN_REFERENCE.md) is not a spread move
+  const isMultiHit = getMultiHitRange(moveName, actor).isMultiHit || moveHasFlag(moveData, 'multihit');
+  const splitHits = isMultiHit && new Set(preview.targetResolutions.map((r: any) => r.targetId)).size > 1;
+  const isSpreadHit = liveTargetIds.size > 1 && !isMultiHit;
   let totalDamage = 0; // PS move.totalDamage, for recoil and Shell Bell
   let moveConnected = false;
   let hitForSelfDestruct = false;
@@ -473,6 +477,12 @@ export function executeMoveAction(
       }
 
       let target = findActive(res.targetId);
+      // Magic Missile rule: a hit on a target that fainted earlier in this move, or any hit of a split move on a
+      // fainted target, fizzles (PS hitStepMoveHitLoop ends the hits when the target faints)
+      if (isMultiHit && target && target.current_hp === 0 && ((targetInitialHp[target.id] ?? 0) > 0 || splitHits)) {
+        nextLogs.push(`💨 ${moveLabel}'s hit on ${target.name || target.species_id} fizzled: it has already fainted.`);
+        continue;
+      }
       if (target && target.current_hp === 0) {
         // Try to redirect to active ally in double battles
         const activeAlly = activeStates.find((c: any) => c.side === target.side && c.id !== target.id && c.current_hp > 0);

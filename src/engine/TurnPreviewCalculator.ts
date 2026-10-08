@@ -6,13 +6,15 @@ import { moveHasFlag, statusMatches, isMajorStatus } from './rules/ruleHelpers';
 import { statusTurnsKey } from './rules/RuleEvaluator';
 import { checkDynamicProperty, getModifiedMovePriority, getAbilityStatusOverrideKey, getCritChance, typeMultiplierIgnoringImmunity, getModifiedMoveType } from './CombatantProperties';
 import { moveRollKey, secondaryRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from './rolls';
-import { rollHitTargets } from './battleSetup';
+import { getMultiHitRange, getTargetOptions, hitAllocationKey, rollHitTargets, type HitAllocation } from './battleSetup';
 
 interface SimulatedAction {
   pokemonId: string;
   type: 'FIGHT' | 'SWITCH' | 'ITEM' | 'RUN';
   moveName?: string;
   targetIds?: string[];
+  /** Hits per target of a multi-hit move (Magic Missile rule); absent = all on targetIds[0] */
+  hitAllocation?: HitAllocation;
   newPokemonId?: string;
   applyEffect?: boolean;
 }
@@ -42,6 +44,8 @@ interface PreviewAction {
   actionDetails: SimulatedAction;
   targetResolutions: TargetResolution[];
   resolutionText?: string;
+  /** A multi-hit move: its hit count, the split over targets, who it could hit, and the dmOverrides key to re-split */
+  multiHit?: { hits: number; allocation: HitAllocation; candidateIds: string[]; key: string };
 }
 
 /** Statuses the DM has said a hit causes (secondary ailment, contact abilities), so the preview's later steps see them. */
@@ -287,11 +291,20 @@ export function calculateTurnPreview(
       (actionPreview as any).moveType = move.type || 'normal';
       (actionPreview as any).moveCategory = move.category || 'physical';
 
-      // A 2-5 hit move: the table rolls the hit count (PS hitStepMoveHitLoop), one entry per hit
-      const targetIds = rollHitTargets(actor, moveName, action.targetIds || []);
+      // A multi-hit move: the hit count the PS way, split over the attacker's targets (Magic Missile rule), one entry per hit
+      const targetIds = rollHitTargets(actor, moveName, action.targetIds || [], action.hitAllocation, dmOverrides);
+      const isMultiHit = getMultiHitRange(moveName, actor).isMultiHit || moveHasFlag(move, 'multihit');
+      if (isMultiHit && targetIds.length > 0) {
+        const allocation: HitAllocation = {};
+        for (const t of targetIds) allocation[t] = (allocation[t] || 0) + 1;
+        const candidateIds = getTargetOptions(move.target || 'selected-pokemon', actor, simulatedCombatants).potentialIds;
+        (actionPreview as PreviewAction).multiHit = { hits: targetIds.length, allocation, candidateIds, key: hitAllocationKey(id, moveName) };
+      }
+      const startHp = Object.fromEntries(targetIds.map((t: string) => [t, findSimulated(t)?.current_hp ?? 0]));
+      const splitHits = new Set(targetIds).size > 1;
       const hitIndexMap: Record<string, number> = {};
-      // PS spreadHit: more than one live target (see TurnMoveExecutor)
-      const isSpreadHit = new Set(targetIds.filter((t: string) => (findSimulated(t)?.current_hp ?? 0) > 0)).size > 1 && !moveHasFlag(move, 'multihit');
+      // PS spreadHit: more than one live target (see TurnMoveExecutor); a multi-hit move's split hits are not spread hits
+      const isSpreadHit = new Set(targetIds.filter((t: string) => (findSimulated(t)?.current_hp ?? 0) > 0)).size > 1 && !isMultiHit;
 
       for (const originalTargetId of targetIds) {
         let resolvedTargetId = originalTargetId;
@@ -300,6 +313,14 @@ export function calculateTurnPreview(
         }
 
         let target = findSimulated(resolvedTargetId);
+        // A multi-hit move's hit on a target that faints earlier in the move (or on a fainted target of a split) fizzles;
+        // the executor decides on the real HP, so the hit stays in the list
+        if (isMultiHit && target && target.current_hp === 0 && (startHp[originalTargetId] > 0 || splitHits)) {
+          hitIndexMap[target.id] = (hitIndexMap[target.id] ?? -1) + 1;
+          actionPreview.targetResolutions.push({ targetId: target.id, targetName: target.name || target.species_id, expectedDamage: 0, minDamage: 0,
+            multiplier: 1, isStab: false, isCrit: false, resolutionText: '💨 Fizzles (fainted)' });
+          continue;
+        }
         if (target && target.current_hp === 0) {
           const activeAlly = simulatedCombatants.find(
             (c: any) => c.side === target.side && c.id !== target.id && c.current_hp > 0

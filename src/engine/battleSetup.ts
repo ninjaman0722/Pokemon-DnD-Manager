@@ -244,17 +244,54 @@ export function hitCountChoices(minHits: number, maxHits: number): RollChoice[] 
   return choices;
 }
 
+/** Hits per target id of a multi-hit move (Kendon's Magic Missile rule, DOCS/SHOWDOWN_REFERENCE.md). */
+export type HitAllocation = Record<string, number>;
+
+/** dmOverrides key for the DM's re-split of a multi-hit move once its hit count is rolled. */
+export const hitAllocationKey = (actorId: string, moveName: string) => `hitAllocation_${actorId}_${moveName.replace(/ /g, '_')}`;
+
+export const allocatedHits = (allocation: HitAllocation | undefined) =>
+  Object.values(allocation || {}).reduce((sum, n) => sum + (Number(n) || 0), 0);
+
 /**
- * The hits of a FIGHT action, one target id per hit. A move with a hit range asks the table how many (rollFor key
- * hitCount_<actor>_<Move>) and spreads them over the chosen targets in order; anything else keeps its target list.
+ * An allocation that sums to `hits`. Targets keep the order of targetIds. Without an allocation every hit goes to the
+ * first target (the base game); an old per-hit target list ([a, a, b]) counts as one. More hits allocated than rolled
+ * come off the last target first; fewer go to the first target.
  */
-export function rollHitTargets(actor: any, moveName: string, targetIds: string[]): string[] {
+export function fitHitAllocation(targetIds: string[], allocation: HitAllocation | undefined, hits: number): HitAllocation {
+  const order = [...new Set([...targetIds, ...Object.keys(allocation || {})])];
+  const fitted: HitAllocation = {};
+  for (const id of order) {
+    const n = allocation ? Math.max(0, Math.floor(Number(allocation[id]) || 0)) : targetIds.filter(t => t === id).length;
+    if (n > 0) fitted[id] = n;
+  }
+  let extra = allocatedHits(fitted) - hits;
+  for (const id of [...order].reverse()) {
+    if (extra <= 0) break;
+    const take = Math.min(extra, fitted[id] || 0);
+    fitted[id] -= take;
+    extra -= take;
+    if (!fitted[id]) delete fitted[id];
+  }
+  if (extra < 0 && order.length) fitted[order[0]] = (fitted[order[0]] || 0) - extra;
+  return fitted;
+}
+
+/**
+ * The hits of a FIGHT action, one target id per hit (in target order: a, a, b). A multi-hit move gets its count the
+ * PS way (fixed, Skill Link, Loaded Dice, or the table's roll: rollFor key hitCount_<actor>_<Move>), then the
+ * attacker's allocation splits it over the targets, Magic Missile style (deliberate difference). The DM's re-split in
+ * the turn modal (hitAllocationKey) wins when it sums to the count. Anything else keeps its target list.
+ */
+export function rollHitTargets(actor: any, moveName: string, targetIds: string[], allocation?: HitAllocation, answers?: Record<string, any>): string[] {
   const range = getMultiHitRange(moveName, actor);
-  if (!range.isMultiHit || range.minHits >= range.maxHits || targetIds.length === 0) return targetIds;
-  const hits = Number(rollFor(`hitCount_${actor.id}_${moveName.replace(/ /g, '_')}`,
+  if (!range.isMultiHit || targetIds.length === 0) return targetIds;
+  const hits = range.minHits >= range.maxHits ? range.maxHits : Number(rollFor(`hitCount_${actor.id}_${moveName.replace(/ /g, '_')}`,
     `Roll for the number of hits of ${actor.name || actor.species_id || 'the user'}'s ${moveName.replace(/-/g, ' ')}`,
-    { choices: hitCountChoices(range.minHits, range.maxHits) }));
-  return Array.from({ length: hits }, (_, i) => targetIds[i % targetIds.length]);
+    { choices: hitCountChoices(range.minHits, range.maxHits) }, answers));
+  const resplit = answers?.[hitAllocationKey(actor.id, moveName)];
+  const fitted = resplit && allocatedHits(resplit) === hits ? resplit : fitHitAllocation(targetIds, allocation, hits);
+  return Object.entries(fitted as HitAllocation).flatMap(([id, n]) => Array(Number(n)).fill(id));
 }
 
 /**

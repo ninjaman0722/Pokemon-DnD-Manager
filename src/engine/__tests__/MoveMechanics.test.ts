@@ -22,7 +22,7 @@ const createMockPokemon = (id: string, side: 'player' | 'opponent', extra = {}):
 describe('VTT Complex Moves Archetypes Integration Tests', () => {
 
   // 1. Multi-Hit Moves & Redirection
-  it('should process multi-hit moves target allocations and trigger redirection when a target faints', () => {
+  it('multi-hit hits on a target that faints mid-move fizzle, not redirect (PS hitStepMoveHitLoop ends the hits; Magic Missile rule)', () => {
     const attacker = createMockPokemon('attacker', 'player', {
       moves_details: {
         'Rock Blast': { name: 'Rock Blast', type: 'rock', category: 'physical', base_power: 25, accuracy: 100 }
@@ -55,7 +55,7 @@ describe('VTT Complex Moves Archetypes Integration Tests', () => {
     const updatedTargetB = res.updatedCombatants!.find(c => c.id === 'targetB');
 
     expect(updatedTargetA.current_hp).toBe(0);
-    expect(updatedTargetB.current_hp).toBe(70); // 100 - (3 * 10) from redirected hits
+    expect(updatedTargetB.current_hp).toBe(100); // hits 3-5 on the fainted targetA fizzle
   });
 
   // Loaded Dice parameters check
