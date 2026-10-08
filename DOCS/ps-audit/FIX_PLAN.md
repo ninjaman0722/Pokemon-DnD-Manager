@@ -90,14 +90,15 @@ Wire the badge-only abilities to existing engine properties where the engine sup
 ## Wave 6: missing entries
 - 188 standard moves needing mechanics (moves.md part 4; the biggest groups are variable-power and other handlers);
 - 86 held items;
-- 4 Embody Aspect abilities (need Terastallization; ask Kendon first).
+- 4 Embody Aspect abilities: done with the Ogerpon signature Terastallization (75353e4).
 
 ## Wave 6 progress
 Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS fields, no MoveMechanics entry needed):
 - [x] Side conditions (Reflect, Light Screen: generic PS_SIDE; Tailwind: MoveMechanics).
 - [x] Weather / terrain / rooms: generic PS_FIELD (move.weather / terrain / pseudoWeather). Not re-tested move by move.
 - [x] Badly poison; Clanging Scales (FIXED 87557c8).
-- [~] Variable base power: 34 / 46 (f37b140, 97ce895, 81bdd03). Left: Beat Up, Echoed Voice, Round, Fusion Bolt/Flare, Pledges, Rollout, Lash Out, Last Respects, Retaliate.
+- [~] Variable base power: 37 / 46 (f37b140, 97ce895, 81bdd03, 3da6109: Lash Out, Last Respects, Retaliate). Left: Beat Up, Echoed Voice, Round, Fusion Bolt/Flare, Pledges, Rollout.
+- [x] Weight changers (Heavy Metal, Light Metal, Float Stone, Autotomize): 3da6109 (getWeight, PS ModifyWeight).
 - [ ] Fixed / callback damage (Comeuppance).
 - [x] Crash / max-HP recoil (High Jump Kick, Jump Kick, Axe Kick, Supercell Slam, Steel Beam, Struggle): a84470b, 5ace509.
 - [~] Type-changing moves: 778dec7 (all but Tera Starstorm, which needs Tera).

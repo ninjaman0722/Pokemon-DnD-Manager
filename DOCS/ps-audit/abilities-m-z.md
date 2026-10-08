@@ -850,18 +850,21 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7229 — display_badge only.
   - PS: data/abilities.ts terashell — "// effectiveness implemented in sim/pokemon.ts:Pokemon#runEffectiveness" (flags breakable)
   - fix: type-effectiveness hook: holder at full HP → every damaging hit 0.5× effectiveness.
+  - FIXED 75353e4
 
 ### tera-shift
 - [missing-handler] [low] No effect: Terapagos doesn't change to Terastal Form on entry; lacks cantsuppress flags.
   - ours: src/engine/data/abilities.ts:7246 — display_badge only.
   - PS: data/abilities.ts terashift.onSwitchIn — "if (pokemon.species.forme !== 'Terastal') { ... pokemon.formeChange('Terapagos-Terastal', this.effect, true);"
   - fix: on_enter_field change_form terapagos-terastal + unsuppressable/cannot_be_copied.
+  - FIXED 75353e4
 
 ### teraform-zero
 - [missing-handler] [low] No effect: doesn't clear weather/terrain on Terastallization.
   - ours: src/engine/data/abilities.ts:7263 — display_badge only.
   - PS: data/abilities.ts teraformzero.onAfterTerastallization — "this.field.clearWeather(); this.field.clearTerrain();"
   - fix: only if the engine models Terastallization; else document as a deliberate gap.
+  - FIXED 75353e4
 
 ### teravolt
 - [missing-handler] [med] No effect: same as mold-breaker (no bypass_abilities).

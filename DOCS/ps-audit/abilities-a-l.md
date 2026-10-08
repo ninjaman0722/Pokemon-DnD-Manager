@@ -686,6 +686,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2959-2975.
   - PS: heavymetal.onModifyWeight — "return weighthg * 2;"
   - fix: a passive weight multiplier read by weight-based moves.
+  - FIXED 3da6109
 
 ### honey-gather
 - no findings (no battle effect in PS).
@@ -892,6 +893,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3699-3715.
   - PS: lightmetal.onModifyWeight — "return this.trunc(weighthg / 2);"
   - fix: as heavy-metal.
+  - FIXED 3da6109
 
 ### lightning-rod
 - [missing-handler] [med] The +1 Sp. Atk never happens: it's a `passive` rule with modify_stat, and passive rules are only read for properties, never executed.
@@ -950,6 +952,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
 ## Summary
 
 Checked 134 / 134 entries in the slice: all 130 standard a–l abilities we have (`dragonize` skipped as PS "Future") plus the 4 standard a–l PS abilities we lack. Findings: 132 (high 25, med 53, low 54). All by inspection; nothing was run.
+  - FIXED 75353e4
 
 ### High (fix first)
 1. **intimidate**: the drop has no `source: 'intimidate'`, so Inner Focus/Oblivious/Own Tempo/Scrappy never block it and Guard Dog never reverses it (also listed under inner-focus, guard-dog).
