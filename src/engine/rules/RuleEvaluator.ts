@@ -1456,15 +1456,17 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         // included: it counts down at the end of every turn, PS onSideResidualOrder 26); already there -> it fails
         const field = context.session?.field_effects;
         if (!field || !params.condition) break;
+        // 'Both Sides' = a field-wide condition (PS pseudoWeather: Fairy Lock, Gravity) kept on both sides
         const target = eventTargetOf(context);
         const side = norm(params.side) === 'target side' && target ? target.side : user.side;
-        const all = field[`${side}SideConditions`] = field[`${side}SideConditions`] || {};
+        const sides = norm(params.side) === 'both sides' ? ['player', 'opponent'] : [side];
         const name = String(params.condition);
-        if (all[name] === true || Number(all[name]) > 0) {
+        const own = field[`${side}SideConditions`] || {};
+        if (own[name] === true || Number(own[name]) > 0) {
           result.badges.push('❌ But it failed!');
           break;
         }
-        all[name] = Number(params.turns) > 0 ? Number(params.turns) : true;
+        for (const s of sides) (field[`${s}SideConditions`] = field[`${s}SideConditions`] || {})[name] = Number(params.turns) > 0 ? Number(params.turns) : true;
         result.badges.push(fillLog(params.log_text || `🌬️ ${name} started on the ${side}'s side!`, { '[name]': userName, '[ability]': abilityName(user) }));
         break;
       }

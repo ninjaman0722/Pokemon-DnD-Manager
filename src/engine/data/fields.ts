@@ -742,6 +742,10 @@ export const TerrainMechanics: Record<string, Rule[]> = {
  * every Pokémon on that side; they count down at PS onSideResidualOrder 26 (data/residualOrder.ts).
  */
 export const SideConditionMechanics: Record<string, Rule[]> = {
+  // PS data/moves.ts fairylock: pseudoWeather (kept on both sides), duration 2, condition.onTrapPokemon: tryTrap()
+  "fairy lock": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "prevents_switch", "parameters": {} }] }
+  ],
   // PS data/moves.ts tailwind.condition.onModifySpe: chainModify(2)
   "tailwind": [
     {

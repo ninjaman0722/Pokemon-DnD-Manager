@@ -3352,7 +3352,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
         }
       },
       "conditions": [],
-      "actions": []
+      "actions": [
+        { "id": "set_side_condition", "parameters": { "condition": "Fairy Lock", "turns": 2, "side": "Both Sides", "log_text": "🧚 No one will be able to run away during the next turn!" } }
+      ]
     }
   ],
   "water-shuriken": [

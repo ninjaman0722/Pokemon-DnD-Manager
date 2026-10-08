@@ -257,3 +257,31 @@ describe('Grudge empties the PP of the move that KOs the user (PS data/moves.ts 
     expect(run('Spite Curse', spite)('a').moves_details.Tackle.pp).toBe(0);
   });
 });
+
+describe('Fairy Lock: nobody can switch next turn (PS data/moves.ts fairylock: pseudoWeather, duration 2, onTrapPokemon tryTrap)', () => {
+  const bench = mon('b', 'opponent');
+  const lockTurn = (move: string, details: any) => {
+    const active = [mon('a', 'player', { moves_details: { ...moves, [move]: details } }), mon('x', 'opponent')];
+    const res = resolveTurn(active, [...active, bench], { active_pokemon_ids: ['a', 'x'], field_effects: {},
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: ['a'] } } }, {});
+    return res.sessionUpdates.field_effects;
+  };
+  const switchTurn = (field: any, x: any = mon('x', 'opponent')) => {
+    const active = [mon('a', 'player'), x];
+    const res = resolveTurn(active, [...active, bench], { active_pokemon_ids: ['a', 'x'], field_effects: JSON.parse(JSON.stringify(field)),
+      queued_actions: { x: { pokemonId: 'x', type: 'SWITCH', newPokemonId: 'b' } } }, {});
+    return { switched: res.sessionUpdates.active_pokemon_ids.includes('b'), field: res.sessionUpdates.field_effects };
+  };
+  const check = (move: string, details: any) => {
+    const field = lockTurn(move, details);
+    const next = switchTurn(field);
+    expect(next.switched).toBe(false);
+    // it lasts 2 turns (this one included): the turn after that, switching works again
+    expect(switchTurn(next.field).switched).toBe(true);
+    // Ghost types can't be trapped (PS tryTrap: runStatusImmunity('trapped'))
+    expect(switchTurn(field, mon('x', 'opponent', { types: ['ghost'] })).switched).toBe(true);
+  };
+  it('official: Fairy Lock', () => check('Fairy Lock', { ...status('Fairy Lock'), type: 'fairy' }));
+  it('homebrew: a custom move setting the Fairy Lock field condition on both sides does the same', () => check('Lockdown', { ...status('Lockdown'), id: 'lockdown', custom: true, priority: 0, flags: [],
+    triggers: [{ event: { id: 'on_attack_hit', parameters: { move_type: 'Any' } }, conditions: [], actions: [{ id: 'set_side_condition', parameters: { condition: 'Fairy Lock', turns: 2, side: 'Both Sides' } }] }] }));
+});

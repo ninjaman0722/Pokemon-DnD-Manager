@@ -13,7 +13,7 @@ import { evaluateAllConditions, broadcastBattleEvent, runRules } from './rules/R
 
 import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
 import { weatherMatches, isMajorStatus, statusId } from './rules/ruleHelpers';
-import { WeatherMechanics, TerrainMechanics, sideConditionsOf } from './data/fields';
+import { WeatherMechanics, TerrainMechanics, sideConditionsOf, SideConditionMechanics } from './data/fields';
 import { StatusMechanics, StatusDurations } from './data/statuses';
 import { TrainerSkillMechanics } from './data/skills';
 import { residualOrderOf } from './data/residualOrder';
@@ -254,9 +254,12 @@ function runTurn(
       let isTrapped = false;
       // A binding move holds it while its user is on the field (PS partiallytrapped.onTrapPokemon: source.isActive);
       // a status says so with a prevents_switch passive
+      const preventsSwitch = (rules: any[]) => rules.some(r => r.event?.id === 'passive' && r.actions?.some((a: any) => a.id === 'prevents_switch'));
       const binding = (actor.status_conditions || []).find((s: any) =>
-        (StatusMechanics[String(s.type).toLowerCase()] || []).some(r => r.event?.id === 'passive' && r.actions?.some(a => a.id === 'prevents_switch')) &&
-        (!s.source_id || activeStates.some((o: any) => o.id === s.source_id && o.current_hp > 0)));
+        preventsSwitch(StatusMechanics[String(s.type).toLowerCase()] || []) &&
+        (!s.source_id || activeStates.some((o: any) => o.id === s.source_id && o.current_hp > 0))) ||
+        // a side / field condition (Fairy Lock: PS fairylock.condition.onTrapPokemon)
+        Object.keys(sideConditionsOf(session, actor.side)).map(type => ({ type: `held by ${type}` })).find(c => preventsSwitch(SideConditionMechanics[c.type.slice(8).toLowerCase()] || []));
       if (binding && !isGhost && !checkDynamicProperty(actor, engineContext, 'can_bypass_trapping')) {
         isTrapped = true;
         nextLogs.push(`❌ ${actorLogName} is ${binding.type.toLowerCase()} and cannot switch!`);
