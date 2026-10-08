@@ -287,6 +287,11 @@ export function evaluateFormula(formula: string, user: CombatantState, target?: 
     // PS side.totalFainted (Last Respects): set on the user by the move executor
     parsed = parsed.split(`[${prefix}.side_fainted]`).join(String(ent.side_fainted || 0));
     parsed = parsed.split(`[${prefix}.times_attacked]`).join(String(ent.times_attacked || 0));
+    // Hits so far in a lock_move run (PS rollout / iceball effectState.hitCount)
+    if (parsed.includes(`[${prefix}.lock_hits]`)) {
+      const lock = (ent.status_conditions || []).find((s: any) => statusId(s.type) === 'lockedmove');
+      parsed = parsed.split(`[${prefix}.lock_hits]`).join(String(Number(lock?.hits) || 0));
+    }
     if (parsed.includes(`[${prefix}.positive_boosts]`)) {
       const up = STAT_STAGE_KEYS.reduce((sum, k) => sum + Math.max(0, Number(ent.stat_stages?.[k]) || 0), 0);
       parsed = parsed.split(`[${prefix}.positive_boosts]`).join(String(up));

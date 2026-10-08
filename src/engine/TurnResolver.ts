@@ -261,6 +261,16 @@ function runTurn(
       preview.actionDetails = { ...preview.actionDetails, moveName: encore.move };
     }
 
+    // PS lockedmove / rollout onLockMove: a locked Pokémon uses that move again, at the same foe while it can (PS
+    // lastMoveTargetLoc), else the first foe standing
+    const lock = preview.type === 'FIGHT' ? actor.status_conditions?.find((s: any) => statusId(s.type) === 'lockedmove' && s.move) : null;
+    if (lock) {
+      if (preview.actionDetails?.moveName !== lock.move) nextLogs.push(`😤 ${actorLogName} is locked into ${String(lock.move).replace(/-/g, ' ')}!`);
+      const foe = (findActive(lock.target_id)?.current_hp ?? 0) > 0 ? findActive(lock.target_id) : activeStates.find((c: any) => c.side !== actor.side && c.current_hp > 0);
+      preview.actionDetails = { ...preview.actionDetails, moveName: lock.move };
+      if (foe) preview.targetResolutions = [{ targetId: foe.id, targetName: foe.name || foe.species_id, multiplier: 1, resolutionText: '' }];
+    }
+
     // 1. Resolve Pre-Move Volatile Checks from overrides
     let isImmobilized = false;
 

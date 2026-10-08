@@ -12,7 +12,8 @@ const PS_VOLATILE: Record<string, string> = {
   leechseed: 'Leech Seed', partiallytrapped: 'Partially Trapped', taunt: 'Taunt', encore: 'Encore', torment: 'Torment',
   disable: 'Disable', attract: 'Infatuated', gastroacid: 'gastro-acid', magiccoat: 'Magic Coat',
   embargo: 'embargo', yawn: 'Yawn', roost: 'Roost', smackdown: 'Smack Down',
-  aquaring: 'Aqua Ring', ingrain: 'Ingrain', healblock: 'Heal Block', destinybond: 'Destiny Bond', helpinghand: 'Helping Hand'
+  aquaring: 'Aqua Ring', ingrain: 'Ingrain', healblock: 'Heal Block', destinybond: 'Destiny Bond', helpinghand: 'Helping Hand',
+  defensecurl: 'Defense Curl', minimize: 'Minimize', glaiverush: 'Glaive Rush', followme: 'Follow Me', ragepowder: 'Rage Powder', imprison: 'Imprison'
 };
 /** PS boost ids -> our stat names. */
 const PS_STAT: Record<string, string> = {

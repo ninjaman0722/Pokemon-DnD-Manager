@@ -288,8 +288,11 @@ export function executeMoveAction(
   const rules = customRules.length > 0 ? customRules : mergeMoveRules(showdownMoveRules(moveData), MoveMechanics[moveNameKey] || []);
   const moveWithTriggers = { ...moveData, triggers: rules };
 
+  // PS runMove: a locked move (lockedmove / rollout onLockMove) uses no PP after the first turn
+  const lockedInto = !bouncedMove && !isDancerTriggered
+    ? actor.status_conditions?.find((s: any) => statusId(s.type) === 'lockedmove' && sameMove(s.move)) : null;
   // A called move (Sleep Talk, Metronome, Dancer) uses no PP (PS useMove)
-  if (actor.moves_details?.[moveName] && !bouncedMove && !isDancerTriggered) {
+  if (actor.moves_details?.[moveName] && !bouncedMove && !isDancerTriggered && !lockedInto) {
     const currentPP = actor.moves_details[moveName].pp !== undefined ? actor.moves_details[moveName].pp : 20;
     if (currentPP <= 0) {
       nextLogs.push(`⚠️ ${actorLogName} is out of PP for ${moveName.replace(/-/g, ' ')}!`);
@@ -1546,6 +1549,35 @@ export function executeMoveAction(
       nextLogs.push(`💀 ${actorLogName} fainted!`);
       addPendingFaint(actor.id, actorLogName, actor.side, actor.owner_id);
     }
+  }
+
+  // PS conditions.ts lockedmove (Outrage, Thrash, Petal Dance, Raging Fury: self volatileStatus) and moves.ts rollout /
+  // iceball condition: a lock_move move keeps its user using it (onLockMove). It starts once it connects (PS
+  // lockedmove.onStart trueDuration = random(2, 4): the DM rolls 2-3; Rollout 5 hits), ends early when the move misses
+  // or fails, and a run that reaches its last turn confuses the user (PS lockedmove.onEnd, trueDuration <= 1)
+  const lockSpec = !bouncedMove && !isDancerTriggered ? getMovePassiveParams(actor, moveData, engineContext, 'lock_move')[0] : null;
+  let lock = lockSpec ? lockedInto : null;
+  if (lockSpec && !lock && moveConnected && actor.current_hp > 0) {
+    const min = Number(lockSpec.min_turns) || 2;
+    const max = Math.max(min, Number(lockSpec.max_turns) || min);
+    const total = Number(rollFor(`lockTurns_${actor.id}`, `How many turns in a row does ${actorLogName} use ${moveName.replace(/-/g, ' ')}?`, { min, max }, dmOverrides));
+    lock = { type: 'Locked Move', is_volatile: true, move: moveName, uses_left: total, hits: 0, target_id: preview.targetResolutions?.[0]?.targetId };
+    actor.status_conditions = [...(actor.status_conditions || []), lock];
+  }
+  if (lock) {
+    lock.uses_left -= 1;
+    if (moveConnected) lock.hits = (Number(lock.hits) || 0) + 1;
+    if (!moveConnected || lock.uses_left <= 0 || actor.current_hp <= 0) {
+      actor.status_conditions = actor.status_conditions.filter((s: any) => s !== lock);
+      if (lock.uses_left <= 0 && [true, 'true'].includes(lockSpec.confuse_after) && actor.current_hp > 0) {
+        nextLogs.push(`😵 ${actorLogName} became confused due to fatigue!`);
+        const tired = runRules('on_after_move', [{ event: { id: 'on_after_move', parameters: {} }, conditions: [],
+          actions: [{ id: 'apply_status', parameters: { target: 'self', status_name: 'Confused' } }] }] as any,
+          { attacker: actor, target: actor, activeCombatants: activeStates, session, dmOverrides });
+        applyRuleUpdates(tired, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+      }
+    }
+    statusUpdates[actor.id] = actor.status_conditions;
   }
 
   // Consume Charged status on Electric move use

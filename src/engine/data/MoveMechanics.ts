@@ -3485,6 +3485,30 @@ export const MoveMechanics: Record<string, Rule[]> = {
     { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "firepledge"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "150"}}, {"id": "force_stab", "parameters": {}}, {"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "fire"}}]},
     { "event": {"id": "on_after_move", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "firepledge"}}], "actions": [{"id": "set_side_condition", "parameters": {"condition": "Fire Pledge", "turns": 4, "side": "Target Side"}}]}
   ],
+  // PS data/moves.ts outrage / thrash / petaldance / ragingfury: self volatileStatus 'lockedmove' (data/conditions.ts: 2-3 turns, then confusion)
+  "outrage": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "lock_move", "parameters": {"min_turns": 2, "max_turns": 3, "confuse_after": true}}]}
+  ],
+  "thrash": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "lock_move", "parameters": {"min_turns": 2, "max_turns": 3, "confuse_after": true}}]}
+  ],
+  "petal-dance": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "lock_move", "parameters": {"min_turns": 2, "max_turns": 3, "confuse_after": true}}]}
+  ],
+  "raging-fury": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "lock_move", "parameters": {"min_turns": 2, "max_turns": 3, "confuse_after": true}}]}
+  ],
+  // PS data/moves.ts rollout / iceball: locked for up to 5 hits (condition onLockMove; a miss ends it); basePowerCallback basePower * 2 ** hitCount, x2 after Defense Curl
+  "rollout": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "lock_move", "parameters": {"min_turns": 5, "max_turns": 5}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_status", "parameters": {"target": "self", "operator": "Specific Status", "status_value": "Defense Curl"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2 ** [user.lock_hits] * 2"}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2 ** [user.lock_hits]"}}]}
+  ],
+  "ice-ball": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "lock_move", "parameters": {"min_turns": 5, "max_turns": 5}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_status", "parameters": {"target": "self", "operator": "Specific Status", "status_value": "Defense Curl"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2 ** [user.lock_hits] * 2"}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2 ** [user.lock_hits]"}}]}
+  ],
   // PS data/moves.ts lastrespects.basePowerCallback: 50 + 50 * pokemon.side.totalFainted
   "last-respects": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "50 + 50 * [user.side_fainted]" } }] }

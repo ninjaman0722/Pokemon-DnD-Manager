@@ -87,6 +87,9 @@ export const StatusDurations: Record<string, StatusDuration> = {
   roost: { turns: 1, removes_type: 'flying' },
   // PS moves.ts helpinghand.condition: duration 1, onBasePower chainModify([6144, 4096]) on the ally's moves this turn
   helpinghand: { turns: 1 },
+  // PS moves.ts followme / ragepowder condition: duration 1 (the user draws the foes' single-target moves this turn)
+  followme: { turns: 1 },
+  ragepowder: { turns: 1 },
   // PS moves.ts smackdown.condition.onStart: fails unless the target is airborne or mid Fly / Bounce, which it cancels
   // (removeVolatile('fly' | 'bounce'), queue.cancelMove); grounded while it lasts
   smackdown: { needs_airborne: true, cancels: ['charging_fly', 'charging_bounce', 'semi_invulnerable_flying'] },

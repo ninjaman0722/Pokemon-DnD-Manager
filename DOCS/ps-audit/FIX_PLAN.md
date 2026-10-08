@@ -97,14 +97,14 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
 - [x] Side conditions (Reflect, Light Screen: generic PS_SIDE; Tailwind: MoveMechanics).
 - [x] Weather / terrain / rooms: generic PS_FIELD (move.weather / terrain / pseudoWeather). Not re-tested move by move.
 - [x] Badly poison; Clanging Scales (FIXED 87557c8).
-- [~] Variable base power: 43 / 46 (f37b140, 97ce895, 81bdd03, 3da6109: Lash Out, Last Respects, Retaliate; "Echoed Voice" commit: Echoed Voice, Fusion Bolt/Flare, Round incl. its call-forward, the three Pledges with their combinations and sea of fire / rainbow / swamp). Left: Beat Up, Rollout / Ice Ball.
+- [~] Variable base power: 43 / 46 (f37b140, 97ce895, 81bdd03, 3da6109: Lash Out, Last Respects, Retaliate; "Echoed Voice" commit: Echoed Voice, Fusion Bolt/Flare, Round incl. its call-forward, the three Pledges with their combinations and sea of fire / rainbow / swamp). Rollout / Ice Ball with Defense Curl: see git log "Outrage". Left: Beat Up.
 - [x] Weight changers (Heavy Metal, Light Metal, Float Stone, Autotomize): 3da6109 (getWeight, PS ModifyWeight).
 - [x] Fixed / callback damage (Comeuppance = Metal Burst's returned_hit 1.5x): see git log "Comeuppance".
 - [x] Crash / max-HP recoil (High Jump Kick, Jump Kick, Axe Kick, Supercell Slam, Steel Beam, Struggle): a84470b, 5ace509.
 - [~] Type-changing moves: 778dec7 (all but Tera Starstorm, which needs Tera).
 - [x] Stat-calc overrides (Foul Play, Darkest Lariat, Sacred Sword): e5f15c0.
-- [~] Volatile status moves not in PS_VOLATILE: Destiny Bond, Helping Hand done (see git log "Destiny Bond"). Left: Defense Curl, Follow Me, Imprison, Minimize, Rage Powder (and Destiny Bond failing when used twice in a row); Disable / Encore are generic.
-- [ ] Lock-in self volatiles (Outrage, Thrash, Petal Dance, Raging Fury; Double Shock, Glaive Rush).
+- [~] Volatile status moves not in PS_VOLATILE: Destiny Bond, Helping Hand done (see git log "Destiny Bond"). Defense Curl done with Rollout. Left: Follow Me, Imprison, Minimize, Rage Powder (and Destiny Bond failing when used twice in a row); Disable / Encore are generic.
+- [~] Lock-in self volatiles: Outrage, Thrash, Petal Dance, Raging Fury, Rollout, Ice Ball done (lock_move; see git log "Outrage"). Left: Double Shock, Glaive Rush.
 - [ ] Special secondaries; misc flags; other onX handlers (see moves.md part 4).
 Held items:
 - [ ] 86 held items (items.md).
