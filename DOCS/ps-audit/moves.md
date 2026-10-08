@@ -337,6 +337,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
   - PS: data/moves.ts grudge condition onFaint — "if (effect.effectType === 'Move' && !effect.flags['futuremove'] && source.lastMove) {" … "source.moveSlots[…].pp = 0".
   - fix: remove `self_destruct_move`; add a `grudge` volatile.
   - PARTLY 139e10a: no longer faints the user; the grudge volatile (PP to 0) is not modelled
+  - FIXED 388ceb6 (grudge volatile; the KOing move drops to 0 PP; cleared before the holder's next move)
 
 ### tera-blast (4158)
 - [wrong-value] [high] Every Tera Blast lowers the target's Atk and SpA by 1. PokéAPI lists `stat_changes: [attack −1, special-attack −1]` (the Stellar self-drop) with `meta: null`, so the translator emits `modify_stat` on 'target' at 100%. PS applies the drop to the user and only when Terastallized Stellar.
