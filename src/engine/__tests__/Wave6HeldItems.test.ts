@@ -125,6 +125,19 @@ describe('Eject Button / Red Card (PS ejectbutton / redcard onAfterMoveSecondary
   });
 });
 
+describe('Eviolite (PS data/items.ts eviolite onModifyDef / onModifySpD, species.nfe from data/pokedex.ts evos)', () => {
+  it('official: Tackle on a Chansey holding Eviolite: Def 120 -> 180 = floor(floor(22*40*120/180)/50)+2 = 13 (19 without); a Blissey gets nothing', () => {
+    expect(turn('Tackle', {}, { species_id: 'chansey' }).dealt).toBe(19);
+    expect(turn('Tackle', {}, { species_id: 'chansey', held_item_id: 'eviolite' }).dealt).toBe(13);
+    expect(turn('Tackle', {}, { species_id: 'blissey', held_item_id: 'eviolite' }).dealt).toBe(19);
+  });
+  it('homebrew: a homebrew species with nfe: true and a custom item gated by check_nfe', () => {
+    const charm = item([{ event: { id: 'passive', parameters: {} }, conditions: [{ id: 'check_nfe', parameters: { target: 'self', operator: 'Equal To' } }], actions: [{ id: 'multiply_stat', parameters: { stat: 'Defense', multiplier: 1.5 } }] }]);
+    expect(turn('Tackle', {}, { species_id: 'homebrew-pup', nfe: true, ...charm }).dealt).toBe(13);
+    expect(turn('Tackle', {}, { species_id: 'homebrew-pup', ...charm }).dealt).toBe(19);
+  });
+});
+
 describe('Eject Pack (PS data/items.ts ejectpack onAfterBoost + onAnyAfterMove)', () => {
   const run = (aItem: Record<string, any>, fItem: Record<string, any>, move: string) => {
     const a = mon('a', 'player', aItem), f = mon('f', 'opponent', fItem), a2 = mon('a2', 'player'), f2 = mon('f2', 'opponent');

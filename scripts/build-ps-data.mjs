@@ -126,6 +126,14 @@ console.log(`psItems.json: ${Object.keys(items).length} items`);
 // with PokéAPI's numeric species id), and the full data of the battle-only forms the special transformations move into
 // (Mega Evolution, Primal Reversion, Ultra Burst, Ogerpon / Terapagos Terastallization) plus Ogerpon's mask forms.
 const { Pokedex } = await import(pathToFileURL(join(psRoot, 'data/pokedex.ts')).href);
+const { FormatsData } = await import(pathToFileURL(join(psRoot, 'data/formats-data.ts')).href);
+// PS sim/dex-species.ts: species.nfe = an evolution that isn't nonstandard, shares the species' nonstandard tag, or is
+// Unobtainable (Hisuian evolutions). Eviolite reads it (items.ts eviolite onModifyDef / onModifySpD: baseSpecies.nfe).
+const nonstandard = id => FormatsData[id]?.isNonstandard;
+const nfe = Object.entries(Pokedex).filter(([id, s]) => s.num > 0 && (s.evos || []).some(e => {
+  const evo = toId(e);
+  return evo in Pokedex && (!nonstandard(evo) || nonstandard(evo) === nonstandard(id) || nonstandard(evo) === 'Unobtainable');
+})).map(([id]) => id).sort();
 const STAT = { hp: 'hp', atk: 'attack', def: 'defense', spa: 'special-attack', spd: 'special-defense', spe: 'speed' };
 const weights = {};
 const forms = {};
@@ -167,5 +175,5 @@ for (const mask of ['', 'wellspring', 'hearthflame', 'cornerstone']) {
 }
 transformations.push({ kind: 'signature', label: 'Terastallize', species: 'terapagosterastal', into: 'terapagosstellar', tera_type: Pokedex.terapagosstellar.requiredTeraType.toLowerCase() });
 const pokedexDest = join(dirname(fileURLToPath(import.meta.url)), '../src/engine/data/psPokedex.json');
-writeFileSync(pokedexDest, JSON.stringify({ weights, forms, transformations }) + '\n');
-console.log(`psPokedex.json: ${Object.keys(weights).length} weights, ${Object.keys(forms).length} forms, ${transformations.length} transformations`);
+writeFileSync(pokedexDest, JSON.stringify({ weights, forms, transformations, nfe }) + '\n');
+console.log(`psPokedex.json: ${Object.keys(weights).length} weights, ${Object.keys(forms).length} forms, ${transformations.length} transformations, ${nfe.length} nfe`);

@@ -14,6 +14,7 @@ export interface PsForm {
 
 const WEIGHTS = PS_POKEDEX.weights as Record<string, number>;
 const FORMS = PS_POKEDEX.forms as Record<string, PsForm>;
+const NFE = new Set(PS_POKEDEX.nfe as string[]);
 
 /** PokéAPI form names whose PS id differs ('necrozma-dusk' is PS Necrozma-Dusk-Mane, 'ogerpon-wellspring-mask' Ogerpon-Wellspring). */
 const ALIASES: Record<string, string> = {
@@ -41,6 +42,10 @@ export function psSpeciesId(name: unknown): string {
 
 /** A combatant's PS species id, from its species id, else its species name. */
 export const speciesIdOf = (c: any): string => psSpeciesId(c?.species_id) || psSpeciesId(c?.name);
+
+/** PS species.nfe (it can still evolve; Eviolite) of `c`'s species before any in-battle form change (PS baseSpecies).
+ *  A homebrew species says so itself (`nfe: true`). */
+export const isNfe = (c: any): boolean => c?.nfe === true || NFE.has(speciesIdOf(c?.form_base?.species_id ? c.form_base : c));
 
 /** A battle-only form's PS data (Megas, Primals, Ultra Necrozma, Ogerpon / Terapagos forms). */
 export const getPsForm = (id: unknown): PsForm | undefined => FORMS[ALIASES[toPsId(id)] || toPsId(id)];

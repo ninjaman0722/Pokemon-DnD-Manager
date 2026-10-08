@@ -280,6 +280,13 @@ export const ItemMechanics: Record<string, Rule[]> = {
       { id: "disable_status_moves", parameters: { except: "Me First" } }
     ] }
   ],
+  // PS data/items.ts eviolite onModifyDef / onModifySpD: chainModify(1.5) if pokemon.baseSpecies.nfe
+  "eviolite": [
+    { event: { id: "passive", parameters: {} }, conditions: [{ id: "check_nfe", parameters: { target: "self", operator: "Equal To" } }], actions: [
+      { id: "multiply_stat", parameters: { stat: "Defense", multiplier: 1.5 } },
+      { id: "multiply_stat", parameters: { stat: "Sp. Def", multiplier: 1.5 } }
+    ] }
+  ],
   // PS data/items.ts floatstone.onModifyWeight: trunc(weighthg / 2)
   "float-stone": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "modify_weight", parameters: { multiplier: "1/2" } }] }

@@ -63,6 +63,8 @@ export const PokemonInstanceSchema = z.object({
     move: z.string().optional(),
     into: z.string(),
   })).nullable().optional(),
+  /** A homebrew species that can still evolve (PS species.nfe: Eviolite), set from its species' evolutions */
+  nfe: z.boolean().optional(),
   /** Engine-set state for the current battle only (engine/battleSetup.ts battleStateOf); cleared at battle launch. */
   battle_state: z.record(z.string(), z.any()).nullable().optional(),
 });

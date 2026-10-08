@@ -705,6 +705,8 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
           height: customPokemon.height || 1,
           weight: customPokemon.weight || 10,
           ...(customPokemon.transformations?.length ? { transformations: customPokemon.transformations } : {}),
+          // PS species.nfe (Eviolite): a homebrew species with an evolution can still evolve
+          ...(customPokemon.evolutions?.length ? { nfe: true } : {}),
           original_trainer: 'Unknown',
           moveset: [],
           learned_moves: [],

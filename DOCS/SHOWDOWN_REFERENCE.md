@@ -24,7 +24,7 @@ Official move mechanics come from PS, not from memory or PokéAPI. `npm run buil
 
 The same script writes `src/engine/data/psItems.json`: per PS item id, `fling` (basePower, status / volatileStatus; the sim/dex-items.ts defaults for Berries, Plates, Drives, Mega Stones and Memories) and `isBerry`; read through `getPsItem` (psMoves.ts).
 
-The same script writes `src/engine/data/psPokedex.json`: every species' `weightkg` (also by National Dex number for the base form), the battle-only forms of the special transformations (Megas, Primals, Ultra Necrozma, Ogerpon / Terapagos forms: stats, types, ability, weight) and the transformations themselves (PS items.ts `megaStone` / `isPrimalOrb`, the Mega form's `requiredMove`, battle-actions.ts `canUltraBurst`, `terastallize` for Ogerpon / Terapagos). psItems.json also carries `megaStone` and `takeLocked` (PS onTakeItem). Read through `engine/pokedex.ts` and `engine/transformations.ts`.
+The same script writes `src/engine/data/psPokedex.json`: every species' `weightkg` (also by National Dex number for the base form), the battle-only forms of the special transformations (Megas, Primals, Ultra Necrozma, Ogerpon / Terapagos forms: stats, types, ability, weight) and the transformations themselves (PS items.ts `megaStone` / `isPrimalOrb`, the Mega form's `requiredMove`, battle-actions.ts `canUltraBurst`, `terastallize` for Ogerpon / Terapagos) and `nfe` (the species that can still evolve, PS sim/dex-species.ts species.nfe, for Eviolite; a homebrew instance gets `nfe: true` when its species lists an evolution). psItems.json also carries `megaStone` and `takeLocked` (PS onTakeItem). Read through `engine/pokedex.ts` and `engine/transformations.ts`.
 
 ## Special transformations (Kendon, Oct 2026)
 
