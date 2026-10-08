@@ -34,6 +34,29 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "dark-void": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_species", "parameters": { "target": "self", "operator": "Not Equal To", "species_id": "darkrai" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But [name] can't use the move!" } }] }],
   // PS data/moves.ts focuspunch beforeMoveCallback (before PP is spent): a damaging hit this turn breaks its focus
   "focus-punch": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "hit_this_turn", "operator": "Not Null" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "😣 [name] lost its focus and couldn't move!", "before_pp": true } }] }],
+  // PS data/moves.ts haze.onHitField: every active Pokémon's stat changes are cleared
+  "haze": [{ "event": { "id": "on_after_move", "parameters": {} }, "conditions": [], "actions": [{ "id": "reset_stat_stages", "parameters": { "target": "everyone", "log_text": "🌫️ All stat changes were eliminated!" } }] }],
+  // PS data/moves.ts clearsmog.onHit: target.clearBoosts()
+  "clear-smog": [{ "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "reset_stat_stages", "parameters": { "target": "target" } }] }],
+  // PS data/moves.ts psychup.onHit: the user copies the target's stat changes and its crit volatiles
+  "psych-up": [{ "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "copy_stat_stages", "parameters": { "from": "target" } }] }],
+  // PS data/moves.ts topsyturvy.onHit: invert the target's stat changes; fails if it has none
+  "topsy-turvy": [{ "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "invert_stat_stages", "parameters": { "target": "target" } }] }],
+  // PS data/moves.ts growth.onModifyMove: +2 / +2 in sun (the user's effectiveWeather: Utility Umbrella); target
+  // `attacker` (= the user) keeps mergeMoveRules from dropping these as repeats of the PS +1 / +1
+  "growth": [{ "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "value": "Sunshine" } }], "actions": [{ "id": "modify_stat", "parameters": { "target": "attacker", "stat": "Attack", "stages": 1 } }, { "id": "modify_stat", "parameters": { "target": "attacker", "stat": "Sp. Atk", "stages": 1 } }] }],
+  // PS data/moves.ts bellydrum.onHit: fails at <= 1/2 HP or +6 Atk; directDamage(maxhp / 2), Attack to +6
+  "belly-drum": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_hp_percent", "parameters": { "target": "self", "operator": "Less Than or Equal To", "threshold": 50 } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed!" } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_stat_stage", "parameters": { "target": "self", "stat": "Attack", "operator": "Greater Than or Equal To", "stage": 6 } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed!" } }] },
+    { "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "deal_damage", "parameters": { "target": "self", "damage_type": "direct", "amount": "1/2", "log_text": "💔 [name] paid its HP!" } }, { "id": "modify_stat", "parameters": { "target": "self", "stat": "Attack", "stages": 12 } }] }
+  ],
+  // PS data/moves.ts clangoroussoul onTry (hp <= maxhp * 33 / 100 fails) + onHit directDamage(maxhp * 33 / 100); +1 all from PS boosts
+  "clangorous-soul": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_hp_percent", "parameters": { "target": "self", "operator": "Less Than or Equal To", "threshold": 33 } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed!" } }] }, { "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "deal_damage", "parameters": { "target": "self", "damage_type": "direct", "amount": "33/100", "log_text": "💔 [name] paid its HP!" } }] }],
+  // PS data/moves.ts filletaway onTry (hp <= maxhp / 2 fails) + onHit directDamage(maxhp / 2); +2 Atk / SpA / Spe from PS boosts
+  "fillet-away": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_hp_percent", "parameters": { "target": "self", "operator": "Less Than or Equal To", "threshold": 50 } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed!" } }] }, { "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "deal_damage", "parameters": { "target": "self", "damage_type": "direct", "amount": "1/2", "log_text": "💔 [name] paid its HP!" } }] }],
+  // PS data/moves.ts fellstinger.onAfterMoveSecondarySelf: +3 Attack if the target fainted
+  "fell-stinger": [{ "event": { "id": "on_after_move", "parameters": {} }, "conditions": [{ "id": "check_hp_percent", "parameters": { "target": "target", "operator": "Less Than or Equal To", "threshold": 0 } }], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "Attack", "stages": 3 } }] }],
   // PS data/moves.ts fakeout.onTry: `if (source.activeMoveActions > 1) return false` (the flinch comes from PS secondaries)
   "fake-out": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "move_actions", "operator": "Greater Than", "value": 1 } }],

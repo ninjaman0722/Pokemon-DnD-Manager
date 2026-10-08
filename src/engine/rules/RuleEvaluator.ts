@@ -1624,6 +1624,30 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         break;
       }
 
+      // PS psychup.onHit: the user takes the target's stat changes (overwrite) and its crit volatiles (Focus Energy,
+      // Laser Focus, Dragon Cheer)
+      case 'copy_stat_stages': {
+        const from = eventTargetOf(context);
+        if (!from || from.id === user.id) break;
+        user.stat_stages = JSON.parse(JSON.stringify(from.stat_stages || {}));
+        const crit = (s: any) => ['focusenergy', 'dragoncheer', 'laserfocus'].includes(statusId(s.type).replace(/ /g, ''));
+        user.status_conditions = [...(user.status_conditions || []).filter((s: any) => !crit(s)), ...(from.status_conditions || []).filter(crit).map((s: any) => ({ ...s }))];
+        result.badges.push(fillLog(params.log_text || '🪞 [name] copied [target]\'s stat changes!', { '[name]': userName, '[target]': nameOf(from) }));
+        break;
+      }
+
+      // PS topsyturvy.onHit: every stat change flips sign; nothing to flip = the move fails
+      case 'invert_stat_stages':
+        for (const t of targets) {
+          const stages = { ...(t.stat_stages || {}) };
+          const keys = Object.keys(stages).filter(k => Number(stages[k]) !== 0 && k !== 'hp');
+          if (keys.length === 0) { result.badges.push('❌ But it failed!'); continue; }
+          for (const k of keys) stages[k] = -Number(stages[k]);
+          t.stat_stages = stages;
+          result.badges.push(`🔃 ${nameOf(t)}'s stat changes were inverted!`);
+        }
+        break;
+
       case 'copy_ally_stat_stages': {
         const ally = combatantsOf(context).find((c: any) => c.side === user.side && c.id !== user.id && c.current_hp > 0);
         if (!ally) break;

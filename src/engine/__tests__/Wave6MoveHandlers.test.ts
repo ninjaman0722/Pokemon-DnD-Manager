@@ -18,7 +18,15 @@ export const moves: Record<string, any> = {
   'Steel Roller': mv('Steel Roller', 'steel', 'physical', 130),
   'Focus Punch': mv('Focus Punch', 'fighting', 'physical', 150),
   'Dark Void': mv('Dark Void', 'dark', 'status', 0, 50),
-  'Ice Spinner': mv('Ice Spinner', 'ice', 'physical', 80)
+  'Ice Spinner': mv('Ice Spinner', 'ice', 'physical', 80),
+  Haze: mv('Haze', 'ice', 'status', 0, null),
+  'Clear Smog': mv('Clear Smog', 'poison', 'special', 50, null),
+  'Psych Up': mv('Psych Up', 'normal', 'status', 0, null),
+  'Topsy-Turvy': mv('Topsy-Turvy', 'dark', 'status', 0, null),
+  Growth: mv('Growth', 'normal', 'status', 0, null),
+  'Belly Drum': mv('Belly Drum', 'normal', 'status', 0, null),
+  'Clangorous Soul': mv('Clangorous Soul', 'dragon', 'status', 0, 100),
+  'Fell Stinger': mv('Fell Stinger', 'bug', 'physical', 50)
 };
 export const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -90,5 +98,41 @@ describe('Fail checks (PS onTry / onTryImmunity / beforeMoveCallback)', () => {
     expect(turn('Ambush', md, {}, { foeMove: 'Splash' }).dealt).toBe(0);
     expect(turn('Ambush', md, {}, { foeMove: 'Tackle' }).dealt).toBeGreaterThan(0);
     expect(turn('Brace', { ...md, base_stats: { ...stats, speed: 50 } }, {}, { foeMove: 'Tackle' }).a.moves_details.Brace.pp).toBe(10);
+  });
+});
+
+describe('Stat stage moves (PS data/moves.ts haze, clearsmog, psychup, topsyturvy, growth, bellydrum, clangoroussoul, fellstinger)', () => {
+  const st = (c: any, s: string) => c.stat_stages?.[s] ?? 0;
+  it('official: Haze clears everyone; Clear Smog clears the target and hits for 24; Psych Up copies; Topsy-Turvy inverts', () => {
+    const haze = turn('Haze', { stat_stages: { attack: 2 } }, { stat_stages: { defense: -1 } });
+    expect([st(haze.a, 'attack'), st(haze.f, 'defense')]).toEqual([0, 0]);
+    const smog = turn('Clear Smog', {}, { stat_stages: { attack: 2 } });
+    expect([smog.dealt, st(smog.f, 'attack')]).toEqual([24, 0]);
+    expect(st(turn('Psych Up', {}, { stat_stages: { attack: 2 } }).a, 'attack')).toBe(2);
+    expect(st(turn('Topsy-Turvy', {}, { stat_stages: { attack: 2, speed: -1 } }).f, 'attack')).toBe(-2);
+  });
+  it('official: Growth +1 / +1, +2 / +2 in sun', () => {
+    expect(st(turn('Growth').a, 'attack')).toBe(1);
+    const sun = turn('Growth', {}, {}, { session: { field_effects: { weather: 'Sunshine' } } });
+    expect([st(sun.a, 'attack'), st(sun.a, 'special-attack')]).toEqual([2, 2]);
+  });
+  it('official: Belly Drum costs 100 of 200 HP for +6 Attack and fails at half HP; Clangorous Soul costs floor(200 * 33 / 100) = 66 for +1 all', () => {
+    const drum = turn('Belly Drum');
+    expect([drum.taken, st(drum.a, 'attack')]).toEqual([100, 6]);
+    const low = turn('Belly Drum', { current_hp: 100 });
+    expect([low.a.current_hp, st(low.a, 'attack')]).toEqual([100, 0]);
+    const soul = turn('Clangorous Soul');
+    expect([soul.taken, st(soul.a, 'speed')]).toEqual([66, 1]);
+  });
+  it('official: Fell Stinger +3 Attack when it KOs (fellstinger.onAfterMoveSecondarySelf)', () => {
+    expect(st(turn('Fell Stinger', {}, { current_hp: 5 }).a, 'attack')).toBe(3);
+    expect(st(turn('Fell Stinger').a, 'attack')).toBe(0);
+  });
+  it('homebrew: custom moves with copy_stat_stages and invert_stat_stages', () => {
+    const Mirror = hb('Mirror Mind', 'psychic', 0, [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'copy_stat_stages', parameters: {} }] }], 'status');
+    const Flip = hb('Flip', 'dark', 0, [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'invert_stat_stages', parameters: { target: 'target' } }] }], 'status');
+    const md = { moves_details: { ...JSON.parse(JSON.stringify(moves)), 'Mirror Mind': { ...Mirror, accuracy: null }, Flip: { ...Flip, accuracy: null } } };
+    expect(st(turn('Mirror Mind', md, { stat_stages: { speed: 3 } }).a, 'speed')).toBe(3);
+    expect(st(turn('Flip', md, { stat_stages: { speed: 3 } }).f, 'speed')).toBe(-3);
   });
 });

@@ -116,8 +116,9 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
     Upper Hand, Thunderclap, Poltergeist, Steel Roller, Ice Spinner (terrain removal), Dark Void; Splash (Gravity
     blocks it through its PS `gravity` flag), Celebrate, Happy Hour (no battle effect). Left: Last Resort (needs a
     moves-used-since-entry record).
-  - [ ] Stat stages / stats (16): Psych Up, Haze, Growth, Clear Smog, Guard Split, Power Split, Fell Stinger, Magnetic
-    Flux, Belly Drum, Topsy-Turvy, Clangorous Soul, Fillet Away, Order Up, Photon Geyser, Shell Side Arm, Syrup Bomb.
+  - [~] Stat stages / stats (16): 9 done (see git log "Stat stage moves"): Psych Up, Haze, Growth, Clear Smog, Fell
+    Stinger, Belly Drum, Topsy-Turvy, Clangorous Soul, Fillet Away. Left: Guard Split, Power Split (need stored-stat
+    overrides), Magnetic Flux, Order Up, Photon Geyser, Shell Side Arm, Syrup Bomb.
   - [ ] Healing / HP (10): Pain Split, False Swipe, Heal Pulse, Pollen Puff, Strength Sap, Lunar Blessing, Take Heart,
     Heal Bell, Salt Cure, Sparkling Aria.
   - [ ] Special secondaries (7): Throat Chop, Tri Attack, Alluring Voice, Burning Jealousy, Dire Claw, Eerie Spell, Relic Song.
