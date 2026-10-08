@@ -157,6 +157,8 @@ export function launchResetUpdates(pkmn: Record<string, any>): Record<string, an
     if (reverted.stats) updates.stats = reverted.stats;
     if (pkmn.form_base.ability_id !== undefined) updates.ability_id = reverted.ability_id;
     if (pkmn.form_base.weight != null) updates.weight = reverted.weight;
+    if (pkmn.form_base.moves_details) updates.moves_details = reverted.moves_details;
+    if (pkmn.form_base.moveset) updates.moveset = reverted.moveset;
   }
   if (pkmn.once_rules_fired) updates.once_rules_fired = null;
   if (pkmn.battle_state) updates.battle_state = null;

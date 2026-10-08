@@ -3,6 +3,7 @@
 // damage = floor(22 * BP / 50) + 2.
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
+import { launchResetUpdates } from '../battleSetup';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100) => ({ name, type, category, power, accuracy });
@@ -202,6 +203,39 @@ describe('Ability Shield, Ring Target, Adrenaline Orb', () => {
     expect(turn('Simple Beam', {}, { ability_id: 'levitate', ...rule('protect_ability') }).f.ability_id).toBe('levitate');
     expect(turn('Tackle', {}, { types: ['ghost'], ...rule('negate_type_immunity') }).dealt).toBe(19);
     expect(intimidated({ ability_id: 'clear-body', ...rule('intimidate_reaction', { stat: 'Defense', stages: 2, even_if_blocked: true }) }).stat_stages.defense).toBe(2);
+  });
+});
+
+describe('Rusted Sword / Shield (PS pokedex.ts zaciancrowned / zamazentacrowned requiredItem + battleOnly; sim/battle.ts Iron Head -> Behemoth Blade / Bash)', () => {
+  const lead = (extra: Record<string, any>) => {
+    const z = mon('a', 'player', { turns_on_field: undefined, moves_details: { 'Iron Head': { name: 'Iron Head', type: 'steel', category: 'physical', power: 80, accuracy: 100, pp: 15 }, Splash: moves.Splash }, ...extra });
+    const f = mon('f', 'opponent');
+    const res = resolveTurn([z, f], [z, f], { active_pokemon_ids: ['a', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Splash', targetIds: ['a'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, {});
+    return res.updatedCombatants!.find((c: any) => c.id === 'a');
+  };
+  it('official: Zacian holding the Rusted Sword enters as Zacian-Crowned (Fairy / Steel, Atk 150, Intrepid Sword +1 Atk) and its Iron Head is Behemoth Blade (100 BP, 5 PP)', () => {
+    const z = lead({ species_id: 'zacian', name: 'Zacian', ability_id: 'intrepid-sword', held_item_id: 'rusted-sword' });
+    expect(z.species_id).toBe('zacian-crowned');
+    expect(z.types).toEqual(['fairy', 'steel']);
+    expect(z.base_stats.attack).toBe(150);
+    expect(z.stat_stages.attack).toBe(1);
+    expect(z.moves_details['Behemoth Blade']).toMatchObject({ power: 100, type: 'steel', pp: 5 });
+    expect(z.moves_details['Iron Head']).toBeUndefined();
+    expect(lead({ species_id: 'zamazenta', name: 'Zamazenta', held_item_id: 'rusted-shield' }).moves_details['Behemoth Bash']).toBeTruthy();
+    expect(lead({ species_id: 'zacian', name: 'Zacian', held_item_id: 'leftovers' }).species_id).toBe('zacian');
+    // the next battle's launch restores Zacian and its Iron Head
+    const reset = launchResetUpdates(z)!;
+    expect(reset.species_id).toBe('zacian');
+    expect(Object.keys(reset.moves_details)).toEqual(['Iron Head', 'Splash']);
+  });
+  it('homebrew: a homebrew species with its own item transformation (kind item) and a prefetched form', () => {
+    const z = lead({ species_id: 'homebrew-knight', held_item_id: 'homebrew-blade',
+      transformations: [{ kind: 'item', label: 'Armed', item: 'homebrew-blade', into: 'homebrew-knight-armed', moves: { ironhead: 'behemothblade' } }],
+      form_stats: { 'homebrew-knight-armed': { base_stats: { ...stats, attack: 150 }, types: ['steel'] } } });
+    expect(z.species_id).toBe('homebrew-knight-armed');
+    expect(z.types).toEqual(['steel']);
+    expect(z.moves_details['Behemoth Blade']).toBeTruthy();
   });
 });
 

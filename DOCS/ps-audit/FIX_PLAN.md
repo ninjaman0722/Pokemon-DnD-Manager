@@ -107,15 +107,15 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
 - [x] Lock-in self volatiles: Outrage, Thrash, Petal Dance, Raging Fury, Rollout, Ice Ball done (lock_move; see git log "Outrage"). Double Shock (+ Burn Up), Glaive Rush: see git log "Follow Me".
 - [ ] Special secondaries; misc flags; other onX handlers (see moves.md part 4).
 Held items:
-- [~] Held items with no mechanics. Recount (Oct 2026, PS data/items.ts vs ItemMechanics, PS Past/CAP/Mega/Z excluded):
-  36 left before this wave's item commit. Done (see git log "held items"): Pixie Plate, Fairy Feather, Adamant Crystal,
-  Lustrous Globe, Griseous Orb / Core, the three Ogerpon masks, Normal Gem, Punching Glove, Absorb Bulb, Cell Battery,
-  Luminous Moss, Snowball, Weakness Policy, Rocky Helmet, Air Balloon, the four terrain seeds, Room Service, Throat
-  Spray, Clear Amulet, Assault Vest; Eject Button and Red Card (see git log "Eject Button"); Eject Pack (see git log
-  "Eject Pack"); Eviolite (psPokedex.json `nfe`, condition check_nfe; see git log "Eviolite"); Utility Umbrella (see git log "Utility Umbrella"); Ability Shield, Ring Target, Adrenaline Orb (see git log "Ability Shield").
-  Left: Rusted Sword / Shield only lock the item
-  (Zacian / Zamazenta Crowned forms aren't modelled). Past-only ids (type Gems but Normal, Memories, Drives, Incenses)
-  are skipped.
+- [x] Held items with no mechanics. Recount (Oct 2026, PS data/items.ts vs ItemMechanics, PS Past/CAP/Mega/Z excluded):
+  36 left before this wave's item commits, 0 now. Done (see git log "held items"): Pixie Plate, Fairy Feather, Adamant
+  Crystal, Lustrous Globe, Griseous Orb / Core, the three Ogerpon masks, Normal Gem, Punching Glove, Absorb Bulb, Cell
+  Battery, Luminous Moss, Snowball, Weakness Policy, Rocky Helmet, Air Balloon, the four terrain seeds, Room Service,
+  Throat Spray, Clear Amulet, Assault Vest; Eject Button and Red Card (see git log "Eject Button"); Eject Pack (see git
+  log "Eject Pack"); Eviolite (psPokedex.json `nfe`, condition check_nfe; see git log "Eviolite"); Utility Umbrella
+  (see git log "Utility Umbrella"); Ability Shield, Ring Target, Adrenaline Orb (see git log "Ability Shield"); Rusted
+  Sword / Shield (Zacian / Zamazenta-Crowned as transformation kind `item`, Iron Head -> Behemoth Blade / Bash; see git
+  log "Rusted Sword"). Past-only ids (type Gems but Normal, Memories, Drives, Incenses) are skipped.
 
 ## Not in scope without Kendon
 Kendon's decisions (Oct 2026):

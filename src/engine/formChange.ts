@@ -1,6 +1,7 @@
 // Form changes (Disguise, Ice Face, Gulp Missile, Battle Bond, Zero to Hero, homebrew forms) all run through here.
 // The `change_form` rule action builds a FormChange; nothing in the engine switches forms by species name.
 import { getPsForm, speciesWeight } from './pokedex';
+import { toPsId } from './psMoves';
 
 export interface FormChange {
   speciesId?: string;      // the new form's species id
@@ -14,6 +15,7 @@ export interface FormChange {
   ability?: string;        // the new form's ability id (PS formeChange isPermanent: Mega Evolution, Tera Shift...)
   weight?: number;         // the new form's weight in kg
   revertOn?: string;       // 'Faint', 'Switch Out' or 'Faint or Switch Out'
+  moves?: Record<string, Record<string, any>>; // PS id of a known move -> the move it becomes (Iron Head -> Behemoth Blade)
 }
 
 /**
@@ -63,6 +65,17 @@ export function applyFormChange(c: any, fc: FormChange): boolean {
     c.stats = { ...(c.stats || {}), ...fc.stats };
   }
   if (fc.types) c.types = [...fc.types];
+  for (const [from, to] of Object.entries(fc.moves || {})) {
+    const key = Object.keys(c.moves_details || {}).find(k => toPsId(k) === from);
+    if (!key) continue;
+    if (c.form_base.moves_details === undefined) c.form_base.moves_details = { ...c.moves_details };
+    if (c.form_base.moveset === undefined && Array.isArray(c.moveset)) c.form_base.moveset = [...c.moveset];
+    // keep the key style ('iron-head' -> 'behemoth-blade', 'Iron Head' -> 'Behemoth Blade') and the slot order
+    const newKey = key === key.toLowerCase() && key.includes('-') ? String(to.name).toLowerCase().replace(/[^a-z0-9]+/g, '-') : String(to.name);
+    c.moves_details = Object.fromEntries(Object.entries(c.moves_details).map(([k, m]: [string, any]) =>
+      k === key ? [newKey, { ...m, ...to, pp: Math.min(m?.pp ?? Infinity, Number(to.pp) || 5) }] : [k, m]));
+    if (Array.isArray(c.moveset)) c.moveset = c.moveset.map((m: any) => (typeof m === 'string' && toPsId(m) === from ? newKey : m));
+  }
   if (fc.spriteUrl) c.sprite_url = fc.spriteUrl;
   if (fc.hpChange) {
     c.max_hp = (c.max_hp || 0) + fc.hpChange;
@@ -88,6 +101,8 @@ export function revertForm(c: any): boolean {
   else c.sprite_url = base.sprite_url;
   if (base.weight != null) c.weight = base.weight;
   if (base.ability_id !== undefined) c.ability_id = base.ability_id ?? '';
+  if (base.moves_details) c.moves_details = { ...base.moves_details };
+  if (base.moveset) c.moveset = [...base.moveset];
   delete c.form_base;
   return true;
 }

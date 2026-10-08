@@ -56,12 +56,13 @@ export const PokemonInstanceSchema = z.object({
   weight: z.number().optional(),
   /** A homebrew species' own special transformations (engine/transformations.ts Transformation), copied from its species */
   transformations: z.array(z.object({
-    kind: z.enum(['mega', 'primal', 'signature']),
+    kind: z.enum(['mega', 'primal', 'signature', 'item']),
     label: z.string(),
     species: z.string().optional(),
     item: z.string().optional(),
     move: z.string().optional(),
     into: z.string(),
+    moves: z.record(z.string(), z.string()).optional(),
   })).nullable().optional(),
   /** A homebrew species that can still evolve (PS species.nfe: Eviolite), set from its species' evolutions */
   nfe: z.boolean().optional(),

@@ -346,6 +346,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                   <option value="mega">Mega Evolution</option>
                   <option value="signature">Signature (once per battle)</option>
                   <option value="primal">Primal (on switch-in)</option>
+                  <option value="item">Held-item form (from the start, like Zacian-Crowned)</option>
                 </Select>
                 <Button variant="ghost" size="sm" aria-label="Remove transformation" onClick={() => setTransforms(transforms.filter((_: any, i: number) => i !== idx))}>
                   <Trash2 size={16} />

@@ -6,12 +6,13 @@
 import PS_POKEDEX from './data/psPokedex.json';
 import { applyFormChange } from './formChange';
 import { abilityIdOf, baseSpeciesOf, getPsForm, speciesIdOf } from './pokedex';
-import { getPsItem, toPsId } from './psMoves';
+import { getPsItem, getPsMove, psMoveDetails, toPsId } from './psMoves';
 
 export interface Transformation {
   /** mega: one per trainer per battle and needs a Key Stone; primal: automatic on switch-in; signature: a
-   *  once-per-battle (per trainer) toggle of the species' own. */
-  kind: 'mega' | 'primal' | 'signature';
+   *  once-per-battle (per trainer) toggle of the species' own; item: the form it has while holding the item, from
+   *  its first switch-in, before its ability starts (Zacian / Zamazenta-Crowned). */
+  kind: 'mega' | 'primal' | 'signature' | 'item';
   /** Button text and, for signature ones, what is used up ('Ultra Burst', 'Terastallize'). */
   label: string;
   /** The species that can transform (PS id; for a homebrew species' own list, ignored). */
@@ -22,6 +23,8 @@ export interface Transformation {
   move?: string;
   /** The form it becomes: a PS species id, or a homebrew species id (its data prefetched into form_stats). */
   into: string;
+  /** Moves the form swaps (PS ids: Crowned Zacian's Iron Head -> Behemoth Blade). */
+  moves?: Record<string, string>;
   /** A signature Terastallization's Tera type (Ogerpon: its mask's type; Terapagos: 'stellar'). */
   tera_type?: string;
 }
@@ -73,7 +76,7 @@ export function transformationOption(c: any, session: any): Transformation | und
   if (!c || c.current_hp <= 0 || c.special_form) return undefined;
   const used: string[] = session?.transformations_used?.[trainerKey(c)] || [];
   return transformationsOf(c).find(t =>
-    t.kind !== 'primal' && !used.includes(usedKey(t)) && (t.kind !== 'mega' || c.has_key_stone));
+    t.kind !== 'primal' && t.kind !== 'item' && !used.includes(usedKey(t)) && (t.kind !== 'mega' || c.has_key_stone));
 }
 
 /** Base HP -> max HP at `level` (the app's stat formula, 31 IVs). */
@@ -96,7 +99,8 @@ export function applyTransformation(c: any, t: Transformation): string {
     ...(data ? { stats: { ...data.base_stats }, types: [...(data.types || [])] } : {}),
     ...(ps ? { ability: abilityIdOf(ps.ability), weight: ps.weight } : prefetched?.ability_id ? { ability: prefetched.ability_id } : {}),
     ...(prefetched?.sprite_url ? { spriteUrl: prefetched.sprite_url } : {}),
-    ...(!ps && prefetched?.weight ? { weight: prefetched.weight } : {})
+    ...(!ps && prefetched?.weight ? { weight: prefetched.weight } : {}),
+    ...(t.moves ? { moves: Object.fromEntries(Object.entries(t.moves).map(([from, to]) => [toPsId(from), { ...psMoveDetails(to), pp: getPsMove({ id: to })?.pp }])) } : {})
   });
   const newHpBase = c.base_stats?.hp;
   if (oldHpBase && newHpBase && newHpBase !== oldHpBase && c.max_hp) {
@@ -115,12 +119,13 @@ export function applyTransformation(c: any, t: Transformation): string {
   const into = ps?.name || t.into;
   if (t.kind === 'mega') return `💎 ${name} has Mega Evolved into ${into}!`;
   if (t.kind === 'primal') return `🌋 ${name}'s Primal Reversion! It reverted to its primal form!`;
+  if (t.kind === 'item') return `👑 ${name} holds its ${String(t.item || 'item').replace(/-/g, ' ')} and is ${into}!`;
   return `✨ ${name} used ${t.label} and became ${into}!`;
 }
 
 /** Records that `c`'s trainer used up this transformation (session.transformations_used, cleared by a new session). */
 export function markTransformationUsed(session: any, c: any, t: Transformation) {
-  if (t.kind === 'primal') return;
+  if (t.kind === 'primal' || t.kind === 'item') return;
   const key = trainerKey(c);
   const used = { ...(session.transformations_used || {}) };
   used[key] = [...new Set([...(used[key] || []), usedKey(t)])];

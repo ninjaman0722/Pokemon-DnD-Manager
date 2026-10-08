@@ -150,7 +150,7 @@ for (const [id, s] of Object.entries(Pokedex)) {
   weights[id] = s.weightkg;
   if (!s.forme && !(s.num in weights)) weights[s.num] = s.weightkg;
   if (SKIP.has(s.isNonstandard)) continue;
-  if (/^(Mega|Primal)/.test(s.forme || '') || ['Ultra', 'Terastal', 'Stellar'].includes(s.forme) || s.baseSpecies === 'Ogerpon') forms[id] = formData(s);
+  if (/^(Mega|Primal)/.test(s.forme || '') || ['Ultra', 'Terastal', 'Stellar', 'Crowned'].includes(s.forme) || s.baseSpecies === 'Ogerpon') forms[id] = formData(s);
 }
 // Transformations (see src/engine/transformations.ts). kind mega: one per trainer per battle, needs a Key Stone;
 // primal: automatic on switch-in (PS redorb / blueorb onSwitchIn); signature: the species' own once-per-battle toggle.
@@ -163,6 +163,13 @@ for (const [id, it] of Object.entries(Items)) {
 // PS canMegaEvo: Mega Rayquaza needs Dragon Ascent and no stone (its altForme's requiredMove)
 for (const [id, s] of Object.entries(Pokedex)) {
   if (/^Mega/.test(s.forme || '') && s.requiredMove && !SKIP.has(s.isNonstandard)) transformations.push({ kind: 'mega', label: 'Mega Evolve', species: toId(s.baseSpecies), move: toId(s.requiredMove), into: id });
+}
+// Zacian / Zamazenta holding their Rusted Sword / Shield are the Crowned form from the start (PS pokedex.ts
+// requiredItem + battleOnly; sim/battle.ts / team-validator.ts: the set's Iron Head becomes Behemoth Blade / Bash)
+for (const [id, s] of Object.entries(Pokedex)) {
+  if (s.forme !== 'Crowned' || !s.requiredItem) continue;
+  transformations.push({ kind: 'item', label: 'Crowned', species: toId(s.battleOnly), item: toId(s.requiredItem), into: id,
+    moves: { ironhead: { zaciancrowned: 'behemothblade', zamazentacrowned: 'behemothbash' }[id] } });
 }
 // PS canUltraBurst: Dusk Mane / Dawn Wings Necrozma holding Ultranecrozium Z
 for (const from of ['necrozmaduskmane', 'necrozmadawnwings']) transformations.push({ kind: 'signature', label: 'Ultra Burst', species: from, item: 'ultranecroziumz', into: 'necrozmaultra' });

@@ -635,6 +635,15 @@ export function handleEntryFieldResolution(
     }
   }
 
+  // PS: Zacian / Zamazenta holding the Rusted Sword / Shield are the Crowned form from team creation (pokedex.ts
+  // requiredItem), so the form is in place before the ability starts (Intrepid Sword / Dauntless Shield)
+  const itemForm = inCombatant.current_hp > 0 && !inCombatant.transformed && !inCombatant.special_form
+    ? transformationsOf(inCombatant).find(t => t.kind === 'item') : undefined;
+  if (itemForm) {
+    nextLogs.push(applyTransformation(inCombatant, itemForm));
+    hpUpdates[inCombatant.id] = inCombatant.current_hp;
+  }
+
   // 2. Broadcast on_enter_field dynamic rules for inCombatant's ability
   if (inCombatant.current_hp > 0 && inCombatant.ability_id) {
     const mockEngine = {
