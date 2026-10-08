@@ -57,6 +57,16 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "fillet-away": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_hp_percent", "parameters": { "target": "self", "operator": "Less Than or Equal To", "threshold": 50 } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed!" } }] }, { "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "deal_damage", "parameters": { "target": "self", "damage_type": "direct", "amount": "1/2", "log_text": "💔 [name] paid its HP!" } }] }],
   // PS data/moves.ts fellstinger.onAfterMoveSecondarySelf: +3 Attack if the target fainted
   "fell-stinger": [{ "event": { "id": "on_after_move", "parameters": {} }, "conditions": [{ "id": "check_hp_percent", "parameters": { "target": "target", "operator": "Less Than or Equal To", "threshold": 0 } }], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "Attack", "stages": 3 } }] }],
+  // PS data/moves.ts painsplit.onHit: average the two HP totals
+  "pain-split": [{ "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "split_hp", "parameters": { "target": "target" } }] }],
+  // PS data/moves.ts falseswipe.onDamage: leaves the target at 1 HP at least
+  "false-swipe": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "leave_one_hp", "parameters": {} }] }],
+  // PS data/moves.ts healpulse.onHit: heal(ceil(target.baseMaxhp * 0.5)) (Mega Launcher's 0.75 isn't modelled)
+  "heal-pulse": [{ "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "restore_hp", "parameters": { "target": "target", "amount": "ceil([target.max_hp] * 0.5)" } }] }],
+  // PS data/moves.ts takeheart.onHit: +1 SpA / SpD and cure the user's status
+  "take-heart": [{ "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "Sp. Atk", "stages": 1 } }, { "id": "modify_stat", "parameters": { "target": "self", "stat": "Sp. Def", "stages": 1 } }, { "id": "cure_status", "parameters": { "target": "self", "status_name": "major" } }] }],
+  // PS data/moves.ts sparklingaria.onAfterMove: the targets it hit are cured of a burn
+  "sparkling-aria": [{ "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "cure_status", "parameters": { "target": "target", "status_name": "burn", "log_text": "💧 [name] was cured of its burn!" } }] }],
   // PS data/moves.ts fakeout.onTry: `if (source.activeMoveActions > 1) return false` (the flinch comes from PS secondaries)
   "fake-out": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "move_actions", "operator": "Greater Than", "value": 1 } }],

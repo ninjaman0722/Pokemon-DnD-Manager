@@ -26,7 +26,12 @@ export const moves: Record<string, any> = {
   Growth: mv('Growth', 'normal', 'status', 0, null),
   'Belly Drum': mv('Belly Drum', 'normal', 'status', 0, null),
   'Clangorous Soul': mv('Clangorous Soul', 'dragon', 'status', 0, 100),
-  'Fell Stinger': mv('Fell Stinger', 'bug', 'physical', 50)
+  'Fell Stinger': mv('Fell Stinger', 'bug', 'physical', 50),
+  'Pain Split': mv('Pain Split', 'normal', 'status', 0, null),
+  'False Swipe': mv('False Swipe', 'normal', 'physical', 40),
+  'Heal Pulse': mv('Heal Pulse', 'psychic', 'status', 0, null),
+  'Take Heart': mv('Take Heart', 'psychic', 'status', 0, null),
+  'Sparkling Aria': mv('Sparkling Aria', 'water', 'special', 90)
 };
 export const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -134,5 +139,28 @@ describe('Stat stage moves (PS data/moves.ts haze, clearsmog, psychup, topsyturv
     const md = { moves_details: { ...JSON.parse(JSON.stringify(moves)), 'Mirror Mind': { ...Mirror, accuracy: null }, Flip: { ...Flip, accuracy: null } } };
     expect(st(turn('Mirror Mind', md, { stat_stages: { speed: 3 } }).a, 'speed')).toBe(3);
     expect(st(turn('Flip', md, { stat_stages: { speed: 3 } }).f, 'speed')).toBe(-3);
+  });
+});
+
+describe('HP moves (PS data/moves.ts painsplit, falseswipe.onDamage, healpulse, takeheart, sparklingaria)', () => {
+  it('official: Pain Split 50 + 150 -> both 100; False Swipe leaves 1 HP; Heal Pulse heals ceil(201 / 2) = 101', () => {
+    const split = turn('Pain Split', { current_hp: 50 }, { current_hp: 150 });
+    expect([split.a.current_hp, split.f.current_hp]).toEqual([100, 100]);
+    expect(turn('False Swipe', {}, { current_hp: 5 }).f.current_hp).toBe(1);
+    const a = mon('a', 'player'), b = mon('b', 'player', { max_hp: 201, current_hp: 50 }), f = mon('f', 'opponent');
+    const res = resolveTurn([a, b, f], [a, b, f], { active_pokemon_ids: ['a', 'b', 'f'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Heal Pulse', targetIds: ['b'] } } }, {});
+    expect(res.updatedCombatants!.find((c: any) => c.id === 'b').current_hp).toBe(151);
+  });
+  it('official: Take Heart +1 SpA / SpD and cures; Sparkling Aria cures the burn of the target it hits', () => {
+    const heart = turn('Take Heart', { status_conditions: [{ type: 'Paralyzed' }] });
+    expect([heart.a.stat_stages['special-attack'], heart.a.status_conditions.length]).toEqual([1, 0]);
+    expect(turn('Sparkling Aria', {}, { status_conditions: [{ type: 'Burned' }] }).f.status_conditions.some((s: any) => /burn/i.test(s.type))).toBe(false);
+  });
+  it('homebrew: custom moves with split_hp and leave_one_hp', () => {
+    const Share = hb('Share', 'normal', 0, [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'split_hp', parameters: { target: 'target' } }] }], 'status');
+    const Tap = hb('Tap', 'normal', 40, [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'leave_one_hp', parameters: {} }] }]);
+    const md = { moves_details: { ...JSON.parse(JSON.stringify(moves)), Share: { ...Share, accuracy: null }, Tap } };
+    expect(turn('Share', { ...md, current_hp: 20 }, { current_hp: 180 }).f.current_hp).toBe(100);
+    expect(turn('Tap', md, { current_hp: 3 }).f.current_hp).toBe(1);
   });
 });

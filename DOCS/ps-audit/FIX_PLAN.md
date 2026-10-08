@@ -119,8 +119,9 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
   - [~] Stat stages / stats (16): 9 done (see git log "Stat stage moves"): Psych Up, Haze, Growth, Clear Smog, Fell
     Stinger, Belly Drum, Topsy-Turvy, Clangorous Soul, Fillet Away. Left: Guard Split, Power Split (need stored-stat
     overrides), Magnetic Flux, Order Up, Photon Geyser, Shell Side Arm, Syrup Bomb.
-  - [ ] Healing / HP (10): Pain Split, False Swipe, Heal Pulse, Pollen Puff, Strength Sap, Lunar Blessing, Take Heart,
-    Heal Bell, Salt Cure, Sparkling Aria.
+  - [~] Healing / HP (10): 5 done (see git log "HP moves"): Pain Split, False Swipe, Heal Pulse, Take Heart, Sparkling
+    Aria. Left: Pollen Puff (ally heal), Strength Sap (heal by the target's Attack), Lunar Blessing, Heal Bell (benched
+    party), Salt Cure (residual volatile).
   - [ ] Special secondaries (7): Throat Chop, Tri Attack, Alluring Voice, Burning Jealousy, Dire Claw, Eerie Spell, Relic Song.
   - [ ] Items (4): Incinerate, Bug Bite, Pluck, Recycle.
   - [ ] Turn order (3): After You, Quash, Beak Blast.

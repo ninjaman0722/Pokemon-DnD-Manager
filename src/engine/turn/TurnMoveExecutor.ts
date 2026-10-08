@@ -1118,6 +1118,11 @@ export function executeMoveAction(
       // A lethal move hit on the Pokémon itself (not its Substitute): PS sturdy.onDamage (priority -30, full HP only, a
       // breakable ability) runs before focussash / focusband.onDamage (-40, items: Mold Breaker doesn't stop them).
       // Each returns hp - 1, so the item is kept when Sturdy already held.
+      // PS falseswipe.onDamage (the move's own handler, before Endure / Sturdy / Focus Sash): `if (damage >= target.hp)
+      // return target.hp - 1` (leave_one_hp passive on the move)
+      if (dmg > 0 && dmg >= target.current_hp && !hitsSub && getMovePassiveParams(actor, moveData, engineContext, 'leave_one_hp').length > 0) {
+        dmg = target.current_hp - 1;
+      }
       const lethal = dmg > 0 && dmg >= target.current_hp && !hitsSub;
       // PS endure.condition.onDamage (priority -10) comes first: a status (Endure) holds whatever the ability or item
       const statusHolds = lethal && checkDynamicProperty(withoutItem(withoutAbility(target)), engineContext, 'survive_fatal_hit');

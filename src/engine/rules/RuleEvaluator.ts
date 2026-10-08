@@ -1637,6 +1637,20 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
       }
 
       // PS topsyturvy.onHit: every stat change flips sign; nothing to flip = the move fails
+      // PS painsplit.onHit: both go to floor((target hp + user hp) / 2) (at least 1), capped at each one's max HP
+      case 'split_hp':
+        for (const t of targets) {
+          if (t.id === user.id) continue;
+          const avg = Math.floor((t.current_hp + user.current_hp) / 2) || 1;
+          for (const c of [t, user]) {
+            const next = Math.min(c.max_hp, avg);
+            if (next > c.current_hp) result.healingApplied.push({ targetId: c.id, amount: next - c.current_hp });
+            else if (next < c.current_hp) result.damageDealt.push({ targetId: c.id, amount: c.current_hp - next, isFlat: true });
+          }
+          result.badges.push(`⚖️ ${userName} and ${nameOf(t)} shared their pain!`);
+        }
+        break;
+
       case 'invert_stat_stages':
         for (const t of targets) {
           const stages = { ...(t.stat_stages || {}) };

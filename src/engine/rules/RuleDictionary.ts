@@ -478,6 +478,8 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'modify_target', label: 'Move: Aims at Other Targets (Tera Starstorm as Terapagos-Stellar: all foes)', parameters: [{ id: 'target', label: 'Targets', type: 'select', options: ['all-opponents', 'all-other-pokemon'], default: 'all-opponents' }] },
   { id: 'eject_on_hit', label: "Held Item: When a Foe's Move Hurts the Holder, the Holder Switches Out (Eject Button) or the Attacker Is Dragged Out (Red Card)", parameters: [{ id: 'who', label: 'Who Leaves', type: 'select', options: ['self', 'attacker'], default: 'self' }] },
   { id: 'ignore_weather', label: "The Holder Doesn't Feel These Weathers (Utility Umbrella: Sun, Rain)", parameters: [{ id: 'weathers', label: 'Weathers (comma-separated)', type: 'string', placeholder: 'Sun,Rain' }] },
+  { id: 'split_hp', label: "Move: The User and the Target Share Their HP Evenly (Pain Split)", parameters: [] },
+  { id: 'leave_one_hp', label: "Move: Can't KO, Leaves the Target at 1 HP (False Swipe)", parameters: [] },
   { id: 'copy_stat_stages', label: "Move: The User Copies the Target's Stat Changes (Psych Up)", parameters: [] },
   { id: 'invert_stat_stages', label: "Invert the Target's Stat Changes (Topsy-Turvy)", parameters: [] },
   { id: 'eject_on_drop', label: 'Held Item: When a Stat of the Holder Is Lowered, It Switches Out After the Move (Eject Pack)', parameters: [{ id: 'except_moves', label: 'Not After These Moves (comma-separated)', type: 'string', placeholder: 'Parting Shot' }] },
