@@ -939,22 +939,37 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  // PS data/abilities.ts commander.onUpdate: Tatsugiri with a Dondozo ally (doubles) becomes 'commanding' (can't be hit,
-  // skips its actions, can't switch) and the Dondozo 'commanded' (+2 in every stat, PS conditions.ts commanded.onStart)
+  // PS data/abilities.ts commander.onUpdate (also onStart / onAnySwitchIn): Tatsugiri with a Dondozo ally (doubles)
+  // becomes 'commanding' (can't be hit, skips its actions, can't switch) and the Dondozo 'commanded' (+2 in every stat,
+  // PS conditions.ts commanded.onStart), whichever enters last; it ends once the Dondozo has fainted
   "commander": [
     {
-      "event": { "id": "on_enter_field", "parameters": {} },
+      "event": { "id": "on_update", "parameters": {} },
       "conditions": [
         { "id": "check_species", "parameters": { "target": "self", "species_id": "tatsugiri", "include_forms": true } },
-        { "id": "check_species", "parameters": { "target": "other_allies", "species_id": "dondozo" } }
+        { "id": "check_species", "parameters": { "target": "other_allies", "species_id": "dondozo" } },
+        { "id": "check_status", "parameters": { "target": "self", "operator": "Not Equal To", "status_value": "Commanding" } },
+        { "id": "check_status", "parameters": { "target": "other_allies", "operator": "Not Equal To", "status_value": "Commanded" } }
       ],
       "actions": [
         { "id": "apply_status", "parameters": { "target": "self", "status_name": "Commanding", "chance": 100 } },
         { "id": "apply_status", "parameters": { "target": "other_allies", "status_name": "Commanded", "chance": 100 } },
         { "id": "modify_stat", "parameters": { "target": "other_allies", "stat": "Attack", "stages": 2 } },{ "id": "modify_stat", "parameters": { "target": "other_allies", "stat": "Defense", "stages": 2 } },{ "id": "modify_stat", "parameters": { "target": "other_allies", "stat": "Sp. Atk", "stages": 2 } },{ "id": "modify_stat", "parameters": { "target": "other_allies", "stat": "Sp. Def", "stages": 2 } },{ "id": "modify_stat", "parameters": { "target": "other_allies", "stat": "Speed", "stages": 2 } }
       ]
+    },
+    // PS commander.onUpdate: `if (!ally.fainted) return; pokemon.removeVolatile('commanding')` (Dondozo gone: it's free)
+    {
+      "event": { "id": "on_update", "parameters": {} },
+      "conditions": [
+        { "id": "check_status", "parameters": { "target": "self", "operator": "Specific Status", "status_value": "Commanding" } },
+        { "id": "check_species", "parameters": { "target": "other_allies", "operator": "Not Equal To", "species_id": "dondozo" } }
+      ],
+      "actions": [
+        { "id": "cure_status", "parameters": { "target": "self", "status_name": "Commanding", "log_text": "🫡 [name] came out of its ally's mouth!" } }
+      ]
     }
   ],
+
   "competitive": [
     {
       "event": {

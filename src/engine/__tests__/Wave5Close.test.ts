@@ -1,6 +1,7 @@
 // Wave 5 close-out: the last open / PARTLY MED findings (PS data/*.ts, cited per test). L50, base 100, 200 max HP everywhere.
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
+import { AbilityMechanics } from '../data/abilities';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const status = (name: string, extra: Record<string, any> = {}) => ({ name, type: 'normal', category: 'status', power: 0, accuracy: null, ...extra });
@@ -310,5 +311,39 @@ describe("Fling throws the held item (PS data/moves.ts fling.onPrepareHit; data/
     const get = turn([mon('a', 'player', { moves_details: toss, held_item_id: 'rock', held_item: { name: 'Rock', fling_power: 130 } }), mon('t', 'opponent')], { a: ['Toss', 't'] });
     expect(200 - get('t').current_hp).toBe(59);
     expect(get('a').held_item_id).toBeFalsy();
+  });
+});
+
+describe('Commander also starts when Dondozo comes in later, and ends when it faints (PS data/abilities.ts commander.onAnySwitchIn / onUpdate)', () => {
+  const later = (ability: Record<string, any>) => {
+    const tatsu = mon('t', 'player', { species_id: 'tatsugiri', ...ability });
+    const pika = mon('p', 'player', { species_id: 'pikachu' });
+    const zozo = { ...mon('d', 'player', { species_id: 'dondozo' }), turns_on_field: undefined };
+    const foe = mon('f', 'opponent', { stat_stages: { speed: -1 } });
+    const active = [tatsu, pika, foe];
+    const res = resolveTurn(active, [...active, zozo], { active_pokemon_ids: ['t', 'p', 'f'], queued_actions: {
+      p: { pokemonId: 'p', type: 'SWITCH', newPokemonId: 'd' },
+      f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Tackle', targetIds: ['t'] }
+    } }, { willHit_f_with_Tackle_on_t: true });
+    return (id: string) => res.updatedCombatants!.find((c: any) => c.id === id);
+  };
+  const freed = (ability: Record<string, any>) => {
+    const tatsu = mon('t', 'player', { species_id: 'tatsugiri', status_conditions: [{ type: 'Commanding', is_volatile: true }], ...ability });
+    const zozo = mon('d', 'player', { species_id: 'dondozo', current_hp: 0 });
+    const active = [tatsu, zozo, mon('f', 'opponent')];
+    return turn(active, {})('t');
+  };
+  it('official: a Dondozo switching in makes the Tatsugiri command (+2 for Dondozo, the foe\'s Tackle can\'t hit)', () => {
+    const get = later({ ability_id: 'commander' });
+    expect(get('d').stat_stages).toMatchObject({ attack: 2, speed: 2 });
+    expect(get('t').current_hp).toBe(200);
+  });
+  it('official: once the Dondozo has fainted the Tatsugiri is no longer commanding', () => {
+    expect(has(freed({ ability_id: 'commander' }), /commanding/i)).toBe(false);
+  });
+  it('homebrew: a copy of the official rules behaves the same', () => {
+    const custom = () => ({ ability_id: 'captain', custom_ability: { id: 'captain', triggers: JSON.parse(JSON.stringify(AbilityMechanics.commander)) } });
+    expect(later(custom())('d').stat_stages).toMatchObject({ attack: 2 });
+    expect(has(freed(custom()), /commanding/i)).toBe(false);
   });
 });

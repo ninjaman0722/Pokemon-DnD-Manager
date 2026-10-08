@@ -397,7 +397,8 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       // include_forms: the species or any of its forms (PS baseSpecies: 'marowak-alola', 'dialga-origin')
       const want = norm(params.species_id);
       const forms = params.include_forms === true || norm(params.include_forms) === 'true';
-      return is(op, list.some(r => norm(r.species_id) === want || (forms && norm(r.species_id).startsWith(want + '-'))));
+      // another Pokémon counts only while it hasn't fainted (PS ally.fainted: Commander)
+      return is(op, list.some(r => (r.id === user.id || r.current_hp > 0) && (norm(r.species_id) === want || (forms && norm(r.species_id).startsWith(want + '-')))));
     }
 
     case 'check_nature_lowers': {
