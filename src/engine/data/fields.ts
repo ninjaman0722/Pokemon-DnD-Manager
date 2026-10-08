@@ -743,6 +743,17 @@ export const TerrainMechanics: Record<string, Rule[]> = {
  */
 export const SideConditionMechanics: Record<string, Rule[]> = {
   // PS data/moves.ts fairylock: pseudoWeather (kept on both sides), duration 2, condition.onTrapPokemon: tryTrap()
+  // PS data/moves.ts gravity: pseudoWeather (kept on both sides), duration 5. onModifyAccuracy chainModify([6840, 4096]);
+  // sim/pokemon.ts isGrounded: 'gravity' in pseudoWeather; onBeforeMove: a flags.gravity move can't be used
+  "gravity": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [
+      { "id": "multiply_stat", "parameters": { "target": "self", "stat": "Accuracy", "multiplier": 1.669921875 } },
+      { "id": "is_grounded", "parameters": {} }
+    ] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_move_flag", "parameters": { "operator": "Equal To", "flag_value": "gravity" } }], "actions": [
+      { "id": "block_move", "parameters": { "log_text": "🌌 [attacker] can't use [move] because of gravity!" } }
+    ] }
+  ],
   "fairy lock": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "prevents_switch", "parameters": {} }] }
   ],

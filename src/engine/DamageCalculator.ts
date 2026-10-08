@@ -287,7 +287,8 @@ function statusDamageModifiers(attacker: any, context: any): number[] {
  */
 export function weatherBlocksMove(attacker: any, move: any, state: any): string | null {
   const context = { session: state?.session, battleEngine: state?.battleEngine || {}, attacker, move };
-  for (const rule of weatherRuleChain(effectiveWeather(state))) {
+  // the weather's rules, then field / side conditions on the user's side (Gravity: PS gravity.condition.onBeforeMove)
+  for (const rule of [...weatherRuleChain(effectiveWeather(state)), ...sideConditionRules(attacker, state?.session)]) {
     if (rule.event?.id !== 'passive' || !evaluateAllConditions(rule.conditions, attacker, context)) continue;
     const block = rule.actions.find((a: any) => a.id === 'block_move');
     if (block) {

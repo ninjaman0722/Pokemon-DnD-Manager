@@ -1,4 +1,5 @@
 // The hit chance of a move on one target, step by step as PS sim/battle-actions.ts hitStepAccuracy.
+import { sideConditionRules } from './data/fields';
 import { checkDynamicProperty, getDamageModifiers, getPassiveStatMultiplier, isCombatantSemiInvulnerable } from './CombatantProperties';
 import { psModify, chainModifiers } from './DamageCalculator';
 import { getMoveAction } from './turn/TurnShared';
@@ -79,6 +80,9 @@ export function getHitAccuracy(attacker: any, target: any, move: any, state: any
     const mods = [
       ...getDamageModifiers(attacker, target, move, withMove, 'accuracy'),
       getPassiveStatMultiplier(attacker, withMove, 'accuracy'),
+      // field / side conditions on the user's side (Gravity: PS gravity.condition.onModifyAccuracy chainModify([6840, 4096]))
+      ...sideConditionRules(attacker, state?.session).filter(r => r.event?.id === 'passive').flatMap(r => r.actions || [])
+        .filter((a: any) => a.id === 'multiply_stat' && String(a.parameters?.stat).toLowerCase() === 'accuracy').map((a: any) => Number(a.parameters.multiplier) || 1),
       1 / getPassiveStatMultiplier(target, withMove, 'evasion')
     ];
     accuracy = psModify(accuracy, chainModifiers(mods));

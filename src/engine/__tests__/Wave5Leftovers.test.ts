@@ -285,3 +285,44 @@ describe('Fairy Lock: nobody can switch next turn (PS data/moves.ts fairylock: p
   it('homebrew: a custom move setting the Fairy Lock field condition on both sides does the same', () => check('Lockdown', { ...status('Lockdown'), id: 'lockdown', custom: true, priority: 0, flags: [],
     triggers: [{ event: { id: 'on_attack_hit', parameters: { move_type: 'Any' } }, conditions: [], actions: [{ id: 'set_side_condition', parameters: { condition: 'Fairy Lock', turns: 2, side: 'Both Sides' } }] }] }));
 });
+
+describe('Gravity (PS data/moves.ts gravity: pseudoWeather, 5 turns; onModifyAccuracy 6840/4096; isGrounded; flags.gravity moves fail)', () => {
+  const extra = {
+    Hypno: { name: 'Hypno', type: 'normal', category: 'physical', power: 40, accuracy: 50 },
+    Earthquake: { name: 'Earthquake', type: 'ground', category: 'physical', power: 100, accuracy: 100 },
+    Bounce: { name: 'Bounce', type: 'flying', category: 'physical', power: 85, accuracy: 85 },
+    Gravity: { ...status('Gravity'), type: 'psychic' },
+    'Heavy Field': { ...status('Heavy Field'), id: 'heavy-field', custom: true, priority: 0, flags: [],
+      triggers: [{ event: { id: 'on_attack_hit', parameters: { move_type: 'Any' } }, conditions: [], actions: [{ id: 'set_side_condition', parameters: { condition: 'Gravity', turns: 5, side: 'Both Sides' } }] }] }
+  };
+  const gravityField = () => ({ playerSideConditions: { Gravity: 3 }, opponentSideConditions: { Gravity: 3 } });
+  const fight = (move: string, field: any, foe: any = mon('f', 'opponent')) => {
+    const active = [mon('a', 'player', { moves_details: { ...moves, ...extra } }), foe];
+    return resolveTurn(active, active, { active_pokemon_ids: ['a', 'f'], field_effects: field,
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: [/Gravity|Heavy/.test(move) ? 'a' : 'f'] } } }, {});
+  };
+  const after = (res: any, id: string) => res.updatedCombatants.find((c: any) => c.id === id);
+  it('a 50% move asks 83% (tr((50 * 6840 + 2047) / 4096) = 83)', () => {
+    expect(fight('Hypno', gravityField()).rolls!.find((r: any) => r.key === 'willHit_a_with_Hypno_on_f')!.label).toMatch(/\(83%\)/);
+    expect(fight('Hypno', {}).rolls!.find((r: any) => r.key === 'willHit_a_with_Hypno_on_f')!.label).toMatch(/\(50%\)/);
+  });
+  it('a Flying type is grounded, so Earthquake hits it', () => {
+    expect(after(fight('Earthquake', {}, mon('f', 'opponent', { types: ['flying'] })), 'f').current_hp).toBe(200);
+    expect(after(fight('Earthquake', gravityField(), mon('f', 'opponent', { types: ['flying'] })), 'f').current_hp).toBeLessThan(200);
+  });
+  it('Bounce (flags.gravity) can\'t be used', () => {
+    const res = fight('Bounce', gravityField());
+    expect(after(res, 'a').status_conditions.some((s: any) => /bounce/.test(s.type))).toBe(false);
+    expect(res.logs.some((l: string) => /because of gravity/.test(l))).toBe(true);
+  });
+  it('official: the move sets it for 5 turns (4 left after this one) and brings a Fly user down', () => {
+    const res = fight('Gravity', {}, mon('f', 'opponent', { status_conditions: [{ type: 'charging_fly', is_volatile: true }, { type: 'semi_invulnerable_flying', is_volatile: true }] }));
+    expect(res.sessionUpdates.field_effects.playerSideConditions.Gravity).toBe(4);
+    expect(res.sessionUpdates.field_effects.opponentSideConditions.Gravity).toBe(4);
+    expect(after(res, 'f').status_conditions).toEqual([]);
+  });
+  it('homebrew: a custom move setting the Gravity field condition on both sides does the same', () => {
+    const field = fight('Heavy Field', {}).sessionUpdates.field_effects;
+    expect(after(fight('Earthquake', field, mon('f', 'opponent', { types: ['flying'] })), 'f').current_hp).toBeLessThan(200);
+  });
+});

@@ -2380,7 +2380,12 @@ export const MoveMechanics: Record<string, Rule[]> = {
         }
       },
       "conditions": [],
-      "actions": []
+      "actions": [
+        { "id": "set_side_condition", "parameters": { "condition": "Gravity", "turns": 5, "side": "Both Sides", "log_text": "🌌 Gravity intensified!" } },
+        { "id": "cure_status", "parameters": { "target": "everyone", "status_name": "charging_fly", "log_text": "🌌 [name] fell from the sky due to the gravity!" } },
+        { "id": "cure_status", "parameters": { "target": "everyone", "status_name": "charging_bounce", "log_text": "🌌 [name] fell from the sky due to the gravity!" } },
+        { "id": "cure_status", "parameters": { "target": "everyone", "status_name": "semi_invulnerable_flying", "log_text": "" } }
+      ]
     }
   ],
   // PS data/moves.ts synthesis / moonlight / morningsun onHit: heal modify(maxhp, 0.667) in sun (Desolate Land too),
