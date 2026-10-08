@@ -903,6 +903,18 @@ export function setFieldEffect(kind: 'weather' | 'terrain' | 'room', value: stri
 const fillLog = (text: string, values: Record<string, string>) =>
   Object.entries(values).reduce((s, [k, v]) => s.split(k).join(v), text);
 
+/** A Pokémon's ability fields, to hand to another (Mummy, Skill Swap...). */
+const abilityOf = (c: any) => ({ ability_id: c.ability_id, ability: c.ability ?? null, custom_ability: c.custom_ability ?? null });
+
+/** Gives `c` an ability until it switches out (revertCombatantState restores original_ability_id / _objects). */
+function giveAbility(c: any, a: { ability_id: string; ability: any; custom_ability: any }) {
+  if (c.original_ability_id === undefined) {
+    c.original_ability_id = c.ability_id || 'none';
+    c.original_ability_objects = { ability: c.ability ?? null, custom_ability: c.custom_ability ?? null };
+  }
+  Object.assign(c, a);
+}
+
 /**
  * `eater` eats `item` now (PS pokemon.eatItem(true) / Fling / Teatime): the Berry's own rules run for it without
  * their HP threshold, and without using up the eater's own item; PS ateBerry is set.
@@ -1220,6 +1232,29 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         break;
       }
 
+      case 'set_ability': {
+        // PS worryseed / simplebeam (a fixed ability), entrainment (the user's), roleplay (the target's, onto the user),
+        // skillswap (trade): sim/pokemon.ts setAbility fails on the same ability or a cantsuppress one (unsuppressable).
+        // Undone on switch-out (original_ability_id).
+        const from = norm(params.from || 'ability');
+        const src = from === 'user' ? user : from === 'target' ? eventTargetOf(context) : null;
+        const newAbility = src ? abilityOf(src) : { ability_id: slug(params.ability), ability: null, custom_ability: null };
+        for (const t of targets) {
+          if (!newAbility.ability_id || newAbility.ability_id === 'none' || t.current_hp <= 0 || slug(t.ability_id) === slug(newAbility.ability_id) ||
+              checkDynamicProperty(t, engineState(context), 'unsuppressable')) {
+            result.badges.push('❌ But it failed!');
+            continue;
+          }
+          const old = abilityOf(t);
+          giveAbility(t, newAbility);
+          if (isTrue(params.swap) && src && src.id !== t.id) giveAbility(src, old);
+          result.badges.push(isTrue(params.swap) && src
+            ? `🔄 ${nameOf(t)} swapped abilities with ${nameOf(src)}!`
+            : `🧬 ${nameOf(t)}'s ability became ${formatAbilityName(newAbility.ability_id)}!`);
+        }
+        break;
+      }
+
       case 'spread_ability': {
         // PS mummy / lingeringaroma / wanderingspirit onDamagingHit: a contact attacker gets the holder's ability
         // (swap: the two trade); not an unsuppressable ability (cantsuppress) or one it already has, and a swap not
@@ -1230,18 +1265,10 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         const swap = params.mode === 'swap';
         if (attacker.ability_id === user.ability_id || checkDynamicProperty(attacker, state, 'unsuppressable')) break;
         if (swap && checkDynamicProperty(attacker, state, 'cannot_be_copied')) break;
-        const take = (c: any) => ({ ability_id: c.ability_id, ability: c.ability, custom_ability: c.custom_ability });
-        const give = (c: any, a: any) => {
-          if (c.original_ability_id === undefined) {
-            c.original_ability_id = c.ability_id || 'none';
-            c.original_ability_objects = { ability: c.ability ?? null, custom_ability: c.custom_ability ?? null };
-          }
-          Object.assign(c, a);
-        };
-        const mine = take(user);
-        const theirs = take(attacker);
-        give(attacker, mine);
-        if (swap) give(user, theirs);
+        const mine = abilityOf(user);
+        const theirs = abilityOf(attacker);
+        giveAbility(attacker, mine);
+        if (swap) giveAbility(user, theirs);
         result.badges.push(swap
           ? `🔄 ${userName} swapped abilities with ${nameOf(attacker)}! (${formatAbilityName(theirs.ability_id)})`
           : `🧟 ${nameOf(attacker)}'s ability became ${formatAbilityName(mine.ability_id)}!`);

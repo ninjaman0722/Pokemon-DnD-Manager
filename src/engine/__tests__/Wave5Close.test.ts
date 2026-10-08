@@ -373,3 +373,36 @@ describe('Chilly Reception / Teatime (PS data/moves.ts chillyreception: weather 
     expect(tea('Picnic', hbMove('Picnic', [{ id: 'eat_berry', parameters: { target: 'everyone' } }]))('f').current_hp).toBe(200);
   });
 });
+
+describe('Ability-changing moves (PS data/moves.ts worryseed / simplebeam / entrainment / roleplay / skillswap / coreenforcer; sim/pokemon.ts setAbility)', () => {
+  const am = { ...moves, 'Worry Seed': status('Worry Seed', { type: 'grass', accuracy: 100 }), 'Simple Beam': status('Simple Beam', { accuracy: 100 }),
+    Entrainment: status('Entrainment', { accuracy: 100 }), 'Role Play': status('Role Play', { type: 'psychic' }), 'Skill Swap': status('Skill Swap', { type: 'psychic' }),
+    'Core Enforcer': { name: 'Core Enforcer', type: 'dragon', category: 'special', power: 100, accuracy: 100 } };
+  const use = (move: string, t: Record<string, any> = {}, a: Record<string, any> = {}) =>
+    turn([mon('a', 'player', { ability_id: 'blaze', moves_details: am, ...a }), mon('t', 'opponent', { ability_id: 'levitate', ...t })], { a: [move, 't'] });
+  it('official: Worry Seed -> Insomnia (and wakes it), Simple Beam -> Simple', () => {
+    const ws = use('Worry Seed', { status_conditions: [{ type: 'Asleep', turns_left: 3 }] })('t');
+    expect(ws.ability_id).toBe('insomnia');
+    expect(has(ws, /asleep/i)).toBe(false);
+    expect(ws.original_ability_id).toBe('levitate');
+    expect(use('Simple Beam')('t').ability_id).toBe('simple');
+    expect(use('Worry Seed', { ability_id: 'truant' })('t').ability_id).toBe('truant');
+  });
+  it("official: Entrainment gives the user's ability; Role Play copies the target's; Skill Swap trades", () => {
+    expect(use('Entrainment')('t').ability_id).toBe('blaze');
+    expect(use('Role Play')('a').ability_id).toBe('levitate');
+    const sw = use('Skill Swap');
+    expect([sw('a').ability_id, sw('t').ability_id]).toEqual(['levitate', 'blaze']);
+  });
+  it('official: Core Enforcer suppresses a target that has already moved, not one still to move', () => {
+    const slow = use('Core Enforcer', { base_stats: { ...stats, speed: 150 } }, {});
+    const after = turn([mon('a', 'player', { moves_details: am }), mon('t', 'opponent', { ability_id: 'levitate', base_stats: { ...stats, speed: 150 } })], { a: ['Core Enforcer', 't'], t: ['Tackle', 'a'] });
+    expect(has(after('t'), /gastro/i)).toBe(true);
+    expect(has(slow('t'), /gastro/i)).toBe(false);
+  });
+  it('homebrew: set_ability on a custom move', () => {
+    const hb = { Swap: hbMove('Swap', [{ id: 'set_ability', parameters: { target: 'self', from: 'Target', swap: true } }]) };
+    const get = turn([mon('a', 'player', { ability_id: 'blaze', moves_details: hb }), mon('t', 'opponent', { ability_id: 'levitate' })], { a: ['Swap', 't'] });
+    expect([get('a').ability_id, get('t').ability_id]).toEqual(['levitate', 'blaze']);
+  });
+});

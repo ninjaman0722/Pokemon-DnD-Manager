@@ -2043,17 +2043,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": [{ "id": "pickpocket_steal", "parameters": { "swap": true } }]
     }
   ],
+  // PS data/moves.ts roleplay.onHit: source.setAbility(target.ability)
   "role-play": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "set_ability", "parameters": { "target": "self", "from": "Target" } }] }
   ],
   // PS data/moves.ts wish: slotCondition 'Wish', effectState.hp = source.maxhp / 2, heals at the end of the next turn
   "wish": [
@@ -2129,17 +2121,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts skillswap.onHit / sim/battle.ts skillSwap: the two trade abilities
   "skill-swap": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "set_ability", "parameters": { "target": "self", "from": "Target", "swap": true } }] }
   ],
   "grudge": [
     {
@@ -2627,17 +2611,12 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts worryseed: onTryImmunity fails on Truant / Insomnia, onHit setAbility('insomnia') and a sleeping target wakes
   "worry-seed": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [{ "id": "check_ability", "parameters": { "target": "target", "operator": "Not Equal To", "value": "truant" } }], "actions": [
+      { "id": "set_ability", "parameters": { "target": "target", "from": "Ability", "ability": "insomnia" } },
+      { "id": "cure_status", "parameters": { "target": "target", "status_name": "sleep" } }
+    ] }
   ],
   // PS data/moves.ts toxicspikes: target foeSide; onSideRestart fails at 2 layers
   "toxic-spikes": [
@@ -2908,29 +2887,13 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts simplebeam.onHit: target.setAbility('simple') (fails if it has it or can't lose its own)
   "simple-beam": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "set_ability", "parameters": { "target": "target", "from": "Ability", "ability": "simple" } }] }
   ],
+  // PS data/moves.ts entrainment.onHit: target.setAbility(source.ability) (not onto Truant, the same ability or a cantsuppress one)
   "entrainment": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [{ "id": "check_ability", "parameters": { "target": "target", "operator": "Not Equal To", "value": "truant" } }], "actions": [{ "id": "set_ability", "parameters": { "target": "target", "from": "User" } }] }
   ],
   "quick-guard": [
     {
@@ -3481,17 +3444,10 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts coreenforcer.onHit: a target that has already moved this turn loses its ability (addVolatile('gastroacid'))
   "core-enforcer": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "target", "field": "has_acted", "operator": "True" } }],
+      "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "gastro-acid" } }] }
   ],
   "instruct": [
     {
