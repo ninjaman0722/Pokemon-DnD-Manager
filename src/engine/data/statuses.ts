@@ -582,6 +582,18 @@ export const StatusMechanics: Record<string, Rule[]> = {
   ],
   // PS moves.ts embargo.condition / sim/pokemon.ts ignoringItem: the holder's item does nothing for 5 turns
   // PS data/conditions.ts trapped.onTrapPokemon: can't switch (Ghost types are immune; Shed Shell gets out)
+  // PS data/conditions.ts commanding: onInvulnerability false (engine: isCombatantSemiInvulnerable), onBeforeTurn
+  // cancelAction, onDragOut / onTrapPokemon; commanded: onDragOut / onTrapPokemon
+  "commanding": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "prevents_switch", parameters: {} }] },
+    { event: { id: "on_before_move", parameters: { priority: 8 } }, conditions: [], actions: [
+      { id: "skip_turn", parameters: {} },
+      { id: "display_badge", parameters: { target: "self", text: "🫡 [name] is commanding from inside its ally!" } }
+    ] }
+  ],
+  "commanded": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "prevents_switch", parameters: {} }] }
+  ],
   "trapped": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "prevents_switch", parameters: {} }] }
   ],

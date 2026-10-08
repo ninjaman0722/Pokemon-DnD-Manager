@@ -419,3 +419,31 @@ describe('Healing Wish / Lunar Dance heal the Pokémon that comes in next (PS da
   it('homebrew: a custom move that faints the user and starts the Healing Wish side condition does the same', () => check('Last Gift', { ...status('Last Gift'), id: 'last-gift', custom: true, priority: 0, flags: [],
     triggers: [{ event: { id: 'on_attack_hit', parameters: { move_type: 'Any' } }, conditions: [], actions: [{ id: 'self_destruct_move', parameters: { when: 'ifHit' } }, { id: 'set_side_condition', parameters: { condition: 'Healing Wish' } }] }] }));
 });
+
+describe('Commander (PS data/abilities.ts commander.onUpdate; data/conditions.ts commanding / commanded)', () => {
+  const run = (ability: Record<string, any>, allySpecies = 'dondozo') => {
+    const tatsu = { ...mon('t', 'player', { species_id: 'tatsugiri-curly', ...ability }), turns_on_field: undefined };
+    const ally = { ...mon('d', 'player', { species_id: allySpecies }), turns_on_field: undefined };
+    const active = [tatsu, ally, mon('f', 'opponent')];
+    const res = resolveTurn(active, active, { active_pokemon_ids: ['t', 'd', 'f'], queued_actions: {
+      f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Tackle', targetIds: ['t'] },
+      t: { pokemonId: 't', type: 'FIGHT', moveName: 'Tackle', targetIds: ['f'] }
+    } }, { willHit_f_with_Tackle_on_t: true, willHit_t_with_Tackle_on_f: true });
+    return (id: string) => res.updatedCombatants!.find((c: any) => c.id === id);
+  };
+  const check = (ability: Record<string, any>) => {
+    const get = run(ability);
+    // only the Dondozo gets +2 (ours used to boost Tatsugiri too)
+    expect(get('d').stat_stages).toMatchObject({ attack: 2, defense: 2, speed: 2 });
+    expect(get('t').stat_stages?.attack || 0).toBe(0);
+    // the commanding Tatsugiri can't be hit and skips its own move
+    expect(get('t').current_hp).toBe(200);
+    expect(get('f').current_hp).toBe(200);
+    // no Dondozo: nothing happens
+    const alone = run(ability, 'pikachu');
+    expect(alone('d').stat_stages?.attack || 0).toBe(0);
+    expect(alone('t').current_hp).toBeLessThan(200);
+  };
+  it('official: Commander', () => check({ ability_id: 'commander' }));
+  it('homebrew: a copy of the official rules behaves the same', () => check({ ability_id: 'captain', custom_ability: { id: 'captain', triggers: JSON.parse(JSON.stringify(AbilityMechanics.commander)) } }));
+});

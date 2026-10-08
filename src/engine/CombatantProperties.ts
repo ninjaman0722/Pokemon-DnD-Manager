@@ -1787,6 +1787,9 @@ export function isCombatantSemiInvulnerable(
   const isUnderwater = checkDynamicProperty(combatant, state, 'semi_invulnerable_underwater') || 
                        combatant.status_conditions?.some((s: any) => s.type.toLowerCase() === 'underwater' || s.type.toLowerCase() === 'semi_invulnerable_underwater');
 
+  // PS data/conditions.ts commanding.onInvulnerability: return false (no move reaches a commanding Tatsugiri)
+  if (combatant.status_conditions?.some((s: any) => String(s.type).toLowerCase() === 'commanding')) return { isInvulnerable: true, bypasses: false };
+
   if (!isFlying && !isUnderground && !isUnderwater) {
     return { isInvulnerable: false, bypasses: false };
   }

@@ -939,62 +939,19 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts commander.onUpdate: Tatsugiri with a Dondozo ally (doubles) becomes 'commanding' (can't be hit,
+  // skips its actions, can't switch) and the Dondozo 'commanded' (+2 in every stat, PS conditions.ts commanded.onStart)
   "commander": [
     {
-      "event": {
-        "id": "on_enter_field",
-        "parameters": {}
-      },
+      "event": { "id": "on_enter_field", "parameters": {} },
       "conditions": [
-        {
-          "id": "check_species",
-          "parameters": {
-            "target": "all_allies",
-            "species_id": "dondozo"
-          }
-        }
+        { "id": "check_species", "parameters": { "target": "self", "species_id": "tatsugiri", "include_forms": true } },
+        { "id": "check_species", "parameters": { "target": "other_allies", "species_id": "dondozo" } }
       ],
       "actions": [
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "all_allies",
-            "stat": "Attack",
-            "stages": 2
-          }
-        },
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "all_allies",
-            "stat": "Defense",
-            "stages": 2
-          }
-        },
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "all_allies",
-            "stat": "Sp. Atk",
-            "stages": 2
-          }
-        },
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "all_allies",
-            "stat": "Sp. Def",
-            "stages": 2
-          }
-        },
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "all_allies",
-            "stat": "Speed",
-            "stages": 2
-          }
-        }
+        { "id": "apply_status", "parameters": { "target": "self", "status_name": "Commanding", "chance": 100 } },
+        { "id": "apply_status", "parameters": { "target": "other_allies", "status_name": "Commanded", "chance": 100 } },
+        { "id": "modify_stat", "parameters": { "target": "other_allies", "stat": "Attack", "stages": 2 } },{ "id": "modify_stat", "parameters": { "target": "other_allies", "stat": "Defense", "stages": 2 } },{ "id": "modify_stat", "parameters": { "target": "other_allies", "stat": "Sp. Atk", "stages": 2 } },{ "id": "modify_stat", "parameters": { "target": "other_allies", "stat": "Sp. Def", "stages": 2 } },{ "id": "modify_stat", "parameters": { "target": "other_allies", "stat": "Speed", "stages": 2 } }
       ]
     }
   ],
