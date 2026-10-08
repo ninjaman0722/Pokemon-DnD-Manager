@@ -1,5 +1,6 @@
 // Official move mechanics from Pokémon Showdown (src/engine/data/psMoves.json, built by `npm run build:ps-data`).
 import psMovesJson from './data/psMoves.json';
+import psItemsJson from './data/psItems.json';
 
 /** The mechanics fields scripts/build-ps-data.mjs keeps from PS data/moves.ts. */
 export interface PsMove {
@@ -44,6 +45,16 @@ export interface PsEffect {
 }
 
 const PS_MOVES = psMovesJson as unknown as Record<string, PsMove>;
+
+/** PS item data (src/engine/data/psItems.json): Fling's power and effect, isBerry. */
+export interface PsItem {
+  fling?: { basePower: number; status?: string; volatileStatus?: string; effect?: boolean };
+  isBerry?: boolean;
+}
+const PS_ITEMS = psItemsJson as unknown as Record<string, PsItem>;
+
+/** The PS data of an official item by id ('king-s-rock' / "King's Rock" -> kingsrock), undefined if PS has none. */
+export const getPsItem = (id: unknown): PsItem | undefined => PS_ITEMS[toPsId(id)];
 
 /** PS toID: our ids ('close-combat', "King's Shield", 'u_turn') -> PS ids ('closecombat', 'kingsshield', 'uturn'). */
 export const toPsId = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');

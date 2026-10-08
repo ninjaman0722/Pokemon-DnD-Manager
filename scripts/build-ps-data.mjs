@@ -1,5 +1,6 @@
-// Builds src/engine/data/psMoves.json from Pokémon Showdown's data/moves.ts, and psAbilities.json (the ability
-// flags the engine reads, e.g. breakable for Mold Breaker) from data/abilities.ts (DOCS/SHOWDOWN_REFERENCE.md).
+// Builds src/engine/data/psMoves.json from Pokémon Showdown's data/moves.ts, psAbilities.json (the ability
+// flags the engine reads, e.g. breakable for Mold Breaker) from data/abilities.ts, and psItems.json (Fling data,
+// isBerry) from data/items.ts (DOCS/SHOWDOWN_REFERENCE.md).
 // Only the mechanics fields the engine reads are kept; PS handler functions can't be serialised and are dropped.
 // Usage: npm run build:ps-data [-- /path/to/pokemon-showdown]   (default ~/Projects/reference/pokemon-showdown)
 // Node 22.6+ strips the TypeScript types of moves.ts on import, so no build step or dependency is needed.
@@ -11,6 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const psRoot = process.argv[2] || join(homedir(), 'Projects/reference/pokemon-showdown');
 const { Moves } = await import(pathToFileURL(join(psRoot, 'data/moves.ts')).href);
 const { Abilities } = await import(pathToFileURL(join(psRoot, 'data/abilities.ts')).href);
+const { Items } = await import(pathToFileURL(join(psRoot, 'data/items.ts')).href);
 
 // PS isNonstandard values that aren't real Gen 9 / past-gen moves. 'Past' moves are kept.
 const SKIP = new Set(['CAP', 'LGPE', 'Custom', 'Future', 'Unobtainable', 'Gigantamax']);
@@ -80,3 +82,25 @@ const breakable = Object.entries(Abilities)
 const abilitiesDest = join(dirname(fileURLToPath(import.meta.url)), '../src/engine/data/psAbilities.json');
 writeFileSync(abilitiesDest, JSON.stringify({ breakable }, null, 1) + '\n');
 console.log(`psAbilities.json: ${breakable.length} breakable abilities`);
+
+// PS item data the engine reads: fling (basePower, status / volatileStatus; `effect` = a handler we don't serialise)
+// and isBerry (Belch, Fling, Bug Bite). Items without either are left out.
+const items = {};
+for (const [id, it] of Object.entries(Items)) {
+  if (SKIP.has(it.isNonstandard)) continue;
+  const e = {};
+  // sim/dex-items.ts Item constructor: Berries 10, Plates 90, Drives 70, Mega Stones 80, Memories 50
+  const fling = it.isBerry ? { basePower: 10 } : id.endsWith('plate') ? { basePower: 90 } : it.onDrive ? { basePower: 70 }
+    : it.megaStone ? { basePower: 80 } : it.onMemory ? { basePower: 50 } : it.fling;
+  if (fling) it.fling = fling;
+  if (it.fling) {
+    e.fling = { basePower: it.fling.basePower };
+    for (const k of ['status', 'volatileStatus']) if (it.fling[k]) e.fling[k] = it.fling[k];
+    if (it.fling.effect) e.fling.effect = true;
+  }
+  if (it.isBerry) e.isBerry = true;
+  if (Object.keys(e).length) items[id] = e;
+}
+const itemsDest = join(dirname(fileURLToPath(import.meta.url)), '../src/engine/data/psItems.json');
+writeFileSync(itemsDest, JSON.stringify(items) + '\n');
+console.log(`psItems.json: ${Object.keys(items).length} items`);

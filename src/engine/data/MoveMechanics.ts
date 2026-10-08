@@ -2515,17 +2515,12 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts fling.onPrepareHit: fails without an item; basePower = item.fling.basePower; the item's fling status / volatileStatus, or the target eats the Berry; the item is lost
   "fling": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_held_item", "parameters": { "target": "self", "operator": "No Item" } }],
+      "actions": [{ "id": "move_fails", "parameters": {} }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "[user.fling_power]" } }] },
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "fling_item", "parameters": {} }] }
   ],
   "heal-block": [
     {

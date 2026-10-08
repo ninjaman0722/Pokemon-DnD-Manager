@@ -11,7 +11,7 @@ import { MoveMechanics } from '../data/MoveMechanics';
 import moveGroups from '../data/moveGroups.json';
 import { applyFormChange, type FormChange } from '../formChange';
 import { calculateConfusionDamage, getEffectiveStat, psModify } from '../DamageCalculator';
-import { getPsMove, toPsId } from '../psMoves';
+import { getPsItem, getPsMove, toPsId } from '../psMoves';
 import { getTypeMultiplier } from '../TypeDictionary';
 import {
   checkDynamicProperty,
@@ -274,6 +274,11 @@ export function evaluateFormula(formula: string, user: CombatantState, target?: 
   }
 
   parsed = parsed.replace(/\[turns_on_field\]/g, String(user?.turns_on_field || 0));
+  // Fling's power from the user's held item (a homebrew item's fling_power, else PS item.fling.basePower; none: 0)
+  if (parsed.includes('[user.fling_power]')) {
+    const item = user?.held_item_consumed ? null : user?.held_item_id;
+    parsed = parsed.split('[user.fling_power]').join(String(item ? Number(user?.held_item?.fling_power ?? getPsItem(item)?.fling?.basePower ?? 0) : 0));
+  }
 
   if (context?.move) {
     parsed = parsed.replace(/\[move\.base_power\]/g, String(context.move.base_power || 0));
@@ -1355,6 +1360,38 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         result.badges.push(params.log_text
           ? fillLog(params.log_text, { '[name]': userName, '[ability]': abName, '[item]': itemName, '[target]': nameOf(victim) })
           : `🎒 ${userName}'s ${abName} stole the ${itemName} from ${nameOf(victim)}!`);
+        break;
+      }
+
+      case 'fling_item': {
+        // PS data/moves.ts fling: the user throws its item (lost); the target gets its fling status / volatileStatus,
+        // or eats it if it is a Berry (its effect runs for the target; foe.ateBerry)
+        const item = user.held_item_consumed ? null : user.held_item_id;
+        if (!item) break;
+        const ps = getPsItem(item);
+        for (const t of targets) {
+          if (t.id === user.id || t.current_hp <= 0) continue;
+          const fling = ps?.fling;
+          const status = fling?.status || (fling?.volatileStatus === 'flinch' ? 'Flinched' : null);
+          if (status) result.statusApplications.push({ targetId: t.id, status, sourceId: user.id, params: {} });
+          if (ps?.isBerry || /berry$/i.test(String(item))) {
+            t.ate_berry = true;
+            const eat = getItemTriggers({ held_item_id: item }).filter((r: any) => ['on_hp_drops_below', 'on_update'].includes(r.event?.id))
+              // eaten at once: no HP threshold, and it's the thrower's item, not the target's own that's used up
+              .map((r: any) => ({ ...r, conditions: (r.conditions || []).filter((c: any) => c.id !== 'check_hp_percent'), actions: (r.actions || []).filter((a: any) => a.id !== 'consume_held_item') }));
+            for (const r of eat) {
+              const res = evaluateRuleBlock(r, t, { ...context, attacker: t, target: t, defender: t });
+              result.healingApplied.push(...res.healingApplied);
+              result.statusApplications.push(...res.statusApplications);
+              result.statModifications.push(...res.statModifications);
+              result.badges.push(...res.badges);
+            }
+          }
+        }
+        result.badges.push(`🤾 ${userName} flung its ${String(item).replace(/-/g, ' ')}!`);
+        user.held_item_id = null;
+        user.held_item_consumed = true;
+        user.item_lost = true;
         break;
       }
 

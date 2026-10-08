@@ -22,6 +22,8 @@ Official move mechanics come from PS, not from memory or PokéAPI. `npm run buil
 - Status names compare only through `statusId` / `statusMatches` (rules/ruleHelpers.ts): every spelling maps to the PS condition id, and expecting poison also matches bad poison (PS `status === 'psn' || status === 'tox'`).
 - `npm run check:ps-data` cross-checks PS against PokéAPI (type, power, accuracy, PP, priority, crit stage, drain/recoil, hit count) and prints every disagreement. It caches PokéAPI under `$TMPDIR/pokeapi-moves`. Two independent sources agreeing is the hallucination guard; where they disagree, PS wins for mechanics.
 
+The same script writes `src/engine/data/psItems.json`: per PS item id, `fling` (basePower, status / volatileStatus; the sim/dex-items.ts defaults for Berries, Plates, Drives, Mega Stones and Memories) and `isBerry`; read through `getPsItem` (psMoves.ts).
+
 ## Damage modifiers: owner and step
 
 A `multiply_damage` rule (ability, item, homebrew) says **whose** it is and **where** it applies, like a PS handler name:

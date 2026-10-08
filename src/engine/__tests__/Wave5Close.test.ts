@@ -281,3 +281,34 @@ describe('Variable power: Stomping Tantrum / Temper Flare / Assurance / Belch (P
     expect(run({ ate_berry: true })).toBeGreaterThan(0);
   });
 });
+
+describe("Fling throws the held item (PS data/moves.ts fling.onPrepareHit; data/items.ts <item>.fling)", () => {
+  const fl = { Fling: { name: 'Fling', type: 'dark', category: 'physical', power: 0, accuracy: 100 } };
+  const run = (extra: Record<string, any>, t: Record<string, any> = {}) =>
+    turn([mon('a', 'player', { moves_details: fl, ...extra }), mon('t', 'opponent', t)], { a: ['Fling', 't'] }, { willHit_a_with_Fling_on_t: true });
+  it('official: Flame Orb (30 BP) burns: floor(22 * 30 / 50) + 2 = 15, then 1/16 = 12 burn; the item is gone', () => {
+    const get = run({ held_item_id: 'flame-orb' });
+    expect(has(get('t'), /burn/i)).toBe(true);
+    expect(get('t').current_hp).toBe(200 - 15 - 12);
+    expect(get('a').held_item_id).toBeFalsy();
+  });
+  it('official: Iron Ball is 130 BP: floor(22 * 130 / 50) + 2 = 59', () => {
+    expect(200 - run({ held_item_id: 'iron-ball' })('t').current_hp).toBe(59);
+  });
+  it('official: fails without an item', () => {
+    const get = run({});
+    expect(get('t').current_hp).toBe(200);
+    expect(get.res.logs.some((l: string) => l.includes('failed'))).toBe(true);
+  });
+  it('official: a flung Sitrus Berry (10 BP: 6) is eaten by the target: +50', () => {
+    expect(run({ held_item_id: 'sitrus-berry' }, { current_hp: 100 })('t').current_hp).toBe(100 - 6 + 50);
+  });
+  it('homebrew: a custom item with fling_power and a custom move using [user.fling_power] + fling_item', () => {
+    const toss = { Toss: { name: 'Toss', id: 'toss', custom: true, priority: 0, flags: ['protect'], type: 'dark', category: 'physical', power: 0, accuracy: 100, triggers: [
+      { event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'move_override', parameters: { base_power: '[user.fling_power]' } }] },
+      { event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'fling_item', parameters: {} }] }] } };
+    const get = turn([mon('a', 'player', { moves_details: toss, held_item_id: 'rock', held_item: { name: 'Rock', fling_power: 130 } }), mon('t', 'opponent')], { a: ['Toss', 't'] });
+    expect(200 - get('t').current_hp).toBe(59);
+    expect(get('a').held_item_id).toBeFalsy();
+  });
+});
