@@ -92,6 +92,22 @@ Wire the badge-only abilities to existing engine properties where the engine sup
 - 86 held items;
 - 4 Embody Aspect abilities (need Terastallization; ask Kendon first).
 
+## Wave 6 progress
+Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS fields, no MoveMechanics entry needed):
+- [x] Side conditions (Reflect, Light Screen: generic PS_SIDE; Tailwind: MoveMechanics).
+- [x] Weather / terrain / rooms: generic PS_FIELD (move.weather / terrain / pseudoWeather). Not re-tested move by move.
+- [x] Badly poison; Clanging Scales (FIXED 87557c8).
+- [~] Variable base power: 34 / 46 (f37b140, 97ce895, 81bdd03). Left: Beat Up, Echoed Voice, Round, Fusion Bolt/Flare, Pledges, Rollout, Lash Out, Last Respects, Retaliate.
+- [ ] Fixed / callback damage (Comeuppance).
+- [ ] Crash / max-HP recoil (High Jump Kick, Axe Kick, Supercell Slam, Steel Beam, Struggle).
+- [ ] Type-changing moves (Weather Ball, Terrain Pulse, Judgment, Revelation Dance, Aura Wheel, Ivy Cudgel, Raging Bull; Tera Starstorm needs Tera: skip).
+- [ ] Stat-calc overrides (Foul Play, Darkest Lariat, Sacred Sword).
+- [ ] Volatile status moves not in PS_VOLATILE (Defense Curl, Destiny Bond, Follow Me, Helping Hand, Imprison, Minimize, Rage Powder); Disable / Encore are generic.
+- [ ] Lock-in self volatiles (Outrage, Thrash, Petal Dance, Raging Fury; Double Shock, Glaive Rush).
+- [ ] Special secondaries; misc flags; other onX handlers (see moves.md part 4).
+Held items:
+- [ ] 86 held items (items.md).
+
 ## Not in scope without Kendon
 - Terastallization.
 - Megas/Z-moves/Dynamax beyond what exists.

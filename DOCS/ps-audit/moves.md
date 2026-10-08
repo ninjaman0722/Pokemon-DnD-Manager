@@ -606,6 +606,7 @@ Standard (188), grouped by first matching mechanic:
 - **Crash or max-HP recoil** (5): axekick, highjumpkick, steelbeam, struggle, supercellslam
 - **Type-changing moves** (8): aurawheel, ivycudgel, judgment, ragingbull, revelationdance, terastarstorm, terrainpulse, weatherball
 - **Variable base power (basePowerCallback / onBasePower)** (46): acrobatics, avalanche, barbbarrage, beatup, brine, collisioncourse, crushgrip, dragonenergy, echoedvoice, electroball, electrodrift, eruption, expandingforce, facade, ficklebeam, firepledge, flail, furycutter, fusionbolt, fusionflare, grassknot, grasspledge, gravapple, gyroball, hardpress, heatcrash, heavyslam, hex, infernalparade, knockoff, lashout, lastrespects, lowkick, payback, powertrip, psyblade, ragefist, retaliate, reversal, risingvoltage, rollout, round, storedpower, venoshock, waterpledge, waterspout
+  - PARTLY f37b140 / 97ce895 / 81bdd03: 34 of 46 done (knockoff earlier). Left: beatup, echoedvoice, round, fusionbolt/fusionflare, the 3 pledges (combos), rollout (lock-in group), lashout (needs a stats-lowered-this-turn flag at every stage-change site), lastrespects / retaliate (need side faint counters). Weight modifiers (Heavy/Light Metal, Float Stone, Autotomize) aren't applied to [weight]; Expanding Force's spread in Psychic Terrain isn't modelled.
 - **Stat-calc overrides (Foul Play, Body Press-like, ignore boosts)** (3): darkestlariat, foulplay, sacredsword
 - **Badly poison** (3): malignantchain, poisonfang, toxic
   - FIXED 87557c8 (PS status 'tox' and secondary status 'tox')
