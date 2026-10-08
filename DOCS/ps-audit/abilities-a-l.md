@@ -301,6 +301,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - PS: commander.onUpdate — "pokemon.addVolatile('commanding'); ally.addVolatile('commanded', pokemon);" ; data/conditions.ts commanded.onStart boosts the Dondozo.
   - fix: boost only the Dondozo ally; add a commanding volatile (semi-invulnerable, no action) for Tatsugiri; also fire on Dondozo's entry.
   - PARTLY 814e5dd: only the Dondozo is boosted; Commanding (untargetable, skips its move, can't switch) / Commanded statuses; not yet: activating on Dondozo's later entry, ending when the Dondozo faints
+  - FIXED e73812e (on_update: a later Dondozo entry starts it; a fainted Dondozo ends Commanding)
 
 ### competitive
 - [wrong-scope] [low] Doesn't trigger from Sticky Web (our hazard runs with the entrant as its own "attacker", so the drop isn't opponent-caused).
