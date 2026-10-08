@@ -32,7 +32,7 @@ import { getMultiHitRange, parentalBondModifier, partyStrikers, rollHitTargets }
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
 import moveGroups from '../data/moveGroups.json';
-import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, isMajorStatus, statusId, hasStatus, statusMatches, moveSlug } from '../rules/ruleHelpers';
+import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, isMajorStatus, statusId, hasStatus, statusMatches, moveSlug, isLockedOn } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { StatusMechanics } from '../data/statuses';
 import { showdownMoveRules, mergeMoveRules } from '../ShowdownMoveRules';
@@ -890,7 +890,7 @@ export function executeMoveAction(
 
       // Check for semi-invulnerability (Fly/Dig/Bounce/Dive charging)
       const invulInfo = isCombatantSemiInvulnerable(target, moveData, engineContext);
-      if (invulInfo.isInvulnerable && !invulInfo.bypasses && !hasNoGuard) {
+      if (invulInfo.isInvulnerable && !invulInfo.bypasses && !hasNoGuard && !isLockedOn(actor, target)) {
         nextLogs.push(`❌ ${targetLogName} is invulnerable!`);
         continue;
       }

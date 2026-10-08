@@ -132,8 +132,9 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
   - [x] Types / effectiveness (6): Freeze-Dry, Flying Press, Conversion, Conversion 2, Forest's Curse, Doodle (see git
     log "Type moves").
   - [~] Accuracy / misc (9): 3 done (see git log "Rain storms"): Bleakwind Storm, Sandsear Storm, Wildbolt Storm;
-    Moongeist Beam, Sunsteel Strike (move-level Mold Breaker, see git log "Stat moves 2"). Left:
-    Lock-On, Present, Future Sight, Doom Desire.
+    Moongeist Beam, Sunsteel Strike (move-level Mold Breaker, see git log "Stat moves 2"); Lock-On, Present (see git
+    log "Lock-On and Present"). Left: Future Sight, Doom Desire (skipped: need a slot-condition subsystem that queues
+    a hit two turns later on whoever is then in the target slot, PS futuremove side condition + residual order 3).
 Held items:
 - [x] Held items with no mechanics. Recount (Oct 2026, PS data/items.ts vs ItemMechanics, PS Past/CAP/Mega/Z excluded):
   36 left before this wave's item commits, 0 now. Done (see git log "held items"): Pixie Plate, Fairy Feather, Adamant

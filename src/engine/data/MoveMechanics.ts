@@ -3893,6 +3893,18 @@ export const MoveMechanics: Record<string, Rule[]> = {
     { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [{ "id": "check_form", "parameters": { "target": "self", "operator": "Equal To", "form_suffix": "pirouette" } }],
       "actions": [{ "id": "change_form", "parameters": { "target": "self", "revert": true, "log_text": "[name] changed to Aria Forme!" } }] }
   ],
+  // PS data/moves.ts lockon: onTryHit fails while the user already has it; onHit source.addVolatile('lockon', target)
+  "lock-on": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "self", "operator": "Specific Status", "status_value": "Lock-On" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed!" } }] },
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "lock_on", "parameters": {} }] }
+  ],
+  // PS data/moves.ts present.onModifyMove this.random(10): heal 1/4 (2 in 10), 40 (4), 80 (3), 120 (1) -> the table picks
+  // (move.heal [1, 4]: round(maxhp / 4), no damage)
+  "present": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "roll_power", "parameters": { "choices": "40:40, 80:30, 120:10, heal:20" } }] },
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [{ "id": "check_rolled_power", "parameters": { "operator": "Equal To", "value": "heal" } }],
+      "actions": [{ "id": "restore_hp", "parameters": { "target": "target", "heal_type": "Flat HP", "amount": "floor([target.max_hp] / 4 + 0.5)" } }] }
+  ],
   // PS data/moves.ts afteryou / quash onHit: fail in singles (activePerHalf 1) or when the target has already moved;
   // the target's action moves right after the user's (After You) or to the end of the turn (Quash)
   "after-you": [

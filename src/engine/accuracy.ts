@@ -5,6 +5,7 @@ import { psModify, chainModifiers } from './DamageCalculator';
 import { getMoveAction } from './turn/TurnShared';
 import { getPsMove, toPsId } from './psMoves';
 import { evaluateAllConditions } from './rules/RuleEvaluator';
+import { isLockedOn } from './rules/ruleHelpers';
 import { MoveMechanics } from './data/MoveMechanics';
 
 /**
@@ -62,6 +63,8 @@ function applyStage(accuracy: number, stage: number): number {
  *    onAnyAccuracy) too.
  */
 export function getHitAccuracy(attacker: any, target: any, move: any, state: any): number | true | 'immune' {
+  // PS lockon.condition.onSourceAccuracy: the user's moves on its Lock-On target can't miss
+  if (isLockedOn(attacker, target)) return true;
   const ps = getPsMove(move);
   const raw = move?.accuracy;
   let accuracy: number | true = ps?.accuracy === true || raw === true || raw == null || Number(raw) <= 0 ? true : Number(raw);

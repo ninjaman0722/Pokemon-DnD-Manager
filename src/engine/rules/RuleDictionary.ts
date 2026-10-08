@@ -488,6 +488,8 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'leave_one_hp', label: "Move: Can't KO, Leaves the Target at 1 HP (False Swipe)", parameters: [] },
   { id: 'copy_last_move', label: "Move: Replace This Move With the Target's Last Move (Mimic: until switch-out; Sketch: for good)", parameters: [{ id: 'fail_flag', label: "Fails on Moves With This Flag", type: 'string', placeholder: 'failmimic' }, { id: 'permanent', label: 'Keep It for Good (Sketch)', type: 'boolean', default: false }] },
   { id: 'copy_stat_stages', label: "Move: The User Copies the Target's Stat Changes (Psych Up)", parameters: [] },
+  { id: 'lock_on', label: "Move: The User's Moves on This Target Can't Miss Until the End of the Next Turn (Lock-On)", parameters: [{ id: 'log_text', label: 'Log ([name], [target])', type: 'string' }] },
+  { id: 'roll_power', label: "Move: The Table Rolls Its Power (Present; 'heal' = no damage, gate a heal with check_rolled_power)", parameters: [{ id: 'choices', label: 'Choices (value:percent, ...)', type: 'string', placeholder: '40:40, 80:30, 120:10, heal:20' }] },
   { id: 'reorder_target', label: "Move: The Target's Action This Turn Moves Right After the User's (After You) or to the End (Quash)", parameters: [{ id: 'position', label: 'Where', type: 'select', options: ['Next', 'Last'], default: 'Next' }] },
   { id: 'charge_status', label: 'Move: The User Gets This Status as the Turn Starts, Before Any Move (Beak Blast)', parameters: [{ id: 'status_name', label: 'Status', type: 'string', placeholder: 'Beak Blast' }, { id: 'log_text', label: 'Log ([name])', type: 'string' }] },
   { id: 'invert_stat_stages', label: "Invert the Target's Stat Changes (Topsy-Turvy)", parameters: [] },

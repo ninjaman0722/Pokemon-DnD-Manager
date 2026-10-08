@@ -480,3 +480,33 @@ describe('Turn order moves (PS data/moves.ts afteryou / quash onHit, beakblast p
     expect(t.f.status_conditions.some((s: any) => /burn/i.test(s.type))).toBe(true);
   });
 });
+
+describe('Lock-On and Present (PS data/moves.ts lockon.onHit + condition.onSourceAccuracy, present.onModifyMove)', () => {
+  const lm = { ...JSON.parse(JSON.stringify(moves)), 'Lock-On': mv('Lock-On', 'normal', 'status', 0, null), 'Zap Cannon': mv('Zap Cannon', 'electric', 'special', 120, 50),
+    Present: mv('Present', 'normal', 'physical', 0) };
+  const locked = { moves_details: lm, status_conditions: [{ type: 'Lock-On', turns_left: 2, turns_active: 0, is_volatile: true, target_id: 'f' }] };
+  it('official: Lock-On marks the foe; a locked 50% Zap Cannon needs no accuracy roll (floor(22 * 120 / 50) + 2 = 54)', () => {
+    const t = turn('Lock-On', { moves_details: lm });
+    expect(t.a.status_conditions.find((s: any) => s.type === 'Lock-On')?.target_id).toBe('f');
+    expect((turn('Zap Cannon', { moves_details: lm }).res.rolls || []).some((r: any) => r.key.startsWith('willHit_a'))).toBe(true);
+    const z = turn('Zap Cannon', locked);
+    expect([z.dealt, (z.res.rolls || []).some((r: any) => r.key.startsWith('willHit_a'))]).toEqual([54, false]);
+  });
+  it('official: Present rolls 40 / 80 / 120 / heal (heal: round(200 / 4) = 50, no damage)', () => {
+    const p = (pick: string, foe: Record<string, any> = {}) => turn('Present', { moves_details: lm }, foe, { dm: { rolledPower_a_on_f: pick } });
+    expect(p('40').dealt).toBe(turn('Tackle', { moves_details: lm }).dealt);
+    expect(p('120').dealt).toBe(54);
+    expect(p('heal', { current_hp: 100 }).f.current_hp).toBe(150);
+    expect((p('80').res.rolls || []).find((r: any) => r.key === 'rolledPower_a_on_f')?.choices?.map((c: any) => c.value)).toEqual(['40', '80', '120', 'heal']);
+  });
+  it('homebrew: custom moves with lock_on and roll_power + check_rolled_power', () => {
+    const Aim = { ...hb('Aim', 'normal', 0, [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'lock_on', parameters: {} }] }], 'status'), accuracy: null };
+    const Gift = hb('Gift', 'normal', 0, [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'roll_power', parameters: { choices: '120:50, heal:50' } }] },
+      { event: { id: 'on_attack_hit', parameters: {} }, conditions: [{ id: 'check_rolled_power', parameters: { operator: 'Equal To', value: 'heal' } }],
+        actions: [{ id: 'restore_hp', parameters: { target: 'target', heal_type: 'Flat HP', amount: 'floor([target.max_hp] / 4 + 0.5)' } }] }]);
+    Object.assign(lm, { Aim, Gift });
+    expect(turn('Aim', { moves_details: lm }).a.status_conditions.some((s: any) => s.target_id === 'f')).toBe(true);
+    expect(turn('Gift', { moves_details: lm }, {}, { dm: { rolledPower_a_on_f: '120' } }).dealt).toBe(54);
+    expect(turn('Gift', { moves_details: lm }, { current_hp: 100 }, { dm: { rolledPower_a_on_f: 'heal' } }).f.current_hp).toBe(150);
+  });
+});

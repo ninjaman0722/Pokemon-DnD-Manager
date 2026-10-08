@@ -28,6 +28,7 @@ import {
   getModifiedMovePriority,
   getModifiedMoveType,
   getPassiveActionParameters,
+  getMovePassiveParams,
   getHolderPassives,
   isCombatantLevitating,
   isImmuneToStatus,
@@ -158,6 +159,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_will_move', label: 'Entity Still Has to Move This Turn (Zoom Lens: Not Equal To on the target)', parameters: [target, { id: 'operator', label: 'Will Move', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_moves_used', label: 'Entity Has Used Each of Its Other Moves Since It Came In, and Knows Another (Last Resort)', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_is_last', label: 'No Other Pokémon Still Has to Move This Turn (Analytic)', parameters: [{ id: 'operator', label: 'Is Last', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
+  { id: 'check_rolled_power', label: "The Power the Table Rolled for This Move (roll_power; Present's heal)", parameters: [{ id: 'operator', label: 'Is', type: 'select', options: ['Equal To', 'Not Equal To'] }, { id: 'value', label: 'Rolled Value', type: 'string', placeholder: 'heal' }] },
   { id: 'check_pending_move', label: 'Entity Still Has a Move Queued This Turn (Sucker Punch: Attacking; Upper Hand: priority above 0.1)', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: ['Equal To', 'Not Equal To'] }, { id: 'category', label: 'Move Kind', type: 'select', options: ['Any', 'Attacking'], default: 'Attacking' }, { id: 'min_priority', label: 'Priority Above (empty: any)', type: 'number' }] },
   { id: 'check_nfe', label: 'Pokémon Can Still Evolve (Eviolite; PS species.nfe, homebrew `nfe: true`)', parameters: [{ id: 'target', label: 'Who', type: 'select', options: ['self', 'target', 'attacker'], default: 'self' }, isOp] },
   { id: 'check_room', label: 'Current Room Is (Trick Room, Magic Room, Wonder Room)', parameters: [isOp, { id: 'value', label: 'Room', type: 'string', placeholder: 'Trick Room' }] },
@@ -261,6 +263,19 @@ function adjustedThreshold(c: any, threshold: number, context: EvaluationContext
  * Supports formulas like "[user.max_hp] * 1/16", "[user.level] * 2", "10", etc.
  * Dice notation (1d6) is not supported: the program never rolls, so a formula containing it counts as 0.
  */
+/**
+ * A move's power picked by the table (PS present.onModifyMove this.random(10): 40 / 80 / 120 or a heal): roll_power
+ * `choices` 'value:percent, ...' ('heal' = no damage, the move heals instead). Roll rolledPower_<user>_on_<target>.
+ */
+export function rolledPower(spec: any, user: any, target: any, move: any, answers?: Record<string, any>): string {
+  const choices = String(spec?.choices || '').split(',').map((s: string) => s.trim()).filter(Boolean).map((s: string) => {
+    const [value, pct] = s.split(':').map(x => x.trim());
+    return { value, label: value === 'heal' ? `Heals the target 1/4 HP (${pct}%)` : `${value} power (${pct}%)` };
+  });
+  if (choices.length === 0) return '';
+  return String(rollFor(`rolledPower_${user?.id}_on_${target?.id}`, `${user?.name || 'The user'}'s ${move?.name || 'move'}: what does it do?`, { choices }, answers));
+}
+
 /**
  * A Pokémon's weight in kg as moves see it (PS sim/pokemon.ts getWeight: runEvent('ModifyWeight'), at least 0.1 kg):
  * passive modify_weight multipliers from its ability and item (Heavy Metal x2, Light Metal / Float Stone halve,
@@ -745,6 +760,13 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       const hasSecondary = !!(getPsMove(move)?.hasSecondary ||
         [...(move.rules || []), ...(move.triggers || [])].some((r: any) => r.actions?.some((a: any) => a.parameters?.is_secondary === true)));
       return is(op, hasSecondary);
+    }
+
+    case 'check_rolled_power': {
+      // The power the table rolled for this move (roll_power): Present's 'heal'
+      const move = moveOf(context);
+      const spec = move ? getMovePassiveParams(user, move, engineState(context), 'roll_power')[0] : null;
+      return !!spec && is(op, norm(rolledPower(spec, user, eventTarget, move, context.dmOverrides)) === norm(params.value));
     }
 
     case 'check_moves_used': {
@@ -1713,6 +1735,17 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           result.badges.push(`⚖️ ${userName} and ${nameOf(t)} shared their pain!`);
         }
         break;
+
+      // PS lockon.onHit: source.addVolatile('lockon', target): for 2 turns its moves on that target can't miss
+      // (onSourceAccuracy true, onSourceInvulnerability 0: read by getHitAccuracy and the executor)
+      case 'lock_on': {
+        const t = eventTargetOf(context);
+        if (!t || t.id === user.id) break;
+        user.status_conditions = [...(user.status_conditions || []).filter((s: any) => statusId(s.type) !== 'lockon'),
+          { type: 'Lock-On', turns_left: 2, turns_active: 0, is_volatile: true, target_id: t.id } as any];
+        result.badges.push(fillLog(params.log_text || '🎯 [name] took aim at [target]!', { '[name]': userName, '[target]': nameOf(t) }));
+        break;
+      }
 
       // PS mimic / sketch onHit: the target's last move replaces this move (at its base PP); fails while transformed,
       // without a last move, on a move it knows already or one with the fail flag (failmimic / nosketch). Mimic's lasts

@@ -1,6 +1,6 @@
 import { getPassiveStatModifiers, getDamageModifiers, checkDynamicProperty, getDynamicStabMultiplier, getModifiedMoveType, getMovePassiveParams } from './CombatantProperties';
 import { NATURE_MODIFIERS } from '../utils/constants';
-import { evaluateAllConditions, evaluateFormula } from './rules/RuleEvaluator';
+import { evaluateAllConditions, evaluateFormula, rolledPower } from './rules/RuleEvaluator';
 import { WeatherMechanics, TerrainMechanics, RoomMechanics, sideConditionRules } from './data/fields';
 import { MoveMechanics } from './data/MoveMechanics';
 import { getTypeMultiplier } from './TypeDictionary';
@@ -154,6 +154,13 @@ export function calculateBaseRawDamage(
   // PS basePowerCallback: a move_override whose conditions hold sets the power; it may be a formula on the move's own
   // power and the two Pokémon ([move.base_power] * 2: Stomping Tantrum, Assurance)
   const moveState = { ...(state?.battleEngine ? state : { battleEngine: state || {} }), target: defender, defender };
+  // A power the table rolls (PS present.onModifyMove): 'heal' = 0, no damage
+  const rolled = getMovePassiveParams(attacker, move, moveState, 'roll_power')[0];
+  if (rolled) {
+    const pick = rolledPower(rolled, attacker, defender, move);
+    power = pick === 'heal' ? 0 : Number(pick) || power;
+    move = { ...move, power, base_power: power };
+  }
   const powerOverride = getMovePassiveParams(attacker, move, moveState, 'move_override').find(p => p.base_power !== undefined && p.base_power !== '')?.base_power;
   const overridden = powerOverride === undefined ? 0 : evaluateFormula(String(powerOverride), attacker as any, defender as any, { move: { ...move, base_power: power }, session: state?.session } as any);
   const dataPower = Number(power) || 0;

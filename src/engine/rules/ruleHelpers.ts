@@ -145,6 +145,10 @@ export const moveSlug = (move: any) => String(move?.name || move?.id || move || 
 export const unmimic = (moves: Record<string, any> = {}, mimicked: { move: string; slot: string; details: any }) =>
   Object.fromEntries(Object.entries(moves).map(([k, v]) => (k === mimicked.move ? [mimicked.slot, mimicked.details] : [k, v])));
 
+/** PS lockon.condition (on the user, effectState.target): its moves on that target can't miss or be dodged */
+export const isLockedOn = (attacker: any, target: any) => !!target && target.id !== attacker?.id &&
+  (attacker?.status_conditions || []).some((s: any) => statusId(s.type) === 'lockon' && s.target_id === target.id);
+
 /** Flags PS has no flag for, derived from the move's PS fields (Reckless: move.recoil || move.hasCrashDamage; ...). */
 const PS_DERIVED_FLAGS: Record<string, (ps: PsMove) => boolean> = {
   recoil: ps => !!(ps.recoil || ps.hasCrashDamage),
