@@ -1,4 +1,4 @@
-import { broadcastBattleEvent, runRules, blocksIndirectDamage } from '../rules/RuleEvaluator';
+import { broadcastBattleEvent, runRules, blocksIndirectDamage, evaluateFormula } from '../rules/RuleEvaluator';
 import { calculateBaseRawDamage, effectiveWeather, isFixedDamageMove, sideGuardBlocks, weatherBlocksMove } from '../DamageCalculator';
 import { rollFor, moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 import {
@@ -1495,6 +1495,23 @@ export function executeMoveAction(
     });
     for (const r of afterResults) applyRuleUpdates(r, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
     if (actorHpBefore > 0 && actor.current_hp === 0) {
+      nextLogs.push(`💀 ${actorLogName} fainted!`);
+      addPendingFaint(actor.id, actorLogName, actor.side, actor.owner_id);
+    }
+  }
+
+  // PS onMoveFail (sim/battle-actions.ts useMoveInner: no target was hit): High Jump Kick, Jump Kick, Axe Kick,
+  // Supercell Slam (hasCrashDamage: this.damage(baseMaxhp / 2)) and Steel Beam crash when they miss, are blocked or
+  // don't affect the target. Magic Guard prevents it (the damage comes from a condition, not the move).
+  const crash = getMoveAction(moveName, 'crash_damage', moveData) || (getPsMove(moveData)?.hasCrashDamage ? { parameters: {} } : null);
+  if (crash && !hitForSelfDestruct && (preview.targetResolutions?.length || 0) > 0 && actor.current_hp > 0 &&
+      !blocksIndirectDamage(actor, { session, battleEngine: { combatants: activeStates } })) {
+    const share = evaluateFormula(String(crash.parameters?.fraction || '1/2'), actor, actor, {} as any, true);
+    const loss = Math.max(1, Math.floor((actor.max_hp || 0) * share));
+    actor.current_hp = Math.max(0, actor.current_hp - loss);
+    hpUpdates[actor.id] = actor.current_hp;
+    nextLogs.push(`💥 ${actorLogName} kept going and crashed! (-${loss} HP)`);
+    if (actor.current_hp === 0) {
       nextLogs.push(`💀 ${actorLogName} fainted!`);
       addPendingFaint(actor.id, actorLogName, actor.side, actor.owner_id);
     }

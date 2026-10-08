@@ -451,6 +451,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'scale_by_stat', label: "Attack With the User's Other Stat (Body Press)", parameters: [{ id: 'stat', label: 'Stat', type: 'select', options: ['attack', 'defense', 'special-attack', 'special-defense', 'speed'] }] },
   { id: 'override_defending_stat', label: 'Hit the Target\'s Other Defense', parameters: [{ id: 'stat', label: 'Stat', type: 'select', options: ['defense', 'special-defense'] }] },
   { id: 'use_target_offense', label: "Attack With the Target's Own Attack and Stages (Foul Play)", parameters: [] },
+  { id: 'crash_damage', label: "User Crashes When the Move Hits No One (High Jump Kick; Magic Guard prevents it)", parameters: [{ id: 'fraction', label: 'Share of Max HP Lost', type: 'string', default: '1/2' }] },
   { id: 'ignore_defense_stages', label: "Ignore the Target's Defense Stat Stages (Sacred Sword)", parameters: [] },
   // Field (room / terrain / weather) properties
   { id: 'reverse_speed_order', label: 'Reverse Speed Order', parameters: [] },

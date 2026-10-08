@@ -4339,6 +4339,12 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "rage-fist": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "min(350, 50 + 50 * [user.times_attacked])" } }] }
   ],
+  // PS data/moves.ts steelbeam: mindBlownRecoil (sim/battle-actions.ts applyRecoilDamage: round(maxhp / 2) after it hits, not
+  // 'recoil', so Rock Head doesn't stop it) and onMoveFail the same half when it doesn't hit (crash_damage)
+  "steel-beam": [
+    { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [], "actions": [{ "id": "deal_damage", "parameters": { "target": "self", "damage_type": "Percent Max HP", "amount": "50" } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "crash_damage", "parameters": { "fraction": "1/2" } }] }
+  ],
   // PS data/moves.ts furycutter: volatile multiplier 1, doubled on each consecutive hit up to 4 (duration 2), BP clamp 160;
   // here the same-move streak (reset by a failed or different move): 40, 80, 160
   "fury-cutter": [
