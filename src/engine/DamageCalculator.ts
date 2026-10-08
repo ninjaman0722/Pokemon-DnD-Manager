@@ -313,10 +313,17 @@ function parseMultiplier(value: unknown): number {
 
 /** Whether `holder` doesn't feel `weather` (PS sim/pokemon.ts effectiveWeather: Utility Umbrella ignores sun and rain;
  *  homebrew: ignore_weather { weathers: 'Sun,Rain' }, weathers that count as one included). */
+let readingIgnoreWeather = false;
 export function weatherIgnoredBy(holder: any, weather: string, state: any): boolean {
-  if (!holder || !weather) return false;
-  return getPassiveActionParameters(holder, state, 'ignore_weather').some((p: any) =>
-    String(p.parameters?.weathers || '').split(',').some(w => w.trim() !== '' && weatherMatches(weather, w.trim())));
+  // the holder's own passives may test the weather too (Sand Veil, Solar Power): don't recurse into them
+  if (!holder || !weather || readingIgnoreWeather) return false;
+  readingIgnoreWeather = true;
+  try {
+    return getPassiveActionParameters(holder, state, 'ignore_weather').some((p: any) =>
+      String(p.parameters?.weathers || '').split(',').some(w => w.trim() !== '' && weatherMatches(weather, w.trim())));
+  } finally {
+    readingIgnoreWeather = false;
+  }
 }
 
 /**
