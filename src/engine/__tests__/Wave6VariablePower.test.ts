@@ -120,6 +120,20 @@ describe('Stored Power counts positive stages; Rage Fist counts hits taken (PS d
   });
 });
 
+describe('Fury Cutter doubles on each consecutive use (PS data/moves.ts furycutter basePowerCallback, condition multiplier <<= 1 up to 4, clamp 160)', () => {
+  const fc = { 'Fury Cutter': atk('Fury Cutter', 'bug', 'physical', 40) };
+  const use = (extra: Record<string, any>) => run('Fury Cutter', { moves_details: fc, ...extra });
+  it('official: first use 40 BP = 19; second in a row 80 BP = 37; third 160 BP = 72; fourth stays 160', () => {
+    expect(use({})).toBe(19);
+    expect(use({ last_move_used: 'Fury Cutter', move_streak: 0 })).toBe(37);
+    expect(use({ last_move_used: 'Fury Cutter', move_streak: 1 })).toBe(72);
+    expect(use({ last_move_used: 'Fury Cutter', move_streak: 2 })).toBe(72);
+  });
+  it('official: a failed Fury Cutter starts the chain over: 40 BP = 19', () => {
+    expect(use({ last_move_used: 'Fury Cutter', move_streak: 1, last_move_failed: true })).toBe(19);
+  });
+});
+
 describe('Formula comparisons cannot assign', () => {
   it('a bare = is stripped, so a stored formula can\'t overwrite Math.floor', () => {
     const user = mon('a', 'player');

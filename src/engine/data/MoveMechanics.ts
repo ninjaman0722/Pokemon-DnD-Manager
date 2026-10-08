@@ -4328,6 +4328,11 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "rage-fist": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "min(350, 50 + 50 * [user.times_attacked])" } }] }
   ],
+  // PS data/moves.ts furycutter: volatile multiplier 1, doubled on each consecutive hit up to 4 (duration 2), BP clamp 160;
+  // here the same-move streak (reset by a failed or different move): 40, 80, 160
+  "fury-cutter": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "min(160, [move.base_power] * (1 + ([user.move_streak] >= 1) + 2 * ([user.move_streak] >= 2)))" } }] }
+  ],
   // PS data/moves.ts facade.onBasePower: chainModify(2) if pokemon.status && status !== slp (the burn drop skip is in statuses.ts)
   "facade": [
     {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_status", "parameters": {"target": "self", "operator": "Any Status"}}, {"id": "check_status", "parameters": {"target": "self", "operator": "Not Equal To", "status_value": "sleep"}}], "actions": [{"id": "multiply_base_power", "parameters": {"multiplier": "2"}}]}
