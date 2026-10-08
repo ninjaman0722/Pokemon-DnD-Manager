@@ -267,6 +267,9 @@ export const ItemMechanics: Record<string, Rule[]> = {
   "clear-amulet": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "immunity", parameters: { immunity_type: "Stat Changes", stat: "all" } }] }
   ],
+  // PS data/items.ts ejectbutton / redcard onAfterMoveSecondary: hurt by a foe's move -> the holder / the attacker leaves
+  "eject-button": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "eject_on_hit", parameters: { who: "self" } }] }],
+  "red-card": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "eject_on_hit", parameters: { who: "attacker" } }] }],
   // PS data/items.ts assaultvest: onModifySpD chainModify(1.5); onDisableMove: no Status moves (Me First excepted)
   "assault-vest": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [

@@ -247,6 +247,42 @@ export function executeMoveAction(
 
   const findActive = (id: string) => activeStates.find((c: any) => c.id === id);
 
+  /** Drags `victim` out for a teammate the table picks (Roar, Whirlwind, Dragon Tail; Red Card on the attacker). */
+  const dragOut = (victim: any): boolean => {
+    const victimName = victim.name || victim.species_id;
+    if (checkDynamicProperty(victim, engineContext, 'suction_cups_anchored') || checkDynamicProperty(victim, engineContext, 'block_forced_switch')) {
+      const abName = formatAbilityName(victim.ability?.name || victim.custom_ability?.name || victim.ability_id || 'Suction Cups');
+      nextLogs.push(resolveCustomAbilityLog(victim, 'suction_cups_block', "But [name] is anchored by its [ability] and cannot be dragged out!", {
+        '[name]': victimName,
+        '[ability]': abName
+      }));
+      return false;
+    }
+    const benchedAllies = combatantsAll.filter(c => c.side === victim.side && c.id !== victim.id && c.current_hp > 0 && !nextActiveIds.includes(c.id));
+    if (benchedAllies.length === 0) {
+      nextLogs.push(`❌ But there was no teammate to drag out!`);
+      return false;
+    }
+    const pick = rollFor(`forcedSwitch_${victim.id}`, `Which Pokémon is dragged in to replace ${victimName}?`, {
+      choices: benchedAllies.map(c => ({ value: c.id, label: c.name || c.species_id }))
+    }, dmOverrides);
+    const randomAlly = benchedAllies.find(c => c.id === pick) || benchedAllies[0];
+    const victimIdIndex = nextActiveIds.indexOf(victim.id);
+    if (victimIdIndex > -1) nextActiveIds.splice(victimIdIndex, 1);
+    if (!nextActiveIds.includes(randomAlly.id)) nextActiveIds.push(randomAlly.id);
+    const victimIdx = activeStates.findIndex((c: any) => c.id === victim.id);
+    if (victimIdx > -1) activeStates.splice(victimIdx, 1);
+    const newCloned = JSON.parse(JSON.stringify(randomAlly));
+    newCloned.side = victim.side;
+    activeStates.push(newCloned);
+    revertCombatantState(victim);
+    victim.stat_stages = { hp: 0, attack: 0, defense: 0, "special-attack": 0, "special-defense": 0, speed: 0, accuracy: 0, evasion: 0 };
+    victim.status_conditions = (victim.status_conditions || []).filter((st: any) => !st.is_volatile);
+    handleEntryFieldResolution(newCloned, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, combatantsAll);
+    nextLogs.push(`🌪️ ${victimName} was dragged out! ${randomAlly.name || randomAlly.species_id} was forced onto the field!`);
+    return true;
+  };
+
   const isChoiceLocked = checkDynamicProperty(actor, engineContext, 'choice_lock');
 
   if (isChoiceLocked && !bouncedMove) {
@@ -567,6 +603,7 @@ export function executeMoveAction(
   const isSpreadHit = liveTargetIds.size > 1 && !isMultiHit;
   let totalDamage = 0; // PS move.totalDamage, for recoil and Shell Bell
   let damageHits = 0; // the hit number across every target ([user.striker_attack])
+  const damagedIds = new Set<string>(); // the Pokémon (not Substitutes) this move damaged
   let moveConnected = false;
   let hitForSelfDestruct = false;
 
@@ -1130,6 +1167,7 @@ export function executeMoveAction(
       // never reset on switching (only set in the Pokemon constructor)
       if (actor && actor.id !== target.id) target.times_attacked = (target.times_attacked || 0) + 1;
       totalDamage += hpLost;
+      if (hpLost > 0 && !hitsSub) damagedIds.add(target.id);
       moveConnected = true;
       turnMove.success = true;
       if (!isDancerTriggered && !bouncedMove) actor.last_move_failed = false;
@@ -1315,55 +1353,7 @@ export function executeMoveAction(
 
       // Phazing (Forced Switch)
       const phazeAction = getMoveAction(moveName, 'phaze_move', moveData);
-      if (phazeAction) {
-        const isAnchored = checkDynamicProperty(target, engineContext, 'suction_cups_anchored') ||
-                           checkDynamicProperty(target, engineContext, 'block_forced_switch');
-        if (isAnchored) {
-          const abName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Suction Cups');
-          const msg = resolveCustomAbilityLog(target, 'suction_cups_block', "But [name] is anchored by its [ability] and cannot be dragged out!", {
-            '[name]': targetLogName,
-            '[ability]': abName
-          });
-          nextLogs.push(msg);
-        } else {
-          const benchedAllies = combatantsAll.filter(c => 
-            c.side === target.side && c.id !== target.id && c.current_hp > 0 && !nextActiveIds.includes(c.id)
-          );
-          if (benchedAllies.length > 0) {
-            const pick = rollFor(`forcedSwitch_${target.id}`, `Which Pokémon is dragged in to replace ${targetLogName}?`, {
-              choices: benchedAllies.map(c => ({ value: c.id, label: c.name || c.species_id }))
-            }, dmOverrides);
-            const randomAlly = benchedAllies.find(c => c.id === pick) || benchedAllies[0];
-            
-            const targetIdIndex = nextActiveIds.indexOf(target.id);
-            if (targetIdIndex > -1) {
-              nextActiveIds.splice(targetIdIndex, 1);
-            }
-            if (!nextActiveIds.includes(randomAlly.id)) {
-              nextActiveIds.push(randomAlly.id);
-            }
-            
-            const targetIdx = activeStates.findIndex((c: any) => c.id === target.id);
-            if (targetIdx > -1) {
-              activeStates.splice(targetIdx, 1);
-            }
-            
-            const newCloned = JSON.parse(JSON.stringify(randomAlly));
-            newCloned.side = target.side;
-            activeStates.push(newCloned);
-            
-            revertCombatantState(target);
-            target.stat_stages = { hp: 0, attack: 0, defense: 0, "special-attack": 0, "special-defense": 0, speed: 0, accuracy: 0, evasion: 0 };
-            target.status_conditions = (target.status_conditions || []).filter((s: any) => !s.is_volatile);
-            
-            handleEntryFieldResolution(newCloned, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, combatantsAll);
-            nextLogs.push(`🌪️ ${targetLogName} was dragged out! ${randomAlly.name || randomAlly.species_id} was forced onto the field!`);
-            skipResolutions = true; // phazing finishes the move resolutions loop immediately
-          } else {
-            nextLogs.push(`❌ But there was no teammate to drag out!`);
-          }
-        }
-      }
+      if (phazeAction && dragOut(target)) skipResolutions = true; // phazing finishes the move resolutions loop immediately
 
       // Pivot Moves (U-turn, Volt Switch, Flip Turn, Parting Shot, Teleport)
       const pivotAction = getMoveAction(moveName, 'pivot_move', moveData);
@@ -1548,6 +1538,32 @@ export function executeMoveAction(
   // Once per move, after every hit (PS sim/battle-actions.ts useMoveInner: selfBoost, then AfterMoveSecondarySelf;
   // hitStepMoveHitLoop: applyRecoilDamage(move.totalDamage)): the move's own self drops / selfBoost / recoil and
   // the user's Life Orb / Shell Bell
+  // PS data/items.ts ejectbutton / redcard onAfterMoveSecondary: a foe's damaging move that hurt the holder sends the
+  // holder out (Eject Button: its trainer picks the replacement) or drags the attacker out (Red Card), and the item is
+  // used up; not while the attacker is itself switching out (PS: any active switchFlag, U-turn)
+  for (const id of isStatusCategory ? [] : [...damagedIds]) {
+    const holder = findActive(id);
+    if (!holder || holder.current_hp <= 0 || holder.side === actor.side || actor.current_hp <= 0) continue;
+    if (pendingPivots.some(p => p.pokemonId === actor.id) || !nextActiveIds.includes(actor.id)) break;
+    const eject = getPassiveActionParameters(holder, engineContext, 'eject_on_hit').find((p: any) => p.source === 'item');
+    if (!eject) continue;
+    const bench = combatantsAll.filter(c => c.side === holder.side && c.id !== holder.id && c.current_hp > 0 && !nextActiveIds.includes(c.id));
+    const holderName = holder.name || holder.species_id;
+    if (String(eject.parameters?.who || '').toLowerCase() === 'attacker') {
+      const actorBench = combatantsAll.filter(c => c.side === actor.side && c.id !== actor.id && c.current_hp > 0 && !nextActiveIds.includes(c.id));
+      if (actorBench.length === 0) continue;
+      nextLogs.push(`🟥 ${holderName} held up its ${eject.sourceName} against ${actorLogName}!`);
+      Object.assign(holder, { held_item_consumed: true, item_lost: true });
+      dragOut(actor);
+    } else {
+      if (bench.length === 0) continue;
+      nextLogs.push(`⏏️ ${holderName} is switched out with the ${eject.sourceName}!`);
+      Object.assign(holder, { held_item_consumed: true, item_lost: true });
+      addPendingPivot(holder.id, holderName, holder.side, holder.owner_id, 'eject-button', { ...holder.stat_stages }, holder.substitute_hp);
+    }
+    break;
+  }
+
   if (hitForSelfDestruct && faintsIfHit && actor.current_hp > 0) {
     actor.current_hp = 0;
     hpUpdates[actor.id] = 0;

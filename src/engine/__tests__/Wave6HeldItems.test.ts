@@ -101,6 +101,29 @@ describe('Field reactions: terrain seeds, Room Service (PS onStart / onTerrainCh
   });
 });
 
+describe('Eject Button / Red Card (PS ejectbutton / redcard onAfterMoveSecondary)', () => {
+  const run = (holderItem: Record<string, any>, move = 'Tackle') => {
+    const a = mon('a', 'player'), f = mon('f', 'opponent', holderItem), a2 = mon('a2', 'player'), f2 = mon('f2', 'opponent');
+    const res = resolveTurn([a, f], [a, f, a2, f2], { active_pokemon_ids: ['a', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: ['f'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, {});
+    return res;
+  };
+  it('official: Eject Button sends the holder out (a replacement is queued) and is used up', () => {
+    const res = run({ held_item_id: 'eject-button' });
+    expect(res.sessionUpdates.replacement_queue?.some((r: any) => r.pokemonId === 'f' && r.reason === 'eject-button')).toBe(true);
+    expect(res.updatedCombatants!.find((c: any) => c.id === 'f').held_item_consumed).toBe(true);
+  });
+  it('official: Red Card drags the attacker out for a teammate', () => {
+    const res = run({ held_item_id: 'red-card' });
+    expect(res.sessionUpdates.active_pokemon_ids).toContain('a2');
+    expect(res.sessionUpdates.active_pokemon_ids).not.toContain('a');
+  });
+  it('homebrew: a custom item with eject_on_hit', () => {
+    const res = run(item([{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'eject_on_hit', parameters: { who: 'attacker' } }] }]));
+    expect(res.sessionUpdates.active_pokemon_ids).toContain('a2');
+  });
+});
+
 describe('Throat Spray, Clear Amulet, Assault Vest', () => {
   it('official: Throat Spray +1 SpA after a sound move', () => {
     const t = turn('Hyper Voice', { held_item_id: 'throat-spray' });
