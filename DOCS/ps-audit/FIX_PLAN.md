@@ -111,7 +111,8 @@ Held items:
   36 left before this wave's item commit. Done (see git log "held items"): Pixie Plate, Fairy Feather, Adamant Crystal,
   Lustrous Globe, Griseous Orb / Core, the three Ogerpon masks, Normal Gem, Punching Glove, Absorb Bulb, Cell Battery,
   Luminous Moss, Snowball, Weakness Policy, Rocky Helmet, Air Balloon, the four terrain seeds, Room Service, Throat
-  Spray, Clear Amulet, Assault Vest; Eject Button and Red Card (see git log "Eject Button"). Left: Eject Pack, Eviolite (needs PS
+  Spray, Clear Amulet, Assault Vest; Eject Button and Red Card (see git log "Eject Button"); Eject Pack (see git log
+  "Eject Pack"). Left: Eviolite (needs PS
   `nfe` data), Utility Umbrella, Ability Shield, Ring Target, Adrenaline Orb; Rusted Sword / Shield only lock the item
   (Zacian / Zamazenta Crowned forms aren't modelled). Past-only ids (type Gems but Normal, Memories, Drives, Incenses)
   are skipped.

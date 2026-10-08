@@ -27,7 +27,8 @@ import {
   revertCombatantState,
   handleEntryFieldResolution,
   maintainStrongWeather,
-  tickFieldEffect
+  tickFieldEffect,
+  triggerEjectPacks
 } from './turn/TurnShared';
 
 import { checkImmobilization } from './turn/TurnImmobilization';
@@ -739,7 +740,12 @@ function runTurn(
     applyActiveFormShifts(c, session.field_effects?.weather || 'Clear', nextLogs, hpUpdates);
   }
 
+  // PS ejectpack.onResidual (order 29): a drop outside a move (Intimidate on a switch-in, residual drops)
+  triggerEjectPacks(activeStates, combatantsAll, nextActiveIds, pendingPivots, nextLogs,
+    { session, battleEngine: { weather: session.field_effects?.weather, combatants: activeStates } });
+
   for (const c of [...activeStates, ...switchedOutClones]) {
+    delete c.eject_pack_pending;
     delete c.pending_action;
     delete c.has_acted;
     delete c.hit_this_turn;

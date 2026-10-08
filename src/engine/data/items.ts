@@ -269,6 +269,9 @@ export const ItemMechanics: Record<string, Rule[]> = {
   ],
   // PS data/items.ts ejectbutton / redcard onAfterMoveSecondary: hurt by a foe's move -> the holder / the attacker leaves
   "eject-button": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "eject_on_hit", parameters: { who: "self" } }] }],
+  // PS data/items.ts ejectpack.onAfterBoost / onAnyAfterMove / onResidual: a lowered stat switches the holder out
+  // (not after Parting Shot: `this.activeMove?.id === 'partingshot'`)
+  "eject-pack": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "eject_on_drop", parameters: { except_moves: "Parting Shot" } }] }],
   "red-card": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "eject_on_hit", parameters: { who: "attacker" } }] }],
   // PS data/items.ts assaultvest: onModifySpD chainModify(1.5); onDisableMove: no Status moves (Me First excepted)
   "assault-vest": [

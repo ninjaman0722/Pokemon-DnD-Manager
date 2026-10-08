@@ -667,6 +667,32 @@ export function handleEntryFieldResolution(
   checkAndTriggerStatDropMilestones(inCombatant, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
 }
 
+/**
+ * PS data/items.ts ejectpack: a holder whose stat was lowered (eject_pack_pending, set where stat stages change)
+ * switches out after the move (onAnyAfterMove) or at the end of the turn (onResidual), using up the item. Not after
+ * a move the item lists in `except_moves` (Parting Shot), not without a healthy benched teammate (canSwitch), and not
+ * while another Pokémon is already switching out (onUseItem: any active switchFlag).
+ */
+export function triggerEjectPacks(activeStates: any[], combatantsAll: any[], nextActiveIds: string[], pendingPivots: any[],
+  nextLogs: string[], state: any, moveName?: string) {
+  for (const holder of activeStates) {
+    if (!holder.eject_pack_pending) continue;
+    delete holder.eject_pack_pending;
+    const pack = getPassiveActionParameters(holder, state, 'eject_on_drop').find((p: any) => p.source === 'item');
+    if (!pack || holder.current_hp <= 0 || !nextActiveIds.includes(holder.id)) continue;
+    const norm = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (moveName && String(pack.parameters?.except_moves || '').split(',').some(m => norm(m) && norm(m) === norm(moveName))) continue;
+    if (pendingPivots.some(p => nextActiveIds.includes(p.pokemonId))) continue;
+    const bench = combatantsAll.some(c => c.side === holder.side && c.id !== holder.id && c.current_hp > 0 && !nextActiveIds.includes(c.id));
+    if (!bench) continue;
+    const name = holder.name || holder.species_id;
+    nextLogs.push(`⏏️ ${name} is switched out by the ${pack.sourceName}!`);
+    Object.assign(holder, { held_item_consumed: true, item_lost: true });
+    pendingPivots.push({ pokemonId: holder.id, name, side: holder.side, ownerId: holder.owner_id || '', reason: 'eject-pack',
+      stat_stages: { ...holder.stat_stages }, substitute_hp: holder.substitute_hp });
+  }
+}
+
 export function handleFaintAbilities(
   actor: any,
   faintedPokemon: any,

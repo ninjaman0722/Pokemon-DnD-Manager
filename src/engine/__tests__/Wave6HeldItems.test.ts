@@ -16,6 +16,7 @@ const moves: Record<string, any> = {
   'Earth Power': mv('Earth Power', 'ground', 'special', 90),
   'Hyper Voice': mv('Hyper Voice', 'normal', 'special', 90),
   Growl: mv('Growl', 'normal', 'status', 0),
+  'Parting Shot': mv('Parting Shot', 'dark', 'status', 0),
   Splash: mv('Splash', 'normal', 'status', 0, null)
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
@@ -121,6 +122,28 @@ describe('Eject Button / Red Card (PS ejectbutton / redcard onAfterMoveSecondary
   it('homebrew: a custom item with eject_on_hit', () => {
     const res = run(item([{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'eject_on_hit', parameters: { who: 'attacker' } }] }]));
     expect(res.sessionUpdates.active_pokemon_ids).toContain('a2');
+  });
+});
+
+describe('Eject Pack (PS data/items.ts ejectpack onAfterBoost + onAnyAfterMove)', () => {
+  const run = (aItem: Record<string, any>, fItem: Record<string, any>, move: string) => {
+    const a = mon('a', 'player', aItem), f = mon('f', 'opponent', fItem), a2 = mon('a2', 'player'), f2 = mon('f2', 'opponent');
+    return resolveTurn([a, f], [a, f, a2, f2], { active_pokemon_ids: ['a', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: ['f'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, {});
+  };
+  const ejected = (res: any, id: string) => res.sessionUpdates.replacement_queue?.some((r: any) => r.pokemonId === id && r.reason === 'eject-pack');
+  it("official: the foe's Growl lowers the holder's Attack -> it switches out, item used up; no drop, no switch", () => {
+    const res = run({}, { held_item_id: 'eject-pack' }, 'Growl');
+    expect(ejected(res, 'f')).toBe(true);
+    expect(res.updatedCombatants!.find((c: any) => c.id === 'f').held_item_consumed).toBe(true);
+    expect(ejected(run({}, { held_item_id: 'eject-pack' }, 'Tackle'), 'f')).toBeFalsy();
+  });
+  it('official: not after Parting Shot (PS activeMove.id === partingshot)', () => {
+    expect(ejected(run({}, { held_item_id: 'eject-pack' }, 'Parting Shot'), 'f')).toBeFalsy();
+  });
+  it('homebrew: a custom item with eject_on_drop', () => {
+    const res = run({}, item([{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'eject_on_drop', parameters: {} }] }]), 'Growl');
+    expect(ejected(res, 'f')).toBe(true);
   });
 });
 

@@ -45,7 +45,8 @@ import {
   checkAndTriggerStatDropMilestones,
   revertCombatantState,
   handleEntryFieldResolution,
-  handleFaintAbilities
+  handleFaintAbilities,
+  triggerEjectPacks
 } from './TurnShared';
 
 /**
@@ -1643,6 +1644,8 @@ export function executeMoveAction(
       nextLogs.push(`⚡ ${actorLogName} used its charge!`);
     }
   }
+
+  triggerEjectPacks(activeStates, combatantsAll, nextActiveIds, pendingPivots, nextLogs, engineContext, moveName);
 
   // Dancer check (Copy Move By Flag)
   const dancers = activeStates.filter((c: any) => {

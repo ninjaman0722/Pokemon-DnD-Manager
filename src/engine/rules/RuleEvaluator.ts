@@ -2052,6 +2052,8 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     if (diff < 0) {
       t.stat_was_lowered = true;
       t.stats_lowered_this_turn = true; // PS pokemon.statsLoweredThisTurn (Lash Out); cleared at the end of the turn
+      // PS ejectpack.onAfterBoost: any lowered stat arms the pack (it fires after the move / at the end of the turn)
+      if (getPassiveActionParameters(t, state, 'eject_on_drop').some((p: any) => p.source === 'item')) t.eject_pack_pending = true;
       if (isOpponentCaused) t.stat_dropped_by_opponent = true;
     }
   }
