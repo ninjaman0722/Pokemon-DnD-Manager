@@ -489,6 +489,7 @@ The moves have empty rule lists in MoveMechanics.ts, PokeApiTranslator.translate
 - [missing-entry] [low] nightmare (NOT in backlog): 1/4 per turn while asleep. PS moves.ts nightmare.condition: "this.damage(pokemon.baseMaxhp / 4);".
 - [missing-entry] [low] healblock (backlog), embargo (backlog): 5 turns each. PS moves.ts healblock.condition / embargo.condition: "duration: 5,".
   - PARTLY a3d9bdc: embargo done; healblock left
+  - FIXED ca4c27e (heal block status: block_healing + heal moves fail; 2 turns from Psychic Noise)
 - [missing-entry] [low] ingrain, aquaring (backlog): 1/16 heal per turn. PS moves.ts ingrain.condition: "this.heal(pokemon.baseMaxhp / 16);".
 - [missing-entry] [low] focusenergy (backlog): crit +2. PS moves.ts focusenergy.condition: "return critRatio + 2;" (needs crit stages).
   - FIXED 87557c8
