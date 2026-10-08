@@ -731,6 +731,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - PS: data/abilities.ts stickyhold.onTakeItem — "if ((source && source !== pokemon) || this.activeMove.id === 'knockoff') { ... return false; }"
   - fix: passive "item can't be removed" property checked by item-removal effects.
   - PARTLY e3c443d: Magician and Pickpocket blocked; Knock Off, Trick, Switcheroo, Thief and Covet don't take items yet (no engine support)
+  - FIXED 8aa5b40 (Thief / Covet / Knock Off / Trick / Switcheroo now move items via pickpocket_steal, and Sticky Hold blocks them)
 
 ### storm-drain
 - [missing-handler] [med] Water moves are nullified but no +1 Sp. Atk (passive modify_stat is never run; see motor-drive), and no Water-move redirection in doubles.
