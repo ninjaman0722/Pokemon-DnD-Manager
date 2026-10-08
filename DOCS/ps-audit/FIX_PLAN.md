@@ -128,8 +128,8 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
   - [ ] Turn order (3): After You, Quash, Beak Blast.
   - [ ] Move copying (2): Mimic, Sketch.
   - [ ] Types / effectiveness (6): Freeze-Dry, Flying Press, Conversion, Conversion 2, Forest's Curse, Doodle.
-  - [ ] Accuracy / misc (9): Bleakwind Storm, Sandsear Storm, Wildbolt Storm, Lock-On, Moongeist Beam, Sunsteel Strike,
-    Present, Future Sight, Doom Desire.
+  - [~] Accuracy / misc (9): 3 done (see git log "Rain storms"): Bleakwind Storm, Sandsear Storm, Wildbolt Storm. Left:
+    Lock-On, Moongeist Beam, Sunsteel Strike (move-level Mold Breaker), Present, Future Sight, Doom Desire.
 Held items:
 - [x] Held items with no mechanics. Recount (Oct 2026, PS data/items.ts vs ItemMechanics, PS Past/CAP/Mega/Z excluded):
   36 left before this wave's item commits, 0 now. Done (see git log "held items"): Pixie Plate, Fairy Feather, Adamant

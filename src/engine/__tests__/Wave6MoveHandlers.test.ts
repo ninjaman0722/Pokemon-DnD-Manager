@@ -34,7 +34,8 @@ export const moves: Record<string, any> = {
   'Sparkling Aria': mv('Sparkling Aria', 'water', 'special', 90),
   'Tri Attack': mv('Tri Attack', 'normal', 'special', 80),
   'Burning Jealousy': mv('Burning Jealousy', 'fire', 'special', 70),
-  'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null)
+  'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null),
+  'Wildbolt Storm': mv('Wildbolt Storm', 'electric', 'special', 100, 80)
 };
 export const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -194,5 +195,21 @@ describe('Special secondaries (PS data/moves.ts triattack / direclaw / burningje
     const md = { moves_details: { ...JSON.parse(JSON.stringify(moves)), Hexbolt: Hex } };
     const t = turn('Hexbolt', md, { types: ['psychic'] }, { dm: { statusPick_a_on_f: 'Asleep' } });
     expect(has(t.f, /sleep|asleep/i)).toBe(true);
+  });
+});
+
+describe('Rain storms (PS data/moves.ts bleakwindstorm / sandsearstorm / wildboltstorm onModifyMove)', () => {
+  const needsHitRoll = (session: any, foe: Record<string, any> = {}, user: Record<string, any> = {}) =>
+    turn('Wildbolt Storm', user, foe, { session }).res.rolls.some((r: any) => r.key.startsWith('willHit_a_with_Wildbolt_Storm'));
+  it("official: Wildbolt Storm can't miss in rain (no hit roll), unless the target holds a Utility Umbrella", () => {
+    expect(needsHitRoll({})).toBe(true);
+    expect(needsHitRoll({ field_effects: { weather: 'Rain' } })).toBe(false);
+    expect(needsHitRoll({ field_effects: { weather: 'Rain' } }, { held_item_id: 'utility-umbrella' })).toBe(true);
+  });
+  it('homebrew: a custom move with a rain-gated set_accuracy on the target', () => {
+    const Gale = { ...hb('Gale', 'flying', 60, [{ event: { id: 'passive', parameters: {} }, conditions: [{ id: 'check_weather', parameters: { target: 'target', operator: 'Equal To', value: 'Rain' } }], actions: [{ id: 'set_accuracy', parameters: { accuracy: 'always' } }] }], 'special'), accuracy: 70 };
+    const md = { moves_details: { ...JSON.parse(JSON.stringify(moves)), Gale } };
+    const t = turn('Gale', md, {}, { session: { field_effects: { weather: 'Rain' } } });
+    expect(t.res.rolls.some((r: any) => r.key.startsWith('willHit_a_with_Gale'))).toBe(false);
   });
 });

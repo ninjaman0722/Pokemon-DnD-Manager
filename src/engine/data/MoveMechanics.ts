@@ -73,6 +73,11 @@ export const MoveMechanics: Record<string, Rule[]> = {
   // PS data/moves.ts burningjealousy / alluringvoice secondary.onHit: only on a target whose stats rose this turn
   "burning-jealousy": [{ "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "target", "field": "stats_raised_this_turn", "operator": "True" } }], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Burned", "is_secondary": true } }] }],
   "alluring-voice": [{ "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "target", "field": "stats_raised_this_turn", "operator": "True" } }], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Confused", "is_secondary": true } }] }],
+  // PS data/moves.ts bleakwindstorm / sandsearstorm / wildboltstorm onModifyMove: can't miss in the target's rain
+  // (target.effectiveWeather(): its Utility Umbrella keeps the normal accuracy)
+  "bleakwind-storm": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "target", "operator": "Equal To", "value": "Rain" } }], "actions": [{ "id": "set_accuracy", "parameters": { "accuracy": "always" } }] }],
+  "sandsear-storm": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "target", "operator": "Equal To", "value": "Rain" } }], "actions": [{ "id": "set_accuracy", "parameters": { "accuracy": "always" } }] }],
+  "wildbolt-storm": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "target", "operator": "Equal To", "value": "Rain" } }], "actions": [{ "id": "set_accuracy", "parameters": { "accuracy": "always" } }] }],
   // PS data/moves.ts fakeout.onTry: `if (source.activeMoveActions > 1) return false` (the flinch comes from PS secondaries)
   "fake-out": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "move_actions", "operator": "Greater Than", "value": 1 } }],
