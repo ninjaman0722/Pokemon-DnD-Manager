@@ -478,6 +478,8 @@ export function revertCombatantState(combatant: any) {
     combatant.types = combatant.original_types;
     delete combatant.original_types;
   }
+  delete combatant.added_type; // Forest's Curse / Trick-or-Treat (set_type add)
+  delete combatant.transformed; // Transform / Imposter
   if ('original_sprite' in combatant) {
     if (combatant.original_sprite === undefined || combatant.original_sprite === null) {
       delete combatant.sprite_url;

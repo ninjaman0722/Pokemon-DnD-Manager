@@ -898,6 +898,32 @@ const fillLog = (text: string, values: Record<string, string>) =>
   Object.entries(values).reduce((s, [k, v]) => s.split(k).join(v), text);
 
 /**
+ * PS sim/pokemon.ts transformInto: the user copies the target's stats (not HP), types, ability, stat stages, the crit
+ * volatiles and its moves at 5 PP (all undone on switch-out). Fails on a fainted target, one behind a Substitute, or
+ * when either one has already transformed.
+ */
+function transformInto(user: any, target: any): boolean {
+  const hasSub = (c: any) => c.substitute_hp > 0 || (c.status_conditions || []).some((s: any) => statusId(s.type) === 'substitute');
+  if (!target || target.current_hp <= 0 || hasSub(target) || target.transformed || user.transformed) return false;
+  user.original_moves_details = { ...user.moves_details };
+  user.original_stats = { ...user.base_stats };
+  if (user.original_types === undefined) user.original_types = [...(user.types || [])];
+  user.original_sprite = user.sprite_url;
+  user.original_ability_id = user.ability_id || 'none';
+  user.base_stats = { ...target.base_stats, hp: user.base_stats?.hp };
+  user.moves_details = Object.fromEntries(Object.entries(target.moves_details || {}).map(([k, m]: [string, any]) => [k, { ...m, pp: 5 }]));
+  user.types = [...(target.types || [])];
+  user.sprite_url = target.sprite_url;
+  user.ability_id = target.ability_id;
+  user.stat_stages = { ...(target.stat_stages || {}) };
+  user.transformed = true;
+  const critVolatile = (s: any) => ['focusenergy', 'dragoncheer', 'laserfocus'].includes(statusId(s.type).replace(/ /g, ''));
+  user.status_conditions = [...(user.status_conditions || []).filter((s: any) => !critVolatile(s)),
+    ...(target.status_conditions || []).filter(critVolatile).map((s: any) => ({ ...s }))];
+  return true;
+}
+
+/**
  * Parses and executes a rule block. `user` owns the rule. Most effects come back as intents in the result
  * (applied by applyRuleResult); a few (form flags, items, copied abilities, cures) change the combatants directly.
  */
@@ -1331,6 +1357,33 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         break;
       }
 
+      case 'set_type': {
+        // PS soak / magicpowder onHit: target.setType(type), failing if it already is just that type; reflecttype: the
+        // user takes the target's types (none: fails); forestscurse / trickortreat: target.addType (one added type at a
+        // time). Undone on switch-out (original_types).
+        const mode = norm(params.mode || 'replace');
+        const source = eventTargetOf(context);
+        for (const t of targets) {
+          if (t.current_hp <= 0) continue;
+          const own = (t.types || []).filter((x: string) => norm(x) !== norm(t.added_type));
+          let types: string[];
+          if (mode === 'copy target') types = (source?.types || []).filter((x: string) => x && x !== '???' && norm(x) !== norm(source?.added_type));
+          else types = String(params.types || params.type || '').split(',').map((x: string) => x.trim().toLowerCase()).filter(Boolean);
+          if (mode === 'add') types = (t.types || []).some((x: string) => norm(x) === norm(types[0])) ? [] : [...own, ...types.slice(0, 1)];
+          const same = types.length === (t.types || []).length && types.every(x => (t.types || []).some((y: string) => norm(y) === norm(x)));
+          if (types.length === 0 || same) {
+            result.badges.push('❌ But it failed!');
+            continue;
+          }
+          if (t.original_types === undefined) t.original_types = [...(t.types || [])];
+          if (mode === 'add') t.added_type = types[types.length - 1];
+          else delete t.added_type;
+          t.types = types;
+          result.badges.push(fillLog(params.log_text || `🎨 ${nameOf(t)} became the ${types.join('/')} type!`, { '[name]': nameOf(t), '[types]': types.join('/') }));
+        }
+        break;
+      }
+
       case 'copy_ally_stat_stages': {
         const ally = combatantsOf(context).find((c: any) => c.side === user.side && c.id !== user.id && c.current_hp > 0);
         if (!ally) break;
@@ -1348,22 +1401,15 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         const own = combatantsOf(context).filter((c: any) => c.side === user.side);
         const foes = combatantsOf(context).filter((c: any) => c.side !== user.side);
         const opponent = foes[foes.length - 1 - Math.max(0, own.findIndex((c: any) => c.id === user.id))] || foes[0];
-        if (!opponent || opponent.current_hp <= 0) break;
-        user.original_moves_details = { ...user.moves_details };
-        user.original_stats = { ...user.base_stats };
-        user.original_types = [...(user.types || [])];
-        user.original_sprite = user.sprite_url;
-        user.original_ability_id = user.ability_id || 'imposter';
-        user.base_stats = { ...opponent.base_stats, hp: user.base_stats.hp };
-        user.moves_details = Object.fromEntries(Object.entries(opponent.moves_details || {}).map(([k, m]: [string, any]) => [k, { ...m, pp: 5 }]));
-        user.types = [...(opponent.types || [])];
-        user.sprite_url = opponent.sprite_url;
-        user.ability_id = opponent.ability_id;
-        user.stat_stages = { ...(opponent.stat_stages || {}) };
-        const critVolatile = (s: any) => ['focusenergy', 'dragoncheer', 'laserfocus'].includes(statusId(s.type).replace(/ /g, ''));
-        user.status_conditions = [...(user.status_conditions || []).filter((s: any) => !critVolatile(s)),
-          ...(opponent.status_conditions || []).filter(critVolatile).map((s: any) => ({ ...s }))];
-        result.badges.push(`🧬 ${userName} transformed into ${nameOf(opponent)} via Imposter!`);
+        if (transformInto(user, opponent)) result.badges.push(`🧬 ${userName} transformed into ${nameOf(opponent)} via Imposter!`);
+        break;
+      }
+
+      case 'transform': {
+        // PS data/moves.ts transform.onHit: `if (!pokemon.transformInto(target)) return false`
+        const into = resolveTargets(params.target || 'target', user, context)[0];
+        if (into && into.id !== user.id && transformInto(user, into)) result.badges.push(`🧬 ${userName} transformed into ${nameOf(into)}!`);
+        else result.badges.push('❌ But it failed!');
         break;
       }
 

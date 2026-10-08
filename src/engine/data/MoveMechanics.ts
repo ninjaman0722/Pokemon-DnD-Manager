@@ -1591,17 +1591,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts transform.onHit: pokemon.transformInto(target) (sim/pokemon.ts)
   "transform": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "transform", "parameters": { "target": "target" } }] }
   ],
   "psywave": [
     {
@@ -2910,17 +2902,12 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts soak.onHit: target.setType('Water'); fails if it already is, and on Arceus / Silvally (sim/pokemon.ts setType)
   "soak": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [
+      { "id": "check_species", "parameters": { "target": "target", "operator": "Not Equal To", "species_id": "arceus", "include_forms": true } },
+      { "id": "check_species", "parameters": { "target": "target", "operator": "Not Equal To", "species_id": "silvally", "include_forms": true } }
+    ], "actions": [{ "id": "set_type", "parameters": { "target": "target", "mode": "Replace", "types": "water" } }] }
   ],
   "flame-charge": [
     {
@@ -3011,17 +2998,12 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts reflecttype.onHit: the user takes the target's types (not on Arceus / Silvally; fails if it has none)
   "reflect-type": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [
+      { "id": "check_species", "parameters": { "target": "self", "operator": "Not Equal To", "species_id": "arceus", "include_forms": true } },
+      { "id": "check_species", "parameters": { "target": "self", "operator": "Not Equal To", "species_id": "silvally", "include_forms": true } }
+    ], "actions": [{ "id": "set_type", "parameters": { "target": "self", "mode": "Copy Target" } }] }
   ],
   "final-gambit": [
     {
@@ -3706,17 +3688,12 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts magicpowder.onHit: target.setType('Psychic'); fails if it already is, and on Arceus / Silvally (sim/pokemon.ts setType)
   "magic-powder": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [
+      { "id": "check_species", "parameters": { "target": "target", "operator": "Not Equal To", "species_id": "arceus", "include_forms": true } },
+      { "id": "check_species", "parameters": { "target": "target", "operator": "Not Equal To", "species_id": "silvally", "include_forms": true } }
+    ], "actions": [{ "id": "set_type", "parameters": { "target": "target", "mode": "Replace", "types": "psychic" } }] }
   ],
   "dragon-darts": [
     {

@@ -197,3 +197,52 @@ describe('Wish heals the user\'s place by half the wisher\'s max HP at the end o
   it('official: Wish', () => run('Wish', status('Wish')));
   it('homebrew: set_side_condition Wish with a value', () => run('Star Wish', hbMove('Star Wish', [{ id: 'set_side_condition', parameters: { condition: 'Wish', turns: 2, value: '[user.max_hp] / 2' } }])));
 });
+
+describe("Soak / Magic Powder / Reflect Type change types until switch-out (PS data/moves.ts soak / magicpowder / reflecttype onHit; sim/pokemon.ts setType)", () => {
+  const tm = { ...moves, Soak: status('Soak', { type: 'water', accuracy: 100 }), 'Magic Powder': status('Magic Powder', { type: 'psychic', accuracy: 100 }), 'Reflect Type': status('Reflect Type', { accuracy: null }) };
+  const use = (move: string, t: Record<string, any> = {}, a: Record<string, any> = {}) =>
+    turn([mon('a', 'player', { moves_details: tm, ...a }), mon('t', 'opponent', { types: ['fire', 'flying'], ...t })], { a: [move, 't'] });
+  it('official: Soak makes the target pure Water, Magic Powder pure Psychic', () => {
+    expect(use('Soak')('t').types).toEqual(['water']);
+    expect(use('Magic Powder')('t').types).toEqual(['psychic']);
+  });
+  it('official: Soak fails on a pure Water type and on Arceus', () => {
+    expect(use('Soak', { types: ['water'] }).res.logs.some((l: string) => l.includes('failed'))).toBe(true);
+    expect(use('Soak', { species_id: 'arceus-fire' })('t').types).toEqual(['fire', 'flying']);
+  });
+  it('official: Reflect Type gives the user the target\'s types; switching out restores them', () => {
+    const get = use('Reflect Type');
+    expect(get('a').types).toEqual(['fire', 'flying']);
+    expect(get('a').original_types).toEqual(['normal']);
+  });
+  it('homebrew: set_type in a custom move', () => {
+    const sap = { Sap: hbMove('Sap', [{ id: 'set_type', parameters: { target: 'target', mode: 'Add', types: 'grass' } }]) };
+    const get = turn([mon('a', 'player', { moves_details: sap }), mon('t', 'opponent', { types: ['fire', 'flying'] })], { a: ['Sap', 't'] });
+    expect(get('t').types).toEqual(['fire', 'flying', 'grass']);
+  });
+});
+
+describe('Transform copies the target (PS data/moves.ts transform.onHit; sim/pokemon.ts transformInto)', () => {
+  const ember = { Ember: { name: 'Ember', type: 'fire', category: 'special', power: 40, accuracy: 100, pp: 25 } };
+  const foe = (extra: Record<string, any> = {}) => mon('t', 'opponent', { types: ['fire'], ability_id: 'blaze', base_stats: { ...stats, hp: 50, attack: 150 }, stat_stages: { attack: 2 }, moves_details: ember, ...extra });
+  const check = (details: any, t = foe()) => {
+    const get = turn([mon('a', 'player', { moves_details: { [details.name]: details } }), t], { a: [details.name, 't'] });
+    return get('a');
+  };
+  it('official: types, stats but HP, ability, stages and moves at 5 PP; undone data kept for switch-out', () => {
+    const a = check(status('Transform'));
+    expect(a.types).toEqual(['fire']);
+    expect(a.base_stats.attack).toBe(150);
+    expect(a.base_stats.hp).toBe(100);
+    expect(a.ability_id).toBe('blaze');
+    expect(a.stat_stages.attack).toBe(2);
+    expect(a.moves_details.Ember.pp).toBe(5);
+    expect(a.original_moves_details.Transform).toBeTruthy();
+  });
+  it('official: fails against a Substitute', () => {
+    expect(check(status('Transform'), foe({ substitute_hp: 30 })).types).toEqual(['normal']);
+  });
+  it('homebrew: the transform action on a custom move', () => {
+    expect(check(hbMove('Shift', [{ id: 'transform', parameters: { target: 'target' } }])).types).toEqual(['fire']);
+  });
+});
