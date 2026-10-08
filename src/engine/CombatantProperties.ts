@@ -1112,6 +1112,21 @@ export function getDamageModifiers(
     }
   }
 
+  // The move's own onBasePower / onModifyDamage (PS data/moves.ts facade / brine / venoshock / collisioncourse: a
+  // chainModify in the move's handler), from its passive rules: official MoveMechanics or the homebrew move's triggers
+  if (move && attacker) {
+    for (const rule of [...(MoveMechanics[moveSlug(move)] || []), ...(move.triggers || [])]) {
+      if (rule.event?.id !== 'passive') continue;
+      const actions = (rule.actions || []).filter((a: any) =>
+        (a.id === 'multiply_damage' || a.id === 'multiply_base_power') && damageStepOf(a) === step);
+      if (actions.length === 0 || !evaluateAllConditions(rule.conditions, attacker, context)) continue;
+      for (const action of actions) {
+        const m = evaluateFormula(String(action.parameters?.multiplier), attacker, defender, context, true);
+        if (!isNaN(m)) mods.push(m);
+      }
+    }
+  }
+
   if (step === 'base_power') mods.push(...auraModifiers(holders, move, state));
   if (step === 'attack' && attacker) {
     const powered = poweredUpModifier(attacker, move?.type, state);

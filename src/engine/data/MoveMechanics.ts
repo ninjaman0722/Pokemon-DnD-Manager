@@ -4328,6 +4328,73 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "rage-fist": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "min(350, 50 + 50 * [user.times_attacked])" } }] }
   ],
+  // PS data/moves.ts facade.onBasePower: chainModify(2) if pokemon.status && status !== slp (the burn drop skip is in statuses.ts)
+  "facade": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_status", "parameters": {"target": "self", "operator": "Any Status"}}, {"id": "check_status", "parameters": {"target": "self", "operator": "Not Equal To", "status_value": "sleep"}}], "actions": [{"id": "multiply_base_power", "parameters": {"multiplier": "2"}}]}
+  ],
+  // PS data/moves.ts hex / infernalparade basePowerCallback: basePower * 2 if target.status || target.hasAbility('comatose')
+  "hex": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_status", "parameters": {"target": "target", "operator": "Any Status"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2"}}]},
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_dynamic_property", "parameters": {"target": "target", "operator": "Equal To", "property_name": "comatose_status_treatment"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2"}}]}
+  ],
+  "infernal-parade": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_status", "parameters": {"target": "target", "operator": "Any Status"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2"}}]},
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_dynamic_property", "parameters": {"target": "target", "operator": "Equal To", "property_name": "comatose_status_treatment"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2"}}]}
+  ],
+  // PS data/moves.ts venoshock / barbbarrage onBasePower: chainModify(2) if target.status is psn or tox
+  "venoshock": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_status", "parameters": {"target": "target", "operator": "Specific Status", "status_value": "poison"}}], "actions": [{"id": "multiply_base_power", "parameters": {"multiplier": "2"}}]}
+  ],
+  "barb-barrage": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_status", "parameters": {"target": "target", "operator": "Specific Status", "status_value": "poison"}}], "actions": [{"id": "multiply_base_power", "parameters": {"multiplier": "2"}}]}
+  ],
+  // PS data/moves.ts brine.onBasePower: chainModify(2) if target.hp * 2 <= target.maxhp
+  "brine": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_hp_percent", "parameters": {"target": "target", "operator": "Less Than or Equal To", "threshold": 50}}], "actions": [{"id": "multiply_base_power", "parameters": {"multiplier": "2"}}]}
+  ],
+  // PS data/moves.ts acrobatics.basePowerCallback: basePower * 2 if !pokemon.item
+  "acrobatics": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_held_item", "parameters": {"target": "self", "operator": "No Item"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2"}}]},
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "held_item_consumed", "operator": "True"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2"}}]}
+  ],
+  // PS data/moves.ts payback.basePowerCallback: basePower * 2 unless target.newlySwitched || queue.willMove(target)
+  "payback": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_will_move", "parameters": {"target": "target", "operator": "Not Equal To"}}, {"id": "check_combatant_field", "parameters": {"target": "target", "field": "just_switched_in", "operator": "False"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2"}}]}
+  ],
+  // PS data/moves.ts avalanche / revenge basePowerCallback: basePower * 2 if attackedBy has the target, damage > 0, thisTurn
+  "avalanche": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_damaged_by_target", "parameters": {"operator": "Equal To"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2"}}]}
+  ],
+  "revenge": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_damaged_by_target", "parameters": {"operator": "Equal To"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2"}}]}
+  ],
+  // PS data/moves.ts collisioncourse / electrodrift onBasePower: chainModify([5461, 4096]) if super effective
+  "collision-course": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_type_effectiveness", "parameters": {"operator": "Super Effective"}}], "actions": [{"id": "multiply_base_power", "parameters": {"multiplier": "5461/4096"}}]}
+  ],
+  "electro-drift": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_type_effectiveness", "parameters": {"operator": "Super Effective"}}], "actions": [{"id": "multiply_base_power", "parameters": {"multiplier": "5461/4096"}}]}
+  ],
+  // PS data/moves.ts expandingforce.onBasePower: chainModify(1.5) in Psychic Terrain if the user is grounded (its spread targeting there isn't modelled)
+  "expanding-force": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_terrain", "parameters": {"operator": "Equal To", "value": "Psychic"}}, {"id": "check_grounded", "parameters": {"target": "self", "operator": "Equal To"}}], "actions": [{"id": "multiply_base_power", "parameters": {"multiplier": "1.5"}}]}
+  ],
+  // PS data/moves.ts psyblade.onBasePower: chainModify(1.5) in Electric Terrain
+  "psyblade": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_terrain", "parameters": {"operator": "Equal To", "value": "Electric"}}], "actions": [{"id": "multiply_base_power", "parameters": {"multiplier": "1.5"}}]}
+  ],
+  // PS data/moves.ts risingvoltage.basePowerCallback: basePower * 2 in Electric Terrain if the target is grounded
+  "rising-voltage": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_terrain", "parameters": {"operator": "Equal To", "value": "Electric"}}, {"id": "check_grounded", "parameters": {"target": "target", "operator": "Equal To"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2"}}]}
+  ],
+  // PS data/moves.ts gravapple.onBasePower: chainModify(1.5) under Gravity
+  "grav-apple": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_side_condition", "parameters": {"target": "self", "condition": "Gravity", "operator": "Equal To"}}], "actions": [{"id": "multiply_base_power", "parameters": {"multiplier": "1.5"}}]}
+  ],
+  // PS data/moves.ts ficklebeam.onBasePower: randomChance(3, 10) -> chainModify(2) (the table rolls 30%)
+  "fickle-beam": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_chance", "parameters": {"chance": "30", "operator": "Normal", "override_key": "fickleBeam", "label": "Fickle Beam all out (2x power)"}}], "actions": [{"id": "multiply_base_power", "parameters": {"multiplier": "2"}}]}
+  ],
   "psychic-noise": [
     {
       "event": {

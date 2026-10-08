@@ -169,6 +169,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_move_name', label: 'Move Name Is', parameters: [isOp, { id: 'value', label: 'Move Name', type: 'string', placeholder: 'e.g. King\'s Shield' }] },
   { id: 'check_target_is_ally', label: 'Target is Ally of User', parameters: [isOp] },
   { id: 'check_target_is_self', label: 'Target is Self', parameters: [isOp] },
+  { id: 'check_damaged_by_target', label: 'User Was Damaged by the Target This Turn (Avalanche)', parameters: [isOp] },
   { id: 'check_attacker_is_enemy', label: 'Attacker is Enemy of User', parameters: [isOp] },
   { id: 'check_move_priority', label: 'Move Priority Is', parameters: [{ id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'value', label: 'Priority', type: 'number', default: 0 }] },
   { id: 'check_damage_category', label: 'Damage Category Is', parameters: [isOp, { id: 'value', label: 'Category', type: 'select', options: ['Attack Move', 'Non-Attack (Indirect)'] }] },
@@ -462,6 +463,11 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
     case 'check_target_is_self':
       if (!eventTarget) return false;
       return is(op, eventTarget.id === user.id);
+
+    case 'check_damaged_by_target':
+      // PS avalanche.basePowerCallback: pokemon.attackedBy.some(p => p.source === target && p.damage > 0 && p.thisTurn)
+      if (!eventTarget) return false;
+      return is(op, (user.damaged_by_this_turn || []).includes(eventTarget.id));
 
     case 'check_target_relationship': {
       if (!eventTarget) return false;

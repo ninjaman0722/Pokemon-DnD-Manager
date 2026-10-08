@@ -1059,6 +1059,8 @@ export function executeMoveAction(
         target.current_hp = Math.max(0, target.current_hp - dmg);
         hpUpdates[target.id] = target.current_hp;
         recordFoeHit(target, actor, moveData, hpLost);
+        // PS pokemon.attackedBy (Avalanche / Revenge): who damaged it this turn, an ally too
+        if (hpLost > 0 && actor && actor.id !== target.id) target.damaged_by_this_turn = [...(target.damaged_by_this_turn || []), actor.id];
       }
       // PS battle-actions.ts spreadMoveHit: target.timesAttacked += hits (Rage Fist), a Substitute or ally hit too;
       // never reset on switching (only set in the Pokemon constructor)

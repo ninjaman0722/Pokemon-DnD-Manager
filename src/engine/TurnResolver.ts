@@ -674,6 +674,7 @@ function runTurn(
     delete c.pending_action;
     delete c.has_acted;
     delete c.hit_this_turn;
+    delete c.damaged_by_this_turn;
   }
 
   for (const c of activeStates) {
