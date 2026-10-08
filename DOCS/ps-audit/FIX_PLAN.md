@@ -97,7 +97,7 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
 - [x] Side conditions (Reflect, Light Screen: generic PS_SIDE; Tailwind: MoveMechanics).
 - [x] Weather / terrain / rooms: generic PS_FIELD (move.weather / terrain / pseudoWeather). Not re-tested move by move.
 - [x] Badly poison; Clanging Scales (FIXED 87557c8).
-- [~] Variable base power: 43 / 46 (f37b140, 97ce895, 81bdd03, 3da6109: Lash Out, Last Respects, Retaliate; "Echoed Voice" commit: Echoed Voice, Fusion Bolt/Flare, Round incl. its call-forward, the three Pledges with their combinations and sea of fire / rainbow / swamp). Rollout / Ice Ball with Defense Curl: see git log "Outrage". Left: Beat Up.
+- [x] Variable base power: 46 / 46 (Beat Up: see git log "Beat Up"; f37b140, 97ce895, 81bdd03, 3da6109: Lash Out, Last Respects, Retaliate; "Echoed Voice" commit: Echoed Voice, Fusion Bolt/Flare, Round incl. its call-forward, the three Pledges with their combinations and sea of fire / rainbow / swamp). Rollout / Ice Ball with Defense Curl: see git log "Outrage".
 - [x] Weight changers (Heavy Metal, Light Metal, Float Stone, Autotomize): 3da6109 (getWeight, PS ModifyWeight).
 - [x] Fixed / callback damage (Comeuppance = Metal Burst's returned_hit 1.5x): see git log "Comeuppance".
 - [x] Crash / max-HP recoil (High Jump Kick, Jump Kick, Axe Kick, Supercell Slam, Steel Beam, Struggle): a84470b, 5ace509.

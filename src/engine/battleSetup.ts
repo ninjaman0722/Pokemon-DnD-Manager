@@ -1,7 +1,8 @@
 import { MoveMechanics } from './data/MoveMechanics';
 import { buildTurnOrder } from './turnOrder';
 import { getMovePassiveParams, getPassiveActionParameters } from './CombatantProperties';
-import { moveHasFlag } from './rules/ruleHelpers';
+import { isMajorStatus, moveHasFlag } from './rules/ruleHelpers';
+import { evaluateFormula } from './rules/RuleEvaluator';
 import { getPsMove } from './psMoves';
 import { revertForm } from './formChange';
 import { hasKeyStone } from './transformations';
@@ -221,7 +222,9 @@ export function getMultiHitRange(moveName: string, attacker: any) {
     ?.actions.find((a: any) => a.id === 'multi_hit_move');
 
   // A move_override with a fixed hit count (Water Shuriken as Ash-Greninja) wins
-  const fixedHits = getMovePassiveParams(attacker, { name: moveName }, null, 'move_override').find(p => p.hits)?.hits;
+  // (a formula: Beat Up's [user.party_strikers])
+  const hitsParam = getMovePassiveParams(attacker, { ...move, name: moveName }, null, 'move_override').find(p => p.hits)?.hits;
+  const fixedHits = typeof hitsParam === 'number' || hitsParam === undefined ? hitsParam : Math.max(1, evaluateFormula(String(hitsParam), attacker, attacker));
   if (fixedHits) return { isMultiHit: true, minHits: fixedHits, maxHits: fixedHits, hitCount: fixedHits };
   const psHits = getPsMove(move)?.multihit;
   const range = psHits !== undefined ? (Array.isArray(psHits) ? psHits : [psHits, psHits])
@@ -234,6 +237,17 @@ export function getMultiHitRange(moveName: string, attacker: any) {
     for (const p of passive('multi_hit_min')) if (p.min_hits) minHits = Math.min(maxHits, Number(p.min_hits));
   }
   return { isMultiHit: true, minHits, maxHits, hitCount: maxHits };
+}
+
+/**
+ * The base Attack of each Pokémon that strikes in Beat Up, in party order (PS beatup.onModifyMove: the user and every
+ * ally that hasn't fainted and has no major status; basePowerCallback uses the species' base Attack). `party` is every
+ * Pokémon in the battle; the live copies in `active` win.
+ */
+export function partyStrikers(actor: any, active: any[], party: any[] = []): number[] {
+  const pool = [...party, ...active].map(o => active.find(a => a.id === o.id) || o).filter((o, i, all) => all.findIndex(x => x.id === o.id) === i);
+  return pool.filter(o => o.side === actor.side && (o.id === actor.id || (o.current_hp > 0 && !(o.status_conditions || []).some((s: any) => isMajorStatus(s.type)))))
+    .map(o => Number(o.base_stats?.attack) || 0);
 }
 
 /**

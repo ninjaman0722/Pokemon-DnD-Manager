@@ -756,7 +756,11 @@ function runTurn(
   session.field_effects = session.field_effects || {};
   session.field_effects.fainted_last_turn = [...new Set(pendingFaints.map((f: any) => f.side))];
   delete session.field_effects.moves_this_turn;
-  for (const c of [...activeStates, ...switchedOutClones]) delete c.turn_move_index;
+  for (const c of [...activeStates, ...switchedOutClones]) {
+    delete c.turn_move_index;
+    delete c.party_strikers;
+    delete c.move_hit;
+  }
   // Field counters (Echoed Voice) last one more turn: used this turn -> kept, else gone (PS pseudoWeather duration 2)
   for (const [name, counter] of Object.entries<any>(session.field_effects.counters || {})) {
     if (counter.fresh) counter.fresh = false;

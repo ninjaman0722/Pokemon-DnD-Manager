@@ -6,7 +6,7 @@ import { moveHasFlag, statusMatches, isMajorStatus } from './rules/ruleHelpers';
 import { statusTurnsKey } from './rules/RuleEvaluator';
 import { checkDynamicProperty, getModifiedMovePriority, getAbilityStatusOverrideKey, getCritChance, typeMultiplierIgnoringImmunity, getModifiedMoveType } from './CombatantProperties';
 import { moveRollKey, secondaryRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from './rolls';
-import { getMultiHitRange, getTargetOptions, hitAllocationKey, parentalBondModifier, rollHitTargets, type HitAllocation } from './battleSetup';
+import { getMultiHitRange, getTargetOptions, hitAllocationKey, parentalBondModifier, partyStrikers, rollHitTargets, type HitAllocation } from './battleSetup';
 
 interface SimulatedAction {
   pokemonId: string;
@@ -292,7 +292,8 @@ export function calculateTurnPreview(
       (actionPreview as any).moveCategory = move.category || 'physical';
 
       // A multi-hit move: the hit count the PS way, split over the attacker's targets (Magic Missile rule), one entry per hit
-      let targetIds = rollHitTargets(actor, moveName, action.targetIds || [], action.hitAllocation, dmOverrides);
+      // (Beat Up counts the strikers on the user's side: [user.party_strikers])
+      let targetIds = rollHitTargets({ ...actor, party_strikers: partyStrikers(actor, combatants, party) }, moveName, action.targetIds || [], action.hitAllocation, dmOverrides);
       // Parental Bond: a single-target hit becomes two, the second at 0.25 (PS parentalbond.onPrepareHit)
       const bond = targetIds.length === 1 ? parentalBondModifier(actor, moveName, move, { session, battleEngine: { combatants: simulatedCombatants } }) : 0;
       if (bond) targetIds = [targetIds[0], targetIds[0]];

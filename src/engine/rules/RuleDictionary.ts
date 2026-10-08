@@ -65,6 +65,8 @@ export const VARIABLES: OptionDef[] = [
   { id: 'target.weight', label: 'Target Weight (kg; Low Kick)' },
   { id: 'user.positive_boosts', label: 'User Total Positive Stat Stages (Stored Power)' },
   { id: 'user.times_attacked', label: 'Times the User Was Hit This Battle (Rage Fist)' },
+  { id: 'user.party_strikers', label: "Healthy Pokémon on the User's Side, the User Included (Beat Up hits)" },
+  { id: 'user.striker_attack', label: "This Hit's Striker's Base Attack (Beat Up)" },
   { id: 'user.lock_hits', label: 'Hits So Far While Locked Into the Move (Rollout)' },
   { id: 'field.echoed_voice', label: 'Field Counter Value (field_counter name; Echoed Voice x1-x5)' },
   { id: 'user.side_fainted', label: "Fainted Pokémon on the User's Side This Battle (Last Respects)" },

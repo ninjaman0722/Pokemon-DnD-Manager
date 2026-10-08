@@ -26,7 +26,7 @@ import {
   typeMultiplierIgnoringImmunity
 } from '../CombatantProperties';
 import { getHitAccuracy } from '../accuracy';
-import { getMultiHitRange, parentalBondModifier, rollHitTargets } from '../battleSetup';
+import { getMultiHitRange, parentalBondModifier, partyStrikers, rollHitTargets } from '../battleSetup';
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
 import moveGroups from '../data/moveGroups.json';
@@ -310,6 +310,9 @@ export function executeMoveAction(
   const fallen = new Set([...combatantsAll, ...activeStates].filter((c: any) => c.side === actor.side && c.current_hp <= 0).map((c: any) => c.id));
   actor.side_fainted = fallen.size;
   actor.ally_fainted_last_turn = (session.field_effects?.fainted_last_turn || []).includes(actor.side);
+  // PS beatup.onModifyMove (move.allies): who strikes, read per hit by [user.striker_attack] (move_hit = the hit number)
+  actor.party_strikers = partyStrikers(actor, activeStates, combatantsAll);
+  actor.move_hit = 0;
   // PS pokemon.lastMove (Encore, Disable, Torment); cleared on switch-out
   if (!isDancerTriggered && !bouncedMove) {
     // PS metronome item condition.onTryMove: the same move again after it worked last time adds one to the streak
@@ -547,6 +550,7 @@ export function executeMoveAction(
   const splitHits = isMultiHit && new Set(preview.targetResolutions.map((r: any) => r.targetId)).size > 1;
   const isSpreadHit = liveTargetIds.size > 1 && !isMultiHit;
   let totalDamage = 0; // PS move.totalDamage, for recoil and Shell Bell
+  let damageHits = 0; // the hit number across every target ([user.striker_attack])
   let moveConnected = false;
   let hitForSelfDestruct = false;
 
@@ -984,6 +988,7 @@ export function executeMoveAction(
       const basePower = moveData.power || moveData.base_power || 0;
       const escalates = [true, 'true'].includes(multiAccuracy?.parameters?.escalating_power);
       const hitPower = escalates ? basePower * (index + 1) : basePower;
+      actor.move_hit = damageHits++;
       const calcMove = { id: moveData.id || moveName, name: moveData.name || moveName, category: moveData.category, type: moveData.type, power: hitPower, spreadHit: isSpreadHit, bondModifier: index > 0 ? bondModifier : 0, custom: moveData.custom, triggers: moveData.triggers };
       const rollsDamage = (moveData.category || 'physical').toLowerCase() !== 'status' && !isFixedDamageMove(calcMove);
       const isCrit = rollsDamage && (attackerBypasses || !checkDynamicProperty(target, engineContext, 'critical_immunity')) && rollFor(

@@ -3509,6 +3509,10 @@ export const MoveMechanics: Record<string, Rule[]> = {
     { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_status", "parameters": {"target": "self", "operator": "Specific Status", "status_value": "Defense Curl"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2 ** [user.lock_hits] * 2"}}]},
     { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2 ** [user.lock_hits]"}}]}
   ],
+  // PS data/moves.ts beatup: onModifyMove multihit = the user + allies not fainted and without a status; basePowerCallback 5 + floor(species base Atk / 10) per striker
+  "beat-up": [
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "move_override", "parameters": {"hits": "[user.party_strikers]", "base_power": "5 + floor([user.striker_attack] / 10)"}}]}
+  ],
   // PS data/moves.ts lastrespects.basePowerCallback: 50 + 50 * pokemon.side.totalFainted
   "last-respects": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "50 + 50 * [user.side_fainted]" } }] }
