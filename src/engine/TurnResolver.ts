@@ -234,9 +234,9 @@ function runTurn(
 
     // Only run volatile/immobilization checks if executing a FIGHT action
     if (preview.type === 'FIGHT') {
-      // Clear Destiny Bond if taking a new action
+      // Clear Destiny Bond / Grudge if taking a new action (PS grudge.condition.onBeforeMove: removeVolatile('grudge'))
       if (actor.status_conditions) {
-        actor.status_conditions = actor.status_conditions.filter((s: any) => s.type !== 'destiny_bond');
+        actor.status_conditions = actor.status_conditions.filter((s: any) => s.type !== 'destiny_bond' && statusId(s.type) !== 'grudge');
         statusUpdates[actor.id] = actor.status_conditions;
       }
 

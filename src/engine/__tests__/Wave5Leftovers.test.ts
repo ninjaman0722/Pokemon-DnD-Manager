@@ -229,3 +229,31 @@ describe('Life Dew heals the user and its allies by 1/4 (PS data/moves.ts lifede
     expect([get('a').current_hp, get('b').current_hp, get('f').current_hp]).toEqual([150, 150, 100]);
   });
 });
+
+describe('Grudge empties the PP of the move that KOs the user (PS data/moves.ts grudge: volatileStatus grudge, condition.onFaint pp = 0, onBeforeMove removeVolatile)', () => {
+  const run = (move: string, details: any, gExtra: Record<string, any> = {}) => {
+    const tackle = { ...moves.Tackle, pp: 30 };
+    const get = turn([
+      mon('a', 'player', { moves_details: { Tackle: tackle } }),
+      mon('g', 'opponent', { current_hp: 5, base_stats: { ...stats, speed: 150 }, moves_details: { ...moves, [move]: details }, ...gExtra })
+    ], { g: [move, 'g'], a: ['Tackle', 'g'] }, { willHit_a_with_Tackle_on_g: true });
+    return get;
+  };
+  it('official: Grudge first, then the Tackle KO drops Tackle to 0 PP', () => {
+    const get = run('Grudge', { ...status('Grudge'), type: 'ghost' });
+    expect(get('g').current_hp).toBe(0);
+    expect(get('a').moves_details.Tackle.pp).toBe(0);
+  });
+  it('official: without Grudge the Tackle keeps its PP (30 - 1)', () => {
+    expect(run('Splash', status('Splash'))('a').moves_details.Tackle.pp).toBe(29);
+  });
+  it('official: the volatile ends when the holder moves again (onBeforeMove): a Grudge left from last turn does nothing once it Splashes', () => {
+    const get = run('Splash', status('Splash'), { status_conditions: [{ type: 'Grudge', is_volatile: true }] });
+    expect(get('a').moves_details.Tackle.pp).toBe(29);
+  });
+  it('homebrew: a custom move applying the Grudge status does the same', () => {
+    const spite = { ...status('Spite Curse'), id: 'spite-curse', custom: true, priority: 0, flags: [],
+      triggers: [{ event: { id: 'on_attack_hit', parameters: { move_type: 'Any' } }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'self', status_name: 'Grudge', chance: 100 } }] }] };
+    expect(run('Spite Curse', spite)('a').moves_details.Tackle.pp).toBe(0);
+  });
+});

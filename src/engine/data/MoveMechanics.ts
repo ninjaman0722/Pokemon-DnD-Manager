@@ -2134,12 +2134,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
       },
       "conditions": [],
       "actions": [
-        {
-          "id": "destiny_bond_move",
-          "parameters": {
-            "bond_type": "grudge"
-          }
-        }
+        { "id": "apply_status", "parameters": { "target": "self", "status_name": "Grudge", "chance": 100 } }
       ]
     }
   ],

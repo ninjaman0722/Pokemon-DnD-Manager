@@ -1353,6 +1353,13 @@ export function executeMoveAction(
           }
         }
 
+        // PS grudge.condition.onFaint: a move (not a future move) that KOs a Grudge holder loses all its PP
+        if (target.status_conditions?.some((s: any) => statusId(s.type) === 'grudge') && actor.id !== target.id && actor.current_hp > 0 &&
+          !moveHasFlag({ ...moveData, name: moveName }, 'futuremove') && actor.moves_details?.[moveName]) {
+          actor.moves_details[moveName].pp = 0;
+          nextLogs.push(`👻 ${actorLogName}'s ${moveName.replace(/-/g, ' ')} lost all its PP due to the grudge!`);
+        }
+
         handleFaintAbilities(actor, target, activeStates, statStageUpdates, nextLogs, previousHp, hpUpdates, moveWithTriggers, combatantsAll);
       }
 
