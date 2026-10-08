@@ -4270,6 +4270,64 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "temper-flare": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "previous_move_failed", "operator": "True" } }], "actions": [{ "id": "move_override", "parameters": { "base_power": "[move.base_power] * 2" } }] }
   ],
+  // PS data/moves.ts eruption / waterspout / dragonenergy basePowerCallback: basePower * hp / maxhp (battle-actions clampIntRange(bp, 1))
+  "eruption": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "max(1, [move.base_power] * [user.current_hp] / [user.max_hp])" } }] }
+  ],
+  "water-spout": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "max(1, [move.base_power] * [user.current_hp] / [user.max_hp])" } }] }
+  ],
+  "dragon-energy": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "max(1, [move.base_power] * [user.current_hp] / [user.max_hp])" } }] }
+  ],
+  // PS data/moves.ts flail / reversal basePowerCallback: ratio = max(floor(hp * 48 / maxhp), 1); <2 200, <5 150, <10 100, <17 80, <33 40, else 20
+  "flail": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "20 + 20 * (max(floor([user.current_hp] * 48 / [user.max_hp]), 1) < 33) + 40 * (max(floor([user.current_hp] * 48 / [user.max_hp]), 1) < 17) + 20 * (max(floor([user.current_hp] * 48 / [user.max_hp]), 1) < 10) + 50 * (max(floor([user.current_hp] * 48 / [user.max_hp]), 1) < 5) + 50 * (max(floor([user.current_hp] * 48 / [user.max_hp]), 1) < 2)" } }] }
+  ],
+  "reversal": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "20 + 20 * (max(floor([user.current_hp] * 48 / [user.max_hp]), 1) < 33) + 40 * (max(floor([user.current_hp] * 48 / [user.max_hp]), 1) < 17) + 20 * (max(floor([user.current_hp] * 48 / [user.max_hp]), 1) < 10) + 50 * (max(floor([user.current_hp] * 48 / [user.max_hp]), 1) < 5) + 50 * (max(floor([user.current_hp] * 48 / [user.max_hp]), 1) < 2)" } }] }
+  ],
+  // PS data/moves.ts lowkick / grassknot basePowerCallback: target weight (kg here; PS hg) >=200 120, >=100 100, >=50 80, >=25 60, >=10 40, else 20
+  "low-kick": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "20 + 20 * ([target.weight] >= 10) + 20 * ([target.weight] >= 25) + 20 * ([target.weight] >= 50) + 20 * ([target.weight] >= 100) + 20 * ([target.weight] >= 200)" } }] }
+  ],
+  "grass-knot": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "20 + 20 * ([target.weight] >= 10) + 20 * ([target.weight] >= 25) + 20 * ([target.weight] >= 50) + 20 * ([target.weight] >= 100) + 20 * ([target.weight] >= 200)" } }] }
+  ],
+  // PS data/moves.ts heavyslam / heatcrash basePowerCallback: user weight >= target x5 120, x4 100, x3 80, x2 60, else 40
+  "heavy-slam": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "40 + 20 * ([user.weight] >= [target.weight] * 2) + 20 * ([user.weight] >= [target.weight] * 3) + 20 * ([user.weight] >= [target.weight] * 4) + 20 * ([user.weight] >= [target.weight] * 5)" } }] }
+  ],
+  "heat-crash": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "40 + 20 * ([user.weight] >= [target.weight] * 2) + 20 * ([user.weight] >= [target.weight] * 3) + 20 * ([user.weight] >= [target.weight] * 4) + 20 * ([user.weight] >= [target.weight] * 5)" } }] }
+  ],
+  // PS data/moves.ts gyroball basePowerCallback: min(150, floor(25 * target spe / user spe) + 1)
+  "gyro-ball": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "min(150, floor(25 * [target.speed] / max(1, [user.speed])) + 1)" } }] }
+  ],
+  // PS data/moves.ts electroball basePowerCallback: [40, 60, 80, 120, 150][min(floor(user spe / target spe), 4)]
+  "electro-ball": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "40 + 20 * (floor([user.speed] / max(1, [target.speed])) >= 1) + 20 * (floor([user.speed] / max(1, [target.speed])) >= 2) + 40 * (floor([user.speed] / max(1, [target.speed])) >= 3) + 30 * (floor([user.speed] / max(1, [target.speed])) >= 4)" } }] }
+  ],
+  // PS data/moves.ts crushgrip basePowerCallback: floor(floor((120 * (100 * floor(hp * 4096 / maxhp)) + 2047) / 4096) / 100) || 1
+  "crush-grip": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "max(1, floor(floor((120 * (100 * floor([target.current_hp] * 4096 / [target.max_hp])) + 2047) / 4096) / 100))" } }] }
+  ],
+  // PS data/moves.ts hardpress basePowerCallback: as Crush Grip with 100
+  "hard-press": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "max(1, floor(floor((100 * (100 * floor([target.current_hp] * 4096 / [target.max_hp])) + 2047) / 4096) / 100))" } }] }
+  ],
+  // PS data/moves.ts storedpower / powertrip basePowerCallback: basePower + 20 * pokemon.positiveBoosts()
+  "stored-power": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "[move.base_power] + 20 * [user.positive_boosts]" } }] }
+  ],
+  "power-trip": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "[move.base_power] + 20 * [user.positive_boosts]" } }] }
+  ],
+  // PS data/moves.ts ragefist basePowerCallback: min(350, 50 + 50 * pokemon.timesAttacked)
+  "rage-fist": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "min(350, 50 + 50 * [user.times_attacked])" } }] }
+  ],
   "psychic-noise": [
     {
       "event": {

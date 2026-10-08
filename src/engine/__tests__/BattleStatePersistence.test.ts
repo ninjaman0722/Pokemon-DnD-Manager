@@ -56,7 +56,7 @@ describe('battle_state: engine state persists between turns and is cleared at la
     const { turn, hp } = battle(stored);
     turn();
     expect(hp('t')).toBe(200); // the shield took the hit
-    expect(stored[1].battle_state).toEqual({ shell_cracked: true, turns_on_field: 1 });
+    expect(stored[1].battle_state).toEqual({ shell_cracked: true, times_attacked: 1, turns_on_field: 1 });
     turn();
     expect(hp('t')).toBe(172); // Tackle: int(22 * 40 / 50) + 2 = 19 -> STAB modify(19, 1.5) = 28
 
@@ -94,7 +94,7 @@ describe('battle_state: engine state persists between turns and is cleared at la
   it("battle_state doesn't duplicate what the page saves on the instance", () => {
     const stored = [mon('a'), mon('t', { ability_id: 'hard-shell' })];
     battle(stored).turn();
-    expect(Object.keys(stored[1].battle_state).sort()).toEqual(['shell_cracked', 'turns_on_field']);
+    expect(Object.keys(stored[1].battle_state).sort()).toEqual(['shell_cracked', 'times_attacked', 'turns_on_field']);
     expect(Object.keys(stored[0].battle_state).some(k => ['current_hp', 'stat_stages', 'status_conditions', 'side', 'moves_details'].includes(k))).toBe(false);
   });
 });

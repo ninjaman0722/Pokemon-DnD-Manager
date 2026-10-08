@@ -1060,6 +1060,9 @@ export function executeMoveAction(
         hpUpdates[target.id] = target.current_hp;
         recordFoeHit(target, actor, moveData, hpLost);
       }
+      // PS battle-actions.ts spreadMoveHit: target.timesAttacked += hits (Rage Fist), a Substitute or ally hit too;
+      // never reset on switching (only set in the Pokemon constructor)
+      if (actor && actor.id !== target.id) target.times_attacked = (target.times_attacked || 0) + 1;
       totalDamage += hpLost;
       moveConnected = true;
       if (!isDancerTriggered && !bouncedMove) actor.last_move_failed = false;

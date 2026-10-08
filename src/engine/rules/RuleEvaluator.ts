@@ -264,6 +264,13 @@ export function evaluateFormula(formula: string, user: CombatantState, target?: 
     parsed = parsed.replace(new RegExp(`\\[${prefix}\\.current_hp\\]`, 'g'), String(ent.current_hp || 0));
     parsed = parsed.replace(new RegExp(`\\[${prefix}\\.fallen_allies\\]`, 'g'), String(ent.fallen_allies || 0));
     parsed = parsed.replace(new RegExp(`\\[${prefix}\\.move_streak\\]`, 'g'), String(ent.move_streak || 0));
+    // Weight in kg (Low Kick, Heavy Slam), positive stat stages (Stored Power), hits taken (Rage Fist)
+    parsed = parsed.split(`[${prefix}.weight]`).join(String(Number(ent.weight) || 0.1));
+    parsed = parsed.split(`[${prefix}.times_attacked]`).join(String(ent.times_attacked || 0));
+    if (parsed.includes(`[${prefix}.positive_boosts]`)) {
+      const up = STAT_STAGE_KEYS.reduce((sum, k) => sum + Math.max(0, Number(ent.stat_stages?.[k]) || 0), 0);
+      parsed = parsed.split(`[${prefix}.positive_boosts]`).join(String(up));
+    }
     for (const stat of ['attack', 'defense', 'special-attack', 'special-defense', 'speed']) {
       const token = `[${prefix}.${stat}]`;
       if (parsed.includes(token)) parsed = parsed.split(token).join(String(getEffectiveStat(ent, stat, session)));
@@ -308,7 +315,11 @@ export function evaluateFormula(formula: string, user: CombatantState, target?: 
   }
 
   try {
-    const sanitized = parsed.replace(/[^0-9+\-*/().\s,a-zA-Z]/g, '');
+    // Comparisons count as 1 / 0 so step tables stay data: 20 + 20 * ([target.weight] >= 10) + ... (Low Kick).
+    // `>=` / `<=` survive; a bare `=` is stripped so a formula can never assign.
+    const sanitized = parsed.replace(/>=/g, '\u0001').replace(/<=/g, '\u0002')
+      .replace(/[^0-9+\-*/().\s,a-zA-Z<>\u0001\u0002]/g, '')
+      .replace(/\u0001/g, '>=').replace(/\u0002/g, '<=');
     if (sanitized) {
       const words = sanitized.match(/[a-zA-Z]+/g) || [];
       const allowedWords = ['Math', 'min', 'max', 'abs', 'floor', 'ceil', 'round'];
