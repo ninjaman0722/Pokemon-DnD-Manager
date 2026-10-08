@@ -575,6 +575,7 @@ Each line: ids — PS behaviour (PS data/moves.ts key + decisive field). Severit
 - [low] spite (1667) — "target.deductPP(move.id, 4)".
 - [med] metronome (1368), assist* (1991), copycat (2516), me-first* (2504), sleep-talk (1766), instruct (3480) — call another move.
   - PARTLY 3fbb039: Sleep Talk done (call_own_move); Metronome, Assist, Copycat, Me First, Instruct left
+  - FIXED 5647c2f (Metronome / Copycat / Assist via call_own_move from Any / Last Used / Party; Instruct via instruct_target; Me First is a Past move, not done)
 - [low] ally-switch (2900), sky-drop* (2912), bide* (1356), uproar (1845), pursuit* (1809), powder* (3343), revival-blessing (4190) — PS: allyswitch swaps positions; skydrop two-turn carry; bide stores 2× damage; uproar 3-turn lock + no sleep; pursuit 2× on switching target; powder explodes Fire move users; revivalblessing revives a fainted party member at half HP.
 - [med] stomping-tantrum (3504), temper-flare (4448), assurance (2425), belch (3220), natural-gift* (2382), fling (2449) — basePowerCallback/onTry: stompingtantrum "if (pokemon.moveLastTurnResult === false) {" (BP ×2); assurance "if (target.hurtThisTurn) {" … "return move.basePower * 2;"; belch needs a Berry eaten; fling power from item.
   - PARTLY 38cc929: Stomping Tantrum, Temper Flare, Assurance (hit by a move this turn), Belch (fails; the move is still selectable) done; Fling and Natural Gift (Past) left
