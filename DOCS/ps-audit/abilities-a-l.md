@@ -346,6 +346,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1236-1253; `RuleEvaluator.ts:329` all_allies includes the user.
   - PS: curiousmedicine.onStart — "for (const ally of pokemon.adjacentAllies()) {"
   - fix: target allies other than self (new target or a check_target_is_self Not Equal condition).
+  - FIXED (Wave 7, git log "Self-inflicted drop scope"): target other_allies (PS curiousmedicine.onStart adjacentAllies)
 
 ### cursed-body
 - no findings (see aroma-veil for the Disable-immunity gap).
@@ -549,6 +550,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `CombatantProperties.ts:1434-1447`.
   - PS: flowerveil.onAllyTryBoost — "if ((source && target === source) || !target.hasType('Grass')) return;"
   - fix: X6.
+  - FIXED (Wave 7, git log "Self-inflicted drop scope"): already (Wave 5 X6: the stat-drop checks run only for drops another Pokémon causes); regression test
 
 ### fluffy
 - [wrong-scope] [high] Neither rule has check_is_target: the holder's own contact moves are halved and its own Fire moves doubled, and so are other Pokémon's (X4); contact = physical (X3).

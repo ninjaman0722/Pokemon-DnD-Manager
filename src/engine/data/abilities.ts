@@ -1104,7 +1104,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         {
           "id": "reset_stat_stages",
           "parameters": {
-            "target": "all_allies",
+            "target": "other_allies",
             "log_text": "💊 [name]'s Curious Medicine reset the stat changes of its allies!"
           }
         }

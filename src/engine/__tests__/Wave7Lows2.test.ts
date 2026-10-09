@@ -104,3 +104,27 @@ describe('Mold Breaker gaps (PS flags.breakable on damp, aromaveil, icescales; m
     expect(turn('Thunder Wave', spores, { ability_id: 'volt-absorb' }).f.status_conditions.length).toBe(1);
   });
 });
+
+describe('Self-inflicted drop scope (PS flowerveil.onAllyTryBoost `source && target === source`; curiousmedicine.onStart adjacentAllies)', () => {
+  const cc = { moves_details: { ...moves, 'Close Combat': mv('Close Combat', 'fighting', 'physical', 120) } };
+  it('official: a Grass Flower Veil holder\'s own Close Combat still lowers its Defense / Sp. Def', () => {
+    expect(turn('Close Combat', { ...cc, types: ['grass'], ability_id: 'flower-veil' }).a.stat_stages).toMatchObject({ defense: -1, 'special-defense': -1 });
+  });
+  const medicine = (gExtra: Record<string, any>) => {
+    const a = mon('a', 'player'), f = mon('f', 'opponent'), h = mon('h', 'opponent', { stat_stages: { attack: 1 } }), g = mon('g', 'opponent', { stat_stages: { attack: 2 }, ...gExtra });
+    const res = resolveTurn([a, f, h], [a, f, h, g], { active_pokemon_ids: ['a', 'f', 'h'], queued_actions: {
+      a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Splash', targetIds: ['a'] }, h: { pokemonId: 'h', type: 'FIGHT', moveName: 'Splash', targetIds: ['h'] },
+      f: { pokemonId: 'f', type: 'SWITCH', newPokemonId: 'g' } } }, {});
+    const get = (id: string) => res.updatedCombatants!.find((c: any) => c.id === id);
+    return [get('g').stat_stages.attack || 0, get('h').stat_stages.attack || 0];
+  };
+  it('official: Curious Medicine clears the ally\'s stages, not the holder\'s own (e.g. Baton-Passed +2)', () => {
+    expect(medicine({ ability_id: 'curious-medicine' })).toEqual([2, 0]);
+  });
+  it('homebrew: a custom ability resetting other_allies; a custom Flower Veil-like flower_veil_active still lets self drops through', () => {
+    const custom_ability = { name: 'Tonic', triggers: [{ event: { id: 'on_enter_field', parameters: {} }, conditions: [], actions: [{ id: 'reset_stat_stages', parameters: { target: 'other_allies' } }] }] };
+    expect(medicine({ ability_id: 'tonic', custom_ability })).toEqual([2, 0]);
+    const petals = { name: 'Petals', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'flower_veil_active', parameters: {} }] }] };
+    expect(turn('Close Combat', { ...cc, types: ['grass'], ability_id: 'petals', custom_ability: petals }).a.stat_stages.defense).toBe(-1);
+  });
+});
