@@ -112,6 +112,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:172-234 (no suppress_secondary_effects check).
   - PS: angershell.onDamage — "effect.effectType === \"Move\" && !effect.multihit && !this.suppressingSecondaries()"
   - fix: add a condition that the attacker doesn't have suppress_secondary_effects for a move with secondaries.
+  - FIXED (Wave 7, git log "Berserk and Anger Shell": deferred on_hp_drops_below rules skip under suppressingSecondaries; healing berries wait for the check)
 
 ### anticipation
 - [extra-behaviour] [low] Re-shudders every turn (on_turn_start rule) and also counts Explosion/Self-Destruct; Gen 9 PS only checks on start for super-effective or OHKO moves.
@@ -165,6 +166,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:521-532 on_fainting + check_is_attacker; `turn/TurnShared.ts:602-612`.
   - PS: asoneglastrier.onSourceAfterFaint — "if (effect && effect.effectType === 'Move') {"
   - fix: add a damaging-move condition (as on_foe_ko does).
+  - FIXED (Wave 7, already: see beast-boost)
 
 ### as-one-spectrier
 - [missing-handler] [med] Same Unnerve gap as as-one-glastrier.
@@ -220,12 +222,14 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:764-785; `turn/TurnShared.ts:602-612`.
   - PS: beastboost.onSourceAfterFaint — "if (effect && effect.effectType === 'Move') {"
   - fix: add a damaging-move condition.
+  - FIXED (Wave 7, already: on_fainting runs only from handleFaintAbilities, which the executor calls for a move KO; a Rocky Helmet / poison KO doesn't boost; test in git log "Berserk and Anger Shell")
 
 ### berserk
 - [missing-handler] [low] Same Sheer Force exception as anger-shell.
   - ours: abilities.ts:786-815.
   - PS: berserk.onDamage — "effect.effectType === \"Move\" && !effect.multihit && !this.suppressingSecondaries()"
   - fix: as anger-shell.
+  - FIXED (Wave 7, git log "Berserk and Anger Shell")
 
 ### big-pecks
 - [wrong-scope] [med] Blocks self-inflicted Defense drops (X6).
@@ -265,6 +269,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:938-961.
   - PS: chillingneigh.onSourceAfterFaint — "if (effect && effect.effectType === 'Move') {"
   - fix: as beast-boost.
+  - FIXED (Wave 7, already: see beast-boost)
 
 ### chlorophyll
 - [missing-handler] [med] Still doubles Speed under Cloud Nine/Air Lock (X5).
@@ -641,6 +646,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2567-2590.
   - PS: grimneigh.onSourceAfterFaint — "if (effect && effect.effectType === 'Move') {"
   - fix: as beast-boost.
+  - FIXED (Wave 7, already: see beast-boost)
 
 ### guard-dog
 - [missing-handler] [high] The Intimidate reversal never fires because our Intimidate drop isn't tagged as Intimidate (see intimidate), so Guard Dog takes the −1 Atk.

@@ -153,3 +153,54 @@ describe('Form abilities can\'t be suppressed or copied (PS flags cantsuppress /
     expect(turn('Skill Swap', {}, { ability_id: 'core', custom_ability }).a.ability_id).toBe('none');
   });
 });
+
+describe('Moves that KO trigger Beast Boost / Moxie / Chilling and Grim Neigh / As One; other faints don\'t (PS onSourceAfterFaint: effect.effectType === \'Move\')', () => {
+  const ko = (aExtra: Record<string, any>, aMove: string, fMove: string, fExtra: Record<string, any> = {}) => {
+    const a = mon('a', 'player', aExtra), f = mon('f', 'opponent', { current_hp: 1, ...fExtra });
+    const res = resolveTurn([a, f], [a, f, mon('g', 'opponent')], { active_pokemon_ids: ['a', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: aMove, targetIds: [aMove === 'Splash' ? 'a' : 'f'] },
+        f: { pokemonId: 'f', type: 'FIGHT', moveName: fMove, targetIds: [fMove === 'Splash' ? 'f' : 'a'] } } }, {});
+    return res.updatedCombatants!.find((c: any) => c.id === 'a').stat_stages;
+  };
+  const slow = { ...stats, speed: 50 };
+  it('official: a Tackle KO boosts; a KO by the holder\'s Rocky Helmet or by poison does not (already: on_fainting runs only for a move KO)', () => {
+    expect(ko({ ability_id: 'beast-boost' }, 'Tackle', 'Splash')).toEqual({ speed: 1 });
+    expect(ko({ ability_id: 'moxie' }, 'Tackle', 'Splash')).toEqual({ attack: 1 });
+    for (const ability_id of ['beast-boost', 'moxie', 'chilling-neigh', 'grim-neigh', 'as-one-glastrier']) {
+      expect(ko({ ability_id, held_item_id: 'rocky-helmet', base_stats: slow }, 'Splash', 'Tackle')).toEqual({});
+      expect(ko({ ability_id }, 'Splash', 'Splash', { current_hp: 5, status_conditions: [{ type: 'Poisoned' }] })).toEqual({});
+    }
+  });
+  it('homebrew: a custom KO ability (on_fainting + check_is_attacker) behaves the same', () => {
+    const custom_ability = { name: 'Trophy', triggers: [{ event: { id: 'on_fainting', parameters: {} }, conditions: [{ id: 'check_is_attacker', parameters: {} }],
+      actions: [{ id: 'modify_stat', parameters: { target: 'self', stat: 'Defense', stages: 1 } }] }] };
+    expect(ko({ custom_ability }, 'Tackle', 'Splash')).toEqual({ defense: 1 });
+    expect(ko({ custom_ability, held_item_id: 'rocky-helmet', base_stats: slow }, 'Splash', 'Tackle')).toEqual({});
+  });
+});
+
+describe('Berserk / Anger Shell: not under Sheer Force, and healing berries wait for them (PS angershell / berserk onDamage, onTryEatItem, onAfterMoveSecondary; sim/battle-actions.ts useMoveInner skips AfterMoveSecondary when suppressingSecondaries)', () => {
+  it('official: Thunderbolt (10% paralysis secondary) from a Sheer Force user doesn\'t trigger Berserk / Anger Shell; from anyone else it does', () => {
+    // Thunderbolt 41 (no STAB), Sheer Force x1.3 at Base Power (117 BP): floor(22 * 117 * 120 / 120 / 50) + 2 = 53
+    expect(turn('Thunderbolt', {}, { ability_id: 'berserk', current_hp: 120 }).f.stat_stages).toEqual({ 'special-attack': 1 });
+    const sf = turn('Thunderbolt', { ability_id: 'sheer-force' }, { ability_id: 'berserk', current_hp: 120 });
+    expect([sf.f.current_hp, sf.f.stat_stages]).toEqual([67, {}]);
+    expect(turn('Thunderbolt', { ability_id: 'sheer-force' }, { ability_id: 'anger-shell', current_hp: 120 }).f.stat_stages).toEqual({});
+    // Tackle has no secondaries: Sheer Force doesn't suppress anything
+    expect(turn('Tackle', { ability_id: 'sheer-force' }, { ability_id: 'berserk', current_hp: 110 }).f.stat_stages).toEqual({ 'special-attack': 1 });
+  });
+  it('official: Berserk checks before the Sitrus Berry is eaten: 110 - 19 = 91 (+1 Sp. Atk), then + 50 = 141; under Sheer Force the berry is eaten at once', () => {
+    const r = turn('Tackle', {}, { ability_id: 'berserk', current_hp: 110, held_item_id: 'sitrus-berry' });
+    expect([r.f.current_hp, r.f.stat_stages]).toEqual([141, { 'special-attack': 1 }]);
+    // Thunderbolt under Sheer Force: 120 - 53 = 67, Sitrus + 50 = 117, no Berserk
+    const s = turn('Thunderbolt', { ability_id: 'sheer-force' }, { ability_id: 'berserk', current_hp: 120, held_item_id: 'sitrus-berry' });
+    expect([s.f.current_hp, s.f.stat_stages]).toEqual([117, {}]);
+  });
+  it('homebrew: a custom after-the-move half-HP ability (on_hp_drops_below defer_until_move_ends) gets the same Sheer Force exception and berry order', () => {
+    const custom_ability = { name: 'Last Stand', triggers: [{ event: { id: 'on_hp_drops_below', parameters: { threshold: 50, defer_until_move_ends: 'True' } }, conditions: [],
+      actions: [{ id: 'modify_stat', parameters: { target: 'self', stat: 'Defense', stages: 1 } }] }] };
+    expect(turn('Thunderbolt', { ability_id: 'sheer-force' }, { custom_ability, current_hp: 120 }).f.stat_stages).toEqual({});
+    const r = turn('Tackle', {}, { custom_ability, current_hp: 110, held_item_id: 'sitrus-berry' });
+    expect([r.f.current_hp, r.f.stat_stages]).toEqual([141, { defense: 1 }]);
+  });
+});

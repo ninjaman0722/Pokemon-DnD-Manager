@@ -1298,7 +1298,7 @@ export function executeMoveAction(
 
       // Berserk & Anger Shell HP Drops (de-hardcoded)
       if (dmg > 0 && target.current_hp > 0 && !attackerBypasses) {
-        checkAndTriggerHPMilestones(target, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, previousHp, true, pendingPivots, false, moveWithTriggers);
+        checkAndTriggerHPMilestones(target, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, previousHp, true, pendingPivots, false, moveWithTriggers, actor);
       }
 
       // The target's statuses react to the hit (PS frz.onDamagingHit / onAfterMoveSecondary: a Fire hit or a
@@ -1520,7 +1520,7 @@ export function executeMoveAction(
         applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
       }
 
-      checkAndTriggerHPMilestones(target, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, targetHpBeforeHitRules, true, pendingPivots, false, moveWithTriggers);
+      checkAndTriggerHPMilestones(target, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, targetHpBeforeHitRules, true, pendingPivots, false, moveWithTriggers, actor);
       checkAndTriggerHPMilestones(actor, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, actorPreviousHp, false, pendingPivots, false, moveWithTriggers);
 
       checkAndTriggerStatDropMilestones(target, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
@@ -1572,7 +1572,8 @@ export function executeMoveAction(
             true, // isTargetOfMoveDamage
             pendingPivots,
             true, // forceDeferred
-            moveWithTriggers
+            moveWithTriggers,
+            actor
           );
         }
       }

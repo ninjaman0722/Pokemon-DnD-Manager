@@ -227,6 +227,21 @@ const abilityName = (c: any, fallback = 'Ability') => (c?.ability_id || c?.abili
 const is = (op: unknown, matches: boolean) => (op === 'Not Equal To' ? !matches : matches);
 const isTrue = (v: unknown) => v === true || String(v).toLowerCase() === 'true';
 
+/** PS move.hasSheerForce: the move has `secondaries` (self drops don't count); homebrew: is_secondary actions. */
+export function moveHasSecondaries(move: any): boolean {
+  if (!move) return false;
+  return !!(getPsMove(move)?.hasSecondary ||
+    [...(move.rules || []), ...(move.triggers || [])].some((r: any) => r.actions?.some((a: any) => a.parameters?.is_secondary === true)));
+}
+
+/**
+ * PS sim/battle.ts suppressingSecondaries: the move's user has Sheer Force (suppress_secondary_effects) and the move
+ * has secondaries. Then useMoveInner skips the AfterMoveSecondary event (Berserk, Anger Shell...).
+ */
+export function suppressingSecondaries(user: any, move: any, state: any): boolean {
+  return !!user && moveHasSecondaries(move) && checkDynamicProperty(user, state, 'suppress_secondary_effects');
+}
+
 /** Numeric comparison by operator name; no operator means "equal to". */
 function compare(op: unknown, actual: number, expected: number): boolean {
   switch (norm(op).replace(/\s+/g, ' ')) {
@@ -769,10 +784,7 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
 
     case 'check_move_secondary': {
       // PS data/abilities.ts sheerforce: a move with `secondaries` (self drops don't count); homebrew: is_secondary actions
-      const move = moveOf(context) || {};
-      const hasSecondary = !!(getPsMove(move)?.hasSecondary ||
-        [...(move.rules || []), ...(move.triggers || [])].some((r: any) => r.actions?.some((a: any) => a.parameters?.is_secondary === true)));
-      return is(op, hasSecondary);
+      return is(op, moveHasSecondaries(moveOf(context)));
     }
 
     case 'check_rolled_power': {

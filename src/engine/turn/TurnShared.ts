@@ -1,4 +1,4 @@
-import { broadcastBattleEvent, evaluateAllConditions, runRules } from '../rules/RuleEvaluator';
+import { broadcastBattleEvent, evaluateAllConditions, runRules, suppressingSecondaries } from '../rules/RuleEvaluator';
 import {
   formatAbilityName,
   checkDynamicProperty,
@@ -12,7 +12,7 @@ import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
 import { formRevertsOn, revertForm } from '../formChange';
 import { applyTransformation, transformationsOf } from '../transformations';
 import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics, SideConditionMechanics, sideConditionsOf } from '../data/fields';
-import { statusId, unmimic } from '../rules/ruleHelpers';
+import { moveHasFlag, statusId, unmimic } from '../rules/ruleHelpers';
 
 const isTrue = (v: unknown) => v === true || String(v).toLowerCase() === 'true';
 
@@ -240,7 +240,8 @@ export function checkAndTriggerHPMilestones(
   isTargetOfMoveDamage?: boolean,
   pendingPivots?: any[],
   forceDeferred?: boolean,
-  move?: any
+  move?: any,
+  moveUser?: any
 ) {
   if (!c || c.current_hp <= 0) return;
   const pct = (c.current_hp / c.max_hp) * 100;
@@ -254,8 +255,35 @@ export function checkAndTriggerHPMilestones(
     }
   };
 
+  // PS angershell / berserk: their check runs at AfterMoveSecondary, which useMoveInner skips when the move's user
+  // suppresses its secondaries (Sheer Force). Until then (onDamage of a single-hit move: checked = false) the holder
+  // may not eat a healing berry (onTryEatItem); after the check it eats it (onUpdate). Homebrew: any ability rule
+  // on_hp_drops_below with defer_until_move_ends; a healing item = an on_hp_drops_below rule that restores HP.
+  const afterMoveRules = isTargetOfMoveDamage && !suppressingSecondaries(moveUser, move, engineContext)
+    ? getAbilityTriggers(c).filter((r: any) => r.event?.id === 'on_hp_drops_below' && r.event.parameters?.defer_until_move_ends === 'True')
+    : [];
+  const deferBerries = afterMoveRules.length > 0 && !(move && moveHasFlag(move, 'multihit'));
+  const heals = (r: any) => (r.actions || []).some((a: any) => a.id === 'restore_hp');
+
+  // 3. Ability HP drops checked after the move (Berserk, Anger Shell), before the berries they held back
+  if (forceDeferred) {
+    const rulesToRun = afterMoveRules.filter((r: any) => {
+      const threshold = r.event.parameters?.threshold || 50;
+      return prevPct !== undefined ? prevPct > threshold && pct <= threshold : pct <= threshold;
+    });
+    if (rulesToRun.length > 0) {
+      const res = runRules('on_hp_drops_below', rulesToRun, {
+        attacker: c,
+        activeCombatants: activeStates,
+        session,
+        move: move
+      });
+      applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+    }
+  }
+
   // 1. Held Item HP Drops
-  if (!forceDeferred && c.held_item_id && !c.held_item_consumed) {
+  if ((!forceDeferred || deferBerries) && c.held_item_id && !c.held_item_consumed) {
     const originalItem = c.held_item_id;
     const isBerry = originalItem.toLowerCase().endsWith('-berry');
     let isBlocked = false;
@@ -274,6 +302,7 @@ export function checkAndTriggerHPMilestones(
     if (rules.length > 0) {
       const rulesToRun = rules.filter((r: any) => {
         if (r.event?.id === 'on_hp_drops_below') {
+          if (deferBerries && heals(r) === !forceDeferred) return false;
           const threshold = r.event.parameters?.threshold || 50;
           let finalThreshold = threshold;
           if (threshold === 25 && checkDynamicProperty(c, engineContext, 'gluttony_active')) {
@@ -333,8 +362,8 @@ export function checkAndTriggerHPMilestones(
   if (isTargetOfMoveDamage) {
     const rulesToRun = getAbilityTriggers(c).filter((r: any) => {
       if (r.event?.id !== 'on_hp_drops_below') return false;
-      const isDeferred = r.event.parameters?.defer_until_move_ends === 'True';
-      if (isDeferred !== !!forceDeferred) return false;
+      // the deferred ones ran above, after the move
+      if (forceDeferred || r.event.parameters?.defer_until_move_ends === 'True') return false;
       const threshold = r.event.parameters?.threshold || 50;
       return prevPct !== undefined ? prevPct > threshold && pct <= threshold : pct <= threshold;
     });

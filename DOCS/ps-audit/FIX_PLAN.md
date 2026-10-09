@@ -170,6 +170,12 @@ with the reason.
 - [x] Form abilities can't be suppressed or copied (see git log "Form abilities can't be suppressed"): Multitype, RKS
   System, Power Construct, Stance Change, Zero to Hero get unsuppressable + cannot_be_copied (PS cantsuppress etc.).
 - [x] Re-checked / out of scope: Embody Aspect (FIXED 75353e4 with Ogerpon), Max moves (WONTFIX: no Dynamax).
+- [x] KO abilities (Beast Boost, Moxie, Chilling / Grim Neigh, As One): already move-KO only (on_fainting runs from the
+  executor's move KO alone); regression test in git log "Berserk and Anger Shell".
+- [x] Berserk / Anger Shell (see git log "Berserk and Anger Shell"): deferred `on_hp_drops_below` ability rules (PS
+  onAfterMoveSecondary) skip when the move's user suppresses its secondaries (`suppressingSecondaries`, PS
+  sim/battle.ts); the holder's healing berries (item on_hp_drops_below rules that restore HP) wait until after the
+  check unless the move is multi-hit (PS onTryEatItem).
 Recount after these commits: low 82 open + 6 PARTLY, 76 FIXED, 1 WONTFIX (high and med: 0 open). Next groups, by
 how visible they are: KO abilities triggering on non-move KOs (Beast Boost, Moxie, Chilling / Grim Neigh, As One);
 the Sheer Force exception (Anger Shell, Berserk); pinch berries at <= 50% / <= 25% (on_hp_drops_below uses <);
