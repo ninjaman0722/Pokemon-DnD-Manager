@@ -445,6 +445,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5544 — heal_percent 33.33; RuleEvaluator.ts:789-793 "Math.floor((t.max_hp * percent) / 100)".
   - PS: data/abilities.ts regenerator.onSwitchOut — "pokemon.heal(pokemon.baseMaxhp / 3);"
   - fix: restore_hp with amount "1/3" (Percent Max HP fraction) instead of 33.33%.
+  - FIXED (Wave 7, git log "Heal rounding"): restore_hp floor([target.max_hp] / 3)
 
 ### ripen
 - no finding for the doubled berry heal/boost (items.ts gates on ripen_active). Not verified: the halved resist-berry damage (PS "onSourceModifyDamage ... if (target.abilityState.berryWeaken) return this.chainModify(0.5);" → resist berries go to 0.25×) — check the resist-berry rules in items.ts for a ripen_active branch.

@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { StatusMechanics } from '../data/statuses';
+import { checkAndTriggerHPMilestones } from '../turn/TurnShared';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100) => ({ name, type, category, power, accuracy, pp: 10 });
@@ -114,5 +115,26 @@ describe('Badge-only abilities, wired (PS data/abilities.ts)', () => {
         actions: [{ id: 'cure_status', parameters: { target: 'self', status_name: 'major' } }] }] };
     expect(turn('Tackle', {}, { custom_ability }).res.sessionUpdates.field_effects.terrain).toMatch(/misty/i);
     expect(turn('Splash', { custom_ability, status_conditions: [{ type: 'Burned' }] }, {}, { field_effects: { weather: 'Sun' } }).a.current_hp).toBe(200);
+  });
+});
+
+describe('Heal rounding (PS heal(baseMaxhp / 3) truncates; ours used floor(maxhp * 0.33))', () => {
+  const switchOut = (aExtra: Record<string, any>) => {
+    const a = mon('a', 'player', { max_hp: 300, current_hp: 100, ...aExtra }), b = mon('b', 'player'), f = mon('f', 'opponent');
+    const res = resolveTurn([a, f], [a, b, f], { active_pokemon_ids: ['a', 'f'], queued_actions: { a: { pokemonId: 'a', type: 'SWITCH', newPokemonId: 'b' } } }, {});
+    return res.updatedCombatants!.find((c: any) => c.id === 'a') || {};
+  };
+  it('official: Regenerator heals 300 / 3 = 100 on switching out (regenerator.onSwitchOut), not 99', () => {
+    expect(switchOut({ ability_id: 'regenerator' }).current_hp).toBe(200);
+  });
+  it('official: Cheek Pouch adds 300 / 3 = 100 to a Berry (cheekpouch.onEatItem): Oran 10 + 100', () => {
+    const a = mon('a', 'player', { max_hp: 300, current_hp: 140, ability_id: 'cheek-pouch', held_item_id: 'oran-berry' });
+    checkAndTriggerHPMilestones(a, [a], { field_effects: {} }, {}, {}, {}, [], 160);
+    expect(a.current_hp).toBe(250);
+  });
+  it('homebrew: a custom switch-out heal of floor(max HP / 3)', () => {
+    const custom_ability = { name: 'Rest Up', triggers: [{ event: { id: 'on_switch_out', parameters: {} }, conditions: [],
+      actions: [{ id: 'restore_hp', parameters: { target: 'self', heal_type: 'Flat HP', amount: 'floor([target.max_hp] / 3)' } }] }] };
+    expect(switchOut({ custom_ability }).current_hp).toBe(200);
   });
 });

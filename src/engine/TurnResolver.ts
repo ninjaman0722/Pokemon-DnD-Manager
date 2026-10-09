@@ -633,7 +633,7 @@ function runTurn(
         applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
         
         if (checkDynamicProperty(c, engineContext, 'cheek_pouch_active')) {
-          const cheekHeal = Math.floor(c.max_hp * 0.33);
+          const cheekHeal = Math.floor(c.max_hp / 3) // PS cheekpouch.onEatItem: heal(baseMaxhp / 3);
           c.current_hp = Math.min(c.max_hp, c.current_hp + cheekHeal);
           hpUpdates[c.id] = c.current_hp;
           const abName = formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id || 'Cheek Pouch');

@@ -5578,10 +5578,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "conditions": [],
       "actions": [
         {
-          "id": "heal_percent",
+          "id": "restore_hp",
           "parameters": {
             "target": "self",
-            "percent": 33.33,
+            "heal_type": "Flat HP",
+            "amount": "floor([target.max_hp] / 3)",
             "log_text": "💚 [name] restored health via Regenerator!"
           }
         }

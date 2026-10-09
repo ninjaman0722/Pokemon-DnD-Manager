@@ -165,6 +165,8 @@ with the reason.
 - [x] Badge-only abilities with existing hooks (see git log "Badge-only abilities"): Hydration, Leaf Guard, Screen
   Cleaner, Sand Spit, Seed Sower (on_damage_taken now gets the session), Supersweet Syrup, Wind Power, Hospitality.
   Steam Engine was already done.
+- [x] Heal rounding (see git log "Heal rounding"): Regenerator and Cheek Pouch heal floor(max HP / 3) (PS heal(baseMaxhp
+  / 3)), not floor(max HP x 0.33). Cheek Pouch still ignores Heal Block (PARTLY).
 
 ## Not in scope without Kendon
 Kendon's decisions (Oct 2026):

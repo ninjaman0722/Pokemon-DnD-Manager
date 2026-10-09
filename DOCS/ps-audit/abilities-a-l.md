@@ -258,6 +258,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `turn/TurnShared.ts:246`, `TurnResolver.ts:409` — `Math.floor(c.max_hp * 0.33)`.
   - PS: cheekpouch.onEatItem — "this.heal(pokemon.baseMaxhp / 3);"
   - fix: use max_hp / 3.
+  - PARTLY (Wave 7, git log "Heal rounding"): floor(maxhp / 3) now; Heal Block still not checked
 
 ### chilling-neigh
 - [wrong-scope] [low] Triggers on non-move KOs (see beast-boost).
