@@ -1203,7 +1203,9 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         const kind = norm(params.damage_type || params.type);
         const isIndirect = !['physical', 'special', 'direct'].includes(kind);
         for (const t of targets) {
-          if (requiredStatus && !hasStatus(t, requiredStatus)) continue;
+          // Comatose counts as asleep (PS baddreams.onResidual: `target.status === 'slp' || target.hasAbility('comatose')`)
+          if (requiredStatus && !hasStatus(t, requiredStatus) &&
+            !(statusMatches(requiredStatus, 'slp') && checkDynamicProperty(t, engineState(context), 'comatose_status_treatment'))) continue;
           // PS rockhead.onDamage: no recoil (effect.id 'recoil'; Struggle's recoil is its own effect)
           if (params.source === 'recoil' && checkDynamicProperty(t, engineState(context), 'recoil_immunity')) continue;
           let raw = hpAmount(params.damage_type, params.amount || '0', user, t, context);

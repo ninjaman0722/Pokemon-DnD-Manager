@@ -186,6 +186,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:604-623 `only_if_status=sleep` (hasStatus only).
   - PS: baddreams.onResidual — "if (target.status === 'slp' || target.hasAbility('comatose')) {"
   - fix: let only_if_status sleep also match comatose_status_treatment.
+  - FIXED (Wave 7, git log "Residual triggers"): deal_damage only_if_status sleep also matches comatose_status_treatment
 
 ### ball-fetch
 - no findings (no battle effect in PS: "flags: {},").
@@ -507,6 +508,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `turn/TurnShared.ts:263-280`, called only from `turn/TurnMoveExecutor.ts:812,1055-1056,1118`.
   - PS: emergencyexit.onEmergencyExit — "if (!target.hp || target.hp > target.maxhp / 2 || originalHp <= target.maxhp / 2) return;" (sim/battle.ts runs EmergencyExit after residual damage as well as after moves)
   - fix: run the HP-milestone check after residual ticks too.
+  - FIXED (Wave 7, git log "Residual triggers"): triggerEmergencyExit (TurnShared) also runs after the residual damage, from the HP each Pokémon had before the residuals
 
 ### fairy-aura
 - [extra-behaviour] [low] Same aura stacking as dark-aura.

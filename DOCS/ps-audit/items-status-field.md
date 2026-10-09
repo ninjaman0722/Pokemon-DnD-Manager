@@ -299,10 +299,12 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:797-829.
   - PS: data/items.ts micleberry.onResidual: "if (pokemon.hp <= pokemon.maxhp / 4 ...) pokemon.eatItem();". condition.onSourceAccuracy: "source.removeVolatile('micleberry'); ... return this.chainModify([4915, 4096]);"
   - fix: on end-of-turn at <= 25%, consume and add a one-move 1.2x accuracy volatile.
+  - FIXED (Wave 7, git log "Residual triggers"): eaten at the residual at <= 25% for a 'Micle Berry' volatile (StatusDurations micleberry turns 2, ends_after_move) with a 4915/4096 accuracy passive
 - [extra-behaviour] [low] Ripen gives 1.4x accuracy. PS Ripen only doubles heals, boosts and resist-berry damage cuts, not Micle.
   - ours: items.ts:809-818.
   - PS: data/abilities.ts ripen (handlers are only onTryHeal, onChangeBoost, onSourceModifyDamage for berryWeaken).
   - fix: drop the Ripen group.
+  - FIXED (Wave 7, git log "Residual triggers"): the Ripen rule is gone
 
 ### custap-berry
 - [missing-handler] [med] Does nothing: `moves_first_in_bracket` is read by no code. It also consumes itself at end of turn without having acted.
@@ -335,6 +337,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:981, 1007.
   - PS: mentalherb.onUpdate (above).
   - fix: run it after a volatile is applied.
+  - FIXED (Wave 7, git log "Residual triggers"): one on_update rule (checked after every action)
 
 ### shed-shell
 - No findings.

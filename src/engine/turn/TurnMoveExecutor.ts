@@ -34,7 +34,7 @@ import { getAbilityTriggers, abilityHas } from '../rules/triggers';
 import moveGroups from '../data/moveGroups.json';
 import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, isMajorStatus, statusId, hasStatus, statusMatches, moveSlug, isLockedOn } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
-import { StatusMechanics } from '../data/statuses';
+import { StatusMechanics, StatusDurations } from '../data/statuses';
 import { showdownMoveRules, mergeMoveRules } from '../ShowdownMoveRules';
 import { withShowdownData, getPsMove, toPsId, allPsMoveNames, psMoveDetails } from '../psMoves';
 import { getTypeMultiplier } from '../TypeDictionary';
@@ -1691,6 +1691,13 @@ export function executeMoveAction(
       statusUpdates[actor.id] = actor.status_conditions;
       nextLogs.push(`⚡ ${actorLogName} used its charge!`);
     }
+  }
+
+  // Statuses used up by the holder's next move (StatusDurations ends_after_move: PS micleberry onSourceAccuracy, not OHKO)
+  const usedUp = (actor.status_conditions || []).filter((s: any) => StatusDurations[statusId(s.type)]?.ends_after_move);
+  if (usedUp.length && !getPsMove(moveData)?.ohko) {
+    actor.status_conditions = actor.status_conditions.filter((s: any) => !usedUp.includes(s));
+    statusUpdates[actor.id] = actor.status_conditions;
   }
 
   triggerEjectPacks(activeStates, combatantsAll, nextActiveIds, pendingPivots, nextLogs, engineContext, moveName);

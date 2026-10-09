@@ -228,6 +228,28 @@ export function applyActiveFormShifts(c: any, weather: string, nextLogs: string[
   }
 }
 
+/**
+ * PS emergencyexit / wimpout.onEmergencyExit: the holder switches out when damage takes it from above half its max HP
+ * to half or less (`target.hp > target.maxhp / 2 || originalHp <= target.maxhp / 2` returns). Runs after moves and
+ * after the residual damage (sim/battle.ts runs EmergencyExit after both).
+ */
+export function triggerEmergencyExit(c: any, previousHp: number | undefined, pendingPivots: any[] | undefined, nextLogs: string[], engineContext: any) {
+  if (!c || c.current_hp <= 0 || !pendingPivots || c.current_hp > c.max_hp / 2) return;
+  if (previousHp !== undefined && previousHp <= c.max_hp / 2) return;
+  if (pendingPivots.some((p: any) => p.pokemonId === c.id) || !checkDynamicProperty(c, engineContext, 'emergency_exit_active')) return;
+  pendingPivots.push({
+    pokemonId: c.id,
+    name: c.name,
+    side: c.side,
+    ownerId: c.owner_id,
+    reason: 'emergency-exit',
+    statStages: { ...c.stat_stages },
+    substituteHp: c.substitute_hp
+  });
+  const abName = formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id || 'Emergency Exit');
+  nextLogs.push(`🏃 ${c.name}'s ${abName} activated! It prepared to pivot out!`);
+}
+
 export function checkAndTriggerHPMilestones(
   c: any,
   activeStates: any[],
@@ -341,23 +363,7 @@ export function checkAndTriggerHPMilestones(
   }
 
   // 2. Emergency Exit / Wimp Out HP Drops
-  if (!forceDeferred && checkDynamicProperty(c, engineContext, 'emergency_exit_active')) {
-    if (pct <= 50 && (prevPct === undefined || prevPct > 50)) {
-      if (pendingPivots && !pendingPivots.some((p: any) => p.pokemonId === c.id)) {
-        pendingPivots.push({
-          pokemonId: c.id,
-          name: c.name,
-          side: c.side,
-          ownerId: c.owner_id,
-          reason: 'emergency-exit',
-          statStages: { ...c.stat_stages },
-          substituteHp: c.substitute_hp
-        });
-        const abName = formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id || 'Emergency Exit');
-        nextLogs.push(`🏃 ${c.name}'s ${abName} activated! It prepared to pivot out!`);
-      }
-    }
-  }
+  if (!forceDeferred) triggerEmergencyExit(c, previousHp, pendingPivots, nextLogs, engineContext);
 
   // 3. Ability HP Drops (e.g. Berserk, Anger Shell)
   if (isTargetOfMoveDamage) {

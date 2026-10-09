@@ -30,7 +30,8 @@ import {
   maintainStrongWeather,
   tickFieldEffect,
   triggerEjectPacks,
-  replaceInSlot
+  replaceInSlot,
+  triggerEmergencyExit
 } from './turn/TurnShared';
 
 import { checkImmobilization } from './turn/TurnImmobilization';
@@ -814,6 +815,8 @@ function runTurn(
       allyFaintEvent(c, activeStates, nextLogs, session);
     }
   }
+  // PS emergencyexit.onEmergencyExit after the residual damage (poison, weather, Leech Seed...)
+  for (const c of activeStates) triggerEmergencyExit(c, hpBefore.get(c.id), pendingPivots, nextLogs, { session, battleEngine: { weather: session.field_effects?.weather, combatants: activeStates } });
 
   for (const c of activeStates) {
     applyActiveFormShifts(c, session.field_effects?.weather || 'Clear', nextLogs, hpUpdates);

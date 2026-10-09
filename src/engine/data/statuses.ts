@@ -43,6 +43,8 @@ export interface StatusDuration {
   cancels?: string[];
   /** Using it again adds a layer (`layers`, from 1) up to this many (PS stockpile.condition.onRestart: layers++). */
   max_layers?: number;
+  /** It ends after the holder's next move that isn't a one-hit KO (PS micleberry.condition.onSourceAccuracy). */
+  ends_after_move?: boolean;
 }
 
 /**
@@ -55,6 +57,8 @@ export const StatusDurations: Record<string, StatusDuration> = {
   flinch: { turns: 1 },
   // PS data/moves.ts stockpile.condition: layers 1, onRestart layers++ (the move fails at 3: onTry)
   stockpile: { max_layers: 3 },
+  // PS data/items.ts micleberry.condition: duration 2, removed by the holder's next (non-OHKO) move
+  micleberry: { turns: 2, ends_after_move: true },
   // PS slp.onStart: startTime = random(2, 5) ('1-3 turns'); onBeforeMove: time-- (twice with Early Bird), wakes at 0.
   // The DM rolls the turns asleep; turns_left = PS time. Rest sets time 3 (duration 2).
   slp: { roll: [1, 3], add: 1, before_move: true, end_text: '☀️ [name] woke up!', label: 'How many turns does [name] sleep?' },
@@ -706,6 +710,10 @@ export const StatusMechanics: Record<string, Rule[]> = {
   "charged": [
     { event: { id: "passive", parameters: { owner: "Attacker" } }, conditions: [{ id: "check_move_type", parameters: { operator: "Equal To", value: "Electric" } }],
       actions: [{ id: "multiply_base_power", parameters: { multiplier: 2 } }] }
+  ],
+  // PS data/items.ts micleberry.condition.onSourceAccuracy: chainModify([4915, 4096]) on the holder's next move
+  "micle berry": [
+    { event: { id: "passive", parameters: { owner: "Attacker" } }, conditions: [], actions: [{ id: "modify_accuracy", parameters: { multiplier: "4915/4096" } }] }
   ],
   // PS data/moves.ts tarshot.condition.onEffectiveness: Fire moves are twice as effective on the holder (typeMod + 1)
   "tar shot": [

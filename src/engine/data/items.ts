@@ -1052,35 +1052,16 @@ export const ItemMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/items.ts micleberry: eaten at the residual at <= 1/4 HP (onResidual), then the holder's next move gets 1.2x
+  // accuracy (the 'micleberry' volatile, duration 2, used up by its onSourceAccuracy). Ripen doesn't change it.
   "micle-berry": [
-    // 1. Passive Accuracy boost
-    {
-      event: { id: "passive", parameters: {} },
-      conditions: [
-        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 }, group: 0 },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
-      ],
-      actions: [
-        { id: "multiply_stat", parameters: { stat: "Accuracy", multiplier: 1.2 } }
-      ]
-    },
-    {
-      event: { id: "passive", parameters: {} },
-      conditions: [
-        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 }, group: 1 },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
-      ],
-      actions: [
-        { id: "multiply_stat", parameters: { stat: "Accuracy", multiplier: 1.4 } }
-      ]
-    },
-    // 2. Consume item on turn end if HP is low
     {
       event: { id: "on_turn_end", parameters: {} },
       conditions: [
         { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } }
       ],
       actions: [
+        { id: "apply_status", parameters: { target: "self", status_name: "Micle Berry", chance: 100, is_secondary: false } },
         { id: "consume_held_item", parameters: { target: "self" } }
       ]
     }
@@ -1235,29 +1216,9 @@ export const ItemMechanics: Record<string, Rule[]> = {
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "prevents_contact", parameters: {} }] }
   ],
   "mental-herb": [
-    // PS data/items.ts mentalherb onUpdate: any of attract, taunt, encore, torment, disable, healblock -> remove them all (not confusion)
+    // PS data/items.ts mentalherb onUpdate (as soon as one is there, not at turn start / end): any of attract, taunt, encore, torment, disable, healblock -> remove them all (not confusion)
     {
-      event: { id: "on_turn_start", parameters: {} },
-      conditions: [
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "attract" }, group: 0 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "taunt" }, group: 1 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "encore" }, group: 2 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "torment" }, group: 3 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "disable" }, group: 4 },
-        { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "heal block" }, group: 5 }
-      ],
-      actions: [
-        { id: "cure_status", parameters: { target: "self", status_name: "attract" } },
-        { id: "cure_status", parameters: { target: "self", status_name: "taunt" } },
-        { id: "cure_status", parameters: { target: "self", status_name: "encore" } },
-        { id: "cure_status", parameters: { target: "self", status_name: "torment" } },
-        { id: "cure_status", parameters: { target: "self", status_name: "disable" } },
-        { id: "cure_status", parameters: { target: "self", status_name: "heal block" } },
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
-    },
-    {
-      event: { id: "on_turn_end", parameters: {} },
+      event: { id: "on_update", parameters: {} },
       conditions: [
         { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "attract" }, group: 0 },
         { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "taunt" }, group: 1 },

@@ -128,3 +128,52 @@ describe('Self-inflicted drop scope (PS flowerveil.onAllyTryBoost `source && tar
     expect(turn('Close Combat', { ...cc, types: ['grass'], ability_id: 'petals', custom_ability: petals }).a.stat_stages.defense).toBe(-1);
   });
 });
+
+describe('Residual triggers (PS emergencyexit after residual damage, baddreams vs comatose, mentalherb.onUpdate, micleberry)', () => {
+  it('official: Emergency Exit switches out when poison takes it from 104 to 79 of 200 (sim/battle.ts EmergencyExit after the residuals)', () => {
+    const r = turn('Splash', {}, { ability_id: 'emergency-exit', current_hp: 104, status_conditions: [{ type: 'Poisoned' }] });
+    expect(r.f.current_hp).toBe(79);
+    const queued = (x: any) => (x.res.sessionUpdates.replacement_queue || []).map((p: any) => `${p.pokemonId}:${p.reason}`);
+    expect(queued(r)).toEqual(['f:emergency-exit']);
+    // already at or below half before the residual: no switch
+    expect(queued(turn('Splash', {}, { ability_id: 'emergency-exit', current_hp: 90, status_conditions: [{ type: 'Poisoned' }] }))).toEqual([]);
+  });
+  it('official: Bad Dreams hurts a Comatose foe 1/8 (baddreams.onResidual `status === slp || hasAbility(comatose)`)', () => {
+    expect(turn('Splash', { ability_id: 'bad-dreams' }, { ability_id: 'comatose' }).f.current_hp).toBe(175);
+  });
+  const tauntRace = (fExtra: Record<string, any>) => {
+    const a = mon('a', 'player', { moves_details: { ...moves, Taunt: mv('Taunt', 'dark', 'status', 0, 100) } }), f = mon('f', 'opponent', fExtra);
+    const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'], queued_actions: {
+      a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Taunt', targetIds: ['f'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Thunder Wave', targetIds: ['a'] } } }, {});
+    return res.updatedCombatants!.find((c: any) => c.id === 'a').status_conditions.length;
+  };
+  it('official: Mental Herb cures Taunt at once (onUpdate), so the holder\'s Thunder Wave still works the same turn', () => {
+    expect(tauntRace({})).toBe(0);
+    expect(tauntRace({ held_item_id: 'mental-herb' })).toBe(1);
+  });
+  it('official: Micle Berry: eaten at the end of the turn at <= 1/4 HP, then only the next move gets 1.2x accuracy (Thunder Wave 90 -> 108: no roll)', () => {
+    const twKey = (r: any) => rollKeys(r.res).some((k: string) => k.startsWith('willHit_a_with_Thunder'));
+    const low = turn('Thunder Wave', { held_item_id: 'micle-berry', current_hp: 40 });
+    expect(twKey(low)).toBe(true);
+    expect([low.a.held_item_id === 'micle-berry' && !low.a.held_item_consumed, low.a.status_conditions.map((s: any) => s.type)]).toEqual([false, ['Micle Berry']]);
+    const next = turn('Thunder Wave', { current_hp: 40, status_conditions: [{ type: 'Micle Berry', is_volatile: true, turns_left: 1 }] });
+    expect([twKey(next), next.a.status_conditions.length]).toEqual([false, 0]);
+    // Ripen doesn't make it 1.4x: still the same volatile
+    expect(turn('Splash', { held_item_id: 'micle-berry', current_hp: 40, ability_id: 'ripen' }).a.status_conditions.map((s: any) => s.type)).toEqual(['Micle Berry']);
+  });
+  it('homebrew: a custom ability with emergency_exit_active leaves after residual damage too', () => {
+    const custom_ability = { name: 'Skedaddle', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'emergency_exit_active', parameters: {} }] }] };
+    const r = turn('Splash', {}, { ability_id: 'skedaddle', custom_ability, current_hp: 104, status_conditions: [{ type: 'Poisoned' }] });
+    expect((r.res.sessionUpdates.replacement_queue || []).map((p: any) => p.pokemonId)).toEqual(['f']);
+  });
+  it('homebrew: a custom pinch item giving the Micle Berry volatile; a custom on_update cure item; a custom sleep-only residual hits Comatose', () => {
+    const custom_held_item = { name: 'Focus Seed', triggers: [{ event: { id: 'on_turn_end', parameters: {} }, conditions: [{ id: 'check_hp_percent', parameters: { target: 'self', operator: 'Less Than or Equal To', threshold: 25 } }],
+      actions: [{ id: 'apply_status', parameters: { target: 'self', status_name: 'Micle Berry', chance: 100, is_secondary: false } }, { id: 'consume_held_item', parameters: { target: 'self' } }] }] };
+    expect(turn('Splash', { held_item_id: 'focus-seed', custom_held_item, current_hp: 40 }).a.status_conditions.map((s: any) => s.type)).toEqual(['Micle Berry']);
+    const calm = { name: 'Calm Herb', triggers: [{ event: { id: 'on_update', parameters: {} }, conditions: [{ id: 'check_status', parameters: { target: 'self', operator: 'Specific Status', status_value: 'taunt' } }],
+      actions: [{ id: 'cure_status', parameters: { target: 'self', status_name: 'taunt' } }, { id: 'consume_held_item', parameters: { target: 'self' } }] }] };
+    expect(tauntRace({ held_item_id: 'calm-herb', custom_held_item: calm })).toBe(1);
+    const nightmare = { name: 'Nightmare Aura', triggers: [{ event: { id: 'on_turn_end', parameters: {} }, conditions: [], actions: [{ id: 'deal_damage', parameters: { target: 'all_enemies', damage_type: 'Percent Max HP', amount: '12.5', only_if_status: 'sleep' } }] }] };
+    expect(turn('Splash', { ability_id: 'nightmare-aura', custom_ability: nightmare }, { ability_id: 'comatose' }).f.current_hp).toBe(175);
+  });
+});
