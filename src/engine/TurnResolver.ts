@@ -10,7 +10,7 @@ import {
   resolveCustomAbilityLog
 } from './CombatantProperties';
 
-import { evaluateAllConditions, broadcastBattleEvent, runRules } from './rules/RuleEvaluator';
+import { evaluateAllConditions, broadcastBattleEvent, runRules, hasWhileStatus } from './rules/RuleEvaluator';
 
 import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
 import { weatherMatches, isMajorStatus, statusId, hasStatus } from './rules/ruleHelpers';
@@ -688,6 +688,11 @@ function runTurn(
         statusTouched.add(c);
         // PS sim/battle.ts fieldEvent('Residual'): `duration--`, and at 0 the condition ends instead of acting
         const lengthSpec = StatusDurations[statusId(cond.type)];
+        // PS nightmare: it ended (silently) when the Pokémon woke up
+        if (lengthSpec?.while_status && !hasWhileStatus(c, lengthSpec.while_status, engineContext)) {
+          c.status_conditions = c.status_conditions.filter((s: any) => s !== cond);
+          return;
+        }
         // PS partiallytrapped.onResidual: its source has left the field -> it ends silently
         if (lengthSpec?.ends_with_source && cond.source_id && !activeStates.some((o: any) => o.id === cond.source_id && o.current_hp > 0)) {
           c.status_conditions = c.status_conditions.filter((s: any) => s !== cond);

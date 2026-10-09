@@ -84,6 +84,12 @@ export function checkImmobilization(
       // Sleep and confusion count down first (PS slp / confusion onBeforeMove: time--), and when they run out the
       // Pokémon acts. A status set by hand has no counter yet: the DM rolls it now. Early Bird counts sleep twice.
       const spec = StatusDurations[statusId(type)];
+      // PS attract.condition.onUpdate: its source has left the field -> it ends at once (before this move)
+      if (spec?.ends_with_source && cond.source_id && !activeStates.some((o: any) => o.id === cond.source_id && o.current_hp > 0)) {
+        actor.status_conditions = actor.status_conditions.filter((s: any) => s !== cond);
+        statusUpdates[actor.id] = actor.status_conditions;
+        continue;
+      }
       if (spec?.before_move) {
         if (typeof cond.turns_left !== 'number') cond.turns_left = statusTurns(actor, cond.type) ?? 1;
         const earlyBird = statusId(type) === 'slp' && checkDynamicProperty(actor, engineContext, 'early_bird_active');

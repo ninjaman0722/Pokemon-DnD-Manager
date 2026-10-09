@@ -445,6 +445,7 @@ Taken from PS data/items.ts entries that have an `on*` handler or an "implemente
   - ours: statuses.ts:348-389.
   - PS: data/moves.ts attract.condition.onBeforeMove: "if (this.effectState.source && !this.effectState.source.isActive && pokemon.volatiles['attract']) {"
   - fix: store the source id and drop infatuation when the source isn't active.
+  - FIXED (Wave 7, git log "Volatiles: Nightmare"): ends_with_source is also checked before the move (TurnImmobilization + the preview), PS attract.condition.onUpdate
 - 50% immobilise chance matches.
   - FIXED 2619741
 
@@ -500,13 +501,16 @@ The moves have empty rule lists in MoveMechanics.ts, PokeApiTranslator.translate
 - [missing-entry] [med] yawn (backlog): sleep at the end of the next turn. PS moves.ts yawn.condition: "duration: 2,". Ours: MoveMechanics.ts:2034 empty.
   - FIXED 300cd2f (fails on statused / sleep-immune targets; sleeps at the end of the next turn)
 - [missing-entry] [low] nightmare (NOT in backlog): 1/4 per turn while asleep. PS moves.ts nightmare.condition: "this.damage(pokemon.baseMaxhp / 4);".
+  - FIXED (Wave 7, git log "Volatiles: Nightmare"): volatile with StatusDurations while_status slp (fails on an awake target, ends when it wakes; Comatose counts), on_turn_end 1/4
 - [missing-entry] [low] healblock (backlog), embargo (backlog): 5 turns each. PS moves.ts healblock.condition / embargo.condition: "duration: 5,".
   - PARTLY a3d9bdc: embargo done; healblock left
   - FIXED ca4c27e (heal block status: block_healing + heal moves fail; 2 turns from Psychic Noise)
 - [missing-entry] [low] ingrain, aquaring (backlog): 1/16 heal per turn. PS moves.ts ingrain.condition: "this.heal(pokemon.baseMaxhp / 16);".
+  - FIXED (Wave 7, git log "Volatiles: Nightmare"): already (statuses.ts aqua ring / ingrain, Wave 6); regression test
 - [missing-entry] [low] focusenergy (backlog): crit +2. PS moves.ts focusenergy.condition: "return critRatio + 2;" (needs crit stages).
   - FIXED 87557c8
 - [missing-entry] [low] saltcure (NOT in backlog): 1/8 per turn, 1/4 for Water/Steel. PS moves.ts saltcure.condition: "this.damage(pokemon.baseMaxhp / (pokemon.hasType(['Water', 'Steel']) ? 4 : 8));".
+  - FIXED (Wave 7, git log "Volatiles: Nightmare"): already (statuses.ts salt cure, Wave 6); regression test
 
 ### Residual (end-of-turn) order
 - [wrong-scope] [med] Each Pokémon runs all of its effects in turn (speed order), in this fixed order: perish, items, weather, terrain, abilities, status. PS runs one global residual order across all Pokémon: weather 1, Leftovers/Black Sludge/Grassy heal 5, Leech Seed 8, poison 9, burn 10, ..., Perish Song 24 (onResidualOrder), orbs 28, White Herb 29. Visible effects: Perish Song KOs happen before Leftovers/status ticks; Leftovers heals before sandstorm damage; orbs tick on the same turn (see flame-orb); and one Pokémon's whole sequence finishes before the next starts.

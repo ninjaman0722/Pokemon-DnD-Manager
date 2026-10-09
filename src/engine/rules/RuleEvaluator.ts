@@ -2250,6 +2250,10 @@ const optionalNumber = (v: unknown) => (v === undefined || v === null || v === '
  * its length (`turns_left`): the rule's `duration`, or a DM roll in `duration_min`-`duration_max`, else the official
  * length (data/statuses.ts StatusDurations; PS durations and durationCallbacks). Rolled only once the status sticks.
  */
+/** A while_status condition's status is on the Pokémon (Comatose counts as asleep: PS nightmare.onStart). */
+export const hasWhileStatus = (c: any, status: string, state: any) =>
+  hasStatus(c, status) || (statusMatches(status, 'slp') && checkDynamicProperty(c, state, 'comatose_status_treatment'));
+
 export function newStatusEntry(t: any, app: { status: string; sourceId?: string; params?: Record<string, any> }, state: { combatants: any[] }): any | null {
   const type = storedStatusName(app.status);
   const id = statusId(type);
@@ -2264,6 +2268,7 @@ export function newStatusEntry(t: any, app: { status: string; sourceId?: string;
   }
   const source = app.sourceId ? state.combatants.find((c: any) => c.id === app.sourceId) : undefined;
   // PS yawn.onTryHit: `if (target.status || !target.runStatusImmunity('slp')) return false;`
+  if (spec.while_status && !hasWhileStatus(t, spec.while_status, state)) return null;
   if (spec.needs_status && ((t.status_conditions || []).some((sc: any) => isMajorStatus(sc.type)) || isImmuneToStatus(t, spec.needs_status, state))) return null;
   const cancelled = (t.status_conditions || []).filter((sc: any) => (spec.cancels || []).includes(String(sc.type).toLowerCase()));
   if (spec.needs_airborne && !isCombatantLevitating(t, state) && cancelled.length === 0) return null;

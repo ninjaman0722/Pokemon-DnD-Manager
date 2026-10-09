@@ -1,0 +1,84 @@
+// Wave 7 LOW findings, part 3 (DOCS/ps-audit, grouped by root cause). Same setup as Wave7Lows.test.ts: L50, base 100
+// everywhere (120); a Water user (Speed 150) vs a Normal target: damage = floor(22 * BP / 50) + 2 (unanswered rolls
+// take the max).
+import { describe, it, expect } from 'vitest';
+import { resolveTurn } from '../TurnResolver';
+import { StatusMechanics } from '../data/statuses';
+
+const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
+const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100) => ({ name, type, category, power, accuracy, pp: 10 });
+const moves: Record<string, any> = {
+  Splash: mv('Splash', 'normal', 'status', 0, null), Tackle: mv('Tackle', 'normal', 'physical', 40),
+  Nightmare: mv('Nightmare', 'ghost', 'status', 0), Ingrain: mv('Ingrain', 'grass', 'status', 0, null),
+  'Aqua Ring': mv('Aqua Ring', 'water', 'status', 0, null), 'Salt Cure': mv('Salt Cure', 'rock', 'physical', 40),
+  Attract: mv('Attract', 'normal', 'status', 0)
+};
+const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
+  id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
+  base_stats: { ...stats, speed: side === 'player' ? 150 : 100 }, stat_stages: {}, status_conditions: [], turns_on_field: 1, moves_details: moves, ...extra
+});
+const selfMoves = ['Splash', 'Ingrain', 'Aqua Ring'];
+const turn = (move: string, user: Record<string, any> = {}, foe: Record<string, any> = {}, session: any = {}, answers: any = {}) => {
+  const a = mon('a', 'player', user), f = mon('f', 'opponent', foe);
+  const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'], ...session,
+    queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: [selfMoves.includes(move) ? 'a' : 'f'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, answers);
+  const get = (id: string) => res.updatedCombatants!.find((c: any) => c.id === id);
+  return { res, a: get('a'), f: get('f'), logs: res.logs as string[] };
+};
+const types = (c: any) => c.status_conditions.map((s: any) => s.type);
+
+const rollKeys = (res: any) => (res.rolls || []).map((r: any) => r.key);
+
+describe('Volatiles: Nightmare, Ingrain / Aqua Ring, Salt Cure (PS data/moves.ts nightmare / ingrain / aquaring / saltcure conditions)', () => {
+  const asleep = (turns_left: number) => ({ status_conditions: [{ type: 'Asleep', turns_left }] });
+  it('official: Nightmare on a sleeper: floor(200 / 4) = 50 a turn (onResidual order 11); it fails on an awake target', () => {
+    const n = turn('Nightmare', {}, asleep(3));
+    expect([n.f.current_hp, types(n.f)]).toEqual([150, ['Asleep', 'Nightmare']]);
+    expect(types(turn('Nightmare').f)).toEqual([]);
+  });
+  it('official: Nightmare works on a Comatose target, and ends when the sleeper wakes (sim/pokemon.ts removeVolatile(\'nightmare\'))', () => {
+    expect(turn('Nightmare', {}, { ability_id: 'comatose' }).f.current_hp).toBe(150);
+    // it wakes (sleep counter 1 -> 0) before its own move: no damage at the end of the turn
+    const woke = turn('Splash', { status_conditions: [{ type: 'Asleep', turns_left: 1 }, { type: 'Nightmare', is_volatile: true }] });
+    expect([woke.a.current_hp, types(woke.a)]).toEqual([200, []]);
+  });
+  it('official (already): Ingrain / Aqua Ring heal floor(200 / 16) = 12 a turn; Salt Cure 1/8, 1/4 on Steel', () => {
+    expect([turn('Ingrain', { current_hp: 100 }).a.current_hp, turn('Aqua Ring', { current_hp: 100 }).a.current_hp]).toEqual([112, 112]);
+    // Salt Cure: 19 then 25 (200 / 8); vs Steel 9 (x0.5) then 50
+    expect([turn('Salt Cure').f.current_hp, turn('Salt Cure', {}, { types: ['steel'] }).f.current_hp]).toEqual([156, 141]);
+  });
+  it('homebrew: a custom status hurting only while asleep (homebrew could already: check_status in its rule)', () => {
+    const custom = 'dreadful dream';
+    StatusMechanics[custom] = [{ event: { id: 'on_turn_end', parameters: {} },
+      conditions: [{ id: 'check_status', parameters: { target: 'self', operator: 'Specific Status', status_value: 'Asleep' } }],
+      actions: [{ id: 'deal_damage', parameters: { target: 'self', damage_type: 'Flat HP', amount: '1/4' } }] }] as any;
+    expect(turn('Splash', { status_conditions: [{ type: 'Asleep', turns_left: 3 }, { type: 'Dreadful Dream', is_volatile: true }] }).a.current_hp).toBe(150);
+    expect(turn('Splash', { status_conditions: [{ type: 'Dreadful Dream', is_volatile: true }] }).a.current_hp).toBe(200);
+    delete StatusMechanics[custom];
+  });
+});
+
+describe('Infatuation ends with its source (PS data/moves.ts attract.condition.onUpdate: !source.isActive)', () => {
+  /** a (infatuated by f) Tackles while f switches out for g; returns the roll keys and a's statuses. */
+  const afterSwitch = (a: any) => {
+    const f = mon('f', 'opponent', { gender: 'female' }), g = mon('g', 'opponent');
+    const res = resolveTurn([a, f], [a, f, g], { active_pokemon_ids: ['a', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Tackle', targetIds: ['g'] }, f: { pokemonId: 'f', type: 'SWITCH', newPokemonId: 'g' } } }, { isImmobilizedByLove_a: true });
+    return { keys: rollKeys(res), a: res.updatedCombatants!.find((c: any) => c.id === 'a'), g: res.updatedCombatants!.find((c: any) => c.id === 'g') };
+  };
+  it('official: the source switching out first frees the Pokémon before its move: no love roll, the Tackle lands (19)', () => {
+    const r = afterSwitch(mon('a', 'player', { gender: 'male', status_conditions: [{ type: 'Infatuated', is_volatile: true, source_id: 'f', source_side: 'opponent' }] }));
+    expect([r.keys.includes('isImmobilizedByLove_a'), types(r.a), r.g.current_hp]).toEqual([false, [], 181]);
+    // with the source still in: immobilized (the DM answered the 50%)
+    const stay = turn('Tackle', { gender: 'male', status_conditions: [{ type: 'Infatuated', is_volatile: true, source_id: 'f', source_side: 'opponent' }] }, { gender: 'female' }, {}, { isImmobilizedByLove_a: true });
+    expect(stay.f.current_hp).toBe(200);
+  });
+  it('homebrew: infatuation from a custom Cute Charm-style ability carries its source and ends the same way', () => {
+    const custom_ability = { name: 'Lovestruck', triggers: [{ event: { id: 'on_attack_hit', parameters: { owner: 'Target' } }, conditions: [],
+      actions: [{ id: 'apply_status', parameters: { target: 'attacker', status_name: 'Infatuated', chance: 100, is_secondary: false } }] }] };
+    const hit = turn('Tackle', { gender: 'male' }, { gender: 'female', custom_ability });
+    expect(hit.a.status_conditions[0]).toMatchObject({ type: 'Infatuated', source_id: 'f' });
+    const r = afterSwitch({ ...hit.a, current_hp: 200 });
+    expect([r.keys.includes('isImmobilizedByLove_a'), types(r.a), r.g.current_hp]).toEqual([false, [], 181]);
+  });
+});

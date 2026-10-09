@@ -288,6 +288,11 @@ export function calculateTurnPreview(
       }
 
       if (['infatuated', 'infatuation'].includes(condType)) {
+        // PS attract.condition.onUpdate: it ends once its source has switched out (the resolver does the same)
+        if (cond.source_id && redirectMap[cond.source_id]) {
+          clearStatus([condType]);
+          continue;
+        }
         if (dmOverrides[`isImmobilizedByLove_${id}`] === true) {
           isImmobilized = true;
           actionPreview.resolutionText = '💖 Immobilized by love!';

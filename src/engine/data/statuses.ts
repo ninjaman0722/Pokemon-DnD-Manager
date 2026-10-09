@@ -45,6 +45,9 @@ export interface StatusDuration {
   max_layers?: number;
   /** It ends after the holder's next move that isn't a one-hit KO (PS micleberry.condition.onSourceAccuracy). */
   ends_after_move?: boolean;
+  /** It only starts on a Pokémon with this status (Comatose counts as asleep) and ends, silently, once that status is
+   * gone (PS nightmare.condition.onStart; sim/pokemon.ts cureStatus and conditions.ts slp: removeVolatile('nightmare')). */
+  while_status?: string;
 }
 
 /**
@@ -82,6 +85,8 @@ export const StatusDurations: Record<string, StatusDuration> = {
   // PS moves.ts attract.condition: onStart fails unless one is male and the other female (Cute Charm too); onUpdate
   // ends it when the source leaves
   attract: { opposite_gender: true, ends_with_source: true, end_text: '💔 [name] got over its infatuation!' },
+  // PS moves.ts nightmare.condition: only on a sleeping (or Comatose) Pokémon; it ends when it wakes
+  nightmare: { while_status: 'slp' },
   // PS moves.ts magiccoat.condition: duration 1
   magiccoat: { turns: 1 },
   // PS moves.ts embargo.condition: duration 5
@@ -738,6 +743,12 @@ export const StatusMechanics: Record<string, Rule[]> = {
       actions: [{ id: "deal_damage", parameters: { target: "self", damage_type: "Flat HP", amount: "1/4", log_text: "🧂 [name] is hurt by Salt Cure! (-[amount] HP)" } }] },
     { event: { id: "on_turn_end", parameters: {} }, conditions: [{ id: "check_type", parameters: { target: "self", operator: "Not Equal To", type_value: "Steel" } }, { id: "check_type", parameters: { target: "self", operator: "Not Equal To", type_value: "Water" } }],
       actions: [{ id: "deal_damage", parameters: { target: "self", damage_type: "Flat HP", amount: "1/8", log_text: "🧂 [name] is hurt by Salt Cure! (-[amount] HP)" } }] }
+  ],
+  // PS data/moves.ts nightmare.condition.onResidual (order 11): damage(baseMaxhp / 4)
+  "nightmare": [
+    { event: { id: "on_turn_end", parameters: {} }, conditions: [], actions: [
+      { id: "deal_damage", parameters: { target: "self", damage_type: "Flat HP", amount: "1/4", log_text: "😱 [name] is locked in a nightmare! (-[amount] HP)" } }
+    ] }
   ],
   // PS moves.ts curse.condition.onResidual (order 12): damage(baseMaxhp / 4)
   "curse": [

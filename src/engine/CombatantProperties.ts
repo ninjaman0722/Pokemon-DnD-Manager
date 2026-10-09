@@ -4,7 +4,7 @@ import { WeatherMechanics, TerrainMechanics, RoomMechanics, sideConditionRules }
 import { MoveMechanics } from './data/MoveMechanics';
 import { StatusMechanics } from './data/statuses';
 import { TypeEffectiveness, getTypeMultiplier } from './TypeDictionary';
-import { weatherMatches, weatherRuleChain, moveHasFlag, moveSlug, statusMatches } from './rules/ruleHelpers';
+import { weatherMatches, weatherRuleChain, moveHasFlag, moveSlug, statusMatches, isMajorStatus } from './rules/ruleHelpers';
 import { getPsMove, toPsId } from './psMoves';
 import psAbilities from './data/psAbilities.json';
 
@@ -1755,8 +1755,8 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
   // Status names compare through statusMatches (ruleHelpers): any spelling, and a poison immunity covers bad poison
   const st = statusName.toLowerCase();
 
-  const isComatose = checkDynamicProperty(combatant, state, 'comatose_status_treatment');
-  if (isComatose) return true;
+  // PS comatose.onSetStatus: only a major status (volatiles such as confusion or Nightmare still start)
+  if (isMajorStatus(statusName) && checkDynamicProperty(combatant, state, 'comatose_status_treatment')) return true;
 
   // Evaluate dynamic status immunity rules
   if (typeof combatantOrAbilityId !== 'string') {
