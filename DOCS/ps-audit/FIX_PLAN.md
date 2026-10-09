@@ -166,7 +166,7 @@ with the reason.
   Cleaner, Sand Spit, Seed Sower (on_damage_taken now gets the session), Supersweet Syrup, Wind Power, Hospitality.
   Steam Engine was already done.
 - [x] Heal rounding (see git log "Heal rounding"): Regenerator and Cheek Pouch heal floor(max HP / 3) (PS heal(baseMaxhp
-  / 3)), not floor(max HP x 0.33). Cheek Pouch still ignores Heal Block (PARTLY).
+  / 3)), not floor(max HP x 0.33). Cheek Pouch vs Heal Block: see git log "Cheek Pouch vs Heal Block".
 - [x] Form abilities can't be suppressed or copied (see git log "Form abilities can't be suppressed"): Multitype, RKS
   System, Power Construct, Stance Change, Zero to Hero get unsuppressable + cannot_be_copied (PS cantsuppress etc.).
 - [x] Re-checked / out of scope: Embody Aspect (FIXED 75353e4 with Ogerpon), Max moves (WONTFIX: no Dynamax).

@@ -421,3 +421,18 @@ describe('Stalwart / Propeller Tail ignore redirection (PS stalwart / propellert
     expect(fm({ custom_ability })).toEqual([181, 200]);
   });
 });
+
+describe('Cheek Pouch vs Heal Block (PS cheekpouch.onEatItem this.heal(); healblock.onTryHeal)', () => {
+  const eat = (extra: Record<string, any>) => {
+    const a = mon('a', 'player', { max_hp: 300, current_hp: 140, held_item_id: 'oran-berry', status_conditions: [{ type: 'Heal Block', is_volatile: true }], ...extra });
+    checkAndTriggerHPMilestones(a, [a], { field_effects: {} }, {}, {}, {}, [], 160);
+    return a.current_hp;
+  };
+  it('official: under Heal Block neither the Oran Berry nor Cheek Pouch heals', () => {
+    expect(eat({ ability_id: 'cheek-pouch' })).toBe(140);
+  });
+  it('homebrew: a custom ability with cheek_pouch_active is blocked too', () => {
+    const custom_ability = { name: 'Snack Pouch', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'cheek_pouch_active', parameters: {} }] }] };
+    expect(eat({ ability_id: 'snack-pouch', custom_ability })).toBe(140);
+  });
+});

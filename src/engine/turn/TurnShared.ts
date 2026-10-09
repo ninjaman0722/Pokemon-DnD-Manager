@@ -321,7 +321,8 @@ export function checkAndTriggerHPMilestones(
         applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
 
         if (c.held_item_consumed && isBerry) {
-          if (checkDynamicProperty(c, engineContext, 'cheek_pouch_active')) {
+          // PS cheekpouch.onEatItem: this.heal(), which Heal Block stops (healblock.onTryHeal)
+          if (checkDynamicProperty(c, engineContext, 'cheek_pouch_active') && !checkDynamicProperty(c, engineContext, 'block_healing')) {
             const cheekHeal = Math.floor(c.max_hp / 3) // PS cheekpouch.onEatItem: heal(baseMaxhp / 3);
             c.current_hp = Math.min(c.max_hp, c.current_hp + cheekHeal);
             hpUpdates[c.id] = c.current_hp;

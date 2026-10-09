@@ -263,6 +263,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - PS: cheekpouch.onEatItem — "this.heal(pokemon.baseMaxhp / 3);"
   - fix: use max_hp / 3.
   - PARTLY (Wave 7, git log "Heal rounding"): floor(maxhp / 3) now; Heal Block still not checked
+  - FIXED (Wave 7, git log "Cheek Pouch vs Heal Block": the extra heal checks block_healing)
 
 ### chilling-neigh
 - [wrong-scope] [low] Triggers on non-move KOs (see beast-boost).
