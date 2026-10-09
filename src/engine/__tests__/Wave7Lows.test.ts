@@ -204,3 +204,17 @@ describe('Berserk / Anger Shell: not under Sheer Force, and healing berries wait
     expect([r.f.current_hp, r.f.stat_stages]).toEqual([141, { defense: 1 }]);
   });
 });
+
+describe('Pinch berries at exactly half HP (PS data/items.ts oranberry / sitrusberry onUpdate: hp <= maxhp / 2)', () => {
+  it('official: a Tackle (19) from 119 leaves 100 / 200: the Oran Berry heals 10, the Sitrus Berry 50', () => {
+    expect(turn('Tackle', {}, { current_hp: 119, held_item_id: 'oran-berry' }).f.current_hp).toBe(110);
+    expect(turn('Tackle', {}, { current_hp: 119, held_item_id: 'sitrus-berry' }).f.current_hp).toBe(150);
+    expect(turn('Tackle', {}, { current_hp: 120, held_item_id: 'sitrus-berry' }).f.current_hp).toBe(101);
+  });
+  it('homebrew: a custom berry at <= 50% (homebrew could already say Less Than or Equal To)', () => {
+    const custom_held_item = { name: 'Plum Berry', triggers: [{ event: { id: 'on_hp_drops_below', parameters: { threshold: 50 } },
+      conditions: [{ id: 'check_hp_percent', parameters: { target: 'self', operator: 'Less Than or Equal To', threshold: 50 } }],
+      actions: [{ id: 'restore_hp', parameters: { target: 'self', heal_type: 'Flat HP', amount: '20' } }, { id: 'consume_held_item', parameters: { target: 'self' } }] }] };
+    expect(turn('Tackle', {}, { current_hp: 119, held_item_id: 'plum-berry', custom_held_item }).f.current_hp).toBe(120);
+  });
+});

@@ -859,7 +859,7 @@ export const ItemMechanics: Record<string, Rule[]> = {
     {
       event: { id: "on_hp_drops_below", parameters: { threshold: 50 } },
       conditions: [
-        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than", threshold: 50 }, group: 0 },
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 50 }, group: 0 },
         { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
       ],
       actions: [
@@ -870,7 +870,7 @@ export const ItemMechanics: Record<string, Rule[]> = {
     {
       event: { id: "on_hp_drops_below", parameters: { threshold: 50 } },
       conditions: [
-        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than", threshold: 50 }, group: 1 },
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 50 }, group: 1 },
         { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
       ],
       actions: [
@@ -883,7 +883,7 @@ export const ItemMechanics: Record<string, Rule[]> = {
     {
       event: { id: "on_hp_drops_below", parameters: { threshold: 50 } },
       conditions: [
-        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than", threshold: 50 }, group: 0 },
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 50 }, group: 0 },
         { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
       ],
       actions: [
@@ -894,7 +894,7 @@ export const ItemMechanics: Record<string, Rule[]> = {
     {
       event: { id: "on_hp_drops_below", parameters: { threshold: 50 } },
       conditions: [
-        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than", threshold: 50 }, group: 1 },
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 50 }, group: 1 },
         { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
       ],
       actions: [

@@ -242,6 +242,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:620, 631, 644, 655 (`operator: "Less Than"`).
   - PS: data/items.ts sitrusberry.onUpdate: "if (pokemon.hp <= pokemon.maxhp / 2) { pokemon.eatItem();"
   - fix: change to "Less Than or Equal To".
+  - FIXED (Wave 7, git log "Pinch berries": check_hp_percent Less Than or Equal To 50)
 
 ### poke-ball … park-ball (27 balls)
 - No findings (PS balls have no battle handlers; catching is out of scope).
