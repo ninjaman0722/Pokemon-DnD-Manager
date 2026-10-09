@@ -170,6 +170,13 @@ with the reason.
 - [x] Form abilities can't be suppressed or copied (see git log "Form abilities can't be suppressed"): Multitype, RKS
   System, Power Construct, Stance Change, Zero to Hero get unsuppressable + cannot_be_copied (PS cantsuppress etc.).
 - [x] Re-checked / out of scope: Embody Aspect (FIXED 75353e4 with Ogerpon), Max moves (WONTFIX: no Dynamax).
+Recount after these commits: low 82 open + 6 PARTLY, 76 FIXED, 1 WONTFIX (high and med: 0 open). Next groups, by
+how visible they are: KO abilities triggering on non-move KOs (Beast Boost, Moxie, Chilling / Grim Neigh, As One);
+the Sheer Force exception (Anger Shell, Berserk); pinch berries at <= 50% / <= 25% (on_hp_drops_below uses <);
+hazard drops credited to the setter (Defiant / Competitive vs Sticky Web); Stockpile / Spit Up / Swallow; Tar Shot;
+the remaining badge-only abilities (Stakeout, Rivalry, Liquid Voice, Stench, Toxic Debris, Wonder Skin, Forewarn,
+Forecast, Illusion, Hunger Switch); doubles-only ally abilities (Receiver / Power of Alchemy, Battery / Power Spot,
+Symbiosis, Telepathy).
 
 ## Not in scope without Kendon
 Kendon's decisions (Oct 2026):
