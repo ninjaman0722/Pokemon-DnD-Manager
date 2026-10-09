@@ -599,6 +599,7 @@ None of these ids are in DOCS/moves_backlog.json (that file lists the 232 existi
   - ours: absent from src/engine/data/MoveMechanics.ts; no engine code by id.
   - PS: data/moves.ts — e.g. foulplay "overrideOffensivePokemon: 'target',"; knockoff onBasePower "return this.chainModify(1.5);" (when the target holds a removable item); tailwind "sideCondition: 'tailwind',"; outrage self "volatileStatus: 'lockedmove',"; fakeout onTry "if (source.activeMoveActions > 1) {".
   - fix: add MoveMechanics entries per group below (start with the variable-power, lock-in, side/field, Fake Out, Sucker Punch, Knock Off, U-turn-style and crash groups).
+  - FIXED 40d2c35 (Wave 6): every standard move is handled (`node scripts/list-unhandled-moves.mjs`: 3 left, Celebrate, Happy Hour, Splash, which have no battle effect; Future Sight / Doom Desire d9a37d2, Order Up c7939f2 last). The 53 Past moves stay out of scope (not in Gen 9 play; FIX_PLAN Wave 6).
 
 Standard (188), grouped by first matching mechanic:
 - **Side conditions (screens, Tailwind, hazards, guards, pledges)** (3): lightscreen, reflect, tailwind

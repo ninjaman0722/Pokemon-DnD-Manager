@@ -93,6 +93,9 @@ Wire the badge-only abilities to existing engine properties where the engine sup
 - 4 Embody Aspect abilities: done with the Ogerpon signature Terastallization (75353e4).
 
 ## Wave 6 progress
+**DONE (Oct 2026, 40d2c35).** Gaps closed at the end: Throat Chop / Taunt / Heal Block / Disable / Assault Vest grey
+moves out in both pickers (ec9cfe6), Liquid Ooze vs Strength Sap and Present's full-HP heal failing (52f5253), Mega
+Launcher Heal Pulse (b5890af), Eject Pack on a mid-turn switch-in (40d2c35). The Past moves are out of scope.
 Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS fields, no MoveMechanics entry needed):
 - [x] Side conditions (Reflect, Light Screen: generic PS_SIDE; Tailwind: MoveMechanics).
 - [x] Weather / terrain / rooms: generic PS_FIELD (move.weather / terrain / pseudoWeather). Not re-tested move by move.
@@ -109,7 +112,7 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
   confusion / sleep ends an Outrage-style lock (confused only on its last turn); the turn preview shows Echoed Voice /
   Fusion / Round boosts (incl. Round's call-forward order) and Follow Me / Rage Powder redirection (see git log
   "Wave 6 shortcuts").
-- [ ] Special secondaries; misc flags; other onX handlers (see moves.md part 4). Inventory (`node scripts/list-unhandled-moves.mjs`:
+- [x] Special secondaries; misc flags; other onX handlers (see moves.md part 4). Inventory (`node scripts/list-unhandled-moves.mjs`:
   standard Gen 9 PS moves with handler code or misc flags, no non-empty MoveMechanics entry, not named in engine code,
   not covered generically): 71 moves, grouped by mechanic, groups ordered by how many species learn them (PS learnsets).
   Re-run after the Wave 6 move handler commits: 3 left (Celebrate, Happy Hour, Splash have no battle effect):
