@@ -3353,7 +3353,10 @@ export const MoveMechanics: Record<string, Rule[]> = {
     },
     {
       "event": { "id": "passive", "parameters": {} },
-      "conditions": [{ "id": "check_species", "parameters": { "target": "self", "species_id": "greninja-ash" } }],
+      // PS watershuriken.basePowerCallback / battlebond.onModifyMove: Greninja-Ash with Battle Bond, not transformed
+      "conditions": [{ "id": "check_species", "parameters": { "target": "self", "species_id": "greninja-ash" } },
+        { "id": "check_ability", "parameters": { "target": "self", "operator": "Equal To", "value": "battle-bond" } },
+        { "id": "check_combatant_field", "parameters": { "target": "self", "field": "transformed", "operator": "False" } }],
       "actions": [{ "id": "move_override", "parameters": { "base_power": 20, "hits": 3 } }]
     }
   ],

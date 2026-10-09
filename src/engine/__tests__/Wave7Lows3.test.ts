@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { StatusMechanics } from '../data/statuses';
-import { disabledMoveReason, passedState } from '../battleSetup';
+import { disabledMoveReason, getMultiHitRange, passedState } from '../battleSetup';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100) => ({ name, type, category, power, accuracy, pp: 10 });
@@ -14,7 +14,7 @@ const moves: Record<string, any> = {
   'Aqua Ring': mv('Aqua Ring', 'water', 'status', 0, null), 'Salt Cure': mv('Salt Cure', 'rock', 'physical', 40),
   Attract: mv('Attract', 'normal', 'status', 0), 'Baton Pass': mv('Baton Pass', 'normal', 'status', 0, null),
   'Shed Tail': mv('Shed Tail', 'normal', 'status', 0, null), 'Power Trick': mv('Power Trick', 'psychic', 'status', 0, null),
-  'Stuff Cheeks': mv('Stuff Cheeks', 'normal', 'status', 0, null), 'Power Shift': mv('Power Shift', 'normal', 'status', 0, null), 'Speed Swap': mv('Speed Swap', 'psychic', 'status', 0, null)
+  'Water Shuriken': { ...mv('Water Shuriken', 'water', 'special', 15), priority: 1 }, 'Stuff Cheeks': mv('Stuff Cheeks', 'normal', 'status', 0, null), 'Power Shift': mv('Power Shift', 'normal', 'status', 0, null), 'Speed Swap': mv('Speed Swap', 'psychic', 'status', 0, null)
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -162,5 +162,25 @@ describe('Stuff Cheeks needs and eats a Berry (PS data/moves.ts stuffcheeks onTr
     const md = { moves_details: { ...moves, Munch } };
     expect(turn('Munch', { ...md, current_hp: 100, held_item_id: 'sitrus-berry' }).a.current_hp).toBe(150);
     expect(turn('Munch', { ...md, held_item_id: 'leftovers' }).a.stat_stages.defense || 0).toBe(0);
+  });
+});
+
+describe('Water Shuriken as Ash-Greninja needs Battle Bond and no Transform (PS watershuriken.basePowerCallback, battlebond.onModifyMove)', () => {
+  const ash = (extra: Record<string, any> = {}) => mon('a', 'player', { species_id: 'greninja-ash', name: 'Greninja-Ash', ability_id: 'battle-bond', ...extra });
+  it('official: Greninja-Ash with Battle Bond: 3 hits of 20 BP (each floor(22 * 20 / 50) + 2 = 10, STAB 15: 45 in all)', () => {
+    expect(getMultiHitRange('Water Shuriken', ash())).toMatchObject({ minHits: 3, maxHits: 3 });
+    expect(200 - turn('Water Shuriken', { species_id: 'greninja-ash', name: 'Greninja-Ash', ability_id: 'battle-bond' }).f.current_hp).toBe(45);
+  });
+  it('official: without Battle Bond (ability lost) or once transformed, it is a normal 2-5 hit, 15 BP move', () => {
+    expect(getMultiHitRange('Water Shuriken', ash({ ability_id: 'none' }))).toMatchObject({ minHits: 2, maxHits: 5 });
+    expect(getMultiHitRange('Water Shuriken', ash({ transformed: true }))).toMatchObject({ minHits: 2, maxHits: 5 });
+  });
+  it('homebrew: a custom move_override gated on check_ability (homebrew could already)', () => {
+    const Star = { ...mv('Star', 'water', 'special', 15), custom: true, priority: 0, flags: ['protect'], triggers: [
+      { event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'multi_hit_move', parameters: { min_hits: 2, max_hits: 5 } }] },
+      { event: { id: 'passive', parameters: {} }, conditions: [{ id: 'check_ability', parameters: { target: 'self', operator: 'Equal To', value: 'battle-bond' } }],
+        actions: [{ id: 'move_override', parameters: { hits: 3 } }] }] };
+    expect(getMultiHitRange('Star', mon('a', 'player', { ability_id: 'battle-bond', moves_details: { Star } }))).toMatchObject({ minHits: 3 });
+    expect(getMultiHitRange('Star', mon('a', 'player', { moves_details: { Star } }))).toMatchObject({ minHits: 2, maxHits: 5 });
   });
 });

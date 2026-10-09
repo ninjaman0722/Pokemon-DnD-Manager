@@ -490,6 +490,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [wrong-scope] [low] The Ash-Greninja override checks species only; PS also requires the Battle Bond ability and not transformed.
   - PS: data/moves.ts watershuriken basePowerCallback — "if (pokemon.species.name === 'Greninja-Ash' && pokemon.hasAbility('battlebond') && !pokemon.transformed) { return move.basePower + 5;"
   - fix: add a `check_ability battle-bond` condition.
+  - FIXED (Wave 7, git log "Water Shuriken"): the move_override also needs check_ability battle-bond and transformed False
 
 ### shed-tail (4263)
 - [wrong-value] [med] The substitute gets HP = the cost (floor(maxHP/2)); PS charges ceil(maxHP/2) and the substitute has floor(maxHP/4). The HP check also uses floor instead of ceil.
