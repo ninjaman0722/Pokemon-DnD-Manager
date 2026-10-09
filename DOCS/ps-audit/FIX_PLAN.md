@@ -197,7 +197,7 @@ with the reason.
   rowap-berry-extra / sticky-barb-holder ids deleted (git log "Metal Powder"), Color Change with a type it already has
   (git log "Color Change"). Re-checked as already fixed, with regression tests: Toxic's 15/16 cap, Pixilate's
   noModifyType list, Sand Rush's sandstorm immunity.
-Recount after these commits (script over DOCS/ps-audit/[aim]*.md): low 51 open + 4 PARTLY, 109 FIXED, 1 WONTFIX
+Recount after these commits (script over DOCS/ps-audit/[aim]*.md): low 49 open + 4 PARTLY, 111 FIXED, 1 WONTFIX
 (high and med: 0 open). Next groups: Forewarn (display only: reveal the foe's strongest move, ties rolled); aura
 stacking (Dark / Fairy Aura apply once); Mold Breaker gaps (Damp vs explosions, Aroma Veil volatiles, Ice Scales,
 Mycelium Might's ignoreAbility); self-inflicted drop scope (Flower Veil, Curious Medicine on the holder); residual
