@@ -16,6 +16,7 @@ export interface FormChange {
   weight?: number;         // the new form's weight in kg
   revertOn?: string;       // 'Faint', 'Switch Out' or 'Faint or Switch Out'
   moves?: Record<string, Record<string, any>>; // PS id of a known move -> the move it becomes (Iron Head -> Behemoth Blade)
+  toggle?: boolean;        // already in that form: go back to the base form instead (Hunger Switch)
 }
 
 /**
@@ -28,6 +29,8 @@ export interface FormChange {
 export function applyFormChange(c: any, fc: FormChange): boolean {
   if (fc.revert) return revertForm(c);
   const speciesId = fc.speciesId || (fc.suffix ? `${c.form_base?.species_id ?? c.species_id}${fc.suffix}` : '');
+  // PS hungerswitch.onResidual: Morpeko <-> Morpeko-Hangry
+  if (fc.toggle && c.form_base && speciesId && String(c.species_id).toLowerCase() === speciesId.toLowerCase()) return revertForm(c);
 
   if (!c.form_base) {
     c.form_base = {

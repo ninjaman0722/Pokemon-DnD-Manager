@@ -2024,35 +2024,15 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS forecast.onWeatherChange / onStart: Castform-Sunny in sun, -Rainy in rain, -Snowy in hail / snow, else Castform
+  // (pokemon.effectiveWeather; checked at turn start and end here)
   "forecast": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name] shifts its type and Forme in Sun, Rain, or Snow!"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "forecast_active",
-          "parameters": {}
-        }
-      ]
-    }
+    {"event": {"id": "on_form_shift", "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "operator": "Equal To", "species_id": "castform", "include_forms": "true"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Equal To", "weather_value": "Sun"}}, {"id": "check_form", "parameters": {"target": "self", "operator": "Not Equal To", "form_suffix": "-sunny"}}], "actions": [{"id": "change_form", "parameters": {"target": "self", "species_id": "castform-sunny", "types": "fire", "revert_on": "Switch Out", "log_text": "🌦️ [name] transformed!"}}]},
+    {"event": {"id": "on_form_shift", "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "operator": "Equal To", "species_id": "castform", "include_forms": "true"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Equal To", "weather_value": "Rain"}}, {"id": "check_form", "parameters": {"target": "self", "operator": "Not Equal To", "form_suffix": "-rainy"}}], "actions": [{"id": "change_form", "parameters": {"target": "self", "species_id": "castform-rainy", "types": "water", "revert_on": "Switch Out", "log_text": "🌦️ [name] transformed!"}}]},
+    {"event": {"id": "on_form_shift", "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "operator": "Equal To", "species_id": "castform", "include_forms": "true"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Equal To", "weather_value": "Snow"}}, {"id": "check_form", "parameters": {"target": "self", "operator": "Not Equal To", "form_suffix": "-snowy"}}], "actions": [{"id": "change_form", "parameters": {"target": "self", "species_id": "castform-snowy", "types": "ice", "revert_on": "Switch Out", "log_text": "🌦️ [name] transformed!"}}]},
+    {"event": {"id": "on_form_shift", "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "operator": "Equal To", "species_id": "castform", "include_forms": "true"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Equal To", "weather_value": "Hail"}}, {"id": "check_form", "parameters": {"target": "self", "operator": "Not Equal To", "form_suffix": "-snowy"}}], "actions": [{"id": "change_form", "parameters": {"target": "self", "species_id": "castform-snowy", "types": "ice", "revert_on": "Switch Out", "log_text": "🌦️ [name] transformed!"}}]},
+    {"event": {"id": "on_form_shift", "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "operator": "Equal To", "species_id": "castform", "include_forms": "true"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Not Equal To", "weather_value": "Sun"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Not Equal To", "weather_value": "Rain"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Not Equal To", "weather_value": "Snow"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Not Equal To", "weather_value": "Hail"}}], "actions": [{"id": "change_form", "parameters": {"target": "self", "revert": "True", "log_text": "🌦️ [name] transformed!"}}]},
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "forecast_active", "parameters": {}}]}
   ],
   "forewarn": [
     {
@@ -2830,22 +2810,10 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS hungerswitch.onResidual (order 29): Morpeko and Morpeko-Hangry swap every end of turn; flags failroleplay, noreceiver, noentrain, notrace
   "hunger-switch": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Hunger Switch is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "on_turn_end", "parameters": {"residual_order": 29}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "operator": "Equal To", "species_id": "morpeko", "include_forms": "true"}}], "actions": [{"id": "change_form", "parameters": {"target": "self", "species_id": "morpeko-hangry", "toggle": true, "revert_on": "Switch Out", "log_text": "🍽️ [name] transformed!"}}]},
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "cannot_be_copied", "parameters": {}}]}
   ],
   "hustle": [
     {
@@ -3162,22 +3130,10 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts illusion: onBeforeSwitchIn disguise as the last healthy party member, broken by a damaging hit
+  // (TurnShared illusion_on_entry, TurnMoveExecutor); flags failroleplay, noreceiver, noentrain, notrace, failskillswap
   "illusion": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Illusion is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "illusion_on_entry", "parameters": {}}, {"id": "cannot_be_copied", "parameters": {}}]}
   ],
   "immunity": [
     {

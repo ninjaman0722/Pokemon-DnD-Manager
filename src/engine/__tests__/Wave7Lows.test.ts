@@ -338,3 +338,34 @@ describe('Badge-only abilities, wired 2 (PS data/abilities.ts stakeout, rivalry,
     expect(turn('Tackle', {}, { custom_ability: fog }).res.rolls.find((x: any) => x.key.startsWith('willHit_a'))?.chance).toBe(30);
   });
 });
+
+describe('Form and disguise abilities (PS data/abilities.ts illusion, forecast, hungerswitch)', () => {
+  it('official: Illusion disguises the entrant as the last healthy party member; a damaging hit breaks it', () => {
+    const a = mon('a', 'player'), f = mon('f', 'opponent'), g = mon('g', 'opponent', { ability_id: 'illusion' }), h = mon('h', 'opponent', { name: 'Zoroark Bait' });
+    const res = resolveTurn([a, f], [a, f, g, h], { active_pokemon_ids: ['a', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Splash', targetIds: ['a'] }, f: { pokemonId: 'f', type: 'SWITCH', newPokemonId: 'g' } } }, {});
+    expect(res.updatedCombatants!.find((c: any) => c.id === 'g')).toMatchObject({ illusion_active: true, illusion_target_id: 'h' });
+    const hit = turn('Tackle', {}, { ability_id: 'illusion', illusion_active: true });
+    expect([hit.f.illusion_active, hit.logs.some(l => /Illusion was broken/.test(l))]).toEqual([false, true]);
+  });
+  it('official: Forecast: Castform turns Fire in sun, Water in rain, Ice in snow, and back to Normal when the weather ends', () => {
+    const cast = (session: any, extra: Record<string, any> = {}) => turn('Splash', {}, { name: 'Castform', species_id: 'castform', ability_id: 'forecast', ...extra }, session).f;
+    expect([cast({ field_effects: { weather: 'Sun' } }), cast({ field_effects: { weather: 'Rain' } }), cast({ field_effects: { weather: 'Snow' } })].map(c => [c.species_id, c.types]))
+      .toEqual([['castform-sunny', ['fire']], ['castform-rainy', ['water']], ['castform-snowy', ['ice']]]);
+    const back = cast({}, { species_id: 'castform-rainy', types: ['water'], form_base: { species_id: 'castform', types: ['normal'], base_stats: null, stats: null } });
+    expect([back.species_id, back.types]).toEqual(['castform', ['normal']]);
+  });
+  it('official: Hunger Switch swaps Morpeko and Morpeko-Hangry at every end of turn (onResidual order 29)', () => {
+    const one = turn('Splash', { name: 'Morpeko', species_id: 'morpeko', ability_id: 'hunger-switch' }).a;
+    expect(one.species_id).toBe('morpeko-hangry');
+    const two = turn('Splash', { name: 'Morpeko', species_id: 'morpeko-hangry', ability_id: 'hunger-switch', form_base: one.form_base }).a;
+    expect(two.species_id).toBe('morpeko');
+  });
+  it('homebrew: a custom ability toggling a form each turn (change_form toggle)', () => {
+    const custom_ability = { name: 'Moody Moon', triggers: [{ event: { id: 'on_turn_end', parameters: {} }, conditions: [],
+      actions: [{ id: 'change_form', parameters: { target: 'self', species_id: 'lunar-new', types: 'dark', toggle: true } }] }] };
+    const one = turn('Splash', { custom_ability, species_id: 'lunar' }).a;
+    expect([one.species_id, one.types]).toEqual(['lunar-new', ['dark']]);
+    expect(turn('Splash', { custom_ability, species_id: 'lunar-new', types: ['dark'], form_base: one.form_base }).a.species_id).toBe('lunar');
+  });
+});

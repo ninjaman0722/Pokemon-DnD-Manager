@@ -1440,6 +1440,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
             // PS formeChange isPermanent (Tera Shift): the form's ability replaces the current one
             ability: params.ability_id || undefined,
             revertOn: params.revert_on && params.revert_on !== 'Never' ? params.revert_on : undefined,
+            toggle: params.toggle === true || norm(params.toggle) === 'true',
             logText: params.log_text
           });
         }

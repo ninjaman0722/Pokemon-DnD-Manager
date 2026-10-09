@@ -556,6 +556,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2204-2233; grep `forecast_active` outside data = 0 hits.
   - PS: forecast.onWeatherChange — "case 'sunnyday': case 'desolateland': if (pokemon.species.id !== 'castformsunny') forme = 'Castform-Sunny';"
   - fix: on_form_shift change_form rules per weather (like Ice Face).
+  - FIXED (Wave 7, git log "Illusion, Forecast": on_form_shift change_form to Castform-Sunny / -Rainy / -Snowy with the type, revert otherwise; checked at turn start and end, PS also on the weather change itself)
 
 ### forewarn
 - [missing-handler] [low] Badge only; doesn't reveal the foe's strongest move.
@@ -718,6 +719,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3029-3045.
   - PS: hungerswitch.onResidual — "const targetForme = pokemon.species.name === 'Morpeko' ? 'Morpeko-Hangry' : 'Morpeko';"
   - fix: on_turn_end change_form toggle.
+  - FIXED (Wave 7, git log "Illusion, Forecast": on_turn_end residual 29 change_form morpeko-hangry with the new `toggle`; Aura Wheel already followed the form)
 
 ### hustle
 - [missing-handler] [med] The 0.8× accuracy penalty never applies: the accuracy multiplier is evaluated without the move in context, so `check_move_category Physical` is always false.
@@ -772,6 +774,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3299-3315; `turn/TurnShared.ts:481` reads illusion_on_entry.
   - PS: illusion.onBeforeSwitchIn — "pokemon.illusion = possibleTarget;"
   - fix: add a passive illusion_on_entry action.
+  - FIXED (Wave 7, git log "Illusion, Forecast": the official entry gives illusion_on_entry + cannot_be_copied; the disguise is the last healthy party member from the roster)
 
 ### immunity
 - [extra-behaviour] [med] Also protects allies (X7).

@@ -243,6 +243,7 @@ export const ACTIONS: RuleActionDef[] = [
     label: 'Change Form',
     parameters: [
       { id: 'target', label: 'Target', type: 'target_selector' },
+      { id: 'toggle', label: 'Already in that form: change back (Hunger Switch)', type: 'boolean', default: false },
       { id: 'species_id', label: 'New Form Species ID', type: 'string', placeholder: 'e.g. rotom-heat' },
       { id: 'form_suffix', label: 'Or: Suffix Added to the Base Species', type: 'string', placeholder: 'e.g. -busted' },
       { id: 'revert', label: 'Or: Revert to the Base Form', type: 'select', options: ['False', 'True'] },

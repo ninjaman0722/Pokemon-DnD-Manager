@@ -618,7 +618,10 @@ export function handleEntryFieldResolution(
   // Illusion active entry disguise
   const hasIllusion = checkDynamicProperty(inCombatant, engineContext, 'illusion_on_entry');
   if (hasIllusion) {
-    const allies = activeStates.concat(session.combatants || []).filter(c => c.side === inCombatant.side && c.id !== inCombatant.id && c.current_hp > 0);
+    // PS illusion.onBeforeSwitchIn: the last party member (the active ones are moved to the front) that hasn't fainted
+    const party = roster.length ? roster : activeStates.concat(session.combatants || []);
+    const live = (c: any) => (activeStates.find(a => a.id === c.id) || c).current_hp > 0;
+    const allies = party.filter(c => c.side === inCombatant.side && c.id !== inCombatant.id && live(c));
     if (allies.length > 0) {
       const lastAlly = allies[allies.length - 1];
       inCombatant.illusion_active = true;
