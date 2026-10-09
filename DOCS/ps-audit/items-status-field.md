@@ -617,6 +617,7 @@ Engine: hazards are stored as booleans `field_effects.{player,opponent}Hazards[n
   - ours: fields.ts:771-803; TurnShared.ts:535.
   - PS: data/moves.ts stickyweb.condition.onSwitchIn: "this.boost({ spe: -1 }, pokemon, pokemon.side.foe.active[0], this.dex.getActiveMove('stickyweb'));"
   - fix: mark the hazard drop as opponent-caused.
+  - FIXED (Wave 7, already: foeCaused since 4d58866; test in git log "Sticky Web")
 
 ### all hazards
 - [missing-handler] [med] Heavy-Duty Boots doesn't exist, so nothing ignores hazards except abilities with `bypass_hazard` (TurnShared.ts:527).

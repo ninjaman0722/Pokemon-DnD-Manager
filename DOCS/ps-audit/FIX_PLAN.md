@@ -178,6 +178,7 @@ with the reason.
   check unless the move is multi-hit (PS onTryEatItem).
 - [x] Pinch berries (see git log "Pinch berries"): Oran / Sitrus eat at <= 50% (PS hp <= maxhp / 2); the 25% berries
   already used <=.
+- [x] Sticky Web vs Defiant / Competitive: already foe-caused (Wave 5 X6, 4d58866); regression test (git log "Sticky Web").
 Recount after these commits: low 82 open + 6 PARTLY, 76 FIXED, 1 WONTFIX (high and med: 0 open). Next groups, by
 how visible they are: KO abilities triggering on non-move KOs (Beast Boost, Moxie, Chilling / Grim Neigh, As One);
 the Sheer Force exception (Anger Shell, Berserk); pinch berries at <= 50% / <= 25% (on_hp_drops_below uses <);

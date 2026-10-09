@@ -218,3 +218,20 @@ describe('Pinch berries at exactly half HP (PS data/items.ts oranberry / sitrusb
     expect(turn('Tackle', {}, { current_hp: 119, held_item_id: 'plum-berry', custom_held_item }).f.current_hp).toBe(120);
   });
 });
+
+describe('Sticky Web counts as a foe\'s drop (PS stickyweb.condition.onSwitchIn boosts with source = pokemon.side.foe.active[0]; defiant / competitive onAfterEachBoost)', () => {
+  const enter = (gExtra: Record<string, any>) => {
+    const a = mon('a', 'player'), f = mon('f', 'opponent'), g = mon('g', 'opponent', gExtra);
+    const res = resolveTurn([a, f], [a, f, g], { active_pokemon_ids: ['a', 'f'], field_effects: { opponentHazards: { 'Sticky Web': 1 } },
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Splash', targetIds: ['a'] }, f: { pokemonId: 'f', type: 'SWITCH', newPokemonId: 'g' } } }, {});
+    return res.updatedCombatants!.find((c: any) => c.id === 'g').stat_stages;
+  };
+  it('official: a Defiant entrant gets -1 Speed and +2 Attack, a Competitive one +2 Sp. Atk (already: hazard drops are foeCaused since Wave 5 X6)', () => {
+    expect(enter({ ability_id: 'defiant' })).toEqual({ speed: -1, attack: 2 });
+    expect(enter({ ability_id: 'competitive' })).toEqual({ speed: -1, 'special-attack': 2 });
+  });
+  it('homebrew: a custom drop-punishing ability (defiant_trigger) reacts to Sticky Web too', () => {
+    const custom_ability = { name: 'Spite Web', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'defiant_trigger', parameters: {} }] }] };
+    expect(enter({ custom_ability })).toEqual({ speed: -1, attack: 2 });
+  });
+});

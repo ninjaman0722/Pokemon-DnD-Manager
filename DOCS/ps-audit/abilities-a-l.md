@@ -314,6 +314,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1114-1132; `turn/TurnShared.ts:535` runRules('on_enter_field', hazard rules, { attacker: inCombatant }).
   - PS: data/moves.ts stickyweb.condition.onSwitchIn — "this.boost({ spe: -1 }, pokemon, pokemon.side.foe.active[0], this.dex.getActiveMove('stickyweb'));" (foe is the source → Competitive/Defiant trigger).
   - fix: pass a foe as the source for hazard stat drops.
+  - FIXED (Wave 7, already: hazard rules run with isHazard, so modify_stat is foeCaused since Wave 5 X6 (4d58866); test in git log "Sticky Web")
 
 ### compound-eyes
 - no findings.
