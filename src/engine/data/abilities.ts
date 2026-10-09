@@ -3081,16 +3081,29 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {
       "event": {
         "id": "passive",
-        "parameters": {}
+        "parameters": {
+          "owner": "Target"
+        }
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "id": "check_is_target",
+          "parameters": {}
+        },
+        {
+          "id": "check_move_category",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "special"
+          }
+        }
+      ],
       "actions": [
         {
-          "id": "multiply_stat",
+          "id": "multiply_damage",
           "parameters": {
-            "target": "self",
-            "stat": "Sp. Def",
-            "multiplier": 2
+            "multiplier": 0.5,
+            "step": "Damage"
           }
         }
       ]
@@ -4099,6 +4112,27 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "actions": [
         {
           "id": "moves_last",
+          "parameters": {}
+        }
+      ]
+    },
+    {
+      "event": {
+        "id": "passive",
+        "parameters": {}
+      },
+      "conditions": [
+        {
+          "id": "check_move_category",
+          "parameters": {
+            "operator": "Equal To",
+            "value": "status"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "bypass_abilities",
           "parameters": {}
         }
       ]

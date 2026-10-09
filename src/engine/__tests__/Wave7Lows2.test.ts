@@ -69,3 +69,38 @@ describe('Aura stacking (PS data/abilities.ts darkaura / fairyaura onAnyBasePowe
     expect(200 - turn('Dark Pulse', { ...md, ...aura }, aura).f.current_hp).toBe(54);
   });
 });
+
+describe('Mold Breaker gaps (PS flags.breakable on damp, aromaveil, icescales; myceliummight.onModifyMove ignoreAbility)', () => {
+  const md = { moves_details: { ...moves, Explosion: mv('Explosion', 'normal', 'physical', 250), Taunt: mv('Taunt', 'dark', 'status', 0, 100),
+    Psyshock: mv('Psyshock', 'psychic', 'special', 80) } };
+  const taunted = (r: any) => r.f.status_conditions.some((s: any) => /taunt/i.test(s.type));
+  it('official: a Mold Breaker user\'s Explosion goes off next to Damp (250 BP: 112)', () => {
+    expect(turn('Explosion', md, { ability_id: 'damp' }).f.current_hp).toBe(200);
+    const r = turn('Explosion', { ...md, ability_id: 'mold-breaker' }, { ability_id: 'damp' });
+    expect([r.f.current_hp, r.a.current_hp]).toEqual([88, 0]);
+  });
+  it('official: Aroma Veil stops Taunt, but not a Mold Breaker user\'s', () => {
+    expect(taunted(turn('Taunt', md, { ability_id: 'aroma-veil' }))).toBe(false);
+    expect(taunted(turn('Taunt', { ...md, ability_id: 'mold-breaker' }, { ability_id: 'aroma-veil' }))).toBe(true);
+  });
+  it('official: Ice Scales halves special damage (Thunderbolt 41 -> 20) incl. Psyshock (37 -> 18), not under Mold Breaker (icescales.onSourceModifyDamage)', () => {
+    const scales = { ability_id: 'ice-scales' };
+    expect(200 - turn('Thunderbolt', md, scales).f.current_hp).toBe(20);
+    expect(200 - turn('Psyshock', md, scales).f.current_hp).toBe(18);
+    expect(200 - turn('Thunderbolt', { ...md, ability_id: 'mold-breaker' }, scales).f.current_hp).toBe(41);
+  });
+  it('official: Mycelium Might\'s Thunder Wave ignores Volt Absorb; its Thunderbolt doesn\'t', () => {
+    const para = (r: any) => r.f.status_conditions.some((s: any) => /paraly/i.test(s.type));
+    expect(para(turn('Thunder Wave', {}, { ability_id: 'volt-absorb' }))).toBe(false);
+    expect(para(turn('Thunder Wave', { ability_id: 'mycelium-might' }, { ability_id: 'volt-absorb' }))).toBe(true);
+    expect(turn('Thunderbolt', { ability_id: 'mycelium-might' }, { ability_id: 'volt-absorb' }).f.current_hp).toBe(200);
+  });
+  it('homebrew: a custom Damp-like ability is broken by Mold Breaker; a custom status-move ability breaker', () => {
+    const hush = { ability_id: 'hush', custom_ability: { name: 'Hush', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'damp_explosion_block', parameters: {} }] }] } };
+    expect(turn('Explosion', md, hush).f.current_hp).toBe(200);
+    expect(turn('Explosion', { ...md, ability_id: 'mold-breaker' }, hush).f.current_hp).toBe(88);
+    const spores = { ability_id: 'spores', custom_ability: { name: 'Spores', triggers: [{ event: { id: 'passive', parameters: {} },
+      conditions: [{ id: 'check_move_category', parameters: { operator: 'Equal To', value: 'status' } }], actions: [{ id: 'bypass_abilities', parameters: {} }] }] } };
+    expect(turn('Thunder Wave', spores, { ability_id: 'volt-absorb' }).f.status_conditions.length).toBe(1);
+  });
+});

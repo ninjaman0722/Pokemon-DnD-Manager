@@ -144,6 +144,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - PS: data/abilities.ts myceliummight.onFractionalPriority / onModifyMove — "if (move.category === 'Status') { return -0.1; }" / "move.ignoreAbility = true;"
   - fix: passive moves_last + bypass_abilities, both conditioned on check_move_category Status.
   - PARTLY 17bd635: status moves go last in their bracket; ignoring the target's ability (move.ignoreAbility) is left
+  - FIXED (Wave 7, git log "Mold Breaker gaps"): its status moves bypass abilities: a passive bypass_abilities gated on check_move_category, read with the move by the executor (move_ignores_abilities)
 
 ### natural-cure
 - no finding.

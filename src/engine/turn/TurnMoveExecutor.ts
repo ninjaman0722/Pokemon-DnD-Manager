@@ -338,8 +338,10 @@ export function executeMoveAction(
   let isDamped = false;
   if (isExplosive) {
     const dampUser = activeStates.find((c: any) => {
+      // PS damp flags.breakable: a Mold Breaker user's explosion goes through (attacker = the user)
       const dampContext = {
         session,
+        attacker: actor,
         battleEngine: {
           weather: session.field_effects?.weather || 'Clear',
           combatants: activeStates
@@ -392,8 +394,11 @@ export function executeMoveAction(
   actor.move_hit = 0;
   // PS move.ignoreAbility (Moongeist Beam, Sunsteel Strike, Photon Geyser): Mold Breaker for this move only (a passive
   // bypass_abilities on the move; cleared at the end of the turn)
+  // Mycelium Might (PS myceliummight.onModifyMove: status moves get ignoreAbility) = the user's own passive
+  // bypass_abilities gated on this move
   actor.move_ignores_abilities = rules.some((r: any) => r.event?.id === 'passive' &&
-    (r.actions || []).some((a: any) => a.id === 'bypass_abilities'));
+    (r.actions || []).some((a: any) => a.id === 'bypass_abilities')) ||
+    checkDynamicProperty(actor, { ...engineContext, move: moveData }, 'bypass_abilities');
   // PS pokemon.lastMove (Encore, Disable, Torment); cleared on switch-out
   if (!isDancerTriggered && !bouncedMove) {
     // PS metronome item condition.onTryMove: the same move again after it worked last time adds one to the streak

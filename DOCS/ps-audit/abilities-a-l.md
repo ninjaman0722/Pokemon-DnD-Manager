@@ -155,6 +155,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - PS: aromaveil — "flags: { breakable: 1 },"
   - fix: check doesAttackerBypassAbilities wherever volatile statuses are added.
   - PARTLY 70ce3aa: statuses through applyRuleResult/isImmuneToStatus honour Mold Breaker; Taunt/Encore/Torment moves are still unimplemented (Wave 3)
+  - FIXED (Wave 7, git log "Mold Breaker gaps"): already (Taunt is a generic PS volatile through isImmuneToStatus since Wave 3); regression test
 
 ### as-one-glastrier
 - [missing-handler] [med] The Unnerve half (block_item_effect berry) is only read by the turn preview, not the resolver, so foes still eat berries.
@@ -371,6 +372,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `turn/TurnMoveExecutor.ts:141-150` (no bypass check).
   - PS: damp — "flags: { breakable: 1 },"
   - fix: skip Damp when the user bypasses abilities.
+  - FIXED (Wave 7, git log "Mold Breaker gaps"): the Damp check passes the exploding user as the attacker, so a breakable Damp is ignored
 
 ### dancer
 - [wrong-scope] [low] Dance detection is a name substring ("dance"): Rain Dance (no dance flag in PS) triggers it; Aqua Step and Clangorous Soul (dance flag) don't.
@@ -767,6 +769,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3263-3281 (multiply_stat Sp. Def ×2).
   - PS: icescales.onSourceModifyDamage — "if (move.category === 'Special') { return this.chainModify(0.5);"
   - fix: multiply_damage 0.5 with check_is_target + check_move_category Special.
+  - FIXED (Wave 7, git log "Mold Breaker gaps"): 0.5x Damage-step multiply_damage on special moves (owner Target), so Psyshock is halved and Mold Breaker skips it
 
 ### illuminate
 - [missing-handler] [low] Badge only; Gen 9 Illuminate blocks accuracy drops and ignores the target's evasion.
