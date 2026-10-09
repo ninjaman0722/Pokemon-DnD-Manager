@@ -551,6 +551,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [wrong-scope] [low] Swaps `stats.attack/defense` permanently on the combatant (and re-swaps on every use); PS uses a volatile that ends on switch-out. Same pattern for speed-swap (raw stats).
   - PS: data/moves.ts powertrick "volatileStatus: 'powertrick'," condition onRestart "pokemon.removeVolatile('Power Trick');" (it is a volatile, so switching out ends it).
   - fix: store the swap as a volatile that revertCombatantState undoes.
+  - FIXED (Wave 7, git log "Power Trick"): swap_stats_move swaps stored_stats (getEffectiveStat reads them; they end on switch-out, using it again swaps back); Power Shift is Attack / Defense only (PS gen 9), Speed Swap swaps stored Speed. Before, all three wrote an unused `stats` field and did nothing
 
 ### Entries that are empty stubs (no rule, no engine code) — [missing-handler] (backlog: all 108 empty entries are listed in DOCS/moves_backlog.json)
 Each line: ids — PS behaviour (PS data/moves.ts key + decisive field). Severity in brackets. Ours: the entry has `on_attack_hit` with `actions: []`; grep shows no engine code for the id.

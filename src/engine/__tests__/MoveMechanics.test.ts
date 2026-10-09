@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { MoveMechanics } from '../data/MoveMechanics';
+import { getEffectiveStat } from '../DamageCalculator';
 
 const createMockPokemon = (id: string, side: 'player' | 'opponent', extra = {}): any => ({
   id,
@@ -281,8 +282,9 @@ describe('VTT Complex Moves Archetypes Integration Tests', () => {
     const postAttacker = res.updatedCombatants!.find(c => c.id === 'attacker');
     const postTarget = res.updatedCombatants!.find(c => c.id === 'target');
 
-    expect(postAttacker.stats.speed).toBe(50);
-    expect(postTarget.stats.speed).toBe(200);
+    // PS speedswap.onHit swaps storedStats.spe (an unused `stats` field before): the stored Speeds trade places
+    expect(postAttacker.stored_stats.speed).toBe(getEffectiveStat(target, 'speed', undefined, false, false, true, false));
+    expect(postTarget.stored_stats.speed).toBe(getEffectiveStat(attacker, 'speed', undefined, false, false, true, false));
   });
 
   // 7. Protect + Contact Punishment

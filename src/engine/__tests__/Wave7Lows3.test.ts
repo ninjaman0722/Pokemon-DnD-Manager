@@ -13,13 +13,14 @@ const moves: Record<string, any> = {
   Nightmare: mv('Nightmare', 'ghost', 'status', 0), Ingrain: mv('Ingrain', 'grass', 'status', 0, null),
   'Aqua Ring': mv('Aqua Ring', 'water', 'status', 0, null), 'Salt Cure': mv('Salt Cure', 'rock', 'physical', 40),
   Attract: mv('Attract', 'normal', 'status', 0), 'Baton Pass': mv('Baton Pass', 'normal', 'status', 0, null),
-  'Shed Tail': mv('Shed Tail', 'normal', 'status', 0, null)
+  'Shed Tail': mv('Shed Tail', 'normal', 'status', 0, null), 'Power Trick': mv('Power Trick', 'psychic', 'status', 0, null),
+  'Power Shift': mv('Power Shift', 'normal', 'status', 0, null), 'Speed Swap': mv('Speed Swap', 'psychic', 'status', 0, null)
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
   base_stats: { ...stats, speed: side === 'player' ? 150 : 100 }, stat_stages: {}, status_conditions: [], turns_on_field: 1, moves_details: moves, ...extra
 });
-const selfMoves = ['Splash', 'Ingrain', 'Aqua Ring', 'Baton Pass', 'Shed Tail'];
+const selfMoves = ['Splash', 'Ingrain', 'Aqua Ring', 'Baton Pass', 'Shed Tail', 'Power Trick', 'Power Shift'];
 const turn = (move: string, user: Record<string, any> = {}, foe: Record<string, any> = {}, session: any = {}, answers: any = {}) => {
   const a = mon('a', 'player', user), f = mon('f', 'opponent', foe);
   const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'], ...session,
@@ -117,5 +118,29 @@ describe('Baton Pass hands on the stages and the copyable volatiles (PS data/mov
     const hb = pass('Relay', { ...user, moves_details: { ...moves, Relay: relay('baton-pass') } });
     expect([hb.b!.stat_stages, types(hb.b)]).toEqual([{ attack: 2 }, ['Burned', 'Focus Energy', 'Leech Seed', 'Aqua Ring', 'Confused']]);
     expect(pass('Relay', { ...user, moves_details: { ...moves, Relay: relay('standard') } }).b).toBeNull();
+  });
+});
+
+describe('Power Trick / Power Shift / Speed Swap swap the stored stats until switch-out (PS data/moves.ts powertrick / powershift condition, speedswap.onHit)', () => {
+  // base Defense 150: 2 * 150 + 31 = 331 / 2 + 5 = 170 at L50; Attack 120
+  const tank = { base_stats: { ...stats, defense: 150, speed: 150 } };
+  it('official: Power Trick makes Attack 170 / Defense 120; the next Tackle deals floor(floor(22 * 40 * 170 / 120) / 50) + 2 = 26; again swaps back', () => {
+    const one = turn('Power Trick', tank);
+    expect(one.a.stored_stats).toEqual({ attack: 170, defense: 120 });
+    expect(200 - turn('Tackle', { ...tank, stored_stats: one.a.stored_stats }).f.current_hp).toBe(26);
+    expect(turn('Power Trick', { ...tank, stored_stats: one.a.stored_stats }).a.stored_stats).toEqual({ attack: 120, defense: 170 });
+  });
+  it('official: Power Shift swaps Attack and Defense only (PS gen 9 powershift), not the special stats', () => {
+    expect(turn('Power Shift', { base_stats: { ...stats, defense: 150, 'special-defense': 150 } }).a.stored_stats).toEqual({ attack: 170, defense: 120 });
+  });
+  it('official: Speed Swap trades the stored Speed (170 <-> 120), so the foe moves first next turn', () => {
+    const r = turn('Speed Swap', tank);
+    expect([r.a.stored_stats.speed, r.f.stored_stats.speed]).toEqual([120, 170]);
+  });
+  it('homebrew: a custom move with swap_stats_move attack_defense does the same', () => {
+    const Flip = { ...mv('Flip', 'normal', 'status', 0, null), custom: true, priority: 0, flags: [],
+      triggers: [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'swap_stats_move', parameters: { swap_type: 'attack_defense' } }] }] };
+    selfMoves.push('Flip');
+    expect(turn('Flip', { ...tank, moves_details: { ...moves, Flip } }).a.stored_stats).toEqual({ attack: 170, defense: 120 });
   });
 });

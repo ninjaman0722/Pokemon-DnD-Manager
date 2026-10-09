@@ -1,5 +1,5 @@
 import { addHazardLayer, broadcastBattleEvent, runRules, blocksIndirectDamage, evaluateFormula } from '../rules/RuleEvaluator';
-import { calculateBaseRawDamage, effectiveWeather, isFixedDamageMove, sideGuardBlocks, weatherBlocksMove } from '../DamageCalculator';
+import { calculateBaseRawDamage, effectiveWeather, getEffectiveStat, isFixedDamageMove, sideGuardBlocks, weatherBlocksMove } from '../DamageCalculator';
 import { rollFor, moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 import {
   doesAttackerBypassAbilities,
@@ -1418,30 +1418,22 @@ export function executeMoveAction(
       const swapAction = getMoveAction(moveName, 'swap_stats_move', moveData);
       if (swapAction) {
         const swapType = swapAction.parameters?.swap_type;
-        if (swapType === 'attack_defense') {
-          if (actor.stats) {
-            const tmp = actor.stats.attack;
-            actor.stats.attack = actor.stats.defense;
-            actor.stats.defense = tmp;
-            nextLogs.push(`🔄 ${actorLogName} swapped its own Attack and Defense!`);
-          }
-        } else if (swapType === 'power_shift') {
-          if (actor.stats) {
-            const tmpAtk = actor.stats.attack;
-            actor.stats.attack = actor.stats.defense;
-            actor.stats.defense = tmpAtk;
-            const tmpSpAtk = actor.stats.special_attack;
-            actor.stats.special_attack = actor.stats.special_defense;
-            actor.stats.special_defense = tmpSpAtk;
-            nextLogs.push(`🔄 ${actorLogName} shifted its own stats!`);
-          }
+        // The stored (unboosted) stats, which last until the Pokémon switches out (stored_stats; PS storedStats)
+        const stored = (c: any, stat: string) => getEffectiveStat(c, stat, engineContext, false, false, true, false);
+        const swapStored = (x: any, sx: string, y: any, sy: string) => {
+          const [vx, vy] = [stored(x, sx), stored(y, sy)];
+          x.stored_stats = { ...(x.stored_stats || {}), [sx]: vy };
+          y.stored_stats = { ...(y.stored_stats || {}), [sy]: vx };
+        };
+        if (swapType === 'attack_defense' || swapType === 'power_shift') {
+          // PS powertrick / powershift: a volatile that swaps storedStats atk and def; using it again (onRestart) ends
+          // it and swaps them back, and it ends on switch-out
+          swapStored(actor, 'attack', actor, 'defense');
+          nextLogs.push(`🔄 ${actorLogName} switched its Attack and Defense!`);
         } else if (swapType === 'speed') {
-          if (actor.stats && target.stats) {
-            const tmp = actor.stats.speed;
-            actor.stats.speed = target.stats.speed;
-            target.stats.speed = tmp;
-            nextLogs.push(`🔄 ${actorLogName} swapped raw Speed stats with ${targetLogName}!`);
-          }
+          // PS speedswap.onHit: the two swap storedStats.spe
+          swapStored(actor, 'speed', target, 'speed');
+          nextLogs.push(`🔄 ${actorLogName} switched Speed with ${targetLogName}!`);
         } else if (swapType === 'attack_special_attack_stages') {
           const userStages = { ...(actor.stat_stages || {}) };
           const targetStages = { ...(target.stat_stages || {}) };
