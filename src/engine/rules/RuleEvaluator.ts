@@ -186,6 +186,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_damage_category', label: 'Damage Category Is', parameters: [isOp, { id: 'value', label: 'Category', type: 'select', options: ['Attack Move', 'Non-Attack (Indirect)'] }] },
   { id: 'check_damage_will_ko', label: 'Damage Will KO Target', parameters: [] },
   { id: 'check_move_effectiveness', label: 'Move Effectiveness Is', parameters: [{ id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'value', label: 'Effectiveness Multiplier', type: 'number', default: 1.0 }] },
+  { id: 'check_status_value', label: 'A Number On Its Status Is (Stockpile layers; 0 without the status)', parameters: [target, { id: 'status_value', label: 'Status', type: 'string', placeholder: 'Stockpile' }, { id: 'field', label: 'Number', type: 'string', default: 'layers' }, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'value', label: 'Compare To', type: 'number', default: 0 }] },
   { id: 'check_combatant_field', label: 'Entity Custom Field Is', parameters: [target, { id: 'field', label: 'Field Name', type: 'string', placeholder: 'e.g. disguise_busted' }, { id: 'operator', label: 'Value', type: 'select', options: ['True', 'False', 'Null', 'Not Null', 'Equal To', 'Not Equal To', 'Less Than', 'Greater Than', 'Less Than or Equal To', 'Greater Than or Equal To'] }, { id: 'value', label: 'Compare To', type: 'string' }] },
   { id: 'check_original_move_type', label: 'Original Move Type Is', parameters: [isOp, { id: 'value', label: 'Type', type: 'dynamic_list', list_source: 'type' }] },
   { id: 'check_move_is_direct_damage', label: 'Move Is Direct Damage', parameters: [isOp] },
@@ -340,6 +341,9 @@ export function evaluateFormula(formula: string, user: CombatantState, target?: 
       const token = `[${prefix}.${stat}]`;
       if (parsed.includes(token)) parsed = parsed.split(token).join(String(getEffectiveStat(ent, stat, session)));
     }
+    // A number on one of its statuses, 0 without it: [user.status.stockpile.layers] (PS effectState.layers)
+    parsed = parsed.replace(new RegExp(`\\[${prefix}\\.status\\.([a-z0-9_ ]+)\\.([a-z_]+)\\]`, 'g'), (_m, s, field) =>
+      String(Number((ent.status_conditions || []).find((sc: any) => statusId(sc.type) === statusId(s))?.[field]) || 0));
     for (const stat of STAT_STAGE_KEYS) {
       parsed = parsed.split(`[${prefix}.stat_stage.${stat}]`).join(String(ent.stat_stages?.[stat] ?? 0));
     }
@@ -748,6 +752,14 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       if (targets.length === 0) return false;
       const has = targets.some(t => checkDynamicProperty(t, engineState(context), params.property_name, params.expected_params));
       return op === 'Equal To' ? has : !has;
+    }
+
+    case 'check_status_value': {
+      // PS stockpile.onTry: `source.volatiles['stockpile'].layers >= 3`
+      const resolved = subject();
+      if (!resolved) return false;
+      const entry = (resolved.status_conditions || []).find((sc: any) => statusId(sc.type) === statusId(params.status_value));
+      return compare(op, Number(entry?.[params.field || 'layers']) || 0, Number(params.value) || 0);
     }
 
     case 'check_combatant_field': {
@@ -2143,6 +2155,7 @@ export function newStatusEntry(t: any, app: { status: string; sourceId?: string;
   const id = statusId(type);
   const spec = StatusDurations[id] || {};
   const entry: any = { type, turns_active: 0, is_volatile: isVolatileStatus(type), ...(spec.values || {}) };
+  if (spec.max_layers || optionalNumber(app.params?.max_layers)) entry.layers = 1;
   // Encore / Disable lock onto the Pokémon's last move (PS effectState.move) and fail without a usable one
   if (spec.last_move) {
     const last = t.last_move_used;
@@ -2349,7 +2362,17 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     }
     // One major status at a time (PS pokemon.setStatus fails if it has one); no doubled volatiles. Any spelling.
     const blockedByMajor = isMajorStatus(app.status) && t.status_conditions.some((sc: any) => isMajorStatus(sc.type));
-    if (blockedByMajor || t.status_conditions.some((sc: any) => statusMatches(sc.type, app.status) && statusMatches(app.status, sc.type))) continue;
+    if (blockedByMajor) continue;
+    const existing = t.status_conditions.find((sc: any) => statusMatches(sc.type, app.status) && statusMatches(app.status, sc.type));
+    if (existing) {
+      // A layered condition stacks instead (PS stockpile.condition.onRestart: layers++ up to 3)
+      const maxLayers = optionalNumber(app.params?.max_layers) ?? StatusDurations[statusId(app.status)]?.max_layers;
+      if (maxLayers && (Number(existing.layers) || 1) < maxLayers) {
+        existing.layers = (Number(existing.layers) || 1) + 1;
+        res.badges.push(`✨ ${t.name}'s ${existing.type} rose to ${existing.layers}!`);
+      }
+      continue;
+    }
     const entry = newStatusEntry(t, app, state);
     if (!entry) {
       res.badges.push(`❌ But it failed against ${t.name}!`);

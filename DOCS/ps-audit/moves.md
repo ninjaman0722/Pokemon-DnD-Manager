@@ -477,6 +477,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-handler] [low] Stockpile's +1 Def/SpD comes from the translator but there is no stockpile counter, so Spit Up has 0 power and Swallow always heals 25% (PokéAPI `healing: 25`).
   - PS: data/moves.ts spitup "basePowerCallback(pokemon) { if (!pokemon.volatiles['stockpile']?.layers) return false; return pokemon.volatiles['stockpile'].layers * 100;"; swallow onHit "const healAmount = [0.25, 0.5, 1];".
   - fix: stockpile layers volatile; power/heal from layers; remove boosts on use.
+  - FIXED (Wave 7, git log "Stockpile": volatile Stockpile with layers (StatusDurations max_layers 3), [user.status.stockpile.layers], check_status_value; Spit Up 100 BP per layer, Swallow modify(maxhp, 1/4 | 1/2 | 1); both fail without it and take the boosts back)
 
 
 ### triple-kick (1623), triple-axel (4029), population-bomb (4170)
@@ -525,6 +526,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-handler] [low] −1 Speed only; no Fire-weakness doubling (PokéAPI `ailment: tar-shot` dropped).
   - PS: data/moves.ts tarshot condition onEffectiveness — "if (move.type !== 'Fire') return;" … "return typeMod + 1;"
   - fix: a `tar_shot` status that adds one Fire effectiveness step.
+  - FIXED (Wave 7, git log "Stockpile": volatile Tar Shot, passive extra_weakness Fire read by typeMultiplierIgnoringImmunity)
 
 ### stuff-cheeks (3626)
 - [missing-handler] [low] +2 Def from the translator, but it doesn't need or eat a held Berry.

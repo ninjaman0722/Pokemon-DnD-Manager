@@ -174,7 +174,9 @@ export const ACTIONS: RuleActionDef[] = [
       { id: 'duration_min', label: 'Or the DM rolls the turns, from', type: 'number', min: 1, max: 99 },
       { id: 'duration_max', label: 'to', type: 'number', min: 1, max: 99 },
       { id: 'replace', label: 'Replaces the current major status (Rest)', type: 'boolean', default: false },
-      { id: 'heal_percent', label: 'Heal % of max HP if it sticks (Rest)', type: 'number', min: 0, max: 100 }
+      { id: 'heal_percent', label: 'Heal % of max HP if it sticks (Rest)', type: 'number', min: 0, max: 100 },
+      // PS stockpile.condition.onRestart: using it again adds a layer ([user.status.<name>.layers], check_status_value)
+      { id: 'max_layers', label: 'Stacks: applying it again adds a layer, up to (Stockpile 3)', type: 'number', min: 2, max: 99 }
     ]
   },
   {
@@ -532,6 +534,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'fling_item', label: "Throw the User's Held Item (Fling: the item's status, or the target eats a Berry)", parameters: [] },
   { id: 'restore_item', label: 'Get Back the Item It Last Used Up (Recycle)', parameters: [{ id: 'target', label: 'Who', type: 'target_selector' }, { id: 'log_text', label: 'Log ([name], [item])', type: 'string' }] },
   { id: 'set_type', label: "Change Types (Soak, Reflect Type, Forest's Curse, Conversion, Conversion 2)", parameters: [{ id: 'target', label: 'Whose', type: 'target_selector' }, { id: 'mode', label: 'How', type: 'select', options: ['Replace', 'Add', 'Copy Target', 'First Move', 'Resist Target Last Move'] }, { id: 'types', label: 'Type(s) (comma list)', type: 'string', placeholder: 'e.g. water' }, { id: 'log_text', label: 'Log Message Override', type: 'string' }] },
+  { id: 'extra_weakness', label: 'Holder: Moves Of A Type Are Twice As Effective (Tar Shot: Fire; not through immunities)', parameters: [{ id: 'move_type', label: 'Move Type', type: 'dynamic_list', list_source: 'type' }] },
   { id: 'modify_type_effectiveness', label: 'Move: Its Own Type Matchups (Freeze-Dry: super effective on Water; Flying Press: also Flying)', parameters: [{ id: 'defender_type', label: 'On This Defending Type...', type: 'string', placeholder: 'water' }, { id: 'multiplier', label: '...It Counts As (x)', type: 'number', default: 2 }, { id: 'also_type', label: 'Also Count This Type\'s Matchup', type: 'string', placeholder: 'flying' }] },
   { id: 'protect_side', label: 'Protect This Side From the Move (Wide Guard; on a side condition, with conditions)', parameters: [{ id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: '🛡️ Wide Guard protected [name]!' }] },
   { id: 'swap_side_conditions', label: 'Swap Both Sides\' Hazards and Tailwind (Court Change)', parameters: [] },

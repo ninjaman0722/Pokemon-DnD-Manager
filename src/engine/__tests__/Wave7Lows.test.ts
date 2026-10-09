@@ -235,3 +235,70 @@ describe('Sticky Web counts as a foe\'s drop (PS stickyweb.condition.onSwitchIn 
     expect(enter({ custom_ability })).toEqual({ speed: -1, attack: 2 });
   });
 });
+
+describe('Stockpile, Spit Up, Swallow (PS data/moves.ts stockpile / spitup / swallow)', () => {
+  const extra: Record<string, any> = { Stockpile: mv('Stockpile', 'normal', 'status', 0, null), 'Spit Up': mv('Spit Up', 'normal', 'special', 0), Swallow: mv('Swallow', 'normal', 'status', 0, null) };
+  const use = (move: string, user: Record<string, any> = {}, target = move === 'Spit Up' ? 'f' : 'a') => {
+    const a = mon('a', 'player', user);
+    a.moves_details = { ...moves, ...extra, ...(user.moves_details || {}) };
+    const f = mon('f', 'opponent');
+    const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: [target] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, {});
+    const get = (id: string) => res.updatedCombatants!.find((c: any) => c.id === id);
+    const pile = (get('a').status_conditions || []).find((s: any) => s.type === 'Stockpile');
+    return { a: get('a'), f: get('f'), layers: pile ? pile.layers : 0 };
+  };
+  const piled = (layers: number, more: Record<string, any> = {}) => ({ status_conditions: [{ type: 'Stockpile', is_volatile: true, layers }],
+    stat_stages: { defense: layers, 'special-defense': layers }, ...more });
+  it('official: Stockpile adds a layer and +1 Def / Sp. Def each time, and fails at 3 layers (onTry, condition.onStart / onRestart)', () => {
+    const one = use('Stockpile');
+    expect([one.layers, one.a.stat_stages]).toEqual([1, { defense: 1, 'special-defense': 1 }]);
+    const three = use('Stockpile', piled(2));
+    expect([three.layers, three.a.stat_stages]).toEqual([3, { defense: 3, 'special-defense': 3 }]);
+    const full = use('Stockpile', piled(3));
+    expect([full.layers, full.a.stat_stages]).toEqual([3, { defense: 3, 'special-defense': 3 }]);
+  });
+  it('official: Spit Up has 100 BP per layer (2 layers: 200 BP -> floor(22 * 200 / 50) + 2 = 90), then the stockpile and its boosts go; it fails without one', () => {
+    const r = use('Spit Up', piled(2));
+    expect([200 - r.f.current_hp, r.layers, r.a.stat_stages]).toEqual([90, 0, { defense: 0, 'special-defense': 0 }]);
+    expect(200 - use('Spit Up').f.current_hp).toBe(0);
+  });
+  it('official: Swallow heals modify(maxhp, 1/4 | 1/2 | 1) by layers (202 / 4 = 50.5 rounds down to 50), then the stockpile goes; it fails without one', () => {
+    const r = use('Swallow', piled(1, { max_hp: 202, current_hp: 100 }));
+    expect([r.a.current_hp, r.layers, r.a.stat_stages]).toEqual([150, 0, { defense: 0, 'special-defense': 0 }]);
+    expect(use('Swallow', piled(2, { current_hp: 50 })).a.current_hp).toBe(150);
+    expect(use('Swallow', piled(3, { current_hp: 50 })).a.current_hp).toBe(200);
+    expect(use('Swallow', { current_hp: 50 }).a.current_hp).toBe(50);
+  });
+  it('homebrew: a custom stacking status (apply_status max_layers) and a move powered by [user.status.<name>.layers]', () => {
+    const Gather = { ...hb('Gather', 'normal', 0, [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [],
+      actions: [{ id: 'apply_status', parameters: { target: 'self', status_name: 'Gathered', max_layers: 2 } }] }], 'status'), accuracy: null };
+    const Release = hb('Release', 'normal', 1, [{ event: { id: 'passive', parameters: {} }, conditions: [{ id: 'check_status_value', parameters: { target: 'self', status_value: 'Gathered', field: 'layers', operator: 'Equal To', value: 0 } }],
+      actions: [{ id: 'move_fails', parameters: {} }] }, { event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'move_override', parameters: { base_power: '40 * [user.status.gathered.layers]' } }] }]);
+    const md = { moves_details: { Gather, Release } };
+    const layersOf = (r: any) => r.a.status_conditions.find((s: any) => s.type === 'Gathered')?.layers;
+    expect(layersOf(use('Gather', md))).toBe(1);
+    expect(layersOf(use('Gather', { ...md, status_conditions: [{ type: 'Gathered', is_volatile: true, layers: 1 }] }))).toBe(2);
+    expect(layersOf(use('Gather', { ...md, status_conditions: [{ type: 'Gathered', is_volatile: true, layers: 2 }] }))).toBe(2);
+    // 80 BP: floor(22 * 80 / 50) + 2 = 37
+    expect(200 - use('Release', { ...md, status_conditions: [{ type: 'Gathered', is_volatile: true, layers: 2 }] }, 'f').f.current_hp).toBe(37);
+    expect(200 - use('Release', md, 'f').f.current_hp).toBe(0);
+  });
+});
+
+describe('Tar Shot (PS data/moves.ts tarshot: volatile tarshot, condition.onEffectiveness typeMod + 1 for Fire moves; boosts spe -1)', () => {
+  const md = { moves_details: { ...moves, Ember: mv('Ember', 'fire', 'special', 40), 'Tar Shot': mv('Tar Shot', 'rock', 'status', 0, 100) } };
+  const tarred = { status_conditions: [{ type: 'Tar Shot', is_volatile: true }] };
+  it('official: Tar Shot leaves the target Tar Shot and at -1 Speed; an Ember then does 19 x 2 = 38 (on a Water type: x0.5 x2 = 19)', () => {
+    const r = turn('Tar Shot', md);
+    expect([r.f.status_conditions.map((s: any) => s.type), r.f.stat_stages]).toEqual([['Tar Shot'], { speed: -1 }]);
+    expect([turn('Ember', md).dealt, turn('Ember', md, tarred).dealt]).toEqual([19, 38]);
+    expect(turn('Ember', md, { ...tarred, types: ['water'] }).dealt).toBe(19);
+    expect(turn('Tackle', md, tarred).dealt).toBe(19);
+  });
+  it('homebrew: a custom status with extra_weakness (Electric)', () => {
+    StatusMechanics['soaked'] = [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'extra_weakness', parameters: { move_type: 'Electric' } }] }] as any;
+    expect(turn('Thunderbolt', {}, { status_conditions: [{ type: 'Soaked', is_volatile: true }] }).dealt).toBe(82);
+    delete StatusMechanics['soaked'];
+  });
+});

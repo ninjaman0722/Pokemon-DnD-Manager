@@ -1200,6 +1200,16 @@ function auraModifiers(holders: any[], move: any, state: any): number[] {
  * ignore_type_immunity { move_types: 'normal,fighting' }.
  */
 export function typeMultiplierIgnoringImmunity(attacker: any, moveType: string, defenderTypes: string[], state: any, customTypes: Record<string, any> = {}, defender?: any): number {
+  const mult = moveTypeMultiplier(attacker, moveType, defenderTypes, state, customTypes, defender);
+  if (!mult || !defender) return mult;
+  // PS tarshot.condition.onEffectiveness: a Fire move gets typeMod + 1 (x2) on the holder's first type, so once, and
+  // not when it is immune (runImmunity comes first). Homebrew: a status / ability / item passive extra_weakness.
+  const extra = getHolderPassives(defender, state, 'extra_weakness')
+    .filter((p: any) => String(p.parameters?.move_type || '').toLowerCase() === String(moveType).toLowerCase()).length;
+  return mult * 2 ** extra;
+}
+
+function moveTypeMultiplier(attacker: any, moveType: string, defenderTypes: string[], state: any, customTypes: Record<string, any>, defender?: any): number {
   // PS deltastream.onEffectiveness: in Strong Winds a move super effective on the Flying type is neutral on that type
   // (a passive neutralize_weakness on the effective weather; off under Cloud Nine / Air Lock)
   const fieldState = state?.battleEngine ? state : { battleEngine: state || {}, session: state?.session };

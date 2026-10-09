@@ -41,6 +41,8 @@ export interface StatusDuration {
   needs_airborne?: boolean;
   /** Statuses it removes from the Pokémon as it starts; having one also counts as airborne (Smack Down vs Fly). */
   cancels?: string[];
+  /** Using it again adds a layer (`layers`, from 1) up to this many (PS stockpile.condition.onRestart: layers++). */
+  max_layers?: number;
 }
 
 /**
@@ -51,6 +53,8 @@ export interface StatusDuration {
 export const StatusDurations: Record<string, StatusDuration> = {
   // PS data/conditions.ts flinch: duration 1 (it only stops a move later in the same turn)
   flinch: { turns: 1 },
+  // PS data/moves.ts stockpile.condition: layers 1, onRestart layers++ (the move fails at 3: onTry)
+  stockpile: { max_layers: 3 },
   // PS slp.onStart: startTime = random(2, 5) ('1-3 turns'); onBeforeMove: time-- (twice with Early Bird), wakes at 0.
   // The DM rolls the turns asleep; turns_left = PS time. Rest sets time 3 (duration 2).
   slp: { roll: [1, 3], add: 1, before_move: true, end_text: '☀️ [name] woke up!', label: 'How many turns does [name] sleep?' },
@@ -702,6 +706,10 @@ export const StatusMechanics: Record<string, Rule[]> = {
   "charged": [
     { event: { id: "passive", parameters: { owner: "Attacker" } }, conditions: [{ id: "check_move_type", parameters: { operator: "Equal To", value: "Electric" } }],
       actions: [{ id: "multiply_base_power", parameters: { multiplier: 2 } }] }
+  ],
+  // PS data/moves.ts tarshot.condition.onEffectiveness: Fire moves are twice as effective on the holder (typeMod + 1)
+  "tar shot": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "extra_weakness", parameters: { move_type: "Fire" } }] }
   ],
   // PS data/moves.ts throatchop.condition.onBeforeMove (priority 6): sound moves can't be used
   "throat chop": [

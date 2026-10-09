@@ -99,6 +99,7 @@ A `multiply_damage` rule (ability, item, homebrew) says **whose** it is and **wh
 - **Residual ties:** effects in the same residual slot at equal Speed run in data order; PS breaks speed ties at random.
 - **Protosynthesis / Quark Drive** read the best stat live (stat stages included, like PS getBestStat(false, true)); PS fixes it when the boost starts, so a later boost can move it here. Booster Energy activates on entry and at turn start (PS onUpdate: any time).
 - **Mold Breaker vs stat drops** skips the target's whole stat-drop check when its ability is breakable, items included (Clear Amulet should still block).
+- **Stockpile** takes back one Def / Sp. Def stage per layer when it ends (Spit Up, Swallow); PS takes back only the stages each layer actually gained (a layer used at +6 gave none).
 
 ## PS vs PokéAPI disagreements (`npm run check:ps-data`, Oct 2026)
 

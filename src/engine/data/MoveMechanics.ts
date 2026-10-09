@@ -1992,41 +1992,23 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts stockpile: onTry fails at 3 layers; volatile stockpile (layers, StatusDurations max_layers) whose
+  // onStart / onRestart boosts Def and Sp. Def by 1 (onEnd takes back what it gave: Spit Up / Swallow below)
   "stockpile": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status_value", "parameters": { "target": "self", "status_value": "Stockpile", "field": "layers", "operator": "Greater Than or Equal To", "value": 3 } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed! [name] can't stockpile any more." } }] },
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "Defense", "stages": 1 } }, { "id": "modify_stat", "parameters": { "target": "self", "stat": "Special Defense", "stages": 1 } }] }
   ],
+  // PS spitup: basePowerCallback 100 * layers; onTry fails without Stockpile; onAfterMove removeVolatile('stockpile')
   "spit-up": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "self", "operator": "Not Equal To", "status_value": "Stockpile" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed! [name] has nothing stockpiled." } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "move_override", "parameters": { "base_power": "100 * [user.status.stockpile.layers]" } }] },
+    { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "Defense", "stages": "-[user.status.stockpile.layers]" } }, { "id": "modify_stat", "parameters": { "target": "self", "stat": "Special Defense", "stages": "-[user.status.stockpile.layers]" } }, { "id": "cure_status", "parameters": { "target": "self", "status_name": "Stockpile", "log_text": "[name]'s stockpiled effect wore off!" } }] }
   ],
+  // PS swallow: onTry fails without Stockpile; onHit heals modify(maxhp, [0.25, 0.5, 1][layers - 1]) (PS modify rounds
+  // half down: (maxhp * 4096 * share + 2047) / 4096), then removeVolatile('stockpile')
   "swallow": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "self", "operator": "Not Equal To", "status_value": "Stockpile" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed! [name] has nothing stockpiled." } }] },
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "restore_hp", "parameters": { "target": "self", "heal_type": "Flat HP", "amount": "floor(([user.max_hp] * 1024 * (1 + ([user.status.stockpile.layers] >= 2) + 2 * ([user.status.stockpile.layers] >= 3)) + 2047) / 4096)" } }, { "id": "modify_stat", "parameters": { "target": "self", "stat": "Defense", "stages": "-[user.status.stockpile.layers]" } }, { "id": "modify_stat", "parameters": { "target": "self", "stat": "Special Defense", "stages": "-[user.status.stockpile.layers]" } }, { "id": "cure_status", "parameters": { "target": "self", "status_name": "Stockpile", "log_text": "[name]'s stockpiled effect wore off!" } }] }
   ],
   "torment": [
     {
