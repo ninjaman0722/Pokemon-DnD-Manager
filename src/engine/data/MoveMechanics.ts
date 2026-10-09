@@ -62,7 +62,11 @@ export const MoveMechanics: Record<string, Rule[]> = {
   // PS data/moves.ts falseswipe.onDamage: leaves the target at 1 HP at least
   "false-swipe": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "leave_one_hp", "parameters": {} }] }],
   // PS data/moves.ts healpulse.onHit: heal(ceil(target.baseMaxhp * 0.5)) (Mega Launcher's 0.75 isn't modelled)
-  "heal-pulse": [{ "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "restore_hp", "parameters": { "target": "target", "amount": "ceil([target.max_hp] * 0.5)" } }] }],
+  // (source.hasAbility('megalauncher'): this.modify(baseMaxhp, 0.75) instead)
+  "heal-pulse": [
+    { "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [{ "id": "check_ability", "parameters": { "target": "self", "operator": "Not Equal To", "value": "mega-launcher" } }], "actions": [{ "id": "restore_hp", "parameters": { "target": "target", "amount": "ceil([target.max_hp] * 0.5)" } }] },
+    { "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [{ "id": "check_ability", "parameters": { "target": "self", "operator": "Equal To", "value": "mega-launcher" } }], "actions": [{ "id": "restore_hp", "parameters": { "target": "target", "amount": "floor((floor([target.max_hp] * 3072) + 2047) / 4096)" } }] }
+  ],
   // PS data/moves.ts takeheart.onHit: +1 SpA / SpD and cure the user's status
   "take-heart": [{ "event": { "id": "on_attack_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "Sp. Atk", "stages": 1 } }, { "id": "modify_stat", "parameters": { "target": "self", "stat": "Sp. Def", "stages": 1 } }, { "id": "cure_status", "parameters": { "target": "self", "status_name": "major" } }] }],
   // PS data/moves.ts sparklingaria.onAfterMove: the targets it hit are cured of a burn

@@ -160,6 +160,22 @@ describe('HP moves (PS data/moves.ts painsplit, falseswipe.onDamage, healpulse, 
     const res = resolveTurn([a, b, f], [a, b, f], { active_pokemon_ids: ['a', 'b', 'f'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Heal Pulse', targetIds: ['b'] } } }, {});
     expect(res.updatedCombatants!.find((c: any) => c.id === 'b').current_hp).toBe(151);
   });
+  it('official: Mega Launcher Heal Pulse heals modify(201, 0.75) = floor((201 * 3072 + 2047) / 4096) = 151 (healpulse.onHit)', () => {
+    const a = mon('a', 'player', { ability_id: 'mega-launcher' }), b = mon('b', 'player', { max_hp: 201, current_hp: 10 }), f = mon('f', 'opponent');
+    const res = resolveTurn([a, b, f], [a, b, f], { active_pokemon_ids: ['a', 'b', 'f'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Heal Pulse', targetIds: ['b'] } } }, {});
+    expect(res.updatedCombatants!.find((c: any) => c.id === 'b').current_hp).toBe(161);
+  });
+  it('homebrew: a custom ability id read by check_ability changes a custom heal move the same way', () => {
+    const Pulse = { ...hb('Pulse', 'psychic', 0, [
+      { event: { id: 'on_attack_hit', parameters: {} }, conditions: [{ id: 'check_ability', parameters: { target: 'self', operator: 'Equal To', value: 'big-heart' } }], actions: [{ id: 'restore_hp', parameters: { target: 'target', amount: '100' } }] },
+      { event: { id: 'on_attack_hit', parameters: {} }, conditions: [{ id: 'check_ability', parameters: { target: 'self', operator: 'Not Equal To', value: 'big-heart' } }], actions: [{ id: 'restore_hp', parameters: { target: 'target', amount: '10' } }] }], 'status'), accuracy: null };
+    const heal = (ability: string) => {
+      const a = mon('a', 'player', { ability_id: ability, moves_details: { Pulse } }), b = mon('b', 'player', { current_hp: 50 }), f = mon('f', 'opponent');
+      const res = resolveTurn([a, b, f], [a, b, f], { active_pokemon_ids: ['a', 'b', 'f'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Pulse', targetIds: ['b'] } } }, {});
+      return res.updatedCombatants!.find((c: any) => c.id === 'b').current_hp;
+    };
+    expect([heal('big-heart'), heal('none')]).toEqual([150, 60]);
+  });
   it('official: Take Heart +1 SpA / SpD and cures; Sparkling Aria cures the burn of the target it hits', () => {
     const heart = turn('Take Heart', { status_conditions: [{ type: 'Paralyzed' }] });
     expect([heart.a.stat_stages['special-attack'], heart.a.status_conditions.length]).toEqual([1, 0]);
