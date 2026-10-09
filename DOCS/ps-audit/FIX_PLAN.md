@@ -192,13 +192,20 @@ with the reason.
 - [x] Doubles ally abilities (see git log "Doubles ally abilities"): Power Spot, Receiver / Power of Alchemy (new event
   `on_ally_faint`, broadcast by the executor's addPendingFaint and the residual faint loop), Telepathy, Symbiosis
   (passive `give_item_to_ally`, read by consume_held_item). Stalwart / Propeller Tail were already done (track_target).
-Recount after these commits: low 82 open + 6 PARTLY, 76 FIXED, 1 WONTFIX (high and med: 0 open). Next groups, by
-how visible they are: KO abilities triggering on non-move KOs (Beast Boost, Moxie, Chilling / Grim Neigh, As One);
-the Sheer Force exception (Anger Shell, Berserk); pinch berries at <= 50% / <= 25% (on_hp_drops_below uses <);
-hazard drops credited to the setter (Defiant / Competitive vs Sticky Web); Stockpile / Spit Up / Swallow; Tar Shot;
-the remaining badge-only abilities (Stakeout, Rivalry, Liquid Voice, Stench, Toxic Debris, Wonder Skin, Forewarn,
-Forecast, Illusion, Hunger Switch); doubles-only ally abilities (Receiver / Power of Alchemy, Battery / Power Spot,
-Symbiosis, Telepathy).
+- [x] Smaller ones: Cheek Pouch vs Heal Block (git log "Cheek Pouch vs Heal Block"), Wild Charge / Head Charge dead
+  recoil_damage data deleted (git log "Wild Charge"), Metal / Quick Powder vs a transformed Ditto and the invented
+  rowap-berry-extra / sticky-barb-holder ids deleted (git log "Metal Powder"), Color Change with a type it already has
+  (git log "Color Change"). Re-checked as already fixed, with regression tests: Toxic's 15/16 cap, Pixilate's
+  noModifyType list, Sand Rush's sandstorm immunity.
+Recount after these commits (script over DOCS/ps-audit/[aim]*.md): low 51 open + 4 PARTLY, 109 FIXED, 1 WONTFIX
+(high and med: 0 open). Next groups: Forewarn (display only: reveal the foe's strongest move, ties rolled); aura
+stacking (Dark / Fairy Aura apply once); Mold Breaker gaps (Damp vs explosions, Aroma Veil volatiles, Ice Scales,
+Mycelium Might's ignoreAbility); self-inflicted drop scope (Flower Veil, Curious Medicine on the holder); residual
+triggers (Emergency Exit on residual damage, Bad Dreams vs Comatose, Mental Herb at onUpdate, Micle Berry's
+next-move volatile); items (Leppa PP, resist berries vs Substitute / Ripen, Sticky Barb moving, Destiny Knot,
+Adamant Orb vs Dialga-Origin); volatiles (Nightmare, Ingrain / Aqua Ring heal, Baton Pass's full list, Power Trick as
+a volatile, infatuation ending with its source); moves (Stuff Cheeks needs a Berry, Water Shuriken's Battle Bond
+check, breaksProtect lifting Wide / Quick Guard, Loaded Dice vs multiaccuracy, heal rounding for meta healing).
 
 ## Not in scope without Kendon
 Kendon's decisions (Oct 2026):
