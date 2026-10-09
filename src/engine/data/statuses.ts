@@ -222,7 +222,7 @@ const sleep: Rule[] = [
 
 const taunt: Rule[] = [
   {
-    event: { id: "on_before_move", parameters: { priority: 5 } },
+    event: { id: "on_before_move", parameters: { priority: 5, disable_move: true } },
     conditions: [{ id: "check_move_category", parameters: { operator: "Equal To", value: "status" } }],
     actions: [
       { id: "skip_turn", parameters: {} },
@@ -663,7 +663,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
   // PS data/moves.ts healblock.condition: onBeforeMove (priority 6) heal-flag moves can't be used; onTryHeal: no healing
   "heal block": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "block_healing", parameters: {} }] },
-    { event: { id: "on_before_move", parameters: { priority: 6 } }, conditions: [{ id: "check_move_flag", parameters: { operator: "Equal To", flag_value: "heal" } }], actions: [
+    { event: { id: "on_before_move", parameters: { priority: 6, disable_move: true } }, conditions: [{ id: "check_move_flag", parameters: { operator: "Equal To", flag_value: "heal" } }], actions: [
       { id: "skip_turn", parameters: {} },
       { id: "display_badge", parameters: { target: "self", text: "🚫 [name] can't use a healing move because of Heal Block!" } }
     ] }
@@ -699,7 +699,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
   ],
   // PS data/moves.ts throatchop.condition.onBeforeMove (priority 6): sound moves can't be used
   "throat chop": [
-    { event: { id: "on_before_move", parameters: { priority: 6 } }, conditions: [{ id: "check_move_flag", parameters: { operator: "Equal To", flag_value: "sound" } }], actions: [
+    { event: { id: "on_before_move", parameters: { priority: 6, disable_move: true } }, conditions: [{ id: "check_move_flag", parameters: { operator: "Equal To", flag_value: "sound" } }], actions: [
       { id: "skip_turn", parameters: {} },
       { id: "display_badge", parameters: { target: "self", text: "🤐 [name] can't use sound moves after Throat Chop!" } }
     ] }

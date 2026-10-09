@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildCombatants, getMultiHitRange, getTargetOptions, resolveReplacement } from '../battleSetup';
+import { buildCombatants, disabledMoveReason, getMultiHitRange, getTargetOptions, resolveReplacement } from '../battleSetup';
+import { StatusMechanics } from '../data/statuses';
 import { calculateAttackDamage } from '../DamageCalculator';
 
 const mon = (id: string, extra: any = {}): any => ({
@@ -113,5 +114,29 @@ describe('calculateAttackDamage', () => {
     const crit = calculateAttackDamage(attacker, target, move, true);
     expect(normal.multiplier).toBe(1);
     expect(crit.damage).toBe(Math.floor(normal.damage * 1.5));
+  });
+});
+
+describe('disabledMoveReason (PS onDisableMove: the move pickers grey these out)', () => {
+  const vol = (type: string, extra: any = {}) => ({ type, is_volatile: true, turns_left: 2, turns_active: 0, ...extra });
+  it('official: Throat Chop (throatchop.condition.onDisableMove: flags.sound), Taunt (status moves), Heal Block (flags.heal), Disable', () => {
+    const chopped = mon('a', { status_conditions: [vol('Throat Chop')] });
+    expect(disabledMoveReason(chopped, 'Hyper Voice', { type: 'normal', category: 'special', power: 90 })).toBe('Throat Chop');
+    expect(disabledMoveReason(chopped, 'Tackle', { type: 'normal', category: 'physical', power: 40 })).toBeNull();
+    const taunted = mon('a', { status_conditions: [vol('Taunt')] });
+    expect(disabledMoveReason(taunted, 'Swords Dance', { type: 'normal', category: 'status' })).toBe('Taunt');
+    expect(disabledMoveReason(taunted, 'Tackle', { type: 'normal', category: 'physical' })).toBeNull();
+    expect(disabledMoveReason(mon('a', { status_conditions: [vol('Heal Block')] }), 'Recover', { type: 'normal', category: 'status' })).toBe('Heal Block');
+    expect(disabledMoveReason(mon('a', { status_conditions: [vol('Disabled', { move: 'Tackle' })] }), 'Tackle')).toBe('Disabled');
+    expect(disabledMoveReason(mon('a', { status_conditions: [vol('Flinch')] }), 'Tackle')).toBeNull();
+  });
+  it('homebrew: a custom status whose on_before_move skip says disable_move greys out the moves its conditions match', () => {
+    StatusMechanics['scorched'] = [{ event: { id: 'on_before_move', parameters: { disable_move: true } },
+      conditions: [{ id: 'check_move_flag', parameters: { operator: 'Equal To', flag_value: 'contact' } }],
+      actions: [{ id: 'skip_turn', parameters: {} }] }] as any;
+    const c = mon('a', { status_conditions: [vol('Scorched')] });
+    expect(disabledMoveReason(c, 'Tackle', { type: 'normal', category: 'physical' })).toBe('Scorched');
+    expect(disabledMoveReason(c, 'Swift', { type: 'normal', category: 'special' })).toBeNull();
+    delete StatusMechanics['scorched'];
   });
 });

@@ -11,11 +11,10 @@ import { getCustomList } from '../../../firebase/db';
 import { AlertCircle, X } from 'lucide-react';
 import type { PokemonInstance, Trainer } from '../../../schema';
 import { transformationOption } from '../../../engine/transformations';
-import { allocatedHits, buildCombatants, getMultiHitRange, getTargetOptions, SINGLE_TARGET_TYPES, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
+import { allocatedHits, buildCombatants, disabledMoveReason, getMultiHitRange, getTargetOptions, SINGLE_TARGET_TYPES, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
 import { HitAllocator } from '../../molecules/HitAllocator';
 
 const NO_TARGETING = { isActive: false, attackerId: '', moveName: '', targetType: 'selected-pokemon', potentialIds: [] as string[], selectedIds: [] as string[], hits: 0, allocation: {} as Record<string, number> };
-import { checkDynamicProperty } from '../../../engine/CombatantProperties';
 
 interface TrainerBattlePanelProps {
   roomId: string;
@@ -726,14 +725,9 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                       if (!m) return null;
                       const detail = moveDetails[m];
 
-                      const pkmnAny = pkmn as any;
-                      const hasChoiceLockTrigger = checkDynamicProperty(pkmnAny, null, 'choice_lock');
-
-                      const isLocked = !!(
-                        pkmnAny.first_move_used &&
-                        hasChoiceLockTrigger &&
-                        m.toLowerCase().replace(/[\s_-]+/g, '') !== pkmnAny.first_move_used.toLowerCase().replace(/[\s_-]+/g, '')
-                      );
+                      // PS onDisableMove: choice lock, Disable, Taunt, Throat Chop, Heal Block, Assault Vest
+                      const blockedBy = disabledMoveReason(pkmn, m, detail);
+                      const isLocked = !!blockedBy;
 
                       return (
                         <Button
@@ -750,7 +744,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                         >
                           <div className="flex justify-between items-center w-full">
                             <Typography component="span" className="font-bold capitalize text-sm text-[var(--text-core)] flex items-center gap-1">
-                              {detail?.name || m.replace(/-/g, ' ')} {isLocked && <strong className="text-[var(--color-danger)] text-xs font-normal">🔒 Locked</strong>}
+                              {detail?.name || m.replace(/-/g, ' ')} {isLocked && <strong className="text-[var(--color-danger)] text-xs font-normal">🔒 {blockedBy}</strong>}
                             </Typography>
                             {detail && (
                               <Typography component="span" className="text-[9px] font-black uppercase px-2 py-0.5 rounded border tracking-widest bg-[var(--bg-surface)]/20 text-[var(--text-core)] border-[var(--border-subtle)]/30">

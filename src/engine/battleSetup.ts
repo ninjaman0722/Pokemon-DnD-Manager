@@ -1,9 +1,11 @@
 import { MoveMechanics } from './data/MoveMechanics';
 import { buildTurnOrder } from './turnOrder';
 import { getMovePassiveParams, getPassiveActionParameters } from './CombatantProperties';
-import { isMajorStatus, moveHasFlag, unmimic } from './rules/ruleHelpers';
-import { evaluateFormula } from './rules/RuleEvaluator';
-import { getPsMove } from './psMoves';
+import { isMajorStatus, moveHasFlag, statusId, unmimic } from './rules/ruleHelpers';
+import { evaluateAllConditions, evaluateFormula } from './rules/RuleEvaluator';
+import { getPsMove, toPsId, withShowdownData } from './psMoves';
+import { StatusMechanics } from './data/statuses';
+import { checkDynamicProperty } from './CombatantProperties';
 import { revertForm } from './formChange';
 import { hasKeyStone } from './transformations';
 import type { PokemonInstance, Trainer } from '../schema';
@@ -375,4 +377,29 @@ export function resolveReplacement(session: any, newPokemonId: string, combatant
     current_turn_index: 0,
     turn_order: buildTurnOrder(activeStates, session)
   };
+}
+
+/**
+ * Why `c` can't pick `moveName` this turn, or null (PS onDisableMove: the move pickers grey it out). Choice lock; Disable;
+ * a status whose on_before_move skip has `disable_move: true` and whose conditions hold for this move (Taunt: status
+ * moves, Throat Chop: sound moves, Heal Block: heal moves); Assault Vest (disable_status_moves).
+ */
+export function disabledMoveReason(c: any, moveName: string, detail?: any): string | null {
+  if (!c || !moveName) return null;
+  const same = (m: unknown) => !!m && toPsId(m) === toPsId(moveName);
+  if (c.first_move_used && !same(c.first_move_used) && checkDynamicProperty(c, null, 'choice_lock')) return 'Locked';
+  const move = withShowdownData({ name: moveName, ...(detail || c.moves_details?.[moveName] || {}) } as any);
+  for (const s of c.status_conditions || []) {
+    if (statusId(s.type) === 'disable' && same(s.move || s.disabled_move)) return 'Disabled';
+    for (const rule of StatusMechanics[String(s.type).toLowerCase()] || []) {
+      const p: any = rule.event?.parameters || {};
+      if (rule.event?.id !== 'on_before_move' || !(p.disable_move === true || p.disable_move === 'true')) continue;
+      if (!rule.actions?.some((a: any) => a.id === 'skip_turn')) continue;
+      if (evaluateAllConditions(rule.conditions as any, c, { attacker: c, move, actionDetails: { move } } as any)) return String(s.type);
+    }
+  }
+  const vest = getPassiveActionParameters(c, null, 'disable_status_moves')[0];
+  if (vest && String(move.category || '').toLowerCase() === 'status' &&
+      !String(vest.parameters?.except || '').split(',').some((m: string) => same(m.trim()))) return vest.sourceName || 'Assault Vest';
+  return null;
 }

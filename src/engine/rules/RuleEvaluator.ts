@@ -113,7 +113,7 @@ export const ENGINE_EVENTS = [
   { id: 'on_damage_calculation', label: 'On Damage Calculation (the hit Pokémon\'s rules unless Whose Rule says otherwise)', parameters: [{ id: 'owner', label: 'Whose Rule', type: 'select', options: ['Target', 'Attacker', 'Attacker Side', 'Target Side', 'Any'] }] },
   { id: 'on_switch_out', label: 'On Switch Out' },
   { id: 'on_before_move_execution', label: 'On Before Move Execution' },
-  { id: 'on_before_move', label: 'On Before Moving (status checks)' },
+  { id: 'on_before_move', label: 'On Before Moving (status checks)', parameters: [{ id: 'disable_move', label: 'A Skip Here Also Greys the Move Out in the Pickers (Taunt, Throat Chop)', type: 'select', options: ['false', 'true'] }] },
   { id: 'on_flinch', label: 'When It Flinches (Steadfast)' },
   { id: 'on_form_shift', label: 'On Form Check (start and end of turn)' }
 ];

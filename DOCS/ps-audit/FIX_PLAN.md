@@ -126,7 +126,8 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
     too), Salt Cure. Liquid Ooze vs Strength Sap isn't modelled.
   - [x] Special secondaries (7): 4 done (see git log "Special secondaries"): Tri Attack, Dire Claw, Burning Jealousy,
     Alluring Voice; Throat Chop, Eerie Spell, Relic Song (see git log "Special secondaries 2"; Spite's empty entry got
-    its 4 PP cut too). Throat Chop's sound moves still show as selectable (PS onDisableMove); they fail on use.
+    its 4 PP cut too). Throat Chop's sound moves are greyed out in the DM and trainer move pickers (PS onDisableMove; see git log
+    "Move pickers": disabledMoveReason, on_before_move `disable_move`; Taunt, Heal Block, Disable, Assault Vest too).
   - [x] Items (4): Incinerate, Bug Bite, Pluck, Recycle (see git log "Item moves").
   - [x] Turn order (3): After You, Quash, Beak Blast (see git log "Turn order moves").
   - [x] Move copying (2): Mimic, Sketch (see git log "Move copying").

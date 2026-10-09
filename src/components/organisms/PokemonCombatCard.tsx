@@ -13,6 +13,7 @@ import { NumberInput } from '../atoms/NumberInput';
 import { Slider } from '../atoms/Slider';
 import { ConditionToggle } from '../molecules/ConditionToggle';
 import { fetchMoveData } from '../../utils/pokeApi';
+import { disabledMoveReason } from '../../engine/battleSetup';
 import { STATUS_COLORS, TYPE_COLORS } from '../../utils/constants';
 
 // This is an extended interface specifically for the VTT Combatant
@@ -583,6 +584,8 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 
 															const typeColor = TYPE_COLORS[detail.type.toLowerCase()] || TYPE_COLORS.normal;
 															const categoryIcon = detail.category === 'physical' ? '💥 Physical' : detail.category === 'special' ? '🔮 Special' : '🛡️ Status';
+															// PS onDisableMove: choice lock, Disable, Taunt, Throat Chop, Heal Block, Assault Vest
+															const blockedBy = disabledMoveReason(combatant, m, detail);
 
 															return (
 																<div
@@ -603,11 +606,13 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 																			}
 																		}}
 																		data-testid={`move-${m}`}
-																		className="w-full flex flex-col items-start gap-1 p-2.5 h-auto text-left cursor-pointer border border-[var(--border-subtle)] hover:border-amber-500/50 bg-[var(--bg-panel)]/40 hover:bg-[var(--bg-surface)]/40 transition-all rounded-xl shadow-sm"
+																		disabled={!!blockedBy}
+																		className={`w-full flex flex-col items-start gap-1 p-2.5 h-auto text-left border transition-all rounded-xl shadow-sm ${blockedBy ? 'border-[var(--color-danger)]/30 bg-[var(--color-danger)]/10 opacity-60 cursor-not-allowed' : 'cursor-pointer border-[var(--border-subtle)] hover:border-amber-500/50 bg-[var(--bg-panel)]/40 hover:bg-[var(--bg-surface)]/40'}`}
 																	>
 																		<div className="flex justify-between items-center w-full">
 																			<Typography variant="body" className="font-bold capitalize text-sm text-[var(--text-core)]">
 																				{detail.name || m.replace(/-/g, ' ')}
+																				{blockedBy && <strong className="text-[var(--color-danger)] text-xs font-normal"> 🔒 {blockedBy}</strong>}
 																			</Typography>
 																			<div className="flex gap-1.5 items-center shrink-0">
 																				<Typography component="span" className={`text-[9px] font-black uppercase px-2 py-0.5 rounded border tracking-widest ${typeColor}`}>

@@ -67,4 +67,14 @@ describe('PokemonCombatCard', () => {
     expect(screen.getByText((_, element) => element?.textContent === '35 / 35')).toBeDefined();
     expect(screen.getByTestId('action-button')).toBeDefined();
   });
+  it('greys out a move the Pokémon cannot pick (PS onDisableMove: Disable; Throat Chop / Taunt via disabledMoveReason)', async () => {
+    const disabled = { ...dummyCombatant, status_conditions: [{ type: 'Disabled', move: 'tackle', is_volatile: true }] } as any;
+    await act(async () => {
+      render(<PokemonCombatCard combatant={disabled} allTargets={[]} onUpdate={onUpdateMock} onActionTriggered={onActionTriggeredMock} isBenched={false} />);
+    });
+    await act(async () => { screen.getByTestId('action-button').click(); });
+    const move = await screen.findByTestId('move-tackle');
+    expect((move as HTMLButtonElement).disabled).toBe(true);
+    expect(move.textContent).toContain('Disabled');
+  });
 });
