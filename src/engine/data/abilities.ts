@@ -261,7 +261,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
             "log_text": "😰 [name] shuddered with Anticipation!",
             "check_super_effective": "True",
             "check_ohko": "True",
-            "check_self_destruct": "True"
+            "check_self_destruct": "False"
           }
         }
       ]
@@ -2037,16 +2037,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "forewarn": [
     {
       "event": {
-        "id": "on_turn_start",
+        "id": "on_enter_field",
         "parameters": {}
       },
       "conditions": [],
       "actions": [
         {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Forewarn is active!"
-          }
+          "id": "forewarn_reveal",
+          "parameters": {}
         }
       ]
     }

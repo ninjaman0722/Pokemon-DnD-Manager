@@ -204,6 +204,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [extra-behaviour] [low] The group's only reader is Anticipation (RuleEvaluator.ts:1139, `check_self_destruct` defaults on), which shudders at Self-Destruct/Explosion/Misty Explosion. Gen 9 PS Anticipation only checks super-effective and OHKO moves. (Missing ids vs PS selfdestruct, for completeness: final-gambit, healing-wish, lunar-dance, memento.)
   - PS: data/abilities.ts anticipation onStart — "this.dex.getImmunity(moveType, pokemon) && this.dex.getEffectiveness(moveType, pokemon) > 0 ||" "move.ohko".
   - fix: default `check_self_destruct` to off for the official Anticipation.
+  - FIXED (Wave 7, git log "Forewarn"): Anticipation's check_self_destruct is off for the official ability and off by default (PS checks only super-effective and OHKO moves); homebrew may still turn it on
 
 ### group: direct_damage (PS damageCallback/damage: 14, ours 17)
 - [extra-behaviour] [low] Extra ids: bide* (PS: Bide uses `beforeMoveCallback`/condition, not damageCallback), guardian-of-alola* (Z-move, excluded set), shadow-half (not a PS move). Harmless unless a reader assumes fixed damage.

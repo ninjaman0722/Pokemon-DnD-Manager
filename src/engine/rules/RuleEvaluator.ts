@@ -1901,7 +1901,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
       case 'anticipation_shudder': {
         const checkSE = params.check_super_effective !== 'False';
         const checkOHKO = params.check_ohko !== 'False';
-        const checkSelfDestruct = params.check_self_destruct !== 'False';
+        const checkSelfDestruct = params.check_self_destruct === 'True';
         const list = (s: unknown) => String(s || '').split(',').map(x => norm(x)).filter(Boolean);
         const customNames = list(params.custom_move_names);
         const customTypes = list(params.custom_move_types);
@@ -1910,6 +1910,8 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           .some((opp: any) => Object.values(opp.moves_details || {}).some((move: any) => {
             if (!move?.type) return false;
             const id = slug(move.name);
+            // PS anticipation.onStart: status moves never count (`if (move.category === 'Status') continue`)
+            if (norm(move.category) === 'status' && !customNames.includes(norm(move.name))) return false;
             return (checkSE && getTypeMultiplier(move.type, user.types) > 1) ||
               (checkOHKO && moveGroups.ohko.includes(id)) ||
               (checkSelfDestruct && moveGroups.self_destruct.includes(id)) ||
@@ -1917,6 +1919,30 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
               customTypes.includes(norm(move.type));
           }));
         if (shudders) result.badges.push((params.log_text || '😰 [name] shuddered with Anticipation!').replace(/\[name\]/g, user.name || ''));
+        break;
+      }
+
+      // PS forewarn.onStart: the foes' move with the highest base power (OHKO 150; Counter / Metal Burst / Mirror Coat
+      // 120; other damaging moves without a fixed power 80); a tie is PS this.sample, so the DM picks (forewarn_<id>).
+      case 'forewarn_reveal': {
+        const warn: { label: string; bp: number }[] = [];
+        for (const opp of combatantsOf(context).filter((c: any) => c.side !== user.side && c.current_hp > 0)) {
+          for (const move of Object.values(opp.moves_details || {}) as any[]) {
+            if (!move?.name) continue;
+            const id = slug(move.name);
+            let bp = Number(move.power) || 0;
+            if (moveGroups.ohko.includes(id)) bp = 150;
+            if (['counter', 'metal-burst', 'mirror-coat'].includes(id)) bp = 120;
+            if (bp === 1) bp = 80;
+            if (!bp && norm(move.category) !== 'status') bp = 80;
+            warn.push({ label: `${move.name} (${nameOf(opp)})`, bp });
+          }
+        }
+        const best = Math.max(1, ...warn.map(w => w.bp));
+        const choices = warn.filter(w => w.bp === best && w.bp > 1).map(w => ({ value: w.label, label: w.label }));
+        if (!choices.length) break;
+        const pick = String(rollFor(`forewarn_${user.id}`, `${nameOf(user)}'s Forewarn: which move does it reveal?`, { choices }, context.dmOverrides));
+        result.badges.push(fillLog(params.log_text || '🔮 [name] was alerted to [move]!', { '[name]': nameOf(user), '[move]': pick }));
         break;
       }
 

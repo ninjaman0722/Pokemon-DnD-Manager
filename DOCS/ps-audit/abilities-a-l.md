@@ -124,6 +124,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `RuleEvaluator.ts:1134-1141` (no category check).
   - PS: anticipation.onStart — "if (move.category === 'Status') continue;"
   - fix: skip status moves in anticipation_shudder.
+  - FIXED (Wave 7, git log "Forewarn"): status moves are skipped (PS anticipation.onStart `move.category === 'Status'`)
 
 ### arena-trap
 - [extra-behaviour] [low] A Pokémon that itself has any trapping ability (Arena Trap, Magnet Pull, Shadow Tag) is never trapped; PS only exempts Shadow Tag holders from Shadow Tag.
@@ -565,6 +566,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2234-2250.
   - PS: forewarn.onStart — "this.add('-activate', pokemon, 'ability: Forewarn', warnMoveName, `[of] ${warnTarget}`);"
   - fix: an info action like frisk_opponents.
+  - FIXED (Wave 7, git log "Forewarn"): forewarn_reveal on entry: the foes' highest-power move per PS forewarn.onStart (OHKO 150, Counter / Metal Burst / Mirror Coat 120, variable 80); a tie is the DM's pick (roll forewarn_<id>)
 
 ### friend-guard
 - [missing-handler] [low] Not bypassed by a Mold Breaker attacker (only the defender's own abilities are bypassed).

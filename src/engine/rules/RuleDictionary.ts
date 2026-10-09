@@ -311,13 +311,20 @@ export const ACTIONS: RuleActionDef[] = [
     ]
   },
   {
+    id: 'forewarn_reveal',
+    label: 'Forewarn Reveal (strongest foe move)',
+    parameters: [
+      { id: 'log_text', label: 'Log/Badge Text', type: 'string', placeholder: 'e.g. 🔮 [name] was alerted to [move]!' }
+    ]
+  },
+  {
     id: 'anticipation_shudder',
     label: 'Anticipation Shudder',
     parameters: [
       { id: 'log_text', label: 'Log/Badge Text', type: 'string', placeholder: 'e.g. 😰 [name] shuddered with Anticipation!' },
       { id: 'check_super_effective', label: 'Check Super Effective Moves', type: 'select', options: ['True', 'False'], default: 'True' },
       { id: 'check_ohko', label: 'Check OHKO Moves', type: 'select', options: ['True', 'False'], default: 'True' },
-      { id: 'check_self_destruct', label: 'Check Self-Destruct/Explosion Moves', type: 'select', options: ['True', 'False'], default: 'True' },
+      { id: 'check_self_destruct', label: 'Check Self-Destruct/Explosion Moves', type: 'select', options: ['True', 'False'], default: 'False' },
       { id: 'custom_move_names', label: 'Custom Move Names (comma separated)', type: 'string', placeholder: 'e.g. earthquake, surf' },
       { id: 'custom_move_types', label: 'Custom Move Types (comma separated)', type: 'string', placeholder: 'e.g. fire, water' }
     ]
