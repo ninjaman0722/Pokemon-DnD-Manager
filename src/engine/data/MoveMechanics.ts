@@ -2128,6 +2128,13 @@ export const MoveMechanics: Record<string, Rule[]> = {
   // PS data/moves.ts wish: slotCondition 'Wish', effectState.hp = source.maxhp / 2, heals at the end of the next turn
   // PS data/moves.ts futuresight / doomdesire onTry: addSlotCondition(target, 'futuremove') with the move's data (PS
   // data/conditions.ts futuremove: endingTurn = turn + 1 by the overflowed count, so it lands at the end of turn N+2)
+  // PS data/moves.ts orderup.onAfterMoveSecondarySelf: a 'commanded' user gets +1 by its Tatsugiri's form (Droopy Def,
+  // Stretchy Spe, otherwise (Curly) Atk)
+  "order-up": [
+    { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "self", "operator": "Specific Status", "status_value": "Commanded" } }, { "id": "check_form", "parameters": { "target": "self", "via_status": "Commanded", "operator": "Equal To", "form_suffix": "droopy" } }], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "Defense", "stages": 1 } }] },
+    { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "self", "operator": "Specific Status", "status_value": "Commanded" } }, { "id": "check_form", "parameters": { "target": "self", "via_status": "Commanded", "operator": "Equal To", "form_suffix": "stretchy" } }], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "Speed", "stages": 1 } }] },
+    { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "self", "operator": "Specific Status", "status_value": "Commanded" } }, { "id": "check_form", "parameters": { "target": "self", "via_status": "Commanded", "operator": "Not Equal To", "form_suffix": "droopy" } }, { "id": "check_form", "parameters": { "target": "self", "via_status": "Commanded", "operator": "Not Equal To", "form_suffix": "stretchy" } }], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "Attack", "stages": 1 } }] }
+  ],
   "future-sight": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "delay_attack", "parameters": { "turns": 2, "log_text": "🔮 [name] foresaw an attack!" } }] }
   ],

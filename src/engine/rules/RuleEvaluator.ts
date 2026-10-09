@@ -149,9 +149,9 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_is_attacker', label: 'User is Attacker', parameters: [] },
   { id: 'check_is_target', label: 'User is Target / Defender', parameters: [] },
   { id: 'check_turns_on_field', label: 'User Turns on Field Is', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'turns', label: 'Turns', type: 'number', default: 0 }] },
-  { id: 'check_species', label: 'Entity Species Is', parameters: [target, isOp, { id: 'species_id', label: 'Species ID', type: 'string', placeholder: 'e.g. pikachu' }, { id: 'include_forms', label: 'Include Its Forms (e.g. marowak-alola)', type: 'select', options: ['false', 'true'] }] },
+  { id: 'check_species', label: 'Entity Species Is', parameters: [target, isOp, { id: 'species_id', label: 'Species ID', type: 'string', placeholder: 'e.g. pikachu' }, { id: 'include_forms', label: 'Include Its Forms (e.g. marowak-alola)', type: 'select', options: ['false', 'true'] }, { id: 'via_status', label: 'Instead: Who Gave It This Status (Commanded -> its Tatsugiri)', type: 'string', placeholder: 'e.g. Commanded' }] },
   { id: 'check_nature_lowers', label: "Entity's Nature Lowers Stat (Figy / Wiki / Mago / Aguav / Iapapa)", parameters: [target, isOp, { id: 'stat', label: 'Stat', type: 'select', options: ['attack', 'defense', 'special-attack', 'special-defense', 'speed'] }] },
-  { id: 'check_form', label: 'Entity Is In Form (species ends with)', parameters: [target, isOp, { id: 'form_suffix', label: 'Form Suffix', type: 'string', placeholder: 'e.g. -busted' }] },
+  { id: 'check_form', label: 'Entity Is In Form (species ends with)', parameters: [target, isOp, { id: 'form_suffix', label: 'Form Suffix', type: 'string', placeholder: 'e.g. -busted' }, { id: 'via_status', label: 'Instead: Who Gave It This Status (Commanded -> its Tatsugiri)', type: 'string', placeholder: 'e.g. Commanded' }] },
   { id: 'check_move_action', label: 'Move Executes Action', parameters: [{ id: 'operator', label: 'Has Action', type: 'select', options: ['Equal To', 'Not Equal To'] }, { id: 'action_id', label: 'Action ID', type: 'string', placeholder: 'e.g. deal_damage' }] },
   { id: 'check_grounded', label: 'Entity is Grounded', parameters: [target] },
   { id: 'check_dynamic_property', label: 'Entity Has Dynamic Property', parameters: [target, { id: 'operator', label: 'Has Property', type: 'select', options: ['Equal To', 'Not Equal To'] }, { id: 'property_name', label: 'Property Name', type: 'string', placeholder: 'e.g. comatose_status_treatment' }] },
@@ -444,6 +444,17 @@ function resolveTargets(targetId: string, user: CombatantState, context: Evaluat
 }
 
 /**
+ * `via_status`: instead of each Pokémon, the one that gave it that status (its source_id; PS volatile.source: the
+ * Commander Tatsugiri behind a 'commanded' Dondozo, read by Order Up).
+ */
+function viaStatus(list: CombatantState[], status: unknown, context: EvaluationContext): CombatantState[] {
+  if (!status) return list;
+  const pool: any[] = [...combatantsOf(context), ...((context as any).party || [])];
+  return list.flatMap(r => (r.status_conditions || []).filter((s: any) => statusMatches(s.type, String(status)) && s.source_id)
+    .map((s: any) => pool.find(c => c.id === s.source_id)).filter(Boolean));
+}
+
+/**
  * Checks if a condition is satisfied. `user` owns the rule.
  */
 function evaluateCondition(cond: { id: string; parameters?: Record<string, any> }, user: CombatantState, context: EvaluationContext): boolean {
@@ -460,7 +471,7 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
     }
 
     case 'check_species': {
-      const list = resolveTargets(params.target || 'self', user, context);
+      const list = viaStatus(resolveTargets(params.target || 'self', user, context), params.via_status, context);
       if (list.length === 0) return false;
       // include_forms: the species or any of its forms (PS baseSpecies: 'marowak-alola', 'dialga-origin')
       const want = norm(params.species_id);
@@ -480,9 +491,11 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
     }
 
     case 'check_form': {
-      const list = resolveTargets(params.target || 'self', user, context);
+      const list = viaStatus(resolveTargets(params.target || 'self', user, context), params.via_status, context);
       if (list.length === 0 || !params.form_suffix) return false;
-      return is(op, list.some(r => norm(r.species_id).endsWith(norm(params.form_suffix))));
+      // PokéAPI instances keep the Dex number as species_id; the form is in the species name ('tatsugiri-droopy')
+      const speciesOf = (r: any) => norm(/^\d+$/.test(String(r.species_id ?? '').trim()) ? r.name : r.species_id);
+      return is(op, list.some(r => speciesOf(r).endsWith(norm(params.form_suffix))));
     }
 
     case 'check_move_name': {

@@ -112,16 +112,15 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
 - [ ] Special secondaries; misc flags; other onX handlers (see moves.md part 4). Inventory (`node scripts/list-unhandled-moves.mjs`:
   standard Gen 9 PS moves with handler code or misc flags, no non-empty MoveMechanics entry, not named in engine code,
   not covered generically): 71 moves, grouped by mechanic, groups ordered by how many species learn them (PS learnsets).
-  Re-run after the Wave 6 move handler commits: 6 left (Future Sight, Doom Desire, Order Up skipped as noted below;
-  Celebrate, Happy Hour, Splash have no battle effect):
+  Re-run after the Wave 6 move handler commits: 3 left (Celebrate, Happy Hour, Splash have no battle effect):
   - [x] Fail checks / onTry (14): 14 done (see git log "Fail checks"): Snore, Dream Eater, Focus Punch, Sucker Punch,
     Upper Hand, Thunderclap, Poltergeist, Steel Roller, Ice Spinner (terrain removal), Dark Void; Splash (Gravity
     blocks it through its PS `gravity` flag), Celebrate, Happy Hour (no battle effect); Last Resort (see git log "Move
     copying": moves_used, condition check_moves_used).
-  - [~] Stat stages / stats (16): 9 done (see git log "Stat stage moves"): Psych Up, Haze, Growth, Clear Smog, Fell
+  - [x] Stat stages / stats (16): 9 done (see git log "Stat stage moves"): Psych Up, Haze, Growth, Clear Smog, Fell
     Stinger, Belly Drum, Topsy-Turvy, Clangorous Soul, Fillet Away; 6 more (see git log "Stat moves 2"): Guard Split,
-    Power Split (stored_stats), Magnetic Flux, Photon Geyser, Shell Side Arm, Syrup Bomb. Left: Order Up (needs the
-    Commander source's Tatsugiri form read from the 'Commanded' volatile; skipped, Dondozo-only).
+    Power Split (stored_stats), Magnetic Flux, Photon Geyser, Shell Side Arm, Syrup Bomb; Order Up (see git log "Order Up":
+    check_form / check_species `via_status` read the 'Commanded' volatile's source Tatsugiri).
   - [x] Healing / HP (10): 5 done (see git log "HP moves"): Pain Split, False Swipe, Heal Pulse, Take Heart, Sparkling
     Aria; the other 5 (see git log "HP moves 2"): Pollen Puff, Strength Sap, Lunar Blessing, Heal Bell (benched party
     too), Salt Cure. Liquid Ooze vs Strength Sap isn't modelled.
@@ -133,7 +132,7 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
   - [x] Move copying (2): Mimic, Sketch (see git log "Move copying").
   - [x] Types / effectiveness (6): Freeze-Dry, Flying Press, Conversion, Conversion 2, Forest's Curse, Doodle (see git
     log "Type moves").
-  - [~] Accuracy / misc (9): 3 done (see git log "Rain storms"): Bleakwind Storm, Sandsear Storm, Wildbolt Storm;
+  - [x] Accuracy / misc (9): 3 done (see git log "Rain storms"): Bleakwind Storm, Sandsear Storm, Wildbolt Storm;
     Moongeist Beam, Sunsteel Strike (move-level Mold Breaker, see git log "Stat moves 2"); Lock-On, Present (see git
     log "Lock-On and Present"); Future Sight, Doom Desire (see git log "Future Sight": move passive `delay_attack`,
     pending hits in `session.field_effects.future_attacks` by slot = index in active_pokemon_ids, which switches and
