@@ -74,6 +74,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:274-295 (species check only).
   - PS: data/items.ts metalpowder.onModifyDef: "if (pokemon.species.name === 'Ditto' && !pokemon.transformed)" (quickpowder.onModifySpe is the same).
   - fix: add a not-transformed condition.
+  - FIXED (Wave 7, git log "Metal Powder": check_combatant_field transformed False)
 
 ### aguav-berry / figy-berry / iapapa-berry / mago-berry / wiki-berry
 - [missing-handler] [med] No confusion when the holder's nature lowers the matching stat. All five use the same helper.
@@ -258,6 +259,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:930-955 and 748.
   - PS: data/items.ts has no `rowapberryextra` or `stickybarbholder` key (only rowapberry, stickybarb).
   - fix: delete both.
+  - FIXED (Wave 7, git log "Metal Powder": both ids deleted; the Held Items test uses rowap-berry)
 
 ### damp-rock / heat-rock / smooth-rock / icy-rock
 - [missing-handler] [med] Empty, and weather has no duration at all (see Weather), so rocks can't extend it to 8 turns.

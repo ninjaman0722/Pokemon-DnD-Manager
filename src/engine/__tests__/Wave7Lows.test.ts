@@ -447,3 +447,15 @@ describe('Wild Charge recoil comes from PS recoil [1, 4] only (the dead recoil_d
     expect(JSON.stringify(MoveMechanics).includes('recoil_damage')).toBe(false);
   });
 });
+
+describe('Metal Powder / Quick Powder only for an untransformed Ditto (PS data/items.ts metalpowder / quickpowder: !pokemon.transformed)', () => {
+  const ditto = { name: 'Ditto', species_id: 'ditto', held_item_id: 'metal-powder' };
+  it('official: Metal Powder doubles Ditto\'s Defense (Tackle 19 -> floor(floor(22 * 40 * 120 / 240) / 50) + 2 = 10), not once it has transformed', () => {
+    expect([turn('Tackle', {}, ditto).dealt, turn('Tackle', {}, { ...ditto, transformed: true }).dealt]).toEqual([10, 19]);
+  });
+  it('homebrew: a custom item gated on check_combatant_field transformed False (homebrew could already say this)', () => {
+    const custom_held_item = { name: 'Shell Dust', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [{ id: 'check_combatant_field', parameters: { target: 'self', field: 'transformed', operator: 'False' } }],
+      actions: [{ id: 'multiply_stat', parameters: { stat: 'Defense', multiplier: 2 } }] }] };
+    expect([turn('Tackle', {}, { custom_held_item, held_item_id: 'shell-dust' }).dealt, turn('Tackle', {}, { custom_held_item, held_item_id: 'shell-dust', transformed: true }).dealt]).toEqual([10, 19]);
+  });
+});

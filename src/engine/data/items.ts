@@ -465,7 +465,9 @@ export const ItemMechanics: Record<string, Rule[]> = {
     {
       event: { id: "passive", parameters: {} },
       conditions: [
-        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "ditto" } }
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "ditto" } },
+        // PS metalpowder / quickpowder: `!pokemon.transformed`
+        { id: "check_combatant_field", parameters: { target: "self", field: "transformed", operator: "False" } }
       ],
       actions: [
         { id: "multiply_stat", parameters: { stat: "Defense", multiplier: 2.0 } }
@@ -476,7 +478,9 @@ export const ItemMechanics: Record<string, Rule[]> = {
     {
       event: { id: "passive", parameters: {} },
       conditions: [
-        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "ditto" } }
+        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "ditto" } },
+        // PS metalpowder / quickpowder: `!pokemon.transformed`
+        { id: "check_combatant_field", parameters: { target: "self", field: "transformed", operator: "False" } }
       ],
       actions: [
         { id: "multiply_stat", parameters: { stat: "Speed", multiplier: 2.0 } }
@@ -1000,7 +1004,6 @@ export const ItemMechanics: Record<string, Rule[]> = {
   "binding-band": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "set_status_value", parameters: { status: "partially trapped", field: "divisor", value: 6 } }] }
   ],
-  "sticky-barb-holder": [],
   "deep-sea-scale": [
     {
       event: { id: "passive", parameters: {} },
@@ -1166,32 +1169,6 @@ export const ItemMechanics: Record<string, Rule[]> = {
       event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
       conditions: [
         { id: "check_move_type", parameters: { move_property: "Category", value: "physical" }, group: 1 },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
-      ],
-      actions: [
-        { id: "deal_damage", parameters: { target: "attacker", damage_type: "Flat HP", amount: "[target.max_hp] / 4" } },
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
-    }
-  ],
-  "rowap-berry-extra": [
-    // Group 0: No Ripen (1/8 max HP)
-    {
-      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
-      conditions: [
-        { id: "check_move_type", parameters: { move_property: "Category", value: "special" }, group: 0 },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
-      ],
-      actions: [
-        { id: "deal_damage", parameters: { target: "attacker", damage_type: "Flat HP", amount: "[target.max_hp] / 8" } },
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
-    },
-    // Group 1: Ripen (1/4 max HP)
-    {
-      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
-      conditions: [
-        { id: "check_move_type", parameters: { move_property: "Category", value: "special" }, group: 1 },
         { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
       ],
       actions: [

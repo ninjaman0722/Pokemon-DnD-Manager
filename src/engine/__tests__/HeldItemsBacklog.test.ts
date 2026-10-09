@@ -399,7 +399,7 @@ describe('Held Items Backlog Integration Tests', () => {
       let res = resolveTurn([defenderKee, attackerPhys], [defenderKee, attackerPhys], session, overrides);
       expect(res.hpUpdates['attackerPhys']).toBe(88);
 
-      const defenderMaranga = createMockPokemon('defenderMaranga', 'player', 'rowap-berry-extra');
+      const defenderMaranga = createMockPokemon('defenderMaranga', 'player', 'rowap-berry');
       const attackerSpec = createMockPokemon('attackerSpec', 'opponent', 'none', { current_hp: 100, max_hp: 100 });
       session = {
         queued_actions: {
