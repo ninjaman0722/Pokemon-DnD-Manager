@@ -177,3 +177,45 @@ describe('Residual triggers (PS emergencyexit after residual damage, baddreams v
     expect(turn('Splash', { ability_id: 'nightmare-aura', custom_ability: nightmare }, { ability_id: 'comatose' }).f.current_hp).toBe(175);
   });
 });
+
+describe('Items (PS data/items.ts leppaberry, occaberry hitSub / Ripen, stickybarb.onHit, destinyknot.onAttract, adamantorb)', () => {
+  const md = { moves_details: { ...moves, Attract: mv('Attract', 'normal', 'status', 0, 100), 'Dragon Pulse': mv('Dragon Pulse', 'dragon', 'special', 85) } };
+  it('official: a resist berry isn\'t eaten and doesn\'t halve a hit on a Substitute (hitSub); Ripen makes it 0.25x (Thunderbolt 82 -> 41 / 20)', () => {
+    const water = { types: ['water'], held_item_id: 'wacan-berry' };
+    const plain = turn('Thunderbolt', {}, water);
+    expect([200 - plain.f.current_hp, !!plain.f.held_item_consumed || !plain.f.held_item_id]).toEqual([41, true]);
+    const sub = turn('Thunderbolt', {}, { ...water, substitute_hp: 100 });
+    expect([sub.f.current_hp, sub.f.substitute_hp, sub.f.held_item_id, !!sub.f.held_item_consumed]).toEqual([200, 18, 'wacan-berry', false]);
+    expect(200 - turn('Thunderbolt', {}, { ...water, ability_id: 'ripen' }).f.current_hp).toBe(20);
+  });
+  it('official: Sticky Barb moves to an item-less attacker that makes contact, and hurts it 1/8 at the end of the turn', () => {
+    const r = turn('Tackle', {}, { held_item_id: 'sticky-barb' });
+    expect([r.a.held_item_id, r.f.held_item_id || null, r.a.current_hp, r.f.current_hp]).toEqual(['sticky-barb', null, 175, 181]);
+    expect(turn('Tackle', { held_item_id: 'leftovers' }, { held_item_id: 'sticky-barb' }).f.held_item_id).toBe('sticky-barb');
+  });
+  it('official: Destiny Knot: infatuating its holder infatuates the user too', () => {
+    const inf = (r: any) => r.status_conditions.some((s: any) => /infatuat|attract/i.test(s.type));
+    const r = turn('Attract', { ...md, gender: 'male' }, { gender: 'female', held_item_id: 'destiny-knot' });
+    expect([inf(r.f), inf(r.a)]).toEqual([true, true]);
+    expect(inf(turn('Attract', { ...md, gender: 'male' }, { gender: 'female' }).a)).toBe(false);
+  });
+  it('official: Leppa Berry gives 10 PP back the moment a move hits 0 (20 with Ripen)', () => {
+    const pp1 = (extra: any) => ({ held_item_id: 'leppa-berry', moves_details: { ...moves, Tackle: { ...moves.Tackle, pp: 1 } }, ...extra });
+    expect(turn('Tackle', pp1({})).a.moves_details.Tackle.pp).toBe(10);
+    expect(turn('Tackle', pp1({ ability_id: 'ripen' })).a.moves_details.Tackle.pp).toBe(20);
+  });
+  it('official: Adamant Orb powers up Dialga-Origin too (baseSpecies.num 483): Dragon Pulse 85 -> 102 BP = 46', () => {
+    expect(200 - turn('Dragon Pulse', { ...md, name: 'Dialga', species_id: 'dialga-origin', held_item_id: 'adamant-orb' }).f.current_hp).toBe(46);
+    expect(200 - turn('Dragon Pulse', { ...md, held_item_id: 'adamant-orb' }).f.current_hp).toBe(39);
+  });
+  it('homebrew: custom items with check_hits_substitute, pass_status_back, restore_pp amount', () => {
+    const shell = { name: 'Shell Fruit', triggers: [{ event: { id: 'passive', parameters: { owner: 'Target' } }, conditions: [{ id: 'check_hits_substitute', parameters: { operator: 'False' } }], actions: [{ id: 'multiply_damage', parameters: { multiplier: 0.5 } }] }] };
+    expect(200 - turn('Tackle', {}, { held_item_id: 'shell-fruit', custom_held_item: shell }).f.current_hp).toBe(9);
+    expect(turn('Tackle', {}, { held_item_id: 'shell-fruit', custom_held_item: shell, substitute_hp: 100 }).f.substitute_hp).toBe(81);
+    const knot = { name: 'Love Knot', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'pass_status_back', parameters: { status: 'attract' } }] }] };
+    expect(turn('Attract', { ...md, gender: 'male' }, { gender: 'female', held_item_id: 'love-knot', custom_held_item: knot }).a.status_conditions.length).toBe(1);
+    const ether = { name: 'Ether Seed', triggers: [{ event: { id: 'on_update', parameters: {} }, conditions: [{ id: 'check_move_out_of_pp', parameters: { target: 'self', operator: 'True' } }],
+      actions: [{ id: 'restore_pp', parameters: { target: 'self', amount: 5 } }, { id: 'consume_held_item', parameters: { target: 'self' } }] }] };
+    expect(turn('Tackle', { held_item_id: 'ether-seed', custom_held_item: ether, moves_details: { ...moves, Tackle: { ...moves.Tackle, pp: 1 } } }).a.moves_details.Tackle.pp).toBe(5);
+  });
+});

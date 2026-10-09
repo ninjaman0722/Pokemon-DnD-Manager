@@ -27,6 +27,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:129 `species_id: "dialga"`, exact match at RuleEvaluator.ts:359.
   - PS: same line as above (`user.baseSpecies.num === 483`).
   - fix: match on base species (or list the forms).
+  - FIXED (Wave 7, git log "Items: Leppa"): already (check_species include_forms); regression test
 
 ### lustrous-orb
 - [wrong-scope] [med] Any holder gets 1.2x on Dragon moves. Same grouping bug as Adamant Orb.
@@ -145,16 +146,19 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:355-361 (`actions: []`).
   - PS: data/items.ts leppaberry.onEat: "const addedPP = pokemon.hasAbility('ripen') ? 20 : 10;"
   - fix: restore 10 PP to the first 0-PP move, if PP is tracked; otherwise document it as n/a.
+  - FIXED (Wave 7, git log "Items: Leppa"): on_update when a move is at 0 PP (condition check_move_out_of_pp): restore_pp amount 10 (20 with Ripen) to that move
 
 ### occa … roseli (17 resist berries) / chilan-berry
 - [missing-handler] [low] No Substitute check. PS doesn't eat the berry, or halve damage, when the hit lands on a Substitute (unless the move bypasses it).
   - ours: items.ts:17-40 and 381-400.
   - PS: data/items.ts occaberry.onSourceModifyDamage: "const hitSub = target.volatiles['substitute'] && !move.flags['bypasssub'] ... if (hitSub) return;"
   - fix: add a "not behind substitute" condition.
+  - FIXED (Wave 7, git log "Items: Leppa"): resistBerry(): condition check_hits_substitute False on the halving and the eating
 - [missing-handler] [low] Ripen doesn't double the reduction (PS gives 0.25x).
   - ours: items.ts:17-40 (no ripen group).
   - PS: data/abilities.ts ripen.onSourceModifyDamage: "if (target.abilityState.berryWeaken) { ... return this.chainModify(0.5);"
   - fix: add a ripen_active group with 0.25.
+  - FIXED (Wave 7, git log "Items: Leppa"): a Ripen rule multiplies by 0.25
 
 ### macho-brace / power-* (7 speed halvers)
 - No value finding (0.5x). `ignoreKlutz: true` is moot until Klutz is implemented (see klutz note under Cross-cutting).
@@ -237,6 +241,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:607-615 (residual only).
   - PS: data/items.ts stickybarb.onHit: "if (source && source !== target && !source.item && move && this.checkMoveMakesContact(move, source, target)) { const barb = target.takeItem();"
   - fix: an on_hit_taken contact rule that transfers the item.
+  - FIXED (Wave 7, git log "Items: Leppa"): on_attack_hit (owner Target) contact + item-less attacker: pickpocket_steal swap
 
 ### oran-berry / sitrus-berry
 - [wrong-value] [low] They trigger at < 50% HP. PS triggers at <= 50% (exactly half HP eats it).
@@ -280,6 +285,7 @@ Engine facts these findings rely on (all by inspection):
   - ours: items.ts:746.
   - PS: data/items.ts destinyknot.onAttract: "if (!source.volatiles['attract']) source.addVolatile('attract', target);"
   - fix: mirror infatuation onto the source (once attract is implemented, see Volatiles).
+  - FIXED (Wave 7, git log "Items: Leppa"): passive pass_status_back {status: attract}, read where statuses stick (like Synchronize)
 
 ### grip-claw
 - [missing-handler] [low] Empty. Binding moves aren't implemented at all (see partiallytrapped).

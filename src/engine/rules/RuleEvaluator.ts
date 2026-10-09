@@ -146,6 +146,8 @@ export const ENGINE_CONDITIONS = [
       { id: 'flag_value', label: 'Flag', type: 'select', options: ['contact', 'protect', 'punch', 'bite', 'slicing', 'sound', 'bullet', 'pulse', 'wind', 'dance', 'powder', 'heal', 'charge', 'recharge', 'reflectable', 'snatch', 'mirror', 'gravity', 'defrost', 'distance', 'bypasssub', 'nonsky', 'recoil', 'multihit', 'secondary', 'flinch', 'sleepusable'] }
     ]
   },
+  { id: 'check_move_out_of_pp', label: 'One of Its Moves Is Out of PP', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: ['True', 'False'] }] },
+  { id: 'check_hits_substitute', label: 'The Hit Lands on a Substitute', parameters: [{ id: 'operator', label: 'Is', type: 'select', options: ['True', 'False'] }] },
   { id: 'check_move_bp', label: 'Move Base Power Is', parameters: [{ id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'value', label: 'Base Power', type: 'number', default: 60 }] },
   { id: 'check_is_attacker', label: 'User is Attacker', parameters: [] },
   { id: 'check_is_target', label: 'User is Target / Defender', parameters: [] },
@@ -783,6 +785,23 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       // Numbers compare as numbers (Schooling: level >= 20)
       if (numberOps.includes(op) && op !== 'Equal To') return compare(op, Number(val), Number(params.value));
       return is(op, norm(val || '') === norm(params.value || ''));
+    }
+
+    // PS data/items.ts occaberry.onSourceModifyDamage `hitSub`: the defender has a Substitute up and the move doesn't go
+    // around it (bypasssub flag; the attacker's Infiltrator)
+    // PS leppaberry.onUpdate: `pokemon.moveSlots.some(move => move.pp === 0)`
+    case 'check_move_out_of_pp': {
+      const resolved = subject();
+      const empty = Object.values<any>(resolved?.moves_details || {}).some(m => m && Number(m.pp) === 0);
+      return op === 'False' ? !empty : empty;
+    }
+
+    case 'check_hits_substitute': {
+      const def = context.defender || context.target || user;
+      const att = context.attacker && context.attacker.id !== def?.id ? context.attacker : null;
+      const hits = !!att && Number(def?.substitute_hp) > 0 && !moveHasFlag(moveOf(context) || {}, 'bypasssub') &&
+        !checkDynamicProperty(att, engineState(context), 'infiltrates');
+      return op === 'False' ? !hits : hits;
     }
 
     case 'check_move_flag': {
@@ -1665,7 +1684,17 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
       case 'restore_pp': {
         // PS lunardance slot condition: `for (const moveSlot of target.moveSlots) moveSlot.pp = moveSlot.maxpp` (max PP:
         // the move's max_pp, else its PS base PP; PP Ups aren't tracked)
-        for (const t of targets) {
+        // `amount` (PS leppaberry.onEat): to one move, the first at 0 PP, else the first below its max
+        const amount = optionalNumber(params.amount);
+        const maxPP = (name: string, m: any) => Number(m?.max_pp ?? getPsMove({ ...m, name })?.pp ?? NaN);
+        for (const t of amount ? targets : []) {
+          const slots = Object.entries<any>(t.moves_details || {}).filter(([n, m]) => m && maxPP(n, m) > 0);
+          const slot = slots.find(([, m]) => Number(m.pp) === 0) || slots.find(([n, m]) => (m.pp ?? maxPP(n, m)) < maxPP(n, m));
+          if (!slot) continue;
+          slot[1].pp = Math.min(maxPP(slot[0], slot[1]), Number(slot[1].pp ?? 0) + amount!);
+          result.badges.push(fillLog(params.log_text || `✨ ${nameOf(t)} restored PP to ${slot[0].replace(/-/g, ' ')}!`, { '[name]': nameOf(t) }));
+        }
+        for (const t of amount ? [] : targets) {
           let restored = false;
           for (const [name, m] of Object.entries<any>(t.moves_details || {})) {
             const max = Number(m?.max_pp ?? getPsMove({ ...m, name })?.pp ?? NaN);
@@ -2457,6 +2486,12 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
         checkDynamicProperty(t, state, 'synchronize')) {
       res.statusApplications.push({ targetId: giver.id, status: app.status, sourceId: t.id, params: { synchronized: true } });
       res.badges.push(`🔁 ${t.name}'s ${abilityName(t)} passed the ${entry.type} status back!`);
+    }
+    // PS destinyknot.onAttract: the holder's infatuation goes back to its source too (pass_status_back {status})
+    if (giver && giver.current_hp > 0 && !app.params?.synchronized &&
+        getPassiveActionParameters(t, state, 'pass_status_back').some((p: any) => statusMatches(entry.type, p.parameters?.status))) {
+      res.statusApplications.push({ targetId: giver.id, status: app.status, sourceId: t.id, params: { synchronized: true } });
+      res.badges.push(`🔁 ${t.name}'s ${t.held_item?.name || formatAbilityName(String(t.held_item_id || ''))} passed the ${entry.type} back!`);
     }
     // `heal_percent`: heal once the status sticks (PS rest onHit: `if (!result) return result; ... this.heal(target.maxhp)`)
     const healPercent = optionalNumber(app.params?.heal_percent);

@@ -13,31 +13,34 @@ const typeBooster = (type: string, multiplier: number | string = "4915/4096"): R
   }
 ];
 
-// Helper to create type-reduction berry rules (halves super-effective damage and consumes berry)
-const typeReductionBerry = (type: string): Rule[] => [
-  // 1. PS data/items.ts occaberry onSourceModifyDamage: halves a super-effective hit on the holder
+/**
+ * PS data/items.ts occaberry (and the other 16 resist berries, chilanberry) onSourceModifyDamage: eaten to halve the hit
+ * (`conds`: its type, super-effective), not when the hit lands on a Substitute (hitSub); Ripen (abilityState.berryWeaken)
+ * halves it again: 0.25.
+ */
+const resistBerry = (conds: NonNullable<Rule['conditions']>): Rule[] => [
   {
     event: { id: "passive", parameters: { owner: "Target" } },
-    conditions: [
-      { id: "check_move_type", parameters: { operator: "Equal To", value: type } },
-      { id: "check_type_effectiveness", parameters: { operator: "Super Effective" } }
-    ],
-    actions: [
-      { id: "multiply_damage", parameters: { multiplier: 0.5 } }
-    ]
+    conditions: [...conds, { id: "check_hits_substitute", parameters: { operator: "False" } },
+      { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" } }],
+    actions: [{ id: "multiply_damage", parameters: { multiplier: 0.5 } }]
   },
-  // 2. Consume item on damage taken
+  {
+    event: { id: "passive", parameters: { owner: "Target" } },
+    conditions: [...conds, { id: "check_hits_substitute", parameters: { operator: "False" } },
+      { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" } }],
+    actions: [{ id: "multiply_damage", parameters: { multiplier: 0.25 } }]
+  },
   {
     event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
-    conditions: [
-      { id: "check_move_type", parameters: { operator: "Equal To", value: type } },
-      { id: "check_type_effectiveness", parameters: { operator: "Super Effective" } }
-    ],
-    actions: [
-      { id: "consume_held_item", parameters: { target: "self" } }
-    ]
+    conditions: [...conds, { id: "check_hits_substitute", parameters: { operator: "False" } }],
+    actions: [{ id: "consume_held_item", parameters: { target: "self" } }]
   }
 ];
+const typeReductionBerry = (type: string): Rule[] => resistBerry([
+  { id: "check_move_type", parameters: { operator: "Equal To", value: type } },
+  { id: "check_type_effectiveness", parameters: { operator: "Super Effective" } }
+]);
 
 // Helper to create pinch HP healing berries (restores 1/3 HP, or 2/3 HP if Ripen is active)
 const pinchHpBerry = (stat: string): Rule[] => [
@@ -561,11 +564,23 @@ export const ItemMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/items.ts leppaberry: eaten as soon as a move is at 0 PP (onUpdate); +10 PP to it (+20 with Ripen: onEat)
   "leppa-berry": [
     {
-      event: { id: "on_turn_start", parameters: {} },
-      conditions: [],
-      actions: [] // PP restoration berry, passive catch-all or empty triggers in battle
+      event: { id: "on_update", parameters: {} },
+      conditions: [
+        { id: "check_move_out_of_pp", parameters: { target: "self", operator: "True" } },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" } }
+      ],
+      actions: [{ id: "restore_pp", parameters: { target: "self", amount: 10 } }, { id: "consume_held_item", parameters: { target: "self" } }]
+    },
+    {
+      event: { id: "on_update", parameters: {} },
+      conditions: [
+        { id: "check_move_out_of_pp", parameters: { target: "self", operator: "True" } },
+        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" } }
+      ],
+      actions: [{ id: "restore_pp", parameters: { target: "self", amount: 20 } }, { id: "consume_held_item", parameters: { target: "self" } }]
     }
   ],
 
@@ -588,26 +603,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
   "babiri-berry": typeReductionBerry("steel"),
   "roseli-berry": typeReductionBerry("fairy"),
   // PS data/items.ts chilanberry onSourceModifyDamage
-  "chilan-berry": [
-    {
-      event: { id: "passive", parameters: { owner: "Target" } },
-      conditions: [
-        { id: "check_move_type", parameters: { operator: "Equal To", value: "normal" } }
-      ],
-      actions: [
-        { id: "multiply_damage", parameters: { multiplier: 0.5 } }
-      ]
-    },
-    {
-      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
-      conditions: [
-        { id: "check_move_type", parameters: { operator: "Equal To", value: "normal" } }
-      ],
-      actions: [
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
-    }
-  ],
+  // PS chilanberry: any Normal hit (no super-effective check)
+  "chilan-berry": resistBerry([{ id: "check_move_type", parameters: { operator: "Equal To", value: "normal" } }]),
 
   // --- SPEED-HALVING EV ITEMS ---
   "macho-brace": speedHalver(),
@@ -850,6 +847,7 @@ export const ItemMechanics: Record<string, Rule[]> = {
       actions: [{ id: "modify_accuracy", parameters: { multiplier: "4915/4096" } }]
     }
   ],
+  // PS data/items.ts stickybarb: 1/8 at the residual; onHit: moves to an item-less attacker that makes contact
   "sticky-barb": [
     {
       event: { id: "on_turn_end", parameters: {} },
@@ -857,6 +855,14 @@ export const ItemMechanics: Record<string, Rule[]> = {
       actions: [
         { id: "deal_damage", parameters: { target: "self", damage_type: "Percent Max HP", amount: "1/8" } }
       ]
+    },
+    {
+      event: { id: "on_attack_hit", parameters: { owner: "Target" } },
+      conditions: [
+        { id: "check_move_flag", parameters: { operator: "Equal To", flag_value: "contact" } },
+        { id: "check_held_item", parameters: { target: "attacker", operator: "No Item" } }
+      ],
+      actions: [{ id: "pickpocket_steal", parameters: { swap: "true" } }]
     }
   ],
   "oran-berry": [
@@ -995,7 +1001,10 @@ export const ItemMechanics: Record<string, Rule[]> = {
   "light-clay": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "extend_field_duration", parameters: { field: "Side Condition", name: "Reflect, Light Screen, Aurora Veil", turns: 8 } }] }
   ],
-  "destiny-knot": [],
+  // PS data/items.ts destinyknot.onAttract: the holder's infatuation also infatuates its source
+  "destiny-knot": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "pass_status_back", parameters: { status: "attract" } }] }
+  ],
   // PS data/conditions.ts partiallytrapped.durationCallback: `if (source?.hasItem('gripclaw')) return 8;`
   "grip-claw": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "extend_status_duration", parameters: { status: "partially trapped", turns: 8 } }] }
