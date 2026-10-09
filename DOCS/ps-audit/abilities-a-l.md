@@ -383,6 +383,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1344-1374; `CombatantProperties.ts:1027-1065` (multiplies every apply_aura found).
   - PS: darkaura.onAnyBasePower — "if (move.auraBooster !== this.effectState.target) return;"
   - fix: apply each aura type at most once per move.
+  - FIXED (Wave 7, git log "Aura stacking"): one holder per aura boosts a move (PS move.auraBooster); keyed by the aura source, so a homebrew aura works the same
 
 ### dauntless-shield
 - [wrong-scope] [med] Boosts on every entry; Gen 9 PS boosts once per battle.
@@ -509,6 +510,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1995-2025.
   - PS: fairyaura.onAnyBasePower — "if (move.auraBooster !== this.effectState.target) return;"
   - fix: as dark-aura.
+  - FIXED (Wave 7, git log "Aura stacking"): same fix as dark-aura
 
 ### filter
 - [wrong-scope] [high] No check_is_target: also cuts the holder's own super-effective attacks by 25% (X4).

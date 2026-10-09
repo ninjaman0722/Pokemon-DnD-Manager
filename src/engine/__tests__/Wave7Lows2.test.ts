@@ -55,3 +55,17 @@ describe('Forewarn and Anticipation (PS data/abilities.ts forewarn.onStart, anti
     expect(/shuddered/.test(switchIn({ ability_id: 'dread', custom_ability: dread, types: ['water'] }, { moves_details: { Splash: moves.Splash, 'Thunder Wave': moves['Thunder Wave'] } }).logs.join('\n'))).toBe(false);
   });
 });
+
+describe('Aura stacking (PS data/abilities.ts darkaura / fairyaura onAnyBasePower: move.auraBooster, one holder per aura)', () => {
+  const md = { moves_details: { ...moves, 'Dark Pulse': mv('Dark Pulse', 'dark', 'special', 80) } };
+  it('official: Dark Pulse 80 -> 106 BP (5448/4096) = 48 with one Dark Aura and still 48 with two (not 1.33² = 64)', () => {
+    expect(200 - turn('Dark Pulse', md).f.current_hp).toBe(37);
+    expect(200 - turn('Dark Pulse', { ...md, ability_id: 'dark-aura' }).f.current_hp).toBe(48);
+    expect(200 - turn('Dark Pulse', { ...md, ability_id: 'dark-aura' }, { ability_id: 'dark-aura' }).f.current_hp).toBe(48);
+  });
+  it('homebrew: two holders of the same custom 1.5x aura boost once (80 -> 120 BP = 54)', () => {
+    const custom_ability = { name: 'Gloom Aura', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'apply_aura', parameters: { move_type: 'dark', multiplier: 1.5 } }] }] };
+    const aura = { ability_id: 'gloom-aura', custom_ability };
+    expect(200 - turn('Dark Pulse', { ...md, ...aura }, aura).f.current_hp).toBe(54);
+  });
+});

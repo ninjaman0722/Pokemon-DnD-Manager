@@ -1175,9 +1175,14 @@ function auraModifiers(holders: any[], move: any, state: any): number[] {
   const breaks = alive.flatMap(c => getPassiveActionParameters(c, state, 'aura_break'));
   const mods: number[] = [];
   const moveType = String(move?.type || '').toLowerCase();
+  // PS move.auraBooster: one holder of a given aura boosts the move; a second Dark Aura doesn't stack.
+  const boosted = new Set<string>();
   for (const aura of alive.flatMap(c => getPassiveActionParameters(c, state, 'apply_aura'))) {
     const auraType = String(aura.parameters?.move_type || '').toLowerCase();
     if (auraType !== 'all' && auraType !== moveType) continue;
+    const auraKey = `${aura.sourceId}|${auraType}`;
+    if (boosted.has(auraKey)) continue;
+    boosted.add(auraKey);
     const raw = parseFloat(aura.parameters?.multiplier) || 1.33;
     const isOfficial = Math.abs(raw - 1.33) < 0.01;
     let mult = isOfficial ? 5448 / 4096 : raw;
