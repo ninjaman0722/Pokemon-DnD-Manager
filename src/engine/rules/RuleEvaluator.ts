@@ -131,7 +131,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_stat_stage', label: 'Entity Stat Stage Is', parameters: [target, { id: 'stat', label: 'Stat', type: 'select', options: ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed', 'Accuracy', 'Evasion', 'Any'] }, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'stage', label: 'Stage', type: 'number', min: -6, max: 6, default: 0 }] },
   { id: 'check_terrain', label: 'Current Terrain Is', parameters: [isOp, { id: 'value', label: 'Terrain', type: 'dynamic_list', list_source: 'terrain' }] },
   { id: 'check_attacker_is_ally', label: 'Attacker is Ally of User', parameters: [isOp] },
-  { id: 'check_held_item', label: 'Entity Holds Item', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: ['Any Item', 'No Item', 'Specific Item', 'Lost Its Item'] }, { id: 'item_name', label: 'Item Name', type: 'dynamic_list', list_source: 'item', depends_on: { field: 'operator', value: 'Specific Item' } }] },
+  { id: 'check_held_item', label: 'Entity Holds Item', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: ['Any Item', 'No Item', 'Specific Item', 'Lost Its Item', 'A Berry', 'No Berry'] }, { id: 'item_name', label: 'Item Name', type: 'dynamic_list', list_source: 'item', depends_on: { field: 'operator', value: 'Specific Item' } }] },
   { id: 'check_move_category', label: 'Move Category Is', parameters: [isOp, { id: 'value', label: 'Category', type: 'dynamic_list', list_source: 'move_category' }] },
   { id: 'check_move_type', label: 'Move Type Is', parameters: [isOp, { id: 'value', label: 'Type', type: 'dynamic_list', list_source: 'type' }] },
   { id: 'check_side_condition', label: 'Side Condition Is on the Entity\'s Side (Tailwind)', parameters: [target, { id: 'condition', label: 'Side Condition', type: 'string', placeholder: 'e.g. Tailwind' }, { id: 'operator', label: 'Operator', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
@@ -656,6 +656,10 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       if (op === 'Any Item') return !!held;
       if (op === 'No Item') return !held;
       if (op === 'Specific Item') return norm(held) === norm(params.item_name);
+      // PS item.isBerry (Stuff Cheeks' onTry)
+      const berry = !!held && (!!getPsItem(String(held))?.isBerry || /berry$/i.test(String(held)));
+      if (op === 'A Berry') return berry;
+      if (op === 'No Berry') return !berry;
       // Used or lost its item since it came in and holds none now (PS unburden volatile + onModifySpe `!pokemon.item`)
       if (op === 'Lost Its Item') return !!resolved.item_lost && (!held || !!resolved.held_item_consumed);
       return false;

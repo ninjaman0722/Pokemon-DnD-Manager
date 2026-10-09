@@ -3698,17 +3698,13 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "jaw-lock": [
     { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Trapped" } }, { "id": "apply_status", "parameters": { "target": "self", "status_name": "Trapped", "source_is_target": true } }] }
   ],
+  // PS data/moves.ts stuffcheeks: onTry fails without a held Berry (onDisableMove greys it out); onHit +2 Def, then
+  // eatItem(true) (the Berry works whatever the HP)
   "stuff-cheeks": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "passive", "parameters": { "disable_move": true } }, "conditions": [{ "id": "check_held_item", "parameters": { "target": "self", "operator": "No Berry" } }],
+      "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ [name] has no Berry to stuff its cheeks with!" } }] },
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [
+      { "id": "modify_stat", "parameters": { "target": "self", "stat": "Defense", "stages": 2 } }, { "id": "eat_berry", "parameters": { "target": "self" } }] }
   ],
   // PS data/moves.ts noretreat: volatile noretreat traps the user (onTrapPokemon) for as long as it stays in
   "no-retreat": [

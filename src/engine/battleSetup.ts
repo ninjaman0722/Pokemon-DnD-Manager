@@ -418,5 +418,13 @@ export function disabledMoveReason(c: any, moveName: string, detail?: any): stri
   const vest = getPassiveActionParameters(c, null, 'disable_status_moves')[0];
   if (vest && String(move.category || '').toLowerCase() === 'status' &&
       !String(vest.parameters?.except || '').split(',').some((m: string) => same(m.trim()))) return vest.sourceName || 'Assault Vest';
+  // The move's own fail check marked disable_move (PS onDisableMove: Stuff Cheeks without a Berry)
+  const own = (move as any).custom ? (move as any).triggers || [] : MoveMechanics[moveName.toLowerCase().replace(/ /g, '-')] || [];
+  for (const rule of own as any[]) {
+    const p: any = rule.event?.parameters || {};
+    if (rule.event?.id !== 'passive' || !(p.disable_move === true || p.disable_move === 'true')) continue;
+    if (!rule.actions?.some((a: any) => a.id === 'move_fails')) continue;
+    if (evaluateAllConditions(rule.conditions as any, c, { attacker: c, move, actionDetails: { move } } as any)) return 'Unusable';
+  }
   return null;
 }

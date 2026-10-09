@@ -533,6 +533,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-handler] [low] +2 Def from the translator, but it doesn't need or eat a held Berry.
   - PS: data/moves.ts stuffcheeks onTry — onTry "return source.getItem().isBerry;"; onHit "if (!this.boost({ def: 2 })) return null;" "pokemon.eatItem(true);"; onDisableMove "if (!pokemon.getItem().isBerry) pokemon.disableMove('stuffcheeks');".
   - fix: condition on a held berry; consume it.
+  - FIXED (Wave 7, git log "Stuff Cheeks"): MoveMechanics passive move_fails on check_held_item "No Berry" (new operators A Berry / No Berry), +2 Def, eat_berry self; greyed out in the pickers (disabledMoveReason reads a move passive with disable_move). Before, it did nothing (the old translator is gone)
 
 ### wild-charge (3024), head-charge* (3084)
 - [extra-behaviour] [low] `recoil_damage` action has no reader (dead data); recoil comes from the translator (flat-HP bug, Part 2).

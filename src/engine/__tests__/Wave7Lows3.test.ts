@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { StatusMechanics } from '../data/statuses';
-import { passedState } from '../battleSetup';
+import { disabledMoveReason, passedState } from '../battleSetup';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100) => ({ name, type, category, power, accuracy, pp: 10 });
@@ -14,13 +14,13 @@ const moves: Record<string, any> = {
   'Aqua Ring': mv('Aqua Ring', 'water', 'status', 0, null), 'Salt Cure': mv('Salt Cure', 'rock', 'physical', 40),
   Attract: mv('Attract', 'normal', 'status', 0), 'Baton Pass': mv('Baton Pass', 'normal', 'status', 0, null),
   'Shed Tail': mv('Shed Tail', 'normal', 'status', 0, null), 'Power Trick': mv('Power Trick', 'psychic', 'status', 0, null),
-  'Power Shift': mv('Power Shift', 'normal', 'status', 0, null), 'Speed Swap': mv('Speed Swap', 'psychic', 'status', 0, null)
+  'Stuff Cheeks': mv('Stuff Cheeks', 'normal', 'status', 0, null), 'Power Shift': mv('Power Shift', 'normal', 'status', 0, null), 'Speed Swap': mv('Speed Swap', 'psychic', 'status', 0, null)
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
   base_stats: { ...stats, speed: side === 'player' ? 150 : 100 }, stat_stages: {}, status_conditions: [], turns_on_field: 1, moves_details: moves, ...extra
 });
-const selfMoves = ['Splash', 'Ingrain', 'Aqua Ring', 'Baton Pass', 'Shed Tail', 'Power Trick', 'Power Shift'];
+const selfMoves = ['Splash', 'Ingrain', 'Aqua Ring', 'Baton Pass', 'Shed Tail', 'Power Trick', 'Power Shift', 'Stuff Cheeks'];
 const turn = (move: string, user: Record<string, any> = {}, foe: Record<string, any> = {}, session: any = {}, answers: any = {}) => {
   const a = mon('a', 'player', user), f = mon('f', 'opponent', foe);
   const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'], ...session,
@@ -142,5 +142,25 @@ describe('Power Trick / Power Shift / Speed Swap swap the stored stats until swi
       triggers: [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'swap_stats_move', parameters: { swap_type: 'attack_defense' } }] }] };
     selfMoves.push('Flip');
     expect(turn('Flip', { ...tank, moves_details: { ...moves, Flip } }).a.stored_stats).toEqual({ attack: 170, defense: 120 });
+  });
+});
+
+describe('Stuff Cheeks needs and eats a Berry (PS data/moves.ts stuffcheeks onTry isBerry, onHit boost def 2 + eatItem(true))', () => {
+  it('official: with a Sitrus Berry at 100 / 200: +2 Defense and the Berry is eaten (+50 HP); without one it fails', () => {
+    const r = turn('Stuff Cheeks', { current_hp: 100, held_item_id: 'sitrus-berry' });
+    expect([r.a.stat_stages.defense, r.a.current_hp, r.a.held_item_consumed]).toEqual([2, 150, true]);
+    const none = turn('Stuff Cheeks', { held_item_id: 'leftovers' });
+    expect(none.a.stat_stages.defense || 0).toBe(0);
+    // greyed out in the move pickers without a Berry (onDisableMove)
+    expect([disabledMoveReason(mon('a', 'player', { held_item_id: 'leftovers' }), 'Stuff Cheeks'), disabledMoveReason(mon('a', 'player', { held_item_id: 'oran-berry' }), 'Stuff Cheeks')]).toEqual(['Unusable', null]);
+  });
+  it('homebrew: a custom move gated on check_held_item No Berry that eats the Berry', () => {
+    const Munch = { ...mv('Munch', 'normal', 'status', 0, null), custom: true, priority: 0, flags: [], triggers: [
+      { event: { id: 'passive', parameters: {} }, conditions: [{ id: 'check_held_item', parameters: { target: 'self', operator: 'No Berry' } }], actions: [{ id: 'move_fails', parameters: {} }] },
+      { event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'modify_stat', parameters: { target: 'self', stat: 'Defense', stages: 2 } }, { id: 'eat_berry', parameters: { target: 'self' } }] }] };
+    selfMoves.push('Munch');
+    const md = { moves_details: { ...moves, Munch } };
+    expect(turn('Munch', { ...md, current_hp: 100, held_item_id: 'sitrus-berry' }).a.current_hp).toBe(150);
+    expect(turn('Munch', { ...md, held_item_id: 'leftovers' }).a.stat_stages.defense || 0).toBe(0);
   });
 });
