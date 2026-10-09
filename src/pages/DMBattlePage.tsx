@@ -23,7 +23,7 @@ import { fetchMoveData, fetchPokemonData } from '../utils/pokeApi';
 import { transformationOption, transformationsOf } from '../engine/transformations';
 import { getPsForm } from '../engine/pokedex';
 import { buildTurnOrder, isSpeedReversed } from '../engine/turnOrder';
-import { buildCombatants, getMultiHitRange, getTargetOptions, hitCountChoices, resolveReplacement, SINGLE_TARGET_TYPES, turnUpdates } from '../engine/battleSetup';
+import { buildCombatants, getMultiHitRange, getTargetOptions, hitCountChoices, passedState, resolveReplacement, SINGLE_TARGET_TYPES, turnUpdates } from '../engine/battleSetup';
 import { HitAllocator } from '../components/molecules/HitAllocator';
 
 /** Hits per target from a per-hit target list ([a, a, b] -> {a: 2, b: 1}). */
@@ -603,6 +603,11 @@ export default function DMBattlePage() {
     const currentFaint = session.replacement_queue?.[0] || session.replacement_info;
     const updates = resolveReplacement(session, newPokemonId, combatants);
     if (!updates) return;
+    // Baton Pass / Shed Tail: the replacement takes the user's stages, volatiles and substitute
+    const custom = customOpponents.find(c => c.id === newPokemonId);
+    const passed = passedState(session, custom || allPokemon.find(p => p.id === newPokemonId));
+    if (passed && custom) (updates as any).customOpponents = customOpponents.map(c => c.id === newPokemonId ? { ...c, ...passed } : c);
+    else if (passed) await updatePokemon(newPokemonId, passed as Partial<PokemonInstance>);
     await updateSession(roomId, updates);
 
     setActionLog(prev => [{

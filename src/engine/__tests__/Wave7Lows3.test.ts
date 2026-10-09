@@ -4,6 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { StatusMechanics } from '../data/statuses';
+import { passedState } from '../battleSetup';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100) => ({ name, type, category, power, accuracy, pp: 10 });
@@ -11,13 +12,14 @@ const moves: Record<string, any> = {
   Splash: mv('Splash', 'normal', 'status', 0, null), Tackle: mv('Tackle', 'normal', 'physical', 40),
   Nightmare: mv('Nightmare', 'ghost', 'status', 0), Ingrain: mv('Ingrain', 'grass', 'status', 0, null),
   'Aqua Ring': mv('Aqua Ring', 'water', 'status', 0, null), 'Salt Cure': mv('Salt Cure', 'rock', 'physical', 40),
-  Attract: mv('Attract', 'normal', 'status', 0)
+  Attract: mv('Attract', 'normal', 'status', 0), 'Baton Pass': mv('Baton Pass', 'normal', 'status', 0, null),
+  'Shed Tail': mv('Shed Tail', 'normal', 'status', 0, null)
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
   base_stats: { ...stats, speed: side === 'player' ? 150 : 100 }, stat_stages: {}, status_conditions: [], turns_on_field: 1, moves_details: moves, ...extra
 });
-const selfMoves = ['Splash', 'Ingrain', 'Aqua Ring'];
+const selfMoves = ['Splash', 'Ingrain', 'Aqua Ring', 'Baton Pass', 'Shed Tail'];
 const turn = (move: string, user: Record<string, any> = {}, foe: Record<string, any> = {}, session: any = {}, answers: any = {}) => {
   const a = mon('a', 'player', user), f = mon('f', 'opponent', foe);
   const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'], ...session,
@@ -80,5 +82,40 @@ describe('Infatuation ends with its source (PS data/moves.ts attract.condition.o
     expect(hit.a.status_conditions[0]).toMatchObject({ type: 'Infatuated', source_id: 'f' });
     const r = afterSwitch({ ...hit.a, current_hp: 200 });
     expect([r.keys.includes('isImmobilizedByLove_a'), types(r.a), r.g.current_hp]).toEqual([false, [], 181]);
+  });
+});
+
+describe('Baton Pass hands on the stages and the copyable volatiles (PS data/moves.ts batonpass selfSwitch copyvolatile; sim/pokemon.ts copyVolatileFrom)', () => {
+  const vol = (type: string, extra: any = {}) => ({ type, is_volatile: true, ...extra });
+  /** a uses `move` (bench b); returns the queue entry's hand-over, and b after passedState. */
+  const pass = (move: string, user: Record<string, any>) => {
+    const a = mon('a', 'player', user), f = mon('f', 'opponent'), b = mon('b', 'player', { status_conditions: [{ type: 'Burned' }] });
+    const res = resolveTurn([a, f], [a, f, b], { active_pokemon_ids: ['a', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: ['a'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, {});
+    return { entry: res.sessionUpdates.replacement_queue[0], b: passedState(res.sessionUpdates, b) };
+  };
+  const user = { stat_stages: { attack: 2 }, substitute_hp: 50,
+    status_conditions: [vol('Focus Energy'), vol('Leech Seed', { source_id: 'f' }), vol('Aqua Ring'), vol('Confused', { turns_left: 3 }), vol('Infatuated', { source_id: 'f' }), vol('Salt Cure', { source_id: 'f' })] };
+  it('official: +2 Attack, the substitute, Focus Energy, Leech Seed, Aqua Ring and confusion pass; infatuation and Salt Cure (noCopy) don\'t', () => {
+    const { b } = pass('Baton Pass', user);
+    expect(b!.stat_stages).toEqual({ attack: 2 });
+    expect(b!.battle_state).toEqual({ substitute_hp: 50 });
+    expect(types(b)).toEqual(['Burned', 'Focus Energy', 'Leech Seed', 'Aqua Ring', 'Confused']);
+  });
+  it('official: the receiver\'s Tackle with the passed +2: floor(22 * 40 * 240 / 120 / 50) + 2 = 37', () => {
+    const { b } = pass('Baton Pass', user);
+    expect(turn('Tackle', { stat_stages: b!.stat_stages }).f.current_hp).toBe(200 - 37);
+  });
+  it('official: Shed Tail hands on only the substitute (floor(200 / 4) = 50), no stages or volatiles (copyVolatileFrom shedtail)', () => {
+    const { b } = pass('Shed Tail', user);
+    expect([b!.stat_stages, b!.battle_state, types(b)]).toEqual([{}, { substitute_hp: 50 }, ['Burned']]);
+  });
+  it('homebrew: a custom move with pivot_move baton-pass hands on the same; a plain pivot hands on nothing', () => {
+    const relay = (pivot_type: string) => ({ ...mv('Relay', 'normal', 'status', 0, null), custom: true, priority: 0, flags: [],
+      triggers: [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'pivot_move', parameters: { pivot_type } }] }] });
+    selfMoves.push('Relay');
+    const hb = pass('Relay', { ...user, moves_details: { ...moves, Relay: relay('baton-pass') } });
+    expect([hb.b!.stat_stages, types(hb.b)]).toEqual([{ attack: 2 }, ['Burned', 'Focus Energy', 'Leech Seed', 'Aqua Ring', 'Confused']]);
+    expect(pass('Relay', { ...user, moves_details: { ...moves, Relay: relay('standard') } }).b).toBeNull();
   });
 });

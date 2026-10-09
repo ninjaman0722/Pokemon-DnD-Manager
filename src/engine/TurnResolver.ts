@@ -15,7 +15,7 @@ import { evaluateAllConditions, broadcastBattleEvent, runRules, hasWhileStatus }
 import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
 import { weatherMatches, isMajorStatus, statusId, hasStatus } from './rules/ruleHelpers';
 import { WeatherMechanics, TerrainMechanics, sideConditionsOf, SideConditionMechanics } from './data/fields';
-import { StatusMechanics, StatusDurations } from './data/statuses';
+import { StatusMechanics, StatusDurations, BATON_PASS_NO_COPY } from './data/statuses';
 import { TrainerSkillMechanics } from './data/skills';
 import { residualOrderOf } from './data/residualOrder';
 
@@ -825,6 +825,20 @@ function runTurn(
 
   for (const c of activeStates) {
     applyActiveFormShifts(c, session.field_effects?.weather || 'Clear', nextLogs, hpUpdates);
+  }
+
+  // What Baton Pass / Shed Tail hand to the replacement (PS sim/pokemon.ts copyVolatileFrom: the boosts and every
+  // volatile but the noCopy ones; Shed Tail only the substitute), read by resolveReplacement's passedState
+  for (const p of pendingPivots) {
+    const out = activeStates.find((c: any) => c.id === p.pokemonId);
+    if (!out || out.current_hp <= 0 || (p.reason !== 'baton-pass' && p.reason !== 'shed-tail')) continue;
+    const baton = p.reason === 'baton-pass';
+    p.passed = JSON.parse(JSON.stringify({
+      stat_stages: baton ? out.stat_stages || {} : {},
+      volatiles: baton ? (out.status_conditions || []).filter((s: any) => s.is_volatile && !BATON_PASS_NO_COPY.includes(statusId(s.type)) &&
+        !String(s.type).startsWith('semi_invulnerable')) : [],
+      substitute_hp: (baton ? out.substitute_hp : p.substitute_hp) || 0
+    }));
   }
 
   // PS ejectpack.onResidual (order 29): a drop outside a move (Intimidate on a switch-in, residual drops)

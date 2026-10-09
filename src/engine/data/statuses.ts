@@ -55,6 +55,15 @@ export interface StatusDuration {
  * (PS effectState.duration: sim/battle.ts fieldEvent('Residual') does `duration--` and ends it at 0, before its
  * residual effect). An apply_status `duration` / `duration_min`-`duration_max` overrides these (homebrew statuses).
  */
+/**
+ * Volatiles Baton Pass doesn't hand on (PS `noCopy: true` in data/moves.ts, conditions.ts and abilities.ts; sim/pokemon.ts
+ * copyVolatileFrom skips them). Every other volatile goes to the replacement.
+ */
+export const BATON_PASS_NO_COPY = ['attract', 'counter', 'defensecurl', 'destinybond', 'disable', 'encore', 'foresight', 'glaiverush',
+  'imprison', 'lockon', 'minimize', 'miracleeye', 'mirrorcoat', 'nightmare', 'saltcure', 'smackdown', 'spotlight', 'stockpile',
+  'syrupbomb', 'torment', 'yawn', 'trapped', 'trapper', 'choicelock', 'commanded', 'commanding', 'flashfire', 'protosynthesis',
+  'quarkdrive'];
+
 export const StatusDurations: Record<string, StatusDuration> = {
   // PS data/conditions.ts flinch: duration 1 (it only stops a move later in the same turn)
   flinch: { turns: 1 },

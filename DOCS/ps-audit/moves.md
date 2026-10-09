@@ -545,6 +545,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-handler] [low] Passes stat stages and Substitute only; PS also passes confusion, Focus Energy, Leech Seed, Curse, Ingrain, Aqua Ring, Perish count, Magnet Rise, trapping, etc.
   - PS: data/moves.ts batonpass — "selfSwitch: 'copyvolatile',"; sim/pokemon.ts copyVolatileFrom copies volatiles flagged by `noCopy !== true`.
   - fix: copy volatile statuses that aren't `noCopy`.
+  - FIXED (Wave 7, git log "Baton Pass"): it passed nothing at all in play (the replacement ignored the queue entry). resolveTurn puts `passed` {stat_stages, volatiles minus PS noCopy (BATON_PASS_NO_COPY), substitute_hp} on the Baton Pass / Shed Tail entry; passedState (battleSetup) gives the replacement those fields; DMBattlePage writes them
 
 ### power-trick (2473)
 - [wrong-scope] [low] Swaps `stats.attack/defense` permanently on the combatant (and re-swaps on every use); PS uses a volatile that ends on switch-out. Same pattern for speed-swap (raw stats).

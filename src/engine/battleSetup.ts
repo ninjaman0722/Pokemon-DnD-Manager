@@ -341,6 +341,23 @@ export function rollHitTargets(actor: any, moveName: string, targetIds: string[]
  * or null if nothing is waiting. When the queue empties the next round starts with a fresh turn order.
  * combatants is everyone who might be on the field; custom/wild opponents are read from the session.
  */
+/**
+ * What the replacement for a Baton Pass / Shed Tail user receives (the queue entry's `passed`, set by resolveTurn):
+ * the field updates for `incoming` (the stored Pokémon: its stat stages, its major status plus the passed volatiles, and the substitute in
+ * its battle_state), or null for any other replacement. PS sim/pokemon.ts copyVolatileFrom.
+ */
+export function passedState(session: any, incoming: any): Record<string, any> | null {
+  const passed = (session.replacement_queue?.[0] || session.replacement_info)?.passed;
+  if (!passed || !incoming) return null;
+  const battle_state = { ...(incoming.battle_state || {}) };
+  if (passed.substitute_hp > 0) battle_state.substitute_hp = passed.substitute_hp;
+  return {
+    stat_stages: passed.stat_stages || {},
+    status_conditions: [...(incoming.status_conditions || []).filter((s: any) => !s.is_volatile), ...(passed.volatiles || [])],
+    battle_state
+  };
+}
+
 export function resolveReplacement(session: any, newPokemonId: string, combatants: any[]) {
   const queue = [...(session.replacement_queue || [])];
   const currentFaint = queue[0] || session.replacement_info;
