@@ -953,6 +953,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: absent.
   - PS: embodyaspectcornerstone.onStart — "if (pokemon.baseSpecies.name === 'Ogerpon-Cornerstone-Tera' && pokemon.terastallized && ... this.boost({ def: 1 }, pokemon);" (hearthflame: atk, teal: spe, wellspring: spd)
   - fix: add entries once Tera exists (on_enter_field +1, once).
+  - FIXED 75353e4 (Ogerpon's signature Terastallization: the four Embody Aspect entries; re-checked in Wave 7)
 
 ## Summary
 

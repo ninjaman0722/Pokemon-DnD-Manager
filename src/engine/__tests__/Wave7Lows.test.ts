@@ -12,7 +12,8 @@ export const moves: Record<string, any> = {
   Twister: mv('Twister', 'dragon', 'special', 40), Earthquake: mv('Earthquake', 'ground', 'physical', 100), Surf: mv('Surf', 'water', 'special', 90),
   'Solar Beam': mv('Solar Beam', 'grass', 'special', 120), 'Misty Explosion': mv('Misty Explosion', 'fairy', 'special', 100),
   Charge: mv('Charge', 'electric', 'status', 0, null), Thunderbolt: mv('Thunderbolt', 'electric', 'special', 90), 'Hydro Steam': mv('Hydro Steam', 'water', 'special', 80),
-  'Skull Bash': mv('Skull Bash', 'normal', 'physical', 130), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90)
+  'Skull Bash': mv('Skull Bash', 'normal', 'physical', 130), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90),
+  'Simple Beam': mv('Simple Beam', 'normal', 'status', 0), 'Skill Swap': mv('Skill Swap', 'psychic', 'status', 0, null)
 };
 export const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -136,5 +137,19 @@ describe('Heal rounding (PS heal(baseMaxhp / 3) truncates; ours used floor(maxhp
     const custom_ability = { name: 'Rest Up', triggers: [{ event: { id: 'on_switch_out', parameters: {} }, conditions: [],
       actions: [{ id: 'restore_hp', parameters: { target: 'self', heal_type: 'Flat HP', amount: 'floor([target.max_hp] / 3)' } }] }] };
     expect(switchOut({ custom_ability }).current_hp).toBe(200);
+  });
+});
+
+describe('Form abilities can\'t be suppressed or copied (PS flags cantsuppress / failroleplay / failskillswap / notrace)', () => {
+  it('official: Simple Beam fails on Stance Change / Multitype / RKS System / Power Construct / Zero to Hero; Skill Swap fails with them', () => {
+    for (const ability_id of ['stance-change', 'multitype', 'rks-system', 'power-construct', 'zero-to-hero']) {
+      expect(turn('Simple Beam', {}, { ability_id }).f.ability_id).toBe(ability_id);
+      expect(turn('Skill Swap', {}, { ability_id }).a.ability_id).toBe('none');
+    }
+    expect(turn('Simple Beam', {}, { ability_id: 'blaze' }).f.ability_id).toBe('simple');
+  });
+  it('homebrew: a custom ability with unsuppressable + cannot_be_copied', () => {
+    const custom_ability = { name: 'Core', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'unsuppressable', parameters: {} }, { id: 'cannot_be_copied', parameters: {} }] }] };
+    expect(turn('Skill Swap', {}, { ability_id: 'core', custom_ability }).a.ability_id).toBe('none');
   });
 });

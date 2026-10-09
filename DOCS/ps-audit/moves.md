@@ -595,6 +595,7 @@ Each line: ids — PS behaviour (PS data/moves.ts key + decisive field). Severit
 - [low] hyper-drill (4330), mighty-cleave (4404) — no `protect` flag in PS (go through Protect); see Part 3 protect.
   - FIXED 87557c8
 - [low] max-flutterby*, max-strike*, max-phantasm*, max-ooze*, max-airstream*, max-wyrmwind*, max-quake*, max-darkness*, max-steelspike* (3746-3842) — Dynamax moves (Past): self.onHit "this.boost({ spa: -1 }, pokemon);" on each foe, etc. Out of Gen 9 play; listed for completeness.
+  - WONTFIX (Wave 7): Dynamax / Max moves are out of scope (Kendon's gimmick decision, FIX_PLAN 'Not in scope': no Pokémon's whole gimmick is Dynamax)
 
 ---
 

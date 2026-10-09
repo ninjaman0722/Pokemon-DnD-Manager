@@ -129,6 +129,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4322 — display_badge only.
   - PS: data/abilities.ts multitype.flags — "flags: { failroleplay: 1, noreceiver: 1, noentrain: 1, notrace: 1, failskillswap: 1, cantsuppress: 1 },"
   - fix: add passive cannot_be_copied + unsuppressable (same for rks-system).
+  - FIXED (Wave 7, git log "Form abilities can't be suppressed": passive unsuppressable + cannot_be_copied)
 
 ### mummy
 - [missing-handler] [med] No effect: a contact attacker's ability is not replaced with Mummy.
@@ -289,6 +290,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4935 — single change_form rule.
   - PS: data/abilities.ts powerconstruct.flags — "flags: { failroleplay: 1, noreceiver: 1, noentrain: 1, notrace: 1, failskillswap: 1, cantsuppress: 1 },"
   - fix: add passive unsuppressable + cannot_be_copied.
+  - FIXED (Wave 7, git log "Form abilities can't be suppressed": passive unsuppressable + cannot_be_copied)
 - [unsure] [low] Timing/HP: we check at start and end of turn (on_form_shift) with `hp_change: 100`; PS only at end of turn (onResidual) and lets formeChange raise max HP keeping damage taken. Settle by reading formChange.ts hp_change semantics vs sim/pokemon.ts formeChange for Zygarde-Complete.
   - ours: src/engine/data/abilities.ts:4935-4971.
   - PS: data/abilities.ts powerconstruct.onResidual — "if (pokemon.species.id === 'zygardecomplete' || pokemon.hp > pokemon.maxhp / 2) return;"
@@ -461,6 +463,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5610 — display_badge only.
   - PS: data/abilities.ts rkssystem.flags — "flags: { failroleplay: 1, noreceiver: 1, noentrain: 1, notrace: 1, failskillswap: 1, cantsuppress: 1 },"
   - fix: passive cannot_be_copied + unsuppressable.
+  - FIXED (Wave 7, git log "Form abilities can't be suppressed": passive unsuppressable + cannot_be_copied)
 
 ### rock-head
 - [missing-handler] [med] No effect: recoil damage is not prevented. (Recoil itself looks largely unimplemented for official moves — MoveMechanics.ts has `recoil_damage` on only two moves and no engine handler for that action id; that is a moves-audit issue.)
@@ -688,6 +691,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6572-6635.
   - PS: data/abilities.ts stancechange.flags — "flags: { failroleplay: 1, noreceiver: 1, noentrain: 1, notrace: 1, failskillswap: 1, cantsuppress: 1 },"
   - fix: add passive unsuppressable + cannot_be_copied.
+  - FIXED (Wave 7, git log "Form abilities can't be suppressed": passive unsuppressable + cannot_be_copied)
 
 ### static
 - [extra-behaviour] [med] "contact" falls back to "any physical move" for official moves (RuleEvaluator.ts:590, Global note 2), so Static (and Poison Point, Flame Body, Effect Spore, Cute Charm, Poison Touch, Pickpocket...) triggers on Earthquake, Rock Slide, Bullet Seed etc.
@@ -1098,6 +1102,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:8140.
   - PS: data/abilities.ts zerotohero.flags — "flags: { failroleplay: 1, noreceiver: 1, noentrain: 1, notrace: 1, failskillswap: 1, cantsuppress: 1, notransform: 1 },"
   - fix: add passive unsuppressable + cannot_be_copied.
+  - FIXED (Wave 7, git log "Form abilities can't be suppressed": passive unsuppressable + cannot_be_copied)
 
 ## Summary
 

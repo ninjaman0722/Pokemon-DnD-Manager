@@ -4094,7 +4094,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts multitype flags: cantsuppress, failroleplay, failskillswap, notrace, noreceiver, noentrain
   "multitype": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "unsuppressable", "parameters": {}}, {"id": "cannot_be_copied", "parameters": {}}]},
     {
       "event": {
         "id": "on_turn_start",
@@ -4856,7 +4858,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts powerconstruct flags: cantsuppress, failroleplay, failskillswap, notrace, noreceiver, noentrain
   "power-construct": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "unsuppressable", "parameters": {}}, {"id": "cannot_be_copied", "parameters": {}}]},
     {
       "event": {
         "id": "on_form_shift",
@@ -5636,7 +5640,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts rkssystem flags: cantsuppress, failroleplay, failskillswap, notrace, noreceiver, noentrain
   "rks-system": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "unsuppressable", "parameters": {}}, {"id": "cannot_be_copied", "parameters": {}}]},
     {
       "event": {
         "id": "on_turn_start",
@@ -7061,7 +7067,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts stancechange flags: cantsuppress, failroleplay, failskillswap, notrace, noreceiver, noentrain
   "stance-change": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "unsuppressable", "parameters": {}}, {"id": "cannot_be_copied", "parameters": {}}]},
     {
       "event": {
         "id": "on_using_move",
@@ -8837,7 +8845,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts zerotohero flags: cantsuppress, failroleplay, failskillswap, notrace, noreceiver, noentrain
   "zero-to-hero": [
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "unsuppressable", "parameters": {}}, {"id": "cannot_be_copied", "parameters": {}}]},
     {
       "event": {
         "id": "on_switch_out",
