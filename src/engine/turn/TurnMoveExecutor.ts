@@ -1679,7 +1679,8 @@ export function executeMoveAction(
   }
 
   // Consume Charged status on Electric move use
-  if (actor.status_conditions && moveData.type?.toLowerCase() === 'electric') {
+  // (PS charge.condition.onAfterMove: `move.type === 'Electric' && move.id !== 'charge'`)
+  if (actor.status_conditions && moveData.type?.toLowerCase() === 'electric' && toPsId(moveName) !== 'charge') {
     const originalLength = actor.status_conditions.length;
     actor.status_conditions = actor.status_conditions.filter((s: any) => s.type.toLowerCase() !== 'charged');
     if (actor.status_conditions.length < originalLength) {

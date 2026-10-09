@@ -152,6 +152,17 @@ Held items:
   Sword / Shield (Zacian / Zamazenta-Crowned as transformation kind `item`, Iron Head -> Behemoth Blade / Bash; see git
   log "Rusted Sword"). Past-only ids (type Gems but Normal, Memories, Drives, Incenses) are skipped.
 
+## Wave 7 progress
+LOW findings (count: `python3` over `DOCS/ps-audit/[aim]*.md`, items `- [...] [low]` with no FIXED / WONTFIX line
+under them). At the start: 111 open + 5 PARTLY of 165. Fixed by root-cause group, most player-visible first; every
+fix has an official and a homebrew test in `engine/__tests__/Wave7Lows.test.ts`. Re-checked findings that earlier
+waves had already fixed are marked FIXED "(already ...)". Deliberate differences / out-of-scope gimmicks are WONTFIX
+with the reason.
+- [x] Move power / damage modifiers (see git log "Move power modifiers"): Gust / Twister vs Fly, Earthquake vs Dig,
+  Surf vs Dive (x2), Solar Beam / Blade in bad weather (x0.5), Misty Explosion on Misty Terrain (x1.5), Charge's
+  Charged status (x2 Electric; Electromorphosis too), Hydro Steam in sun (x1.5), Skull Bash's double boost. Already
+  fixed before: Geomancy, Psychic Noise, Mind Blown.
+
 ## Not in scope without Kendon
 Kendon's decisions (Oct 2026):
 - **Megas: YES, like the games.**

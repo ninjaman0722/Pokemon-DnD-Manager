@@ -697,6 +697,12 @@ export const StatusMechanics: Record<string, Rule[]> = {
     { event: { id: "on_attack_hit", parameters: { owner: "Target" } }, conditions: [{ id: "check_move_flag", parameters: { operator: "Equal To", flag_value: "contact" } }],
       actions: [{ id: "apply_status", parameters: { target: "attacker", status_name: "Burned", chance: 100, is_secondary: false } }] }
   ],
+  // PS data/moves.ts charge.condition.onBasePower: Electric moves chainModify(2) (it ends after an Electric move other
+  // than Charge: TurnMoveExecutor); Electromorphosis / Wind Power give it too
+  "charged": [
+    { event: { id: "passive", parameters: { owner: "Attacker" } }, conditions: [{ id: "check_move_type", parameters: { operator: "Equal To", value: "Electric" } }],
+      actions: [{ id: "multiply_base_power", parameters: { multiplier: 2 } }] }
+  ],
   // PS data/moves.ts throatchop.condition.onBeforeMove (priority 6): sound moves can't be used
   "throat chop": [
     { event: { id: "on_before_move", parameters: { priority: 6, disable_move: true } }, conditions: [{ id: "check_move_flag", parameters: { operator: "Equal To", flag_value: "sound" } }], actions: [

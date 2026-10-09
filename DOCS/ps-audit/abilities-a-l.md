@@ -481,6 +481,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `turn/TurnMoveExecutor.ts:772-781` adds `Charged`; `data/statuses.ts` has no charged entry; `turn/TurnMoveExecutor.ts:1167-1170` only removes it.
   - PS: electromorphosis.onDamagingHit — "target.addVolatile('charge');"; data/moves.ts charge.condition.onBasePower — "if (move.type === 'Electric') { ... return this.chainModify(2);"
   - fix: add a `charged` status with a check_move_type electric ×2 base-power rule.
+  - FIXED (Wave 7, git log "Move power modifiers": the 'Charged' status now doubles Electric moves)
 - [wrong-scope] [low] Skipped when the attacker has Mold Breaker; PS Electromorphosis isn't breakable.
   - ours: `turn/TurnMoveExecutor.ts:773` (`&& !attackerBypasses`).
   - PS: electromorphosis — "flags: {},"

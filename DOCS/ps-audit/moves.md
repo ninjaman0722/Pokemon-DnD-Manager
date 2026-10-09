@@ -366,11 +366,13 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [wrong-value] [low] Same double boost as Meteor Beam: +1 Def on charge (stat_boost) and +1 Def again on hit.
   - PS: data/moves.ts skullbash onTryMove — "this.boost({ def: 1 }, attacker, attacker, move);"
   - fix: remove the on-hit modify_stat.
+  - FIXED (Wave 7, git log "Move power modifiers": the on-hit +1 Def removed)
 
 ### geomancy* (3355)
 - [wrong-value] [low] +4 SpA/SpD/Spe in total: +2 each on the charge turn (`stat_boost: geomancy_special`) and +2 each again on the second turn from the translator (PokéAPI stat_changes). PS boosts only once, on the execution turn.
   - PS: data/moves.ts geomancy — "boosts: { spa: 2, spd: 2, spe: 2, }," with onTryMove only charging (no boost call).
   - fix: drop `stat_boost` from the charge.
+  - FIXED 002907d (with the Meteor Beam fix; re-checked in Wave 7: +2 SpA / SpD / Spe once)
 
 ### scale-shot (3912)
 - [wrong-value] [med] +1 Speed per hit and no Defense drop. The entry's `modify_stat self speed +1` is an on_attack_hit rule, which runs once per hit (TurnMoveExecutor.ts:1034); PS applies −1 Def/+1 Spe once after the last hit.
@@ -394,11 +396,13 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-handler] [low] Hit Fly/Bounce users (bypass is right) but don't do double damage to them.
   - PS: data/moves.ts fly condition onSourceModifyDamage — "if (move.id === 'gust' || move.id === 'twister') { return this.chainModify(2);"
   - fix: `multiply_damage 2` when the target is semi-invulnerable flying.
+  - FIXED (Wave 7, git log "Move power modifiers": a passive multiply_damage 2 on the move when the target is semi_invulnerable_flying)
 
 ### earthquake (539), magnitude* (558), surf (632), whirlpool (651)
 - [missing-handler] [low] Hit Dig/Dive users but without PS's double damage.
   - PS: data/moves.ts dig condition onSourceModifyDamage — "if (move.id === 'earthquake' || move.id === 'magnitude') { return this.chainModify(2);"; dive — "if (move.id === 'surf' || move.id === 'whirlpool') { return this.chainModify(2);"
   - fix: as gust/twister.
+  - FIXED (Wave 7, git log "Move power modifiers": Earthquake / Magnitude vs underground, Surf / Whirlpool vs underwater)
 
 ### smack-down (448), thousand-arrows* (503)
 - [missing-handler] [med] Hit airborne targets but don't ground them (no `smackdown` volatile: removes Flying immunity/Levitate/Magnet Rise, cancels Fly/Bounce). Both entries also contain the same rule twice (harmless duplicate).
@@ -411,6 +415,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-handler] [low] No half power in rain/sand/hail/snow.
   - PS: data/moves.ts solarbeam onBasePower — "const weakWeathers = ['raindance', 'primordialsea', 'sandstorm', 'hail', 'snowscape'];" … "return this.chainModify(0.5);"
   - fix: weather-conditioned multiply_base_power 0.5.
+  - FIXED (Wave 7, git log "Move power modifiers": multiply_base_power 0.5 in rain / sand / hail / snow)
 
 ### roost (365)
 - [missing-handler] [med] Heal is right (translator), but the user keeps its Flying type for the turn; the entry's own rules are skipped because the translator returns the heal.
@@ -466,6 +471,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-handler] [low] +1 SpD is right; the user doesn't get the 'Charged' status, so its next Electric move isn't doubled (the executor already consumes 'Charged' on Electric moves, TurnMoveExecutor.ts:1167-1175).
   - PS: data/moves.ts charge "volatileStatus: 'charge'," condition onBasePower "if (move.type === 'Electric') { this.debug('charge boost'); return this.chainModify(2);"
   - fix: apply status 'Charged' (and check the status doubles Electric damage).
+  - FIXED (Wave 7, git log "Move power modifiers": Charge gives 'Charged', a status passive multiply_base_power 2 for Electric moves; Charge itself doesn't use it up)
 
 ### stockpile (1857), spit-up (1869), swallow (1881)
 - [missing-handler] [low] Stockpile's +1 Def/SpD comes from the translator but there is no stockpile counter, so Spit Up has 0 power and Swallow always heals 25% (PokéAPI `healing: 25`).
@@ -495,11 +501,13 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
   - ours: TurnMoveExecutor.ts:303-312.
   - PS: data/moves.ts mindblown — "this.damage(Math.round(source.maxhp / 2), source, source, this.dex.conditions.get('Mind Blown'));" (`damage`, so Magic Guard blocks it).
   - fix: Math.round; skip under magic_guard.
+  - FIXED (already: round(maxhp / 2), Magic Guard blocks it; re-checked in Wave 7)
 
 ### misty-explosion (3993)
 - [missing-handler] [low] No 1.5× power on Misty Terrain when the user is grounded.
   - PS: data/moves.ts mistyexplosion onBasePower — "if (this.field.isTerrain('mistyterrain') && source.isGrounded()) { this.debug('misty terrain boost'); return this.chainModify(1.5);"
   - fix: terrain-conditioned multiply_base_power.
+  - FIXED (Wave 7, git log "Move power modifiers")
 
 ### phantom-force (783), shadow-force (836), hyperspace-hole (719), hyperspace-fury* (751), feint (687)
 - [missing-handler] [low] They bypass Protect but don't remove it (PS `breaksProtect` lifts protect/Wide Guard/Quick Guard for the rest of the turn). Hyperspace Fury's −1 Def goes to the target (Part 2) and it isn't limited to Hoopa-Unbound.
@@ -511,6 +519,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 - [missing-handler] [low] Empty and PokéAPI meta is null: no 2-turn Heal Block.
   - PS: data/moves.ts psychicnoise — "secondary: { chance: 100, volatileStatus: 'healblock', },"
   - fix: apply a 2-turn heal-block status (needs heal_block support).
+  - FIXED (already: PS secondary volatileStatus healblock through ShowdownMoveRules; re-checked in Wave 7)
 
 ### tar-shot (3650)
 - [missing-handler] [low] −1 Speed only; no Fire-weakness doubling (PokéAPI `ailment: tar-shot` dropped).

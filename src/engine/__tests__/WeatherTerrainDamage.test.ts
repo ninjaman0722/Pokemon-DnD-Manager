@@ -78,9 +78,10 @@ describe('Weather and terrain in move damage (PS sim/battle-actions.ts getDamage
     // clear: int(22 * 100 / 50) + 2 = 46. Grassy: BP modify(100, 0.5) = int((204800 + 2047) / 4096) = 50 -> 22 + 2 = 24
     expect(calculateBaseRawDamage(a, t, eq, 1, 1, undefined, false, field('Clear', '', [a, t]))).toBe(46);
     expect(calculateBaseRawDamage(a, t, eq, 1, 1, undefined, false, field('Clear', 'Grassy', [a, t]))).toBe(24);
-    // not against a target underground (PS: !defender.isSemiInvulnerable())
+    // not against a target underground (PS: !defender.isSemiInvulnerable()), where dig.condition.onSourceModifyDamage
+    // doubles it instead: 46 x 2 = 92
     const dug = mon('d', 'opponent', { status_conditions: [{ type: 'semi_invulnerable_underground', is_volatile: true }] });
-    expect(calculateBaseRawDamage(a, dug, eq, 1, 1, undefined, false, field('Clear', 'Grassy', [a, dug]))).toBe(46);
+    expect(calculateBaseRawDamage(a, dug, eq, 1, 1, undefined, false, field('Clear', 'Grassy', [a, dug]))).toBe(92);
   });
 
   it('Misty Terrain halves Dragon moves against a grounded target (PS data/moves.ts mistyterrain onBasePower)', () => {

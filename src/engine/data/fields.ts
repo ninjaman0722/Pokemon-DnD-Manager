@@ -171,6 +171,8 @@ export const WeatherMechanics: Record<string, Rule[]> = {
     }
   ],
   "sun": [
+    // PS data/conditions.ts sunnyday.onWeatherModifyDamage: Hydro Steam is boosted 1.5x instead of weakened
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_move_name", "parameters": { "operator": "Equal To", "value": "Hydro Steam" } }], "actions": [{ "id": "multiply_damage", "parameters": { "multiplier": 1.5 } }] },
     {
       "event": {
         "id": "passive",
@@ -206,7 +208,8 @@ export const WeatherMechanics: Record<string, Rule[]> = {
             "operator": "Equal To",
             "value": "Water"
           }
-        }
+        },
+        { "id": "check_move_name", "parameters": { "operator": "Not Equal To", "value": "Hydro Steam" } }
       ],
       "actions": [
         {

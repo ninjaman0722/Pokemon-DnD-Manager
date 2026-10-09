@@ -566,7 +566,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts fly.condition.onSourceModifyDamage: chainModify(2) for this move on a target in that state
   "twister": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "target", "operator": "Specific Status", "status_value": "semi_invulnerable_flying" } }], "actions": [{ "id": "multiply_damage", "parameters": { "multiplier": 2 } }] },
     {
       "event": {
         "id": "on_attack_hit",
@@ -585,7 +587,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts fly.condition.onSourceModifyDamage: chainModify(2) for this move on a target in that state
   "gust": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "target", "operator": "Specific Status", "status_value": "semi_invulnerable_flying" } }], "actions": [{ "id": "multiply_damage", "parameters": { "multiplier": 2 } }] },
     {
       "event": {
         "id": "on_attack_hit",
@@ -709,7 +713,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts dig.condition.onSourceModifyDamage: chainModify(2) for this move on a target in that state
   "earthquake": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "target", "operator": "Specific Status", "status_value": "semi_invulnerable_underground" } }], "actions": [{ "id": "multiply_damage", "parameters": { "multiplier": 2 } }] },
     {
       "event": {
         "id": "on_attack_hit",
@@ -728,7 +734,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts dig.condition.onSourceModifyDamage: chainModify(2) for this move on a target in that state
   "magnitude": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "target", "operator": "Specific Status", "status_value": "semi_invulnerable_underground" } }], "actions": [{ "id": "multiply_damage", "parameters": { "multiplier": 2 } }] },
     {
       "event": {
         "id": "on_attack_hit",
@@ -802,7 +810,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts dive.condition.onSourceModifyDamage: chainModify(2) for this move on a target in that state
   "surf": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "target", "operator": "Specific Status", "status_value": "semi_invulnerable_underwater" } }], "actions": [{ "id": "multiply_damage", "parameters": { "multiplier": 2 } }] },
     {
       "event": {
         "id": "on_attack_hit",
@@ -821,7 +831,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts dive.condition.onSourceModifyDamage: chainModify(2) for this move on a target in that state
   "whirlpool": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "target", "operator": "Specific Status", "status_value": "semi_invulnerable_underwater" } }], "actions": [{ "id": "multiply_damage", "parameters": { "multiplier": 2 } }] },
     {
       "event": {
         "id": "on_attack_hit",
@@ -1409,7 +1421,12 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts solarbeam / solarblade onBasePower: chainModify(0.5) in raindance, primordialsea, sandstorm, hail, snowscape (pokemon.effectiveWeather)
   "solar-beam": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "value": "Snow", "weather_value": "Snow" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "value": "Hail", "weather_value": "Hail" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "value": "Sandstorm", "weather_value": "Sandstorm" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "value": "Rain", "weather_value": "Rain" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
     {
       "event": {
         "id": "on_attack_hit",
@@ -1563,26 +1580,8 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts skullbash.onTryMove: boost({ def: 1 }) once, on the charge turn (before Power Herb); none on the hit
   "skull-bash": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "defense",
-            "stages": 1
-          }
-        }
-      ]
-    },
     {
       "event": {
         "id": "on_attack_hit",
@@ -2060,7 +2059,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts charge: volatileStatus 'charge' (condition.onBasePower: Electric moves chainModify(2))
   "charge": [
+    { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "self", "status_name": "Charged", "chance": 100 } }] },
     {
       "event": {
         "id": "on_attack_hit",
@@ -3470,7 +3471,12 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "spirit-shackle": [
     { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Trapped", "is_secondary": true, "secondary_index": 0 } }] }
   ],
+  // PS data/moves.ts solarbeam / solarblade onBasePower: chainModify(0.5) in raindance, primordialsea, sandstorm, hail, snowscape (pokemon.effectiveWeather)
   "solar-blade": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "value": "Snow", "weather_value": "Snow" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "value": "Hail", "weather_value": "Hail" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "value": "Sandstorm", "weather_value": "Sandstorm" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "value": "Rain", "weather_value": "Rain" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
     {
       "event": {
         "id": "on_attack_hit",
@@ -4222,7 +4228,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts mistyexplosion.onBasePower: chainModify(1.5) on Misty Terrain when the user is grounded
   "misty-explosion": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_terrain", "parameters": { "operator": "Equal To", "value": "Misty" } }, { "id": "check_grounded", "parameters": { "target": "self" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 1.5 } }] },
     {
       "event": {
         "id": "on_attack_hit",

@@ -534,6 +534,7 @@ The moves have empty rule lists in MoveMechanics.ts, PokeApiTranslator.translate
   - ours: fields.ts:189-211.
   - PS: sunnyday.onWeatherModifyDamage: "if (move.id === 'hydrosteam' && attacker.effectiveWeather() === 'sunnyday') { return this.chainModify(1.5);"
   - fix: exclude hydro-steam from the Water 0.5x rule and add a 1.5x rule for it.
+  - FIXED (Wave 7, git log "Move power modifiers")
 
 ### harsh sunshine / heavy rain
 - No findings (block damaging Water/Fire moves; counts_as sun/rain). Duration-until-source-leaves is covered by the duration item.
