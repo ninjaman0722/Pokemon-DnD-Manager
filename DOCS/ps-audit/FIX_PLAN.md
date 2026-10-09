@@ -189,6 +189,9 @@ with the reason.
 - [x] Illusion, Forecast, Hunger Switch (see git log "Illusion, Forecast"): Illusion gets illusion_on_entry (disguise =
   the last healthy party member in the roster); Forecast = on_form_shift change_form with types (turn start / end,
   not the instant the weather changes); Hunger Switch = on_turn_end change_form `toggle`.
+- [x] Doubles ally abilities (see git log "Doubles ally abilities"): Power Spot, Receiver / Power of Alchemy (new event
+  `on_ally_faint`, broadcast by the executor's addPendingFaint and the residual faint loop), Telepathy, Symbiosis
+  (passive `give_item_to_ally`, read by consume_held_item). Stalwart / Propeller Tail were already done (track_target).
 Recount after these commits: low 82 open + 6 PARTLY, 76 FIXED, 1 WONTFIX (high and med: 0 open). Next groups, by
 how visible they are: KO abilities triggering on non-move KOs (Beast Boost, Moxie, Chilling / Grim Neigh, As One);
 the Sheer Force exception (Anger Shell, Berserk); pinch berries at <= 50% / <= 25% (on_hp_drops_below uses <);

@@ -780,6 +780,15 @@ export function triggerEjectPacks(activeStates: any[], combatantsAll: any[], nex
   }
 }
 
+/** PS onAllyFaint (Receiver, Power of Alchemy): the fainted Pokémon's teammates still standing react to it. */
+export function allyFaintEvent(fainted: any, activeStates: any[], nextLogs: string[], session?: any) {
+  if (!fainted) return;
+  const results = broadcastBattleEvent({ combatants: activeStates }, 'on_ally_faint', {
+    attacker: fainted, target: fainted, defender: fainted, activeCombatants: activeStates, session
+  });
+  for (const res of results) applyRuleUpdates(res, {}, {}, {}, nextLogs, activeStates);
+}
+
 export function handleFaintAbilities(
   actor: any,
   faintedPokemon: any,

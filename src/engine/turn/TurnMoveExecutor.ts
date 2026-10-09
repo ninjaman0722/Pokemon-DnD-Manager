@@ -50,7 +50,8 @@ import {
   triggerEjectPacks,
   recordTurnMove,
   replaceInSlot,
-  bumpFieldCounters
+  bumpFieldCounters,
+  allyFaintEvent
 } from './TurnShared';
 
 /**
@@ -253,6 +254,7 @@ export function executeMoveAction(
         side,
         ownerId: ownerId || ''
       });
+      allyFaintEvent(activeStates.find(c => c.id === id), activeStates, nextLogs, session);
     }
   };
 

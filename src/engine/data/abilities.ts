@@ -4840,52 +4840,14 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS powerofalchemy: the same as Receiver
   "power-of-alchemy": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "cannot_be_copied",
-          "parameters": {}
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Power of Alchemy is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "cannot_be_copied", "parameters": {}}]},
+    {"event": {"id": "on_ally_faint", "parameters": {}}, "conditions": [{"id": "check_dynamic_property", "parameters": {"target": "target", "property_name": "cannot_be_copied", "operator": "Not Equal To"}}], "actions": [{"id": "set_ability", "parameters": {"target": "self", "from": "target"}}]}
   ],
+  // PS data/abilities.ts powerspot.onAllyBasePower: an ally's moves (not the holder's) x5325/4096
   "power-spot": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Power Spot is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "passive", "parameters": {"owner": "Attacker Side"}}, "conditions": [{"id": "check_attacker_is_ally", "parameters": {}}], "actions": [{"id": "multiply_damage", "parameters": {"multiplier": "5325/4096", "step": "Base Power"}}]}
   ],
   "prankster": [
     {
@@ -5395,35 +5357,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS receiver.onAllyFaint: takes a fainted ally's ability unless it has noreceiver (cannot_be_copied);
+  // flags failroleplay, noreceiver, noentrain, notrace
   "receiver": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "cannot_be_copied",
-          "parameters": {}
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Receiver is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "cannot_be_copied", "parameters": {}}]},
+    {"event": {"id": "on_ally_faint", "parameters": {}}, "conditions": [{"id": "check_dynamic_property", "parameters": {"target": "target", "property_name": "cannot_be_copied", "operator": "Not Equal To"}}], "actions": [{"id": "set_ability", "parameters": {"target": "self", "from": "target"}}]}
   ],
   "reckless": [
     {
@@ -7519,22 +7457,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS symbiosis.onAllyAfterUseItem: passes the holder's item to an ally that used up its own (consume_held_item)
   "symbiosis": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Symbiosis is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "give_item_to_ally", "parameters": {}}]}
   ],
   "synchronize": [
     {
@@ -7661,22 +7586,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS telepathy.onTryHit (breakable): an ally's damaging move doesn't affect the holder
   "telepathy": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Telepathy is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "on_before_move_execution", "parameters": {}}, "conditions": [{"id": "check_attacker_is_ally", "parameters": {}}, {"id": "check_move_category", "parameters": {"operator": "Not Equal To", "value": "Status"}}, {"id": "check_target_relationship", "parameters": {"operator": "Equal To", "value": "Self"}}], "actions": [{"id": "block_move", "parameters": {"log_text": "[name] avoids attacks by its ally Pokémon!"}}]}
   ],
   // PS data/abilities.ts terashell.onEffectiveness: at full HP (Terapagos-Terastal), every damaging move but Struggle that
   // can hit it is not very effective (effectiveness -1, so a double resistance is 0.5x too); Mold Breaker ignores it

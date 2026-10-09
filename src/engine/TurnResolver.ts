@@ -23,6 +23,7 @@ import { residualOrderOf } from './data/residualOrder';
 import {
   applyRuleUpdates,
   applyActiveFormShifts,
+  allyFaintEvent,
   applyMimicry,
   revertCombatantState,
   handleEntryFieldResolution,
@@ -810,6 +811,7 @@ function runTurn(
     nextLogs.push(`💀 ${logName} fainted!`);
     if (!pendingFaints.some(f => f.pokemonId === c.id)) {
       pendingFaints.push({ pokemonId: c.id, name: logName, side: c.side, ownerId: c.owner_id || '' });
+      allyFaintEvent(c, activeStates, nextLogs, session);
     }
   }
 

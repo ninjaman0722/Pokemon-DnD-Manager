@@ -301,12 +301,14 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4972-5001 — cannot_be_copied + badge.
   - PS: data/abilities.ts powerofalchemy.onAllyFaint — "if (ability.flags['noreceiver'] || ability.id === 'noability') return; this.effectState.target.setAbility(ability, target);"
   - fix: add passive copy_ability_on_ally_faint.
+  - FIXED (Wave 7, git log "Doubles ally abilities": new event on_ally_faint (move KO, residual faint) + set_ability from the fainted ally unless it is cannot_be_copied)
 
 ### power-spot
 - [missing-handler] [low] No effect: allies' moves aren't boosted 1.3× (doubles).
   - ours: src/engine/data/abilities.ts:5002 — display_badge only.
   - PS: data/abilities.ts powerspot.onAllyBasePower — "if (attacker !== this.effectState.target) { return this.chainModify([5325, 4096]);"
   - fix: passive multiply_damage 1.3 with a condition "attacker is an ally of the holder, not the holder".
+  - FIXED (Wave 7, git log "Doubles ally abilities": Battery's Attacker Side x5325/4096 without the Special check)
 
 ### prankster
 - [missing-handler] [high] No Gen 7+ Dark-type immunity: Prankster-boosted status moves still hit Dark-type foes. Nothing in the engine checks it (only the +1 priority at CombatantProperties.ts:1166).
@@ -346,6 +348,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5122 — display_badge only.
   - PS: data/abilities.ts propellertail.onModifyMove — "move.tracksTarget = move.target !== 'scripted';"
   - fix: passive "ignore redirection" property read where redirection happens.
+  - FIXED (Wave 7, already: track_target since Wave 6; test in git log "Doubles ally abilities")
 
 ### protean
 - [wrong-scope] [low] The once-per-switch flag is set even when the type doesn't change (move type already equals the user's sole type), using up Protean; PS only sets it after a real change. Also the name fallback `['libero','protean'].includes(actor.ability_id)` ignores ability suppression (Gastro Acid / Neutralizing Gas).
@@ -427,6 +430,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5467 — cannot_be_copied + badge.
   - PS: data/abilities.ts receiver.onAllyFaint — "this.effectState.target.setAbility(ability, target);"
   - fix: add passive copy_ability_on_ally_faint.
+  - FIXED (Wave 7, git log "Doubles ally abilities": see power-of-alchemy)
 
 ### reckless
 - [missing-handler] [high] Never triggers: needs move flag "recoil", which no official move has (Global note 2). PS keys on move.recoil / hasCrashDamage (Brave Bird, Double-Edge, Flare Blitz, Head Smash, Wood Hammer, Wild Charge, High Jump Kick, Jump Kick...).
@@ -684,6 +688,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6533 — display_badge only.
   - PS: data/abilities.ts stalwart.onModifyMove — "move.tracksTarget = move.target !== 'scripted';"
   - fix: as propeller-tail.
+  - FIXED (Wave 7, already: track_target since Wave 6; test in git log "Doubles ally abilities")
 
 ### stamina
 - no finding.
@@ -824,6 +829,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7082 — display_badge only.
   - PS: data/abilities.ts symbiosis.onAllyAfterUseItem — "const myItem = source.takeItem(); ... !pokemon.setItem(myItem)"
   - fix: hook on ally item consumption → move holder's item to ally.
+  - FIXED (Wave 7, git log "Doubles ally abilities": passive give_item_to_ally, read when consume_held_item uses up an ally's item)
 
 ### synchronize
 - [missing-handler] [med] No effect: burn/paralysis/poison inflicted by a foe is not passed back.
@@ -857,6 +863,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7212 — display_badge only.
   - PS: data/abilities.ts telepathy.onTryHit — "if (target !== source && target.isAlly(source) && move.category !== 'Status') { ... return null;"
   - fix: on_before_move_execution block_move for ally-sourced damaging moves.
+  - FIXED (Wave 7, git log "Doubles ally abilities": on_before_move_execution block_move for an ally's damaging move)
 
 ### tera-shell
 - [missing-handler] [low] No effect: at full HP, hits are not made "not very effective" (Terapagos).

@@ -96,6 +96,7 @@ export const ENGINE_EVENTS = [
   { id: 'on_after_move', label: "After the User's Move Hits (once per move; damage = the move's total)" },
   { id: 'on_hit_taken', label: 'After Taking a Hit (own rules; not when abilities are bypassed)', parameters: [{ id: 'hit_result', label: 'Hit Result', type: 'select', options: ['Any', 'Blocked', 'Damaged'] }] },
   { id: 'on_foe_ko', label: 'After Its Damaging Move KOs a Pokémon (battle continues)' },
+  { id: 'on_ally_faint', label: 'When An Ally Faints (the fainted ally is the target: Receiver)' },
   { id: 'on_damage_taken', label: 'On Taking Damage (own rules)', parameters: [{ id: 'damage_type', label: 'From Source', type: 'select', options: ['Any', 'Physical Attack', 'Special Attack', 'Weather/Hazard'] }] },
   {
     id: 'on_hp_drops_below',
@@ -1353,6 +1354,14 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           t.item_lost = true; // Unburden (PS unburden.onAfterUseItem)
           if (/berry$/i.test(String(prevItem || ''))) t.ate_berry = true; // PS pokemon.ateBerry (Belch), for the battle
           result.badges.push(`🍓 ${nameOf(t)} consumed their held ${prevItem ? prevItem.replace(/-/g, ' ') : 'item'}!`);
+          // PS symbiosis.onAllyAfterUseItem: an ally with give_item_to_ally passes its own item over (not a locked one)
+          const giver = combatantsOf(context).find((c: any) => c.id !== t.id && c.side === t.side && c.current_hp > 0 &&
+            c.held_item_id && !c.held_item_consumed && !itemLockedTo(c, c.held_item_id) && checkDynamicProperty(c, engineState(context), 'give_item_to_ally'));
+          if (giver && t.current_hp > 0) {
+            Object.assign(t, { held_item_id: giver.held_item_id, held_item: giver.held_item ?? null, held_item_consumed: false });
+            Object.assign(giver, { held_item_id: null, held_item: null, item_lost: true });
+            result.badges.push(`🤝 ${nameOf(giver)} shared its ${formatAbilityName(String(t.held_item_id))} with ${nameOf(t)}!`);
+          }
         }
         break;
 
@@ -2483,6 +2492,11 @@ function ownsEventRule(rule: Rule, combatant: any, eventName: string, context: E
   // PS onAfterMoveSecondarySelf (Life Orb, Shell Bell), onStart/onSwitchIn (Intimidate, Drizzle) and onSwitchOut
   // (Regenerator): the move's user, the Pokémon entering, the Pokémon leaving
   if (['on_after_move', 'on_enter_field', 'on_switch_out'].includes(eventName)) return !!context.attacker && context.attacker.id === combatant.id;
+  // PS onAllyFaint (Receiver, Power of Alchemy): the fainted Pokémon's teammates still standing
+  if (eventName === 'on_ally_faint') {
+    const fainted = eventTargetOf(context);
+    return !!fainted && fainted.side === combatant.side && fainted.id !== combatant.id && combatant.current_hp > 0;
+  }
   return true;
 }
 

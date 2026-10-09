@@ -369,3 +369,55 @@ describe('Form and disguise abilities (PS data/abilities.ts illusion, forecast, 
     expect(turn('Splash', { custom_ability, species_id: 'lunar-new', types: ['dark'], form_base: one.form_base }).a.species_id).toBe('lunar');
   });
 });
+
+describe('Doubles ally abilities (PS data/abilities.ts powerspot, receiver / powerofalchemy, telepathy, symbiosis)', () => {
+  const dbl = (aExtra: Record<string, any>, bExtra: Record<string, any>, fExtra: Record<string, any>, q: Record<string, [string, string]>) => {
+    const a = mon('a', 'player', aExtra), b = mon('b', 'player', bExtra), f = mon('f', 'opponent', fExtra), g = mon('g', 'opponent');
+    const act = (id: string) => ({ pokemonId: id, type: 'FIGHT', moveName: q[id]?.[0] || 'Splash', targetIds: [q[id]?.[1] || id] });
+    const res = resolveTurn([a, b, f], [a, b, f, g], { active_pokemon_ids: ['a', 'b', 'f'], queued_actions: { a: act('a'), b: act('b'), f: act('f') } }, {});
+    const get = (id: string) => res.updatedCombatants!.find((c: any) => c.id === id);
+    return { a: get('a'), b: get('b'), f: get('f'), res };
+  };
+  it('official: Power Spot powers up the ally\'s Tackle (40 x 5325/4096 = 52 BP: 24), not the holder\'s own (19)', () => {
+    expect(200 - dbl({}, { ability_id: 'power-spot' }, {}, { a: ['Tackle', 'f'] }).f.current_hp).toBe(24);
+    expect(200 - dbl({}, { ability_id: 'power-spot' }, {}, { b: ['Tackle', 'f'] }).f.current_hp).toBe(19);
+  });
+  it('official: Receiver / Power of Alchemy take a fainted ally\'s ability (a move KO or poison), not a noreceiver one (Illusion)', () => {
+    expect(dbl({ ability_id: 'blaze', current_hp: 1 }, { ability_id: 'receiver' }, {}, { f: ['Tackle', 'a'] }).b.ability_id).toBe('blaze');
+    expect(dbl({ ability_id: 'torrent', current_hp: 5, status_conditions: [{ type: 'Poisoned' }] }, { ability_id: 'power-of-alchemy' }, {}, {}).b.ability_id).toBe('torrent');
+    expect(dbl({ ability_id: 'illusion', current_hp: 1 }, { ability_id: 'receiver' }, {}, { f: ['Tackle', 'a'] }).b.ability_id).toBe('receiver');
+  });
+  it('official: Telepathy: the ally\'s Tackle doesn\'t touch the holder', () => {
+    expect(dbl({}, { ability_id: 'telepathy' }, {}, { a: ['Tackle', 'b'] }).b.current_hp).toBe(200);
+    expect(dbl({}, {}, {}, { a: ['Tackle', 'b'] }).b.current_hp).toBe(181);
+  });
+  it('official: Symbiosis passes the holder\'s Leftovers to the ally that just ate its Sitrus Berry', () => {
+    const r = dbl({ held_item_id: 'sitrus-berry', current_hp: 119 }, { ability_id: 'symbiosis', held_item_id: 'leftovers' }, {}, { f: ['Tackle', 'a'] });
+    expect([r.a.held_item_id, r.b.held_item_id || null]).toEqual(['leftovers', null]);
+  });
+  it('homebrew: custom abilities on on_ally_faint (set_ability from the fainted ally) and give_item_to_ally', () => {
+    const heir = { name: 'Heir', triggers: [{ event: { id: 'on_ally_faint', parameters: {} }, conditions: [], actions: [{ id: 'set_ability', parameters: { target: 'self', from: 'target' } }] }] };
+    expect(dbl({ ability_id: 'blaze', current_hp: 1 }, { ability_id: 'heir', custom_ability: heir }, {}, { f: ['Tackle', 'a'] }).b.ability_id).toBe('blaze');
+    const sharer = { name: 'Sharer', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'give_item_to_ally', parameters: {} }] }] };
+    const r = dbl({ held_item_id: 'sitrus-berry', current_hp: 119 }, { ability_id: 'sharer', custom_ability: sharer, held_item_id: 'leftovers' }, {}, { f: ['Tackle', 'a'] });
+    expect(r.a.held_item_id).toBe('leftovers');
+  });
+});
+
+describe('Stalwart / Propeller Tail ignore redirection (PS stalwart / propellertail onModifyMove tracksTarget)', () => {
+  const fm = (aExtra: Record<string, any>) => {
+    const a = mon('a', 'player', { ...aExtra, moves_details: { ...moves, 'Follow Me': mv('Follow Me', 'normal', 'status', 0, null) } });
+    const f = mon('f', 'opponent'), g = mon('g', 'opponent', { moves_details: { ...moves, 'Follow Me': mv('Follow Me', 'normal', 'status', 0, null) } });
+    const res = resolveTurn([a, f, g], [a, f, g], { active_pokemon_ids: ['a', 'f', 'g'], queued_actions: {
+      a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Tackle', targetIds: ['f'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] },
+      g: { pokemonId: 'g', type: 'FIGHT', moveName: 'Follow Me', targetIds: ['g'] } } }, {});
+    return ['f', 'g'].map(id => res.updatedCombatants!.find((c: any) => c.id === id).current_hp);
+  };
+  it('official: Follow Me draws a Tackle, but not one from a Stalwart / Propeller Tail user (already: track_target since Wave 6)', () => {
+    expect([fm({}), fm({ ability_id: 'stalwart' }), fm({ ability_id: 'propeller-tail' })]).toEqual([[200, 181], [181, 200], [181, 200]]);
+  });
+  it('homebrew: a custom ability with track_target', () => {
+    const custom_ability = { name: 'Focus', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'track_target', parameters: {} }] }] };
+    expect(fm({ custom_ability })).toEqual([181, 200]);
+  });
+});
