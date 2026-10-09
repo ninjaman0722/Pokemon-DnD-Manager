@@ -135,8 +135,9 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
     log "Type moves").
   - [~] Accuracy / misc (9): 3 done (see git log "Rain storms"): Bleakwind Storm, Sandsear Storm, Wildbolt Storm;
     Moongeist Beam, Sunsteel Strike (move-level Mold Breaker, see git log "Stat moves 2"); Lock-On, Present (see git
-    log "Lock-On and Present"). Left: Future Sight, Doom Desire (skipped: need a slot-condition subsystem that queues
-    a hit two turns later on whoever is then in the target slot, PS futuremove side condition + residual order 3).
+    log "Lock-On and Present"); Future Sight, Doom Desire (see git log "Future Sight": move passive `delay_attack`,
+    pending hits in `session.field_effects.future_attacks` by slot = index in active_pokemon_ids, which switches and
+    drag-outs now keep; landed at residual order 3 by TurnResolver).
 Held items:
 - [x] Held items with no mechanics. Recount (Oct 2026, PS data/items.ts vs ItemMechanics, PS Past/CAP/Mega/Z excluded):
   36 left before this wave's item commits, 0 now. Done (see git log "held items"): Pixie Plate, Fairy Feather, Adamant

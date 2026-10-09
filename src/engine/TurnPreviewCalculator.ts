@@ -405,10 +405,12 @@ export function calculateTurnPreview(
           }
         };
         const weatherFailure = weatherBlocksMove(actor, calcMove, fieldState);
+        // A delayed attack (Future Sight: delay_attack) does no damage this turn
+        const delayed = getMovePassiveParams(actor, move, fieldState, 'delay_attack')[0];
         const damageAt = (roll: number) => {
           const typed = dmOverrides[`expectedDamage_${id}_${moveName.replace(/ /g, '_')}_${targetId}`];
           const dmg = typed ?? calculateBaseRawDamage(actor, target, calcMove, typeMultiplier, 1, undefined, isCrit, fieldState, roll / 100);
-          return willHit && !weatherFailure ? dmg : 0;
+          return willHit && !weatherFailure && !delayed ? dmg : 0;
         };
         const answeredRoll = dmOverrides[moveRollKey('damageRoll', id, moveName, targetId, hitIndex)];
         const damage = damageAt(typeof answeredRoll === 'number' ? answeredRoll : DAMAGE_ROLL_MAX);
@@ -421,6 +423,8 @@ export function calculateTurnPreview(
         let resolutionText: string | undefined = drawer ? `🎯 Drawn by ${drawer.name || drawer.species_id}` : undefined;
         if (weatherFailure) {
           resolutionText = weatherFailure;
+        } else if (delayed) {
+          resolutionText = `🔮 Hits this slot in ${Number(delayed.turns) || 2} turns`;
         } else if (!willHit) {
           resolutionText = '❌ Missed!';
         } else {

@@ -2126,6 +2126,14 @@ export const MoveMechanics: Record<string, Rule[]> = {
     { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "set_ability", "parameters": { "target": "self", "from": "Target" } }] }
   ],
   // PS data/moves.ts wish: slotCondition 'Wish', effectState.hp = source.maxhp / 2, heals at the end of the next turn
+  // PS data/moves.ts futuresight / doomdesire onTry: addSlotCondition(target, 'futuremove') with the move's data (PS
+  // data/conditions.ts futuremove: endingTurn = turn + 1 by the overflowed count, so it lands at the end of turn N+2)
+  "future-sight": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "delay_attack", "parameters": { "turns": 2, "log_text": "🔮 [name] foresaw an attack!" } }] }
+  ],
+  "doom-desire": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "delay_attack", "parameters": { "turns": 2, "log_text": "🔮 [name] chose Doom Desire as its destiny!" } }] }
+  ],
   "wish": [
     {
       "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },

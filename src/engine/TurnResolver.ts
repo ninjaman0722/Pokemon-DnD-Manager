@@ -28,7 +28,8 @@ import {
   handleEntryFieldResolution,
   maintainStrongWeather,
   tickFieldEffect,
-  triggerEjectPacks
+  triggerEjectPacks,
+  replaceInSlot
 } from './turn/TurnShared';
 
 import { checkImmobilization } from './turn/TurnImmobilization';
@@ -166,7 +167,7 @@ function runTurn(
   for (const c of activeStates) {
     applyActiveFormShifts(c, session.field_effects?.weather || 'Clear', nextLogs, hpUpdates);
   }
-  let nextActiveIds = [...(session.active_pokemon_ids || [])];
+  const nextActiveIds = [...(session.active_pokemon_ids || [])];
   const switchedOutClones: any[] = [];
 
   // A-1. CURE STATUSES IF IMMUNE
@@ -366,10 +367,8 @@ function runTurn(
       nextLogs.push(`🏃 ${actorLogName} switched out for ${newName}!`);
       redirectMap[actor.id] = preview.actionDetails.newPokemonId;
       
-      nextActiveIds = nextActiveIds.filter((id: string) => id !== actor.id);
-      if (!nextActiveIds.includes(preview.actionDetails.newPokemonId)) {
-        nextActiveIds.push(preview.actionDetails.newPokemonId);
-      }
+      // the newcomer takes the same slot (PS sim/side.ts slots: future attacks and Wish aim at the slot)
+      replaceInSlot(nextActiveIds, actor.id, preview.actionDetails.newPokemonId);
 
       // Broadcast on_switch_out dynamically
       const mockEngine = { combatants: activeStates };
@@ -714,6 +713,33 @@ function runTurn(
         }
       });
     }
+  }
+
+  // Delayed attacks (PS data/conditions.ts futuremove, onResidualOrder 3): on the end of turn N+2 the slot condition
+  // ends and onEnd hits whoever is in the slot then (not if it fainted or is the user), with the move's damage worked
+  // out now from the user's current stats, even if the user has left the field (PS gen 5+). A delay_attack move.
+  const futures: any[] = session.field_effects?.future_attacks || [];
+  const due = futures.filter((f: any) => (Number(session.round) || 1) >= Number(f.ends_round));
+  if (due.length > 0) session.field_effects.future_attacks = futures.filter((f: any) => !due.includes(f));
+  for (const f of due) {
+    const occupant = activeStates.find((c: any) => c.id === nextActiveIds[f.slot]);
+    addResidual(residualOrderOf('status', 'futuremove'), occupant, () => {
+      if (!occupant || occupant.current_hp <= 0 || occupant.id === f.source_id) return;
+      const active = activeStates.find((c: any) => c.id === f.source_id);
+      const stored = combatantsAll.find((c: any) => c.id === f.source_id);
+      const source = active || (stored && { ...JSON.parse(JSON.stringify(stored)), side: f.source_side });
+      if (!source) return;
+      const hit = { targetResolutions: [{ targetId: occupant.id, targetName: occupant.name || occupant.species_id, multiplier: 1, resolutionText: '' }] };
+      const saved = active ? null : { hp: hpUpdates[source.id], status: statusUpdates[source.id], stages: statStageUpdates[source.id] };
+      executeMoveAction(source, f.move, hit, activeStates, combatantsAll, session, dmOverrides, {}, nextActiveIds, switchedOutClones,
+        pendingFaints, pendingPivots, hpUpdates, statusUpdates, statStageUpdates, nextLogs, false, { ...(f.move_data || {}) }, true);
+      // a user that has left the field only lends its stats (PS: its Life Orb only works while it is active)
+      if (saved) {
+        for (const [map, v] of [[hpUpdates, saved.hp], [statusUpdates, saved.status], [statStageUpdates, saved.stages]] as [any, any][]) {
+          if (v === undefined) delete map[source.id]; else map[source.id] = v;
+        }
+      }
+    });
   }
 
   // Side (slot) conditions with an end-of-turn effect (Wish, PS onResidualOrder 4): on whoever holds the user's place

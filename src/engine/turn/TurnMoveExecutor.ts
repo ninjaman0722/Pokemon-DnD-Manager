@@ -49,6 +49,7 @@ import {
   handleFaintAbilities,
   triggerEjectPacks,
   recordTurnMove,
+  replaceInSlot,
   bumpFieldCounters
 } from './TurnShared';
 
@@ -119,7 +120,8 @@ export function executeMoveAction(
   statStageUpdates: Record<string, Record<string, number>>,
   nextLogs: string[],
   isDancerTriggered: boolean = false,
-  bouncedMove: any = null // PS magicbounce: the reflected move (useMove: no PP, Disable or choice lock; can't bounce again)
+  bouncedMove: any = null, // PS magicbounce: the reflected move (useMove: no PP, Disable or choice lock; can't bounce again)
+  futureHit = false // PS futuremove.onEnd trySpreadMoveHit: a delayed attack landing (pass the move as bouncedMove)
 ) {
   const actorLogName = actor.name || actor.species_id;
   const engineContext = {
@@ -290,9 +292,7 @@ export function executeMoveAction(
       choices: benchedAllies.map(c => ({ value: c.id, label: c.name || c.species_id }))
     }, dmOverrides);
     const randomAlly = benchedAllies.find(c => c.id === pick) || benchedAllies[0];
-    const victimIdIndex = nextActiveIds.indexOf(victim.id);
-    if (victimIdIndex > -1) nextActiveIds.splice(victimIdIndex, 1);
-    if (!nextActiveIds.includes(randomAlly.id)) nextActiveIds.push(randomAlly.id);
+    replaceInSlot(nextActiveIds, victim.id, randomAlly.id);
     const victimIdx = activeStates.findIndex((c: any) => c.id === victim.id);
     if (victimIdx > -1) activeStates.splice(victimIdx, 1);
     const newCloned = JSON.parse(JSON.stringify(randomAlly));
@@ -378,7 +378,9 @@ export function executeMoveAction(
     spendMovePP(actor, moveName, (preview.targetResolutions || []).map((r: any) => r.targetId), activeStates, engineContext, nextLogs);
   }
 
-  nextLogs.push(`⚔️ ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`);
+  const firstTargetId = preview.targetResolutions?.[0]?.targetId;
+  if (futureHit) nextLogs.push(`🔮 ${activeStates.find((c: any) => c.id === firstTargetId)?.name || 'The target'} took the ${moveName.replace(/-/g, ' ')} attack!`);
+  else nextLogs.push(`⚔️ ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`);
   // PS side.totalFainted (Last Respects) and side.faintedLastTurn (Retaliate), read by the move's formulas / conditions
   const fallen = new Set([...combatantsAll, ...activeStates].filter((c: any) => c.side === actor.side && c.current_hp <= 0).map((c: any) => c.id));
   actor.side_fainted = fallen.size;
@@ -404,29 +406,49 @@ export function executeMoveAction(
   session.field_effects.last_move = moveName;
   // The moves used this turn, in order (PS battle.lastSuccessfulMoveThisTurn: Fusion Bolt / Flare; Round): the user's
   // check_turn_move conditions read the ones before turn_move_index. Cleared at the end of the turn.
-  const turnMove = recordTurnMove(session, actor, moveName);
+  const turnMove = futureHit ? { success: false } : recordTurnMove(session, actor, moveName);
 
   // Extreme weather stops a move before it runs (PS data/conditions.ts desolateland / primordialsea onTryMove)
-  const weatherFailure = weatherBlocksMove(actor, { ...moveData, name: moveData.name || moveName }, engineContext);
+  const weatherFailure = futureHit ? null : weatherBlocksMove(actor, { ...moveData, name: moveData.name || moveName }, engineContext);
   if (weatherFailure) {
     nextLogs.push(weatherFailure);
     return;
   }
   // The move's own failure checks (PS onTry: Belch without a Berry eaten...): a passive move_fails whose conditions hold
   const firstTarget = findActive(preview.targetResolutions?.[0]?.targetId);
-  const failure = getMovePassiveParams(actor, { ...moveData, name: moveData.name || moveName }, { ...engineContext, target: firstTarget, defender: firstTarget }, 'move_fails')[0];
+  const failure = futureHit ? null : getMovePassiveParams(actor, { ...moveData, name: moveData.name || moveName }, { ...engineContext, target: firstTarget, defender: firstTarget }, 'move_fails')[0];
   if (failure) {
     nextLogs.push(String(failure.log_text || '❌ But it failed!').replace(/\[name\]/g, actorLogName));
     return;
   }
+  // PS data/moves.ts futuresight / doomdesire onTry: addSlotCondition(target, 'futuremove') (fails while one is pending
+  // on that slot) with the move's data; the move does nothing more now (NOT_FAIL: no accuracy check, no Protect).
+  // A passive delay_attack on the move stores it in session.field_effects.future_attacks; TurnResolver lands it.
+  const delay = futureHit ? null : getMovePassiveParams(actor, moveData, engineContext, 'delay_attack')[0];
+  if (delay) {
+    const field = session.field_effects = session.field_effects || {};
+    const slot = nextActiveIds.indexOf(firstTargetId);
+    const pending = field.future_attacks = field.future_attacks || [];
+    if (!firstTarget || slot < 0 || pending.some((f: any) => f.slot === slot)) {
+      nextLogs.push('❌ But it failed!');
+      return;
+    }
+    const { pp: _pp, ...kept } = actor.moves_details?.[moveName] || {};
+    pending.push({ slot, move: moveName, move_data: kept, source_id: actor.id, source_side: actor.side,
+      ends_round: (Number(session.round) || 1) + (Number(delay.turns) || 2) });
+    actor.last_move_failed = false;
+    turnMove.success = true;
+    nextLogs.push(String(delay.log_text || '🔮 [name] foresaw an attack!').replace(/\[name\]/g, actorLogName));
+    return;
+  }
   // PS echoedvoice.onTryMove addPseudoWeather (duration 2; onFieldRestart multiplier++ up to 5 once per turn): a field
   // counter ([field.<name>]) that starts at 1 and rises each turn the move is used again; it ends after a turn without it
-  bumpFieldCounters(session, actor, moveData, moveName, engineContext);
+  if (!futureHit) bumpFieldCounters(session, actor, moveData, moveName, engineContext);
 
   // Libero / Protean type-change
   const isLiberoProtean = checkDynamicProperty(actor, engineContext, 'type_change_on_move_use') ||
                           ['libero', 'protean'].includes(actor.ability_id?.toLowerCase());
-  if (isLiberoProtean && !actor.type_changed_this_switch) {
+  if (isLiberoProtean && !actor.type_changed_this_switch && !futureHit) {
     const moveType = getModifiedMoveType(actor, moveData.type || 'normal', engineContext, moveData);
     if (!actor.original_types) {
       actor.original_types = [...actor.types];
@@ -443,7 +465,7 @@ export function executeMoveAction(
   }
 
   // Evaluate rules for active ability on on_using_move event
-  const usingMoveRes = runRules('on_using_move', getAbilityTriggers(actor), {
+  const usingMoveRes = runRules('on_using_move', futureHit ? [] : getAbilityTriggers(actor), {
     attacker: actor,
     target: null,
     defender: null,
@@ -458,7 +480,7 @@ export function executeMoveAction(
   // Protect, Detect, Endure... (PS stallingMove): onPrepareHit `!!this.queue.willAct() && runEvent('StallMove')`.
   // It fails when nobody is left to act this turn; used again while its stall counter is up (PS conditions.ts stall:
   // duration 2, counter 3 -> x3 per success, max 729) it works only on a 1-in-counter roll the DM makes.
-  if (!isDancerTriggered && (moveData.stallingMove ?? getPsMove(moveData)?.stallingMove)) {
+  if (!isDancerTriggered && !futureHit && (moveData.stallingMove ?? getPsMove(moveData)?.stallingMove)) {
     const stall = actor.status_conditions?.find((s: any) => statusId(s.type) === 'stall');
     const othersToAct = activeStates.some((o: any) => o.id !== actor.id && o.pending_action && o.current_hp > 0);
     const counter = Number(stall?.counter) || 1;

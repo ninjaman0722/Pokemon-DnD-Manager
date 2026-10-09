@@ -683,6 +683,14 @@ export function handleEntryFieldResolution(
   checkAndTriggerStatDropMilestones(inCombatant, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
 }
 
+/** `incoming` takes `outgoing`'s slot in the active list (PS: a switch keeps the position; slot conditions aim at it). */
+export function replaceInSlot(activeIds: string[], outgoing: string, incoming: string) {
+  const at = activeIds.indexOf(outgoing);
+  if (activeIds.includes(incoming)) { if (at > -1) activeIds.splice(at, 1); }
+  else if (at > -1) activeIds[at] = incoming;
+  else activeIds.push(incoming);
+}
+
 /**
  * Records `actor`'s move in the turn's move list (session.field_effects.moves_this_turn, PS
  * battle.lastSuccessfulMoveThisTurn: Fusion Bolt / Flare, Round; check_turn_move reads the ones before the user's
