@@ -504,6 +504,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5761 — display_badge only.
   - PS: data/abilities.ts sandspit.onDamagingHit — "this.field.setWeather('sandstorm');"
   - fix: on_attack_hit owner Target → set_weather Sandstorm.
+  - FIXED (Wave 7, git log "Badge-only abilities"): on_damage_taken now carries the session, so a hit can change the weather / terrain
 
 ### sand-stream
 - [extra-behaviour] [high] Re-sets Sandstorm at every turn start (see misty-surge): sand never ends and overrides the foe's weather each turn — Tyranitar/Hippowdon permanently win weather wars.
@@ -551,12 +552,14 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5951 — display_badge only.
   - PS: data/abilities.ts screencleaner.onStart — "for (const sideCondition of ['reflect', 'lightscreen', 'auroraveil']) { ... side.removeSideCondition(sideCondition);"
   - fix: on_enter_field action clearing those side conditions on both sides.
+  - FIXED (Wave 7, git log "Badge-only abilities")
 
 ### seed-sower
 - [missing-handler] [low] No effect: being hit doesn't set Grassy Terrain.
   - ours: src/engine/data/abilities.ts:5968 — display_badge only.
   - PS: data/abilities.ts seedsower.onDamagingHit — "this.field.setTerrain('grassyterrain');"
   - fix: on_attack_hit owner Target → set_terrain Grassy.
+  - FIXED (Wave 7, git log "Badge-only abilities")
 
 ### serene-grace
 - no finding.
@@ -704,6 +707,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6683 — display_badge only.
   - PS: data/abilities.ts steamengine.onDamagingHit — "if (['Water', 'Fire'].includes(move.type)) { this.boost({ spe: 6 }); }"
   - fix: on_attack_hit owner Target, check_move_type Water,Fire → modify_stat Speed +6.
+  - FIXED (already: on_attack_hit owner Target, Water / Fire -> +6 Speed; re-checked in Wave 7)
 
 ### steelworker
 - [wrong-scope] [med] Unscoped passive: every Steel move on the field is 1.5× while the holder is active (foes' too). See rocky-payload.
@@ -774,6 +778,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6920 — display_badge only.
   - PS: data/abilities.ts supersweetsyrup.onStart — "if (pokemon.syrupTriggered) return; pokemon.syrupTriggered = true; ... this.boost({ evasion: -1 }, target, pokemon, null, true);"
   - fix: on_enter_field once-per-battle modify_stat evasion −1 on all_enemies.
+  - FIXED (Wave 7, git log "Badge-only abilities") (once per battle; no Substitute check)
 
 ### supreme-overlord
 - [missing-handler] [high] No effect: Kingambit gets no +10% power per fainted ally (max 5).
@@ -1049,6 +1054,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:8030 — display_badge only.
   - PS: data/abilities.ts windpower.onDamagingHit / onSideConditionStart — "if (move.flags['wind']) { target.addVolatile('charge'); }" / "if (sideCondition.id === 'tailwind') { pokemon.addVolatile('charge');"
   - fix: on_attack_hit owner Target with a wind move group → apply charge; same on own-side Tailwind.
+  - FIXED (Wave 7, git log "Badge-only abilities"): hit by a wind move -> Charged; Tailwind starting doesn't charge it yet
 
 ### wind-rider
 - [missing-handler] [med] No immunity and no +1 Attack in practice: the rule needs flag "wind" (never present, Global note 2); Tailwind entry/start boost is absent.

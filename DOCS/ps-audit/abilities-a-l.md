@@ -697,6 +697,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:2993-3009.
   - PS: hospitality.onStart — "this.heal(ally.baseMaxhp / 4, ally, pokemon);"
   - fix: on_enter_field heal_percent 25 to allies except self.
+  - FIXED (Wave 7, git log "Badge-only abilities")
 
 ### huge-power
 - [missing-handler] [low] Not switched off by Gastro Acid/Neutralizing Gas (X8).
@@ -722,6 +723,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3098-3114.
   - PS: hydration.onResidual — "if (pokemon.status && ['raindance', 'primordialsea'].includes(pokemon.effectiveWeather())) {"
   - fix: on_turn_end cure_status any with check_weather rain.
+  - FIXED (Wave 7, git log "Badge-only abilities")
 
 ### hyper-cutter
 - [wrong-scope] [med] Blocks self-inflicted Attack drops (X6).
@@ -878,6 +880,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3646-3662.
   - PS: leafguard.onSetStatus — "if (['sunnyday', 'desolateland'].includes(target.effectiveWeather())) {"
   - fix: passive block_status all with check_weather sun.
+  - FIXED (Wave 7, git log "Badge-only abilities")
 
 ### levitate
 - [missing-handler] [high] Ground moves still hit a non-Flying Levitate Pokémon (Gengar, Rotom, Bronzong, Hydreigon…). The type multiplier comes from the type chart only (preview `getTypeMultiplier(move.type, target.types)`), getMoveTypeMultiplier only uses Levitate to *un*-immune grounded Flying types, and evaluateTypeInterception doesn't look at levitate_ground_immune. By inspection; no test covers Levitate vs a Ground attack.

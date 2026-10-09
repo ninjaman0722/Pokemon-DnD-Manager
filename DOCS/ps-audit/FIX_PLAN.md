@@ -162,6 +162,9 @@ with the reason.
   Surf vs Dive (x2), Solar Beam / Blade in bad weather (x0.5), Misty Explosion on Misty Terrain (x1.5), Charge's
   Charged status (x2 Electric; Electromorphosis too), Hydro Steam in sun (x1.5), Skull Bash's double boost. Already
   fixed before: Geomancy, Psychic Noise, Mind Blown.
+- [x] Badge-only abilities with existing hooks (see git log "Badge-only abilities"): Hydration, Leaf Guard, Screen
+  Cleaner, Sand Spit, Seed Sower (on_damage_taken now gets the session), Supersweet Syrup, Wind Power, Hospitality.
+  Steam Engine was already done.
 
 ## Not in scope without Kendon
 Kendon's decisions (Oct 2026):

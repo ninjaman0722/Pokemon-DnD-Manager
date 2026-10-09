@@ -1423,10 +1423,10 @@ export const MoveMechanics: Record<string, Rule[]> = {
   ],
   // PS data/moves.ts solarbeam / solarblade onBasePower: chainModify(0.5) in raindance, primordialsea, sandstorm, hail, snowscape (pokemon.effectiveWeather)
   "solar-beam": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "value": "Snow", "weather_value": "Snow" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "value": "Hail", "weather_value": "Hail" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "value": "Sandstorm", "weather_value": "Sandstorm" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "value": "Rain", "weather_value": "Rain" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "weather_value": "Snow" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "weather_value": "Hail" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "weather_value": "Sandstorm" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "weather_value": "Rain" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
     {
       "event": {
         "id": "on_attack_hit",
@@ -3473,10 +3473,10 @@ export const MoveMechanics: Record<string, Rule[]> = {
   ],
   // PS data/moves.ts solarbeam / solarblade onBasePower: chainModify(0.5) in raindance, primordialsea, sandstorm, hail, snowscape (pokemon.effectiveWeather)
   "solar-blade": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "value": "Snow", "weather_value": "Snow" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "value": "Hail", "weather_value": "Hail" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "value": "Sandstorm", "weather_value": "Sandstorm" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "value": "Rain", "weather_value": "Rain" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "weather_value": "Snow" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "weather_value": "Hail" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "weather_value": "Sandstorm" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "weather_value": "Rain" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
     {
       "event": {
         "id": "on_attack_hit",

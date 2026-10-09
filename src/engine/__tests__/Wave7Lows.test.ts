@@ -11,7 +11,7 @@ export const moves: Record<string, any> = {
   Twister: mv('Twister', 'dragon', 'special', 40), Earthquake: mv('Earthquake', 'ground', 'physical', 100), Surf: mv('Surf', 'water', 'special', 90),
   'Solar Beam': mv('Solar Beam', 'grass', 'special', 120), 'Misty Explosion': mv('Misty Explosion', 'fairy', 'special', 100),
   Charge: mv('Charge', 'electric', 'status', 0, null), Thunderbolt: mv('Thunderbolt', 'electric', 'special', 90), 'Hydro Steam': mv('Hydro Steam', 'water', 'special', 80),
-  'Skull Bash': mv('Skull Bash', 'normal', 'physical', 130)
+  'Skull Bash': mv('Skull Bash', 'normal', 'physical', 130), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90)
 };
 export const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -66,5 +66,53 @@ describe('Move power / damage modifiers (PS data/moves.ts onBasePower, the fly /
       actions: [{ id: 'multiply_base_power', parameters: { multiplier: 2 } }] }] as any;
     expect(turn('Thunderbolt', { status_conditions: [{ type: 'Kindled', is_volatile: true }] }).dealt).toBe(81);
     delete StatusMechanics['kindled'];
+  });
+});
+
+describe('Badge-only abilities, wired (PS data/abilities.ts)', () => {
+  /** g (opponent, `foeExtra`) switches in for f while a uses `move` (at f, then g); returns the result. */
+  const switchIn = (gExtra: Record<string, any>, aExtra: Record<string, any> = {}, session: any = {}, bench: any[] = []) => {
+    const a = mon('a', 'player', aExtra), f = mon('f', 'opponent'), g = mon('g', 'opponent', gExtra);
+    const res = resolveTurn([a, f], [a, f, g, ...bench], { active_pokemon_ids: ['a', 'f'], ...session,
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Splash', targetIds: ['a'] }, f: { pokemonId: 'f', type: 'SWITCH', newPokemonId: 'g' } } }, {});
+    return { res, get: (id: string) => res.updatedCombatants!.find((c: any) => c.id === id) };
+  };
+  it('official: Hydration cures a burn in rain before the burn hurts (hydration.onResidual order 5.3 < brn 10)', () => {
+    const burned = { ability_id: 'hydration', status_conditions: [{ type: 'Burned' }] };
+    expect(turn('Splash', burned, {}, { field_effects: { weather: 'Rain' } }).a).toMatchObject({ current_hp: 200, status_conditions: [] });
+    expect(turn('Splash', burned).a.current_hp).toBe(188);
+  });
+  it('official: Leaf Guard blocks a status in sun only (leafguard.onSetStatus)', () => {
+    const para = (session: any) => turn('Thunder Wave', {}, { ability_id: 'leaf-guard' }, session).f.status_conditions.length;
+    expect([para({ field_effects: { weather: 'Sun' } }), para({})]).toEqual([0, 1]);
+  });
+  it('official: Screen Cleaner ends Reflect / Light Screen / Aurora Veil on both sides as it enters', () => {
+    const r = switchIn({ ability_id: 'screen-cleaner' }, {}, { field_effects: { playerSideConditions: { Reflect: 3 }, opponentSideConditions: { 'Light Screen': 2 } } });
+    expect([r.res.sessionUpdates.field_effects.playerSideConditions, r.res.sessionUpdates.field_effects.opponentSideConditions]).toEqual([{}, {}]);
+  });
+  it('official: Sand Spit sets a sandstorm, Seed Sower Grassy Terrain, when hit (onDamagingHit)', () => {
+    expect(turn('Tackle', {}, { ability_id: 'sand-spit' }).res.sessionUpdates.field_effects.weather).toMatch(/sand/i);
+    expect(turn('Tackle', {}, { ability_id: 'seed-sower' }).res.sessionUpdates.field_effects.terrain).toMatch(/grassy/i);
+  });
+  it('official: Supersweet Syrup lowers the foes\' evasion by 1 on entry (supersweetsyrup.onStart)', () => {
+    expect(switchIn({ ability_id: 'supersweet-syrup' }).get('a').stat_stages.evasion).toBe(-1);
+  });
+  it('official: Wind Power: a wind move (Gust) gives the holder Charged (windpower.onDamagingHit)', () => {
+    expect(turn('Gust', {}, { ability_id: 'wind-power' }).f.status_conditions.map((s: any) => s.type)).toEqual(['Charged']);
+    expect(turn('Tackle', {}, { ability_id: 'wind-power' }).f.status_conditions).toEqual([]);
+  });
+  it('official: Hospitality heals the ally floor(200 / 4) = 50 on entry (hospitality.onStart)', () => {
+    const a = mon('a', 'player'), b = mon('b', 'player', { current_hp: 100 }), c = mon('c', 'player', { ability_id: 'hospitality' }), f = mon('f', 'opponent');
+    const res = resolveTurn([a, b, f], [a, b, c, f], { active_pokemon_ids: ['a', 'b', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'SWITCH', newPokemonId: 'c' } } }, {});
+    expect(res.updatedCombatants!.find((x: any) => x.id === 'b').current_hp).toBe(150);
+  });
+  it('homebrew: a custom ability that sets a terrain when hit and cures its status in a weather', () => {
+    const custom_ability = { name: 'Bloom', triggers: [
+      { event: { id: 'on_damage_taken', parameters: {} }, conditions: [], actions: [{ id: 'set_terrain', parameters: { terrain_name: 'Misty' } }] },
+      { event: { id: 'on_turn_end', parameters: { residual_order: 5 } }, conditions: [{ id: 'check_weather', parameters: { target: 'self', operator: 'Equal To', value: 'Sun' } }],
+        actions: [{ id: 'cure_status', parameters: { target: 'self', status_name: 'major' } }] }] };
+    expect(turn('Tackle', {}, { custom_ability }).res.sessionUpdates.field_effects.terrain).toMatch(/misty/i);
+    expect(turn('Splash', { custom_ability, status_conditions: [{ type: 'Burned' }] }, {}, { field_effects: { weather: 'Sun' } }).a.current_hp).toBe(200);
   });
 });

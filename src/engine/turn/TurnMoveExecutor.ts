@@ -1240,6 +1240,7 @@ export function executeMoveAction(
       if (dmg > 0) {
         const mockEngine = { combatants: activeStates };
         const resultsOnDamage = broadcastBattleEvent(mockEngine, 'on_damage_taken', {
+          session, // field changes from a hit (PS sandspit / seedsower onDamagingHit setWeather / setTerrain)
           attacker: actor,
           target: target,
           defender: target,

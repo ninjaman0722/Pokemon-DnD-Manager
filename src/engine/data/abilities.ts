@@ -2807,22 +2807,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts hospitality.onStart: heal(baseMaxhp / 4) to each adjacent ally
   "hospitality": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Hospitality is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "on_enter_field", "parameters": {}}, "conditions": [], "actions": [{"id": "restore_hp", "parameters": {"target": "other_allies", "heal_type": "Flat HP", "amount": "floor([target.max_hp] / 4)", "log_text": "🍵 [name] drank the tea and restored [amount] HP!"}}]}
   ],
   "huge-power": [
     {
@@ -2912,22 +2899,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts hydration.onResidual (order 5, sub 3): cureStatus() in rain (pokemon.effectiveWeather)
   "hydration": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Hydration is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "on_turn_end", "parameters": {"residual_order": 5, "residual_sub": 3}}, "conditions": [{"id": "check_status", "parameters": {"target": "self", "operator": "Any Status"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Equal To", "weather_value": "Rain"}}], "actions": [{"id": "cure_status", "parameters": {"target": "self", "status_name": "major", "log_text": "💧 [name]'s Hydration cured its status!"}}]}
   ],
   "hyper-cutter": [
     {
@@ -3529,22 +3503,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts leafguard.onSetStatus / onTryAddVolatile (yawn): no status in sun (target.effectiveWeather)
   "leaf-guard": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Leaf Guard is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_weather", "parameters": {"target": "self", "operator": "Equal To", "weather_value": "Sun"}}], "actions": [{"id": "block_status", "parameters": {"status": "burn, paralysis, sleep, freeze, poison, yawn"}}]}
   ],
   "levitate": [
     {
@@ -5923,22 +5884,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts sandspit.onDamagingHit: setWeather(sandstorm)
   "sand-spit": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Sand Spit is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "on_damage_taken", "parameters": {}}, "conditions": [], "actions": [{"id": "set_weather", "parameters": {"weather_name": "Sandstorm"}}]}
   ],
   "sand-stream": [
     {
@@ -6251,39 +6199,13 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts screencleaner.onStart: Reflect, Light Screen and Aurora Veil end on both sides
   "screen-cleaner": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Screen Cleaner is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "on_enter_field", "parameters": {}}, "conditions": [], "actions": [{"id": "remove_side_conditions", "parameters": {"side": "Both Sides", "conditions": "Reflect, Light Screen, Aurora Veil", "log_text": "🧽 [name]'s Screen Cleaner removed the [condition]!"}}]}
   ],
+  // PS data/abilities.ts seedsower.onDamagingHit: setTerrain(grassyterrain)
   "seed-sower": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Seed Sower is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "on_damage_taken", "parameters": {}}, "conditions": [], "actions": [{"id": "set_terrain", "parameters": {"terrain_name": "Grassy"}}]}
   ],
   "serene-grace": [
     {
@@ -7522,22 +7444,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts supersweetsyrup.onStart: once per battle (syrupTriggered), -1 evasion to the foes
   "supersweet-syrup": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Supersweet Syrup is active!"
-          }
-        }
-      ]
-    }
+    {"once": true, "event": {"id": "on_enter_field", "parameters": {}}, "conditions": [], "actions": [{"id": "modify_stat", "parameters": {"target": "all_enemies", "stat": "Evasion", "stages": -1}}]}
   ],
   "supreme-overlord": [
     {
@@ -8691,22 +8600,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts windpower.onDamagingHit: a wind move gives the holder the charge volatile
   "wind-power": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Wind Power is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "on_damage_taken", "parameters": {}}, "conditions": [{"id": "check_move_flag", "parameters": {"operator": "Equal To", "flag_value": "wind"}}], "actions": [{"id": "apply_status", "parameters": {"target": "self", "status_name": "Charged", "chance": 100}}]}
   ],
   "wind-rider": [
     // PS windrider onTryHit: flags.wind move -> boost atk +1, return null
