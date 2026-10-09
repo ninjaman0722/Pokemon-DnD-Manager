@@ -123,7 +123,7 @@ Moves (moves.md part 4 groups; "generic" = handled by ShowdownMoveRules from PS 
     check_form / check_species `via_status` read the 'Commanded' volatile's source Tatsugiri).
   - [x] Healing / HP (10): 5 done (see git log "HP moves"): Pain Split, False Swipe, Heal Pulse, Take Heart, Sparkling
     Aria; the other 5 (see git log "HP moves 2"): Pollen Puff, Strength Sap, Lunar Blessing, Heal Bell (benched party
-    too), Salt Cure. Liquid Ooze vs Strength Sap isn't modelled.
+    too), Salt Cure. Liquid Ooze vs Strength Sap and Present's heal failing on a full-HP target: see git log "Liquid Ooze".
   - [x] Special secondaries (7): 4 done (see git log "Special secondaries"): Tri Attack, Dire Claw, Burning Jealousy,
     Alluring Voice; Throat Chop, Eerie Spell, Relic Song (see git log "Special secondaries 2"; Spite's empty entry got
     its 4 PP cut too). Throat Chop's sound moves are greyed out in the DM and trainer move pickers (PS onDisableMove; see git log

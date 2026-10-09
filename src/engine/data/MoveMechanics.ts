@@ -3846,7 +3846,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
   // stages in, no modifiers), read before the -1 Atk drop
   "strength-sap": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_stat_stage", "parameters": { "target": "target", "stat": "Attack", "operator": "Less Than or Equal To", "stage": -6 } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed!" } }] },
-    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "restore_hp", "parameters": { "target": "self", "heal_type": "Flat HP", "amount": "[move_target.attack]" } }] },
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "restore_hp", "parameters": { "target": "self", "heal_type": "Flat HP", "amount": "[move_target.attack]", "drain_heal": true } }] },
     { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "modify_stat", "parameters": { "target": "target", "stat": "Attack", "stages": -1 } }] }
   ],
   // PS data/moves.ts lunarblessing.onHit (target allies): heal modify(maxhp, 0.25) and cureStatus, like Jungle Healing
@@ -3917,8 +3917,13 @@ export const MoveMechanics: Record<string, Rule[]> = {
   // (move.heal [1, 4]: round(maxhp / 4), no damage)
   "present": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "roll_power", "parameters": { "choices": "40:40, 80:30, 120:10, heal:20" } }] },
-    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [{ "id": "check_rolled_power", "parameters": { "operator": "Equal To", "value": "heal" } }],
-      "actions": [{ "id": "restore_hp", "parameters": { "target": "target", "heal_type": "Flat HP", "amount": "floor([target.max_hp] / 4 + 0.5)" } }] }
+    // PS sim/battle-actions.ts runMoveEffects: a heal on a target already at full HP fails ('-fail', target, 'heal')
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [{ "id": "check_rolled_power", "parameters": { "operator": "Equal To", "value": "heal" } },
+      { "id": "check_hp_percent", "parameters": { "target": "target", "operator": "Less Than", "threshold": 100 } }],
+      "actions": [{ "id": "restore_hp", "parameters": { "target": "target", "heal_type": "Flat HP", "amount": "floor([target.max_hp] / 4 + 0.5)" } }] },
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [{ "id": "check_rolled_power", "parameters": { "operator": "Equal To", "value": "heal" } },
+      { "id": "check_hp_percent", "parameters": { "target": "target", "operator": "Greater Than or Equal To", "threshold": 100 } }],
+      "actions": [{ "id": "display_badge", "parameters": { "target": "target", "text": "❌ But it failed! [name] is already at full HP." } }] }
   ],
   // PS data/moves.ts afteryou / quash onHit: fail in singles (activePerHalf 1) or when the target has already moved;
   // the target's action moves right after the user's (After You) or to the end of the turn (Quash)

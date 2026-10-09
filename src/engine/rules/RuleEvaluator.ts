@@ -1223,20 +1223,21 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
               const m = parseFloat(boosts[0].parameters?.multiplier);
               heal = psModify(heal, isNaN(m) ? 5324 / 4096 : m);
             }
-            // PS liquidooze.onSourceTryHeal: a drain heal from the holder hurts the drainer by that much instead
-            const drained = context.eventId === 'on_attack_hit' ? (context.target || context.defender) : null;
-            if (drained && drained.id !== t.id && checkDynamicProperty(drained, engineState(context), 'liquid_ooze')) {
-              if (heal > 0 && !blocksIndirectDamage(t, engineState(context))) {
-                result.damageDealt.push({ targetId: t.id, amount: heal, isFlat: true });
-                result.badges.push(`🫧 ${nameOf(t)} sucked up the liquid ooze! (-${heal} HP)`);
-              }
-              continue;
-            }
           } else {
             heal = hpAmount(params.heal_type, formula, user, t, context);
             // drain_heal: a heal Big Root boosts (PS bigroot.onTryHeal: drain, leechseed, ingrain, aquaring, strengthsap)
             const boost = isTrue(params.drain_heal) ? getPassiveActionParameters(t, null, 'draining_boost')[0] : null;
             if (boost && heal > 0) heal = psModify(heal, parseFloat(boost.parameters?.multiplier) || 5324 / 4096);
+          }
+          // PS liquidooze.onSourceTryHeal (drain, strengthsap; leechseed in leech_hp): a heal drawn from the holder by a
+          // move hurts the drainer by that much instead
+          const drained = context.eventId === 'on_attack_hit' && (isDmgPercent || isTrue(params.drain_heal)) ? (context.target || context.defender) : null;
+          if (drained && drained.id !== t.id && checkDynamicProperty(drained, engineState(context), 'liquid_ooze')) {
+            if (heal > 0 && !blocksIndirectDamage(t, engineState(context))) {
+              result.damageDealt.push({ targetId: t.id, amount: heal, isFlat: true });
+              result.badges.push(`🫧 ${nameOf(t)} sucked up the liquid ooze! (-${heal} HP)`);
+            }
+            continue;
           }
           result.healingApplied.push({ targetId: t.id, amount: heal });
           result.badges.push(params.log_text ? fillLog(params.log_text, { '[name]': nameOf(t), '[amount]': String(heal) }) : `💚 ${nameOf(t)} restored ${heal} HP!`);

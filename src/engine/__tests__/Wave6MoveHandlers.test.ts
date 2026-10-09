@@ -310,6 +310,15 @@ describe('HP moves 2 (PS data/moves.ts pollenpuff / strengthsap / lunarblessing 
     expect(turn('Strength Sap', { ...hm, current_hp: 10 }, { stat_stages: { attack: 1 } }).a.current_hp).toBe(190);
     expect(turn('Strength Sap', { ...hm, current_hp: 50 }, { stat_stages: { attack: -6 } }).a.current_hp).toBe(50);
   });
+  it('official: Liquid Ooze turns Strength Sap\'s heal into 120 damage (liquidooze.onSourceTryHeal canOoze strengthsap); Big Root first: modify(120, 5324/4096) = 156', () => {
+    const ooze = turn('Strength Sap', { ...hm, current_hp: 150 }, { ability_id: 'liquid-ooze' });
+    expect([ooze.a.current_hp, ooze.f.stat_stages.attack]).toEqual([30, -1]);
+    expect(turn('Strength Sap', { ...hm, current_hp: 190, held_item_id: 'big-root' }, { ability_id: 'liquid-ooze' }).a.current_hp).toBe(34);
+  });
+  it('homebrew: a custom [move_target.attack] drain_heal is oozed too', () => {
+    const Sip = { ...hb('Sip', 'grass', 0, [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'restore_hp', parameters: { target: 'self', heal_type: 'Flat HP', amount: '[move_target.attack]', drain_heal: true } }] }], 'status'), accuracy: null };
+    expect(turn('Sip', { moves_details: { ...hm.moves_details, Sip }, current_hp: 150 }, { ability_id: 'liquid-ooze' }).a.current_hp).toBe(30);
+  });
   it('official: Lunar Blessing heals both allies modify(202, 0.25) = 50 (round half down) and cures', () => {
     const lb = doubles('Lunar Blessing', ['a'], { max_hp: 202, current_hp: 100, status_conditions: [{ type: 'Paralyzed' }] }, { current_hp: 100 });
     expect([lb.get('a').current_hp, lb.get('a').status_conditions.length, lb.get('b').current_hp]).toEqual([150, 0, 150]);
@@ -498,6 +507,20 @@ describe('Lock-On and Present (PS data/moves.ts lockon.onHit + condition.onSourc
     expect(p('120').dealt).toBe(54);
     expect(p('heal', { current_hp: 100 }).f.current_hp).toBe(150);
     expect((p('80').res.rolls || []).find((r: any) => r.key === 'rolledPower_a_on_f')?.choices?.map((c: any) => c.value)).toEqual(['40', '80', '120', 'heal']);
+  });
+  it('official: Present\'s heal fails on a full-HP target (sim/battle-actions.ts runMoveEffects target.hp >= maxhp: -fail heal)', () => {
+    const full = turn('Present', { moves_details: lm }, {}, { dm: { rolledPower_a_on_f: 'heal' } });
+    expect(full.f.current_hp).toBe(200);
+    expect(full.logs.some(l => /But it failed/.test(l))).toBe(true);
+    expect(full.logs.some(l => /restored/.test(l))).toBe(false);
+  });
+  it('homebrew: a rolled heal gated on check_hp_percent < 100 does nothing on a full-HP target', () => {
+    const Treat = hb('Treat', 'normal', 0, [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'roll_power', parameters: { choices: '120:50, heal:50' } }] },
+      { event: { id: 'on_attack_hit', parameters: {} }, conditions: [{ id: 'check_rolled_power', parameters: { operator: 'Equal To', value: 'heal' } },
+        { id: 'check_hp_percent', parameters: { target: 'target', operator: 'Less Than', threshold: 100 } }],
+      actions: [{ id: 'restore_hp', parameters: { target: 'target', heal_type: 'Flat HP', amount: '50' } }] }]);
+    const t2 = turn('Treat', { moves_details: { ...lm, Treat } }, {}, { dm: { rolledPower_a_on_f: 'heal' } });
+    expect([t2.f.current_hp, t2.logs.some(l => /restored/.test(l))]).toEqual([200, false]);
   });
   it('homebrew: custom moves with lock_on and roll_power + check_rolled_power', () => {
     const Aim = { ...hb('Aim', 'normal', 0, [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'lock_on', parameters: {} }] }], 'status'), accuracy: null };
