@@ -258,6 +258,21 @@ describe('Eject Pack (PS data/items.ts ejectpack onAfterBoost + onAnyAfterMove)'
   it('homebrew: a custom item with eject_on_drop', () => {
     const res = run({}, item([{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'eject_on_drop', parameters: {} }] }]), 'Growl');
     expect(ejected(res, 'f')).toBe(true);
+  });  // f switches to an Intimidate g before a (holding the pack) moves: PS ejectpack.onAnySwitchIn sends a out at once,
+  // so its Tackle never happens (old: it tackled g first, then left)
+  const switchIn = (aItem: Record<string, any>) => {
+    const a = mon('a', 'player', aItem), f = mon('f', 'opponent'), g = mon('g', 'opponent', { ability_id: 'intimidate' }), a2 = mon('a2', 'player');
+    const res = resolveTurn([a, f], [a, f, g, a2], { active_pokemon_ids: ['a', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Tackle', targetIds: ['f'] }, f: { pokemonId: 'f', type: 'SWITCH', newPokemonId: 'g' } } }, {});
+    return { res, g: res.updatedCombatants!.find((c: any) => c.id === 'g') };
+  };
+  it('official: an Intimidate switch-in ejects the holder before it moves (ejectpack.onAnySwitchIn)', () => {
+    const { res, g } = switchIn({ held_item_id: 'eject-pack' });
+    expect([ejected(res, 'a'), g.current_hp]).toEqual([true, 200]);
+  });
+  it('homebrew: a custom eject_on_drop item reacts on the switch-in too', () => {
+    const { res, g } = switchIn(item([{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'eject_on_drop', parameters: {} }] }]));
+    expect([ejected(res, 'a'), g.current_hp]).toEqual([true, 200]);
   });
 });
 

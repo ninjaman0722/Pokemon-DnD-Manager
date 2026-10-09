@@ -267,6 +267,8 @@ function runTurn(
     const actor = findActive(preview.pokemonId);
     if (actor) { delete actor.pending_action; delete actor.pending_move; }
     if (!actor || actor.current_hp === 0) continue;
+    // Sent out earlier this turn (Eject Button / Eject Pack: PS switches it out at once, so its action never runs)
+    if (pendingPivots.some((p: any) => p.pokemonId === actor.id)) continue;
     actor.has_acted = true;
 
     const actorLogName = actor.name || actor.species_id;
@@ -421,6 +423,8 @@ function runTurn(
         activeStates.push(enteringCloned);
         
         handleEntryFieldResolution(enteringCloned, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, combatantsAll);
+        // PS ejectpack.onAnySwitchIn (priority -4): a drop on this switch-in (Intimidate) sends the holder out now
+        triggerEjectPacks(activeStates, combatantsAll, nextActiveIds, pendingPivots, nextLogs, engineContext);
       }
       continue;
     }

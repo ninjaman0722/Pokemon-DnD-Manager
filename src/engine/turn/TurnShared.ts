@@ -733,6 +733,8 @@ export function triggerEjectPacks(activeStates: any[], combatantsAll: any[], nex
     delete holder.eject_pack_pending;
     const pack = getPassiveActionParameters(holder, state, 'eject_on_drop').find((p: any) => p.source === 'item');
     if (!pack || holder.current_hp <= 0 || !nextActiveIds.includes(holder.id)) continue;
+    // PS ejectpack.onUseItem: not while commanding / commanded
+    if ((holder.status_conditions || []).some((st: any) => ['commanding', 'commanded'].includes(statusId(st.type)))) continue;
     const norm = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
     if (moveName && String(pack.parameters?.except_moves || '').split(',').some(m => norm(m) && norm(m) === norm(moveName))) continue;
     if (pendingPivots.some(p => nextActiveIds.includes(p.pokemonId))) continue;
