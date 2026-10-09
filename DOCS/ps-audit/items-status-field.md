@@ -402,6 +402,7 @@ Taken from PS data/items.ts entries that have an `on*` handler or an "implemente
   - ours: statuses.ts:155.
   - PS: tox.onResidual: "if (this.effectState.stage < 15) { this.effectState.stage++;"
   - fix: min(turns_active, 15).
+  - FIXED (Wave 7, already: min([status.turns_active], 15) in StatusMechanics; test in git log "Re-checked: Toxic cap")
 
 ### asleep / sleep
 - [wrong-value] [high] Sleep uses an independent 33.3% wake roll every turn (unbounded length, Early Bird doubles the chance). PS rolls a 1-3 turn counter when sleep starts (startTime = random(2,5)), counts down before each move, and Early Bird decrements twice.

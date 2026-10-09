@@ -258,6 +258,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/CombatantProperties.ts:1713-1720.
   - PS: data/abilities.ts pixilate.onModifyType — "const noModifyType = ['judgment', 'multiattack', 'naturalgift', 'revelationdance', 'technoblast', 'terrainpulse', 'weatherball',];"
   - fix: a moveGroups.json `type_change_exempt` list checked in getModifiedMoveType.
+  - FIXED (Wave 7, already: check_move_name Not Equal To the noModifyType list on both rules; test in git log "Re-checked: Toxic cap")
 
 ### plus
 - [wrong-scope] [med] Same as minus: unconditional 1.5× Attack AND Sp. Atk; PS is Sp. Atk only and only with a Plus/Minus ally.

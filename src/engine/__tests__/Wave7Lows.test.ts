@@ -459,3 +459,17 @@ describe('Metal Powder / Quick Powder only for an untransformed Ditto (PS data/i
     expect([turn('Tackle', {}, { custom_held_item, held_item_id: 'shell-dust' }).dealt, turn('Tackle', {}, { custom_held_item, held_item_id: 'shell-dust', transformed: true }).dealt]).toEqual([10, 19]);
   });
 });
+
+describe('Re-checked: Toxic cap and Pixilate exclusions (already fixed)', () => {
+  it('official: bad poison stops growing at 15/16 (PS conditions.ts tox.onResidual: stage < 15): 400 HP -> 25 x 15 = 375', () => {
+    expect(turn('Splash', { max_hp: 400, current_hp: 400, status_conditions: [{ type: 'Badly Poisoned', turns_active: 30 }] }).a.current_hp).toBe(25);
+  });
+  it('official: Pixilate leaves Weather Ball alone (PS pixilate.onModifyType noModifyType list): 50 BP Normal = 24, not 60 BP Fairy = 28', () => {
+    expect(turn('Weather Ball', { ability_id: 'pixilate', moves_details: { ...moves, 'Weather Ball': mv('Weather Ball', 'normal', 'special', 50) } }).dealt).toBe(24);
+  });
+  it('homebrew: a custom status tick capped with min() (homebrew could already)', () => {
+    StatusMechanics['festering'] = [{ event: { id: 'on_turn_end', parameters: {} }, conditions: [], actions: [{ id: 'deal_damage', parameters: { target: 'self', damage_type: 'Flat HP', amount: 'floor([user.max_hp] / 16) * min([status.turns_active], 2)' } }] }] as any;
+    expect(turn('Splash', { status_conditions: [{ type: 'Festering', is_volatile: true, turns_active: 9 }] }).a.current_hp).toBe(176);
+    delete StatusMechanics['festering'];
+  });
+});
