@@ -538,6 +538,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
   - PS: data/moves.ts wildcharge "recoil: [1, 4],".
   - fix: delete the dead action or make it the single source of recoil.
   - PARTLY 87557c8: recoil now comes from PS recoil [1, 4] on damage dealt; the dead recoil_damage action is still in the data
+  - FIXED (Wave 7, git log "Wild Charge": the dead recoil_damage entries for Wild Charge / Head Charge are deleted; recoil is PS recoil [1, 4])
 
 ### baton-pass (1790)
 - [missing-handler] [low] Passes stat stages and Substitute only; PS also passes confusion, Focus Energy, Leech Seed, Curse, Ingrain, Aqua Ring, Perish count, Magnet Rise, trapping, etc.

@@ -436,3 +436,14 @@ describe('Cheek Pouch vs Heal Block (PS cheekpouch.onEatItem this.heal(); healbl
     expect(eat({ ability_id: 'snack-pouch', custom_ability })).toBe(140);
   });
 });
+
+describe('Wild Charge recoil comes from PS recoil [1, 4] only (the dead recoil_damage action is gone)', () => {
+  it('official: Wild Charge deals 41 and its user takes round(41 / 4) = 10 (PS data/moves.ts wildcharge recoil [1, 4])', () => {
+    const r = turn('Wild Charge', { moves_details: { ...moves, 'Wild Charge': mv('Wild Charge', 'electric', 'physical', 90) } });
+    expect([r.dealt, r.taken]).toEqual([41, 10]);
+  });
+  it('data: no MoveMechanics entry carries the dead recoil_damage action (homebrew recoil goes through its own rules, unchanged)', async () => {
+    const { MoveMechanics } = await import('../data/MoveMechanics');
+    expect(JSON.stringify(MoveMechanics).includes('recoil_damage')).toBe(false);
+  });
+});

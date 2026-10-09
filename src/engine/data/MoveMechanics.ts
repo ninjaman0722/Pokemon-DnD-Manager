@@ -3090,26 +3090,6 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "wild-charge": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "recoil_damage",
-          "parameters": {
-            "target": "self",
-            "fraction": "1/4"
-          }
-        }
-      ]
-    }
-  ],
   "dual-chop": [
     {
       "event": {
@@ -3145,26 +3125,6 @@ export const MoveMechanics: Record<string, Rule[]> = {
           "parameters": {
             "min_hits": 2,
             "max_hits": 5
-          }
-        }
-      ]
-    }
-  ],
-  "head-charge": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "recoil_damage",
-          "parameters": {
-            "target": "self",
-            "fraction": "1/4"
           }
         }
       ]
