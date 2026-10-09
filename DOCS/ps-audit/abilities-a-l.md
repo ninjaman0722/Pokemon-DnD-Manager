@@ -298,6 +298,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `turn/TurnMoveExecutor.ts:838` — `target.types?.length === 1 && target.types[0] === moveType`.
   - PS: colorchange.onAfterMoveSecondary — "type !== '???' && !target.hasType(type)"
   - fix: skip when `target.types` includes the move type.
+  - FIXED (Wave 7, git log "Color Change": skips when any of its types matches)
 
 ### comatose
 - no findings in this pass beyond the known Comatose items in DOCS/ability_issues.md (not re-checked in depth; unsure).

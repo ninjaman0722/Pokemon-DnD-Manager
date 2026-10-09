@@ -1337,7 +1337,8 @@ export function executeMoveAction(
       // Color Change
       if (dmg > 0 && target.current_hp > 0 && hasColorChange(target, engineContext) && !attackerBypasses) {
         const moveType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext, moveData);
-        const alreadyType = target.types?.length === 1 && target.types[0].toLowerCase() === moveType.toLowerCase();
+        // PS colorchange.onAfterMoveSecondary: not when it already has the type (`!target.hasType(type)`)
+        const alreadyType = (target.types || []).some((t: string) => String(t).toLowerCase() === moveType.toLowerCase());
         if (!alreadyType) {
           target.types = [moveType];
           const targetAbName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Color Change');

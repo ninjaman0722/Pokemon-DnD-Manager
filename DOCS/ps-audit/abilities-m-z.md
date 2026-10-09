@@ -508,6 +508,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5735 — Speed ×2 in sand only.
   - PS: data/abilities.ts sandrush.onImmunity — "if (type === 'sandstorm') return false;"
   - fix: add immunity "Sandstorm Damage".
+  - FIXED (Wave 7, already: immunity Sandstorm Damage in the entry; test in git log "Color Change")
 
 ### sand-spit
 - [missing-handler] [low] No effect: being hit doesn't start a sandstorm.

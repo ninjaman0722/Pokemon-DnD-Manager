@@ -473,3 +473,19 @@ describe('Re-checked: Toxic cap and Pixilate exclusions (already fixed)', () => 
     delete StatusMechanics['festering'];
   });
 });
+
+describe('Color Change keeps a type it already has; Sand Rush ignores sandstorm chip', () => {
+  it('official: a Normal / Flying Color Change holder hit by Tackle stays Normal / Flying (PS colorchange !target.hasType); Ember makes it Fire', () => {
+    const md = { moves_details: { ...moves, Ember: mv('Ember', 'fire', 'special', 40) } };
+    expect(turn('Tackle', md, { ability_id: 'color-change', types: ['normal', 'flying'] }).f.types).toEqual(['normal', 'flying']);
+    expect(turn('Ember', md, { ability_id: 'color-change', types: ['normal', 'flying'] }).f.types).toEqual(['fire']);
+  });
+  it('official: Sand Rush takes no sandstorm damage (PS sandrush.onImmunity; already: immunity Sandstorm Damage)', () => {
+    const sand = { field_effects: { weather: 'Sandstorm' } };
+    expect([turn('Splash', { ability_id: 'sand-rush', types: ['normal'] }, {}, sand).a.current_hp, turn('Splash', { types: ['normal'] }, {}, sand).a.current_hp]).toEqual([200, 188]);
+  });
+  it('homebrew: a custom color_change_on_hit ability keeps a type it already has', () => {
+    const custom_ability = { name: 'Chameleon', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'color_change_on_hit', parameters: {} }] }] };
+    expect(turn('Tackle', {}, { custom_ability, types: ['normal', 'flying'] }).f.types).toEqual(['normal', 'flying']);
+  });
+});
