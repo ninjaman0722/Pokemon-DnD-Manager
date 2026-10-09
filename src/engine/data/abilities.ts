@@ -3619,22 +3619,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS liquidvoice.onModifyType (priority -1): sound moves become Water (no power boost)
   "liquid-voice": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Liquid Voice is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_move_flag", "parameters": {"operator": "Equal To", "flag_value": "sound"}}], "actions": [{"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "water"}}]}
   ],
   "long-reach": [
     // PS longreach onModifyMove: delete move.flags.contact
@@ -5623,22 +5610,10 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS rivalry.onBasePower: x1.25 on the same gender, x0.75 on the opposite one; nothing when either is genderless
   "rivalry": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Rivalry is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "passive", "parameters": {"owner": "Attacker"}}, "conditions": [{"id": "check_same_gender", "parameters": {"operator": "Equal To"}}], "actions": [{"id": "multiply_damage", "parameters": {"multiplier": "5120/4096", "step": "Base Power"}}]},
+    {"event": {"id": "passive", "parameters": {"owner": "Attacker"}}, "conditions": [{"id": "check_same_gender", "parameters": {"operator": "Not Equal To"}}], "actions": [{"id": "multiply_damage", "parameters": {"multiplier": "3072/4096", "step": "Base Power"}}]}
   ],
   // PS data/abilities.ts rkssystem flags: cantsuppress, failroleplay, failskillswap, notrace, noreceiver, noentrain
   "rks-system": [
@@ -6992,22 +6967,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts stakeout.onModifyAtk / onModifySpA: chainModify(2) when the target hasn't been in for a full turn (!defender.activeTurns)
   "stakeout": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Stakeout is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "passive", "parameters": {"owner": "Attacker"}}, "conditions": [{"id": "check_turns_on_field", "parameters": {"target": "target", "operator": "Equal To", "turns": 0}}], "actions": [{"id": "multiply_damage", "parameters": {"multiplier": 2, "step": "Attack"}}]}
   ],
   "stall": [
     {
@@ -7293,22 +7255,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS stench.onModifyMove: a damaging move without a flinch secondary gets a 10% flinch secondary
   "stench": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Stench is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "on_attack_hit", "parameters": {}}, "conditions": [{"id": "check_move_category", "parameters": {"operator": "Not Equal To", "value": "Status"}}, {"id": "check_move_flag", "parameters": {"operator": "Not Equal To", "flag_value": "flinch"}}], "actions": [{"id": "apply_status", "parameters": {"target": "target", "status_name": "Flinched", "chance": 10, "is_secondary": true}}]}
   ],
   "sticky-hold": [
     {
@@ -8047,22 +7996,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Badly Poisoned", "chance": 30, "is_secondary": true } }]
     }
   ],
+  // PS toxicdebris.onDamagingHit: a physical hit lays Toxic Spikes on the holder's foe side (up to 2 layers)
   "toxic-debris": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Toxic Debris is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "on_damage_taken", "parameters": {}}, "conditions": [{"id": "check_move_category", "parameters": {"operator": "Equal To", "value": "Physical"}}], "actions": [{"id": "add_hazard", "parameters": {"hazard": "Toxic Spikes", "max_layers": 2, "side": "Foe Side"}}]}
   ],
   "trace": [
     {
@@ -8678,22 +8614,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS wonderskin.onModifyAccuracy (breakable): a status move with an accuracy number is 50% against the holder
   "wonder-skin": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Wonder Skin is active!"
-          }
-        }
-      ]
-    }
+    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_move_category", "parameters": {"operator": "Equal To", "value": "Status"}}], "actions": [{"id": "set_accuracy", "parameters": {"accuracy": 50}}]}
   ],
   "zen-mode": [
     {

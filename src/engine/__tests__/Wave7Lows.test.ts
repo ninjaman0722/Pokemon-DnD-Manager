@@ -302,3 +302,39 @@ describe('Tar Shot (PS data/moves.ts tarshot: volatile tarshot, condition.onEffe
     delete StatusMechanics['soaked'];
   });
 });
+
+describe('Badge-only abilities, wired 2 (PS data/abilities.ts stakeout, rivalry, liquidvoice, stench, toxicdebris, wonderskin)', () => {
+  const md = { moves_details: { ...moves, 'Hyper Voice': mv('Hyper Voice', 'normal', 'special', 90), Bite: mv('Bite', 'dark', 'physical', 60) } };
+  const flinchRolls = (r: any) => r.res.rolls.filter((x: any) => /flinch/i.test(x.label)).map((x: any) => x.chance);
+  it('official: Stakeout doubles Attack on a target that came in this turn: floor(floor(22 * 40 * 240 / 120) / 50) + 2 = 37', () => {
+    expect([turn('Tackle', { ability_id: 'stakeout' }).dealt, turn('Tackle', { ability_id: 'stakeout' }, { turns_on_field: 0 }).dealt]).toEqual([19, 37]);
+  });
+  it('official: Rivalry: 40 BP x1.25 = 50 on the same gender (24), x0.75 = 30 on the opposite (15), unchanged if genderless (19)', () => {
+    const riv = { ability_id: 'rivalry', gender: 'male' };
+    expect([turn('Tackle', riv, { gender: 'male' }).dealt, turn('Tackle', riv, { gender: 'female' }).dealt, turn('Tackle', riv).dealt]).toEqual([24, 15, 19]);
+  });
+  it('official: Liquid Voice makes sound moves Water (Hyper Voice from a Water type: STAB, 41 -> 61)', () => {
+    expect([turn('Hyper Voice', md).dealt, turn('Hyper Voice', { ...md, ability_id: 'liquid-voice' }).dealt]).toEqual([41, 61]);
+  });
+  it('official: Stench adds a 10% flinch to a damaging move, not to one that already flinches (Bite keeps its 30%)', () => {
+    expect(flinchRolls(turn('Tackle', { ...md, ability_id: 'stench' }))).toEqual([10]);
+    expect(flinchRolls(turn('Tackle', md))).toEqual([]);
+    expect(flinchRolls(turn('Bite', { ...md, ability_id: 'stench' }))).toEqual([30]);
+  });
+  it('official: Toxic Debris lays Toxic Spikes on the attacker\'s side when hit by a physical move, up to 2 layers', () => {
+    const hz = (move: string, session: any = {}) => turn(move, {}, { ability_id: 'toxic-debris' }, session).res.sessionUpdates.field_effects?.playerHazards?.['Toxic Spikes'];
+    expect([hz('Tackle'), hz('Gust'), hz('Tackle', { field_effects: { playerHazards: { 'Toxic Spikes': 1 } } }), hz('Tackle', { field_effects: { playerHazards: { 'Toxic Spikes': 2 } } })]).toEqual([1, undefined, 2, 2]);
+  });
+  it('official: Wonder Skin makes Thunder Wave 50% (not 90%); a Mold Breaker user ignores it', () => {
+    const acc = (user: any) => turn('Thunder Wave', user, { ability_id: 'wonder-skin' }).res.rolls.find((x: any) => x.key.startsWith('willHit_a'))?.chance;
+    expect([acc({}), acc({ ability_id: 'mold-breaker' })]).toEqual([50, 90]);
+  });
+  it('homebrew: custom abilities with check_same_gender, add_hazard and a holder set_accuracy', () => {
+    const rival = { name: 'Grudge Match', triggers: [{ event: { id: 'passive', parameters: { owner: 'Attacker' } }, conditions: [{ id: 'check_same_gender', parameters: { operator: 'Equal To' } }], actions: [{ id: 'multiply_damage', parameters: { multiplier: 2, step: 'Base Power' } }] }] };
+    expect(turn('Tackle', { custom_ability: rival, gender: 'female' }, { gender: 'female' }).dealt).toBe(37);
+    const thorns = { name: 'Thorns', triggers: [{ event: { id: 'on_damage_taken', parameters: {} }, conditions: [], actions: [{ id: 'add_hazard', parameters: { hazard: 'Spikes', max_layers: 3 } }] }] };
+    expect(turn('Gust', {}, { custom_ability: thorns }).res.sessionUpdates.field_effects.playerHazards.Spikes).toBe(1);
+    const fog = { name: 'Fog', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'set_accuracy', parameters: { accuracy: 30 } }] }] };
+    expect(turn('Tackle', {}, { custom_ability: fog }).res.rolls.find((x: any) => x.key.startsWith('willHit_a'))?.chance).toBe(30);
+  });
+});

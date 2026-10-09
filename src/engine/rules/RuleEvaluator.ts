@@ -142,7 +142,7 @@ export const ENGINE_CONDITIONS = [
     parameters: [
       { id: 'operator', label: 'Has Flag', type: 'select', options: ['Equal To', 'Not Equal To'] },
       // PS move flags (data/moves.ts `flags`), plus recoil / multihit / secondary, which PS reads from other move fields
-      { id: 'flag_value', label: 'Flag', type: 'select', options: ['contact', 'protect', 'punch', 'bite', 'slicing', 'sound', 'bullet', 'pulse', 'wind', 'dance', 'powder', 'heal', 'charge', 'recharge', 'reflectable', 'snatch', 'mirror', 'gravity', 'defrost', 'distance', 'bypasssub', 'nonsky', 'recoil', 'multihit', 'secondary', 'sleepusable'] }
+      { id: 'flag_value', label: 'Flag', type: 'select', options: ['contact', 'protect', 'punch', 'bite', 'slicing', 'sound', 'bullet', 'pulse', 'wind', 'dance', 'powder', 'heal', 'charge', 'recharge', 'reflectable', 'snatch', 'mirror', 'gravity', 'defrost', 'distance', 'bypasssub', 'nonsky', 'recoil', 'multihit', 'secondary', 'flinch', 'sleepusable'] }
     ]
   },
   { id: 'check_move_bp', label: 'Move Base Power Is', parameters: [{ id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'value', label: 'Base Power', type: 'number', default: 60 }] },
@@ -186,6 +186,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_damage_category', label: 'Damage Category Is', parameters: [isOp, { id: 'value', label: 'Category', type: 'select', options: ['Attack Move', 'Non-Attack (Indirect)'] }] },
   { id: 'check_damage_will_ko', label: 'Damage Will KO Target', parameters: [] },
   { id: 'check_move_effectiveness', label: 'Move Effectiveness Is', parameters: [{ id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'value', label: 'Effectiveness Multiplier', type: 'number', default: 1.0 }] },
+  { id: 'check_same_gender', label: 'Same Gender As The Target (Rivalry; false if either is genderless)', parameters: [isOp] },
   { id: 'check_status_value', label: 'A Number On Its Status Is (Stockpile layers; 0 without the status)', parameters: [target, { id: 'status_value', label: 'Status', type: 'string', placeholder: 'Stockpile' }, { id: 'field', label: 'Number', type: 'string', default: 'layers' }, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'value', label: 'Compare To', type: 'number', default: 0 }] },
   { id: 'check_combatant_field', label: 'Entity Custom Field Is', parameters: [target, { id: 'field', label: 'Field Name', type: 'string', placeholder: 'e.g. disguise_busted' }, { id: 'operator', label: 'Value', type: 'select', options: ['True', 'False', 'Null', 'Not Null', 'Equal To', 'Not Equal To', 'Less Than', 'Greater Than', 'Less Than or Equal To', 'Greater Than or Equal To'] }, { id: 'value', label: 'Compare To', type: 'string' }] },
   { id: 'check_original_move_type', label: 'Original Move Type Is', parameters: [isOp, { id: 'value', label: 'Type', type: 'dynamic_list', list_source: 'type' }] },
@@ -752,6 +753,14 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       if (targets.length === 0) return false;
       const has = targets.some(t => checkDynamicProperty(t, engineState(context), params.property_name, params.expected_params));
       return op === 'Equal To' ? has : !has;
+    }
+
+    case 'check_same_gender': {
+      // PS rivalry.onBasePower: `if (attacker.gender && defender.gender)`: same, or opposite; never with a genderless one
+      const other = eventTargetOf(context);
+      const g = (c: any) => { const x = String(c?.gender || '').charAt(0).toUpperCase(); return x === 'M' || x === 'F' ? x : ''; };
+      if (!other || other.id === user.id || !g(user) || !g(other)) return false;
+      return is(op, g(user) === g(other));
     }
 
     case 'check_status_value': {
@@ -1988,6 +1997,16 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         break;
       }
 
+      case 'add_hazard': {
+        // PS toxicdebris.onDamagingHit: side.addSideCondition('toxicspikes') on the holder's foe side (or its own)
+        if (!context.session) break;
+        const foe = user.side === 'player' ? 'opponent' : 'player';
+        const side = norm(params.side) === 'user side' ? String(user.side) : foe;
+        const log = addHazardLayer(context.session, side, String(params.hazard || 'Spikes'), Number(params.max_layers) || 1);
+        if (log) result.badges.push(log);
+        break;
+      }
+
       case 'remove_hazards': {
         // Rapid Spin / Mortal Spin (the user's side), Defog / Tidy Up (both), a Poison type absorbing Toxic Spikes
         // (PS removeSideCondition: spikes, toxicspikes, stealthrock, stickyweb, gmaxsteelsurge)
@@ -2141,6 +2160,20 @@ export function hazardLayers(session: any, side: string, hazard: unknown): numbe
   const key = Object.keys(hazards).find(k => norm(k) === norm(hazard));
   const v = key ? hazards[key] : undefined;
   return v === true ? 1 : Number(v) || 0;
+}
+
+/**
+ * Adds a layer of a hazard to a side, up to `maxLayers` (PS spikes / toxicspikes onSideRestart: layers >= 3 / 2 fail;
+ * Stealth Rock / Sticky Web 1). Returns the log line, or null when there is no room.
+ */
+export function addHazardLayer(session: any, side: string, hazard: string, maxLayers: number): string | null {
+  session.field_effects = session.field_effects || {};
+  const hazards = session.field_effects[`${side}Hazards`] = session.field_effects[`${side}Hazards`] || {};
+  const layers = hazardLayers(session, side, hazard);
+  if (layers >= (maxLayers || 1)) return null;
+  const key = Object.keys(hazards).find(k => norm(k) === norm(hazard)) || hazard;
+  hazards[key] = layers + 1;
+  return `💥 ${hazard} ${layers > 0 ? `(layer ${layers + 1}) ` : ''}scattered on the ${side}'s side!`;
 }
 
 const optionalNumber = (v: unknown) => (v === undefined || v === null || v === '' ? undefined : Number(v));

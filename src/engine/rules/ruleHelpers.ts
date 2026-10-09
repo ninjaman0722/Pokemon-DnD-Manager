@@ -156,7 +156,9 @@ const PS_DERIVED_FLAGS: Record<string, (ps: PsMove) => boolean> = {
   secondary: ps => !!ps.hasSecondary,
   ohko: ps => !!ps.ohko,
   sleepusable: ps => !!ps.sleepUsable,
-  thawstarget: ps => !!ps.thawsTarget
+  thawstarget: ps => !!ps.thawsTarget,
+  // a flinch secondary (PS stench / kingsrock onModifyMove skip such moves)
+  flinch: ps => (ps.secondaries || []).some(s => s.volatileStatus === 'flinch')
 };
 
 /**

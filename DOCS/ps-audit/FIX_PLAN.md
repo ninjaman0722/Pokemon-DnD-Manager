@@ -183,6 +183,9 @@ with the reason.
   `max_layers`, apply_status `max_layers` for homebrew; entry `layers`), formulas read `[user.status.<name>.<field>]`,
   condition `check_status_value`; Tar Shot = volatile with passive `extra_weakness` (x2, not through immunities).
   Known gap: Stockpile takes back one stage per layer even if a layer gave none at +6 (SHOWDOWN_REFERENCE).
+- [x] Badge-only abilities 2 (see git log "Badge-only abilities 2"): Stakeout, Rivalry (condition `check_same_gender`),
+  Liquid Voice, Stench (derived PS flag `flinch`), Toxic Debris (action `add_hazard`), Wonder Skin (a holder's passive
+  `set_accuracy`, read by getHitAccuracy).
 Recount after these commits: low 82 open + 6 PARTLY, 76 FIXED, 1 WONTFIX (high and med: 0 open). Next groups, by
 how visible they are: KO abilities triggering on non-move KOs (Beast Boost, Moxie, Chilling / Grim Neigh, As One);
 the Sheer Force exception (Anger Shell, Berserk); pinch berries at <= 50% / <= 25% (on_hp_drops_below uses <);

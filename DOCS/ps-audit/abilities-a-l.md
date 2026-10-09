@@ -945,6 +945,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3815-3831.
   - PS: liquidvoice.onModifyType — "if (move.flags['sound'] && !pokemon.volatiles['dynamax']) { move.type = 'Water';"
   - fix: convert_move_type gated on the sound flag (moveGroups sound list exists).
+  - FIXED (Wave 7, git log "Badge-only abilities 2": convert_move_type any -> water for sound moves)
 
 ### long-reach
 - [missing-handler] [low] Badge only; its moves still count as contact.

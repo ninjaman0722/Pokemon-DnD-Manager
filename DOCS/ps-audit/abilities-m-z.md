@@ -457,6 +457,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:5593 — display_badge only.
   - PS: data/abilities.ts rivalry.onBasePower — "if (attacker.gender === defender.gender) { return this.chainModify(1.25); } else { return this.chainModify(0.75);"
   - fix: two passive multiply_damage rules with a gender comparison condition (needs a check_gender condition).
+  - FIXED (Wave 7, git log "Badge-only abilities 2": new condition check_same_gender)
 
 ### rks-system
 - [missing-handler] [low] Lacks cantsuppress / no-copy flags (see multitype).
@@ -673,6 +674,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6484 — display_badge only.
   - PS: data/abilities.ts stakeout.onModifyAtk — "if (!defender.activeTurns) { return this.chainModify(2);"
   - fix: passive multiply_damage 2 with check_is_attacker + target turns_on_field = 0.
+  - FIXED (Wave 7, git log "Badge-only abilities 2": passive Attack-step x2 with check_turns_on_field target 0)
 
 ### stall
 - no finding.
@@ -733,6 +735,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:6750 — display_badge only.
   - PS: data/abilities.ts stench.onModifyMove — "move.secondaries.push({ chance: 10, volatileStatus: 'flinch', });" (skipped if the move already flinches)
   - fix: on_attack_hit (attacker, non-status) apply_status flinch 10% is_secondary true, skipped for moves that already flinch.
+  - FIXED (Wave 7, git log "Badge-only abilities 2": on_attack_hit 10% Flinched secondary unless the move has the derived PS flag `flinch`)
 
 ### sticky-hold
 - [missing-handler] [med] No effect: Knock Off, Trick, Switcheroo, Thief, Covet, Magician, Pickpocket can take the holder's item.
@@ -938,6 +941,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:7505 — display_badge only.
   - PS: data/abilities.ts toxicdebris.onDamagingHit — "if (move.category === 'Physical' && (!toxicSpikes || toxicSpikes.layers < 2)) { ... side.addSideCondition('toxicspikes', target);"
   - fix: on_attack_hit owner Target, physical → add a Toxic Spikes layer on the foe side (max 2).
+  - FIXED (Wave 7, git log "Badge-only abilities 2": new action add_hazard, shared addHazardLayer with the hazard moves)
 
 ### trace
 - no finding.
@@ -1089,6 +1093,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:8106 — display_badge only.
   - PS: data/abilities.ts wonderskin.onModifyAccuracy — "if (move.category === 'Status' && typeof accuracy === 'number') { return 50; }"
   - fix: accuracy hook: target property → status-move accuracy set to 50.
+  - FIXED (Wave 7, git log "Badge-only abilities 2": a holder's passive set_accuracy, read by getHitAccuracy; Mold Breaker ignores it)
 
 ### zen-mode
 - [missing-handler] [med] No effect: Darmanitan never changes to Zen Mode at ≤ 50% HP; lacks cantsuppress flags.

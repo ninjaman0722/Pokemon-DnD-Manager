@@ -1,6 +1,6 @@
 // The hit chance of a move on one target, step by step as PS sim/battle-actions.ts hitStepAccuracy.
 import { sideConditionRules } from './data/fields';
-import { checkDynamicProperty, getDamageModifiers, getHolderPassives, getPassiveStatMultiplier, isCombatantSemiInvulnerable } from './CombatantProperties';
+import { checkDynamicProperty, getDamageModifiers, getHolderPassives, getPassiveStatMultiplier, isAbilityBypassedFor, isCombatantSemiInvulnerable } from './CombatantProperties';
 import { psModify, chainModifiers } from './DamageCalculator';
 import { getMoveAction } from './turn/TurnShared';
 import { getPsMove, toPsId } from './psMoves';
@@ -80,6 +80,12 @@ export function getHitAccuracy(attacker: any, target: any, move: any, state: any
     }
   } else if (accuracy !== true) {
     const withMove = { ...state, attacker, move };
+    // The target's own onModifyAccuracy that replaces the number (PS wonderskin: status moves are 50%; breakable)
+    if (target && target.id !== attacker?.id) {
+      const set = getHolderPassives(target, { ...withMove, target, defender: target }, 'set_accuracy')
+        .filter((p: any) => p.source !== 'ability' || !isAbilityBypassedFor(target, withMove));
+      if (set.length) accuracy = Number(set[set.length - 1].parameters?.accuracy) || accuracy;
+    }
     const mods = [
       ...getDamageModifiers(attacker, target, move, withMove, 'accuracy'),
       getPassiveStatMultiplier(attacker, withMove, 'accuracy'),

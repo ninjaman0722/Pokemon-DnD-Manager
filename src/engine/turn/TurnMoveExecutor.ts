@@ -1,4 +1,4 @@
-import { broadcastBattleEvent, runRules, blocksIndirectDamage, evaluateFormula } from '../rules/RuleEvaluator';
+import { addHazardLayer, broadcastBattleEvent, runRules, blocksIndirectDamage, evaluateFormula } from '../rules/RuleEvaluator';
 import { calculateBaseRawDamage, effectiveWeather, isFixedDamageMove, sideGuardBlocks, weatherBlocksMove } from '../DamageCalculator';
 import { rollFor, moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 import {
@@ -1383,15 +1383,9 @@ export function executeMoveAction(
       if (hazardAction) {
         const hazard = hazardAction.parameters?.hazard || 'Spikes';
         const foeSide = actor.side === 'player' ? 'opponent' : 'player';
-        session.field_effects = session.field_effects || {};
-        const hazards = session.field_effects[`${foeSide}Hazards`] = session.field_effects[`${foeSide}Hazards`] || {};
-        const layers = hazards[hazard] === true ? 1 : Number(hazards[hazard]) || 0;
-        if (layers >= (Number(hazardAction.parameters?.max_layers) || 1)) {
-          if (isStatusCategory) nextLogs.push(`❌ But it failed! There's no room for more ${hazard}.`);
-        } else {
-          hazards[hazard] = layers + 1;
-          nextLogs.push(`💥 ${hazard} ${layers > 0 ? `(layer ${layers + 1}) ` : ''}scattered on the ${foeSide}'s side!`);
-        }
+        const log = addHazardLayer(session, foeSide, hazard, Number(hazardAction.parameters?.max_layers) || 1);
+        if (log) nextLogs.push(log);
+        else if (isStatusCategory) nextLogs.push(`❌ But it failed! There's no room for more ${hazard}.`);
       }
 
       // Phazing (Forced Switch)
