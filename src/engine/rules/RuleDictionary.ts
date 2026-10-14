@@ -136,7 +136,8 @@ export const ACTIONS: RuleActionDef[] = [
       { id: 'stat', label: 'Stat', type: 'select', options: ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed', 'Accuracy', 'Evasion'] },
       { id: 'stages', label: 'Stages', type: 'number', min: -6, max: 6 },
       // PS intimidate: Own Tempo / Oblivious / Inner Focus / Scrappy, Rattled, Adrenaline Orb and a Substitute react to it
-      { id: 'source', label: 'Counts as Intimidate', type: 'select', options: ['none', 'intimidate'], default: 'none' }
+      { id: 'source', label: 'Counts as Intimidate', type: 'select', options: ['none', 'intimidate'], default: 'none' },
+      { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: "e.g. [name]'s [stat] fell from the spikes!" }
     ]
   },
   {
@@ -171,6 +172,7 @@ export const ACTIONS: RuleActionDef[] = [
       { id: 'target', label: 'Target', type: 'target_selector' },
       { id: 'status_name', label: 'Status', type: 'string', placeholder: 'e.g., Burn, Paralysis, Bleed' },
       { id: 'status_choices', label: 'Or One Of (comma-separated; the table picks: Tri Attack)', type: 'string', placeholder: 'Burned, Paralyzed, Frozen' },
+      { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name] was burned by the flames!' },
       { id: 'chance', label: 'Chance (%)', type: 'number', min: 1, max: 100, default: 100 },
       // PS condition `duration`: counts down at each end of turn, the status ends at 0 (empty: the official length)
       { id: 'duration', label: 'Turns (ends at the end of the last one; empty = official length)', type: 'number', min: 1, max: 99 },
@@ -559,6 +561,8 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'extra_weakness', label: 'Holder: Moves Of A Type Are Twice As Effective (Tar Shot: Fire; not through immunities)', parameters: [{ id: 'move_type', label: 'Move Type', type: 'dynamic_list', list_source: 'type' }] },
   { id: 'modify_type_effectiveness', label: 'Move: Its Own Type Matchups (Freeze-Dry: super effective on Water; Flying Press: also Flying)', parameters: [{ id: 'defender_type', label: 'On This Defending Type...', type: 'string', placeholder: 'water' }, { id: 'multiplier', label: '...It Counts As (x)', type: 'number', default: 2 }, { id: 'also_type', label: 'Also Count This Type\'s Matchup', type: 'string', placeholder: 'flying' }] },
   { id: 'protect_side', label: 'Protect This Side From the Move (Wide Guard; on a side condition, with conditions)', parameters: [{ id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: '🛡️ Wide Guard protected [name]!' }] },
+  { id: 'lets_status_moves_through', label: "Protection: Status Moves Get Through (King's Shield; passive on a '<Move> Protected' status)", parameters: [] },
+  { id: 'broken_by_feint', label: 'Side Condition: Feint-Style Moves Break It (Wide Guard, Quick Guard, Crafty Shield, Mat Block)', parameters: [] },
   { id: 'swap_side_conditions', label: 'Swap Both Sides\' Hazards and Tailwind (Court Change)', parameters: [] },
   { id: 'swap_stats_move', label: 'Swap Stats', parameters: [{ id: 'swap_type', label: 'Swap Type', type: 'string' }] },
   { id: 'substitute_move', label: 'Create a Substitute', parameters: [{ id: 'hp_cost_percent', label: 'HP Cost %', type: 'number', default: 25 }, { id: 'cost_rounding', label: 'Cost Rounding (Shed Tail: ceil)', type: 'select', options: ['floor', 'ceil'], default: 'floor' }, { id: 'sub_hp_percent', label: "Substitute's HP % (blank = the cost)", type: 'number' }] },

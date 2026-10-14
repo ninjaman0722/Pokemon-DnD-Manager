@@ -6,7 +6,8 @@ import { weatherMatches } from '../rules/ruleHelpers';
 import { abilityHas } from '../rules/triggers';
 import { getFractionalPriority } from '../turnOrder';
 import { getMultiHitRange } from '../battleSetup';
-import { WeatherMechanics } from '../data/fields';
+import { WeatherMechanics, SideConditionMechanics } from '../data/fields';
+import { StatusMechanics } from '../data/statuses';
 import { AbilityMechanics } from '../data/abilities';
 import { resolveTurn } from '../TurnResolver';
 import { handleFaintAbilities, revertCombatantState } from '../turn/TurnShared';
@@ -331,6 +332,69 @@ describe('homebrew parity for engine properties', () => {
       expect(has('corrosion', 'corrosion_active')).toBe(true);
       expect(has('dancer', 'dancer_active')).toBe(true);
       expect(has('cud_chew', 'cud_chew_active')).toBe(true);
+    });
+  });
+
+  describe('Protect variants are status data (CLEANUP_PLAN 3.2; PS data/moves.ts spikyshield / kingsshield ... onTryHit)', () => {
+    const fighter = (id: string, side: 'player' | 'opponent', extra: Record<string, any> = {}) => mon(id, {
+      side, name: id.toUpperCase(), types: ['normal'], ability_id: 'none', current_hp: 200, max_hp: 200,
+      base_stats: { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 },
+      stat_stages: { attack: 0, defense: 0, speed: 0 }, ...extra
+    });
+    const mv = (id: string, category: string, power: number | null, extra: Record<string, any> = {}) =>
+      ({ [id]: { id, name: id.replace(/-/g, ' '), type: 'normal', category, power, accuracy: 100, ...extra } });
+    const moves = { ...mv('tackle', 'physical', 40), ...mv('growl', 'status', null), ...mv('swift', 'special', 60), ...mv('feint', 'physical', 30) };
+    const play = (shield: string, moveName: string, attackerExtra: Record<string, any> = {}, field: any = {}) => {
+      const a = fighter('a', 'player', { moves_details: moves, ...attackerExtra });
+      const t = fighter('t', 'opponent', { status_conditions: shield ? [{ type: shield, turns_active: 0, is_volatile: true }] : [] });
+      const res = resolveTurn([a, t], [a, t], { active_pokemon_ids: ['a', 't'], field_effects: field, queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName, targetIds: ['t'] } } }, {});
+      const of = (id: string) => res.updatedCombatants.find((c: any) => c.id === id);
+      return { res, a: of('a'), t: of('t') };
+    };
+    afterEach(() => { delete StatusMechanics['thorn shield protected']; delete SideConditionMechanics['thorn wall']; });
+
+    it('official: Spiky Shield takes 1/8, King\'s Shield lets Growl through and drops a contact attacker\'s Attack', () => {
+      const spiky = play('Spiky Shield Protected', 'tackle');
+      expect(spiky.t.current_hp).toBe(200);
+      expect(spiky.a.current_hp).toBe(175);
+      expect(spiky.res.logs).toContain('💥 A was hurt by Spiky Shield! (-25 HP)');
+      expect(play('Spiky Shield Protected', 'swift').a.current_hp).toBe(200); // no contact
+      expect(play("King's Shield Protected", 'growl').t.stat_stages.attack).toBe(-1);
+      expect(play('Spiky Shield Protected', 'growl').t.stat_stages.attack).toBe(0);
+      const kings = play("King's Shield Protected", 'tackle');
+      expect(kings.a.stat_stages.attack).toBe(-1);
+      expect(kings.res.logs).toContain("📉 A's Attack fell from King's Shield!");
+    });
+
+    it('official, now PS-correct: Protective Pads, Magic Guard and Clear Body stop the punishment (bug fix)', () => {
+      // PS checkMoveMakesContact (protectivepads), magicguard.onDamage, clearbody.onTryBoost
+      expect(play('Spiky Shield Protected', 'tackle', { held_item_id: 'protective-pads' }).a.current_hp).toBe(200);
+      expect(play('Spiky Shield Protected', 'tackle', { ability_id: 'magic-guard' }).a.current_hp).toBe(200);
+      expect(play("King's Shield Protected", 'tackle', { ability_id: 'clear-body' }).a.stat_stages.attack).toBe(0);
+    });
+
+    it('homebrew: a DM-built "Thorn Shield" (status rules only) lets status moves through and punishes contact', () => {
+      StatusMechanics['thorn shield protected'] = [
+        { event: { id: 'passive' }, conditions: [], actions: [{ id: 'lets_status_moves_through', parameters: {} }] },
+        { event: { id: 'on_protect_hit' }, conditions: [{ id: 'check_move_flag', parameters: { operator: 'Equal To', flag_value: 'contact' } }], actions: [
+          { id: 'deal_damage', parameters: { target: 'target', damage_type: 'Percent Max HP', amount: '1/4', log_text: '🌵 [name] hit the thorns! (-[amount] HP)' } },
+          { id: 'modify_stat', parameters: { target: 'target', stat: 'Speed', stages: -1 } }
+        ] }
+      ];
+      const hit = play('Thorn Shield Protected', 'tackle');
+      expect(hit.t.current_hp).toBe(200);
+      expect(hit.a.current_hp).toBe(150);
+      expect(hit.a.stat_stages.speed).toBe(-1);
+      expect(hit.res.logs).toContain('🌵 A hit the thorns! (-50 HP)');
+      expect(play('Thorn Shield Protected', 'growl').t.stat_stages.attack).toBe(-1);
+      expect(play('Thorn Shield Protected', 'swift').a.current_hp).toBe(200);
+    });
+
+    it('a breaksProtect move removes side guards marked broken_by_feint: official Quick Guard and a homebrew one', () => {
+      expect(play('', 'feint', {}, { opponentSideConditions: { 'Quick Guard': 1 } }).res.logs.some((l: string) => l.includes('broke through Quick Guard'))).toBe(true);
+      SideConditionMechanics['thorn wall'] = [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'broken_by_feint', parameters: {} }] }];
+      expect(play('', 'feint', {}, { opponentSideConditions: { 'Thorn Wall': 1 } }).res.logs.some((l: string) => l.includes('broke through Thorn Wall'))).toBe(true);
+      expect(play('', 'feint', {}, { opponentSideConditions: { Tailwind: 3 } }).res.logs.some((l: string) => l.includes('broke through'))).toBe(false);
     });
   });
 });

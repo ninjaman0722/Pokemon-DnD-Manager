@@ -16,7 +16,6 @@ import {
   isBreakableAbility,
   makesContact,
   formatAbilityName,
-  isImmuneToStatus,
   checkDynamicProperty,
   hasColorChange,
   getContactRecoilPercent,
@@ -34,9 +33,10 @@ import { getMultiHitRange, parentalBondModifier, partyStrikers, rollHitTargets }
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
 import moveGroups from '../data/moveGroups.json';
-import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, isMajorStatus, statusId, hasStatus, statusMatches, statusRules, moveSlug, isLockedOn } from '../rules/ruleHelpers';
+import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, statusId, hasStatus, statusMatches, statusRules, moveSlug, isLockedOn } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { StatusDurations } from '../data/statuses';
+import { SideConditionMechanics } from '../data/fields';
 import { showdownMoveRules, mergeMoveRules } from '../ShowdownMoveRules';
 import { withShowdownData, getPsMove, toPsId, allPsMoveNames, psMoveDetails } from '../psMoves';
 import { getTypeMultiplier } from '../TypeDictionary';
@@ -987,48 +987,27 @@ export function executeMoveAction(
       }
 
       // Protect family (PS data/moves.ts <move>.condition.onTryHit + sim/battle.ts checkMoveBypassesProtect): only moves
-      // with the protect flag are stopped; King's Shield, Obstruct, Silk Trap and Burning Bulwark let Status moves
-      // through. A contact move is punished: Spiky Shield 1/8 max HP, Baneful Bunker poison, Burning Bulwark burn,
-      // King's Shield Atk -1, Obstruct Def -2, Silk Trap Spe -1, all on the attacker.
+      // with the protect flag are stopped. The variant's status data (StatusMechanics '<move> protected') says whether
+      // Status moves get through (lets_status_moves_through) and how a stopped attacker is punished (on_protect_hit).
       const protection = target.status_conditions?.find((s: any) => s.type.toLowerCase().includes('protected'));
-      const protectKind = String(protection?.type || '').toLowerCase().replace(/[^a-z]/g, '');
-      const letsStatusThrough = ['kingsshield', 'obstruct', 'silktrap', 'burningbulwark'].some(k => protectKind.includes(k));
+      const protectRules = protection ? statusRules(protection.type) : [];
+      const letsStatusThrough = protectRules.some((r: any) => r.event?.id === 'passive' && r.actions?.some((a: any) => a.id === 'lets_status_moves_through'));
       // PS unseenfist.onModifyMove: the holder's contact moves lose the protect flag
       const unseenFist = moveHasFlag(moveData, 'contact') && checkDynamicProperty(actor, engineContext, 'contact_ignores_protect');
       const blockedByProtect = !!protection && target.id !== actor.id && moveHasFlag(moveData, 'protect') && !unseenFist &&
         getMoveAction(moveName, 'bypass_protection', moveData) === null && !(letsStatusThrough && isStatusCategory);
       if (blockedByProtect) {
         nextLogs.push(`🛡️ ${targetLogName} protected itself!`);
-        if (moveHasFlag(moveData, 'contact')) {
-          const lowerStat = (stat: string, by: number, label: string) => {
-            const stages = { ...(actor.stat_stages || {}) };
-            setStatStageValue(stages, stat, Math.max(-6, getStatStageValue(stages, stat) - by));
-            actor.stat_stages = stages;
-            statStageUpdates[actor.id] = stages;
-            nextLogs.push(`📉 ${actorLogName}'s ${label}`);
-          };
-          const inflict = (status: string, log: string) => {
-            if (isImmuneToStatus(actor, status, engineContext)) return;
-            actor.status_conditions = actor.status_conditions || [];
-            if (actor.status_conditions.some((s: any) => isMajorStatus(s.type))) return;
-            actor.status_conditions.push({ type: status, turns_active: 0 });
-            statusUpdates[actor.id] = actor.status_conditions;
-            nextLogs.push(log);
-          };
-          if (protectKind.includes('spikyshield')) {
-            const spikeDmg = Math.max(1, Math.floor(actor.max_hp / 8));
-            loseHp(actor, actorLogName, spikeDmg, `💥 ${actorLogName} was hurt by Spiky Shield! (-${spikeDmg} HP)`);
-          } else if (protectKind.includes('banefulbunker')) {
-            inflict('Poisoned', `🤮 ${actorLogName} was poisoned by Baneful Bunker!`);
-          } else if (protectKind.includes('burningbulwark')) {
-            inflict('Burned', `🔥 ${actorLogName} was burned by Burning Bulwark!`);
-          } else if (protectKind.includes('kingsshield')) {
-            lowerStat('attack', 1, "Attack fell from King's Shield!");
-          } else if (protectKind.includes('silktrap')) {
-            lowerStat('speed', 1, 'Speed fell from Silk Trap!');
-          } else if (protectKind.includes('obstruct')) {
-            lowerStat('defense', 2, 'Defense fell harshly from Obstruct!');
-          }
+        // The protector's on_protect_hit rules, with the attacker as their target
+        const actorWasUp = actor.current_hp > 0;
+        const punish = runRules('on_protect_hit', protectRules, {
+          attacker: target, target: actor, activeCombatants: activeStates, move: moveData, session, dmOverrides,
+          actionDetails: { moveCategory: moveData.category || 'Any', moveName, move: moveData }
+        });
+        applyRuleUpdates(punish, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+        if (actorWasUp && actor.current_hp === 0) {
+          nextLogs.push(`💀 ${actorLogName} fainted!`);
+          addPendingFaint(actor.id, actorLogName, actor.side, actor.owner_id);
         }
         continue;
       }
@@ -1277,7 +1256,9 @@ export function executeMoveAction(
       // ... and the side guards on its side (gen 6+: target.side.removeSideCondition craftyshield / matblock / quickguard /
       // wideguard), for the rest of the turn
       const guards = session?.field_effects?.[`${target.side}SideConditions`];
-      const broken = getPsMove(moveData)?.breaksProtect && guards ? ['Crafty Shield', 'Mat Block', 'Quick Guard', 'Wide Guard'].filter(g => g in guards) : [];
+      const broken = getPsMove(moveData)?.breaksProtect && guards
+        ? Object.keys(guards).filter(g => (SideConditionMechanics[g.toLowerCase()] || []).some(r => r.event?.id === 'passive' && r.actions?.some((a: any) => a.id === 'broken_by_feint'))).sort()
+        : [];
       if (broken.length > 0) {
         for (const g of broken) delete guards[g];
         nextLogs.push(`💥 ${moveName} broke through ${broken.join(' and ')}!`);

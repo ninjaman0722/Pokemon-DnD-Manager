@@ -504,9 +504,13 @@ const notFromSelfOrInfiltrator = [
   { "id": "check_dynamic_property", "parameters": { "target": "attacker", "property_name": "infiltrates", "operator": "Not Equal To" } }
 ];
 
-/** Wide Guard-style protection of a side: a passive protect_side action, read by the executor (sideGuardBlocks). */
+/** Wide Guard-style protection of a side: a passive protect_side action, read by the executor (sideGuardBlocks), that
+ * a breaksProtect move removes (broken_by_feint; PS feint: gen 6+ target.side.removeSideCondition). */
 function guardRules(log: string, conditions: any[]): Rule[] {
-  return [{ "event": { "id": "passive", "parameters": {} }, "conditions": conditions, "actions": [{ "id": "protect_side", "parameters": { "log_text": log } }] }];
+  return [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": conditions, "actions": [{ "id": "protect_side", "parameters": { "log_text": log } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "broken_by_feint", "parameters": {} }] }
+  ];
 }
 
 /** Reflect / Light Screen / Aurora Veil: halve hits of these categories on the side (2732/4096 with 2+ Pokémon there). */

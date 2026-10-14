@@ -274,11 +274,31 @@ const flinch: Rule[] = [
 ];
 
 /**
+ * A Protect variant's protection (a status named '<Move> Protected'; statusId 'protect', so it lasts the turn). PS
+ * data/moves.ts <move>.condition.onTryHit: `lets_status_moves_through` = Status moves aren't stopped (King's Shield,
+ * Obstruct, Silk Trap, Burning Bulwark); a stopped move that makes contact (checkMoveMakesContact: Protective Pads
+ * count) runs the `on_protect_hit` actions, with the attacker as the target.
+ */
+const protectVariant = (statusThrough: boolean, punish: Rule['actions']): Rule[] => [
+  ...(statusThrough ? [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "lets_status_moves_through", parameters: {} }] }] : []),
+  { event: { id: "on_protect_hit", parameters: {} }, conditions: [{ id: "check_move_flag", parameters: { operator: "Equal To", flag_value: "contact" } }], actions: punish }
+];
+
+/**
  * Status rules by name. Burn, poison, bad poison, paralysis and infatuation are keyed by their PS id (brn, psn, tox, par,
  * attract); read them through `statusRules` (rules/ruleHelpers.ts), which tries the lowercased name first (homebrew
  * conditions are registered that way) and then the PS id, so every spelling ('Burned', 'burn') finds them.
  */
 export const StatusMechanics: Record<string, Rule[]> = {
+  // PS spikyshield: this.damage(source.baseMaxhp / 8, source, target); banefulbunker / burningbulwark:
+  // source.trySetStatus('psn' / 'brn', target); kingsshield / silktrap / obstruct: this.boost({atk: -1} / {spe: -1} /
+  // {def: -2}, source, target)
+  "spiky shield protected": protectVariant(false, [{ id: "deal_damage", parameters: { target: "target", damage_type: "Percent Max HP", amount: "1/8", log_text: "💥 [name] was hurt by Spiky Shield! (-[amount] HP)" } }]),
+  "baneful bunker protected": protectVariant(false, [{ id: "apply_status", parameters: { target: "target", status_name: "Poisoned", log_text: "🤮 [name] was poisoned by Baneful Bunker!" } }]),
+  "burning bulwark protected": protectVariant(true, [{ id: "apply_status", parameters: { target: "target", status_name: "Burned", log_text: "🔥 [name] was burned by Burning Bulwark!" } }]),
+  "king's shield protected": protectVariant(true, [{ id: "modify_stat", parameters: { target: "target", stat: "Attack", stages: -1, log_text: "📉 [name]'s Attack fell from King's Shield!" } }]),
+  "silk trap protected": protectVariant(true, [{ id: "modify_stat", parameters: { target: "target", stat: "Speed", stages: -1, log_text: "📉 [name]'s Speed fell from Silk Trap!" } }]),
+  "obstruct protected": protectVariant(true, [{ id: "modify_stat", parameters: { target: "target", stat: "Defense", stages: -2, log_text: "📉 [name]'s Defense fell harshly from Obstruct!" } }]),
   // PS data/moves.ts minimize.condition: onSourceModifyDamage chainModify(2) and onAccuracy true for flags.minimize
   // moves (Stomp, Body Slam, Heavy Slam, Dragon Rush...)
   "minimize": [

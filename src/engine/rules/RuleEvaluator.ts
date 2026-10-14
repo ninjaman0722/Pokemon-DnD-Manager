@@ -97,6 +97,7 @@ export const ENGINE_EVENTS = [
   { id: 'on_try_hit', label: "Just Before the User's Move Hits a Target (Brick Break breaking screens)" },
   { id: 'on_after_move', label: "After the User's Move Hits (once per move; damage = the move's total)" },
   { id: 'on_hit_taken', label: 'After Taking a Hit (own rules; not when abilities are bypassed)', parameters: [{ id: 'hit_result', label: 'Hit Result', type: 'select', options: ['Any', 'Blocked', 'Damaged'] }] },
+  { id: 'on_protect_hit', label: "When Its Protection Stops a Move (a status named '<Move> Protected'; the attacker is the target: Spiky Shield)" },
   { id: 'on_foe_ko', label: 'After Its Damaging Move KOs a Pokémon (battle continues)' },
   { id: 'on_ally_faint', label: 'When An Ally Faints (the fainted ally is the target: Receiver)' },
   { id: 'on_damage_taken', label: 'On Taking Damage (own rules)', parameters: [{ id: 'damage_type', label: 'From Source', type: 'select', options: ['Any', 'Physical Attack', 'Special Attack', 'Weather/Hazard'] }] },
@@ -216,7 +217,7 @@ interface RuleExecutionResult {
   badges: string[];
   damageDealt: Array<{ targetId: string; amount: number; isFlat: boolean }>;
   healingApplied: Array<{ targetId: string; amount: number }>;
-  statModifications: Array<{ targetId: string; stat: string; stages: number; source?: string; sourceId?: string; foeCaused?: boolean; countIn?: any }>;
+  statModifications: Array<{ targetId: string; stat: string; stages: number; source?: string; sourceId?: string; foeCaused?: boolean; countIn?: any; logText?: string }>;
   statusApplications: Array<{ targetId: string; status: string; sourceId?: string; params?: Record<string, any>; moveCaused?: boolean }>;
   formChanges?: Array<FormChange & { targetId: string; logText?: string }>;
   blockMove?: boolean;
@@ -811,8 +812,10 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       // PS flags only, no category fallback. On a hit, contact is sim/battle.ts checkMoveMakesContact: the mover's
       // Long Reach / Protective Pads (prevents_contact) mean no contact for Static, Flame Body, Rough Skin...
       const flag = norm(params.flag_value);
-      if (flag === 'contact' && context.eventId === 'on_attack_hit' && context.attacker) {
-        return is(op, makesContact(moveOf(context), context.attacker, engineState(context)));
+      // the mover: the rule owner on its own hit, the event's target when the owner's protection stopped it
+      const mover = context.eventId === 'on_attack_hit' ? context.attacker : context.eventId === 'on_protect_hit' ? context.target : null;
+      if (flag === 'contact' && mover) {
+        return is(op, makesContact(moveOf(context), mover, engineState(context)));
       }
       return is(op, moveHasFlag(moveOf(context) || {}, flag));
     }
@@ -1261,6 +1264,8 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           // PS rockhead.onDamage: no recoil (effect.id 'recoil'; Struggle's recoil is its own effect)
           if (params.source === 'recoil' && checkDynamicProperty(t, engineState(context), 'recoil_immunity')) continue;
           let raw = hpAmount(params.damage_type, params.amount || '0', user, t, context);
+          // PS sim/battle.ts spreadDamage: a fraction of max HP is at least 1 (`clampIntRange(damage, 1)`)
+          if (raw === 0 && (t.max_hp || 0) > 0 && /^\d+\s*\/\s*[1-9]\d*$/.test(String(params.amount || '').trim())) raw = 1;
           // Scaled by a type's effectiveness on t (PS stealthrock: maxhp * 2 ** typeMod / 8, at least 1)
           if (params.type_effectiveness) {
             const typeMult = getTypeMultiplier(norm(params.type_effectiveness), t.types || [], context.session?.customTypes || context.session?.custom_types || {});
@@ -1345,7 +1350,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           const what = `${stat.replace(/-/g, ' ')} ${stages >= 0 ? '+' : ''}${stages} on ${nameOf(t)}`;
           if (chanceApplies(params, chance, user, t, context, result, what)) {
             // Who caused it (PS boost source): the rule's owner, or the foe side for an entry hazard (PS stickyweb.onSwitchIn)
-            result.statModifications.push({ targetId: t.id, stat, stages, source: params.source, sourceId: user.id, foeCaused: !!context.isHazard });
+            result.statModifications.push({ targetId: t.id, stat, stages, source: params.source, sourceId: user.id, foeCaused: !!context.isHazard, logText: params.log_text });
           }
         }
         break;
@@ -2474,7 +2479,7 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     // PS stockpile.condition: `if (curDef !== target.boosts.def) this.effectState.def--` (layers that changed the stat)
     if (mod.countIn) mod.countIn.boosted = { ...(mod.countIn.boosted || {}), [mod.stat]: (Number(mod.countIn.boosted?.[mod.stat]) || 0) + 1 };
     const degree = Math.abs(diff) === 2 ? 'sharply ' : Math.abs(diff) >= 3 ? 'drastically ' : '';
-    res.badges.push(`📈 ${t.name}'s ${stat} ${degree}${diff > 0 ? 'rose' : 'fell'}!`);
+    res.badges.push(mod.logText ? fillLog(mod.logText, { '[name]': t.name, '[stat]': stat }) : `📈 ${t.name}'s ${stat} ${degree}${diff > 0 ? 'rose' : 'fell'}!`);
     // PS opportunist / mirrorherb.onFoeAfterBoost: a foe's rise (not a copied one) is copied by the holder
     if (diff > 0 && mod.source !== 'opportunist') {
       for (const c of state.combatants) {
@@ -2542,7 +2547,7 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
       continue;
     }
     t.status_conditions.push(entry);
-    res.badges.push(`✨ ${t.name} was afflicted with ${entry.type}!`);
+    res.badges.push(app.params?.log_text ? fillLog(app.params.log_text, { '[name]': t.name, '[status]': entry.type }) : `✨ ${t.name} was afflicted with ${entry.type}!`);
     // PS stockpile.condition.onStart: boost({def: 1, spd: 1}), counted on the entry (homebrew: apply_status layer_boosts)
     if (app.params?.layer_boosts) entry.layer_boosts = layerBoostsOf(entry.type, app.params);
     if (Object.keys(layerBoostsOf(entry.type, entry)).length) entry.boosted = {};
