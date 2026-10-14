@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { runRules, type Rule } from '../rules/RuleEvaluator';
-import { checkDynamicProperty, getModifiedMovePriority, isImmuneToStatus } from '../CombatantProperties';
+import { checkDynamicProperty, getCritChance, getModifiedMovePriority, isImmuneToStatus } from '../CombatantProperties';
 import { TypeEffectiveness } from '../TypeDictionary';
 import { weatherMatches } from '../rules/ruleHelpers';
 import { abilityHas } from '../rules/triggers';
@@ -348,7 +348,7 @@ describe('homebrew parity for engine properties', () => {
       const a = fighter('a', 'player', { moves_details: moves, ...attackerExtra });
       const t = fighter('t', 'opponent', { status_conditions: shield ? [{ type: shield, turns_active: 0, is_volatile: true }] : [] });
       const res = resolveTurn([a, t], [a, t], { active_pokemon_ids: ['a', 't'], field_effects: field, queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName, targetIds: ['t'] } } }, {});
-      const of = (id: string) => res.updatedCombatants.find((c: any) => c.id === id);
+      const of = (id: string) => (res.updatedCombatants || []).find((c: any) => c.id === id);
       return { res, a: of('a'), t: of('t') };
     };
     afterEach(() => { delete StatusMechanics['thorn shield protected']; delete SideConditionMechanics['thorn wall']; });
@@ -395,6 +395,61 @@ describe('homebrew parity for engine properties', () => {
       SideConditionMechanics['thorn wall'] = [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'broken_by_feint', parameters: {} }] }];
       expect(play('', 'feint', {}, { opponentSideConditions: { 'Thorn Wall': 1 } }).res.logs.some((l: string) => l.includes('broke through Thorn Wall'))).toBe(true);
       expect(play('', 'feint', {}, { opponentSideConditions: { Tailwind: 3 } }).res.logs.some((l: string) => l.includes('broke through'))).toBe(false);
+    });
+  });
+
+  describe('Move Forge reaches the PS-only move fields (CLEANUP_PLAN 3.3)', () => {
+    const custom = (extra: Record<string, any>) => ({ id: 'homebrew-move', name: 'Homebrew Move', custom: true, type: 'normal', category: 'physical', power: 40, accuracy: 100, flags: ['contact', 'protect'], triggers: [], ...extra });
+    const fighter = (id: string, side: 'player' | 'opponent', extra: Record<string, any> = {}) => mon(id, {
+      side, name: id.toUpperCase(), ability_id: 'none', current_hp: 200, max_hp: 200, stat_stages: {},
+      base_stats: { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 }, ...extra
+    });
+    const play = (moveDetails: any, targetExtra: Record<string, any> = {}, attackerExtra: Record<string, any> = {}, field: any = {}) => {
+      const a = fighter('a', 'player', { moves_details: { [moveDetails.name]: moveDetails }, ...attackerExtra });
+      const t = fighter('t', 'opponent', targetExtra);
+      const res = resolveTurn([a, t], [a, t], { active_pokemon_ids: ['a', 't'], field_effects: field, queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: moveDetails.name, targetIds: ['t'] } } }, {});
+      return { res, t: (res.updatedCombatants || []).find((c: any) => c.id === 't') };
+    };
+
+    it('critRatio / willCrit: official Stone Edge and Wicked Blow, and homebrew moves with the same fields', () => {
+      const a = mon('a'); const t = mon('t', { side: 'opponent' });
+      expect(getCritChance(a, t, { name: 'stone-edge' })).toBe(12.5);
+      expect(getCritChance(a, t, { name: 'wicked-blow' })).toBe(100);
+      expect(getCritChance(a, t, custom({}))).toBeCloseTo(100 / 24);
+      expect(getCritChance(a, t, custom({ critRatio: 2 }))).toBe(12.5);
+      expect(getCritChance(a, t, custom({ willCrit: true }))).toBe(100);
+    });
+
+    it('breaksProtect: a homebrew move with it (and no protect flag, as PS feint) lifts Protect and Quick Guard', () => {
+      const prot = { status_conditions: [{ type: 'Protected', turns_active: 0, is_volatile: true }] };
+      expect(play(custom({}), prot).t.current_hp).toBe(200);
+      expect(play(custom({ flags: ['contact'] }), prot).res.logs.some((l: string) => l.includes('fell for the feint'))).toBe(false);
+      const feinted = play(custom({ flags: ['contact'], breaksProtect: true }), prot);
+      expect(feinted.t.current_hp).toBeLessThan(200);
+      expect(feinted.res.logs.some((l: string) => l.includes('fell for the feint'))).toBe(true);
+      expect(play(custom({ flags: ['contact'], breaksProtect: true }), {}, {}, { opponentSideConditions: { 'Quick Guard': 1 } }).res.logs.some((l: string) => l.includes('broke through Quick Guard'))).toBe(true);
+    });
+
+    it("stallingMove: a homebrew Protect used again in a row asks for Protect's stall roll (PS stall counter)", () => {
+      const thorn = custom({ category: 'status', power: 0, flags: [], stallingMove: true, triggers: [] });
+      const t = fighter('t', 'opponent', { moves_details: { tackle: { name: 'tackle', type: 'normal', category: 'physical', power: 40, accuracy: 100 } } });
+      const a = fighter('a', 'player', { moves_details: { 'Homebrew Move': thorn }, status_conditions: [{ type: 'stall', counter: 3, turns_left: 2 }] });
+      const res = resolveTurn([a, t], [a, t], { active_pokemon_ids: ['a', 't'], queued_actions: {
+        a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Homebrew Move', targetIds: ['a'] }, t: { pokemonId: 't', type: 'FIGHT', moveName: 'tackle', targetIds: ['a'] } } }, {});
+      expect((res.rolls || []).some((r: any) => r.key === 'stall_a')).toBe(true);
+      const plain = { ...a, moves_details: { 'Homebrew Move': { ...thorn, stallingMove: false } } };
+      const res2 = resolveTurn([plain, t], [plain, t], { active_pokemon_ids: ['a', 't'], queued_actions: {
+        a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Homebrew Move', targetIds: ['a'] }, t: { pokemonId: 't', type: 'FIGHT', moveName: 'tackle', targetIds: ['a'] } } }, {});
+      expect((res2.rolls || []).some((r: any) => r.key === 'stall_a')).toBe(false);
+    });
+
+    it('moveGroups flags: official Skill Swap and a homebrew move flagged ability_swap both fail on an uncopyable ability', () => {
+      const locked = { ability_id: 'battle-bond' };
+      const swap = play({ name: 'skill-swap', type: 'psychic', category: 'status', power: 0, accuracy: null }, locked);
+      expect(swap.res.logs.some((l: string) => l.includes('failed due to'))).toBe(true);
+      const brew = play(custom({ category: 'status', power: 0, flags: ['ability_swap'] }), locked);
+      expect(brew.res.logs.some((l: string) => l.includes('failed due to'))).toBe(true);
+      expect(play(custom({ category: 'status', power: 0, flags: [] }), locked).res.logs.some((l: string) => l.includes('failed due to'))).toBe(false);
     });
   });
 });

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fetchCached, fetchEvolutionTree } from '../pokeApi';
+import { fetchCached, fetchEvolutionTree, fetchMoveData } from '../pokeApi';
+import { getCustomList } from '../../firebase/db';
 
 vi.mock('../../firebase/db', () => ({
   getCustomList: vi.fn(async () => []),
@@ -126,5 +127,11 @@ describe('pokeApi cache and evolution tree construction', () => {
       expect(gmaxNode?.methodType).toBe('form');
       expect(gmaxNode?.method).toBe('Gigantamax');
     });
+  });
+
+  it('a homebrew move keeps the PS fields Move Forge sets (CLEANUP_PLAN 3.3)', async () => {
+    vi.mocked(getCustomList).mockResolvedValueOnce([{ id: 'thorn-shield', name: 'Thorn Shield', category: 'status', critRatio: 2, willCrit: false, stallingMove: true, breaksProtect: true }] as any);
+    const m: any = await fetchMoveData('thorn-shield', 'camp');
+    expect(m).toMatchObject({ custom: true, critRatio: 2, willCrit: false, stallingMove: true, breaksProtect: true });
   });
 });

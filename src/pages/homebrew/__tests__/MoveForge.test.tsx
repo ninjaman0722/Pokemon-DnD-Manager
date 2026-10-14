@@ -58,4 +58,21 @@ describe('MoveForge Template', () => {
     });
     useDialogStore.getState().close(null);
   });
+
+  it('sets the PS move fields the engine reads: crit rate, Breaks Protect, and the Protect-variant preset (CLEANUP_PLAN 3.3)', async () => {
+    vi.mocked(saveCustom).mockClear();
+    render(<MoveForge campaignId="camp123" />);
+    fireEvent.change(screen.getByDisplayValue('New Custom Move'), { target: { value: 'Thorn Shield' } });
+    fireEvent.click(screen.getByRole('button', { name: /Make It a Protect Variant/i }));
+    fireEvent.change(screen.getByLabelText('Critical-Hit Rate'), { target: { value: 'always' } });
+    fireEvent.click(screen.getByLabelText('Breaks Protect'));
+    fireEvent.click(screen.getByLabelText('Usable While Asleep (Snore, Sleep Talk)'));
+    fireEvent.click(screen.getByRole('button', { name: /Save to Campaign/i }));
+    await waitFor(() => expect(saveCustom).toHaveBeenCalled());
+    const saved: any = vi.mocked(saveCustom).mock.calls[0][2];
+    expect(saved).toMatchObject({ category: 'status', priority: 4, stallingMove: true, willCrit: true, breaksProtect: true, flags: ['sleepusable'] });
+    expect(saved.triggers[0].actions).toContainEqual({ id: 'apply_status', parameters: { target: 'self', status_name: 'Thorn Shield Protected', chance: 100 } });
+    useDialogStore.getState().close(null);
+  });
 });
+

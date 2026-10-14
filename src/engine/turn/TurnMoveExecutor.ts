@@ -32,7 +32,6 @@ import { getHitAccuracy } from '../accuracy';
 import { getMultiHitRange, parentalBondModifier, partyStrikers, rollHitTargets } from '../battleSetup';
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
-import moveGroups from '../data/moveGroups.json';
 import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, statusId, hasStatus, statusMatches, statusRules, moveSlug, isLockedOn } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { StatusDurations } from '../data/statuses';
@@ -975,13 +974,12 @@ export function executeMoveAction(
       }
 
       // Abilities that can't be overwritten (unsuppressable) or copied/swapped (cannot_be_copied), e.g. Battle Bond
-      const mNameClean = moveName.toLowerCase().replace(/[\s_-]+/g, '-');
-      if (moveGroups.ability_overwrite.includes(mNameClean) && abilityHas(target, 'unsuppressable')) {
+      if (moveHasFlag({ ...moveData, name: moveName }, 'ability_overwrite') && abilityHas(target, 'unsuppressable')) {
         nextLogs.push(`❌ The move ${moveName} failed against ${targetLogName}'s ${formatAbilityName(target.ability_id)}!`);
         continue;
       }
       const lockedHolder = [target, actor].find(c => abilityHas(c, 'cannot_be_copied'));
-      if (moveGroups.ability_swap.includes(mNameClean) && lockedHolder) {
+      if (moveHasFlag({ ...moveData, name: moveName }, 'ability_swap') && lockedHolder) {
         nextLogs.push(`❌ The move ${moveName} failed due to ${formatAbilityName(lockedHolder.ability_id)}!`);
         continue;
       }
@@ -1248,7 +1246,8 @@ export function executeMoveAction(
       if (res.multiplier !== 0 || isStatusCategory) hitForSelfDestruct = true;
 
       // PS data/moves.ts feint/shadowforce... `breaksProtect` (sim/battle-actions.ts hitStepBreakProtect): lifts the target's protection
-      if (getPsMove(moveData)?.breaksProtect && target.status_conditions?.some((s: any) => s.type.toLowerCase().includes('protected'))) {
+      const breaksProtect = !!(moveData.breaksProtect ?? getPsMove(moveData)?.breaksProtect);
+      if (breaksProtect && target.status_conditions?.some((s: any) => s.type.toLowerCase().includes('protected'))) {
         target.status_conditions = target.status_conditions.filter((s: any) => !s.type.toLowerCase().includes('protected'));
         statusUpdates[target.id] = target.status_conditions;
         nextLogs.push(`💥 ${targetLogName} fell for the feint! Its protection broke.`);
@@ -1256,7 +1255,7 @@ export function executeMoveAction(
       // ... and the side guards on its side (gen 6+: target.side.removeSideCondition craftyshield / matblock / quickguard /
       // wideguard), for the rest of the turn
       const guards = session?.field_effects?.[`${target.side}SideConditions`];
-      const broken = getPsMove(moveData)?.breaksProtect && guards
+      const broken = breaksProtect && guards
         ? Object.keys(guards).filter(g => (SideConditionMechanics[g.toLowerCase()] || []).some(r => r.event?.id === 'passive' && r.actions?.some((a: any) => a.id === 'broken_by_feint'))).sort()
         : [];
       if (broken.length > 0) {

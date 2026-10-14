@@ -70,6 +70,11 @@ export const fetchMoveData = async (name: string, campaignId?: string) => {
           flags: customMove.flags ?? legacyFlags,
           effect_text: customMove.effect_text ?? customMove.description,
           target: customMove.target || 'selected-pokemon',
+          // The PS move fields Move Forge sets (critRatio, willCrit, stallingMove, breaksProtect)
+          critRatio: customMove.critRatio,
+          willCrit: customMove.willCrit,
+          stallingMove: customMove.stallingMove,
+          breaksProtect: customMove.breaksProtect,
           triggers: customMove.triggers || []
         };
       }

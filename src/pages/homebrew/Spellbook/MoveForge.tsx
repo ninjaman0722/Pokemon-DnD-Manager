@@ -57,6 +57,11 @@ const BLANK_MOVE = {
   priority: 0,
   // PS move flags (data/moves.ts): what Protect, contact abilities, Iron Fist, Soundproof... react to
   flags: ['contact', 'protect'] as string[],
+  // PS move fields the engine reads: crit stage (1 normal, 2 Slash), always crits, Protect's stall counter, Feint
+  critRatio: 1,
+  willCrit: false,
+  stallingMove: false,
+  breaksProtect: false,
   description: '',
   tabletop_mechanics: DEFAULT_MECHANICS,
   triggers: [] as any[]
@@ -80,8 +85,44 @@ const MOVE_FLAGS = [
   { value: 'recoil', label: 'Recoil (Reckless)' },
   { value: 'defrost', label: 'Thaws the User (Flame Wheel)' },
   { value: 'thawstarget', label: 'Thaws the Target (Scald)' },
-  { value: 'bypasssub', label: 'Goes Through Substitute (sound moves)' }
+  { value: 'bypasssub', label: 'Goes Through Substitute (sound moves)' },
+  { value: 'sleepusable', label: 'Usable While Asleep (Snore, Sleep Talk)' },
+  { value: 'multihit', label: 'Multi-Hit (Parental Bond skips it; hits come from a Multi-Hit rule)' },
+  { value: 'ohko', label: 'One-Hit KO (Anticipation, Forewarn)' },
+  { value: 'self_destruct', label: 'Self-Destructing (Anticipation option)' },
+  { value: 'direct_damage', label: 'Direct / Fixed Damage (the Move Is Direct Damage condition)' },
+  { value: 'ability_overwrite', label: "Overwrites the Target's Ability (fails on unsuppressable ones)" },
+  { value: 'ability_swap', label: 'Swaps or Copies Abilities (fails on uncopyable ones)' },
+  { value: 'ignores_priority_block', label: 'Never Blocked by Priority Blockers (Dazzling)' }
 ];
+
+/** PS critRatio stages (sim/battle-actions.ts getDamage) and willCrit, as one choice. */
+const CRIT_CHOICES = [
+  { value: '1', label: 'Normal' },
+  { value: '2', label: 'High (Slash, Stone Edge: +1 stage)' },
+  { value: '3', label: 'Very High (+2 stages)' },
+  { value: 'always', label: 'Always Crits (Wicked Blow)' }
+];
+
+/** PS data/moves.ts protect: priority 4, stallingMove, the user gets '<Move> Protected' (its rules: Condition Clinic). */
+const protectPreset = (draft: MoveDraft): MoveDraft => ({
+  ...draft,
+  category: 'status',
+  base_power: 0,
+  accuracy: 100,
+  priority: 4,
+  flags: [],
+  stallingMove: true,
+  breaksProtect: false,
+  triggers: [{
+    event: { id: 'on_attack_hit', parameters: { move_type: 'Any' } },
+    conditions: [],
+    actions: [
+      { id: 'display_badge', parameters: { text: `[name] protected itself with ${draft.name}!` } },
+      { id: 'apply_status', parameters: { target: 'self', status_name: `${draft.name} Protected`, chance: 100 } }
+    ]
+  }]
+});
 
 const BASE_IDS = Object.keys(MoveMechanics);
 
@@ -98,6 +139,10 @@ const normalizeMove = (raw: any): MoveDraft => ({
   flags: raw.flags ?? ['protect', ...((raw.category || 'physical') === 'physical' ? ['contact'] : [])],
   description: raw.description || raw.effect_text || '',
   tabletop_mechanics: raw.tabletop_mechanics || DEFAULT_MECHANICS,
+  critRatio: Number(raw.critRatio) || 1,
+  willCrit: !!raw.willCrit,
+  stallingMove: !!raw.stallingMove,
+  breaksProtect: !!raw.breaksProtect,
   triggers: raw.triggers || []
 });
 
@@ -113,6 +158,10 @@ const moveFromApi = (data: any) => {
     pp: data.pp || 20,
     priority: data.priority || 0,
     flags: getPsMove(data.name)?.flags || [],
+    critRatio: getPsMove(data.name)?.critRatio ?? 1,
+    willCrit: !!getPsMove(data.name)?.willCrit,
+    stallingMove: !!getPsMove(data.name)?.stallingMove,
+    breaksProtect: !!getPsMove(data.name)?.breaksProtect,
     description: data.effect_entries?.find((e: any) => e.language.name === 'en')?.short_effect ||
       data.flavor_text_entries?.find((e: any) => e.language.name === 'en')?.flavor_text || '',
     triggers: MoveMechanics[data.name] || []
@@ -285,6 +334,39 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
                 <Typography component="span" className="text-sm">{f.label}</Typography>
               </label>
             ))}
+          </div>
+        </Card>
+
+        <Card variant="surface" padding="sm" className="mt-4" elevation={1}>
+          <Typography variant="h4" className="mb-2">Crits and Protect</Typography>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 items-center">
+            <div>
+              <Typography variant="label" className="mb-1 block">Critical-Hit Rate</Typography>
+              <Select
+                aria-label="Critical-Hit Rate"
+                value={draft.willCrit ? 'always' : String(draft.critRatio || 1)}
+                onChange={(e) => setDraft({ ...draft, willCrit: e.target.value === 'always', critRatio: e.target.value === 'always' ? 1 : Number(e.target.value) })}
+              >
+                {CRIT_CHOICES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+              </Select>
+            </div>
+            <label className="flex items-center gap-1 min-h-[44px] cursor-pointer">
+              <Checkbox checked={draft.breaksProtect} onChange={(e) => setDraft({ ...draft, breaksProtect: e.target.checked })} inputProps={{ 'aria-label': 'Breaks Protect' }} />
+              <Typography component="span" className="text-sm">Breaks Protect and side guards (Feint; untick Blocked by Protect)</Typography>
+            </label>
+            <label className="flex items-center gap-1 min-h-[44px] cursor-pointer">
+              <Checkbox checked={draft.stallingMove} onChange={(e) => setDraft({ ...draft, stallingMove: e.target.checked })} inputProps={{ 'aria-label': 'Stalling Move' }} />
+              <Typography component="span" className="text-sm">Stalling move (Protect's counter: fails more in a row)</Typography>
+            </label>
+            <div>
+              <Button variant="ghost" size="sm" className="border border-[var(--border-subtle)] min-h-[44px]" onClick={() => setDraft(protectPreset(draft))}>
+                Make It a Protect Variant
+              </Button>
+              <Typography variant="caption" color="subtle" className="block mt-1">
+                The user gets "{draft.name} Protected" this turn. Give that status its effects in Condition Clinic
+                (When Its Protection Stops a Move; Status Moves Get Through).
+              </Typography>
+            </div>
           </div>
         </Card>
       </div>

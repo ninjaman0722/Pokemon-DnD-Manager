@@ -8,7 +8,6 @@
 import { NATURE_MODIFIERS } from '../../utils/constants';
 import { TrainerSkillMechanics } from '../data/skills';
 import { MoveMechanics } from '../data/MoveMechanics';
-import moveGroups from '../data/moveGroups.json';
 import { applyFormChange, type FormChange } from '../formChange';
 import { itemLockedTo } from '../transformations';
 import { isNfe } from '../pokedex';
@@ -683,7 +682,7 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
     case 'check_move_is_direct_damage': {
       const move = moveOf(context) || {};
       const id = slug(move.id || move.name);
-      const isDirect = moveGroups.direct_damage.includes(id) ||
+      const isDirect = moveHasFlag(move, 'direct_damage') ||
         [...(MoveMechanics[id] || []), ...(move.custom ? move.triggers || [] : [])].some((r: any) => r.actions?.some((a: any) => a.id === 'fixed_damage_move'));
       return is(op, isDirect);
     }
@@ -1986,12 +1985,11 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           .filter((c: any) => c.side !== user.side && c.current_hp > 0)
           .some((opp: any) => Object.values(opp.moves_details || {}).some((move: any) => {
             if (!move?.type) return false;
-            const id = slug(move.name);
             // PS anticipation.onStart: status moves never count (`if (move.category === 'Status') continue`)
             if (norm(move.category) === 'status' && !customNames.includes(norm(move.name))) return false;
             return (checkSE && getTypeMultiplier(move.type, user.types) > 1) ||
-              (checkOHKO && moveGroups.ohko.includes(id)) ||
-              (checkSelfDestruct && moveGroups.self_destruct.includes(id)) ||
+              (checkOHKO && moveHasFlag(move, 'ohko')) ||
+              (checkSelfDestruct && moveHasFlag(move, 'self_destruct')) ||
               customNames.includes(norm(move.name)) ||
               customTypes.includes(norm(move.type));
           }));
@@ -2008,7 +2006,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
             if (!move?.name) continue;
             const id = slug(move.name);
             let bp = Number(move.power) || 0;
-            if (moveGroups.ohko.includes(id)) bp = 150;
+            if (moveHasFlag(move, 'ohko')) bp = 150;
             if (['counter', 'metal-burst', 'mirror-coat'].includes(id)) bp = 120;
             if (bp === 1) bp = 80;
             if (!bp && norm(move.category) !== 'status') bp = 80;
