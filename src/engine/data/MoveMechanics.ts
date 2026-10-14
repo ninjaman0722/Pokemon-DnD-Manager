@@ -4359,17 +4359,10 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts revivalblessing: a fainted party member the trainer picks comes back at half its max HP (fails if
+  // none has fainted); sim/battle.ts runAction 'revivalblessing' sethp(maxhp / 2)
   "revival-blessing": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "revive_party_member", "parameters": { "hp_percent": 50 } }] }
   ],
   "triple-dive": [
     {

@@ -449,6 +449,39 @@ export function executeMoveAction(
     nextLogs.push(String(delay.log_text || '🔮 [name] foresaw an attack!').replace(/\[name\]/g, actorLogName));
     return;
   }
+  // PS data/moves.ts revivalblessing: onTryHit fails unless a party member has fainted; its trainer picks which (PS
+  // selfSwitch -> sim/side.ts chooseSwitch with the revivalblessing slot condition: a rollFor pick here), and sim/battle.ts
+  // runAction 'revivalblessing' brings it back with no status at sethp(maxhp / 2) (trunc, at least 1). One that fainted in
+  // an active slot goes straight back into it (instaswitch -> runSwitch: no replacement, its switch-in happens now).
+  // A passive revive_party_member on the move (hp_percent).
+  const revive = futureHit ? null : getMovePassiveParams(actor, moveData, engineContext, 'revive_party_member')[0];
+  if (revive) {
+    const fallen = combatantsAll.map((c: any) => findActive(c.id) || c).filter((c: any) => c.id !== actor.id && c.side === actor.side &&
+      (Number(c.current_hp) || 0) <= 0 && (!actor.owner_id || !c.owner_id || c.owner_id === actor.owner_id));
+    if (fallen.length === 0) {
+      nextLogs.push('❌ But it failed!');
+      return;
+    }
+    const pickedId = String(rollFor(`revive_${actor.id}`, `Which fainted Pokémon does ${actorLogName}'s trainer bring back with ${moveName.replace(/-/g, ' ')}?`,
+      { choices: fallen.map((c: any) => ({ value: c.id, label: c.name || c.species_id })) }, dmOverrides));
+    const back = fallen.find((c: any) => c.id === pickedId) || fallen[0];
+    const percent = Number(revive.hp_percent ?? 50);
+    back.current_hp = Math.min(back.max_hp, Math.max(1, Math.trunc((Number(back.max_hp) || 0) * percent / 100)));
+    back.status_conditions = [];
+    hpUpdates[back.id] = back.current_hp;
+    statusUpdates[back.id] = [];
+    const stored = combatantsAll.find((c: any) => c.id === back.id);
+    if (stored && stored !== back) Object.assign(stored, { current_hp: back.current_hp, status_conditions: [] });
+    if (findActive(back.id)) {
+      for (let i = pendingFaints.length - 1; i >= 0; i--) if (pendingFaints[i].pokemonId === back.id) pendingFaints.splice(i, 1);
+      if (Array.isArray(session.replacement_queue)) session.replacement_queue = session.replacement_queue.filter((r: any) => r.pokemonId !== back.id);
+    }
+    actor.last_move_failed = false;
+    turnMove.success = true;
+    nextLogs.push(String(revive.log_text || '✨ [name] was revived and is ready to fight again!').replace(/\[name\]/g, back.name || back.species_id));
+    if (findActive(back.id)) handleEntryFieldResolution(back, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, combatantsAll);
+    return;
+  }
   // PS echoedvoice.onTryMove addPseudoWeather (duration 2; onFieldRestart multiplier++ up to 5 once per turn): a field
   // counter ([field.<name>]) that starts at 1 and rises each turn the move is used again; it ends after a turn without it
   if (!futureHit) bumpFieldCounters(session, actor, moveData, moveName, engineContext);

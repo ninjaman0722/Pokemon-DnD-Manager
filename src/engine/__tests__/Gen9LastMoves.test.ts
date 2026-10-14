@@ -135,3 +135,40 @@ describe('Uproar (PS data/moves.ts uproar)', () => {
     expect(second.get('a').status_conditions.some((s: any) => s.type === 'Asleep')).toBe(false);
   });
 });
+
+describe('Revival Blessing (PS data/moves.ts revivalblessing; sim/battle.ts runAction revivalblessing)', () => {
+  const fainted = (id: string, extra: Record<string, any> = {}) => mon(id, 'player', { current_hp: 0, ...extra });
+  it('official: the trainer picks a fainted party member, which comes back at half its max HP with no status (sethp(maxhp / 2))', () => {
+    const a = mon('a', 'player'), f = mon('f', 'opponent');
+    const c = fainted('c'), d = fainted('d', { max_hp: 201, status_conditions: [{ type: 'Burned' }] });
+    const ask = run([a, f], { a: fight('a', 'Revival Blessing', 'a'), f: fight('f', 'Splash', 'f') }, [c, d]);
+    expect(ask.res.rolls).toEqual(expect.arrayContaining([expect.objectContaining({ key: 'revive_a', choices: [{ value: 'c', label: 'c' }, { value: 'd', label: 'd' }] })]));
+    const { res, logs } = run([a, f], { a: fight('a', 'Revival Blessing', 'a'), f: fight('f', 'Splash', 'f') }, [c, d], { revive_a: 'd' });
+    expect(res.hpUpdates.d).toBe(100);
+    expect(res.statusUpdates.d).toEqual([]);
+    expect(res.hpUpdates.c).toBeUndefined();
+    expect(logs.some(l => /d was revived/.test(l))).toBe(true);
+  });
+  it('official: fails when no party member has fainted (onTryHit)', () => {
+    const { res, logs } = run([mon('a', 'player'), mon('f', 'opponent')], { a: fight('a', 'Revival Blessing', 'a'), f: fight('f', 'Splash', 'f') }, [mon('c', 'player'), fainted('x', { side: 'opponent' })]);
+    expect(logs).toContain('❌ But it failed!');
+    expect(res.rolls.map((r: any) => r.key)).not.toContain('revive_a');
+  });
+  it('official: an ally that fainted in its active slot comes straight back into it (instaswitch), so no replacement is asked for', () => {
+    const a = mon('a', 'player', { base_stats: { ...stats, speed: 50 } }), b = mon('b', 'player', { current_hp: 10, ability_id: 'intimidate' });
+    const f = mon('f', 'opponent'), g = mon('g', 'opponent');
+    const { res, get } = run([a, b, f, g], { a: fight('a', 'Revival Blessing', 'a'), b: fight('b', 'Splash', 'b'), f: fight('f', 'Tackle', 'b'), g: fight('g', 'Splash', 'g') });
+    expect(res.hpUpdates.b).toBe(100);
+    expect(res.sessionUpdates.active_pokemon_ids).toEqual(['a', 'b', 'f', 'g']);
+    expect(res.sessionUpdates.replacement_queue).toBeUndefined();
+    expect(res.sessionUpdates.phase).toBe('ACTION_SELECTION');
+    // it switched back in at once (PS instaswitch -> runSwitch): its Intimidate hits both foes
+    expect([get('f').stat_stages.attack, get('g').stat_stages.attack]).toEqual([-1, -1]);
+  });
+  it('homebrew: revive_party_member on a custom move, at its own share of max HP', () => {
+    const Rekindle = hb('Rekindle', 'fire', 'status', 0, [passive('revive_party_member', { hp_percent: 25 })]);
+    const { res } = run([mon('a', 'player', { moves_details: { ...moves, Rekindle } }), mon('f', 'opponent')],
+      { a: fight('a', 'Rekindle', 'a'), f: fight('f', 'Splash', 'f') }, [fainted('c')]);
+    expect(res.hpUpdates.c).toBe(50);
+  });
+});
