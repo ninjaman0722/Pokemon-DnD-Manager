@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const BaseStatsSchema = z.object({
+const BaseStatsSchema = z.object({
   hp: z.number().min(1),
   attack: z.number().min(1),
   defense: z.number().min(1),
@@ -9,7 +9,7 @@ export const BaseStatsSchema = z.object({
   speed: z.number().min(1),
 });
 
-export const StatusConditionSchema = z.object({
+const StatusConditionSchema = z.object({
   type: z.enum(['None', 'Burned', 'Paralyzed', 'Poisoned', 'Badly Poisoned', 'Asleep', 'Frozen', 'Confused']),
   turns_active: z.number().default(0),
 });
@@ -19,7 +19,7 @@ const AbilitySchema = z.object({
   is_hidden: z.boolean()
 });
 
-export const PokemonInstanceSchema = z.object({
+const PokemonInstanceSchema = z.object({
   id: z.string(),
   owner_id: z.string(),
   campaign_id: z.string(),
@@ -70,7 +70,7 @@ export const PokemonInstanceSchema = z.object({
   battle_state: z.record(z.string(), z.any()).nullable().optional(),
 });
 
-export const TrainerCategorySchema = z.object({
+const TrainerCategorySchema = z.object({
   id: z.string(),
   name: z.string(),
   isDefault: z.boolean(),
@@ -80,7 +80,7 @@ export const TrainerCategorySchema = z.object({
 
 export type TrainerCategory = z.infer<typeof TrainerCategorySchema>;
 
-export const InventoryItemSchema = z.object({
+const InventoryItemSchema = z.object({
   id: z.string(),
   name: z.string(),
   quantity: z.number().min(0),
@@ -96,21 +96,21 @@ const SlotDesignSchema = z.object({
   badge: z.string().optional(),
 });
 
-export const WallpaperDesignSchema = z.object({
+const WallpaperDesignSchema = z.object({
   color: z.string(),
   texture: z.string(),
   style: z.string(),
   slots: z.record(z.string(), SlotDesignSchema).optional(),
 });
 
-export const PCBoxSchema = z.object({
+const PCBoxSchema = z.object({
   boxID: z.string(),
   boxName: z.string(),
   pokemon: z.array(z.string().nullable()).max(30),
   wallpaper: WallpaperDesignSchema.optional(),
 });
 
-export const TrainerSchema = z.object({
+const TrainerSchema = z.object({
   id: z.string(),
   name: z.string().min(1),
   role: z.string(),
@@ -125,7 +125,7 @@ export const TrainerSchema = z.object({
   active_perks: z.array(z.string()).default([]),
 });
 
-export const CampaignSchema = z.object({
+const CampaignSchema = z.object({
   id: z.string(),
   name: z.string(),
   dm_id: z.string(),

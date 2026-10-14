@@ -96,7 +96,7 @@ type EntryResult = Pick<TurnResolutionResult, 'logs' | 'hpUpdates' | 'statusUpda
  * every lead in, and sim/battle-actions.ts runSwitch runs all their SwitchIn handlers in one speed-sorted pass
  * (fieldEvent('SwitchIn'); Trick Room reverses it), so the slower weather setter's weather stays.
  */
-export function resolvePendingEntries(activeStates: any[], session: any, roster: any[] = []): EntryResult {
+function resolvePendingEntries(activeStates: any[], session: any, roster: any[] = []): EntryResult {
   const out: EntryResult = { logs: [], hpUpdates: {}, statusUpdates: {}, statStageUpdates: {} };
   // A strong weather whose source fainted last turn ends before the replacements come in
   maintainStrongWeather(session, activeStates, out.logs);

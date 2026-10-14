@@ -1024,7 +1024,7 @@ export type DamageStep = 'base_power' | 'attack' | 'defense' | 'damage' | 'accur
  * onModifySpA, 'Defense' = onModifyDef / onModifySpD, 'Damage' = onModifyDamage, the default). multiply_base_power
  * is always the base-power step.
  */
-export function damageStepOf(action: any): DamageStep {
+function damageStepOf(action: any): DamageStep {
   if (action?.id === 'multiply_base_power') return 'base_power';
   if (action?.id === 'modify_accuracy') return 'accuracy';
   const step = lettersOnly(action?.parameters?.step);
@@ -1043,7 +1043,7 @@ export function damageStepOf(action: any): DamageStep {
  * check_attacker_is_enemy, the attacker side's with check_attacker_is_ally, the target side's with
  * check_target_is_ally, and otherwise the attacker's.
  */
-export function damageRuleOwner(rule: any): string {
+function damageRuleOwner(rule: any): string {
   const owner = String(rule?.event?.parameters?.owner || '').toLowerCase().trim();
   if (owner && !owner.startsWith('auto')) return owner;
   const ids = (rule?.conditions || []).map((c: any) => c.id);
@@ -1477,7 +1477,7 @@ export function findMoveRedirector(actor: any, move: any, moveType: string, comb
  * PS flashfire condition onModifyAtk / onModifySpA: 1.5x for moves of the absorbed type while the absorber still has
  * a "Power Up Offense" absorb for it (the powered_up_by_<type> flag; cleared on switch-out).
  */
-export function poweredUpModifier(attacker: any, moveType: string, state?: any): number {
+function poweredUpModifier(attacker: any, moveType: string, state?: any): number {
   const type = String(moveType || '').toLowerCase();
   if (!attacker?.[`powered_up_by_${type}`] || isAbilitySuppressed(attacker, state)) return 1;
   const still = getAbilityTriggers(attacker).some((r: any) => (r.actions || []).some((a: any) =>

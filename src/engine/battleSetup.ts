@@ -33,7 +33,7 @@ const BUILT_KEYS = new Set(['side', 'initiative', 'moves_details', 'active_perks
  * buildCombatants copies it back onto the combatant, and BattleSetup clears it at battle launch, so it never
  * outlives the battle or changes the Pokémon.
  */
-export function battleStateOf(combatant: Record<string, any>, stored: Record<string, any> | undefined, savedKeys: string[]): Record<string, any> {
+function battleStateOf(combatant: Record<string, any>, stored: Record<string, any> | undefined, savedKeys: string[]): Record<string, any> {
   const state: Record<string, any> = {};
   for (const [key, value] of Object.entries(combatant)) {
     if (value === undefined || BUILT_KEYS.has(key) || savedKeys.includes(key)) continue;

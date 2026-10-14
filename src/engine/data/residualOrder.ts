@@ -5,7 +5,7 @@
  * A rule's own `residual_order` / `residual_sub` event parameters win (that's how homebrew effects pick a slot);
  * anything without an order runs last, as in PS (an effect with no order sorts after every numbered one).
  */
-export const RESIDUAL_ORDER: Record<string, [number, number?]> = {
+const RESIDUAL_ORDER: Record<string, [number, number?]> = {
   // order 1: the weather (PS onFieldResidualOrder 1 runs eachEvent('Weather'): weather damage and onWeather abilities)
   'weather:any': [1],
   'ability:raindish': [1], 'ability:dryskin': [1], 'ability:icebody': [1], 'ability:solarpower': [1],

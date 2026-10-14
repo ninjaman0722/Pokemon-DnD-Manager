@@ -233,7 +233,7 @@ const is = (op: unknown, matches: boolean) => (op === 'Not Equal To' ? !matches 
 const isTrue = (v: unknown) => v === true || String(v).toLowerCase() === 'true';
 
 /** PS move.hasSheerForce: the move has `secondaries` (self drops don't count); homebrew: is_secondary actions. */
-export function moveHasSecondaries(move: any): boolean {
+function moveHasSecondaries(move: any): boolean {
   if (!move) return false;
   return !!(getPsMove(move)?.hasSecondary ||
     [...(move.rules || []), ...(move.triggers || [])].some((r: any) => r.actions?.some((a: any) => a.parameters?.is_secondary === true)));
@@ -301,7 +301,7 @@ export function rolledPower(spec: any, user: any, target: any, move: any, answer
  * passive modify_weight multipliers from its ability and item (Heavy Metal x2, Light Metal / Float Stone halve,
  * truncated to whole hectograms).
  */
-export function getWeight(c: any, state?: any): number {
+function getWeight(c: any, state?: any): number {
   let hg = Math.round((Number(c?.weight) || 0.1) * 10);
   for (const p of getPassiveActionParameters(c, state, 'modify_weight')) {
     const [num, den] = String(p.parameters?.multiplier ?? 1).split('/');
@@ -1071,7 +1071,7 @@ const FIELD_LOGS: Record<string, (name: string, value: string) => string> = {
  * Smooth Rock, Icy Rock, Terrain Extender: 8, PS durationCallback `source.hasItem(...)`); 0 = until it's replaced.
  * The counters (weather_turns, terrain_turns, room_turns) tick down at the end of the turn (TurnResolver).
  */
-export function setFieldEffect(kind: 'weather' | 'terrain' | 'room', value: string, setter: any, params: Record<string, any>, field: Record<string, any>, state?: any): string | null {
+function setFieldEffect(kind: 'weather' | 'terrain' | 'room', value: string, setter: any, params: Record<string, any>, field: Record<string, any>, state?: any): string | null {
   const name = nameOf(setter);
   const none = (v: unknown) => ['', 'none', 'clear'].includes(norm(v));
   const current = field[kind];
@@ -2267,7 +2267,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
 }
 
 /** Layers of a hazard on a side (session.field_effects.<side>Hazards; `true` from the setup screen = 1 layer). */
-export function hazardLayers(session: any, side: string, hazard: unknown): number {
+function hazardLayers(session: any, side: string, hazard: unknown): number {
   const hazards = session?.field_effects?.[`${side}Hazards`] || {};
   const key = Object.keys(hazards).find(k => norm(k) === norm(hazard));
   const v = key ? hazards[key] : undefined;
@@ -2299,7 +2299,7 @@ const optionalNumber = (v: unknown) => (v === undefined || v === null || v === '
 export const hasWhileStatus = (c: any, status: string, state: any) =>
   hasStatus(c, status) || (statusMatches(status, 'slp') && checkDynamicProperty(c, state, 'comatose_status_treatment'));
 
-export function newStatusEntry(t: any, app: { status: string; sourceId?: string; params?: Record<string, any> }, state: { combatants: any[] }): any | null {
+function newStatusEntry(t: any, app: { status: string; sourceId?: string; params?: Record<string, any> }, state: { combatants: any[] }): any | null {
   const type = storedStatusName(app.status);
   const id = statusId(type);
   const spec = StatusDurations[id] || {};

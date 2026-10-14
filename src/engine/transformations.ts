@@ -32,7 +32,7 @@ export interface Transformation {
 const OFFICIAL = PS_POKEDEX.transformations as Transformation[];
 
 /** Trainer inventory items that count as a Key Stone (the DM grants one). */
-export const KEY_STONES = ['keystone', 'megaring', 'megabracelet', 'megacharm', 'megacuff', 'megapendant', 'megaglasses', 'megaanchor', 'megastickpin', 'megatiara', 'megaanklet', 'megaglove'];
+const KEY_STONES = ['keystone', 'megaring', 'megabracelet', 'megacharm', 'megacuff', 'megapendant', 'megaglasses', 'megaanchor', 'megastickpin', 'megatiara', 'megaanklet', 'megaglove'];
 
 /** Whether a trainer's inventory holds a Key Stone. */
 export function hasKeyStone(inventory: Record<string, any> | undefined | null): boolean {
@@ -47,7 +47,7 @@ const knowsMove = (c: any, move: string) => Object.keys(c?.moves_details || {}).
   || (c?.moveset || []).some((m: any) => m && toPsId(m) === move);
 
 /** Who the "one per battle" belongs to: the trainer (wild Pokémon share their side's). */
-export const trainerKey = (c: any) => String(c?.owner_id && c.owner_id !== 'wild' ? c.owner_id : `wild-${c?.side || 'opponent'}`);
+const trainerKey = (c: any) => String(c?.owner_id && c.owner_id !== 'wild' ? c.owner_id : `wild-${c?.side || 'opponent'}`);
 /** What a transformation uses up: Mega Evolution is one per trainer whatever the stone; each signature by its label. */
 const usedKey = (t: Transformation) => (t.kind === 'mega' ? 'mega' : toPsId(t.label));
 
