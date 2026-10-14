@@ -1,5 +1,29 @@
 # Showdown parity fix plan
 
+## Audit complete (Oct 2026)
+
+- **Counts** (script over `DOCS/ps-audit/[aim]*.md`, a `- [kind] [sev]` item with no FIXED / WONTFIX sub-line is
+  open): high 88/88 FIXED, med 197/197 FIXED, low 160/160 FIXED. Of moves.md Part 3's untagged `- [sev]` lines, one
+  [low] line is still open (below) and one is WONTFIX (Max moves).
+- **Deliberate differences** (SHOWDOWN_REFERENCE.md): the table rolls every chance event (exact %, no dice notation);
+  catching is the d20 DC system; multi-hit moves split their hits like Magic Missile; old homebrew moves load as
+  Protect-able contact moves.
+- **Out-of-scope gimmicks** ("Not in scope without Kendon" below): no general Terastallization, Z-Moves or
+  Dynamax / Max moves; only Megas, Primal Reversion, Ultra Burst, the Crowned forms and Ogerpon's / Terapagos's Tera
+  forms.
+- **Remaining known gaps:**
+  - Moves with no handler (`node scripts/list-unhandled-moves.mjs`): Uproar, Ally Switch, Revival Blessing (Gen 9);
+    Sky Drop, Bide, Pursuit, Powder (Past). Wide Guard / Quick Guard show up there but work (executor protect_side).
+    Celebrate, Happy Hour and Splash have no battle effect.
+  - The "Known gaps" list in SHOWDOWN_REFERENCE.md (modifier order within a step, Effect Spore's single roll, King's
+    Rock as a secondary, spread moves vs Dazzling, Disguise vs confusion, redirection in the preview, Pastel Veil
+    timing, side-condition details, Sleep Talk, residual speed ties, Protosynthesis timing, Mold Breaker vs Clear
+    Amulet).
+  - `npm run check:ps-data`: 16 PS / PokéAPI disagreements, all PokéAPI gaps PS overrides (Take Heart PP uses
+    PokéAPI's 10).
+  - PARTLY lines left under FIXED findings in the audit files are history; the FIXED line is the current state.
+
+
 **Source:** the PS audit files in this folder: abilities-a-l.md, abilities-m-z.md, items-status-field.md, moves.md. Together they hold 466 findings (88 high), plus 188 Gen 9 moves and 86 held items with no mechanics.
 
 **Strategy:** fix shared ROOT CAUSES first, because each one clears dozens of findings. Then do per-entry highs, then mediums, then missing entries. Each wave is one agent working on main. Waves run in order, because they all touch the engine core.
@@ -198,14 +222,34 @@ with the reason.
   (git log "Color Change"). Re-checked as already fixed, with regression tests: Toxic's 15/16 cap, Pixilate's
   noModifyType list, Sand Rush's sandstorm immunity.
 Recount after these commits (script over DOCS/ps-audit/[aim]*.md): low 49 open + 4 PARTLY, 111 FIXED, 1 WONTFIX
-(high and med: 0 open). Next groups: Forewarn (display only: reveal the foe's strongest move, ties rolled); aura
-stacking (Dark / Fairy Aura apply once); Mold Breaker gaps (Damp vs explosions, Aroma Veil volatiles, Ice Scales,
-Mycelium Might's ignoreAbility); self-inflicted drop scope (Flower Veil, Curious Medicine on the holder); residual
-triggers (Emergency Exit on residual damage, Bad Dreams vs Comatose, Mental Herb at onUpdate, Micle Berry's
-next-move volatile); items (Leppa PP, resist berries vs Substitute / Ripen, Sticky Barb moving, Destiny Knot,
-Adamant Orb vs Dialga-Origin); volatiles (Nightmare, Ingrain / Aqua Ring heal, Baton Pass's full list, Power Trick as
-a volatile, infatuation ending with its source); moves (Stuff Cheeks needs a Berry, Water Shuriken's Battle Bond
-check, breaksProtect lifting Wide / Quick Guard, Loaded Dice vs multiaccuracy, heal rounding for meta healing).
+(high and med: 0 open).
+- [x] Second half (git log "Wave 7 LOW", Oct 2026): Forewarn / Anticipation; aura stacking; Mold Breaker gaps (Damp, Ice
+  Scales, Mycelium Might); Curious Medicine's scope; residual triggers (Emergency Exit, Bad Dreams vs Comatose, Mental
+  Herb, Micle Berry); items (Leppa, resist berries, Sticky Barb, Destiny Knot); volatiles (Nightmare, infatuation);
+  Baton Pass / Shed Tail; Power Trick / Shift, Speed Swap; Stuff Cheeks; Water Shuriken; Feint vs Wide / Quick Guard;
+  Hyperspace Fury.
+- [x] Last 18 + 1 PARTLY (tests in `engine/__tests__/Wave7Lows4.test.ts`):
+  - Re-checked as already fixed, with regression tests: Loaded Dice / Skill Link drop multiaccuracy (e97dbdd),
+    Population Bomb 4-10 (f96fffd), Dancer's dance flag, Huge Power under Gastro Acid, Quick Feet vs paralysis, hail
+    immunities, Spite (c502723).
+  - Fixed: trapping abilities (only Shadow Tag exempts its holder); Intimidate vs a Substitute (modify_stat source
+    'Counts as Intimidate'); Innards Out vs Magic Guard; Harvest (Berries only, and it now restores the berry actually
+    eaten: last_item); Purifying Salt / Shields Down (major statuses + Yawn, not confusion; Misty Terrain keeps its
+    confusion block); move heals round (restore_hp Rounding); direct_damage group (Bide, Guardian of Alola, Shadow
+    Half out); Costar copies the crit volatiles (copyCritVolatiles); Flower Gift (Cherrim only, the boosted Pokémon's
+    effective weather); Protean / Libero (data passive, a real change only, suppressible); Poison Puppeteer (passive
+    add_status_on_inflict); Pickup (passive pickup_active, residual 28.2, used_item_this_turn); Power Construct (end
+    of turn only; PS updateMaxHp in applyFormChange for every form with a new base HP, Zygarde-Complete in
+    psPokedex.json); Acupressure (boost_random_stat include_accuracy_evasion).
+  - The three SHOWDOWN_REFERENCE known gaps closed: Stockpile takes back only the stages its layers gave
+    (StatusDurations / apply_status `layer_boosts`, entry `boosted`); Forecast changes on the weather change and on
+    entry (on_weather_change, on_enter_field); Symbiosis after any used-up item (`itemUsedUp`: Power Herb, Focus Sash,
+    Eject Button / Red Card / Eject Pack, Mirror Herb, Custap, Teatime, Fling, consume_held_item).
+  - list-unhandled-moves.mjs counted empty MoveMechanics stubs as handled; fixed, it now lists Uproar, Ally Switch
+    and Revival Blessing.
+Recount at the end (script over DOCS/ps-audit/[aim]*.md, `- [..] [sev]` items): high 88 FIXED, med 197 FIXED, low 160
+FIXED, 0 open. The untagged `- [low]` lines of moves.md Part 3: 2 FIXED (Acupressure, Spite), 1 WONTFIX (Max moves),
+1 open (Ally Switch, Sky Drop, Bide, Uproar, Pursuit, Powder, Revival Blessing).
 
 ## Not in scope without Kendon
 Kendon's decisions (Oct 2026):

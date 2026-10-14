@@ -99,6 +99,8 @@ A `multiply_damage` rule (ability, item, homebrew) says **whose** it is and **wh
 - **Residual ties:** effects in the same residual slot at equal Speed run in data order; PS breaks speed ties at random.
 - **Protosynthesis / Quark Drive** read the best stat live (stat stages included, like PS getBestStat(false, true)); PS fixes it when the boost starts, so a later boost can move it here. Booster Energy activates on entry and at turn start (PS onUpdate: any time).
 - **Mold Breaker vs stat drops** skips the target's whole stat-drop check when its ability is breakable, items included (Clear Amulet should still block).
+- **Moves with no handler** (`node scripts/list-unhandled-moves.mjs`): Uproar, Ally Switch, Revival Blessing; Past: Sky Drop, Bide, Pursuit, Powder. Their MoveMechanics entries are empty stubs.
+- **Non-permanent form changes** also get PS updateMaxHp when the new form's base HP differs (applyFormChange); PS only does that for permanent ones (Power Construct, Tera Shift, Megas). No official non-permanent form changes base HP, so only homebrew forms notice.
 
 ## PS vs PokéAPI disagreements (`npm run check:ps-data`, Oct 2026)
 
