@@ -3,11 +3,14 @@
 import { getPsForm, speciesWeight } from './pokedex';
 import { toPsId } from './psMoves';
 
+/** Base HP -> max HP at `level` (the app's stat formula, 31 IVs). */
+const hpAt = (base: number, level: number) => Math.floor(((2 * base + 31) * level) / 100) + level + 10;
+
 export interface FormChange {
   speciesId?: string;      // the new form's species id
   suffix?: string;         // or: the base form's species id + this suffix (e.g. '-busted')
   revert?: boolean;        // or: go back to the base form
-  hpChange?: number;       // added to max and current HP (Power Construct)
+  hpChange?: number;       // added to max and current HP (homebrew; a new base HP is handled by updateMaxHp)
   hpCostPercent?: number;  // % of max HP lost on changing (at least 1)
   stats?: Record<string, number>;
   types?: string[];
@@ -32,6 +35,7 @@ export function applyFormChange(c: any, fc: FormChange): boolean {
   // PS hungerswitch.onResidual: Morpeko <-> Morpeko-Hangry
   if (fc.toggle && c.form_base && speciesId && String(c.species_id).toLowerCase() === speciesId.toLowerCase()) return revertForm(c);
 
+  const oldHpBase = Number(c.base_stats?.hp) || 0;
   if (!c.form_base) {
     c.form_base = {
       species_id: c.species_id,
@@ -80,6 +84,14 @@ export function applyFormChange(c: any, fc: FormChange): boolean {
     if (Array.isArray(c.moveset)) c.moveset = c.moveset.map((m: any) => (typeof m === 'string' && toPsId(m) === from ? newKey : m));
   }
   if (fc.spriteUrl) c.sprite_url = fc.spriteUrl;
+  // PS sim/pokemon.ts updateMaxHp (formeChange isPermanent: Power Construct, Tera Shift, Mega): a new base HP gives a new
+  // max HP at the app's stat formula (31 IVs) and the damage taken is kept
+  const newHpBase = Number(c.base_stats?.hp) || 0;
+  if (oldHpBase && newHpBase && newHpBase !== oldHpBase && c.max_hp) {
+    const newMax = c.max_hp + hpAt(newHpBase, c.level || 50) - hpAt(oldHpBase, c.level || 50);
+    c.current_hp = c.current_hp <= 0 ? 0 : Math.max(1, newMax - (c.max_hp - c.current_hp));
+    c.max_hp = newMax;
+  }
   if (fc.hpChange) {
     c.max_hp = (c.max_hp || 0) + fc.hpChange;
     c.current_hp = Math.min(c.max_hp, (c.current_hp || 0) + fc.hpChange);

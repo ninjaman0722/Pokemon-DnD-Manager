@@ -4799,10 +4799,12 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   // PS data/abilities.ts powerconstruct flags: cantsuppress, failroleplay, failskillswap, notrace, noreceiver, noentrain
   "power-construct": [
     {"event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "unsuppressable", "parameters": {}}, {"id": "cannot_be_copied", "parameters": {}}]},
+    // PS powerconstruct.onResidual (order 29): end of turn only, at <= 1/2 HP, Zygarde only; formeChange isPermanent ->
+    // updateMaxHp (Complete's base HP 216, the damage taken kept)
     {
       "event": {
-        "id": "on_form_shift",
-        "parameters": {}
+        "id": "on_turn_end",
+        "parameters": { "residual_order": 29 }
       },
       "conditions": [
         {
@@ -4813,6 +4815,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
             "value": 50
           }
         },
+        { "id": "check_species", "parameters": { "target": "self", "operator": "Equal To", "species_id": "zygarde", "include_forms": true } },
         {
           "id": "check_species",
           "parameters": {
@@ -4828,7 +4831,6 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {
             "target": "self",
             "species_id": "zygarde-complete",
-            "hp_change": 100,
             "log_text": "✨ Zygarde transformed into Complete Forme!"
           }
         }
@@ -7579,10 +7581,10 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "resist_at_full_hp", "parameters": {} }] }
   ],
   // PS data/abilities.ts terashift.onSwitchIn: Terapagos becomes Terapagos-Terastal (formeChange permanent: Tera Shell;
-  // updateMaxHp: base HP 90 -> 95 keeps the damage taken)
+  // updateMaxHp in applyFormChange: base HP 90 -> 95 keeps the damage taken)
   "tera-shift": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "cannot_be_copied", "parameters": {} }] },
-    { "event": { "id": "on_enter_field", "parameters": {} }, "conditions": [{ "id": "check_species", "parameters": { "target": "self", "operator": "Equal To", "species_id": "terapagos" } }], "actions": [{ "id": "change_form", "parameters": { "target": "self", "species_id": "terapagos-terastal", "ability_id": "tera-shell", "hp_change": "floor(221 * [user.level] / 100) - floor(211 * [user.level] / 100)", "log_text": "✨ [name]'s Tera Shift transformed it into its Terastal Form!" } }] }
+    { "event": { "id": "on_enter_field", "parameters": {} }, "conditions": [{ "id": "check_species", "parameters": { "target": "self", "operator": "Equal To", "species_id": "terapagos" } }], "actions": [{ "id": "change_form", "parameters": { "target": "self", "species_id": "terapagos-terastal", "ability_id": "tera-shell", "log_text": "✨ [name]'s Tera Shift transformed it into its Terastal Form!" } }] }
   ],
   // PS data/abilities.ts teraformzero.onAfterTerastallization: clears the weather and the terrain (once: it only runs
   // as Terapagos-Stellar Terastallizes; the Stellar form starts there)

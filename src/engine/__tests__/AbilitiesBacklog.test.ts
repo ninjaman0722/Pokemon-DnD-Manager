@@ -353,7 +353,8 @@ describe('Abilities Backlog Integration Tests', () => {
       const activeZygardeComplete = resHit.updatedCombatants?.find(c => c.id === 'zygarde');
       expect(activeZygardeComplete).toBeDefined();
       expect(activeZygardeComplete.species_id).toBe('zygarde-complete');
-      expect(activeZygardeComplete.max_hp).toBe(200); // 100 + 100 Complete Forme bonus
+      // PS updateMaxHp: base HP 100 -> 216 at L50 is 175 -> 291 max HP (+116), the damage taken kept
+      expect(activeZygardeComplete.max_hp).toBe(216);
       expect(resHit.logs.some(l => l.includes('Zygarde transformed into Complete Forme!'))).toBe(true);
     });
   });

@@ -79,13 +79,10 @@ export function transformationOption(c: any, session: any): Transformation | und
     t.kind !== 'primal' && t.kind !== 'item' && !used.includes(usedKey(t)) && (t.kind !== 'mega' || c.has_key_stone));
 }
 
-/** Base HP -> max HP at `level` (the app's stat formula, 31 IVs). */
-const hpAt = (base: number, level: number) => Math.floor(((2 * base + 31) * level) / 100) + level + 10;
-
 /**
  * Moves `c` into the transformation's form (PS sim/pokemon.ts formeChange(speciesId, item, isPermanent = true)):
  * stats, types, ability and weight from PS pokedex data (a homebrew form: its prefetched form_stats), the HP change
- * kept as damage (PS updateMaxHp). Lasts the battle; BattleSetup's launchResetUpdates restores the base form.
+ * kept as damage (PS updateMaxHp, in applyFormChange). Lasts the battle; BattleSetup's launchResetUpdates restores the base form.
  * Returns the log line.
  */
 export function applyTransformation(c: any, t: Transformation): string {
@@ -93,7 +90,6 @@ export function applyTransformation(c: any, t: Transformation): string {
   const prefetched = c.form_stats?.[t.into] || (ps && c.form_stats?.[ps.name.toLowerCase()]);
   const data = ps || prefetched;
   const name = c.name || c.species_id;
-  const oldHpBase = c.base_stats?.hp;
   applyFormChange(c, {
     speciesId: ps ? ps.name.toLowerCase() : t.into,
     ...(data ? { stats: { ...data.base_stats }, types: [...(data.types || [])] } : {}),
@@ -102,12 +98,6 @@ export function applyTransformation(c: any, t: Transformation): string {
     ...(!ps && prefetched?.weight ? { weight: prefetched.weight } : {}),
     ...(t.moves ? { moves: Object.fromEntries(Object.entries(t.moves).map(([from, to]) => [toPsId(from), { ...psMoveDetails(to), pp: getPsMove({ id: to })?.pp }])) } : {})
   });
-  const newHpBase = c.base_stats?.hp;
-  if (oldHpBase && newHpBase && newHpBase !== oldHpBase && c.max_hp) {
-    const newMax = c.max_hp + hpAt(newHpBase, c.level || 50) - hpAt(oldHpBase, c.level || 50);
-    c.current_hp = c.current_hp <= 0 ? 0 : Math.max(1, newMax - (c.max_hp - c.current_hp));
-    c.max_hp = newMax;
-  }
   c.special_form = t.kind === 'mega' ? 'mega' : toPsId(t.label);
   // PS terastallize: `pokemon.terastallized = type`; getTypes() is then just the Tera type (Stellar keeps its types);
   // the types before it still give STAB (getTypes(false, true))

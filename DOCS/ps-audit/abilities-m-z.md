@@ -299,6 +299,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4935-4971.
   - PS: data/abilities.ts powerconstruct.onResidual — "if (pokemon.species.id === 'zygardecomplete' || pokemon.hp > pokemon.maxhp / 2) return;"
   - fix: event on_turn_end equivalent only; confirm HP math.
+  - FIXED (Wave 7, git log "Power Construct"): on_turn_end residual 29 only, Zygarde only; applyFormChange does PS updateMaxHp for any new base HP (Zygarde-Complete added to psPokedex forms), replacing the flat +100 (and Tera Shift's formula)
 
 ### power-of-alchemy
 - [missing-handler] [low] No effect: doesn't copy a fainted ally's ability (doubles). The engine has `copy_ability_on_ally_faint` but the entry doesn't provide it.

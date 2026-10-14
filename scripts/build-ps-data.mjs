@@ -145,12 +145,13 @@ const formData = s => ({
   ability: s.abilities[0],
   weight: s.weightkg,
 });
+// battle-only forms the engine switches into (Complete: Power Construct's Zygarde-Complete, its HP for updateMaxHp)
 for (const [id, s] of Object.entries(Pokedex)) {
   if (s.isNonstandard === 'CAP' || s.num <= 0) continue;
   weights[id] = s.weightkg;
   if (!s.forme && !(s.num in weights)) weights[s.num] = s.weightkg;
   if (SKIP.has(s.isNonstandard)) continue;
-  if (/^(Mega|Primal)/.test(s.forme || '') || ['Ultra', 'Terastal', 'Stellar', 'Crowned'].includes(s.forme) || s.baseSpecies === 'Ogerpon') forms[id] = formData(s);
+  if (/^(Mega|Primal)/.test(s.forme || '') || ['Ultra', 'Terastal', 'Stellar', 'Crowned', 'Complete'].includes(s.forme) || s.baseSpecies === 'Ogerpon') forms[id] = formData(s);
 }
 // Transformations (see src/engine/transformations.ts). kind mega: one per trainer per battle, needs a Key Stone;
 // primal: automatic on switch-in (PS redorb / blueorb onSwitchIn); signature: the species' own once-per-battle toggle.

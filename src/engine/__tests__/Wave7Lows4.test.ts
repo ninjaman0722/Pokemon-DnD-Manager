@@ -268,3 +268,26 @@ describe('Pickup (PS data/abilities.ts pickup.onResidual: an item another Pokém
     expect(turn('Tackle', { ability_id: 'scavenge', custom_ability }, { held_item_id: 'sitrus-berry', current_hp: 110 }).a.held_item_id).toBe('sitrus-berry');
   });
 });
+
+describe('Power Construct (PS powerconstruct.onResidual order 29; sim/pokemon.ts formeChange isPermanent -> updateMaxHp)', () => {
+  const zygarde = (extra: Record<string, any>) => ({ species_id: 'zygarde', ability_id: 'power-construct',
+    base_stats: { ...stats, hp: 108, speed: 150 }, max_hp: 183, ...extra });
+  it('official: Zygarde hit to 81 / 183 becomes Complete at the end of the turn: base HP 216 -> 291 max HP, 291 - 102 = 189 HP', () => {
+    const r = turnBase('Splash', {}, zygarde({ current_hp: 100 }));
+    const hit = turnBase('Tackle', {}, zygarde({ current_hp: 100 }));
+    expect([r.f.species_id, hit.f.species_id, hit.f.max_hp, hit.f.current_hp]).toEqual(['zygarde', 'zygarde-complete', 291, 189]);
+  });
+  it('official: below half at the start of the turn it still changes only at the end, after the moves', () => {
+    const r = turnBase('Splash', {}, zygarde({ current_hp: 80 }));
+    const at = (s: string) => r.logs.findIndex(l => l.includes(s));
+    expect(r.f.species_id).toBe('zygarde-complete');
+    expect(at('Complete Forme')).toBeGreaterThan(at('used Splash'));
+  });
+  it('homebrew: a custom on_turn_end change_form into a form with another base HP keeps the damage taken (homebrew stats JSON)', () => {
+    const custom_ability = { name: 'Swell', triggers: [{ event: { id: 'on_turn_end', parameters: {} }, conditions: [],
+      actions: [{ id: 'change_form', parameters: { target: 'self', form_suffix: '-big', stats: JSON.stringify({ ...stats, hp: 150 }) } }] }] };
+    // base HP 100 -> 150 at L50: 175 -> 225, so 200 max HP becomes 250 and 150 / 200 becomes 200
+    const r = turnBase('Splash', { ability_id: 'swell', custom_ability, current_hp: 150 });
+    expect([r.a.max_hp, r.a.current_hp]).toEqual([250, 200]);
+  });
+});
