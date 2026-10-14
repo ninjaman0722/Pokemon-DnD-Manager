@@ -21,7 +21,9 @@ const handled = new Set();
 const keys = [...mm.matchAll(/^ {2}"([a-z0-9-]+)": /gm)];
 keys.forEach((k, i) => {
   const body = mm.slice(k.index, keys[i + 1]?.index ?? mm.length);
-  if (!/\[\s*\{[^\]]*"actions":\s*\[\s*\]\s*\}\s*\]/.test(body.replace(/\s+/g, ' ')) || /"id":\s*"(?!passive|on_)[a-z_]+"/.test(body)) handled.add(k[1]);
+  // a non-empty actions list anywhere in the entry (a stub's `"conditions": []` used to hide its empty actions)
+  // (an entry built by a helper, `"brick-break": screenBreak`, counts as handled)
+  if (!/^ {2}"[a-z0-9-]+": \[/.test(body) || /"actions":\s*\[\s*[^\s\]]/.test(body)) handled.add(k[1]);
 });
 // Engine code that names a move (by slug, PS id or display name), outside the data tables and tests
 const engineText = [];
