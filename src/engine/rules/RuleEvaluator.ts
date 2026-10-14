@@ -1370,8 +1370,8 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
             if (context.eventId === 'on_attack_hit' && (params.target === 'attacker' || (context.ownedRule && params.is_secondary === true))) {
               overrideKey = getAbilityStatusOverrideKey(userAbility, status, user.id, t.id);
             } else if (params.is_secondary !== true) {
-              const cleanAb = userAbility.toLowerCase().replace(/[^a-z0-9]/g, '');
-              const cleanStatus = status.toLowerCase().replace(/[^a-z0-9]/g, '');
+              const cleanAb = toPsId(userAbility);
+              const cleanStatus = toPsId(status);
               overrideKey = `willTriggerAbilityStatus_${cleanAb}_${cleanStatus}_${user.id}`;
             }
           }

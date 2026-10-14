@@ -5,6 +5,8 @@
  * A rule's own `residual_order` / `residual_sub` event parameters win (that's how homebrew effects pick a slot);
  * anything without an order runs last, as in PS (an effect with no order sorts after every numbered one).
  */
+import { toPsId } from '../psMoves';
+
 const RESIDUAL_ORDER: Record<string, [number, number?]> = {
   // order 1: the weather (PS onFieldResidualOrder 1 runs eachEvent('Weather'): weather damage and onWeather abilities)
   'weather:any': [1],
@@ -50,7 +52,7 @@ const RESIDUAL_ORDER: Record<string, [number, number?]> = {
   'ability:shieldsdown': [29], 'ability:zenmode': [29]
 };
 
-const key = (kind: string, id: unknown) => `${kind}:${String(id ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+const key = (kind: string, id: unknown) => `${kind}:${toPsId(id)}`;
 
 /** [order, subOrder] for an effect; a rule's residual_order / residual_sub parameters override the table. */
 export function residualOrderOf(kind: string, id: unknown, rule?: any): [number, number] {

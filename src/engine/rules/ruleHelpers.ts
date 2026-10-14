@@ -86,6 +86,10 @@ export const statusId = (s: unknown): string => {
   return STATUS_IDS[key] || STATUS_IDS[key.replace(/ /g, '')] || (key.endsWith('protected') ? 'protect' : key);
 };
 
+/** The engine context the rule helpers read the field and the active Pokémon from (weather 'Clear' when none). */
+export const engineContextOf = (session: any, combatants: any[]) =>
+  ({ session, battleEngine: { weather: session?.field_effects?.weather || 'Clear', combatants } });
+
 /** A status's StatusMechanics rules: under its lowercased name first (homebrew conditions), else under its PS id. */
 export const statusRules = (s: unknown): Rule[] => {
   const name = String(s ?? '').toLowerCase();

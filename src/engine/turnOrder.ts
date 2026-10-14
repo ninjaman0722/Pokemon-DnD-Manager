@@ -2,14 +2,9 @@ import { getEffectiveStat } from './DamageCalculator';
 import { checkDynamicProperty, getPassiveActionParameters } from './CombatantProperties';
 import { rollFor } from './rolls';
 import { checkFieldProperty } from './turn/TurnShared';
-import { statusMatches } from './rules/ruleHelpers';
+import { engineContextOf, statusMatches } from './rules/ruleHelpers';
 
 const isParalyzed = (c: any) => c.status_conditions?.some((s: any) => statusMatches(s?.type ?? s, 'par'));
-
-/** Battle context the speed helpers read weather, rooms and abilities from. */
-export function speedContext(session: any, combatants: any[]) {
-  return { session, battleEngine: { weather: session?.field_effects?.weather || 'Clear', combatants } };
-}
 
 /** Speed after stages, abilities and field effects; paralysis halves it last (PS conditions.ts par.onModifySpe,
  *  skipped for Quick Feet: an ignore_status_effect paralysis / speed_penalty property). */
@@ -34,7 +29,7 @@ export function getInitiativeScore(c: any, isTrickRoom: boolean = false, state?:
 /** Session turn_order for the given combatants, fastest first; moves_last holders (Stall, Lagging Tail) at the back. */
 export function buildTurnOrder(combatants: any[], session: any): { id: string; initiative: number }[] {
   const reversed = isSpeedReversed(session, combatants);
-  const ctx = speedContext(session, combatants);
+  const ctx = engineContextOf(session, combatants);
   return combatants
     .map(c => ({ id: c.id, initiative: getInitiativeScore(c, reversed, ctx) - (checkDynamicProperty(c, ctx, 'moves_last') ? 20000 : 0) }))
     .sort((a, b) => b.initiative - a.initiative);

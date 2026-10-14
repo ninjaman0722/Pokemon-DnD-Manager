@@ -13,7 +13,8 @@ import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
 import { formRevertsOn, revertForm } from '../formChange';
 import { applyTransformation, transformationsOf } from '../transformations';
 import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics, SideConditionMechanics, sideConditionsOf } from '../data/fields';
-import { moveHasFlag, statusId, unmimic } from '../rules/ruleHelpers';
+import { engineContextOf, moveHasFlag, statusId, unmimic } from '../rules/ruleHelpers';
+import { toPsId } from '../psMoves';
 
 const isTrue = (v: unknown) => v === true || String(v).toLowerCase() === 'true';
 
@@ -89,7 +90,7 @@ export function checkFieldProperty(session: any, propertyName: string, activeCom
     activeEffects.push({ name: room, type: 'room' });
   }
 
-  const context = { session, activeCombatants, battleEngine: { weather: fieldEffects.weather || 'Clear', combatants: activeCombatants } };
+  const context = { ...engineContextOf(session, activeCombatants), activeCombatants };
   for (const effect of activeEffects) {
     const mechanics = effect.type === 'weather' ? WeatherMechanics : (effect.type === 'terrain' ? TerrainMechanics : RoomMechanics);
     const rules = mechanics[effect.name] || [];
@@ -684,7 +685,7 @@ export function recordTurnMove(session: any, actor: any, moveName: string) {
   session.field_effects = session.field_effects || {};
   const turnMoves = session.field_effects.moves_this_turn = session.field_effects.moves_this_turn || [];
   actor.turn_move_index = turnMoves.length;
-  const turnMove = { move: String(moveName).toLowerCase().replace(/[^a-z0-9]/g, ''), side: actor.side, success: false };
+  const turnMove = { move: toPsId(moveName), side: actor.side, success: false };
   turnMoves.push(turnMove);
   return turnMove;
 }
@@ -697,7 +698,7 @@ export function bumpFieldCounters(session: any, actor: any, moveData: any, moveN
   for (const p of getMovePassiveParams(actor, moveData, state, 'field_counter')) {
     session.field_effects = session.field_effects || {};
     const counters = session.field_effects.counters = session.field_effects.counters || {};
-    const name = String(p.name || String(moveName).toLowerCase().replace(/[^a-z0-9]/g, ''));
+    const name = String(p.name || toPsId(moveName));
     const counter = counters[name];
     if (!counter) counters[name] = { value: 1, fresh: true };
     else if (!counter.fresh) Object.assign(counter, { value: Math.min(Number(p.max) || 5, counter.value + 1), fresh: true });
@@ -719,8 +720,7 @@ export function triggerEjectPacks(activeStates: any[], combatantsAll: any[], nex
     if (!pack || holder.current_hp <= 0 || !nextActiveIds.includes(holder.id)) continue;
     // PS ejectpack.onUseItem: not while commanding / commanded
     if ((holder.status_conditions || []).some((st: any) => ['commanding', 'commanded'].includes(statusId(st.type)))) continue;
-    const norm = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (moveName && String(pack.parameters?.except_moves || '').split(',').some(m => norm(m) && norm(m) === norm(moveName))) continue;
+    if (moveName && String(pack.parameters?.except_moves || '').split(',').some(m => toPsId(m) && toPsId(m) === toPsId(moveName))) continue;
     if (pendingPivots.some(p => nextActiveIds.includes(p.pokemonId))) continue;
     const bench = combatantsAll.some(c => c.side === holder.side && c.id !== holder.id && c.current_hp > 0 && !nextActiveIds.includes(c.id));
     if (!bench) continue;

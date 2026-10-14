@@ -423,7 +423,7 @@ function fieldRules(state: any): Rule[] {
 function isWonderRoomActive(state: any): boolean {
   if (!state) return false;
   const session = state.session || state;
-  const room = (state?.battleEngine?.room || session?.field_effects?.room || session?.room || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const room = toPsId(state?.battleEngine?.room || session?.field_effects?.room || session?.room);
   return room.includes('wonderroom');
 }
 
@@ -1924,10 +1924,7 @@ export function getAbilityStatusOverrideKey(
   targetId: string,
   attackerId: string
 ): string {
-  const cleanAb = abilityId.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const cleanStatus = statusName.toLowerCase().replace(/[^a-z0-9]/g, '');
-
-  return `willTriggerAbilityStatus_${cleanAb}_${cleanStatus}_${targetId}_on_${attackerId}`;
+  return `willTriggerAbilityStatus_${toPsId(abilityId)}_${toPsId(statusName)}_${targetId}_on_${attackerId}`;
 }
 
 

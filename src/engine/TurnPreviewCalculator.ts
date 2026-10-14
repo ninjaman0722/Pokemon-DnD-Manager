@@ -1,12 +1,12 @@
 import { calculateBaseRawDamage, calculateConfusionDamage, weatherBlocksMove } from './DamageCalculator';
-import { getEffectiveSpeed, getInitiativeScore, getFractionalPriority, speedContext } from './turnOrder';
+import { getEffectiveSpeed, getInitiativeScore, getFractionalPriority } from './turnOrder';
 import { moveSecondaryStatuses } from './ShowdownMoveRules';
 import { toPsId, withShowdownData } from './psMoves';
 import { bumpFieldCounters, recordTurnMove } from './turn/TurnShared';
 import { mergeMoveRules, showdownMoveRules } from './ShowdownMoveRules';
 import { MoveMechanics } from './data/MoveMechanics';
 import { StatusMechanics } from './data/statuses';
-import { moveHasFlag, statusMatches, isMajorStatus } from './rules/ruleHelpers';
+import { moveHasFlag, statusMatches, isMajorStatus, engineContextOf } from './rules/ruleHelpers';
 import { statusTurnsKey } from './rules/RuleEvaluator';
 import { checkDynamicProperty, followMeDrawer, getMovePassiveParams, getModifiedMovePriority, getAbilityStatusOverrideKey, getCritChance, typeMultiplierIgnoringImmunity, getModifiedMoveType } from './CombatantProperties';
 import { moveRollKey, secondaryRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from './rolls';
@@ -119,7 +119,7 @@ export function calculateTurnPreview(
     
     let priority = 0;
     let fractional: ReturnType<typeof getFractionalPriority> = { value: 0 };
-    const engineContext = speedContext(session, combatants);
+    const engineContext = engineContextOf(session, combatants);
     if (action.type === 'SWITCH' || action.type === 'ITEM' || action.type === 'RUN') {
       priority = 10;
     } else {
@@ -165,7 +165,7 @@ export function calculateTurnPreview(
     const action = item.action;
     
     // Support dynamic priority/speed calculations from simulated stages
-    const actorSpeed = getEffectiveSpeed(actor, speedContext(session, combatants));
+    const actorSpeed = getEffectiveSpeed(actor, engineContextOf(session, combatants));
 
     const actionPreview: PreviewAction = {
       pokemonId: id,
@@ -479,7 +479,7 @@ export function calculateTurnPreview(
     const remainingIndex = idx + 1;
     if (remainingIndex < sortedTurnOrder.length) {
       const remaining = sortedTurnOrder.slice(remainingIndex);
-      const ctx = speedContext(session, combatants);
+      const ctx = engineContextOf(session, combatants);
       const initiativeOf = (item: typeof remaining[number]) => {
         const simulated = findSimulated(item.combatant.id);
         return simulated ? getInitiativeScore(simulated, isTrickRoom, ctx) : item.initiative;

@@ -3,7 +3,7 @@ import { applyRuleUpdates } from './TurnShared';
 import { abilityLabel, checkDynamicProperty, resolveCustomAbilityLog } from '../CombatantProperties';
 import { runRules, statusTurns } from '../rules/RuleEvaluator';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
-import { statusId, statusRules } from '../rules/ruleHelpers';
+import { engineContextOf, statusId, statusRules } from '../rules/ruleHelpers';
 
 export function checkImmobilization(
   actor: any,
@@ -18,7 +18,7 @@ export function checkImmobilization(
 ): boolean {
   const actorLogName = actor.name || actor.species_id;
   let isImmobilized = false;
-  const engineContext = { session, battleEngine: { weather: session?.field_effects?.weather || 'Clear', combatants: activeStates } };
+  const engineContext = engineContextOf(session, activeStates);
 
   // Legacy skip_every_other_turn check (Truant property fallback)
   if (checkDynamicProperty(actor, engineContext, 'skip_every_other_turn')) {

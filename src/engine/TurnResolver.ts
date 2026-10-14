@@ -1,5 +1,5 @@
 import { calculateTurnPreview } from './TurnPreviewCalculator';
-import { berryBlocked, buildTurnOrder, getEffectiveSpeed, isSpeedReversed, speedContext } from './turnOrder';
+import { berryBlocked, buildTurnOrder, getEffectiveSpeed, isSpeedReversed } from './turnOrder';
 import {
   abilityLabel,
   doesCombatantSuppressWeather,
@@ -15,7 +15,7 @@ import {
 import { evaluateAllConditions, broadcastBattleEvent, runRules, hasWhileStatus, itemUsedUp } from './rules/RuleEvaluator';
 
 import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
-import { weatherMatches, isMajorStatus, statusId, statusRules, hasStatus } from './rules/ruleHelpers';
+import { weatherMatches, isMajorStatus, statusId, statusRules, hasStatus, engineContextOf } from './rules/ruleHelpers';
 import { WeatherMechanics, TerrainMechanics, sideConditionsOf, SideConditionMechanics } from './data/fields';
 import { StatusDurations, BATON_PASS_NO_COPY } from './data/statuses';
 import { TrainerSkillMechanics } from './data/skills';
@@ -103,7 +103,7 @@ function resolvePendingEntries(activeStates: any[], session: any, roster: any[] 
   maintainStrongWeather(session, activeStates, out.logs);
   const pending = activeStates.filter(c => c.current_hp > 0 && c.turns_on_field === undefined);
   if (pending.length === 0) return out;
-  const ctx = speedContext(session, activeStates);
+  const ctx = engineContextOf(session, activeStates);
   pending.sort((a, b) => getEffectiveSpeed(b, ctx) - getEffectiveSpeed(a, ctx));
   if (isSpeedReversed(session, activeStates)) pending.reverse();
   for (const c of pending) {
@@ -120,7 +120,7 @@ function resolvePendingEntries(activeStates: any[], session: any, roster: any[] 
  */
 export function resolveQueuedTransformations(actives: any[], session: any, out: EntryResult = { logs: [], hpUpdates: {}, statusUpdates: {}, statStageUpdates: {} }): EntryResult {
   const queued = session.queued_actions || {};
-  const ctx = speedContext(session, actives);
+  const ctx = engineContextOf(session, actives);
   const chosen = actives
     .filter(c => c.current_hp > 0 && queued[c.id]?.transform && queued[c.id]?.type === 'FIGHT')
     .map(c => ({ c, t: transformationOption(c, session) }))
@@ -152,7 +152,7 @@ function runTurn(
   dmOverrides: Record<string, any>,
   entry: EntryResult
 ): Omit<TurnResolutionResult, 'rolls'> {
-  const engineContext = { session, battleEngine: { weather: session.field_effects?.weather || 'Clear', combatants: activeCombatants } };
+  const engineContext = engineContextOf(session, activeCombatants);
 
   const nextLogs: string[] = [...entry.logs];
   const hpUpdates: Record<string, number> = { ...entry.hpUpdates };
@@ -539,7 +539,7 @@ function runTurn(
   const effectiveWeather = hasWeatherSuppression ? 'clear' : (session.field_effects?.weather || 'clear').toLowerCase();
 
   // Speed ranks for the end of turn (reversed under Trick Room)
-  const speedCtx = speedContext(session, activeStates);
+  const speedCtx = engineContextOf(session, activeStates);
   const endOfTurnOrder = [...activeStates].sort((a: any, b: any) => getEffectiveSpeed(b, speedCtx) - getEffectiveSpeed(a, speedCtx));
   if (isSpeedReversed(session, activeStates)) endOfTurnOrder.reverse();
 
@@ -679,7 +679,7 @@ function runTurn(
       const isSun = weatherMatches(effectiveWeather, 'sun');
       if (rollFor(`harvest_${c.id}`, `${logName}'s Harvest restores its berry?`, { chance: isSun ? 100 : 50 })) {
         // the same as Recycle's restore_item (PS pokemon.setItem(lastItem))
-        if (c.held_item && String(c.held_item.id || c.held_item.name || '').toLowerCase().replace(/[^a-z0-9]/g, '') !== String(last).toLowerCase().replace(/[^a-z0-9]/g, '')) c.held_item = null;
+        if (c.held_item && toPsId(c.held_item.id || c.held_item.name) !== toPsId(last)) c.held_item = null;
         Object.assign(c, { held_item_id: last, held_item_consumed: false, item_lost: false });
         delete c.last_item;
         const abName = abilityLabel(c, 'Harvest');
