@@ -11,7 +11,8 @@ export function getAbilityTriggers(c: any): Rule[] {
   return (id && AbilityMechanics[id]) || [];
 }
 
-const statusTriggers = (c: any): Rule[] => (c?.status_conditions || []).flatMap((s: any) => statusRules(s?.type || s));
+/** The rules of every status condition the combatant has. */
+export const statusTriggers = (c: any): Rule[] => (c?.status_conditions || []).flatMap((s: any) => statusRules(s?.type || s));
 const hasPassive = (rules: Rule[], actionId: string) => rules.some(r => r.event?.id === 'passive' && r.actions?.some(a => a.id === actionId));
 
 function itemRules(c: any): Rule[] {

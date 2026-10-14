@@ -9,7 +9,8 @@ import { getPsMove, toPsId } from './psMoves';
 import psAbilities from './data/psAbilities.json';
 
 const PS_BREAKABLE = new Set<string>(psAbilities.breakable);
-import { getAbilityTriggers, getItemTriggers, abilityHas, ownItemSuppressed } from './rules/triggers';
+import { getAbilityTriggers, getItemTriggers, abilityHas, ownItemSuppressed, statusTriggers } from './rules/triggers';
+import type { Rule } from './rules/RuleEvaluator';
 import { getEffectiveStat, effectiveWeather } from './DamageCalculator';
 
 interface TypeInterceptionResult {
@@ -400,6 +401,25 @@ function isMagicRoomActive(state: any): boolean {
   return false;
 }
 
+/** The holder's item rules, none under Magic Room (getItemTriggers already drops a consumed or ignored item). */
+const heldItemRules = (c: any, state: any): Rule[] => (isMagicRoomActive(state) ? [] : getItemTriggers(c));
+
+/** The rules of the trainer perks a combatant carries. */
+const perkRules = (c: any): Rule[] =>
+  (c.active_perks || []).flatMap((perkName: string) => TrainerSkillMechanics[perkName.toLowerCase()] || []);
+
+/** The rules of the active weather, terrain and room. */
+function fieldRules(state: any): Rule[] {
+  const field = (kind: 'weather' | 'terrain' | 'room') =>
+    String(state?.battleEngine?.[kind] || state?.session?.field_effects?.[kind] || state?.[kind] || '').toLowerCase();
+  const weather = field('weather'), terrain = field('terrain'), room = field('room');
+  return [
+    ...(weather ? WeatherMechanics[weather] || [] : []),
+    ...(terrain ? TerrainMechanics[terrain] || [] : []),
+    ...(room ? RoomMechanics[room] || [] : [])
+  ];
+}
+
 function isWonderRoomActive(state: any): boolean {
   if (!state) return false;
   const session = state.session || state;
@@ -487,18 +507,8 @@ export function getPassiveActionParameters(combatant: any, state: any, actionId:
   if (!combatant) return [];
   const results: any[] = [];
   
-  // 1. Ability triggers
-  const abTriggers = getAbilityTriggers(combatant);
-
-  // 2. Held item triggers
-  const itemsSuppressed = isMagicRoomActive(state);
-  const includeItems = !combatant.held_item_consumed && !itemsSuppressed;
-  const itemTriggers = getItemTriggers(combatant);
-
-  const allTriggers = [
-    ...(abTriggers || []),
-    ...(includeItems ? (itemTriggers || []) : [])
-  ];
+  const itemTriggers = heldItemRules(combatant, state);
+  const allTriggers = [...getAbilityTriggers(combatant), ...itemTriggers];
 
   for (const rule of allTriggers) {
     if (rule.event?.id === 'passive') {
@@ -515,9 +525,9 @@ export function getPassiveActionParameters(combatant: any, state: any, actionId:
           if (action.id === actionId) {
             results.push({
               parameters: action.parameters,
-              source: combatant.held_item_id && includeItems && itemTriggers.includes(rule) ? 'item' : 'ability',
-              sourceId: combatant.held_item_id && includeItems && itemTriggers.includes(rule) ? combatant.held_item_id : combatant.ability_id,
-              sourceName: combatant.held_item_id && includeItems && itemTriggers.includes(rule) ? (combatant.held_item?.name || formatAbilityName(combatant.held_item_id)) : (combatant.ability?.name || combatant.custom_ability?.name || formatAbilityName(combatant.ability_id))
+              source: combatant.held_item_id && itemTriggers.includes(rule) ? 'item' : 'ability',
+              sourceId: combatant.held_item_id && itemTriggers.includes(rule) ? combatant.held_item_id : combatant.ability_id,
+              sourceName: combatant.held_item_id && itemTriggers.includes(rule) ? (combatant.held_item?.name || formatAbilityName(combatant.held_item_id)) : (combatant.ability?.name || combatant.custom_ability?.name || formatAbilityName(combatant.ability_id))
             });
           }
         }
@@ -711,51 +721,14 @@ export function checkDynamicProperty(
     }
   }
   
-  // 1. Ability triggers
-  const abTriggers = abilityOff ? [] : getAbilityTriggers(combatant);
-
-  // 2. Held item triggers
-  const itemsSuppressed = isMagicRoomActive(state);
-  const includeItems = !combatant.held_item_consumed && !itemsSuppressed;
-  const itemTriggers = getItemTriggers(combatant);
-
-  // 3. Trainer Skill/Perk triggers
-  const trainerPerks = combatant.active_perks || [];
-  const skillTriggers = trainerPerks.flatMap((perkName: string) => {
-    const key = perkName.toLowerCase();
-    return TrainerSkillMechanics[key] || [];
-  });
-
-  // 4. Status condition triggers
-  const statusConditions = combatant.status_conditions || [];
-  const statusTriggers = statusConditions.flatMap((cond: any) => {
-    const type = (cond.type || cond || '').toLowerCase();
-    return statusRules(type);
-  });
-
-  // 5. Boss status triggers
-  const isBossTarget = isRaidBoss(combatant, state);
-  const bossTriggers = isBossTarget ? (StatusMechanics["boss"] || []) : [];
-
-  // 6. Weather & Terrain & Room passive triggers
-  const weather = (state?.battleEngine?.weather || state?.session?.field_effects?.weather || state?.weather || '').toLowerCase();
-  const weatherTriggers = weather ? (WeatherMechanics[weather] || []) : [];
-
-  const terrain = (state?.battleEngine?.terrain || state?.session?.field_effects?.terrain || state?.terrain || '').toLowerCase();
-  const terrainTriggers = terrain ? (TerrainMechanics[terrain] || []) : [];
-
-  const roomName = (state?.battleEngine?.room || state?.session?.field_effects?.room || state?.room || '').toLowerCase();
-  const roomTriggers = roomName ? (RoomMechanics[roomName] || []) : [];
-
+  // Ability, held item (not under Magic Room), trainer perks, statuses, the boss status, field and side conditions
   const allTriggers = [
-    ...(abTriggers || []),
-    ...(includeItems ? (itemTriggers || []) : []),
-    ...(skillTriggers || []),
-    ...(statusTriggers || []),
-    ...(bossTriggers || []),
-    ...(weatherTriggers || []),
-    ...(terrainTriggers || []),
-    ...(roomTriggers || []),
+    ...(abilityOff ? [] : getAbilityTriggers(combatant)),
+    ...heldItemRules(combatant, state),
+    ...perkRules(combatant),
+    ...statusTriggers(combatant),
+    ...(isRaidBoss(combatant, state) ? StatusMechanics["boss"] || [] : []),
+    ...fieldRules(state),
     ...sideConditionRules(combatant, state?.session)
   ];
   if (allTriggers.length === 0) return false;
@@ -820,25 +793,10 @@ export function getPassiveStatModifiers(combatant: any, state: any, statName: st
   if (!combatant) return [];
   const mods: number[] = [];
 
-  // 1. Check ability triggers
-  const abTriggers = isAbilitySuppressed(combatant, state) || isAbilityBypassedFor(combatant, state) ? [] : getAbilityTriggers(combatant);
-
-  // 2. Check held item triggers
-  const itemsSuppressed = isMagicRoomActive(state);
-  const includeItems = !combatant.held_item_consumed && !itemsSuppressed;
-  const itemTriggers = getItemTriggers(combatant);
-
-  // 3. Status condition triggers
-  const statusConditions = combatant.status_conditions || [];
-  const statusTriggers = statusConditions.flatMap((cond: any) => {
-    const type = (cond.type || cond || '').toLowerCase();
-    return statusRules(type);
-  });
-
   const allTriggers = [
-    ...(abTriggers || []), 
-    ...(includeItems ? (itemTriggers || []) : []),
-    ...(statusTriggers || [])
+    ...(isAbilitySuppressed(combatant, state) || isAbilityBypassedFor(combatant, state) ? [] : getAbilityTriggers(combatant)),
+    ...heldItemRules(combatant, state),
+    ...statusTriggers(combatant)
   ];
 
   for (const rule of allTriggers) {
@@ -978,27 +936,12 @@ export function getPassiveStatModifiers(combatant: any, state: any, statName: st
 export function getDynamicStabMultiplier(combatant: any, _state: any, context: any, defaultStab: number): number {
   if (!combatant) return defaultStab;
   
-  const abTriggers = getAbilityTriggers(combatant);
-  
-  const itemTriggers = getItemTriggers(combatant);
-  
-  const trainerPerks = combatant.active_perks || [];
-  const skillTriggers = trainerPerks.flatMap((perkName: string) => {
-    const key = perkName.toLowerCase();
-    return TrainerSkillMechanics[key] || [];
-  });
-  
-  const statusConditions = combatant.status_conditions || [];
-  const statusTriggers = statusConditions.flatMap((cond: any) => {
-    const type = (cond.type || cond || '').toLowerCase();
-    return statusRules(type);
-  });
-
+  // Magic Room does not switch off an item's STAB change here
   const allTriggers = [
-    ...(abTriggers || []),
-    ...(itemTriggers || []),
-    ...(skillTriggers || []),
-    ...(statusTriggers || [])
+    ...getAbilityTriggers(combatant),
+    ...getItemTriggers(combatant),
+    ...perkRules(combatant),
+    ...statusTriggers(combatant)
   ];
 
   for (const rule of allTriggers) {
@@ -1104,7 +1047,7 @@ export function getDamageModifiers(
     const onDefendingSide = !!defender && holder.id !== attacker?.id && (holder.id === defender.id || holder.side === defender.side);
     const abilityBypassed = attackerBypasses && onDefendingSide && isBreakableAbility(holder);
     const abilityRules = abilityBypassed || isAbilitySuppressed(holder, state) ? [] : getAbilityTriggers(holder);
-    const itemRules = holder.held_item_consumed || isMagicRoomActive(state) ? [] : getItemTriggers(holder);
+    const itemRules = heldItemRules(holder, state);
     // A volatile's base-power boost (PS helpinghand.condition.onBasePower); status damage penalties (burn) are
     // applied separately (statusDamageModifiers)
     const holderStatusRules = (holder.status_conditions || []).flatMap((s: any) => statusRules(s?.type || s))
@@ -1488,46 +1431,12 @@ function poweredUpModifier(attacker: any, moveType: string, state?: any): number
 function checkDynamicAbsorption(combatant: any, state: any, incomingType: string, move?: any): TypeInterceptionResult {
   if (!combatant) return { wasAbsorbed: false };
   
-  // 1. Abilities
-  const abTriggers = getAbilityTriggers(combatant);
-
-  // 2. Held Items
-  const itemsSuppressed = isMagicRoomActive(state);
-  const includeItems = !combatant.held_item_consumed && !itemsSuppressed;
-  const itemTriggers = getItemTriggers(combatant);
-
-  // 3. Trainer Skills
-  const trainerPerks = combatant.active_perks || [];
-  const skillTriggers = trainerPerks.flatMap((perkName: string) => {
-    const key = perkName.toLowerCase();
-    return TrainerSkillMechanics[key] || [];
-  });
-
-  // 4. Status conditions
-  const statusConditions = combatant.status_conditions || [];
-  const statusTriggers = statusConditions.flatMap((cond: any) => {
-    const type = (cond.type || cond || '').toLowerCase();
-    return statusRules(type);
-  });
-
-  // 5. Weather, Terrain, Room
-  const weather = (state?.battleEngine?.weather || state?.session?.field_effects?.weather || state?.weather || '').toLowerCase();
-  const weatherTriggers = weather ? (WeatherMechanics[weather] || []) : [];
-
-  const terrain = (state?.battleEngine?.terrain || state?.session?.field_effects?.terrain || state?.terrain || '').toLowerCase();
-  const terrainTriggers = terrain ? (TerrainMechanics[terrain] || []) : [];
-
-  const roomName = (state?.battleEngine?.room || state?.session?.field_effects?.room || state?.room || '').toLowerCase();
-  const roomTriggers = roomName ? (RoomMechanics[roomName] || []) : [];
-
   const allTriggers = [
-    ...(abTriggers || []),
-    ...(includeItems ? (itemTriggers || []) : []),
-    ...(skillTriggers || []),
-    ...(statusTriggers || []),
-    ...(weatherTriggers || []),
-    ...(terrainTriggers || []),
-    ...(roomTriggers || [])
+    ...getAbilityTriggers(combatant),
+    ...heldItemRules(combatant, state),
+    ...perkRules(combatant),
+    ...statusTriggers(combatant),
+    ...fieldRules(state)
   ];
 
   for (const rule of allTriggers) {
@@ -1720,7 +1629,7 @@ export function isAbilityBypassedFor(holder: any, state?: any): boolean {
 function shieldsAllies(ally: any, state: any, status: string): boolean {
   const rules = [
     ...(isAbilitySuppressed(ally, state) || isAbilityBypassedFor(ally, state) ? [] : getAbilityTriggers(ally)),
-    ...(ally.held_item_consumed || isMagicRoomActive(state) ? [] : getItemTriggers(ally))
+    ...heldItemRules(ally, state)
   ];
   const context = { ...(state?.battleEngine ? state : { battleEngine: state || {} }), attacker: ally, isEvaluatingPassive: true };
   return rules.some((rule: any) =>
