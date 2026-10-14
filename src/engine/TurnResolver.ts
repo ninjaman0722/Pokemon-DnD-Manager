@@ -6,6 +6,7 @@ import {
   doesCombatantTrapOpponents,
   formatAbilityName,
   isImmuneToStatus,
+  isAbilitySuppressed,
   checkDynamicProperty,
   getMovePassiveParams,
   lockingStatus,
@@ -15,7 +16,7 @@ import {
 import { evaluateAllConditions, broadcastBattleEvent, runRules, hasWhileStatus, itemUsedUp } from './rules/RuleEvaluator';
 
 import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
-import { weatherMatches, isMajorStatus, statusId, statusRules, hasStatus, engineContextOf } from './rules/ruleHelpers';
+import { statusId, statusRules, hasStatus, engineContextOf } from './rules/ruleHelpers';
 import { WeatherMechanics, TerrainMechanics, sideConditionsOf, SideConditionMechanics } from './data/fields';
 import { StatusDurations, BATON_PASS_NO_COPY } from './data/statuses';
 import { TrainerSkillMechanics } from './data/skills';
@@ -33,13 +34,14 @@ import {
   tickFieldEffect,
   triggerEjectPacks,
   replaceInSlot,
-  triggerEmergencyExit
+  triggerEmergencyExit,
+  runEatBerryRules
 } from './turn/TurnShared';
 
 import { checkImmobilization } from './turn/TurnImmobilization';
 import { executeMoveAction, spendMovePP } from './turn/TurnMoveExecutor';
-import { recordRolls, rollFor, type Roll } from './rolls';
-import { isBerryItem, toPsId, withShowdownData } from './psMoves';
+import { recordRolls, type Roll } from './rolls';
+import { toPsId, withShowdownData } from './psMoves';
 import { applyTransformation, markTransformationUsed, transformationOption, type Transformation } from './transformations';
 
 interface TurnResolutionResult {
@@ -641,85 +643,25 @@ function runTurn(
       addResidual(residualOrderOf('terrain', `${activeTerrain}terrain`, rule), c, () => runFor(c, [rule]));
     }
 
-    // Ability rules (Speed Boost 28.2, Rain Dish 1, Shed Skin 5.3...)
-    for (const rule of turnEndRules(abTriggers)) {
+    // Ability rules (Speed Boost 28.2, Rain Dish 1, Shed Skin 5.3, Harvest, Healer, Pickup...); none while the ability is
+    // suppressed (PS Neutralizing Gas / Gastro Acid: no handlers)
+    for (const rule of turnEndRules(isAbilitySuppressed(c, engineContext) ? [] : abTriggers)) {
       addResidual(residualOrderOf('ability', c.ability_id || c.custom_ability?.name, rule), c, () => runFor(c, [rule]));
     }
 
-    // Cud Chew berry re-consumption (PS cudchew onResidualOrder 28, sub 2)
-    if (c.cud_chew_berry && session.round === c.cud_chew_turn) addResidual(residualOrderOf('ability', 'cudchew'), c, () => {
-      const originalBerry = c.cud_chew_berry;
-      delete c.cud_chew_berry;
-      delete c.cud_chew_turn;
-      
+    // A Berry saved to eat again (eat_berry_later: PS cudchew.onResidual) is eaten at the end of the turn it was saved
+    // for, in the slot the rule gave: the saved berry's rules run with no HP check, then the eater's on_eat_berry
+    const saved = c.saved_berry;
+    if (saved && session.round === saved.round) addResidual(residualOrderOf('ability', '', { event: { parameters: saved } }), c, () => {
+      delete c.saved_berry;
       // The saved berry's official rules (the holder's current item may be something else by now)
-      const rules = getItemTriggers({ held_item_id: originalBerry });
-      if (rules.length > 0) {
-        const rulesToRun = rules.map((r: any) => ({ ...r, conditions: [] }));
-        const res = runRules('on_hp_drops_below', rulesToRun, { attacker: c, activeCombatants: activeStates, session });
-        applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
-        
-        if (checkDynamicProperty(c, engineContext, 'cheek_pouch_active')) {
-          const cheekHeal = Math.floor(c.max_hp / 3) // PS cheekpouch.onEatItem: heal(baseMaxhp / 3);
-          c.current_hp = Math.min(c.max_hp, c.current_hp + cheekHeal);
-          hpUpdates[c.id] = c.current_hp;
-          const abName = abilityLabel(c, 'Cheek Pouch');
-          nextLogs.push(`🐹 ${abName} restored additional HP! (+${cheekHeal} HP)`);
-        }
-        const abChewName = abilityLabel(c, 'Cud Chew');
-        nextLogs.push(`🐮 ${logName} ate its saved ${formatAbilityName(originalBerry)} via ${abChewName}!`);
-      }
-    });
-
-    // Harvest berry restoration (PS harvest onResidualOrder 28, sub 2)
-    if (checkDynamicProperty(c, engineContext, 'harvest_active')) addResidual(residualOrderOf('ability', 'harvest'), c, () => {
-      // PS harvest.onResidual: `!pokemon.item && items.get(pokemon.lastItem).isBerry` (an eaten item is last_item)
-      const last = c.last_item || (c.held_item_consumed ? c.held_item_id : null);
-      if ((c.held_item_id && !c.held_item_consumed) || !isBerryItem(last)) return;
-      const isSun = weatherMatches(effectiveWeather, 'sun');
-      if (rollFor(`harvest_${c.id}`, `${logName}'s Harvest restores its berry?`, { chance: isSun ? 100 : 50 })) {
-        // the same as Recycle's restore_item (PS pokemon.setItem(lastItem))
-        if (c.held_item && toPsId(c.held_item.id || c.held_item.name) !== toPsId(last)) c.held_item = null;
-        Object.assign(c, { held_item_id: last, held_item_consumed: false, item_lost: false });
-        delete c.last_item;
-        const abName = abilityLabel(c, 'Harvest');
-        const itemName = formatAbilityName(c.held_item_id || 'Berry');
-        nextLogs.push(`🍎 ${logName}'s ${abName} harvested a ${itemName}!`);
-      }
-    });
-
-    // PS pickup.onResidual (order 28, sub 2): with no item, take one another active Pokémon used up this turn (its
-    // lastItem; this.sample of several -> the table picks)
-    if (checkDynamicProperty(c, engineContext, 'pickup_active')) addResidual(residualOrderOf('ability', 'pickup'), c, () => {
-      if (c.current_hp <= 0 || (c.held_item_id && !c.held_item_consumed)) return;
-      const pool = activeStates.filter((o: any) => o.id !== c.id && o.current_hp > 0 && o.used_item_this_turn && o.last_item);
-      if (pool.length === 0) return;
-      const pick = rollFor(`pickup_${c.id}`, `Whose used item does ${logName}'s Pickup find?`,
-        { choices: pool.map((o: any) => ({ value: o.id, label: `${o.name || o.species_id} (${formatAbilityName(o.last_item)})` })) });
-      const from = pool.find((o: any) => o.id === pick) || pool[0];
-      Object.assign(c, { held_item_id: from.last_item, held_item: null, held_item_consumed: false, item_lost: false });
-      delete from.last_item;
-      nextLogs.push(`🎒 ${logName}'s ${abilityLabel(c, 'Pickup')} found ${formatAbilityName(c.held_item_id)}!`);
-    });
-
-    // Healer status curing (PS healer onResidualOrder 5, sub 3)
-    if (checkDynamicProperty(c, engineContext, 'healer_active')) addResidual(residualOrderOf('ability', 'healer'), c, () => {
-      const activeAllies = activeStates.filter((other: any) => other.side === c.side && other.id !== c.id && other.current_hp > 0);
-      const alliesWithStatus = activeAllies.filter((other: any) => other.status_conditions && other.status_conditions.length > 0);
-      if (alliesWithStatus.length > 0 && rollFor(`healer_${c.id}`, `${logName}'s Healer cures an ally?`, { chance: 30 })) {
-        const pick = rollFor(`healerTarget_${c.id}`, `Which ally does ${logName}'s Healer cure?`, {
-          choices: alliesWithStatus.map((a: any) => ({ value: a.id, label: `${a.name || a.species_id} (${a.status_conditions.map((s: any) => s.type).join(', ')})` }))
-        });
-        const targetAlly = alliesWithStatus.find((a: any) => a.id === pick) || alliesWithStatus[0];
-        // PS healer onResidual: cureStatus() = the major status
-        const condIndex = targetAlly.status_conditions.findIndex((cond: any) => isMajorStatus(cond.type));
-        if (condIndex !== -1) {
-          const removed = targetAlly.status_conditions.splice(condIndex, 1)[0];
-          statusUpdates[targetAlly.id] = targetAlly.status_conditions;
-          const abName = abilityLabel(c, 'Healer');
-          nextLogs.push(`💖 ${logName}'s ${abName} cured ${targetAlly.name}'s ${removed.type}!`);
-        }
-      }
+      const rules = getItemTriggers({ held_item_id: saved.item });
+      if (rules.length === 0) return;
+      const res = runRules('on_hp_drops_below', rules.map((r: any) => ({ ...r, conditions: [] })), { attacker: c, activeCombatants: activeStates, session });
+      applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+      runEatBerryRules(c, saved.item, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, true);
+      nextLogs.push(String(saved.eat_text || '🫐 [name] ate its saved [item]!').replace(/\[name\]/g, logName)
+        .replace(/\[item\]/g, formatAbilityName(saved.item)).replace(/\[ability\]/g, abilityLabel(c)));
     });
 
     // Each status: its countdown and its own effect share its slot (PS: duration-- when its handler comes up)

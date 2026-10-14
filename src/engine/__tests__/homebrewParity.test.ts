@@ -10,7 +10,7 @@ import { WeatherMechanics, SideConditionMechanics } from '../data/fields';
 import { StatusMechanics } from '../data/statuses';
 import { AbilityMechanics } from '../data/abilities';
 import { resolveTurn } from '../TurnResolver';
-import { handleFaintAbilities, revertCombatantState } from '../turn/TurnShared';
+import { checkAndTriggerHPMilestones, handleFaintAbilities, revertCombatantState } from '../turn/TurnShared';
 
 // PROJECT_STANDARDS §2: a homebrew ability built only from a property behaves like the official one.
 const mon = (id: string, extra: Record<string, any> = {}): any => ({
@@ -331,7 +331,6 @@ describe('homebrew parity for engine properties', () => {
       expect(has('choice_lock_active', 'choice_lock')).toBe(true);
       expect(has('corrosion', 'corrosion_active')).toBe(true);
       expect(has('dancer', 'dancer_active')).toBe(true);
-      expect(has('cud_chew', 'cud_chew_active')).toBe(true);
     });
   });
 
@@ -450,6 +449,77 @@ describe('homebrew parity for engine properties', () => {
       const brew = play(custom({ category: 'status', power: 0, flags: ['ability_swap'] }), locked);
       expect(brew.res.logs.some((l: string) => l.includes('failed due to'))).toBe(true);
       expect(play(custom({ category: 'status', power: 0, flags: [] }), locked).res.logs.some((l: string) => l.includes('failed due to'))).toBe(false);
+    });
+  });
+
+  describe('end-of-turn abilities are rules (CLEANUP_PLAN 3.4; PS harvest / healer / pickup / cheekpouch / cudchew)', () => {
+    const p = (id: string, side: 'player' | 'opponent', extra: Record<string, any> = {}) => mon(id, { side, name: id.toUpperCase(), current_hp: 100, max_hp: 100, ability_id: 'none', ...extra });
+    const endTurn = (team: any[], answers: Record<string, any> = {}, field: any = {}) => {
+      const res = resolveTurn(team, team, { round: 1, active_pokemon_ids: team.map(c => c.id), field_effects: field, queued_actions: {} }, answers);
+      return { res, of: (id: string) => (res.updatedCombatants || []).find((c: any) => c.id === id), asked: (key: string) => (res.rolls || []).some((r: any) => r.key === key) };
+    };
+    const brew = (...rules: Rule[]) => ({ ability_id: 'homebrew', custom_ability: homebrew(...rules) });
+    const eaten = { held_item_id: 'sitrus-berry', held_item_consumed: true };
+
+    it('Harvest: official is sure in sun and a roll otherwise; a homebrew "Harvest in rain" is sure in rain', () => {
+      expect(endTurn([p('h', 'player', { ability_id: 'harvest', ...eaten })], {}, { weather: 'Sunshine' }).of('h').held_item_consumed).toBe(false);
+      const clear = endTurn([p('h', 'player', { ability_id: 'harvest', ...eaten })], { harvest_h: false });
+      expect(clear.asked('harvest_h')).toBe(true);
+      expect(clear.of('h').held_item_consumed).toBe(true);
+      expect(endTurn([p('h', 'player', { ability_id: 'harvest', held_item_id: 'leftovers' })]).asked('harvest_h')).toBe(false);
+      const rainHarvest = brew({ event: { id: 'on_turn_end', parameters: { residual_order: 28, residual_sub: 2 } }, conditions: [
+        { id: 'check_held_item', parameters: { target: 'self', operator: 'Used Up a Berry' } },
+        { id: 'check_weather', parameters: { operator: 'Equal To', weather_value: 'rain', target: 'field' } }
+      ], actions: [{ id: 'restore_item', parameters: { target: 'self' } }] });
+      expect(endTurn([p('h', 'player', { ...rainHarvest, ...eaten })], {}, { weather: 'Rain' }).of('h').held_item_consumed).toBe(false);
+      expect(endTurn([p('h', 'player', { ...rainHarvest, ...eaten })]).of('h').held_item_consumed).toBe(true);
+    });
+
+    it('Healer: official cures an ally on the 30% roll; a homebrew "Healer 50%" asks a 50% roll and cures the same way', () => {
+      const team = (healer: any) => [p('h', 'player', healer), p('ally', 'player', { status_conditions: [{ type: 'Burned' }] })];
+      const off = endTurn(team({ ability_id: 'healer' }), { healer_h: true });
+      expect(off.of('ally').status_conditions).toEqual([]);
+      expect(off.res.logs).toContain("💖 H's Healer cured ALLY's Burned!");
+      expect(endTurn(team({ ability_id: 'healer' }), { healer_h: false }).of('ally').status_conditions).toHaveLength(1);
+      const healer50 = brew({ event: { id: 'on_turn_end', parameters: { residual_order: 5, residual_sub: 3 } }, conditions: [
+        { id: 'check_status', parameters: { target: 'other_allies', operator: 'Any Status' } },
+        { id: 'check_chance', parameters: { chance: 50, override_key: 'healer' } }
+      ], actions: [{ id: 'cure_status', parameters: { target: 'other_allies', status_name: 'major' } }] });
+      const hb = endTurn(team(healer50), { healer_h: true });
+      expect(hb.res.rolls?.find((r: any) => r.key === 'healer_h')?.chance).toBe(50);
+      expect(hb.of('ally').status_conditions).toEqual([]);
+    });
+
+    it('Pickup: official and a homebrew take_used_item rule both pick up the item a foe used up this turn', () => {
+      for (const picker of [{ ability_id: 'pickup' }, brew({ event: { id: 'on_turn_end' }, conditions: [], actions: [{ id: 'take_used_item', parameters: {} }] })]) {
+        const r = endTurn([p('h', 'player', picker), p('foe', 'opponent', { held_item_id: null, last_item: 'sitrus-berry', used_item_this_turn: true })]);
+        expect(r.of('h').held_item_id).toBe('sitrus-berry');
+      }
+    });
+
+    it('Cheek Pouch and Cud Chew are on_eat_berry rules: official, and a homebrew "Big Cheeks" healing 1/2', () => {
+      const eatAt = (ability: any) => {
+        const c = p('c', 'player', { held_item_id: 'sitrus-berry', current_hp: 40, ...ability });
+        const hp: any = {}; const logs: string[] = [];
+        checkAndTriggerHPMilestones(c, [c], { round: 1 }, hp, {}, {}, logs, 60);
+        return { c, logs };
+      };
+      expect(eatAt({ ability_id: 'cheek-pouch' }).c.current_hp).toBe(40 + 25 + 33);
+      const big = brew({ event: { id: 'on_eat_berry' }, conditions: [], actions: [{ id: 'restore_hp', parameters: { target: 'self', heal_type: 'Percent Max HP', amount: '1/2' } }] });
+      expect(eatAt({ ...big, current_hp: 20 }).c.current_hp).toBe(20 + 25 + 50);
+      expect(eatAt({ ability_id: 'cud-chew' }).c.saved_berry).toMatchObject({ item: 'sitrus-berry', round: 2 });
+      const chew = brew({ event: { id: 'on_eat_berry' }, conditions: [], actions: [{ id: 'eat_berry_later', parameters: { residual_order: 28, residual_sub: 2 } }] });
+      expect(eatAt(chew).c.saved_berry).toMatchObject({ item: 'sitrus-berry', round: 2 });
+    });
+
+    it('older homebrew abilities saved with the removed flags (harvest_active, cheek_pouch...) keep working', () => {
+      expect(endTurn([p('h', 'player', { ...brew(passive('harvest_active')), ...eaten })], {}, { weather: 'Sunshine' }).of('h').held_item_consumed).toBe(false);
+    });
+
+    it('a suppressed ability has no end-of-turn rules (PS Neutralizing Gas: Harvest does nothing; bug fix for all)', () => {
+      const gas = p('gas', 'opponent', { ability_id: 'neutralizing-gas' });
+      expect(endTurn([p('h', 'player', { ability_id: 'harvest', ...eaten }), gas], {}, { weather: 'Sunshine' }).of('h').held_item_consumed).toBe(true);
+      expect(endTurn([p('s', 'player', { ability_id: 'speed-boost', turns_on_field: 2 }), gas]).of('s').stat_stages.speed ?? 0).toBe(0);
     });
   });
 });

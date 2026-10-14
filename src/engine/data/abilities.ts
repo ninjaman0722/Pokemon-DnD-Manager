@@ -887,34 +887,12 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS cheekpouch.onEatItem: this.heal(pokemon.baseMaxhp / 3)
   "cheek-pouch": [
     {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
+      "event": { "id": "on_eat_berry", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Cheek Pouch heals HP when eating held berries!"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "cheek_pouch_active",
-          "parameters": {}
-        }
-      ]
+      "actions": [{ "id": "restore_hp", "parameters": { "target": "self", "heal_type": "Percent Max HP", "amount": "1/3", "log_text": "🐹 [ability] restored additional HP! (+[amount] HP)" } }]
     }
   ],
   "chilling-neigh": koBoost("Attack"),
@@ -1125,19 +1103,12 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS cudchew.onEatItem / onResidual (order 28, sub 2): a Berry it eats is eaten again at the end of the next turn
   "cud-chew": [
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
+      "event": { "id": "on_eat_berry", "parameters": {} },
       "conditions": [],
-      "actions": [
-        {
-          "id": "cud_chew_active",
-          "parameters": {}
-        }
-      ]
+      "actions": [{ "id": "eat_berry_later", "parameters": { "residual_order": 28, "residual_sub": 2, "log_text": "🐮 [name] saved the digested [item] for later with [ability]!", "eat_text": "🐮 [name] ate its saved [item] via [ability]!" } }]
     }
   ],
   "curious-medicine": [
@@ -1927,35 +1898,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "galvanize": ateAbility("electric"),
+  // PS gluttony: a pinch Berry (25%) is eaten at 50% (berries' `hp <= maxhp / 2 && abilityState.gluttony`)
   "gluttony": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name] consumes low-HP berries early at 50% HP!"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "gluttony_active",
-          "parameters": {}
-        }
-      ]
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "berry_pinch_threshold", "parameters": { "threshold": 50 } }] }
   ],
   "good-as-gold": [
     {
@@ -2354,34 +2299,26 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "harvest": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "harvest_active",
-          "parameters": {}
-        }
-      ]
-    }
-  ],
+  // PS harvest.onResidual (order 28, sub 2): `if (this.field.isWeather(['sunnyday', 'desolateland']) ||
+  // this.randomChance(1, 2))` with no item and a Berry as its last used-up item: setItem(lastItem)
+  "harvest": [0, 1].map(rainy => ({
+    "event": { "id": "on_turn_end", "parameters": { "residual_order": 28, "residual_sub": 2 } },
+    "conditions": [
+      { "id": "check_held_item", "parameters": { "target": "self", "operator": "Used Up a Berry" } },
+      { "id": "check_weather", "parameters": { "operator": rainy ? "Not Equal To" : "Equal To", "weather_value": "sun", "target": "field" } },
+      ...(rainy ? [{ "id": "check_chance", "parameters": { "chance": 50, "override_key": "harvest" } }] : [])
+    ],
+    "actions": [{ "id": "restore_item", "parameters": { "target": "self", "log_text": "🍎 [name]'s [ability] harvested a [Item]!" } }]
+  })),
+  // PS healer.onResidual (order 5, sub 3): an ally with a major status, randomChance(3, 10): cureStatus()
   "healer": [
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "healer_active",
-          "parameters": {}
-        }
-      ]
+      "event": { "id": "on_turn_end", "parameters": { "residual_order": 5, "residual_sub": 3 } },
+      "conditions": [
+        { "id": "check_status", "parameters": { "target": "other_allies", "operator": "Any Status" } },
+        { "id": "check_chance", "parameters": { "chance": 30, "override_key": "healer" } }
+      ],
+      "actions": [{ "id": "cure_status", "parameters": { "target": "other_allies", "status_name": "major", "log_text": "💖 [user]'s [ability] cured [name]'s [status]!" } }]
     }
   ],
   "heatproof": [
@@ -3782,8 +3719,13 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   // PS data/abilities.ts pickup.onResidual (order 28.2): picks up an item another Pokémon used up this turn (TurnResolver)
+  // PS pickup.onResidual (order 28, sub 2): with no item, an item another Pokémon used up this turn
   "pickup": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "pickup_active", "parameters": {} }] }
+    {
+      "event": { "id": "on_turn_end", "parameters": { "residual_order": 28, "residual_sub": 2 } },
+      "conditions": [{ "id": "check_held_item", "parameters": { "target": "self", "operator": "No Item" } }],
+      "actions": [{ "id": "take_used_item", "parameters": { "log_text": "🎒 [name]'s [ability] found [item]!" } }]
+    }
   ],
   "piercing-drill": [
     {

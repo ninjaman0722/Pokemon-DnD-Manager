@@ -1510,8 +1510,8 @@ describe('Abilities Backlog Integration Tests', () => {
       };
       const res1 = resolveTurn([attacker, chewer], [attacker, chewer], session, {});
       const updatedChewer = res1.updatedCombatants!.find(c => c.id === 'chewer');
-      expect(updatedChewer.cud_chew_berry).toBe('sitrus-berry');
-      expect(updatedChewer.cud_chew_turn).toBe(2);
+      expect(updatedChewer.saved_berry?.item).toBe('sitrus-berry');
+      expect(updatedChewer.saved_berry?.round).toBe(2);
       
       const session2 = { 
         round: 2, 
@@ -1523,7 +1523,7 @@ describe('Abilities Backlog Integration Tests', () => {
       const res2 = resolveTurn([updatedChewer], [updatedChewer], session2, {});
       const finalChewer = res2.updatedCombatants!.find(c => c.id === 'chewer');
       expect(finalChewer.current_hp).toBeGreaterThan(40);
-      expect(finalChewer.cud_chew_berry).toBeUndefined();
+      expect(finalChewer.saved_berry).toBeUndefined();
     });
 
     it('Gale Wings adds priority to Flying moves at 100% HP', () => {

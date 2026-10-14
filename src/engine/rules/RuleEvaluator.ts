@@ -96,6 +96,7 @@ export const ENGINE_EVENTS = [
   { id: 'on_try_hit', label: "Just Before the User's Move Hits a Target (Brick Break breaking screens)" },
   { id: 'on_after_move', label: "After the User's Move Hits (once per move; damage = the move's total)" },
   { id: 'on_hit_taken', label: 'After Taking a Hit (own rules; not when abilities are bypassed)', parameters: [{ id: 'hit_result', label: 'Hit Result', type: 'select', options: ['Any', 'Blocked', 'Damaged'] }] },
+  { id: 'on_eat_berry', label: 'After It Eats a Berry (the berry is [item]; Cheek Pouch, Cud Chew)' },
   { id: 'on_protect_hit', label: "When Its Protection Stops a Move (a status named '<Move> Protected'; the attacker is the target: Spiky Shield)" },
   { id: 'on_foe_ko', label: 'After Its Damaging Move KOs a Pokémon (battle continues)' },
   { id: 'on_ally_faint', label: 'When An Ally Faints (the fainted ally is the target: Receiver)' },
@@ -133,7 +134,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_stat_stage', label: 'Entity Stat Stage Is', parameters: [target, { id: 'stat', label: 'Stat', type: 'select', options: ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed', 'Accuracy', 'Evasion', 'Any'] }, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'stage', label: 'Stage', type: 'number', min: -6, max: 6, default: 0 }] },
   { id: 'check_terrain', label: 'Current Terrain Is', parameters: [isOp, { id: 'value', label: 'Terrain', type: 'dynamic_list', list_source: 'terrain' }] },
   { id: 'check_attacker_is_ally', label: 'Attacker is Ally of User', parameters: [isOp] },
-  { id: 'check_held_item', label: 'Entity Holds Item', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: ['Any Item', 'No Item', 'Specific Item', 'Lost Its Item', 'A Berry', 'No Berry'] }, { id: 'item_name', label: 'Item Name', type: 'dynamic_list', list_source: 'item', depends_on: { field: 'operator', value: 'Specific Item' } }] },
+  { id: 'check_held_item', label: 'Entity Holds Item', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: ['Any Item', 'No Item', 'Specific Item', 'Lost Its Item', 'A Berry', 'No Berry', 'Used Up a Berry'] }, { id: 'item_name', label: 'Item Name', type: 'dynamic_list', list_source: 'item', depends_on: { field: 'operator', value: 'Specific Item' } }] },
   { id: 'check_move_category', label: 'Move Category Is', parameters: [isOp, { id: 'value', label: 'Category', type: 'dynamic_list', list_source: 'move_category' }] },
   { id: 'check_move_type', label: 'Move Type Is', parameters: [isOp, { id: 'value', label: 'Type', type: 'dynamic_list', list_source: 'type' }] },
   { id: 'check_side_condition', label: 'Side Condition Is on the Entity\'s Side (Tailwind)', parameters: [target, { id: 'condition', label: 'Side Condition', type: 'string', placeholder: 'e.g. Tailwind' }, { id: 'operator', label: 'Operator', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
@@ -271,7 +272,7 @@ const engineState = (context: EvaluationContext) => ({ session: context.session,
 /** Gluttony-style effects move a 25% berry threshold (to 50% unless the rule says otherwise). */
 function adjustedThreshold(c: any, threshold: number, context: EvaluationContext): number {
   if (threshold !== 25 || context.isEvaluatingPassive) return threshold;
-  const acts = getPassiveActionParameters(c, engineState(context), 'gluttony_active');
+  const acts = getPassiveActionParameters(c, engineState(context), 'berry_pinch_threshold');
   if (acts.length === 0) return threshold;
   const custom = parseFloat(acts[0].parameters?.threshold);
   return !isNaN(custom) ? custom : 50;
@@ -661,6 +662,8 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       if (op === 'No Berry') return !berry;
       // Used or lost its item since it came in and holds none now (PS unburden volatile + onModifySpe `!pokemon.item`)
       if (op === 'Lost Its Item') return !!resolved.item_lost && (!held || !!resolved.held_item_consumed);
+      // Holds nothing and the item it last used up is a Berry (PS harvest: `!pokemon.item && lastItem.isBerry`)
+      if (op === 'Used Up a Berry') return !held && isBerryItem(resolved.last_item || (resolved.held_item_consumed ? resolved.held_item_id : null));
       return false;
     }
 
@@ -1017,6 +1020,8 @@ function statusDamageModifier(t: CombatantState, kind: string, amount: number, c
 
 /** Names for the built-in status rolls (StatusMechanics override keys). */
 const CHANCE_LABELS: Record<string, string> = {
+  harvest: 'its Harvest restores its berry',
+  healer: 'its Healer cures an ally',
   willThaw: 'thaws out',
   shedSkin: 'Shed Skin cures its status',
   isImmobilizedByLove: 'is immobilized by love',
@@ -1336,7 +1341,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
             continue;
           }
           result.healingApplied.push({ targetId: t.id, amount: heal });
-          result.badges.push(params.log_text ? fillLog(params.log_text, { '[name]': nameOf(t), '[amount]': String(heal) }) : `💚 ${nameOf(t)} restored ${heal} HP!`);
+          result.badges.push(params.log_text ? fillLog(params.log_text, { '[name]': nameOf(t), '[amount]': String(heal), '[ability]': abilityLabel(user) }) : `💚 ${nameOf(t)} restored ${heal} HP!`);
         }
         break;
       }
@@ -1441,12 +1446,13 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
               if (back) result.statModifications.push({ targetId: t.id, stat, stages: -back, sourceId: t.id });
             }
           }
+          const curedTypes = t.status_conditions.filter((sc: any) => !kept.includes(sc)).map((sc: any) => sc.type);
           t.status_conditions = kept;
           if (t.status_conditions.length < before) {
             // A Substitute lives in substitute_hp too (PS removeVolatile('substitute'): Tidy Up)
             if (t.substitute_hp && !t.status_conditions.some((sc: any) => statusId(sc.type) === 'substitute')) delete t.substitute_hp;
             result.badges.push(fillLog(params.log_text || `✨ ${nameOf(t)} was cured of their status!`, {
-              '[name]': nameOf(t), '[ability]': abilityLabel(user)
+              '[name]': nameOf(t), '[ability]': abilityLabel(user), '[user]': nameOf(user), '[status]': curedTypes.join(', ')
             }));
           }
         }
@@ -1776,8 +1782,38 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           if (t.held_item && slug(t.held_item.id || t.held_item.name) !== slug(last)) t.held_item = null;
           Object.assign(t, { held_item_id: last, held_item_consumed: false, item_lost: false });
           delete t.last_item;
-          result.badges.push(fillLog(params.log_text || '♻️ [name] found one [item]!', { '[name]': nameOf(t), '[item]': String(last).replace(/-/g, ' ') }));
+          result.badges.push(fillLog(params.log_text || '♻️ [name] found one [item]!', {
+            '[name]': nameOf(t), '[item]': String(last).replace(/-/g, ' '), '[Item]': formatAbilityName(String(last)), '[ability]': abilityLabel(t)
+          }));
         }
+        break;
+      }
+
+      // PS pickup.onResidual: with no item, take an item another active Pokémon used up this turn (its lastItem; several:
+      // this.sample, so the table picks)
+      case 'take_used_item': {
+        if (user.current_hp <= 0 || (user.held_item_id && !user.held_item_consumed)) break;
+        const pool = combatantsOf(context).filter((o: any) => o.id !== user.id && o.current_hp > 0 && o.used_item_this_turn && o.last_item);
+        if (pool.length === 0) break;
+        const pick = rollFor(`pickup_${user.id}`, `Whose used item does ${userName}'s ${abilityLabel(user)} find?`,
+          { choices: pool.map((o: any) => ({ value: o.id, label: `${nameOf(o)} (${formatAbilityName(o.last_item)})` })) }, context.dmOverrides);
+        const from = pool.find((o: any) => o.id === pick) || pool[0];
+        Object.assign(user, { held_item_id: from.last_item, held_item: null, held_item_consumed: false, item_lost: false });
+        delete from.last_item;
+        result.badges.push(fillLog(params.log_text || '🎒 [name] found [item]!', { '[name]': userName, '[ability]': abilityLabel(user), '[item]': formatAbilityName(String(user.held_item_id)) }));
+        break;
+      }
+
+      // PS cudchew.onEatItem: the Berry just eaten (on_eat_berry) is eaten again at the end of the next turn, in this
+      // residual slot (TurnResolver); not the second eating itself
+      case 'eat_berry_later': {
+        const berry = context.actionDetails?.berry;
+        if (!berry || context.actionDetails?.saved_berry) break;
+        user.saved_berry = {
+          item: berry, round: (Number(context.session?.round) || 1) + 1, eat_text: params.eat_text,
+          residual_order: params.residual_order, residual_sub: params.residual_sub
+        };
+        result.badges.push(fillLog(params.log_text || '🫐 [name] saved its [item] for later!', { '[name]': userName, '[ability]': abilityLabel(user), '[item]': formatAbilityName(String(berry)) }));
         break;
       }
 

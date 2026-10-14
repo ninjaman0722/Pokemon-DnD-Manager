@@ -1,8 +1,8 @@
 import { broadcastBattleEvent, evaluateAllConditions, itemUsedUp, runRules, suppressingSecondaries } from '../rules/RuleEvaluator';
 import {
   abilityLabel,
-  formatAbilityName,
   checkDynamicProperty,
+  isAbilitySuppressed,
   getPassiveActionParameters,
   getMovePassiveParams,
   resolveCustomAbilityLog
@@ -252,6 +252,20 @@ export function triggerEmergencyExit(c: any, previousHp: number | undefined, pen
   nextLogs.push(`🏃 ${c.name}'s ${abName} activated! It prepared to pivot out!`);
 }
 
+/**
+ * The eater's on_eat_berry rules (PS runEvent('EatItem'): Cheek Pouch, Cud Chew), unless its ability is suppressed.
+ * `saved`: the second eating of a berry saved by eat_berry_later (it isn't saved again).
+ */
+export function runEatBerryRules(c: any, berry: string, activeStates: any[], session: any, hpUpdates: any, statusUpdates: any,
+  statStageUpdates: any, nextLogs: string[], saved = false) {
+  const engineContext = engineContextOf(session, activeStates);
+  if (isAbilitySuppressed(c, engineContext)) return;
+  const res = runRules('on_eat_berry', getAbilityTriggers(c), {
+    attacker: c, activeCombatants: activeStates, session, actionDetails: { berry, saved_berry: saved }
+  });
+  applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
+}
+
 export function checkAndTriggerHPMilestones(
   c: any,
   activeStates: any[],
@@ -329,8 +343,9 @@ export function checkAndTriggerHPMilestones(
           if (deferBerries && heals(r) === !forceDeferred) return false;
           const threshold = r.event.parameters?.threshold || 50;
           let finalThreshold = threshold;
-          if (threshold === 25 && checkDynamicProperty(c, engineContext, 'gluttony_active')) {
-            finalThreshold = 50;
+          // PS gluttony: a 25% pinch Berry at 50% (berry_pinch_threshold)
+          if (threshold === 25 && checkDynamicProperty(c, engineContext, 'berry_pinch_threshold')) {
+            finalThreshold = Number(getPassiveActionParameters(c, engineContext, 'berry_pinch_threshold')[0]?.parameters?.threshold) || 50;
           }
           if (prevPct !== undefined) {
             return prevPct > finalThreshold && pct <= finalThreshold;
@@ -344,22 +359,8 @@ export function checkAndTriggerHPMilestones(
         const res = runRules('on_hp_drops_below', rulesToRun, { attacker: c, activeCombatants: activeStates, session });
         applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
 
-        if (c.held_item_consumed && isBerry) {
-          // PS cheekpouch.onEatItem: this.heal(), which Heal Block stops (healblock.onTryHeal)
-          if (checkDynamicProperty(c, engineContext, 'cheek_pouch_active') && !checkDynamicProperty(c, engineContext, 'block_healing')) {
-            const cheekHeal = Math.floor(c.max_hp / 3) // PS cheekpouch.onEatItem: heal(baseMaxhp / 3);
-            c.current_hp = Math.min(c.max_hp, c.current_hp + cheekHeal);
-            hpUpdates[c.id] = c.current_hp;
-            const abName = abilityLabel(c, 'Cheek Pouch');
-            nextLogs.push(`🐹 ${abName} restored additional HP! (+${cheekHeal} HP)`);
-          }
-          if (checkDynamicProperty(c, engineContext, 'cud_chew_active')) {
-            c.cud_chew_berry = originalItem;
-            c.cud_chew_turn = (session.round || 1) + 1;
-            const abName = abilityLabel(c, 'Cud Chew');
-            nextLogs.push(`🐮 ${c.name} saved the digested ${formatAbilityName(originalItem)} for later with ${abName}!`);
-          }
-        }
+        // PS runEvent('EatItem'): the eater's on_eat_berry rules (Cheek Pouch, Cud Chew)
+        if (c.held_item_consumed && isBerry) runEatBerryRules(c, originalItem, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
       }
     }
   }

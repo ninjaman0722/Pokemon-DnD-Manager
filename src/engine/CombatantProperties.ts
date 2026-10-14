@@ -328,11 +328,6 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
     ]
   },
   {
-    id: 'cud_chew_active',
-    label: 'Cud Chew Active',
-    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
-  },
-  {
     id: 'electromorphosis_active',
     label: 'Electromorphosis Active',
     parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
@@ -360,21 +355,6 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
   {
     id: 'good_as_gold_active',
     label: 'Good As Gold Active',
-    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
-  },
-  {
-    id: 'harvest_active',
-    label: 'Harvest Active',
-    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
-  },
-  {
-    id: 'pickup_active',
-    label: 'Pickup Active',
-    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
-  },
-  {
-    id: 'healer_active',
-    label: 'Healer Active',
     parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
   }
 ];
@@ -437,8 +417,6 @@ const RULE_ALIASES: Record<string, string> = {
   trap_opponents: 'shadow_tag_trap',
   choice_lock_active: 'choice_lock',
   corrosion: 'corrosion_active',
-  cheek_pouch: 'cheek_pouch_active',
-  cud_chew: 'cud_chew_active',
   dancer: 'dancer_active',
   disguise: 'disguise_active'
 };

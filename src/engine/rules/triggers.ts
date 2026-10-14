@@ -3,10 +3,25 @@ import { ItemMechanics } from '../data/items';
 import { statusRules } from './ruleHelpers';
 import type { Rule } from './RuleEvaluator';
 
+/**
+ * Ability flags older homebrew abilities were saved with whose behaviour is now the official ability's rules
+ * (CLEANUP_PLAN 3.4): a passive rule holding only such a flag reads as those rules.
+ */
+const LEGACY_FLAG_ABILITIES: Record<string, string> = {
+  harvest_active: 'harvest', healer_active: 'healer', pickup_active: 'pickup', cheek_pouch_active: 'cheek-pouch',
+  cheek_pouch: 'cheek-pouch', cud_chew_active: 'cud-chew', cud_chew: 'cud-chew', gluttony_active: 'gluttony'
+};
+const legacyRules = (rules: Rule[]): Rule[] => !rules.some(r => r.event?.id === 'passive' && r.actions?.some(a => LEGACY_FLAG_ABILITIES[a.id]))
+  ? rules
+  : rules.flatMap(r => {
+    const legacy = r.event?.id === 'passive' && r.actions?.length === 1 ? LEGACY_FLAG_ABILITIES[r.actions[0].id] : undefined;
+    return legacy ? AbilityMechanics[legacy] : [r];
+  });
+
 /** A combatant's ability rules: its campaign ability's rules when it has some, otherwise the official ones. */
 export function getAbilityTriggers(c: any): Rule[] {
   const custom = c?.custom_ability?.triggers || c?.ability?.triggers;
-  if (custom?.length) return custom;
+  if (custom?.length) return legacyRules(custom);
   const id = (c?.ability_id || '').toLowerCase();
   return (id && AbilityMechanics[id]) || [];
 }
