@@ -13,6 +13,8 @@ interface CatchParams {
   baseCatchRate: number;
   /** The ball's catch multiplier (engine/catching.ts ballCatch: its on_catch_attempt rules). */
   ballBonus: number;
+  /** Added to the catch rate before the multipliers (catch_rate_modifier: Heavy Ball); the rate stays at least 1. */
+  rateModifier?: number;
   /** The ball always catches (auto_catch: Master Ball). */
   autoCatch?: boolean;
   statusBonus: number;
@@ -39,7 +41,7 @@ interface CatchResults {
  */
 export function calculateCatchMechanics(params: CatchParams): CatchResults {
   const {
-    hpMax, hpCurrent, baseCatchRate, ballBonus, autoCatch, statusBonus, isShiny, additionalModifier
+    hpMax, hpCurrent, baseCatchRate, ballBonus, rateModifier = 0, autoCatch, statusBonus, isShiny, additionalModifier
   } = params;
 
   // Safety check to prevent divide-by-zero
@@ -65,7 +67,8 @@ export function calculateCatchMechanics(params: CatchParams): CatchResults {
   const hpFactor = ((3 * hpMax) - (2 * hpCurrent)) / (3 * hpMax);
   const shinyBonus = isShiny ? 3 : 1;
 
-  const rate = hpFactor * baseCatchRate * ballBonus * statusBonus * shinyBonus;
+  const ballRate = rateModifier ? Math.max(1, Number(baseCatchRate) + Number(rateModifier)) : baseCatchRate;
+  const rate = hpFactor * ballRate * ballBonus * statusBonus * shinyBonus;
   const aCurrent = Number.isFinite(rate) ? rate : 0;
 
   // ==========================================

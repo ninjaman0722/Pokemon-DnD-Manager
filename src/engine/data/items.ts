@@ -94,6 +94,12 @@ export const POKE_BALLS = ['poke-ball', 'great-ball', 'ultra-ball', 'master-ball
 const catchBall = (multiplier: number): Rule[] => [
   { event: { id: "on_catch_attempt", parameters: {} }, conditions: [], actions: [{ id: "catch_multiplier", parameters: { multiplier } }] }
 ];
+// A multiplier (a number or a formula: [user] = the wild Pokémon, [target] = the thrower's) when the conditions hold
+const catchWhen = (multiplier: number | string, conditions: Rule['conditions'] = []): Rule =>
+  ({ event: { id: "on_catch_attempt", parameters: {} }, conditions, actions: [{ id: "catch_multiplier", parameters: { multiplier } }] });
+// A situation the app doesn't track: the DM ticks it in the catch assistant
+const situation = (name: string) => [{ id: "check_catch_situation", parameters: { operator: "Equal To", situation: name } }];
+const ofType = (type: string) => [{ id: "check_type", parameters: { target: "self", operator: "Equal To", type_value: type } }];
 
 // Helper to create Speed-halving EV training items
 // PS data/items.ts machobrace / power items: onModifySpe chainModify(0.5), ignoreKlutz
@@ -826,38 +832,60 @@ export const ItemMechanics: Record<string, Rule[]> = {
 
   // --- CATCH ITEMS (POKE BALLS) ---
   // A ball's catch data are on_catch_attempt rules (engine/catching.ts ballCatch): the last catch_multiplier whose
-  // conditions hold on the Pokémon being caught (self), and auto_catch. Catching stays the d20 DC system
-  // (utils/catchFormula.ts); these are the multipliers it always used. Balls without rules have no catch data yet.
+  // conditions hold on the Pokémon being caught (self), catch_rate_modifier (summed) and auto_catch. Catching stays the
+  // d20 DC system (utils/catchFormula.ts): a ball's game multiplier scales the catch rate the DC comes from, the same
+  // way for every ball. Multipliers are the Gen 9 (Scarlet / Violet) ones (Bulbapedia "Catch rate", Poké Ball
+  // effectiveness); PS has no catching. Situations the app doesn't track are DM checkboxes (check_catch_situation).
   "poke-ball": catchBall(1),
   "great-ball": catchBall(1.5),
   "ultra-ball": catchBall(2),
   "master-ball": [{ event: { id: "on_catch_attempt", parameters: {} }, conditions: [], actions: [{ id: "auto_catch", parameters: {} }] }],
-  "safari-ball": [],
-  "net-ball": [],
-  "dive-ball": [],
-  "nest-ball": [],
-  "repeat-ball": [],
-  "timer-ball": [],
-  "luxury-ball": [],
-  "premier-ball": [],
-  "dusk-ball": [],
-  "heal-ball": [],
-  "quick-ball": [],
-  "fast-ball": [],
-  "level-ball": [],
-  "lure-ball": [],
-  "heavy-ball": [],
-  "love-ball": [],
-  "friend-ball": [],
-  "moon-ball": [],
-  "sport-ball": [],
-  "dream-ball": [],
+  // x1.5 in Gen 2-7 and BDSP; x1 in Sword / Shield and Scarlet / Violet
+  "safari-ball": catchBall(1),
+  // x3.5 on a Water or Bug type
+  "net-ball": [catchWhen(3.5, ofType("Water")), catchWhen(3.5, ofType("Bug"))],
+  // x3.5 on a Pokémon in or on water (underwater, surfing, fishing)
+  "dive-ball": [catchWhen(3.5, situation("In or On Water"))],
+  // Gen 8+: (41 - level) / 10 below level 30 (x4 at level 1), x1 from level 30
+  "nest-ball": [catchWhen("1 + ([user.level] < 30) * ((41 - [user.level]) / 10 - 1)")],
+  // x3.5 on a species already caught (the app has no Pokédex: the DM ticks it)
+  "repeat-ball": [catchWhen(3.5, situation("Caught Before"))],
+  // Gen 5+: 1 + turns passed * 1229/4096, at most x4 (x1 on the first turn)
+  "timer-ball": [catchWhen("min(4, 1 + ([battle.turn] - 1) * 1229 / 4096)")],
+  "luxury-ball": catchBall(1),
+  "premier-ball": catchBall(1),
+  // Gen 7+: x3 at night or in a cave
+  "dusk-ball": [catchWhen(3, situation("Night or Cave"))],
+  "heal-ball": catchBall(1),
+  // Gen 5+: x5 on the first turn of the battle
+  "quick-ball": [catchWhen("1 + 4 * ([battle.turn] <= 1)")],
+  // x4 on a species with base Speed 100 or more
+  "fast-ball": [catchWhen("1 + 3 * ([user.base.speed] >= 100)")],
+  // The thrower's Pokémon's level: higher x2, more than double x4, four times or more x8
+  "level-ball": [catchWhen("1 + ([target.level] > [user.level]) + 2 * ([target.level] > 2 * [user.level]) + 4 * ([target.level] >= 4 * [user.level])")],
+  // Gen 8-9: x4 on a Pokémon hooked while fishing; Scarlet / Violet: also on one in or on water
+  "lure-ball": [catchWhen(4, situation("Fishing")), catchWhen(4, situation("In or On Water"))],
+  // Gen 7+: adds to the catch rate by weight (< 100 kg -20, 200 kg +20, 300 kg +30); the rate stays at least 1 (USUM)
+  "heavy-ball": [{ event: { id: "on_catch_attempt", parameters: {} }, conditions: [],
+    actions: [{ id: "catch_rate_modifier", parameters: { amount: "-20 * ([user.weight] < 100) + 20 * ([user.weight] >= 200) + 10 * ([user.weight] >= 300)" } }] }],
+  // Gen 7+: x8 when the thrower's Pokémon is the same species and the opposite gender
+  "love-ball": [catchWhen(8, [{ id: "check_same_species", parameters: { target: "target", operator: "Equal To" } },
+    { id: "check_same_gender", parameters: { operator: "Not Equal To" } }])],
+  "friend-ball": catchBall(1),
+  // x4 on a species that evolves with a Moon Stone (PS data/pokedex.ts evoItem "Moon Stone": their prevos)
+  "moon-ball": ["nidorina", "nidorino", "clefairy", "jigglypuff", "skitty", "munna"].map(species =>
+    catchWhen(4, [{ id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: species } }])),
+  // x1.5 in Gen 2-7 and BDSP; x1 in Sword / Shield and Scarlet / Violet
+  "sport-ball": catchBall(1),
+  // Gen 8+: x4 on a sleeping Pokémon
+  "dream-ball": [catchWhen(4, [{ id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "sleep" } }])],
   // x5 on an Ultra Beast (PS pokedex tag), x0.1 on anything else
   "beast-ball": [...catchBall(0.1), { event: { id: "on_catch_attempt", parameters: {} },
     conditions: [{ id: "check_species_tag", parameters: { target: "self", operator: "Equal To", tag: "ultrabeast" } }],
     actions: [{ id: "catch_multiplier", parameters: { multiplier: 5 } }] }],
-  "cherish-ball": [],
-  "park-ball": [],
+  "cherish-ball": catchBall(1),
+  // Always catches (Pal Park)
+  "park-ball": [{ event: { id: "on_catch_attempt", parameters: {} }, conditions: [], actions: [{ id: "auto_catch", parameters: {} }] }],
 
   // --- OTHER UTILITY / DECORATIVE ITEMS (EMPTY TRIGGERS) ---
   "belue-berry": [],

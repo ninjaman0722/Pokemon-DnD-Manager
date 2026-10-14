@@ -30,6 +30,7 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
   // box gives the simulated Pokémon the ultrabeast tag (Beast Ball)
   const ball = ballCatch(simBall, {
     name: pokemon.name, types: pokemon.types, tags: simIsUltraBeast ? ['ultrabeast'] : [],
+    weight: pokemon.weight, base_stats: pokemon.base_stats,
     status_conditions: simStatus === 'none' ? [] : [{ type: simStatus }]
   });
   const hpMax = 100;
@@ -40,6 +41,7 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
     hpCurrent,
     baseCatchRate: pokemon.catch_rate || 45,
     ballBonus: ball.multiplier,
+    rateModifier: ball.rateModifier,
     autoCatch: ball.autoCatch,
     statusBonus: getStatusBonus(simStatus),
     isShiny: simIsShiny,

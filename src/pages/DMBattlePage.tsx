@@ -889,6 +889,7 @@ export default function DMBattlePage() {
         setSelectedCapturer={setSelectedCapturer}
         combatants={combatants}
         handleCaptureSuccess={handleCaptureSuccess}
+        round={session.round || 1}
       />
 
 

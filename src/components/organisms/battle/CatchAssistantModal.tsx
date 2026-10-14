@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Modal } from '../../atoms/Modal';
 import { Typography } from '../../atoms/Typography';
 import { Button } from '../../atoms/Button';
 import { Select } from '../../atoms/Select';
 import { Sprite } from '../../atoms/PokemonSprite';
+import { Checkbox } from '../../atoms/Checkbox';
 import { calculateCatchMechanics } from '../../../utils/catchFormula';
-import { ballCatch, ballLabel, catchBalls } from '../../../engine/catching';
+import { ballCatch, ballLabel, ballSituations, catchBalls } from '../../../engine/catching';
 import type { Combatant } from '../PokemonCombatCard';
 
 interface CatchAssistantModalProps {
@@ -18,6 +19,8 @@ interface CatchAssistantModalProps {
   setSelectedCapturer: (capturer: string) => void;
   combatants: Combatant[];
   handleCaptureSuccess: (activeCatch: Combatant, selectedCapturer: string) => void;
+  /** The battle's round (Quick Ball, Timer Ball). */
+  round?: number;
 }
 
 export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
@@ -30,7 +33,10 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
   setSelectedCapturer,
   combatants,
   handleCaptureSuccess,
+  round = 1,
 }) => {
+  // Situations the app doesn't track, ticked by the DM (Dive Ball: In or On Water; check_catch_situation)
+  const [situations, setSituations] = useState<string[]>([]);
   if (!activeCatch) return null;
 
   const getStatusBonus = () => {
@@ -44,8 +50,13 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
 
   const activeCatchAny = activeCatch as any;
 
-  // The ball's catch data are its on_catch_attempt rules (official or the campaign's own balls)
-  const ball = ballCatch(selectedBall, activeCatch, combatants);
+  // The ball's catch data are its on_catch_attempt rules (official or the campaign's own balls). The thrower's Pokémon
+  // is the capturer's active one (Level Ball, Love Ball), else the first on the player side.
+  const players = combatants.filter(c => c.side === 'player');
+  const thrower = players.find(c => c.owner_id === selectedCapturer) || players[0];
+  const throwSituation = { thrower, round, situations };
+  const ball = ballCatch(selectedBall, activeCatch, combatants, throwSituation);
+  const askSituations = ballSituations(selectedBall);
 
   const catchRate = activeCatchAny.catch_rate || (30 - (activeCatchAny.tabletop_mechanics?.catch_dc_base ?? 15)) * 10;
 
@@ -54,6 +65,7 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
     hpCurrent: activeCatchAny.current_hp !== undefined ? activeCatchAny.current_hp : (activeCatchAny.max_hp || 100),
     baseCatchRate: catchRate,
     ballBonus: ball.multiplier,
+    rateModifier: ball.rateModifier,
     autoCatch: ball.autoCatch,
     statusBonus: getStatusBonus(),
     isShiny: !!activeCatchAny.is_shiny,
@@ -105,7 +117,7 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
                 : '+0'}
             </Typography>
             <Typography variant="body" className="font-bold text-[var(--color-success)]">
-              {ball.autoCatch ? 'Auto-Catch' : `x${ball.multiplier} (${ballLabel(selectedBall)})`}
+              {ball.autoCatch ? 'Auto-Catch' : `x${+ball.multiplier.toFixed(2)}${ball.rateModifier ? ` (rate ${ball.rateModifier > 0 ? '+' : ''}${ball.rateModifier})` : ''} (${ballLabel(selectedBall)})`}
             </Typography>
           </div>
         </div>
@@ -120,10 +132,10 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
               className="font-bold text-sm w-full"
             >
               {catchBalls().map(id => {
-                const b = ballCatch(id, activeCatch, combatants);
+                const b = ballCatch(id, activeCatch, combatants, throwSituation);
                 return (
                   <option key={id} value={id} className="bg-[var(--bg-panel)] font-sans">
-                    {ballLabel(id)} ({b.autoCatch ? 'Auto-Catch' : `x${b.multiplier}`})
+                    {ballLabel(id)} ({b.autoCatch ? 'Auto-Catch' : `x${+b.multiplier.toFixed(2)}`})
                   </option>
                 );
               })}
@@ -148,6 +160,18 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
             </Select>
           </div>
         </div>
+
+        {askSituations.length > 0 && (
+          <div className="flex flex-wrap gap-4" aria-label="Ball situations">
+            {askSituations.map(s => (
+              <label key={s} className="flex items-center gap-1 min-h-[44px]">
+                <Checkbox checked={situations.includes(s)} inputProps={{ 'aria-label': s }}
+                  onChange={(e) => setSituations(prev => e.target.checked ? [...prev, s] : prev.filter(x => x !== s))} />
+                <Typography component="span">{s}</Typography>
+              </label>
+            ))}
+          </div>
+        )}
 
         {/* Target DC Display */}
         <div className="border-t border-[var(--border-subtle)] pt-6 text-center">

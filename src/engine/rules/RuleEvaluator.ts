@@ -203,6 +203,8 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_damage_category', label: 'Damage Category Is', parameters: [isOp, { id: 'value', label: 'Category', type: 'select', options: ['Attack Move', 'Non-Attack (Indirect)'] }] },
   { id: 'check_damage_will_ko', label: 'Damage Will KO Target', parameters: [] },
   { id: 'check_move_effectiveness', label: 'Move Effectiveness Is', parameters: [{ id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'value', label: 'Effectiveness Multiplier', type: 'number', default: 1.0 }] },
+  { id: 'check_same_species', label: 'Same Species As Another Pokémon (Love Ball)', parameters: [{ ...target, default: 'target' }, isOp] },
+  { id: 'check_catch_situation', label: 'Poké Ball: the DM Ticks a Situation (Dive Ball: In or On Water; shown as a checkbox in the catch assistant)', parameters: [isOp, { id: 'situation', label: 'Situation', type: 'string', placeholder: 'e.g. Night or Cave' }] },
   { id: 'check_same_gender', label: 'Same Gender As The Target (Rivalry; false if either is genderless)', parameters: [isOp] },
   { id: 'check_status_value', label: 'A Number On Its Status Is (Stockpile layers; 0 without the status)', parameters: [target, { id: 'status_value', label: 'Status', type: 'string', placeholder: 'Stockpile' }, { id: 'field', label: 'Number', type: 'string', default: 'layers' }, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'value', label: 'Compare To', type: 'number', default: 0 }] },
   { id: 'check_combatant_field', label: 'Entity Custom Field Is', parameters: [target, { id: 'field', label: 'Field Name', type: 'string', placeholder: 'e.g. disguise_busted' }, { id: 'operator', label: 'Value', type: 'select', options: ['True', 'False', 'Null', 'Not Null', 'Equal To', 'Not Equal To', 'Less Than', 'Greater Than', 'Less Than or Equal To', 'Greater Than or Equal To'] }, { id: 'value', label: 'Compare To', type: 'string' }] },
@@ -359,12 +361,16 @@ export function evaluateFormula(formula: string, user: CombatantState, target?: 
     // A number on one of its statuses, 0 without it: [user.status.stockpile.layers] (PS effectState.layers)
     parsed = parsed.replace(new RegExp(`\\[${prefix}\\.status\\.([a-z0-9_ ]+)\\.([a-z_]+)\\]`, 'g'), (_m, s, field) =>
       String(Number((ent.status_conditions || []).find((sc: any) => statusId(sc.type) === statusId(s))?.[field]) || 0));
+    // A species base stat: [user.base.speed] (Fast Ball: base Speed 100 or more)
+    parsed = parsed.replace(new RegExp(`\\[${prefix}\\.base\\.([a-z_-]+)\\]`, 'g'), (_m, stat) => String(Number(ent.base_stats?.[normalizeStatKey(stat)]) || 0));
     for (const stat of STAT_STAGE_KEYS) {
       parsed = parsed.split(`[${prefix}.stat_stage.${stat}]`).join(String(ent.stat_stages?.[stat] ?? 0));
     }
   }
 
   parsed = parsed.replace(/\[turns_on_field\]/g, String(user?.turns_on_field || 0));
+  // The battle's round (session.round, 1 on the first turn: Quick Ball, Timer Ball)
+  parsed = parsed.replace(/\[battle\.turn\]/g, String(Number(session?.round) || 1));
   // Fling's power from the user's held item (a homebrew item's fling_power, else PS item.fling.basePower; none: 0)
   if (parsed.includes('[user.fling_power]')) {
     const item = user?.held_item_consumed ? null : user?.held_item_id;
@@ -773,6 +779,22 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       if (targets.length === 0) return false;
       const has = targets.some(t => checkDynamicProperty(t, engineState(context), params.property_name, params.expected_params));
       return op === 'Equal To' ? has : !has;
+    }
+
+    case 'check_same_species': {
+      // Love Ball (gen 7+): the thrower's Pokémon is the same species. PokéAPI instances store the Dex number as
+      // species_id; their species name is `name`.
+      const other = resolveTargets(params.target || 'target', user, context)[0];
+      const speciesOf = (r: any) => norm(/^\d+$/.test(String(r?.species_id ?? '').trim()) ? r?.name : r?.species_id);
+      if (!other || other.id === user.id) return false;
+      return is(op, speciesOf(user) !== '' && speciesOf(user) === speciesOf(other));
+    }
+
+    case 'check_catch_situation': {
+      // A Poké Ball's situation the app doesn't track (underwater, fishing, night, caught before): the DM ticks it in
+      // the catch assistant (context.catchSituations)
+      const ticked: string[] = (context as any).catchSituations || [];
+      return is(op, ticked.some(s => norm(s) === norm(params.situation)));
     }
 
     case 'check_same_gender': {

@@ -5,7 +5,10 @@ import { Checkbox } from '../atoms/Checkbox';
 
 type Rule = { event: { id: string; parameters?: Record<string, any> }; conditions?: any[]; actions: { id: string; parameters?: Record<string, any> }[] };
 
-const isBase = (r: Rule) => r.event?.id === 'on_catch_attempt' && !(r.conditions || []).length;
+// The plain rule: no conditions, and only a numeric multiplier or auto_catch (a formula or a rate modifier, as on the
+// Timer and Heavy Balls, stays in the rule builder)
+const isBase = (r: Rule) => r.event?.id === 'on_catch_attempt' && !(r.conditions || []).length && r.actions.length > 0 &&
+  r.actions.every(a => a.id === 'auto_catch' || (a.id === 'catch_multiplier' && String(a.parameters?.multiplier ?? '').trim() !== '' && Number.isFinite(Number(a.parameters?.multiplier))));
 
 /**
  * A Poké Ball's plain catch data: the unconditional on_catch_attempt rule (catch_multiplier, auto_catch) in its
