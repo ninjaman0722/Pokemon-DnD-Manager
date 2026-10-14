@@ -1283,7 +1283,11 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
               heal = psModify(heal, isNaN(m) ? 5324 / 4096 : m);
             }
           } else {
-            heal = hpAmount(params.heal_type, formula, user, t, context);
+            // PS sim/battle-actions.ts moveHit: a move's heal is Math.round(baseMaxhp * heal[0] / heal[1]) (gen 5+); other
+            // heals go through battle.heal(), which truncates
+            heal = params.rounding === 'Round' && params.heal_type === 'Percent Max HP'
+              ? Math.round(((t.max_hp || 0) * evaluateFormula(formula, user, t, context, true)) / 100)
+              : hpAmount(params.heal_type, formula, user, t, context);
             // drain_heal: a heal Big Root boosts (PS bigroot.onTryHeal: drain, leechseed, ingrain, aquaring, strengthsap)
             const boost = isTrue(params.drain_heal) ? getPassiveActionParameters(t, null, 'draining_boost')[0] : null;
             if (boost && heal > 0) heal = psModify(heal, parseFloat(boost.parameters?.multiplier) || 5324 / 4096);

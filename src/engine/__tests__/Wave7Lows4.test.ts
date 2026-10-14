@@ -154,3 +154,20 @@ describe('Purifying Salt blocks major statuses and Yawn, not confusion (PS purif
   });
 });
 
+
+describe('Move heals round (PS sim/battle-actions.ts moveHit: Math.round(baseMaxhp * heal[0] / heal[1]), gen 5+)', () => {
+  it('official: Recover at 1 / 201 HP heals round(100.5) = 101, not 100', () => {
+    expect(turn('Recover', { max_hp: 201, current_hp: 1 }).a.current_hp).toBe(102);
+    expect(turn('Recover', { max_hp: 200, current_hp: 1 }).a.current_hp).toBe(101);
+  });
+  it('homebrew: a custom heal move with restore_hp rounding Round (the default still floors)', () => {
+    const heal = (rounding?: string) => ({ ...mv('Mend', 'normal', 'status', 0, null), custom: true, priority: 0, flags: [], triggers: [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [],
+      actions: [{ id: 'restore_hp', parameters: { target: 'self', heal_type: 'Percent Max HP', amount: '50', ...(rounding ? { rounding } : {}) } }] }] });
+    const run = (rounding?: string) => {
+      const a = mon('a', 'player', { max_hp: 201, current_hp: 1, moves_details: { ...moves, Mend: heal(rounding) } }), f = mon('f', 'opponent');
+      const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Mend', targetIds: ['a'] } } }, {});
+      return res.updatedCombatants!.find((c: any) => c.id === 'a').current_hp;
+    };
+    expect([run('Round'), run()]).toEqual([102, 101]);
+  });
+});

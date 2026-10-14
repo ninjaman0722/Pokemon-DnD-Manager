@@ -64,7 +64,7 @@ describe('ShowdownMoveRules (PS data/moves.ts -> rules)', () => {
 
   it('PS recover `heal: [1, 2]`; PS gigadrain `drain: [1, 2]` per hit; PS bravebird `recoil: [33, 100]` once on the total', () => {
     expect(actions('recover', 'on_attack_hit')).toEqual([
-      { id: 'restore_hp', parameters: { target: 'self', heal_type: 'Percent Max HP', amount: '50' } }
+      { id: 'restore_hp', parameters: { target: 'self', heal_type: 'Percent Max HP', amount: '50', rounding: 'Round' } }
     ]);
     expect(actions('giga-drain', 'on_attack_hit')).toEqual([
       { id: 'restore_hp', parameters: { target: 'self', heal_type: 'Percent Damage Dealt', amount: '50' } }

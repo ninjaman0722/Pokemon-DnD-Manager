@@ -78,6 +78,7 @@ Executor: `rules = moveData.triggers || translateMoveToRules(moveData)`; only if
   - ours: PokeApiTranslator.ts:91-96 → RuleEvaluator.ts:306 `Math.floor(((t.max_hp || 0) * …) / 100)`.
   - PS: sim/battle-actions.ts moveHit — "this.battle.heal((this.battle.gen < 5 ? Math.floor : Math.round)(amount), target, source, move);"
   - fix: Math.round for move heals.
+  - FIXED (Wave 7, git log "Move heals round"): PS heal moves carry restore_hp rounding Round (Math.round); ability / item heals still truncate (PS battle.heal); homebrew picks Rounding
 - [missing-handler] [med] Weather-scaled heals always heal 50%: Synthesis/Moonlight/Morning Sun (sun 2/3, rain/sand/snow 1/4), Shore Up (sand 2/3), Floral Healing (Grassy 2/3), Life Dew/Jungle Healing 1/4. PokéAPI gives a flat `healing: 50`.
   - ours: PokeApiTranslator.ts:91-96; no MoveMechanics entry for synthesis/moonlight/morning-sun/shore-up.
   - PS: data/moves.ts synthesis onHit — "case 'sunnyday': case 'desolateland': factor = 0.667; break; case 'raindance': … case 'snowscape': factor = 0.25;"
