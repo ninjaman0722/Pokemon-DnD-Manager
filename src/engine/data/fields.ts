@@ -1,5 +1,20 @@
 import type { Rule } from '../rules/RuleEvaluator';
 
+// PS data/conditions.ts sunnyday / raindance onWeatherModifyDamage: `type` moves deal x`multiplier`
+const weatherTypeDamage = (type: string, multiplier: number): Rule => ({
+  event: { id: "passive", parameters: {} },
+  conditions: [{ id: "check_move_type", parameters: { operator: "Equal To", value: type } }],
+  actions: [{ id: "multiply_damage", parameters: { multiplier } }]
+});
+
+// PS data/conditions.ts electricterrain / grassyterrain / psychicterrain onBasePower: a grounded attacker's `type`
+// moves get 5325/4096
+const terrainBoost = (type: string): Rule => ({
+  event: { id: "passive", parameters: {} },
+  conditions: [{ id: "check_grounded", parameters: { target: "attacker" } }, { id: "check_move_type", parameters: { operator: "Equal To", value: type } }],
+  actions: [{ id: "multiply_base_power", parameters: { multiplier: "5325/4096" } }]
+});
+
 export const WeatherMechanics: Record<string, Rule[]> = {
   "sandstorm": [
     {
@@ -172,68 +187,24 @@ export const WeatherMechanics: Record<string, Rule[]> = {
   ],
   "sun": [
     // PS data/conditions.ts sunnyday.onWeatherModifyDamage: Hydro Steam is boosted 1.5x instead of weakened
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_move_name", "parameters": { "operator": "Equal To", "value": "Hydro Steam" } }], "actions": [{ "id": "multiply_damage", "parameters": { "multiplier": 1.5 } }] },
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Fire"
-          }
-        }
+      event: { id: "passive", parameters: {} },
+      conditions: [{ id: "check_move_name", parameters: { operator: "Equal To", value: "Hydro Steam" } }],
+      actions: [{ id: "multiply_damage", parameters: { multiplier: 1.5 } }]
+    },
+    weatherTypeDamage("Fire", 1.5),
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_move_type", parameters: { operator: "Equal To", value: "Water" } },
+        { id: "check_move_name", parameters: { operator: "Not Equal To", value: "Hydro Steam" } }
       ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 1.5
-          }
-        }
-      ]
+      actions: [{ id: "multiply_damage", parameters: { multiplier: 0.5 } }]
     },
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Water"
-          }
-        },
-        { "id": "check_move_name", "parameters": { "operator": "Not Equal To", "value": "Hydro Steam" } }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 0.5
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "block_status",
-          "parameters": {
-            "status": "freeze"
-          }
-        }
-      ]
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [{ id: "block_status", parameters: { status: "freeze" } }]
     }
   ],
   "sunny day": [
@@ -343,52 +314,8 @@ export const WeatherMechanics: Record<string, Rule[]> = {
     }
   ],
   "rain": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Water"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 1.5
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Fire"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 0.5
-          }
-        }
-      ]
-    }
+    weatherTypeDamage("Water", 1.5),
+    weatherTypeDamage("Fire", 0.5)
   ],
   "rain dance": [
     {
@@ -476,215 +403,41 @@ export const WeatherMechanics: Record<string, Rule[]> = {
 export const TerrainMechanics: Record<string, Rule[]> = {
   "grassy": [
     {
-      "event": {
-        "id": "on_turn_end",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_grounded",
-          "parameters": {
-            "target": "self"
-          }
-        },
-        {
-          "id": "check_hp_percent",
-          "parameters": {
-            "target": "self",
-            "operator": "Less Than",
-            "threshold": 100
-          }
-        }
+      event: { id: "on_turn_end", parameters: {} },
+      conditions: [
+        { id: "check_grounded", parameters: { target: "self" } },
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than", threshold: 100 } }
       ],
-      "actions": [
-        {
-          "id": "restore_hp",
-          "parameters": {
-            "target": "self",
-            "heal_type": "Percent Max HP",
-            "amount": "1/16"
-          }
-        },
-        {
-          "id": "display_badge",
-          "parameters": {
-            "target": "self",
-            "text": "🌿 Grassy Terrain healed [name]!"
-          }
-        }
+      actions: [
+        { id: "restore_hp", parameters: { target: "self", heal_type: "Percent Max HP", amount: "1/16" } },
+        { id: "display_badge", parameters: { target: "self", text: "🌿 Grassy Terrain healed [name]!" } }
       ]
     },
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_grounded",
-          "parameters": {
-            "target": "target"
-          }
-        },
-        {
-          "id": "check_status",
-          "parameters": {
-            "target": "target",
-            "operator": "Not Equal To",
-            "status_value": "semi_invulnerable_underground"
-          }
-        },
-        {
-          "id": "check_move_name",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Earthquake,Bulldoze,Magnitude"
-          }
-        }
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_grounded", parameters: { target: "target" } },
+        { id: "check_status", parameters: { target: "target", operator: "Not Equal To", status_value: "semi_invulnerable_underground" } },
+        { id: "check_move_name", parameters: { operator: "Equal To", value: "Earthquake,Bulldoze,Magnitude" } }
       ],
-      "actions": [
-        {
-          "id": "multiply_base_power",
-          "parameters": {
-            "multiplier": 0.5
-          }
-        }
-      ]
+      actions: [{ id: "multiply_base_power", parameters: { multiplier: 0.5 } }]
     },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_grounded",
-          "parameters": {
-            "target": "attacker"
-          }
-        },
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Grass"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_base_power",
-          "parameters": {
-            "multiplier": "5325/4096"
-          }
-        }
-      ]
-    }
+    terrainBoost("Grass")
   ],
   "electric": [
+    terrainBoost("Electric"),
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_grounded",
-          "parameters": {
-            "target": "attacker"
-          }
-        },
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Electric"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_base_power",
-          "parameters": {
-            "multiplier": "5325/4096"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_grounded",
-          "parameters": {
-            "target": "self"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "block_status",
-          "parameters": {
-            "status": "sleep"
-          }
-        }
-      ]
+      event: { id: "passive", parameters: {} },
+      conditions: [{ id: "check_grounded", parameters: { target: "self" } }],
+      actions: [{ id: "block_status", parameters: { status: "sleep" } }]
     }
   ],
   "psychic": [
+    terrainBoost("Psychic"),
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_grounded",
-          "parameters": {
-            "target": "attacker"
-          }
-        },
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Psychic"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_base_power",
-          "parameters": {
-            "multiplier": "5325/4096"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_grounded",
-          "parameters": {
-            "target": "self"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "priority_immunity",
-          "parameters": {
-            "target": "self"
-          }
-        }
-      ]
+      event: { id: "passive", parameters: {} },
+      conditions: [{ id: "check_grounded", parameters: { target: "self" } }],
+      actions: [{ id: "priority_immunity", parameters: { target: "self" } }]
     }
   ],
   "misty": [

@@ -191,6 +191,127 @@ const terrainSeed = (terrain: string, stat: string): Rule[] => [
     ]
   }
 ];
+// PS data/items.ts jabocaberry (physical) / rowapberry (special) onDamagingHit: damages the attacker (1/8 max HP,
+// 1/4 with Ripen)
+const retaliationBerry = (category: string): Rule[] => [
+  {
+    event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+    conditions: [
+      { id: "check_move_type", parameters: { move_property: "Category", value: category }, group: 0 },
+      { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
+    ],
+    actions: [
+      { id: "deal_damage", parameters: { target: "attacker", damage_type: "Flat HP", amount: "[target.max_hp] / 8" } },
+      { id: "consume_held_item", parameters: { target: "self" } }
+    ]
+  },
+  {
+    event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+    conditions: [
+      { id: "check_move_type", parameters: { move_property: "Category", value: category }, group: 1 },
+      { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
+    ],
+    actions: [
+      { id: "deal_damage", parameters: { target: "attacker", damage_type: "Flat HP", amount: "[target.max_hp] / 4" } },
+      { id: "consume_held_item", parameters: { target: "self" } }
+    ]
+  }
+];
+
+// PS data/items.ts keeberry (physical, Defense) / marangaberry (special, Sp. Def) onAfterMoveSecondary: +1
+// `stat` when hit (+2 with Ripen)
+const hitStatBerry = (category: string, stat: string): Rule[] => [
+  {
+    event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+    conditions: [
+      { id: "check_move_type", parameters: { move_property: "Category", value: category }, group: 0 },
+      { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
+    ],
+    actions: [
+      { id: "modify_stat", parameters: { target: "self", stat, stages: 1 } },
+      { id: "consume_held_item", parameters: { target: "self" } }
+    ]
+  },
+  {
+    event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
+    conditions: [
+      { id: "check_move_type", parameters: { move_property: "Category", value: category }, group: 1 },
+      { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
+    ],
+    actions: [
+      { id: "modify_stat", parameters: { target: "self", stat, stages: 2 } },
+      { id: "consume_held_item", parameters: { target: "self" } }
+    ]
+  }
+];
+
+// PS data/items.ts oranberry (10 HP) / sitrusberry (1/4 max HP) onUpdate at 1/2 HP or less (doubled with Ripen)
+const hpBerry = (healType: string, amount: string, ripenAmount: string): Rule[] => [
+  {
+    event: { id: "on_hp_drops_below", parameters: { threshold: 50 } },
+    conditions: [
+      { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 50 }, group: 0 },
+      { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
+    ],
+    actions: [
+      { id: "restore_hp", parameters: { target: "self", heal_type: healType, amount } },
+      { id: "consume_held_item", parameters: { target: "self" } }
+    ]
+  },
+  {
+    event: { id: "on_hp_drops_below", parameters: { threshold: 50 } },
+    conditions: [
+      { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 50 }, group: 1 },
+      { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
+    ],
+    actions: [
+      { id: "restore_hp", parameters: { target: "self", heal_type: healType, amount: ripenAmount } },
+      { id: "consume_held_item", parameters: { target: "self" } }
+    ]
+  }
+];
+
+// PS data/items.ts kingsrock / razorfang onModifyMove: a 10% flinch secondary on damaging moves
+const flinchItem = (): Rule[] => [
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [{ id: "check_move_bp", parameters: { operator: "Greater Than", value: 0 } }],
+    actions: [{ id: "apply_status", parameters: { target: "target", status_name: "Flinched", chance: 10 } }]
+  }
+];
+
+// PS data/items.ts metalpowder (Defense) / quickpowder (Speed): 2x `stat` for an untransformed Ditto
+const dittoPowder = (stat: string): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [
+      { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "ditto" } },
+      { id: "check_combatant_field", parameters: { target: "self", field: "transformed", operator: "False" } }
+    ],
+    actions: [{ id: "multiply_stat", parameters: { stat, multiplier: 2 } }]
+  }
+];
+
+// PS data/items.ts flameorb / toxicorb onResidual: gives the holder `status`
+const statusOrb = (status: string): Rule[] => [
+  {
+    event: { id: "on_turn_end", parameters: {} },
+    conditions: [{ id: "check_status", parameters: { target: "self", operator: "No Status" } }],
+    actions: [{ id: "apply_status", parameters: { target: "self", status_name: status } }]
+  }
+];
+
+// PS data/items.ts deepseascale (Sp. Def) / deepseatooth (Sp. Atk): 2x `stat` for Clamperl
+const deepSeaItem = (stat: string): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [
+      { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "clamperl" } }
+    ],
+    actions: [{ id: "multiply_stat", parameters: { stat, multiplier: 2 } }]
+  }
+];
+
 export const ItemMechanics: Record<string, Rule[]> = {
   // --- Wave 6 held items (PS data/items.ts) ---
   "pixie-plate": typeBooster("fairy"),
@@ -306,36 +427,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
   ],
   // --- TYPE BOOSTERS & PLATES ---
   // PS data/items.ts adamantorb / lustrousorb / souldew onBasePower chainModify([4915, 4096])
-  "adamant-orb": [
-    // PS adamantorb.onBasePower: baseSpecies.num === 483 (Dialga) && Steel or Dragon
-    {
-      event: { id: "passive", parameters: { owner: "Attacker" } },
-      conditions: [
-        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "dialga", include_forms: true }, group: 0 },
-        { id: "check_move_type", parameters: { operator: "Equal To", value: "steel" }, group: 0 },
-        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "dialga", include_forms: true }, group: 1 },
-        { id: "check_move_type", parameters: { operator: "Equal To", value: "dragon" }, group: 1 }
-      ],
-      actions: [
-        { id: "multiply_damage", parameters: { multiplier: "4915/4096", step: "Base Power" } }
-      ]
-    }
-  ],
-  "lustrous-orb": [
-    // PS lustrousorb.onBasePower: baseSpecies.num === 484 (Palkia) && Water or Dragon
-    {
-      event: { id: "passive", parameters: { owner: "Attacker" } },
-      conditions: [
-        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "palkia", include_forms: true }, group: 0 },
-        { id: "check_move_type", parameters: { operator: "Equal To", value: "water" }, group: 0 },
-        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "palkia", include_forms: true }, group: 1 },
-        { id: "check_move_type", parameters: { operator: "Equal To", value: "dragon" }, group: 1 }
-      ],
-      actions: [
-        { id: "multiply_damage", parameters: { multiplier: "4915/4096", step: "Base Power" } }
-      ]
-    }
-  ],
+  "adamant-orb": speciesBooster("dialga", ["steel", "dragon"]),
+  "lustrous-orb": speciesBooster("palkia", ["water", "dragon"]),
   "soul-dew": [
     // PS souldew.onBasePower: Latios or Latias && Psychic or Dragon
     {
@@ -464,32 +557,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "metal-powder": [
-    {
-      event: { id: "passive", parameters: {} },
-      conditions: [
-        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "ditto" } },
-        // PS metalpowder / quickpowder: `!pokemon.transformed`
-        { id: "check_combatant_field", parameters: { target: "self", field: "transformed", operator: "False" } }
-      ],
-      actions: [
-        { id: "multiply_stat", parameters: { stat: "Defense", multiplier: 2.0 } }
-      ]
-    }
-  ],
-  "quick-powder": [
-    {
-      event: { id: "passive", parameters: {} },
-      conditions: [
-        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "ditto" } },
-        // PS metalpowder / quickpowder: `!pokemon.transformed`
-        { id: "check_combatant_field", parameters: { target: "self", field: "transformed", operator: "False" } }
-      ],
-      actions: [
-        { id: "multiply_stat", parameters: { stat: "Speed", multiplier: 2.0 } }
-      ]
-    }
-  ],
+  "metal-powder": dittoPowder("Defense"),
+  "quick-powder": dittoPowder("Speed"),
 
   // --- PINCH HP & STAT BERRIES ---
   "aguav-berry": pinchHpBerry("special-defense"),
@@ -672,28 +741,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "flame-orb": [
-    {
-      event: { id: "on_turn_end", parameters: {} },
-      conditions: [
-        { id: "check_status", parameters: { target: "self", operator: "No Status" } }
-      ],
-      actions: [
-        { id: "apply_status", parameters: { target: "self", status_name: "burn" } }
-      ]
-    }
-  ],
-  "toxic-orb": [
-    {
-      event: { id: "on_turn_end", parameters: {} },
-      conditions: [
-        { id: "check_status", parameters: { target: "self", operator: "No Status" } }
-      ],
-      actions: [
-        { id: "apply_status", parameters: { target: "self", status_name: "badly poisoned" } }
-      ]
-    }
-  ],
+  "flame-orb": statusOrb("burn"),
+  "toxic-orb": statusOrb("badly poisoned"),
 
   // --- CLASSIC HELD ITEMS ---
   "leftovers": [
@@ -865,54 +914,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
       actions: [{ id: "pickpocket_steal", parameters: { swap: "true" } }]
     }
   ],
-  "oran-berry": [
-    {
-      event: { id: "on_hp_drops_below", parameters: { threshold: 50 } },
-      conditions: [
-        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 50 }, group: 0 },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
-      ],
-      actions: [
-        { id: "restore_hp", parameters: { target: "self", heal_type: "Flat HP", amount: "10" } },
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
-    },
-    {
-      event: { id: "on_hp_drops_below", parameters: { threshold: 50 } },
-      conditions: [
-        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 50 }, group: 1 },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
-      ],
-      actions: [
-        { id: "restore_hp", parameters: { target: "self", heal_type: "Flat HP", amount: "20" } },
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
-    }
-  ],
-  "sitrus-berry": [
-    {
-      event: { id: "on_hp_drops_below", parameters: { threshold: 50 } },
-      conditions: [
-        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 50 }, group: 0 },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
-      ],
-      actions: [
-        { id: "restore_hp", parameters: { target: "self", heal_type: "Percent Max HP", amount: "25" } },
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
-    },
-    {
-      event: { id: "on_hp_drops_below", parameters: { threshold: 50 } },
-      conditions: [
-        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 50 }, group: 1 },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
-      ],
-      actions: [
-        { id: "restore_hp", parameters: { target: "self", heal_type: "Percent Max HP", amount: "50" } },
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
-    }
-  ],
+  "oran-berry": hpBerry("Flat HP", "10", "20"),
+  "sitrus-berry": hpBerry("Percent Max HP", "25", "50"),
 
   // --- CATCH ITEMS (POKE BALLS) ---
   // Registered with empty lists since they don't have battle/turn rules
@@ -960,32 +963,7 @@ export const ItemMechanics: Record<string, Rule[]> = {
   "qualot-berry": [],
   "rabuta-berry": [],
   "razz-berry": [],
-  "rowap-berry": [
-    // Group 0: No Ripen (1/8 max HP)
-    {
-      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
-      conditions: [
-        { id: "check_move_type", parameters: { move_property: "Category", value: "special" }, group: 0 },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
-      ],
-      actions: [
-        { id: "deal_damage", parameters: { target: "attacker", damage_type: "Flat HP", amount: "[target.max_hp] / 8" } },
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
-    },
-    // Group 1: Ripen (1/4 max HP)
-    {
-      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
-      conditions: [
-        { id: "check_move_type", parameters: { move_property: "Category", value: "special" }, group: 1 },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
-      ],
-      actions: [
-        { id: "deal_damage", parameters: { target: "attacker", damage_type: "Flat HP", amount: "[target.max_hp] / 4" } },
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
-    }
-  ],
+  "rowap-berry": retaliationBerry("special"),
   "spelon-berry": [],
   "tamato-berry": [],
   "watmel-berry": [],
@@ -1013,28 +991,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
   "binding-band": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "set_status_value", parameters: { status: "partially trapped", field: "divisor", value: 6 } }] }
   ],
-  "deep-sea-scale": [
-    {
-      event: { id: "passive", parameters: {} },
-      conditions: [
-        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "clamperl" } }
-      ],
-      actions: [
-        { id: "multiply_stat", parameters: { stat: "Sp. Def", multiplier: 2.0 } }
-      ]
-    }
-  ],
-  "deep-sea-tooth": [
-    {
-      event: { id: "passive", parameters: {} },
-      conditions: [
-        { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "clamperl" } }
-      ],
-      actions: [
-        { id: "multiply_stat", parameters: { stat: "Sp. Atk", multiplier: 2.0 } }
-      ]
-    }
-  ],
+  "deep-sea-scale": deepSeaItem("Sp. Def"),
+  "deep-sea-tooth": deepSeaItem("Sp. Atk"),
   "enigma-berry": [
     // Group 0: No Ripen (heals 25% max HP)
     {
@@ -1089,84 +1047,9 @@ export const ItemMechanics: Record<string, Rule[]> = {
       actions: [{ id: "moves_first_in_bracket", parameters: { consume: true } }]
     }
   ],
-  "kee-berry": [
-    // Group 0: No Ripen (+1 Defense)
-    {
-      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
-      conditions: [
-        { id: "check_move_type", parameters: { move_property: "Category", value: "physical" }, group: 0 },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
-      ],
-      actions: [
-        { id: "modify_stat", parameters: { target: "self", stat: "Defense", stages: 1 } },
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
-    },
-    // Group 1: Ripen (+2 Defense)
-    {
-      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
-      conditions: [
-        { id: "check_move_type", parameters: { move_property: "Category", value: "physical" }, group: 1 },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
-      ],
-      actions: [
-        { id: "modify_stat", parameters: { target: "self", stat: "Defense", stages: 2 } },
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
-    }
-  ],
-  "maranga-berry": [
-    // Group 0: No Ripen (+1 Sp. Def)
-    {
-      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
-      conditions: [
-        { id: "check_move_type", parameters: { move_property: "Category", value: "special" }, group: 0 },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
-      ],
-      actions: [
-        { id: "modify_stat", parameters: { target: "self", stat: "Sp. Def", stages: 1 } },
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
-    },
-    // Group 1: Ripen (+2 Sp. Def)
-    {
-      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
-      conditions: [
-        { id: "check_move_type", parameters: { move_property: "Category", value: "special" }, group: 1 },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
-      ],
-      actions: [
-        { id: "modify_stat", parameters: { target: "self", stat: "Sp. Def", stages: 2 } },
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
-    }
-  ],
-  "jaboca-berry": [
-    // Group 0: No Ripen (1/8 max HP)
-    {
-      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
-      conditions: [
-        { id: "check_move_type", parameters: { move_property: "Category", value: "physical" }, group: 0 },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
-      ],
-      actions: [
-        { id: "deal_damage", parameters: { target: "attacker", damage_type: "Flat HP", amount: "[target.max_hp] / 8" } },
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
-    },
-    // Group 1: Ripen (1/4 max HP)
-    {
-      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
-      conditions: [
-        { id: "check_move_type", parameters: { move_property: "Category", value: "physical" }, group: 1 },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
-      ],
-      actions: [
-        { id: "deal_damage", parameters: { target: "attacker", damage_type: "Flat HP", amount: "[target.max_hp] / 4" } },
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
-    }
-  ],
+  "kee-berry": hitStatBerry("physical", "Defense"),
+  "maranga-berry": hitStatBerry("special", "Sp. Def"),
+  "jaboca-berry": retaliationBerry("physical"),
   "power-herb": [],
   // PS data/items.ts boosterenergy.onUpdate: Protosynthesis outside sun / Quark Drive outside Electric Terrain uses the
   // item and gets the boost volatile (fromBooster: it lasts until switch-out). onUpdate ~ entry and each turn start here.
@@ -1305,17 +1188,7 @@ export const ItemMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "kings-rock": [
-    {
-      event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
-      conditions: [
-        { id: "check_move_bp", parameters: { operator: "Greater Than", value: 0 } }
-      ],
-      actions: [
-        { id: "apply_status", parameters: { target: "target", status_name: "Flinched", chance: 10 } }
-      ]
-    }
-  ],
+  "kings-rock": flinchItem(),
   "razor-claw": [
     {
       event: { id: "passive", parameters: {} },
@@ -1325,17 +1198,7 @@ export const ItemMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "razor-fang": [
-    {
-      event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
-      conditions: [
-        { id: "check_move_bp", parameters: { operator: "Greater Than", value: 0 } }
-      ],
-      actions: [
-        { id: "apply_status", parameters: { target: "target", status_name: "Flinched", chance: 10 } }
-      ]
-    }
-  ],
+  "razor-fang": flinchItem(),
   "lagging-tail": [
     {
       event: { id: "passive", parameters: {} },
