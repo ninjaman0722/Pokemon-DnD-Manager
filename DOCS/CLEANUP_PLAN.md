@@ -13,10 +13,11 @@ Nothing below repeats a finding from it that has been fixed.
 
 Behaviour must not change unless an item says it is a bug fix.
 
-## Progress (Oct 14, 2026: Waves 1 and 2 done, Wave 3 through 3.7 part; commits 4c27e1a..e48e6fb on top of 3c20498)
+## Progress (Oct 14, 2026: Waves 1 and 2 done, Wave 3 3.1-3.12 done; commits 4c27e1a..84dc7c0 on top of 3c20498)
 
-Full suite at e48e6fb: 1,756 passed; the only failures are the 38 baseline ones (useThemeStore,
-storybook-runner). tsc 0 errors, `npm run build` passes. Not pushed, unsigned (`--no-gpg-sign`).
+Full suite at 84dc7c0: 1,786 passed; the only failures are the 38 baseline ones (useThemeStore,
+storybook-runner). tsc 0 errors, `npm run build` passes, `npm run test:rules` 8/8. Not pushed, unsigned
+(`--no-gpg-sign`).
 
 - **Wave 1: done.** 1.1 dcba726, 1.2 6584e2d, 1.3 498c36a, 1.4 0ea5d81, 1.5 cbf27cd, 1.6-1.8 4c27e1a.
   - 1.1: the `defiant_trigger` block was reachable only through a hand-written passive `defiant_trigger` action (one
@@ -45,7 +46,7 @@ storybook-runner). tsc 0 errors, `npm run build` passes. Not pushed, unsigned (`
     as they are.
   - 2.9: `loseHp` and `faintNow` are closures in `executeMoveAction`. HP code outside the executor has no faint
     handling, so it stays.
-- **Wave 3: 3.1-3.6 done, 3.7 partly done.**
+- **Wave 3: 3.1-3.12 done; 3.13 is opportunistic (not started).**
   - 3.1 84d10e1 (Kendon answer 1, bug fix): homebrew and official abilities share the rule path.
   - 3.2 4b84659: Protect variants are `'<move> protected'` StatusMechanics entries (`lets_status_moves_through`,
     event `on_protect_hit`); side guards carry `broken_by_feint`. `modify_stat` / `apply_status` got `log_text`
@@ -56,8 +57,30 @@ storybook-runner). tsc 0 errors, `npm run build` passes. Not pushed, unsigned (`
     `take_used_item`, `eat_berry_later`, `berry_pinch_threshold`, check_held_item 'Used Up a Berry').
   - 3.5 76ce1a2: Prankster, Gale Wings, Triage are `modify_priority` rules (`immune_type` for the Dark immunity).
   - 3.6 c4bbb33: Focus Energy / Dragon Cheer are `boost_critical_stage` status passives; `copied_with_boosts`.
-  - 3.7 e48e6fb: Good as Gold (Immunity rule) and Electromorphosis (on_damage_taken rule). Open: corrosion,
-    early_bird, emergency_exit, no_guard, flower_veil, flower_gift, dancer, disguise.
+  - 3.7 e48e6fb: Good as Gold (Immunity rule) and Electromorphosis (on_damage_taken rule).
+  - 3.7 d95d200: Early Bird `status_countdown_multiplier`, Emergency Exit / Wimp Out `switch_out_below_hp`, No Guard
+    `cannot_miss {applies_to}`, Flower Veil `type_guard {type, stat_drops, statuses}`, Flower Gift
+    `side_stat_multiplier {stat, multiplier, weather}`. Corrosion, Dancer and Disguise already had generic data
+    (`bypass_status_immunity`, `copy_move_by_flag`, `damage_shield` + change_form); only their flag fallbacks went.
+    None had to stay special. `getPropertyParams` gives a property's parameters with checkDynamicProperty's gates.
+    Saved flags: triggers.ts `LEGACY_FLAG_ACTIONS` swaps the flag for the official passive actions, keeping the
+    saved rule's conditions. Ability-named `*_active` flags in engine code: 1 left (the `choice_lock_active` alias).
+  - 3.8 202dcd0: `skip_charge_turn` (Power Herb), move-level `cannot_miss` (Toxic from a Poison type),
+    `inflicted_status_turns` (Axe Kick, Psychic Noise), StatusDurations `ends_on_own_move` (Destiny Bond, Grudge, Glaive
+    Rush), moveGroups `priority_blockable_field_move` and `counter` (Forewarn constants). The preview's berry-cure
+    table is left for 4.8, which removes the preview's own simulation.
+  - 3.9 2aff4b5: pivot_move `pass_stat_stages` / `pass_substitute` (old `pivot_type` strings read the same, no
+    migration), swap_type select, Ripen = `berry_effect_multiplier` + `berry_effect` on berry actions (the ripen rule
+    pairs in items.ts are gone), `boolean` in ParameterDef.
+  - 3.10 73f5ff4: Poké Balls are item data: `on_catch_attempt` rules with `catch_multiplier` / `auto_catch`
+    (engine/catching.ts), condition `check_species_tag` (PS pokedex tags now in psPokedex.json). Item Forge's
+    "Poké Ball Catch Data" panel (BallCatchFields molecule) plus the rule builder; the catch assistant, the Bestiary
+    simulator and PokeballSelect read the data. Catching stays d20.
+  - 3.11 6c3e871: Environment Forge (weather / terrain / room, hazards, side conditions), Condition Clinic (with the
+    StatusDurationFields panel), Trainer Skill Tree and Type Forge run on HomebrewWorkspace and can clone official
+    entries. `custom_side_conditions` and condition durations (`CustomStatusDurations`, read via `statusDuration`)
+    are synced. firestore.rules needed no change (the subcollection wildcard is DM-only); a rules test was added.
+  - 3.12 84dc7c0: aura / Aura Break multipliers are data fractions, BIG_ROOT_MULTIPLIER, MAX_STAGE, MAX_CRIT_STAGE.
   - Removed `*_active` flags still work in saved homebrew abilities: `triggers.ts` `LEGACY_FLAG_ABILITIES` reads a
     passive holding only such a flag as the official ability's rules.
   - **Behaviour changes (PS bug fixes unless noted):**
@@ -69,10 +92,21 @@ storybook-runner). tsc 0 errors, `npm run build` passes. Not pushed, unsigned (`
       when it stops Cheek Pouch.
     - 3.5: Triage needs the heal flag (PS `flags.heal`); a homebrew move with only a restore_hp rule loses +3.
       `getMovePassiveParams` ignores a suppressed ability.
-- **Next:** the rest of 3.7 (in table order), then 3.8, 3.9, 3.10 (custom Poké Balls, Kendon answer 6; catching
-  stays d20), 3.11 (the four editors onto HomebrewWorkspace, StatusDurations panel, `custom_side_conditions`;
-  note campaign subcollections are already DM-writable through the `/campaigns/{id}/{subcollection}` wildcard in
-  firestore.rules, so the rules test may need only a case, check before changing the rules), 3.12, 3.13.
+    - 3.7: Flower Veil blocks only major statuses and Yawn on Grass types, not confusion (PS onAllySetStatus).
+    - 3.8: Power Herb does nothing under Klutz / Embargo / Magic Room; Toxic from a Poison type hits a
+      semi-invulnerable target (PS hitStepInvulnerabilityEvent).
+    - 3.10: the Ultra Beast check is the PS tag by species name (the old list compared species_id, the Dex number on
+      PokéAPI instances, and matched any id containing "ultra"); Beast Ball is offered in the catch assistant; the
+      ball line shows "x1.5 (Great Ball)" (same roll target); PokeballSelect lists all 27 official balls plus
+      campaign ones.
+    - 3.11: a campaign entry named like an official one (an edited Intimidate, confusion, Fire) overrides it only
+      while the campaign is open; removing it puts the official one back (it used to delete it for the session).
+      Environment Forge's unused "Lair Action" category is gone.
+    - 3.12 (homebrew only): a saved aura of 1.33 is exactly 1.33 now (was silently 5448/4096).
+- **Next:** Wave 4 (file splits; 4.2 executeMoveAction first), then 4.8 (shrink the preview, Kendon answer 2,
+  which also removes its berry-cure table from 3.8). 3.13 stays opportunistic. Known gaps from Wave 3: a homebrew
+  *species* has no editor field for `tags` (check_species_tag reads instance `tags`); the remaining official balls
+  (Net, Dusk, Timer...) have no catch rules yet (a DM can add them in Item Forge).
 - **Registry snapshot recipe:** a throwaway vitest file plus a config outside the repo, e.g.
   `{ root: <repo>, test: { environment: 'node', include: ['<tmp>/*.test.ts'] } }`. It imports the registries by
   absolute path and compares `JSON.stringify` with a saved copy (`SNAP_WRITE=1` rewrites the copy). The same setup
@@ -105,7 +139,7 @@ storybook-runner). tsc 0 errors, `npm run build` passes. Not pushed, unsigned (`
 | … of which in pages/components | about 520 | < 250 | same | 507 (536 before) |
 | knip unused exports | 26 symbols in 7 files, 1 unused devDep (`chromatic`), 1 unused file | 0 (or justified in `knip.json`) | `npx -y knip --reporter compact` | 0 (35 "unlisted" `@storybook/react` story imports predate this; the package comes in through `@storybook/react-vite`) |
 | Official names in engine string literals (non-data `src/engine`, mechanics only) | about 60 real checks (scanner: 335 literal hits, most of them labels) | < 15 | `$TMPDIR/cl/names.py` (below) | not measured |
-| Ability-named engine flags (`*_active`) | 28 (8 of them read by nothing) | ≤ 8 | grep `'[a-z_]+_active'` in `src/engine` | 20 at 84d10e1 -> 9 at e48e6fb (both quote styles, tests excluded) |
+| Ability-named engine flags (`*_active`) | 28 (8 of them read by nothing) | ≤ 8 | grep `'[a-z_]+_active'` in `src/engine` | 20 at 84d10e1 -> 9 at e48e6fb -> 1 at d95d200 (the `choice_lock_active` alias; tests excluded) |
 | Display-name idiom `x.ability?.name \|\| x.custom_ability?.name \|\| …` | 39 copies | 1 helper | grep | 1 helper (`abilityLabel`, 0 copies left) |
 | Stat formula copies | 7 | 1 | grep `2 \* base` / `STAT_*_FORMULA` | 1 (`calcHp` / `calcStat` in pokemonUtils) |
 | Functions over 400 lines | 6 (`executeMoveAction` 1,667, `evaluateRuleBlock` 1,063, `runTurn` 793, `evaluateCondition` 483, DMBattlePage 1,155, TrainerBattlePanel 903) | 0 over 400 | `$TMPDIR/cl/funcs.py` (top-level declaration sizes) | not measured |

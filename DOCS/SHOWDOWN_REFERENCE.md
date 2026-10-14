@@ -74,7 +74,7 @@ A `multiply_damage` rule (ability, item, homebrew) says **whose** it is and **wh
 ## Deliberate differences from PS
 
 - **Rolls:** every chance event is rolled by the table and entered by the DM (PROJECT_STANDARDS §1).
-- **Catching:** uses the d20 DC + modifier system (`src/utils/catchFormula.ts`), not the official capture formula. This is Kendon's choice for the tabletop.
+- **Catching:** uses the d20 DC + modifier system (`src/utils/catchFormula.ts`), not the official capture formula. This is Kendon's choice for the tabletop. A ball's multiplier / auto-catch is item data (`on_catch_attempt` rules, `engine/catching.ts`); PS has no catching, so those numbers are the app's own.
 - **Multi-hit moves split their hits like D&D's Magic Missile.** This is Kendon's decision. It applies to every multi-hit move: 2–5 hit moves, fixed-count moves (Double Kick, Triple Kick, Dragon Darts, Population Bomb...), and Skill Link / Loaded Dice counts.
   - The hit count is still decided the PS way (the DM rolls 2–5 with 35/35/15/15 shown, or the fixed count, plus Skill Link and Loaded Dice).
   - The attacker then distributes the hits across any targets the move could legally hit. With 3 hits that means 3 on one target, 2 + 1, or 1 + 1 + 1, and the same idea scales to any count. The default is everything on the chosen target, which is the base-game behaviour.
