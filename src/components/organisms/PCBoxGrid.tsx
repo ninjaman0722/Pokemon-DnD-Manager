@@ -92,6 +92,22 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
     }
   }, [currentBoxIndex, currentBox?.boxID, currentBox?.wallpaper]);
 
+  /** Saves the current box's wallpaper design on the trainer. */
+  const saveWallpaper = async (design: any) => {
+    const newBoxes = structuredClone(boxes);
+    const targetBox = newBoxes.find(b => b.boxID === currentBox.boxID);
+    if (targetBox) {
+      targetBox.wallpaper = design;
+      await onTrainerUpdate({ pc_boxes: newBoxes });
+    }
+  };
+
+  /** Shows a design in the designer and saves it. */
+  const previewAndSave = async (design: any) => {
+    setTempBoxDesign(design);
+    await saveWallpaper(design);
+  };
+
   const handleResetBoxWallpaper = async () => {
     const nextDesign = {
       color: 'default',
@@ -99,13 +115,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
       style: 'solid',
       slots: tempBoxDesign.slots || {}
     };
-    setTempBoxDesign(nextDesign);
-    const newBoxes = structuredClone(boxes);
-    const targetBox = newBoxes.find(b => b.boxID === currentBox.boxID);
-    if (targetBox) {
-      targetBox.wallpaper = nextDesign;
-      await onTrainerUpdate({ pc_boxes: newBoxes });
-    }
+    await previewAndSave(nextDesign);
   };
 
   const handleResetEntireBox = async () => {
@@ -115,23 +125,12 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
       style: 'solid',
       slots: {}
     };
-    setTempBoxDesign(nextDesign);
-    const newBoxes = structuredClone(boxes);
-    const targetBox = newBoxes.find(b => b.boxID === currentBox.boxID);
-    if (targetBox) {
-      targetBox.wallpaper = nextDesign;
-      await onTrainerUpdate({ pc_boxes: newBoxes });
-    }
+    await previewAndSave(nextDesign);
   };
 
   const handleApplyWallpaperDesign = async () => {
     setBoxWallpaperDesign(tempBoxDesign);
-    const newBoxes = structuredClone(boxes);
-    const targetBox = newBoxes.find(b => b.boxID === currentBox.boxID);
-    if (targetBox) {
-      targetBox.wallpaper = tempBoxDesign;
-      await onTrainerUpdate({ pc_boxes: newBoxes });
-    }
+    await saveWallpaper(tempBoxDesign);
     setPaintbrushActive(false);
     setShowWallpaperDesigner(false);
   };
@@ -154,13 +153,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
       };
     }
 
-    setTempBoxDesign(nextDesign);
-    const newBoxes = structuredClone(boxes);
-    const targetBox = newBoxes.find(b => b.boxID === currentBox.boxID);
-    if (targetBox) {
-      targetBox.wallpaper = nextDesign;
-      await onTrainerUpdate({ pc_boxes: newBoxes });
-    }
+    await previewAndSave(nextDesign);
   };
 
   const handleClearPaintedSlots = async () => {
@@ -168,13 +161,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
       ...tempBoxDesign,
       slots: {}
     };
-    setTempBoxDesign(nextDesign);
-    const newBoxes = structuredClone(boxes);
-    const targetBox = newBoxes.find(b => b.boxID === currentBox.boxID);
-    if (targetBox) {
-      targetBox.wallpaper = nextDesign;
-      await onTrainerUpdate({ pc_boxes: newBoxes });
-    }
+    await previewAndSave(nextDesign);
   };
 
   const handleOpenWallpaperDesigner = () => {

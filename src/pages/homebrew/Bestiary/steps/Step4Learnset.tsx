@@ -64,8 +64,8 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
     fetchDictionaries();
   }, [campaignId]);
 
-  const handleAddAbility = () => {
-    const cleanAbility = newAbility.replace(/\s*\[Homebrew\]$/i, '').trim();
+  const handleAddAbility = (value: string = newAbility) => {
+    const cleanAbility = value.replace(/\s*\[Homebrew\]$/i, '').trim();
     if (cleanAbility && !pokemon.abilities.includes(cleanAbility)) {
       setPokemon({ ...pokemon, abilities: [...pokemon.abilities, cleanAbility] });
       setNewAbility('');
@@ -76,8 +76,8 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
     setPokemon({ ...pokemon, abilities: pokemon.abilities.filter((a: string) => a !== ability) });
   };
 
-  const handleAddLevelMove = () => {
-    const cleanMove = newLevelMove.replace(/\s*\[Homebrew\]$/i, '').trim();
+  const handleAddLevelMove = (value: string = newLevelMove) => {
+    const cleanMove = value.replace(/\s*\[Homebrew\]$/i, '').trim();
     if (cleanMove) {
       const newList = [...pokemon.learnset.levelUp, { level: newLevelLevel, name: cleanMove }]
         .sort((a, b) => a.level - b.level);
@@ -103,6 +103,40 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
       setter('');
     }
   };
+
+  /** A learnset category card (TMs, egg moves): its count, an add box and the list */
+  const categoryCard = (title: string, category: string, value: string, setValue: (v: string) => void, placeholder: string) => (
+    <Card key={category} variant="panel" padding="md" className="flex-1 flex flex-col" elevation={1}>
+      <Typography variant="label" className="mb-3 flex justify-between items-center block">
+        {title}
+        <strong className="bg-[var(--bg-surface)] text-[var(--text-core)] border border-[var(--border-subtle)] text-xs px-2 py-0.5 rounded-full inline-block">{pokemon.learnset[category].length}</strong>
+      </Typography>
+      <div className="flex gap-2 mb-3">
+        <div className="flex-1">
+          <AutocompleteInput
+            value={value} onChange={setValue}
+            onSelect={(val) => handleAddCategoryMove(category, val, setValue)}
+            placeholder={placeholder} sourceList={allOfficialMoves}
+            className="w-full bg-[var(--bg-surface)] shadow-inner border border-[var(--border-subtle)] rounded py-1.5 px-3 text-[var(--text-core)] text-xs focus:outline-none focus:border-[var(--color-primary)] capitalize"
+          />
+        </div>
+      </div>
+      <div className="flex-grow overflow-y-auto custom-scrollbar space-y-1">
+        {pokemon.learnset[category].map((m: string, idx: number) => (
+          <div key={idx} className="flex justify-between items-center text-xs bg-[var(--bg-surface)] px-2 py-1.5 rounded group">
+            <Typography variant="body" className="capitalize text-xs !mb-0">{m.replace(/-/g, ' ')}</Typography>
+            <Button
+              variant="ghost"
+              onClick={() => handleRemoveLearnsetMove(category, idx)}
+              className="opacity-50 hover:opacity-100 hover:text-[var(--color-hp-low)] !p-0 !min-w-0 !h-auto !bg-transparent"
+            >
+              <X size={12} />
+            </Button>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
 
   const handleRemoveLearnsetMove = (category: string, indexToRemove: number) => {
     setPokemon({
@@ -134,19 +168,13 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
             <AutocompleteInput
               value={newAbility}
               onChange={setNewAbility}
-              onSelect={(val) => {
-                const cleanAbility = val.replace(/\s*\[Homebrew\]$/i, '').trim();
-                if (cleanAbility && !pokemon.abilities.includes(cleanAbility)) {
-                  setPokemon({ ...pokemon, abilities: [...pokemon.abilities, cleanAbility] });
-                  setNewAbility('');
-                }
-              }}
+              onSelect={handleAddAbility}
               placeholder="Search or type ability..."
               sourceList={allOfficialAbilities}
               className="w-full bg-[var(--bg-surface)] shadow-[var(--shadow-card)] border-2 border-[var(--border-subtle)] rounded-xl py-3 px-4 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/50 transition-all font-medium capitalize"
             />
           </div>
-          <Button variant="primary" onClick={handleAddAbility} className="px-6 py-3">
+          <Button variant="primary" onClick={() => handleAddAbility()} className="px-6 py-3">
             Add
           </Button>
         </div>
@@ -193,20 +221,13 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
               <AutocompleteInput
                 value={newLevelMove}
                 onChange={setNewLevelMove}
-                onSelect={(val) => {
-                  const cleanMove = val.replace(/\s*\[Homebrew\]$/i, '').trim();
-                  if (cleanMove) {
-                    const newList = [...pokemon.learnset.levelUp, { level: newLevelLevel, name: cleanMove }].sort((a, b) => a.level - b.level);
-                    setPokemon({ ...pokemon, learnset: { ...pokemon.learnset, levelUp: newList } });
-                    setNewLevelMove('');
-                  }
-                }}
+                onSelect={handleAddLevelMove}
                 placeholder="Search move..."
                 sourceList={allOfficialMoves}
                 className="w-full bg-[var(--bg-surface)] shadow-[var(--shadow-card)] border-2 border-[var(--border-subtle)] rounded-xl py-3 px-4 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/50 transition-all font-medium capitalize"
               />
             </div>
-            <Button variant="action" onClick={handleAddLevelMove} className="px-4 py-3">
+            <Button variant="action" onClick={() => handleAddLevelMove()} className="px-4 py-3">
               <Plus size={20} />
             </Button>
           </div>
@@ -239,67 +260,8 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
         {/* TMs and Egg Moves */}
         <div className="flex flex-col gap-6 h-[60dvh]">
 
-          <Card variant="panel" padding="md" className="flex-1 flex flex-col" elevation={1}>
-            <Typography variant="label" className="mb-3 flex justify-between items-center block">
-              Compatible TMs
-              <strong className="bg-[var(--bg-surface)] text-[var(--text-core)] border border-[var(--border-subtle)] text-xs px-2 py-0.5 rounded-full inline-block">{pokemon.learnset.machine.length}</strong>
-            </Typography>
-            <div className="flex gap-2 mb-3">
-              <div className="flex-1">
-                <AutocompleteInput
-                  value={newTmMove} onChange={setNewTmMove}
-                  onSelect={(val) => handleAddCategoryMove('machine', val, setNewTmMove)}
-                  placeholder="Add TM..." sourceList={allOfficialMoves}
-                  className="w-full bg-[var(--bg-surface)] shadow-inner border border-[var(--border-subtle)] rounded py-1.5 px-3 text-[var(--text-core)] text-xs focus:outline-none focus:border-[var(--color-primary)] capitalize"
-                />
-              </div>
-            </div>
-            <div className="flex-grow overflow-y-auto custom-scrollbar space-y-1">
-              {pokemon.learnset.machine.map((m: string, idx: number) => (
-                <div key={idx} className="flex justify-between items-center text-xs bg-[var(--bg-surface)] px-2 py-1.5 rounded group">
-                  <Typography variant="body" className="capitalize text-xs !mb-0">{m.replace(/-/g, ' ')}</Typography>
-                  <Button
-                    variant="ghost"
-                    onClick={() => handleRemoveLearnsetMove('machine', idx)}
-                    className="opacity-50 hover:opacity-100 hover:text-[var(--color-hp-low)] !p-0 !min-w-0 !h-auto !bg-transparent"
-                  >
-                    <X size={12} />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          <Card variant="panel" padding="md" className="flex-1 flex flex-col" elevation={1}>
-            <Typography variant="label" className="mb-3 flex justify-between items-center block">
-              Egg Moves
-              <strong className="bg-[var(--bg-surface)] text-[var(--text-core)] border border-[var(--border-subtle)] text-xs px-2 py-0.5 rounded-full inline-block">{pokemon.learnset.egg.length}</strong>
-            </Typography>
-            <div className="flex gap-2 mb-3">
-              <div className="flex-1">
-                <AutocompleteInput
-                  value={newEggMove} onChange={setNewEggMove}
-                  onSelect={(val) => handleAddCategoryMove('egg', val, setNewEggMove)}
-                  placeholder="Add Egg Move..." sourceList={allOfficialMoves}
-                  className="w-full bg-[var(--bg-surface)] shadow-inner border border-[var(--border-subtle)] rounded py-1.5 px-3 text-[var(--text-core)] text-xs focus:outline-none focus:border-[var(--color-primary)] capitalize"
-                />
-              </div>
-            </div>
-            <div className="flex-grow overflow-y-auto custom-scrollbar space-y-1">
-              {pokemon.learnset.egg.map((m: string, idx: number) => (
-                <div key={idx} className="flex justify-between items-center text-xs bg-[var(--bg-surface)] px-2 py-1.5 rounded group">
-                  <Typography variant="body" className="capitalize text-xs !mb-0">{m.replace(/-/g, ' ')}</Typography>
-                  <Button
-                    variant="ghost"
-                    onClick={() => handleRemoveLearnsetMove('egg', idx)}
-                    className="opacity-50 hover:opacity-100 hover:text-[var(--color-hp-low)] !p-0 !min-w-0 !h-auto !bg-transparent"
-                  >
-                    <X size={12} />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </Card>
+          {categoryCard('Compatible TMs', 'machine', newTmMove, setNewTmMove, 'Add TM...')}
+          {categoryCard('Egg Moves', 'egg', newEggMove, setNewEggMove, 'Add Egg Move...')}
 
         </div>
 

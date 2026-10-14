@@ -14,6 +14,12 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
   const [allItemsList, setAllItemsList] = useState<string[]>([]);
   const [allMovesList, setAllMovesList] = useState<string[]>([]);
   const [allSpeciesList, setAllSpeciesList] = useState<string[]>([]);
+  // Evolution conditions that name an item, a move or a species pick it from a list
+  const autocompleteFor = (type: string) =>
+    ['item', 'held_item'].includes(type) ? { placeholder: 'Item Name (e.g. Fire Stone)', list: allItemsList }
+      : type === 'known_move' ? { placeholder: 'Move Name (e.g. Rollout)', list: allMovesList }
+      : ['party_species', 'trade_species'].includes(type) ? { placeholder: 'Species Name (e.g. Remoraid)', list: allSpeciesList }
+      : null;
 
   useEffect(() => {
     fetchItemList(2000, campaignId)
@@ -243,35 +249,13 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                             </Select>
                           )}
 
-                          {['item', 'held_item'].includes(cond.type) && (
+                          {autocompleteFor(cond.type) && (
                             <AutocompleteInput
                               value={cond.value || ''}
                               onChange={(val) => updateCondition(idx, condIdx, 'value', val)}
                               onSelect={(val) => updateCondition(idx, condIdx, 'value', val)}
-                              placeholder="Item Name (e.g. Fire Stone)"
-                              sourceList={allItemsList}
-                              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] capitalize"
-                            />
-                          )}
-
-                          {['known_move'].includes(cond.type) && (
-                            <AutocompleteInput
-                              value={cond.value || ''}
-                              onChange={(val) => updateCondition(idx, condIdx, 'value', val)}
-                              onSelect={(val) => updateCondition(idx, condIdx, 'value', val)}
-                              placeholder="Move Name (e.g. Rollout)"
-                              sourceList={allMovesList}
-                              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] capitalize"
-                            />
-                          )}
-
-                          {['party_species', 'trade_species'].includes(cond.type) && (
-                            <AutocompleteInput
-                              value={cond.value || ''}
-                              onChange={(val) => updateCondition(idx, condIdx, 'value', val)}
-                              onSelect={(val) => updateCondition(idx, condIdx, 'value', val)}
-                              placeholder="Species Name (e.g. Remoraid)"
-                              sourceList={allSpeciesList}
+                              placeholder={autocompleteFor(cond.type)!.placeholder}
+                              sourceList={autocompleteFor(cond.type)!.list}
                               className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] capitalize"
                             />
                           )}

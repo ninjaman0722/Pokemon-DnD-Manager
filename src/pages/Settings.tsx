@@ -236,53 +236,31 @@ const Settings: React.FC = () => {
 
           <form onSubmit={handleUpdatePassword} className="flex flex-col gap-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-core)] opacity-70 px-1">
-                  New Password
-                </label>
-                <Input
-                  placeholder="••••••••"
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  disabled={passwordLoading}
-                  className="w-full"
-                  slotProps={{
-                    input: {
-                      className: 'border-[var(--border-subtle)]/80',
-                      startAdornment: (
-                        <InputAdornment position="start" className="text-[var(--text-core)] opacity-40 select-none">
-                          <Lock className="w-5 h-5" />
-                        </InputAdornment>
-                      ),
-                    }
-                  }}
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-core)] opacity-70 px-1">
-                  Confirm New Password
-                </label>
-                <Input
-                  placeholder="••••••••"
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  disabled={passwordLoading}
-                  className="w-full"
-                  slotProps={{
-                    input: {
-                      className: 'border-[var(--border-subtle)]/80',
-                      startAdornment: (
-                        <InputAdornment position="start" className="text-[var(--text-core)] opacity-40 select-none">
-                          <Lock className="w-5 h-5" />
-                        </InputAdornment>
-                      ),
-                    }
-                  }}
-                />
-              </div>
+              {([['New Password', newPassword, setNewPassword], ['Confirm New Password', confirmPassword, setConfirmPassword]] as const).map(([label, value, setValue]) => (
+                <div key={label} className="flex flex-col gap-1.5">
+                  <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-core)] opacity-70 px-1">
+                    {label}
+                  </label>
+                  <Input
+                    placeholder="••••••••"
+                    type="password"
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
+                    disabled={passwordLoading}
+                    className="w-full"
+                    slotProps={{
+                      input: {
+                        className: 'border-[var(--border-subtle)]/80',
+                        startAdornment: (
+                          <InputAdornment position="start" className="text-[var(--text-core)] opacity-40 select-none">
+                            <Lock className="w-5 h-5" />
+                          </InputAdornment>
+                        ),
+                      }
+                    }}
+                  />
+                </div>
+              ))}
             </div>
 
             <div className="flex justify-end pt-2">

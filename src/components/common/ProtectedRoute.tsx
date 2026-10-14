@@ -3,6 +3,8 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { Skeleton, Box } from '@mui/material';
 import { useAuthStore } from '../../store/zustand/useAuthStore';
 
+const SKELETON_SX = { bgcolor: 'var(--border-subtle)', borderRadius: '16px', opacity: 0.15 };
+
 interface ProtectedRouteProps {
   children: React.ReactNode;
 }
@@ -21,33 +23,18 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
           variant="text" 
           width="40%" 
           height={60} 
-          sx={{ bgcolor: 'var(--border-subtle)', borderRadius: '8px', opacity: 0.15 }} 
+          sx={{ ...SKELETON_SX, borderRadius: '8px' }} 
         />
         <Skeleton 
           variant="rounded" 
           width="100%" 
           height={240} 
-          sx={{ bgcolor: 'var(--border-subtle)', borderRadius: '16px', opacity: 0.15 }} 
+          sx={SKELETON_SX} 
         />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Skeleton 
-            variant="rounded" 
-            width="100%" 
-            height={150} 
-            sx={{ bgcolor: 'var(--border-subtle)', borderRadius: '16px', opacity: 0.15 }} 
-          />
-          <Skeleton 
-            variant="rounded" 
-            width="100%" 
-            height={150} 
-            sx={{ bgcolor: 'var(--border-subtle)', borderRadius: '16px', opacity: 0.15 }} 
-          />
-          <Skeleton 
-            variant="rounded" 
-            width="100%" 
-            height={150} 
-            sx={{ bgcolor: 'var(--border-subtle)', borderRadius: '16px', opacity: 0.15 }} 
-          />
+          {[0, 1, 2].map(i => (
+            <Skeleton key={i} variant="rounded" width="100%" height={150} sx={SKELETON_SX} />
+          ))}
         </div>
       </Box>
     );

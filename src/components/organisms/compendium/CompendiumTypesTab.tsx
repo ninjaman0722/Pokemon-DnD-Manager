@@ -7,6 +7,13 @@ import { getMatchups, getTypeList } from '../../../constants/compendium';
 import { getTypeMultiplier } from '../../../engine/TypeDictionary';
 import { typeColor } from '../../../utils/constants';
 
+/** The offensive matchup rows: label and getMatchups field */
+const MATCHUP_ROWS = [
+  ['Super Effective (2x Damage)', 'double_to'],
+  ['Not Very Effective (0.5x Damage)', 'half_to'],
+  ['No Effect (0x Damage)', 'zero_to']
+] as const;
+
 interface CompendiumTypesTabProps {
   selectedAttackType: string;
 }
@@ -81,50 +88,22 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
             </Typography>
             
             <div className="space-y-3">
-              <div>
-                <Typography variant="label" className="mb-1 text-[10px] block font-black uppercase opacity-60">Super Effective (2x Damage)</Typography>
-                <div className="flex flex-wrap gap-2">
-                  {selectedTypeMatchups.double_to.length > 0 ? (
-                    selectedTypeMatchups.double_to.map(t => (
-                      <Typography component="span" key={t} style={{ backgroundColor: typeColor(t) }} className="px-3 py-1 rounded-xl text-white font-bold text-xs tracking-wider uppercase shadow-sm">
-                        {t}
-                      </Typography>
-                    ))
-                  ) : (
-                    <Typography variant="caption" className="italic opacity-50">None</Typography>
-                  )}
+              {MATCHUP_ROWS.map(([label, key]) => (
+                <div key={key}>
+                  <Typography variant="label" className="mb-1 text-[10px] block font-black uppercase opacity-60">{label}</Typography>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedTypeMatchups[key].length > 0 ? (
+                      selectedTypeMatchups[key].map(t => (
+                        <Typography component="span" key={t} style={{ backgroundColor: typeColor(t) }} className="px-3 py-1 rounded-xl text-white font-bold text-xs tracking-wider uppercase shadow-sm">
+                          {t}
+                        </Typography>
+                      ))
+                    ) : (
+                      <Typography variant="caption" className="italic opacity-50">None</Typography>
+                    )}
+                  </div>
                 </div>
-              </div>
-
-              <div>
-                <Typography variant="label" className="mb-1 text-[10px] block font-black uppercase opacity-60">Not Very Effective (0.5x Damage)</Typography>
-                <div className="flex flex-wrap gap-2">
-                  {selectedTypeMatchups.half_to.length > 0 ? (
-                    selectedTypeMatchups.half_to.map(t => (
-                      <Typography component="span" key={t} style={{ backgroundColor: typeColor(t) }} className="px-3 py-1 rounded-xl text-white font-bold text-xs tracking-wider uppercase shadow-sm">
-                        {t}
-                      </Typography>
-                    ))
-                  ) : (
-                    <Typography variant="caption" className="italic opacity-50">None</Typography>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <Typography variant="label" className="mb-1 text-[10px] block font-black uppercase opacity-60">No Effect (0x Damage)</Typography>
-                <div className="flex flex-wrap gap-2">
-                  {selectedTypeMatchups.zero_to.length > 0 ? (
-                    selectedTypeMatchups.zero_to.map(t => (
-                      <Typography component="span" key={t} style={{ backgroundColor: typeColor(t) }} className="px-3 py-1 rounded-xl text-white font-bold text-xs tracking-wider uppercase shadow-sm">
-                        {t}
-                      </Typography>
-                    ))
-                  ) : (
-                    <Typography variant="caption" className="italic opacity-50">None</Typography>
-                  )}
-                </div>
-              </div>
+              ))}
             </div>
           </div>
 
