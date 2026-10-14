@@ -646,11 +646,15 @@ function runTurn(
 
     // Harvest berry restoration (PS harvest onResidualOrder 28, sub 2)
     if (checkDynamicProperty(c, engineContext, 'harvest_active')) addResidual(residualOrderOf('ability', 'harvest'), c, () => {
-      // PS harvest.onResidual: only `this.dex.items.get(pokemon.lastItem).isBerry` comes back
-      if (!c.held_item_consumed || !isBerryItem(c.held_item_id)) return;
+      // PS harvest.onResidual: `!pokemon.item && items.get(pokemon.lastItem).isBerry` (an eaten item is last_item)
+      const last = c.last_item || (c.held_item_consumed ? c.held_item_id : null);
+      if ((c.held_item_id && !c.held_item_consumed) || !isBerryItem(last)) return;
       const isSun = weatherMatches(effectiveWeather, 'sun');
       if (rollFor(`harvest_${c.id}`, `${logName}'s Harvest restores its berry?`, { chance: isSun ? 100 : 50 })) {
-        c.held_item_consumed = false;
+        // the same as Recycle's restore_item (PS pokemon.setItem(lastItem))
+        if (c.held_item && String(c.held_item.id || c.held_item.name || '').toLowerCase().replace(/[^a-z0-9]/g, '') !== String(last).toLowerCase().replace(/[^a-z0-9]/g, '')) c.held_item = null;
+        Object.assign(c, { held_item_id: last, held_item_consumed: false, item_lost: false });
+        delete c.last_item;
         const abName = formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id || 'Harvest');
         const itemName = formatAbilityName(c.held_item_id || 'Berry');
         nextLogs.push(`🍎 ${logName}'s ${abName} harvested a ${itemName}!`);

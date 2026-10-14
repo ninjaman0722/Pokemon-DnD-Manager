@@ -132,6 +132,10 @@ describe('Harvest brings back Berries only (PS data/abilities.ts harvest.onResid
     expect(turn('Splash', { ability_id: 'harvest', held_item_id: 'sitrus-berry', held_item_consumed: true }, {}, sun).a.held_item_consumed).toBe(false);
     expect(turn('Splash', { ability_id: 'harvest', held_item_id: 'white-herb', held_item_consumed: true }, {}, sun).a.held_item_consumed).toBe(true);
   });
+  it('official: a Sitrus Berry eaten this turn (Tackle takes 110 -> 91 HP, +50) comes back at the end of the turn in sun', () => {
+    const r = turn('Tackle', {}, { ability_id: 'harvest', held_item_id: 'sitrus-berry', current_hp: 110 }, sun);
+    expect([r.f.current_hp, r.f.held_item_id, !!r.f.held_item_consumed]).toEqual([141, 'sitrus-berry', false]);
+  });
   it('homebrew: a custom harvest_active ability restores a custom berry but not a Focus Sash', () => {
     const custom_ability = { name: 'Orchard', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'harvest_active', parameters: {} }] }] };
     const run = (held_item_id: string) => turn('Splash', { ability_id: 'orchard', custom_ability, held_item_id, held_item_consumed: true }, {}, sun).a.held_item_consumed;
