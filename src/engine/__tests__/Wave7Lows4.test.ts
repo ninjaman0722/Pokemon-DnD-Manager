@@ -111,3 +111,15 @@ describe('Intimidate vs a Substitute (PS data/abilities.ts intimidate.onStart: t
     expect(enter({}, { ability_id: 'glare', custom_ability }).stat_stages.defense).toBe(-1);
   });
 });
+
+describe('Innards Out vs Magic Guard (PS innardsout.onDamagingHit this.damage(); magicguard.onDamage: effect.effectType !== \'Move\')', () => {
+  it('official: KOing an Innards Out holder at 15 HP costs the attacker 15, nothing with Magic Guard', () => {
+    expect(turn('Tackle', {}, { ability_id: 'innards-out', current_hp: 15 }).a.current_hp).toBe(185);
+    expect(turn('Tackle', { ability_id: 'magic-guard' }, { ability_id: 'innards-out', current_hp: 15 }).a.current_hp).toBe(200);
+  });
+  it('homebrew: a custom damage_on_ko ability vs a custom indirect-damage immunity', () => {
+    const custom_ability = { name: 'Burst', triggers: [{ event: { id: 'on_fainting', parameters: {} }, conditions: [{ id: 'check_is_target', parameters: {} }], actions: [{ id: 'damage_on_ko', parameters: {} }] }] };
+    const guard = { name: 'Ward', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'immunity', parameters: { immunity_type: 'Indirect/Passive Damage' } }] }] };
+    expect(turn('Tackle', { ability_id: 'ward', custom_ability: guard }, { ability_id: 'burst', custom_ability, current_hp: 15 }).a.current_hp).toBe(200);
+  });
+});

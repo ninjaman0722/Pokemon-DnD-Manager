@@ -1566,7 +1566,8 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
       }
 
       case 'damage_on_ko':
-        if (context.attacker) {
+        // PS innardsout: this.damage(..., source, target) is ability damage, so the attacker's Magic Guard stops it
+        if (context.attacker && !blocksIndirectDamage(context.attacker, engineState(context))) {
           const revenge = context.damage_taken || context.actionDetails?.damageTaken || user.max_hp || 0;
           result.damageDealt.push({ targetId: context.attacker.id, amount: revenge, isFlat: true });
           result.badges.push(`💥 ${userName}'s Innards Out dealt flat ${revenge} damage to ${nameOf(context.attacker)}!`);

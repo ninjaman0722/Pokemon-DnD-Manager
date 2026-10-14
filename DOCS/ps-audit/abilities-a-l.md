@@ -818,6 +818,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `RuleEvaluator.ts:1018-1024` damage_on_ko pushes damage directly (no magic_guard check, unlike deal_damage at 810).
   - PS: innardsout.onDamagingHit — "this.damage(target.getUndynamaxedHP(damage), source, target);" (non-move damage; magicguard.onDamage — "if (effect.effectType !== 'Move') { ... return false; }")
   - fix: apply the same magic_guard check as deal_damage.
+  - FIXED (Wave 7, git log "Innards Out vs Magic Guard"): damage_on_ko skips an attacker with blocksIndirectDamage
 
 ### inner-focus
 - [missing-handler] [high] The Intimidate block never fires (Intimidate's drop isn't tagged; see intimidate).
