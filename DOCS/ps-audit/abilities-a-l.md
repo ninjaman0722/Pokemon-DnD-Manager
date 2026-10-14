@@ -853,6 +853,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3474-3488.
   - PS: intimidate.onStart — "if (target.volatiles['substitute']) { this.add('-immune', target);"
   - fix: skip targets with substitute_hp > 0.
+  - FIXED (Wave 7, git log "Intimidate vs a Substitute"): an intimidate-source drop skips a Substitute holder (Adrenaline Orb doesn't react); homebrew picks 'Counts as Intimidate' on modify_stat
 
 ### intrepid-sword
 - [wrong-scope] [med] Boosts on every entry; Gen 9 PS boosts once per battle.

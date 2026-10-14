@@ -2362,6 +2362,11 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     const stat = normalizeStatKey(mod.stat);
     let stages = mod.stages;
     const cause = (mod.sourceId && find(mod.sourceId)) || attacker;
+    // PS intimidate.onStart: `if (target.volatiles['substitute']) this.add('-immune', target)` (no boost event at all)
+    if (mod.source === 'intimidate' && stages < 0 && (t.substitute_hp > 0 || (t.status_conditions || []).some((s: any) => statusId(s.type) === 'substitute'))) {
+      res.badges.push(`🛡️ ${t.name}'s Substitute kept off the Intimidate!`);
+      continue;
+    }
     const isOpponentCaused = !!mod.foeCaused || (!!cause && cause.id !== t.id);
     // Mold Breaker ignores breakable Simple / Contrary / Clear Body... (PS ignoringAbility), only for its own effects
     const abilityIgnored = isOpponentCaused && !!cause && cause.id !== t.id && isBreakableAbility(t) && doesAttackerBypassAbilities(cause, state);

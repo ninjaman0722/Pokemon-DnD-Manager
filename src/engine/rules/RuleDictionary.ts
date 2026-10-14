@@ -133,7 +133,9 @@ export const ACTIONS: RuleActionDef[] = [
     parameters: [
       { id: 'target', label: 'Target', type: 'target_selector' },
       { id: 'stat', label: 'Stat', type: 'select', options: ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed', 'Accuracy', 'Evasion'] },
-      { id: 'stages', label: 'Stages', type: 'number', min: -6, max: 6 }
+      { id: 'stages', label: 'Stages', type: 'number', min: -6, max: 6 },
+      // PS intimidate: Own Tempo / Oblivious / Inner Focus / Scrappy, Rattled, Adrenaline Orb and a Substitute react to it
+      { id: 'source', label: 'Counts as Intimidate', type: 'select', options: ['none', 'intimidate'], default: 'none' }
     ]
   },
   {

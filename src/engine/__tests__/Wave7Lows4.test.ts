@@ -90,3 +90,24 @@ describe('Re-checked, already fixed: Dancer, Huge Power vs Gastro Acid, Quick Fe
     expect(turn('Splash', { ability_id: 'fur', custom_ability: coat }, {}, { field_effects: { weather: 'Hail' } }).a.current_hp).toBe(200);
   });
 });
+
+describe('Intimidate vs a Substitute (PS data/abilities.ts intimidate.onStart: target.volatiles[\'substitute\'] -> -immune)', () => {
+  /** g (opponent, gExtra) switches in for f while a, behind a Substitute or not, uses Splash */
+  const enter = (aExtra: Record<string, any>, gExtra: Record<string, any>) => {
+    const a = mon('a', 'player', aExtra), f = mon('f', 'opponent'), g = mon('g', 'opponent', gExtra);
+    const res = resolveTurn([a, f], [a, f, g], { active_pokemon_ids: ['a', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Splash', targetIds: ['a'] }, f: { pokemonId: 'f', type: 'SWITCH', newPokemonId: 'g' } } }, {});
+    return res.updatedCombatants!.find((c: any) => c.id === 'a');
+  };
+  it('official: Intimidate lowers Attack by 1, but not through a Substitute (nor does Adrenaline Orb react)', () => {
+    expect(enter({}, { ability_id: 'intimidate' }).stat_stages.attack).toBe(-1);
+    const subbed = enter({ substitute_hp: 50, held_item_id: 'adrenaline-orb' }, { ability_id: 'intimidate' });
+    expect([subbed.stat_stages.attack || 0, subbed.stat_stages.speed || 0]).toEqual([0, 0]);
+  });
+  it('homebrew: a custom entry ability whose drop counts as Intimidate (modify_stat source intimidate) is kept off too', () => {
+    const custom_ability = { name: 'Glare', triggers: [{ event: { id: 'on_enter_field', parameters: {} }, conditions: [],
+      actions: [{ id: 'modify_stat', parameters: { target: 'all_enemies', stat: 'Defense', stages: -1, source: 'intimidate' } }] }] };
+    expect(enter({ substitute_hp: 50 }, { ability_id: 'glare', custom_ability }).stat_stages.defense || 0).toBe(0);
+    expect(enter({}, { ability_id: 'glare', custom_ability }).stat_stages.defense).toBe(-1);
+  });
+});
