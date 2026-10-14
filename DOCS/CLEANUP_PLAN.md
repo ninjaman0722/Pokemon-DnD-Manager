@@ -13,10 +13,10 @@ Nothing below repeats a finding from it that has been fixed.
 
 Behaviour must not change unless an item says it is a bug fix.
 
-## Progress (Oct 14, 2026: Waves 1 and 2, commits 4c27e1a..e9214eb on top of 3c20498)
+## Progress (Oct 14, 2026: Waves 1 and 2 done, Wave 3 through 3.7 part; commits 4c27e1a..e48e6fb on top of 3c20498)
 
-Full suite at the last commit: 1,713 passed; the only failures are the 38 baseline ones (useThemeStore,
-storybook-runner). tsc 0 errors. Not pushed, unsigned (`--no-gpg-sign`).
+Full suite at e48e6fb: 1,756 passed; the only failures are the 38 baseline ones (useThemeStore,
+storybook-runner). tsc 0 errors, `npm run build` passes. Not pushed, unsigned (`--no-gpg-sign`).
 
 - **Wave 1: done.** 1.1 dcba726, 1.2 6584e2d, 1.3 498c36a, 1.4 0ea5d81, 1.5 cbf27cd, 1.6-1.8 4c27e1a.
   - 1.1: the `defiant_trigger` block was reachable only through a hand-written passive `defiant_trigger` action (one
@@ -25,9 +25,9 @@ storybook-runner). tsc 0 errors. Not pushed, unsigned (`--no-gpg-sign`).
     either. The new `engine/__tests__/ActionReaders.test.ts` fails if an `ACTIONS` id has no reader.
   - 1.6: the local, untracked `.kilo/kilo.json` (MCP config) is left on disk, and `.kilo/` stays in `.gitignore`.
     There is no root CLAUDE.md or AGENTS.md, and nothing else referenced the removed trees.
-- **Wave 2: 2.1-2.10 and 2.14 done; 2.13 partly done; 2.11, 2.12 and 2.15 open.**
+- **Wave 2: done.**
   - 2.1 3fd4c2f, 2.2 12fc92e, 2.3 ccaec1d, 2.4 b281912, 2.5 5511f0b, 2.6 0ef6138, 2.7 + 2.8 328087a, 2.9 15c8378,
-    2.10 9d11a07, 2.14 ccb12da, 2.13 (SessionLoadError only) e9214eb.
+    2.10 9d11a07, 2.11 f673d3d, 2.12 e15c5fe, 2.13 e9214eb + dcf09fa, 2.14 ccb12da, 2.15 c7f89bd.
   - Data factories (2.1, 2.2, 2.4) were checked with the registry snapshot: byte-identical JSON. 2.3 changed only
     the five alias keys.
   - **Behaviour changes, all approved or bug fixes:**
@@ -37,6 +37,7 @@ storybook-runner). tsc 0 errors. Not pushed, unsigned (`--no-gpg-sign`).
       'Burned' no longer overwrites the official burn rules, and no longer deletes them on cleanup.
     - 2.10 (Kendon answer 3): FormulaConstants.json is gone. Only corrupt input differs: a non-numeric stat
       stage now means no stage instead of a stat of 0.
+    - 2.11 (Kendon answer 4): a move that fails to load is shown as an error, never an 80-power substitute.
   - 2.5: the copies left out different sources on purpose, so each keeps its own list, now built from shared
     helpers (`heldItemRules`, `perkRules`, `statusTriggers`, `fieldRules`).
   - 2.7: RuleEvaluator's `norm`, `slug` and `bare` keep spaces and are not PS ids, so they stay.
@@ -44,9 +45,34 @@ storybook-runner). tsc 0 errors. Not pushed, unsigned (`--no-gpg-sign`).
     as they are.
   - 2.9: `loseHp` and `faintNow` are closures in `executeMoveAction`. HP code outside the executor has no faint
     handling, so it stays.
-- **Next:** 2.11 `useMoveDetails` (show a failed fetch instead of the 80-power substitute, Kendon answer 4; watch
-  out for moves that Transform or battle_state add), 2.12 `useTargeting` / `useCustomAbilities`, 2.13
-  `BattleSideColumn`, 2.15 the small UI clones. Then Wave 3.
+- **Wave 3: 3.1-3.6 done, 3.7 partly done.**
+  - 3.1 84d10e1 (Kendon answer 1, bug fix): homebrew and official abilities share the rule path.
+  - 3.2 4b84659: Protect variants are `'<move> protected'` StatusMechanics entries (`lets_status_moves_through`,
+    event `on_protect_hit`); side guards carry `broken_by_feint`. `modify_stat` / `apply_status` got `log_text`
+    (the cut-off agent's stash, finished here).
+  - 3.3 f97fb63: Move Forge sets critRatio / willCrit / breaksProtect / stallingMove, the missing flags and the
+    moveGroups groups, and has a "Protect variant" preset; moveGroups are read through `moveHasFlag`.
+  - 3.4 510581d: Harvest, Healer, Pickup, Cheek Pouch, Cud Chew, Gluttony are rules (`on_eat_berry`,
+    `take_used_item`, `eat_berry_later`, `berry_pinch_threshold`, check_held_item 'Used Up a Berry').
+  - 3.5 76ce1a2: Prankster, Gale Wings, Triage are `modify_priority` rules (`immune_type` for the Dark immunity).
+  - 3.6 c4bbb33: Focus Energy / Dragon Cheer are `boost_critical_stage` status passives; `copied_with_boosts`.
+  - 3.7 e48e6fb: Good as Gold (Immunity rule) and Electromorphosis (on_damage_taken rule). Open: corrosion,
+    early_bird, emergency_exit, no_guard, flower_veil, flower_gift, dancer, disguise.
+  - Removed `*_active` flags still work in saved homebrew abilities: `triggers.ts` `LEGACY_FLAG_ABILITIES` reads a
+    passive holding only such a flag as the official ability's rules.
+  - **Behaviour changes (PS bug fixes unless noted):**
+    - 3.2: Protective Pads skip the protect punishments; Magic Guard blocks Spiky Shield; King's Shield / Silk Trap
+      / Obstruct drops go through Clear Body, Mirror Armor, Mist, Defiant; Safeguard blocks Baneful Bunker /
+      Burning Bulwark; `deal_damage` of a max-HP fraction is at least 1.
+    - 3.4: a suppressed ability (Neutralizing Gas, Gastro Acid) runs no end-of-turn rules at all. Healer cures
+      every ally with a status on one roll (no `healerTarget_` pick; same as PS in doubles). Heal Block now logs
+      when it stops Cheek Pouch.
+    - 3.5: Triage needs the heal flag (PS `flags.heal`); a homebrew move with only a restore_hp rule loses +3.
+      `getMovePassiveParams` ignores a suppressed ability.
+- **Next:** the rest of 3.7 (in table order), then 3.8, 3.9, 3.10 (custom Poké Balls, Kendon answer 6; catching
+  stays d20), 3.11 (the four editors onto HomebrewWorkspace, StatusDurations panel, `custom_side_conditions`;
+  note campaign subcollections are already DM-writable through the `/campaigns/{id}/{subcollection}` wildcard in
+  firestore.rules, so the rules test may need only a case, check before changing the rules), 3.12, 3.13.
 - **Registry snapshot recipe:** a throwaway vitest file plus a config outside the repo, e.g.
   `{ root: <repo>, test: { environment: 'node', include: ['<tmp>/*.test.ts'] } }`. It imports the registries by
   absolute path and compares `JSON.stringify` with a saved copy (`SNAP_WRITE=1` rewrites the copy). The same setup
@@ -79,7 +105,7 @@ storybook-runner). tsc 0 errors. Not pushed, unsigned (`--no-gpg-sign`).
 | … of which in pages/components | about 520 | < 250 | same | 507 (536 before) |
 | knip unused exports | 26 symbols in 7 files, 1 unused devDep (`chromatic`), 1 unused file | 0 (or justified in `knip.json`) | `npx -y knip --reporter compact` | 0 (35 "unlisted" `@storybook/react` story imports predate this; the package comes in through `@storybook/react-vite`) |
 | Official names in engine string literals (non-data `src/engine`, mechanics only) | about 60 real checks (scanner: 335 literal hits, most of them labels) | < 15 | `$TMPDIR/cl/names.py` (below) | not measured |
-| Ability-named engine flags (`*_active`) | 28 (8 of them read by nothing) | ≤ 8 | grep `'[a-z_]+_active'` in `src/engine` | not measured |
+| Ability-named engine flags (`*_active`) | 28 (8 of them read by nothing) | ≤ 8 | grep `'[a-z_]+_active'` in `src/engine` | 20 at 84d10e1 -> 9 at e48e6fb (both quote styles, tests excluded) |
 | Display-name idiom `x.ability?.name \|\| x.custom_ability?.name \|\| …` | 39 copies | 1 helper | grep | 1 helper (`abilityLabel`, 0 copies left) |
 | Stat formula copies | 7 | 1 | grep `2 \* base` / `STAT_*_FORMULA` | 1 (`calcHp` / `calcStat` in pokemonUtils) |
 | Functions over 400 lines | 6 (`executeMoveAction` 1,667, `evaluateRuleBlock` 1,063, `runTurn` 793, `evaluateCondition` 483, DMBattlePage 1,155, TrainerBattlePanel 903) | 0 over 400 | `$TMPDIR/cl/funcs.py` (top-level declaration sizes) | not measured |
