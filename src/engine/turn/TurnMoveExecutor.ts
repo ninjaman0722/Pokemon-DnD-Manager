@@ -34,7 +34,7 @@ import { getHitAccuracy } from '../accuracy';
 import { getMultiHitRange, parentalBondModifier, partyStrikers, rollHitTargets } from '../battleSetup';
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
-import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, statusId, hasStatus, statusMatches, statusRules, moveSlug, isLockedOn } from '../rules/ruleHelpers';
+import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, statusId, hasStatus, statusMatches, statusRules, moveSlug, isLockedOn, pivotPasses } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { StatusDurations } from '../data/statuses';
 import { SideConditionMechanics } from '../data/fields';
@@ -278,14 +278,21 @@ export function executeMoveAction(
     addPendingFaint(c.id, name, c.side, c.owner_id);
   };
 
-  const addPendingPivot = (id: string, name: string, side: string, ownerId: string, reason: string, statStages: any, substituteHp?: number) => {
+  const titleMove = moveName.replace(/-/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
+  // A pivot move's switch-out; pass_stat_stages (Baton Pass: stages and volatiles) and pass_substitute (Shed Tail)
+  // say what the replacement receives (TurnResolver passedState)
+  // (a string is a non-move reason: 'eject-button')
+  const addPendingPivot = (id: string, name: string, side: string, ownerId: string, pivotParams: Record<string, any> | string, statStages: any, substituteHp?: number) => {
     if (!pendingPivots.some(p => p.pokemonId === id)) {
+      const passes = pivotPasses(typeof pivotParams === 'string' ? {} : pivotParams);
       pendingPivots.push({
         pokemonId: id,
         name,
         side,
         ownerId: ownerId || '',
-        reason,
+        reason: typeof pivotParams === 'string' ? pivotParams : passes.stages ? 'baton-pass' : passes.substitute ? 'shed-tail' : 'standard',
+        pass_stat_stages: passes.stages,
+        pass_substitute: passes.substitute,
         stat_stages: statStages,
         substitute_hp: substituteHp
       });
@@ -665,9 +672,10 @@ export function executeMoveAction(
       actor.status_conditions.push({ type: 'Substitute', turns_active: 0, is_volatile: true });
       statusUpdates[actor.id] = actor.status_conditions;
 
-      if (pivotAction && pivotAction.parameters?.pivot_type === 'shed-tail') {
-        nextLogs.push(`🛡️ ${actorLogName} created a Substitute via Shed Tail! (-${subCost} HP)`);
-        addPendingPivot(actor.id, actorLogName, actor.side, actor.owner_id, 'shed-tail', { ...actor.stat_stages }, subHp);
+      // A pivot that hands on its substitute switches out at once with the new one (PS shedtail.onHit)
+      if (pivotAction && pivotPasses(pivotAction.parameters).substitute) {
+        nextLogs.push(`🛡️ ${actorLogName} created a Substitute via ${titleMove}! (-${subCost} HP)`);
+        addPendingPivot(actor.id, actorLogName, actor.side, actor.owner_id, pivotAction.parameters, { ...actor.stat_stages }, subHp);
         skipResolutions = true; // Switch out happens immediately, skipping target hits.
       } else {
         nextLogs.push(`🛡️ ${actorLogName} set up a Substitute! (-${subCost} HP)`);
@@ -1424,12 +1432,12 @@ export function executeMoveAction(
       // Pivot Moves (U-turn, Volt Switch, Flip Turn, Parting Shot, Teleport)
       const pivotAction = getMoveAction(moveName, 'pivot_move', moveData);
       if (pivotAction) {
-        const pType = pivotAction.parameters?.pivot_type || 'standard';
-        addPendingPivot(actor.id, actorLogName, actor.side, actor.owner_id, pType, { ...actor.stat_stages }, actor.substitute_hp);
-        if (pType === 'baton-pass') {
-          nextLogs.push(`🏃 ${actorLogName} prepared to Baton Pass its stats!`);
-        } else if (pType === 'shed-tail') {
-          nextLogs.push(`🏃 ${actorLogName} prepared to switch out via Shed Tail!`);
+        const passes = pivotPasses(pivotAction.parameters);
+        addPendingPivot(actor.id, actorLogName, actor.side, actor.owner_id, pivotAction.parameters, { ...actor.stat_stages }, actor.substitute_hp);
+        if (passes.stages) {
+          nextLogs.push(`🏃 ${actorLogName} prepared to ${titleMove} its stats!`);
+        } else if (passes.substitute) {
+          nextLogs.push(`🏃 ${actorLogName} prepared to switch out via ${titleMove}!`);
         } else {
           nextLogs.push(`🏃 ${actorLogName} prepared to pivot out!`);
         }
@@ -1446,7 +1454,7 @@ export function executeMoveAction(
           x.stored_stats = { ...(x.stored_stats || {}), [sx]: vy };
           y.stored_stats = { ...(y.stored_stats || {}), [sy]: vx };
         };
-        if (swapType === 'attack_defense' || swapType === 'power_shift') {
+        if (swapType === 'attack_defense' || swapType === 'power_shift') { // power_shift: older saved homebrew
           // PS powertrick / powershift: a volatile that swaps storedStats atk and def; using it again (onRestart) ends
           // it and swaps them back, and it ends on switch-out
           swapStored(actor, 'attack', actor, 'defense');

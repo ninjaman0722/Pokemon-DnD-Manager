@@ -919,7 +919,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
         {
           "id": "pivot_move",
           "parameters": {
-            "pivot_type": "standard"
+            "pass_stat_stages": false, "pass_substitute": false
           }
         }
       ]
@@ -1245,7 +1245,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
         {
           "id": "pivot_move",
           "parameters": {
-            "pivot_type": "baton-pass"
+            "pass_stat_stages": true, "pass_substitute": true
           }
         }
       ]
@@ -1685,7 +1685,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
         {
           "id": "pivot_move",
           "parameters": {
-            "pivot_type": "standard"
+            "pass_stat_stages": false, "pass_substitute": false
           }
         }
       ]
@@ -2164,7 +2164,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
         {
           "id": "pivot_move",
           "parameters": {
-            "pivot_type": "standard"
+            "pass_stat_stages": false, "pass_substitute": false
           }
         }
       ]
@@ -2255,7 +2255,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
         {
           "id": "pivot_move",
           "parameters": {
-            "pivot_type": "standard"
+            "pass_stat_stages": false, "pass_substitute": false
           }
         }
       ]
@@ -3084,7 +3084,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
         {
           "id": "pivot_move",
           "parameters": {
-            "pivot_type": "standard"
+            "pass_stat_stages": false, "pass_substitute": false
           }
         }
       ]
@@ -3119,7 +3119,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
         {
           "id": "swap_stats_move",
           "parameters": {
-            "swap_type": "power_shift"
+            "swap_type": "attack_defense"
           }
         }
       ]
@@ -3241,7 +3241,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
         {
           "id": "pivot_move",
           "parameters": {
-            "pivot_type": "shed-tail"
+            "pass_stat_stages": false, "pass_substitute": true
           }
         }
       ]
@@ -3268,7 +3268,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
   ],
   // PS data/moves.ts chillyreception: weather 'snowscape' (from PS data) + selfSwitch: true
   "chilly-reception": [
-    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "pivot_move", "parameters": { "pivot_type": "standard" } }] }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "pivot_move", "parameters": { "pass_stat_stages": false, "pass_substitute": false } }] }
   ],
   // PS data/moves.ts tidyup.onHit: hazards off both sides (and every Substitute: not modelled), then +1 Atk / +1 Spe
   "tidy-up": [

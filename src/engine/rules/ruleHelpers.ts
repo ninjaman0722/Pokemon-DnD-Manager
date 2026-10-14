@@ -187,3 +187,17 @@ export function moveHasFlag(move: any, flag: string): boolean {
   const id = bare(moveSlug(move));
   return ((moveGroups as Record<string, string[]>)[flag] || []).some(m => bare(m) === id);
 }
+
+/**
+ * What a pivot_move hands to the replacement: pass_stat_stages (Baton Pass: stat stages and volatiles, PS
+ * copyVolatileFrom) and pass_substitute (Baton Pass, and Shed Tail's new substitute). Homebrew saved before these
+ * booleans has pivot_type 'baton-pass' / 'shed-tail', read the same way.
+ */
+export function pivotPasses(p: any): { stages: boolean; substitute: boolean } {
+  const legacy = String(p?.pivot_type || '');
+  const flag = (v: any, fallback: boolean) => (v === undefined || v === null || v === '' ? fallback : v === true || String(v).toLowerCase() === 'true');
+  return {
+    stages: flag(p?.pass_stat_stages, legacy === 'baton-pass'),
+    substitute: flag(p?.pass_substitute, legacy === 'baton-pass' || legacy === 'shed-tail')
+  };
+}

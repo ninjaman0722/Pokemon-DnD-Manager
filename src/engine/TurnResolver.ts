@@ -817,13 +817,13 @@ function runTurn(
   // volatile but the noCopy ones; Shed Tail only the substitute), read by resolveReplacement's passedState
   for (const p of pendingPivots) {
     const out = activeStates.find((c: any) => c.id === p.pokemonId);
-    if (!out || out.current_hp <= 0 || (p.reason !== 'baton-pass' && p.reason !== 'shed-tail')) continue;
-    const baton = p.reason === 'baton-pass';
+    if (!out || out.current_hp <= 0 || (!p.pass_stat_stages && !p.pass_substitute)) continue;
+    const baton = !!p.pass_stat_stages;
     p.passed = JSON.parse(JSON.stringify({
       stat_stages: baton ? out.stat_stages || {} : {},
       volatiles: baton ? (out.status_conditions || []).filter((s: any) => s.is_volatile && !BATON_PASS_NO_COPY.includes(statusId(s.type)) &&
         !String(s.type).startsWith('semi_invulnerable')) : [],
-      substitute_hp: (baton ? out.substitute_hp : p.substitute_hp) || 0
+      substitute_hp: p.pass_substitute ? (baton ? out.substitute_hp : p.substitute_hp) || 0 : 0
     }));
   }
 

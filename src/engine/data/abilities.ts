@@ -4285,8 +4285,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "conditions": [],
       "actions": [
         {
-          "id": "ripen_active",
-          "parameters": {}
+          "id": "berry_effect_multiplier",
+          "parameters": { "multiplier": 2 }
         }
       ]
     }

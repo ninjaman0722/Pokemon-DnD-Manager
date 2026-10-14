@@ -20,7 +20,7 @@ const LEGACY_FLAG_ABILITIES: Record<string, string> = {
 const LEGACY_FLAG_ACTIONS: Record<string, string> = {
   corrosion: 'corrosion', corrosion_active: 'corrosion', dancer: 'dancer', dancer_active: 'dancer', disguise: 'disguise',
   disguise_active: 'disguise', early_bird_active: 'early-bird', emergency_exit_active: 'emergency-exit',
-  no_guard_active: 'no-guard', flower_veil_active: 'flower-veil', flower_gift_active: 'flower-gift'
+  no_guard_active: 'no-guard', flower_veil_active: 'flower-veil', flower_gift_active: 'flower-gift', ripen_active: 'ripen'
 };
 const passiveActions = (abilityId: string) => (AbilityMechanics[abilityId] || []).filter(r => r.event?.id === 'passive').flatMap(r => r.actions || []);
 const isLegacy = (a: any) => LEGACY_FLAG_ABILITIES[a.id] || LEGACY_FLAG_ACTIONS[a.id];

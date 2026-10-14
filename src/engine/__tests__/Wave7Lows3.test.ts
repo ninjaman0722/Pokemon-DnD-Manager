@@ -119,6 +119,14 @@ describe('Baton Pass hands on the stages and the copyable volatiles (PS data/mov
     expect([hb.b!.stat_stages, types(hb.b)]).toEqual([{ attack: 2 }, ['Burned', 'Focus Energy', 'Leech Seed', 'Aqua Ring', 'Confused']]);
     expect(pass('Relay', { ...user, moves_details: { ...moves, Relay: relay('standard') } }).b).toBeNull();
   });
+  it('homebrew (CLEANUP_PLAN 3.9): the pass_stat_stages / pass_substitute booleans; a substitute-only pass hands on just the doll', () => {
+    const relay = (parameters: Record<string, any>) => ({ ...mv('Relay', 'normal', 'status', 0, null), custom: true, priority: 0, flags: [],
+      triggers: [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'pivot_move', parameters }] }] });
+    const all = pass('Relay', { ...user, moves_details: { ...moves, Relay: relay({ pass_stat_stages: true, pass_substitute: true }) } });
+    expect([all.b!.stat_stages, all.b!.battle_state]).toEqual([{ attack: 2 }, { substitute_hp: 50 }]);
+    const doll = pass('Relay', { ...user, moves_details: { ...moves, Relay: relay({ pass_substitute: true }) } });
+    expect([doll.b!.stat_stages, doll.b!.battle_state, types(doll.b)]).toEqual([{}, { substitute_hp: 50 }, ['Burned']]);
+  });
 });
 
 describe('Power Trick / Power Shift / Speed Swap swap the stored stats until switch-out (PS data/moves.ts powertrick / powershift condition, speedswap.onHit)', () => {

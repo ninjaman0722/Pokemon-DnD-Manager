@@ -21,15 +21,8 @@ const typeBooster = (type: string, multiplier: number | string = "4915/4096"): R
 const resistBerry = (conds: NonNullable<Rule['conditions']>): Rule[] => [
   {
     event: { id: "passive", parameters: { owner: "Target" } },
-    conditions: [...conds, { id: "check_hits_substitute", parameters: { operator: "False" } },
-      { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" } }],
-    actions: [{ id: "multiply_damage", parameters: { multiplier: 0.5 } }]
-  },
-  {
-    event: { id: "passive", parameters: { owner: "Target" } },
-    conditions: [...conds, { id: "check_hits_substitute", parameters: { operator: "False" } },
-      { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" } }],
-    actions: [{ id: "multiply_damage", parameters: { multiplier: 0.25 } }]
+    conditions: [...conds, { id: "check_hits_substitute", parameters: { operator: "False" } }],
+    actions: [{ id: "multiply_damage", parameters: { multiplier: 0.5, berry_effect: true } }]
   },
   {
     event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
@@ -42,7 +35,9 @@ const typeReductionBerry = (type: string): Rule[] => resistBerry([
   { id: "check_type_effectiveness", parameters: { operator: "Super Effective" } }
 ]);
 
-// Helper to create pinch HP healing berries (restores 1/3 HP, or 2/3 HP if Ripen is active)
+// berry_effect: the action is scaled by the holder's berry_effect_multiplier (Ripen x2; CombatantProperties
+// berryScaledParams): heals and boosts doubled, a resist berry halves twice
+// Pinch HP berries: 1/3 max HP at 1/4 HP
 const pinchHpBerry = (stat: string): Rule[] => [
   // PS data/items.ts figyberry / wikiberry / magoberry / aguavberry / iapapaberry onEat: a nature that lowers `stat`
   // also confuses (listed first: the heal below lifts the HP over the line)
@@ -54,55 +49,23 @@ const pinchHpBerry = (stat: string): Rule[] => [
     ],
     actions: [{ id: "apply_status", parameters: { target: "self", status_name: "Confused" } }]
   },
-  // Group 0: No Ripen (heals 1/3)
   {
     event: { id: "on_hp_drops_below", parameters: { threshold: 25 } },
-    conditions: [
-      { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 }, group: 0 },
-      { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
-    ],
+    conditions: [{ id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } }],
     actions: [
-      { id: "restore_hp", parameters: { target: "self", heal_type: "Percent Max HP", amount: "1/3" } },
-      { id: "consume_held_item", parameters: { target: "self" } }
-    ]
-  },
-  // Group 1: Ripen (heals 2/3)
-  {
-    event: { id: "on_hp_drops_below", parameters: { threshold: 25 } },
-    conditions: [
-      { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 }, group: 1 },
-      { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
-    ],
-    actions: [
-      { id: "restore_hp", parameters: { target: "self", heal_type: "Percent Max HP", amount: "2/3" } },
+      { id: "restore_hp", parameters: { target: "self", heal_type: "Percent Max HP", amount: "1/3", berry_effect: true } },
       { id: "consume_held_item", parameters: { target: "self" } }
     ]
   }
 ];
 
-// Helper to create pinch stat-boosting berries (+1 stage, or +2 stages if Ripen is active)
+// Pinch stat berries: +1 stage at 1/4 HP
 const pinchStatBerry = (stat: string): Rule[] => [
-  // Group 0: No Ripen (+1 stage)
   {
     event: { id: "on_hp_drops_below", parameters: { threshold: 25 } },
-    conditions: [
-      { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 }, group: 0 },
-      { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
-    ],
+    conditions: [{ id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } }],
     actions: [
-      { id: "modify_stat", parameters: { target: "self", stat, stages: 1 } },
-      { id: "consume_held_item", parameters: { target: "self" } }
-    ]
-  },
-  // Group 1: Ripen (+2 stages)
-  {
-    event: { id: "on_hp_drops_below", parameters: { threshold: 25 } },
-    conditions: [
-      { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 }, group: 1 },
-      { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
-    ],
-    actions: [
-      { id: "modify_stat", parameters: { target: "self", stat, stages: 2 } },
+      { id: "modify_stat", parameters: { target: "self", stat, stages: 1, berry_effect: true } },
       { id: "consume_held_item", parameters: { target: "self" } }
     ]
   }
@@ -196,23 +159,9 @@ const terrainSeed = (terrain: string, stat: string): Rule[] => [
 const retaliationBerry = (category: string): Rule[] => [
   {
     event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
-    conditions: [
-      { id: "check_move_type", parameters: { move_property: "Category", value: category }, group: 0 },
-      { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
-    ],
+    conditions: [{ id: "check_move_type", parameters: { move_property: "Category", value: category } }],
     actions: [
-      { id: "deal_damage", parameters: { target: "attacker", damage_type: "Flat HP", amount: "[target.max_hp] / 8" } },
-      { id: "consume_held_item", parameters: { target: "self" } }
-    ]
-  },
-  {
-    event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
-    conditions: [
-      { id: "check_move_type", parameters: { move_property: "Category", value: category }, group: 1 },
-      { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
-    ],
-    actions: [
-      { id: "deal_damage", parameters: { target: "attacker", damage_type: "Flat HP", amount: "[target.max_hp] / 4" } },
+      { id: "deal_damage", parameters: { target: "attacker", damage_type: "Flat HP", amount: "[target.max_hp] / 8", berry_effect: true } },
       { id: "consume_held_item", parameters: { target: "self" } }
     ]
   }
@@ -223,49 +172,21 @@ const retaliationBerry = (category: string): Rule[] => [
 const hitStatBerry = (category: string, stat: string): Rule[] => [
   {
     event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
-    conditions: [
-      { id: "check_move_type", parameters: { move_property: "Category", value: category }, group: 0 },
-      { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
-    ],
+    conditions: [{ id: "check_move_type", parameters: { move_property: "Category", value: category } }],
     actions: [
-      { id: "modify_stat", parameters: { target: "self", stat, stages: 1 } },
-      { id: "consume_held_item", parameters: { target: "self" } }
-    ]
-  },
-  {
-    event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
-    conditions: [
-      { id: "check_move_type", parameters: { move_property: "Category", value: category }, group: 1 },
-      { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
-    ],
-    actions: [
-      { id: "modify_stat", parameters: { target: "self", stat, stages: 2 } },
+      { id: "modify_stat", parameters: { target: "self", stat, stages: 1, berry_effect: true } },
       { id: "consume_held_item", parameters: { target: "self" } }
     ]
   }
 ];
 
 // PS data/items.ts oranberry (10 HP) / sitrusberry (1/4 max HP) onUpdate at 1/2 HP or less (doubled with Ripen)
-const hpBerry = (healType: string, amount: string, ripenAmount: string): Rule[] => [
+const hpBerry = (healType: string, amount: string): Rule[] => [
   {
     event: { id: "on_hp_drops_below", parameters: { threshold: 50 } },
-    conditions: [
-      { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 50 }, group: 0 },
-      { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
-    ],
+    conditions: [{ id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 50 } }],
     actions: [
-      { id: "restore_hp", parameters: { target: "self", heal_type: healType, amount } },
-      { id: "consume_held_item", parameters: { target: "self" } }
-    ]
-  },
-  {
-    event: { id: "on_hp_drops_below", parameters: { threshold: 50 } },
-    conditions: [
-      { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 50 }, group: 1 },
-      { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
-    ],
-    actions: [
-      { id: "restore_hp", parameters: { target: "self", heal_type: healType, amount: ripenAmount } },
+      { id: "restore_hp", parameters: { target: "self", heal_type: healType, amount, berry_effect: true } },
       { id: "consume_held_item", parameters: { target: "self" } }
     ]
   }
@@ -589,24 +510,11 @@ export const ItemMechanics: Record<string, Rule[]> = {
     {
       event: { id: "on_hp_drops_below", parameters: { threshold: 25 } },
       conditions: [
-        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" } }
+        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } }
       ],
       actions: [
-        // PS data/items.ts starfberry.onEat: +2 to a random stat below +6 (the table picks)
-        { id: "boost_random_stat", parameters: { target: "self", stages: 2 } },
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
-    },
-    {
-      event: { id: "on_hp_drops_below", parameters: { threshold: 25 } },
-      conditions: [
-        { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" } }
-      ],
-      actions: [
-        // Ripen doubles it (PS ripen.onTryEatItem / onChangeBoost: +4)
-        { id: "boost_random_stat", parameters: { target: "self", stages: 4 } },
+        // PS data/items.ts starfberry.onEat: +2 to a random stat below +6 (the table picks); Ripen +4 (onChangeBoost)
+        { id: "boost_random_stat", parameters: { target: "self", stages: 2, berry_effect: true } },
         { id: "consume_held_item", parameters: { target: "self" } }
       ]
     }
@@ -637,19 +545,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
   "leppa-berry": [
     {
       event: { id: "on_update", parameters: {} },
-      conditions: [
-        { id: "check_move_out_of_pp", parameters: { target: "self", operator: "True" } },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" } }
-      ],
-      actions: [{ id: "restore_pp", parameters: { target: "self", amount: 10 } }, { id: "consume_held_item", parameters: { target: "self" } }]
-    },
-    {
-      event: { id: "on_update", parameters: {} },
-      conditions: [
-        { id: "check_move_out_of_pp", parameters: { target: "self", operator: "True" } },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" } }
-      ],
-      actions: [{ id: "restore_pp", parameters: { target: "self", amount: 20 } }, { id: "consume_held_item", parameters: { target: "self" } }]
+      conditions: [{ id: "check_move_out_of_pp", parameters: { target: "self", operator: "True" } }],
+      actions: [{ id: "restore_pp", parameters: { target: "self", amount: 10, berry_effect: true } }, { id: "consume_held_item", parameters: { target: "self" } }]
     }
   ],
 
@@ -914,8 +811,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
       actions: [{ id: "pickpocket_steal", parameters: { swap: "true" } }]
     }
   ],
-  "oran-berry": hpBerry("Flat HP", "10", "20"),
-  "sitrus-berry": hpBerry("Percent Max HP", "25", "50"),
+  "oran-berry": hpBerry("Flat HP", "10"),
+  "sitrus-berry": hpBerry("Percent Max HP", "25"),
 
   // --- CATCH ITEMS (POKE BALLS) ---
   // Registered with empty lists since they don't have battle/turn rules
@@ -994,27 +891,12 @@ export const ItemMechanics: Record<string, Rule[]> = {
   "deep-sea-scale": deepSeaItem("Sp. Def"),
   "deep-sea-tooth": deepSeaItem("Sp. Atk"),
   "enigma-berry": [
-    // Group 0: No Ripen (heals 25% max HP)
+    // PS data/items.ts enigmaberry.onHit: 1/4 max HP after a super-effective hit (Ripen 1/2)
     {
       event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
-      conditions: [
-        { id: "check_type_effectiveness", parameters: { operator: "Super Effective" }, group: 0 },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Not Equal To", property_name: "ripen_active" }, group: 0 }
-      ],
+      conditions: [{ id: "check_type_effectiveness", parameters: { operator: "Super Effective" } }],
       actions: [
-        { id: "restore_hp", parameters: { target: "self", heal_type: "Percent Max HP", amount: "25" } },
-        { id: "consume_held_item", parameters: { target: "self" } }
-      ]
-    },
-    // Group 1: Ripen (heals 50% max HP)
-    {
-      event: { id: "on_damage_taken", parameters: { damage_type: "Any" } },
-      conditions: [
-        { id: "check_type_effectiveness", parameters: { operator: "Super Effective" }, group: 1 },
-        { id: "check_dynamic_property", parameters: { target: "self", operator: "Equal To", property_name: "ripen_active" }, group: 1 }
-      ],
-      actions: [
-        { id: "restore_hp", parameters: { target: "self", heal_type: "Percent Max HP", amount: "50" } },
+        { id: "restore_hp", parameters: { target: "self", heal_type: "Percent Max HP", amount: "25", berry_effect: true } },
         { id: "consume_held_item", parameters: { target: "self" } }
       ]
     }

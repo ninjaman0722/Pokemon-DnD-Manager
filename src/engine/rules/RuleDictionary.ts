@@ -113,6 +113,7 @@ export const ACTIONS: RuleActionDef[] = [
       { id: 'amount', label: 'Amount', type: 'dynamic_string' }, // Allows typing '1/16' or '[user.level]'
       { id: 'only_if_status', label: 'Only if Target Status is', type: 'string', placeholder: 'e.g. sleep (optional)' },
       { id: 'type_effectiveness', label: 'Scaled by This Type\'s Effectiveness (Stealth Rock: Rock)', type: 'dynamic_list', list_source: 'type' },
+      { id: 'berry_effect', label: 'Berry Effect (scaled by Ripen-style abilities)', type: 'boolean', default: false },
       { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name] took damage!' }
     ]
   },
@@ -126,6 +127,7 @@ export const ACTIONS: RuleActionDef[] = [
       // Default: % of damage dealt rounds (PS drain), % of max HP floors (PS heal(x) truncates); a move's own heal rounds (PS moveHit)
       { id: 'rounding', label: 'Rounding', type: 'select', options: ['Default', 'Round', 'Floor'] },
       { id: 'drain_heal', label: 'Big Root Boosts It (Aqua Ring, Ingrain)', type: 'select', options: ['False', 'True'] },
+      { id: 'berry_effect', label: 'Berry Effect (scaled by Ripen-style abilities)', type: 'boolean', default: false },
       { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name] restored [amount] HP!' }
     ]
   },
@@ -138,6 +140,7 @@ export const ACTIONS: RuleActionDef[] = [
       { id: 'stages', label: 'Stages', type: 'number', min: -6, max: 6 },
       // PS intimidate: Own Tempo / Oblivious / Inner Focus / Scrappy, Rattled, Adrenaline Orb and a Substitute react to it
       { id: 'source', label: 'Counts as Intimidate', type: 'select', options: ['none', 'intimidate'], default: 'none' },
+      { id: 'berry_effect', label: 'Berry Effect (scaled by Ripen-style abilities)', type: 'boolean', default: false },
       { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: "e.g. [name]'s [stat] fell from the spikes!" }
     ]
   },
@@ -448,7 +451,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'berry_pinch_threshold', label: 'Eat 25% Pinch Berries Earlier (Gluttony)', parameters: [{ id: 'threshold', label: 'At HP (%)', type: 'number', default: 50 }] },
   { id: 'take_used_item', label: "With No Item, Take One Another Pokémon Used Up This Turn (Pickup; at turn end)", parameters: [{ id: 'log_text', label: 'Log ([name], [ability], [item])', type: 'string' }] },
   { id: 'eat_berry_later', label: 'Eat the Berry Again at the End of Next Turn (Cud Chew; on After It Eats a Berry)', parameters: [{ id: 'residual_order', label: 'Order Slot (Cud Chew 28)', type: 'number', min: 1, max: 30 }, { id: 'residual_sub', label: 'Sub-Order (Cud Chew 2)', type: 'number', min: 0, max: 20 }, { id: 'log_text', label: 'Log When Saved ([name], [ability], [item])', type: 'string' }, { id: 'eat_text', label: 'Log When Eaten Again', type: 'string' }] },
-  { id: 'ripen_active', label: 'Doubled Berry Effects (Ripen)', parameters: [] },
+  { id: 'berry_effect_multiplier', label: "Multiply the Holder's Berry Effects (Ripen x2: heals, boosts, resist berries halve twice)", parameters: [{ id: 'multiplier', label: 'Multiplier', type: 'number', min: 1, max: 10, default: 2 }] },
   { id: 'always_critical', label: 'Always Critical Hit', parameters: [] },
   { id: 'boost_critical_stage', label: 'Raise Critical-Hit Stage (Scope Lens, Super Luck; on a status: Focus Energy)', parameters: [{ id: 'stages', label: 'Stages', type: 'number', default: 1 }] },
   { id: 'copied_with_boosts', label: 'Status: Copied Along With Stat Changes (Focus Energy: Psych Up, Transform)', parameters: [] },
@@ -537,7 +540,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'multiply_base_power', label: 'Multiply Move Base Power (terrain; gate with conditions)', parameters: [{ id: 'multiplier', label: 'Multiplier (number or fraction, e.g. 5325/4096)', type: 'string', default: '1.3' }] },
   // Move mechanics (on a move's own rules; the move executor reads them)
   { id: 'multi_hit_move', label: 'Multi-Hit Move', parameters: [{ id: 'min_hits', label: 'Min Hits', type: 'number', default: 2 }, { id: 'max_hits', label: 'Max Hits', type: 'number', default: 5 }] },
-  { id: 'boost_random_stat', label: 'Raise a Random Stat (the table picks; Starf Berry, Acupressure)', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }, { id: 'stages', label: 'Stages', type: 'number', default: 2 }, { id: 'include_accuracy_evasion', label: 'Accuracy and evasion too; fails if all are at +6 (Acupressure)', type: 'boolean', default: false }] },
+  { id: 'boost_random_stat', label: 'Raise a Random Stat (the table picks; Starf Berry, Acupressure)', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }, { id: 'stages', label: 'Stages', type: 'number', default: 2 }, { id: 'include_accuracy_evasion', label: 'Accuracy and evasion too; fails if all are at +6 (Acupressure)', type: 'boolean', default: false }, { id: 'berry_effect', label: 'Berry Effect (scaled by Ripen-style abilities)', type: 'boolean', default: false }] },
   { id: 'multi_accuracy', label: 'Each Hit Rolls Accuracy; a Miss Ends the Move (Triple Kick)', parameters: [{ id: 'escalating_power', label: 'Power x Hit Number (Triple Kick, Triple Axel)', type: 'boolean', default: false }] },
   { id: 'charge_move', label: 'Two-Turn Charge Move', parameters: [{ id: 'charge_turns', label: 'Charge Turns', type: 'number', default: 1 }, { id: 'semi_invulnerable', label: 'Semi-Invulnerable State', type: 'string' }, { id: 'stat_boost', label: 'Raises on the Charge Turn, Even With Power Herb (Meteor Beam)', type: 'select', options: ['', 'special-attack', 'defense'] }, { id: 'bypass_weather', label: 'No Charge Turn in This Weather (Solar Beam: sun)', type: 'string' }, { id: 'charge_message', label: 'Charge Message', type: 'string' }] },
   { id: 'recharge_move', label: 'Must Recharge Next Turn', parameters: [] },
@@ -547,7 +550,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'recoil_half_hp_move', label: 'User Loses Half Max HP', parameters: [] },
   { id: 'call_own_move', label: 'Use Another Move the Table Picks (Sleep Talk, Metronome, Copycat)', parameters: [{ id: 'from', label: 'Picked From', type: 'select', options: ['Own', 'Any', 'Party', 'Last Used'] }, { id: 'require_flag', label: 'Only Moves With This Flag (Any)', type: 'string', placeholder: 'e.g. metronome' }, { id: 'requires_status', label: 'Only While (status)', type: 'string', placeholder: 'e.g. sleep' }, { id: 'exclude_flags', label: 'Never Picks Moves With These Flags', type: 'string', placeholder: 'e.g. nosleeptalk, charge' }] },
   { id: 'instruct_target', label: 'The Target Uses Its Last Move Again (Instruct)', parameters: [] },
-  { id: 'pivot_move', label: 'Switch Out After Use', parameters: [{ id: 'pivot_type', label: 'Pivot Type', type: 'string' }] },
+  { id: 'pivot_move', label: 'Switch Out After Use (U-turn; Baton Pass; Shed Tail with a Substitute rule)', parameters: [{ id: 'pass_stat_stages', label: 'Hand on stat changes and volatiles (Baton Pass)', type: 'boolean', default: false }, { id: 'pass_substitute', label: 'Hand on the substitute (Baton Pass, Shed Tail)', type: 'boolean', default: false }] },
   { id: 'phaze_move', label: 'Force Target to Switch', parameters: [] },
   { id: 'bypass_protection', label: 'Bypasses Protect', parameters: [] },
   { id: 'bypass_semi_invulnerability', label: 'Hits Semi-Invulnerable Targets', parameters: [{ id: 'bypasses', label: 'State (flying, underground...)', type: 'string' }] },
@@ -560,7 +563,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'move_fails', label: 'The Move Fails (gate with conditions; passive on the move: Belch, Fake Out)', parameters: [{ id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: '❌ But it failed!' }, { id: 'before_pp', label: 'Checked Before PP Is Spent (Focus Punch)', type: 'boolean', default: false }] },
   { id: 'transform', label: 'Transform Into the Target (Transform)', parameters: [{ id: 'target', label: 'Into', type: 'target_selector' }] },
   { id: 'set_ability', label: 'Change Abilities (Worry Seed, Entrainment, Role Play, Skill Swap)', parameters: [{ id: 'target', label: 'Who Gets It', type: 'target_selector' }, { id: 'from', label: 'Which Ability', type: 'select', options: ['Ability', 'User', 'Target'] }, { id: 'ability', label: 'Ability (when Which = Ability)', type: 'string', placeholder: 'e.g. insomnia' }, { id: 'swap', label: 'Swap (the source gets the old one)', type: 'select', options: ['False', 'True'] }] },
-  { id: 'restore_pp', label: 'Restore PP (Lunar Dance: all; Leppa Berry: an amount to one move)', parameters: [{ id: 'target', label: 'Whose', type: 'target_selector' }, { id: 'amount', label: 'Amount to One Move (empty: all PP)', type: 'number' }, { id: 'log_text', label: 'Log Message Override', type: 'string' }] },
+  { id: 'restore_pp', label: 'Restore PP (Lunar Dance: all; Leppa Berry: an amount to one move)', parameters: [{ id: 'target', label: 'Whose', type: 'target_selector' }, { id: 'amount', label: 'Amount to One Move (empty: all PP)', type: 'number' }, { id: 'berry_effect', label: 'Berry Effect (scaled by Ripen-style abilities)', type: 'boolean', default: false }, { id: 'log_text', label: 'Log Message Override', type: 'string' }] },
   { id: 'eat_berry', label: 'Make the Target(s) Eat Their Berry Now (Teatime)', parameters: [{ id: 'target', label: 'Who', type: 'target_selector' }] },
   { id: 'fling_item', label: "Throw the User's Held Item (Fling: the item's status, or the target eats a Berry)", parameters: [] },
   { id: 'restore_item', label: 'Get Back the Item It Last Used Up (Recycle)', parameters: [{ id: 'target', label: 'Who', type: 'target_selector' }, { id: 'log_text', label: 'Log ([name], [item])', type: 'string' }] },
@@ -571,7 +574,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'lets_status_moves_through', label: "Protection: Status Moves Get Through (King's Shield; passive on a '<Move> Protected' status)", parameters: [] },
   { id: 'broken_by_feint', label: 'Side Condition: Feint-Style Moves Break It (Wide Guard, Quick Guard, Crafty Shield, Mat Block)', parameters: [] },
   { id: 'swap_side_conditions', label: 'Swap Both Sides\' Hazards and Tailwind (Court Change)', parameters: [] },
-  { id: 'swap_stats_move', label: 'Swap Stats', parameters: [{ id: 'swap_type', label: 'Swap Type', type: 'string' }] },
+  { id: 'swap_stats_move', label: 'Swap Stats (Power Trick, Speed Swap, Power Swap, Guard Swap, Heart Swap)', parameters: [{ id: 'swap_type', label: 'Swap', type: 'select', options: ['attack_defense', 'speed', 'attack_special_attack_stages', 'defense_special_defense_stages', 'all_stages'] }] },
   { id: 'substitute_move', label: 'Create a Substitute', parameters: [{ id: 'hp_cost_percent', label: 'HP Cost %', type: 'number', default: 25 }, { id: 'cost_rounding', label: 'Cost Rounding (Shed Tail: ceil)', type: 'select', options: ['floor', 'ceil'], default: 'floor' }, { id: 'sub_hp_percent', label: "Substitute's HP % (blank = the cost)", type: 'number' }] },
   { id: 'heal', label: 'Heal (move)', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }, { id: 'amount', label: 'Amount (e.g. 50%)', type: 'string' }] },
   ...ENGINE_PROPERTY_ACTIONS

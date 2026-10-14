@@ -32,7 +32,8 @@ import {
   getHolderPassives,
   isCombatantLevitating,
   isImmuneToStatus,
-  resolveCustomAbilityLog
+  resolveCustomAbilityLog,
+  berryScaledParams
 } from '../CombatantProperties';
 import {
   STAT_STAGE_KEYS,
@@ -1226,7 +1227,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
   if (!evaluateAllConditions(rule.conditions, user, context)) return result;
 
   for (const action of rule.actions || []) {
-    const params = action.parameters || {};
+    const params = berryScaledParams(action.parameters || {}, user, engineState(context));
     // No target given: the event's target when there is one, otherwise the rule's owner.
     const targets = resolveTargets(params.target || (context.target || context.defender ? 'target' : 'self'), user, context);
     const userName = nameOf(user);

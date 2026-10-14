@@ -3,6 +3,8 @@ import { runRules, type Rule } from '../rules/RuleEvaluator';
 import { checkDynamicProperty, getCritChance, getModifiedMovePriority, isImmuneToStatus, evaluateStatStageReduction, getPassiveStatModifiers, isTargetImmuneToPriority } from '../CombatantProperties';
 import { mergeMoveRules, showdownMoveRules, withInflictedTurns } from '../ShowdownMoveRules';
 import { MoveMechanics } from '../data/MoveMechanics';
+import { ItemMechanics } from '../data/items';
+import { pivotPasses } from '../rules/ruleHelpers';
 import { getHitAccuracy } from '../accuracy';
 import { getAbilityTriggers } from '../rules/triggers';
 import { TypeEffectiveness } from '../TypeDictionary';
@@ -746,6 +748,35 @@ describe('homebrew parity for engine properties', () => {
       const field = (flags: string[]) => ({ name: 'Doom Chant', type: 'normal', category: 'status', power: null, accuracy: null, custom: true, priority: 0, target: 'entire-field', flags });
       expect(isTargetImmuneToPriority(foe, holder, field(['priority_blockable_field_move']), state)).toBe(true);
       expect(isTargetImmuneToPriority(foe, holder, field([]), state)).toBe(false);
+    });
+  });
+
+  describe('rule parameters instead of names (CLEANUP_PLAN 3.9)', () => {
+    const eat = (holder: any, rules: Rule[]) => {
+      runRules('on_hp_drops_below', rules, { attacker: holder, activeCombatants: [holder], session: {} });
+      return holder.current_hp;
+    };
+    const low = (extra: Record<string, any> = {}) => mon('h', { current_hp: 50, max_hp: 200, held_item_id: 'sitrus-berry', ...extra });
+
+    it('berry_effect_multiplier (PS ripen.onTryHeal): official Ripen doubles Sitrus; a homebrew "Overripe" triples it', () => {
+      expect(eat(low(), ItemMechanics['sitrus-berry'])).toBe(100);
+      expect(eat(low({ ability_id: 'ripen' }), ItemMechanics['sitrus-berry'])).toBe(150);
+      expect(eat(low({ ability_id: 'homebrew', custom_ability: homebrew(passive('berry_effect_multiplier', { multiplier: 3 })) }), ItemMechanics['sitrus-berry'])).toBe(200);
+    });
+
+    it('a homebrew berry marked berry_effect is scaled by Ripen; an unmarked heal is not', () => {
+      const berry = (berry_effect: boolean): Rule[] => [{ event: { id: 'on_hp_drops_below' }, conditions: [],
+        actions: [{ id: 'restore_hp', parameters: { target: 'self', heal_type: 'Flat HP', amount: '10', berry_effect } }] }];
+      expect(eat(low({ ability_id: 'ripen' }), berry(true))).toBe(70);
+      expect(eat(low({ ability_id: 'ripen' }), berry(false))).toBe(60);
+    });
+
+    it('pivot_move reads pass_stat_stages / pass_substitute; saved pivot_type strings still mean the same', () => {
+      expect(pivotPasses({ pass_stat_stages: true, pass_substitute: true })).toEqual({ stages: true, substitute: true });
+      expect(pivotPasses({ pass_substitute: 'true' })).toEqual({ stages: false, substitute: true });
+      expect(pivotPasses({ pivot_type: 'baton-pass' })).toEqual({ stages: true, substitute: true });
+      expect(pivotPasses({ pivot_type: 'shed-tail' })).toEqual({ stages: false, substitute: true });
+      expect(pivotPasses({ pivot_type: 'standard' })).toEqual({ stages: false, substitute: false });
     });
   });
 });

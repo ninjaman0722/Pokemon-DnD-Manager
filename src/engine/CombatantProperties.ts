@@ -168,7 +168,8 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
     label: 'Multiply Damage Dealt/Taken (whose: the passive event\'s owner)',
     parameters: [
       { id: 'multiplier', label: 'Multiplier (number or fraction, e.g. 5324/4096)', type: 'string', default: '1' },
-      { id: 'step', label: 'Applies To (PS step)', type: 'select', options: ['Damage', 'Base Power', 'Attack', 'Defense'], default: 'Damage' }
+      { id: 'step', label: 'Applies To (PS step)', type: 'select', options: ['Damage', 'Base Power', 'Attack', 'Defense'], default: 'Damage' },
+      { id: 'berry_effect', label: 'Berry Effect (Ripen-style abilities apply it again)', type: 'boolean', default: false }
     ]
   },
   {
@@ -590,6 +591,28 @@ export function cannotMiss(attacker: any, target: any, state: any, move?: any): 
       evaluateAllConditions(r.conditions, attacker, { ...(state?.battleEngine ? state : { battleEngine: state || {} }), attacker, target, move, isEvaluatingPassive: true }));
 }
 
+/**
+ * berry_effect on a berry's action: scaled by the holder's berry_effect_multiplier (PS ripen: heals x2 onTryHeal,
+ * boosts x2 onChangeBoost, resist berries halve twice via berryWeaken; Jaboca / Rowap 1/4, Leppa 20 PP, Starf +4).
+ * Amounts and stages (numbers, fractions, formulas) are multiplied; a damage multiplier is raised to that power.
+ */
+export function berryScaledParams(params: Record<string, any>, holder: any, state: any): Record<string, any> {
+  if (!params || !(params.berry_effect === true || String(params.berry_effect).toLowerCase() === 'true')) return params;
+  const m = getPropertyParams(holder, state, 'berry_effect_multiplier').reduce((n, p) => n * (Number(p.multiplier) || 1), 1);
+  if (m === 1) return params;
+  const times = (v: any) => {
+    const s = String(v).trim();
+    const frac = /^(-?\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(s);
+    if (frac) return `${Number(frac[1]) * m}/${frac[2]}`;
+    if (/^-?\d+(\.\d+)?$/.test(s)) return typeof v === 'number' ? v * m : String(Number(s) * m);
+    return `(${s}) * ${m}`;
+  };
+  const out = { ...params };
+  for (const k of ['amount', 'stages']) if (out[k] !== undefined && out[k] !== '') out[k] = times(out[k]);
+  if (out.multiplier !== undefined && Number.isFinite(Number(out.multiplier))) out.multiplier = Math.pow(Number(out.multiplier), m);
+  return out;
+}
+
 /** Every standing Pokémon on c's side (c included) with a property, and its parameters (PS onAlly* handlers). */
 function sideHolderParams(c: any, state: any, actionId: string): { holder: any; params: Record<string, any> }[] {
   const combatants: any[] = (state?.battleEngine || state)?.combatants || [];
@@ -936,7 +959,7 @@ export function getDamageModifiers(
       if (actions.length === 0 || !holdsDamageRule(damageRuleOwner(rule), holder, attacker, defender)) continue;
       if (!evaluateAllConditions(rule.conditions, holder, context)) continue;
       for (const action of actions) {
-        const m = evaluateFormula(String(action.parameters?.multiplier), holder, defender, context, true);
+        const m = evaluateFormula(String(berryScaledParams(action.parameters, holder, state)?.multiplier), holder, defender, context, true);
         if (!isNaN(m)) mods.push(m);
       }
     }
