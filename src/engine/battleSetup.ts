@@ -20,8 +20,6 @@ export interface BattleCombatant extends PokemonInstance {
   has_key_stone?: boolean;
 }
 
-const FALLBACK_MOVE = { power: 80, accuracy: 100, type: 'normal', category: 'physical' };
-
 /** Keys a combatant gets from buildCombatants rather than from the stored Pokémon. */
 const BUILT_KEYS = new Set(['side', 'initiative', 'moves_details', 'active_perks', 'custom_ability', 'original_trainer', 'battle_state', 'has_key_stone']);
 
@@ -78,9 +76,34 @@ export function turnUpdates(result: { hpUpdates: Record<string, number>; statusU
 }
 
 /**
+ * True when the battle replaced the Pokémon's moves (Transform: the target's moves at 5 PP; Mimic: a copied move in
+ * Mimic's slot), so its saved `moves_details`, not its `moveset`, are the moves it can use until it switches out.
+ */
+const battleMovesOf = (p: Record<string, any>): Record<string, any> | null =>
+  (p.original_moves_details || p.mimicked || p.battle_state?.mimicked) && p.moves_details ? p.moves_details : null;
+
+/** The moves a combatant can pick: its moveset, or the moves Transform / Mimic gave it (see battleMovesOf). */
+export function usableMoves(c: Record<string, any>): string[] {
+  const battleMoves = battleMovesOf(c);
+  return battleMoves ? Object.keys(battleMoves) : (c.moveset || []).filter(Boolean);
+}
+
+/**
+ * The move names whose data the pages load (useMoveDetails) for these Pokémon (stored instances or combatants): their
+ * movesets. Moves the battle gave a Pokémon (Transform, Mimic) come with their saved data, so they need no loading.
+ */
+export function movesToLoad(pokemon: Record<string, any>[]): string[] {
+  return [...new Set(pokemon.flatMap(p => (battleMovesOf(p) ? [] : (p.moveset || []).filter(Boolean))))];
+}
+
+/** The usable moves of a combatant that have no data (not loaded yet, or failed to load: useMoveDetails). */
+export const unloadedMoves = (c: Record<string, any>): string[] => usableMoves(c).filter(m => !c.moves_details?.[m]);
+
+/**
  * Builds every combatant in the session: player team, opponent team, then custom/wild opponents.
- * movesDetails fills moves_details (unknown moves get a placeholder until fetched). A Pokémon's saved
- * `battle_state` (see battleStateOf) is laid over its stored fields.
+ * movesDetails fills moves_details; a move that hasn't loaded (or failed to load) is left out, never faked, and the
+ * page shows the failure (useMoveDetails). Moves the battle gave the Pokémon (Transform, Mimic) keep their saved data.
+ * A Pokémon's saved `battle_state` (see battleStateOf) is laid over its stored fields.
  */
 export function buildCombatants(
   session: any,
@@ -98,9 +121,10 @@ export function buildCombatants(
       ? (p.original_trainer || 'Wild')
       : (owner?.name || p.original_trainer || 'Unknown Trainer');
 
-    const moves_details: Record<string, any> = {};
-    (p.moveset || []).forEach(m => {
-      if (m) moves_details[m] = movesDetails[m] || { name: m, ...FALLBACK_MOVE };
+    const battleMoves = battleMovesOf(p);
+    const moves_details: Record<string, any> = battleMoves ? { ...battleMoves } : {};
+    if (!battleMoves) (p.moveset || []).forEach(m => {
+      if (m && movesDetails[m]) moves_details[m] = movesDetails[m];
     });
 
     const cleanAbId = (p.ability_id || '').toLowerCase().trim();

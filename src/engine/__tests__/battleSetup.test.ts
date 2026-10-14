@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildCombatants, disabledMoveReason, getMultiHitRange, getTargetOptions, resolveReplacement } from '../battleSetup';
+import { buildCombatants, disabledMoveReason, getMultiHitRange, getTargetOptions, movesToLoad, resolveReplacement, unloadedMoves, usableMoves } from '../battleSetup';
 import { StatusMechanics } from '../data/statuses';
 import { calculateAttackDamage } from '../DamageCalculator';
 
@@ -39,6 +39,31 @@ describe('buildCombatants', () => {
     expect(combatants[0].initiative).toBe(120);
     expect(combatants[0].active_perks).toEqual(['rallying-cry']);
     expect(combatants[0].moves_details!.tackle.power).toBe(40);
+  });
+
+  it("leaves a move that hasn't loaded out of moves_details instead of faking an 80-power Normal move (CLEANUP_PLAN answer 4)", () => {
+    const session = { playerTeamIds: ['p1'] };
+    const [c] = buildCombatants(session, [mon('p1', { moveset: ['tackle', 'surf'] })], [], [], { tackle: { name: 'tackle', power: 40 } });
+    expect(Object.keys(c.moves_details!)).toEqual(['tackle']);
+    expect(unloadedMoves(c)).toEqual(['surf']);
+  });
+
+  it('keeps the moves Transform gave a Pokémon after the turn is saved, and needs no loading for them (PS sim/pokemon.ts transformInto)', () => {
+    const copied = { flamethrower: { name: 'flamethrower', type: 'fire', power: 90, pp: 4 } };
+    const stored = mon('p1', { moves_details: copied, original_moves_details: { tackle: { name: 'tackle', power: 40 } }, transformed: true });
+    const [c] = buildCombatants({ playerTeamIds: ['p1'] }, [stored], [], [], { tackle: { name: 'tackle', power: 40 } });
+    expect(c.moves_details).toEqual(copied);
+    expect(usableMoves(c)).toEqual(['flamethrower']);
+    expect(movesToLoad([stored])).toEqual([]);
+    expect(unloadedMoves(c)).toEqual([]);
+  });
+
+  it("keeps Mimic's copied move (saved in battle_state) after the turn is saved (PS data/moves.ts mimic)", () => {
+    const moves = { thunderbolt: { name: 'thunderbolt', power: 90, pp: 5 }, tackle: { name: 'tackle', power: 40 } };
+    const stored = mon('p1', { moveset: ['mimic', 'tackle'], moves_details: moves, battle_state: { mimicked: { move: 'thunderbolt', slot: 'mimic', details: { name: 'mimic' } } } });
+    const [c] = buildCombatants({ playerTeamIds: ['p1'] }, [stored], [], [], {});
+    expect(usableMoves(c)).toEqual(['thunderbolt', 'tackle']);
+    expect(c.moves_details!.thunderbolt.power).toBe(90);
   });
 });
 

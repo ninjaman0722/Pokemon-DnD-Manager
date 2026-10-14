@@ -2,6 +2,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { updateSession } from '../../firebase/db';
 import { describe, it, expect, vi } from 'vitest';
 import DMBattlePage from '../DMBattlePage';
+import { useDialogStore } from '../../store/zustand/useDialogStore';
 
 // Mock react-router-dom
 vi.mock('react-router-dom', () => ({
@@ -171,5 +172,17 @@ describe('DMBattlePage Integration', () => {
     expect(screen.getByText('Charizard: 2 HITS')).toBeDefined();
     await act(async () => { fireEvent.click(screen.getByText(/Confirm Targets/).closest('button')!); });
     expect(updateSession).toHaveBeenCalledWith('room123', { queued_actions: { p1: { type: 'FIGHT', moveName: 'triple-dive', targetIds: ['p2', 'p3'], hitAllocation: { p2: 2, p3: 1 } } } });
+  });
+
+  it("tells the DM when a move's data fails to load instead of using a stand-in move (CLEANUP_PLAN answer 4)", async () => {
+    const { fetchMoveData } = await import('../../utils/pokeApi');
+    vi.mocked(fetchMoveData).mockRejectedValueOnce(new Error('PokéAPI is down'));
+    render(<DMBattlePage />);
+    await act(async () => { fireEvent.click(screen.getByText('Use Triple Dive')); });
+    const dialog = useDialogStore.getState().dialog;
+    expect(dialog?.message).toContain("Couldn't load the data for triple dive");
+    expect(dialog?.message).toContain('PokéAPI is down');
+    expect(screen.queryByText(/Targeting Mode/)).toBeNull();
+    await act(async () => { useDialogStore.getState().close(true); });
   });
 });

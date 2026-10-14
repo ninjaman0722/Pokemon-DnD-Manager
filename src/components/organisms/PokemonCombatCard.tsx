@@ -2,7 +2,7 @@
 
 import { X } from 'lucide-react';
 import type React from 'react';
-import { startTransition, useOptimistic, useState, useEffect } from 'react';
+import { startTransition, useOptimistic, useState } from 'react';
 import type { PokemonInstance, StatusCondition } from '../../schema';
 import { Badge } from '../atoms/Badge';
 import { Button } from '../atoms/Button';
@@ -12,8 +12,7 @@ import { Typography } from '../atoms/Typography';
 import { NumberInput } from '../atoms/NumberInput';
 import { Slider } from '../atoms/Slider';
 import { ConditionToggle } from '../molecules/ConditionToggle';
-import { fetchMoveData } from '../../utils/pokeApi';
-import { disabledMoveReason } from '../../engine/battleSetup';
+import { disabledMoveReason, usableMoves } from '../../engine/battleSetup';
 import { STATUS_COLORS, TYPE_COLORS } from '../../utils/constants';
 
 // This is an extended interface specifically for the VTT Combatant
@@ -55,6 +54,8 @@ interface PokemonCombatCardProps {
 	onCardClick?: () => void;
 	onEnterTargetingMode?: (attackerId: string, moveName: string) => Promise<void>;
 	selectedLabel?: string;
+	/** Moves whose data failed to load (useMoveDetails): shown as failed rather than loading */
+	failedMoves?: string[];
 }
 
 const STATUSES = [
@@ -89,6 +90,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 	onCardClick,
 	onEnterTargetingMode,
 	selectedLabel,
+	failedMoves,
 }) => {
 	// Use React 19's useOptimistic to prevent UI stutter when the DM rapidly adjusts HP
 	const [optimisticHp, addOptimisticHp] = useOptimistic(
@@ -106,35 +108,6 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 
 	const isMenuOpen = showActionMenu || showStatusMenu;
 
-	// Local state to store PokéAPI/Custom moves details
-	const [moveDetails, setMoveDetails] = useState<Record<string, any>>({});
-
-	useEffect(() => {
-		let isMounted = true;
-		const loadMoveDetails = async () => {
-			const details: Record<string, any> = {};
-			const moves = (combatant.moveset || []).filter(Boolean) as string[];
-			for (const m of moves) {
-				if (!isMounted) return;
-				try {
-					const data = await fetchMoveData(m);
-					if (!isMounted) return;
-					details[m] = data;
-				} catch (e) {
-					if (!isMounted) return;
-					console.warn("Failed to load details for move", m, e);
-					details[m] = { name: m, type: 'normal', category: 'physical', power: null, accuracy: null, pp: 35 };
-				}
-			}
-			if (isMounted) {
-				setMoveDetails(details);
-			}
-		};
-		loadMoveDetails();
-		return () => {
-			isMounted = false;
-		};
-	}, [combatant.moveset]);
 
 	if (isBenched) {
 		return (
@@ -563,10 +536,9 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 													<strong className="opacity-65 text-[9px] normal-case tracking-wider">Hover card for full Move Description</strong>
 												</Typography>
 												<div className="grid grid-cols-1 gap-2 max-h-56 overflow-y-auto pr-1 custom-scrollbar">
-													{(combatant.moveset || []).length > 0 ? (
-														combatant.moveset.map((m) => {
-															if (!m) return null;
-															const detail = moveDetails[m];
+													{usableMoves(combatant).length > 0 ? (
+														usableMoves(combatant).map((m) => {
+															const detail = combatant.moves_details?.[m];
 															if (!detail) {
 																return (
 																	<Button
@@ -577,7 +549,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 																		className="justify-between items-center py-3.5 px-3 text-xs opacity-50 bg-[var(--bg-panel)]/30 rounded-xl"
 																	>
 																		<Typography component="span" className="capitalize animate-pulse">{m.replace(/-/g, ' ')}</Typography>
-																		<Typography component="span" className="text-[10px] font-mono">Loading Details...</Typography>
+																		<Typography component="span" className="text-[10px] font-mono">{failedMoves?.includes(m) ? 'Failed to load' : 'Loading Details...'}</Typography>
 																	</Button>
 																);
 															}

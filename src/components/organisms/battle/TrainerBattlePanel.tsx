@@ -7,11 +7,14 @@ import { Typography } from '../../atoms/Typography';
 import { Badge } from '../../atoms/Badge';
 import { Modal } from '../../atoms/Modal';
 import { fetchMoveData } from '../../../utils/pokeApi';
+import { useMoveDetails } from '../../../hooks/useMoveDetails';
+import { MoveLoadError } from '../../molecules/MoveLoadError';
+import { showAlert } from '../../../store/zustand/useDialogStore';
 import { getCustomList } from '../../../firebase/db';
 import { AlertCircle, X } from 'lucide-react';
 import type { PokemonInstance, Trainer } from '../../../schema';
 import { transformationOption } from '../../../engine/transformations';
-import { allocatedHits, buildCombatants, disabledMoveReason, getMultiHitRange, getTargetOptions, SINGLE_TARGET_TYPES, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
+import { allocatedHits, buildCombatants, disabledMoveReason, getMultiHitRange, getTargetOptions, movesToLoad, SINGLE_TARGET_TYPES, usableMoves, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
 import { HitAllocator } from '../../molecules/HitAllocator';
 
 const NO_TARGETING = { isActive: false, attackerId: '', moveName: '', targetType: 'selected-pokemon', potentialIds: [] as string[], selectedIds: [] as string[], hits: 0, allocation: {} as Record<string, number> };
@@ -41,7 +44,6 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'FIGHT' | 'POKEMON' | 'BAG' | 'RUN' | null>(null);
   const [selectedActiveId, setSelectedActiveId] = useState<string | null>(null);
-  const [moveDetails, setMoveDetails] = useState<Record<string, any>>({});
   const [isLoadingMove, setIsLoadingMove] = useState(false);
   // Mega Evolve / Ultra Burst / Terastallize: chosen with the move, saved on the queued FIGHT action
   const [transformOn, setTransformOn] = useState<Record<string, boolean>>({});
@@ -78,37 +80,17 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
     allocation: Record<string, number>;
   }>(NO_TARGETING);
 
+  const activePokemonIds: string[] = session?.active_pokemon_ids || [];
+
+  // Move data for this trainer's Pokémon on the field; a move that fails to load is shown, never faked
+  const { details: moveDetails, failed: failedMoves, retry: retryMoves } = useMoveDetails(
+    movesToLoad(pokemonInstances.filter(p => activePokemonIds.includes(p.id) && p.owner_id === myTrainer.id)), roomId);
+
   // 1. Resolve Combatants
   const combatants = buildCombatants(session, pokemonInstances, trainers, customAbilities, moveDetails);
 
-  const activePokemonIds: string[] = session?.active_pokemon_ids || [];
   const activeCombatants = combatants.filter(c => activePokemonIds.includes(c.id));
   const myActivePokemon = activeCombatants.filter(c => c.owner_id === myTrainer.id);
-
-  // Pre-fetch move details for active pokemon
-  useEffect(() => {
-    const fetchAllActiveMoves = async () => {
-      const movesToFetch = new Set<string>();
-      myActivePokemon.forEach(pkmn => {
-        (pkmn.moveset || []).forEach(m => {
-          if (m && !moveDetails[m]) {
-            movesToFetch.add(m);
-          }
-        });
-      });
-      if (movesToFetch.size === 0) return;
-      
-      for (const m of movesToFetch) {
-        try {
-          const detail = await fetchMoveData(m, roomId);
-          setMoveDetails(prev => ({ ...prev, [m]: detail }));
-        } catch (e) {
-          console.error(`Failed to prefetch move ${m}`, e);
-        }
-      }
-    };
-    fetchAllActiveMoves();
-  }, [myActivePokemon, roomId]);
 
   // Trainer benched party
   const myTrainerParty = (myTrainer.active_party || [])
@@ -197,10 +179,10 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
   const handleEnterTargetingMode = async (attackerId: string, moveName: string) => {
     setIsLoadingMove(true);
     try {
-      const moveData = await fetchMoveData(moveName, roomId);
-      const targetType = moveData.target || 'selected-pokemon';
       const attacker = activeCombatants.find(c => c.id === attackerId);
       if (!attacker) return;
+      const moveData = attacker.moves_details?.[moveName] || await fetchMoveData(moveName, roomId);
+      const targetType = moveData.target || 'selected-pokemon';
 
       const { selfOrField, potentialIds: potentials, initialSelected } = getTargetOptions(targetType, attacker, activeCombatants);
       if (selfOrField) {
@@ -215,9 +197,6 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
         return;
       }
 
-      // Pre-cache details
-      setMoveDetails(prev => ({ ...prev, [moveName]: moveData }));
-
       const range = getMultiHitRange(moveName, attacker);
       setTargetingInfo({
         isActive: true,
@@ -231,7 +210,8 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
       });
       setActiveTab(null);
     } catch (e) {
-      console.error('Failed to setup targeting', e);
+      // No stand-in move (CLEANUP_PLAN answer 4): say why the move can't be used
+      await showAlert(`Couldn't load the data for ${moveName.replace(/-/g, ' ')}, so it can't be used yet. ${e instanceof Error ? e.message : ''}`.trim(), 'Move failed to load');
     } finally {
       setIsLoadingMove(false);
     }
@@ -469,6 +449,11 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
 
   return (
     <div className="h-full min-h-[26.25rem] flex flex-col justify-start overflow-hidden relative pb-1 gap-3 select-none">
+      {Object.keys(failedMoves).length > 0 && (
+        <div className="px-4 max-w-lg mx-auto w-full flex-shrink-0">
+          <MoveLoadError failed={failedMoves} onRetry={retryMoves} />
+        </div>
+      )}
       {/* 1. FIELD STATUS HUD (3-Column Top Header) */}
       <div className="grid grid-cols-3 gap-2 flex-shrink-0 px-4 max-w-lg mx-auto w-full">
         <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center bg-[var(--bg-panel)]/70 border-[var(--border-subtle)] py-1.5 h-14 relative overflow-hidden rounded-xl shadow-md" elevation={1}>
@@ -721,9 +706,8 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                     Select a Move:
                   </Typography>
                   <div className="grid grid-cols-1 gap-2 max-h-[18.75rem] overflow-y-auto pr-1 custom-scrollbar">
-                    {(pkmn.moveset || []).map((m) => {
-                      if (!m) return null;
-                      const detail = moveDetails[m];
+                    {usableMoves(pkmn).map((m) => {
+                      const detail = pkmn.moves_details?.[m];
 
                       // PS onDisableMove: choice lock, Disable, Taunt, Throat Chop, Heal Block, Assault Vest
                       const blockedBy = disabledMoveReason(pkmn, m, detail);
@@ -762,7 +746,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                         </Button>
                       );
                     })}
-                    {(pkmn.moveset || []).filter(Boolean).length === 0 && (
+                    {usableMoves(pkmn).length === 0 && (
                       <Typography variant="body" color="subtle" className="italic py-4 text-center block text-xs">
                         No moves assigned to this Pokémon.
                       </Typography>

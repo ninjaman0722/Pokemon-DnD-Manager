@@ -2,18 +2,6 @@ import { render, screen, act } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { PokemonCombatCard, type Combatant } from '../PokemonCombatCard';
 
-// Mock fetchMoveData since it's called in useEffect
-vi.mock('../../../utils/pokeApi', () => ({
-  fetchMoveData: vi.fn().mockResolvedValue({
-    name: 'tackle',
-    type: 'normal',
-    category: 'physical',
-    power: 40,
-    accuracy: 100,
-    pp: 35
-  })
-}));
-
 describe('PokemonCombatCard', () => {
   const dummyCombatant: Combatant = {
     id: 'c1',
@@ -28,8 +16,10 @@ describe('PokemonCombatCard', () => {
     max_hp: 35,
     level: 5,
     sprites: {},
-    moveset: ['tackle']
-  } as Combatant;
+    moveset: ['tackle'],
+    // The page loads move data (useMoveDetails) and passes it on the combatant
+    moves_details: { tackle: { name: 'tackle', type: 'normal', category: 'physical', power: 40, accuracy: 100, pp: 35 } }
+  } as unknown as Combatant;
 
   const onUpdateMock = vi.fn();
   const onActionTriggeredMock = vi.fn();
@@ -76,5 +66,25 @@ describe('PokemonCombatCard', () => {
     const move = await screen.findByTestId('move-tackle');
     expect((move as HTMLButtonElement).disabled).toBe(true);
     expect(move.textContent).toContain('Disabled');
+  });
+
+  it('shows a move whose data failed to load as failed, never as a stand-in move (CLEANUP_PLAN answer 4)', async () => {
+    const unloaded = { ...dummyCombatant, moves_details: {} } as any;
+    await act(async () => {
+      render(<PokemonCombatCard combatant={unloaded} allTargets={[]} onUpdate={onUpdateMock} onActionTriggered={onActionTriggeredMock} isBenched={false} failedMoves={['tackle']} />);
+    });
+    await act(async () => { screen.getByTestId('action-button').click(); });
+    expect(screen.getByText('Failed to load')).toBeDefined();
+    expect(screen.queryByTestId('move-tackle')).toBeNull();
+  });
+
+  it("lists a transformed Pokémon's copied moves, not its own moveset (PS sim/pokemon.ts transformInto)", async () => {
+    const transformed = { ...dummyCombatant, original_moves_details: dummyCombatant.moves_details, moves_details: { 'flamethrower': { name: 'flamethrower', type: 'fire', category: 'special', power: 90, accuracy: 100, pp: 5 } } } as any;
+    await act(async () => {
+      render(<PokemonCombatCard combatant={transformed} allTargets={[]} onUpdate={onUpdateMock} onActionTriggered={onActionTriggeredMock} isBenched={false} />);
+    });
+    await act(async () => { screen.getByTestId('action-button').click(); });
+    expect(screen.getByTestId('move-flamethrower')).toBeDefined();
+    expect(screen.queryByTestId('move-tackle')).toBeNull();
   });
 });

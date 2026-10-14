@@ -18,13 +18,16 @@ import { CatchAssistantModal } from '../components/organisms/battle/CatchAssista
 import { BattleActionLog } from '../components/organisms/battle/BattleActionLog';
 import { Button } from '../components/atoms/Button';
 import { SessionLoadError } from '../components/molecules/SessionLoadError';
+import { MoveLoadError } from '../components/molecules/MoveLoadError';
+import { useMoveDetails } from '../hooks/useMoveDetails';
+import { showAlert } from '../store/zustand/useDialogStore';
 import { Sprite } from '../components/atoms/PokemonSprite';
 import { Select } from '../components/atoms/Select';
 import { fetchMoveData, fetchPokemonData } from '../utils/pokeApi';
 import { transformationOption, transformationsOf } from '../engine/transformations';
 import { getPsForm } from '../engine/pokedex';
 import { buildTurnOrder, isSpeedReversed } from '../engine/turnOrder';
-import { buildCombatants, getMultiHitRange, getTargetOptions, hitCountChoices, passedState, resolveReplacement, SINGLE_TARGET_TYPES, turnUpdates } from '../engine/battleSetup';
+import { buildCombatants, getMultiHitRange, getTargetOptions, hitCountChoices, movesToLoad, passedState, resolveReplacement, SINGLE_TARGET_TYPES, turnUpdates } from '../engine/battleSetup';
 import { HitAllocator } from '../components/molecules/HitAllocator';
 
 /** Hits per target from a per-hit target list ([a, a, b] -> {a: 2, b: 1}). */
@@ -115,12 +118,14 @@ export default function DMBattlePage() {
     const attacker = activeCombatants.find(c => c.id === attackerId);
     if (!attacker) return;
 
-    let targetType = 'selected-pokemon';
+    let targetType: string;
     try {
-      const moveData = await fetchMoveData(moveName, roomId);
+      const moveData = attacker.moves_details?.[moveName] || await fetchMoveData(moveName, roomId);
       targetType = moveData.target || 'selected-pokemon';
     } catch (e) {
-      console.error("Failed to load move target type, defaulting to one opponent", e);
+      // No stand-in move or default target (CLEANUP_PLAN answer 4): the DM sees why the move can't be used
+      await showAlert(`Couldn't load the data for ${moveName.replace(/-/g, ' ')}, so it can't be used yet. ${e instanceof Error ? e.message : ''}`.trim(), 'Move failed to load');
+      return;
     }
 
     const { selfOrField, potentialIds, initialSelected } = getTargetOptions(targetType, attacker, activeCombatants);
@@ -208,7 +213,9 @@ export default function DMBattlePage() {
   const [dmOverrides, setDmOverrides] = useState<Record<string, any>>({});
   const [isExecutingTurn, setIsExecutingTurn] = useState(false);
 
-  const [movesDetailsCache, setMovesDetailsCache] = useState<Record<string, any>>({});
+  // Move data for the Pokémon on the field; a move that fails to load is shown, never faked (CLEANUP_PLAN answer 4)
+  const activeStored = [...allPokemon, ...(session?.customOpponents || [])].filter(p => (session?.active_pokemon_ids || []).includes(p.id));
+  const { details: movesDetailsCache, failed: failedMoves, retry: retryMoves } = useMoveDetails(movesToLoad(activeStored), roomId);
 
   useEffect(() => {
     if (!roomId) return;
@@ -249,56 +256,15 @@ export default function DMBattlePage() {
 
   const controllableCombatants = activeCombatants.filter(c => c.current_hp > 0);
   const allActionsQueued = controllableCombatants.length > 0 && controllableCombatants.every(c => session?.queued_actions?.[c.id]);
+  // A queued move whose data hasn't loaded can't be resolved: the engine would have nothing to run
+  const queuedMovesUnloaded = activeCombatants.some(c => {
+    const action = session?.queued_actions?.[c.id];
+    return action?.type === 'FIGHT' && action.moveName && !c.moves_details?.[action.moveName];
+  });
 
   const turnOrderList = (session?.turn_order || [])
     .map((t: any) => combatants.find(c => c.id === t.id))
     .filter((c): c is Combatant => c !== undefined);
-
-  // Active moveset prefetch cache effect
-  const activeMovesHash = activeCombatants.map(c => `${c.id}:${(c.moveset || []).join(',')}`).join(';');
-  useEffect(() => {
-    if (!roomId || activeCombatants.length === 0) return;
-    let active = true;
-
-    const prefetchActiveMoves = async () => {
-      const neededMoves = new Set<string>();
-      activeCombatants.forEach(c => {
-        (c.moveset || []).forEach(m => {
-          if (m && !movesDetailsCache[m]) {
-            neededMoves.add(m);
-          }
-        });
-      });
-
-      if (neededMoves.size === 0) return;
-
-      const newDetails: Record<string, any> = {};
-      for (const m of neededMoves) {
-        try {
-          const data = await fetchMoveData(m, roomId);
-          newDetails[m] = data;
-        } catch (e) {
-          console.warn("Failed to prefetch details for move", m, e);
-          newDetails[m] = {
-            name: m,
-            power: 80,
-            accuracy: 100,
-            type: 'normal',
-            category: 'physical'
-          };
-        }
-      }
-
-      if (active && Object.keys(newDetails).length > 0) {
-        setMovesDetailsCache(prev => ({ ...prev, ...newDetails }));
-      }
-    };
-
-    prefetchActiveMoves();
-    return () => {
-      active = false;
-    };
-  }, [activeMovesHash, roomId]);
 
   // Form change pre-fetcher hook
   useEffect(() => {
@@ -465,7 +431,7 @@ export default function DMBattlePage() {
 
   const triggerInterceptAction = async (attacker: Combatant, defender: Combatant, moveName: string) => {
     try {
-      const moveDetails = await fetchMoveData(moveName, roomId);
+      const moveDetails = attacker.moves_details?.[moveName] || await fetchMoveData(moveName, roomId);
       setActiveIntercept({
         attacker,
         defender,
@@ -478,12 +444,8 @@ export default function DMBattlePage() {
         }
       });
     } catch (error) {
-      console.error("Failed to intercept combat action:", error);
-      setActiveIntercept({
-        attacker,
-        defender,
-        move: { name: moveName, power: 80, type: 'normal', category: 'physical', accuracy: 100 }
-      });
+      // No stand-in 80-power move (CLEANUP_PLAN answer 4)
+      await showAlert(`Couldn't load the data for ${moveName.replace(/-/g, ' ')}, so it can't be used yet. ${error instanceof Error ? error.message : ''}`.trim(), 'Move failed to load');
     }
   };
 
@@ -593,6 +555,7 @@ export default function DMBattlePage() {
   };
 
   const handleExecuteSimulatedTurn = async () => {
+    if (queuedMovesUnloaded) return;
     setIsExecutingTurn(true);
     try {
       const resolutionResult = resolveTurn(
@@ -712,7 +675,7 @@ export default function DMBattlePage() {
           <Button 
             variant="primary"
             onClick={() => setShowResolutionModal(true)}
-            disabled={activeCombatants.length === 0 || Object.keys(session?.queued_actions || {}).length === 0}
+            disabled={activeCombatants.length === 0 || Object.keys(session?.queued_actions || {}).length === 0 || queuedMovesUnloaded}
             className={`px-5 py-2.5 text-xs font-bold bg-gradient-to-r from-red-600 via-orange-500 to-red-600 border-none hover:from-red-500 hover:to-orange-500 text-white shadow-md relative overflow-hidden group uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-all duration-300 ${
               allActionsQueued 
                 ? 'animate-pulse ring-2 ring-[var(--color-danger)] shadow-[var(--shadow-card)] border-[var(--color-danger)] scale-[1.02]' 
@@ -733,6 +696,8 @@ export default function DMBattlePage() {
         {/* 2. THE ACTIVE BATTLEFIELD (CENTER STAGE) */}
         <div className="flex-1 flex flex-col h-full bg-[var(--bg-surface)] p-6 overflow-y-auto custom-scrollbar">
           
+          <MoveLoadError failed={failedMoves} onRetry={retryMoves} />
+
           {/* VTT Interactive Targeting Banner */}
           {targetingInfo.isActive && (
             <div className="mb-6 p-4 bg-gradient-to-r from-amber-600/90 via-yellow-500/90 to-amber-600/90 border-2 border-amber-400 backdrop-blur-md rounded-2xl shadow-[var(--shadow-card)] flex justify-between items-center px-6 max-w-7xl mx-auto w-full animate-in fade-in slide-in-from-top-4 duration-300 relative z-30 flex-wrap gap-4">
@@ -1031,6 +996,7 @@ export default function DMBattlePage() {
                         : undefined
                     }
                     onCardClick={() => handleCardClick(c.id)}
+                    failedMoves={Object.keys(failedMoves)}
                   />
                 ))}
               </div>
@@ -1101,6 +1067,7 @@ export default function DMBattlePage() {
                         : undefined
                     }
                     onCardClick={() => handleCardClick(c.id)}
+                    failedMoves={Object.keys(failedMoves)}
                   />
                 ))}
               </div>
