@@ -517,6 +517,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
   - PS: sim/battle-actions.ts — "if (move.breaksProtect) {" … "'banefulbunker', 'burningbulwark', 'kingsshield', 'obstruct', 'protect', 'silktrap', 'spikyshield'," … "if (target.removeVolatile(effectid)) broke = true;"
   - fix: strip protected statuses from the target when these hit.
   - PARTLY 87557c8: breaksProtect lifts the target's protection and Hyperspace Fury's -1 Def is the user's (PS self); the Hoopa-Unbound limit and Wide/Quick Guard are still missing
+  - FIXED a97bcb3: breaksProtect also lifts Quick / Wide Guard, Crafty Shield and Mat Block; Hyperspace Fury fails unless the user is Hoopa-Unbound
 
 ### psychic-noise (4460)
 - [missing-handler] [low] Empty and PokéAPI meta is null: no 2-turn Heal Block.
