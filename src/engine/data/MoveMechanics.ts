@@ -933,7 +933,10 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/moves.ts hyperspacefury.onTry: only Hoopa-Unbound can use it (it fails for anyone else)
   "hyperspace-fury": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_species", "parameters": { "target": "self", "operator": "Not Equal To", "species_id": "hoopa-unbound" } }],
+      "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But [name] can't use it the way it is now!" } }] },
     {
       "event": {
         "id": "on_attack_hit",

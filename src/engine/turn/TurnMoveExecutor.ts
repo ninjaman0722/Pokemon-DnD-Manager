@@ -1229,6 +1229,14 @@ export function executeMoveAction(
         statusUpdates[target.id] = target.status_conditions;
         nextLogs.push(`💥 ${targetLogName} fell for the feint! Its protection broke.`);
       }
+      // ... and the side guards on its side (gen 6+: target.side.removeSideCondition craftyshield / matblock / quickguard /
+      // wideguard), for the rest of the turn
+      const guards = session?.field_effects?.[`${target.side}SideConditions`];
+      const broken = getPsMove(moveData)?.breaksProtect && guards ? ['Crafty Shield', 'Mat Block', 'Quick Guard', 'Wide Guard'].filter(g => g in guards) : [];
+      if (broken.length > 0) {
+        for (const g of broken) delete guards[g];
+        nextLogs.push(`💥 ${moveName} broke through ${broken.join(' and ')}!`);
+      }
 
       // Illusion break on direct damage
       if (dmg > 0 && target.illusion_active) {

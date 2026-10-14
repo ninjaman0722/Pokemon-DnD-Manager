@@ -14,7 +14,7 @@ const moves: Record<string, any> = {
   'Aqua Ring': mv('Aqua Ring', 'water', 'status', 0, null), 'Salt Cure': mv('Salt Cure', 'rock', 'physical', 40),
   Attract: mv('Attract', 'normal', 'status', 0), 'Baton Pass': mv('Baton Pass', 'normal', 'status', 0, null),
   'Shed Tail': mv('Shed Tail', 'normal', 'status', 0, null), 'Power Trick': mv('Power Trick', 'psychic', 'status', 0, null),
-  'Water Shuriken': { ...mv('Water Shuriken', 'water', 'special', 15), priority: 1 }, 'Stuff Cheeks': mv('Stuff Cheeks', 'normal', 'status', 0, null), 'Power Shift': mv('Power Shift', 'normal', 'status', 0, null), 'Speed Swap': mv('Speed Swap', 'psychic', 'status', 0, null)
+  'Water Shuriken': { ...mv('Water Shuriken', 'water', 'special', 15), priority: 1 }, 'Stuff Cheeks': mv('Stuff Cheeks', 'normal', 'status', 0, null), 'Power Shift': mv('Power Shift', 'normal', 'status', 0, null), 'Speed Swap': mv('Speed Swap', 'psychic', 'status', 0, null), Feint: { ...mv('Feint', 'normal', 'physical', 30), priority: 2 }, 'Hyperspace Fury': mv('Hyperspace Fury', 'dark', 'physical', 100, null)
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -182,5 +182,26 @@ describe('Water Shuriken as Ash-Greninja needs Battle Bond and no Transform (PS 
         actions: [{ id: 'move_override', parameters: { hits: 3 } }] }] };
     expect(getMultiHitRange('Star', mon('a', 'player', { ability_id: 'battle-bond', moves_details: { Star } }))).toMatchObject({ minHits: 3 });
     expect(getMultiHitRange('Star', mon('a', 'player', { moves_details: { Star } }))).toMatchObject({ minHits: 2, maxHits: 5 });
+  });
+});
+
+describe('breaksProtect lifts Wide / Quick Guard; Hyperspace Fury is Hoopa-Unbound\'s (PS sim/battle-actions.ts hitStepBreakProtect, hyperspacefury.onTry)', () => {
+  const guarded = (g: string) => ({ field_effects: { opponentSideConditions: { [g]: 1 } } });
+  it('official: Feint gets through Quick Guard and removes it (and Wide Guard) for the rest of the turn: floor(22 * 30 / 50) + 2 = 15', () => {
+    const r = turn('Feint', {}, {}, guarded('Quick Guard'));
+    expect(200 - r.f.current_hp).toBe(15);
+    expect(r.logs.some(l => l.includes('broke through Quick Guard'))).toBe(true);
+    expect(turn('Feint', {}, {}, guarded('Wide Guard')).logs.some(l => l.includes('broke through Wide Guard'))).toBe(true);
+    // Tackle doesn't break the guards
+    expect(turn('Tackle', {}, {}, guarded('Quick Guard')).logs.some(l => l.includes('broke through'))).toBe(false);
+  });
+  it('official: Hyperspace Fury fails unless the user is Hoopa-Unbound', () => {
+    expect(turn('Hyperspace Fury', { species_id: 'hoopa' }).f.current_hp).toBe(200);
+    expect(turn('Hyperspace Fury', { species_id: 'hoopa-unbound' }).f.current_hp).toBeLessThan(200);
+  });
+  it('homebrew: a custom move only one species can use (check_species Not Equal To + move_fails; homebrew could already)', () => {
+    const Rift = { ...mv('Rift', 'dark', 'physical', 100), custom: true, priority: 0, flags: [], triggers: [
+      { event: { id: 'passive', parameters: {} }, conditions: [{ id: 'check_species', parameters: { target: 'self', operator: 'Not Equal To', species_id: 'hoopa-unbound' } }], actions: [{ id: 'move_fails', parameters: {} }] }] };
+    expect(turn('Rift', { species_id: 'hoopa', moves_details: { ...moves, Rift } }).f.current_hp).toBe(200);
   });
 });
