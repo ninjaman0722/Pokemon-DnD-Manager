@@ -139,6 +139,7 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
     height: 1.0,
     weight: 10.0,
     catch_rate: 45,
+    tags: [] as string[],
     pre_evolution: '',
     tabletop_mechanics: {
       grid_movement: 30,

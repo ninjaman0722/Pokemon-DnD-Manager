@@ -66,6 +66,8 @@ const PokemonInstanceSchema = z.object({
   })).nullable().optional(),
   /** A homebrew species that can still evolve (PS species.nfe: Eviolite), set from its species' evolutions */
   nfe: z.boolean().optional(),
+  /** Species tags (PS pokedex tags such as ultrabeast, or a homebrew species' own): check_species_tag */
+  tags: z.array(z.string()).optional(),
   /** Engine-set state for the current battle only (engine/battleSetup.ts battleStateOf); cleared at battle launch. */
   battle_state: z.record(z.string(), z.any()).nullable().optional(),
 });

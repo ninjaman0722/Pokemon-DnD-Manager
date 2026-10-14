@@ -708,6 +708,8 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
           ...(customPokemon.transformations?.length ? { transformations: customPokemon.transformations } : {}),
           // PS species.nfe (Eviolite): a homebrew species with an evolution can still evolve
           ...(customPokemon.evolutions?.length ? { nfe: true } : {}),
+          // Species tags the DM set in the Bestiary (Ultra Beast, Paradox...: check_species_tag)
+          ...(customPokemon.tags?.length ? { tags: customPokemon.tags } : {}),
           original_trainer: 'Unknown',
           moveset: [],
           learned_moves: [],

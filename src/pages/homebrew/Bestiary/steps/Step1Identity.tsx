@@ -6,6 +6,7 @@ import { Button } from '../../../../components/atoms/Button';
 import { Input } from '../../../../components/atoms/Input';
 import { Modal } from '../../../../components/atoms/Modal';
 import { Badge } from '../../../../components/atoms/Badge';
+import { Checkbox } from '../../../../components/atoms/Checkbox';
 import { fetchPokemonList } from '../../../../utils/pokeApi';
 import AutocompleteInput from '../../../../components/molecules/AutocompleteInput';
 
@@ -14,10 +15,23 @@ const POKEMON_TYPES = [
   'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
 ];
 
+// Species tags rules can test (check_species_tag: Beast Ball, homebrew abilities...): the PS pokedex tags, plus any of the DM's own
+const PS_TAGS = [
+  { id: 'ultrabeast', label: 'Ultra Beast' },
+  { id: 'restrictedlegendary', label: 'Restricted Legendary' },
+  { id: 'sublegendary', label: 'Sub-Legendary' },
+  { id: 'mythical', label: 'Mythical' },
+  { id: 'paradox', label: 'Paradox' },
+];
+
 export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning, cloneError }: any) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isTypeModalOpen, setIsTypeModalOpen] = useState(false);
   const [officialSpecies, setOfficialSpecies] = useState<string[]>([]);
+  const tags: string[] = pokemon.tags || [];
+  const setTags = (next: string[]) => setPokemon({ ...pokemon, tags: [...new Set(next)] });
+  const isPsTag = (t: string) => PS_TAGS.some(p => p.id === t);
+  const [otherTags, setOtherTags] = useState(() => tags.filter(t => !isPsTag(t)).join(', '));
 
   useEffect(() => {
     fetchPokemonList(1500)
@@ -155,6 +169,32 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
               </Button>
             )}
           </div>
+        </div>
+
+        <div>
+          <Typography variant="label" className="mb-2 block">Species Tags</Typography>
+          <div className="flex gap-4 flex-wrap">
+            {PS_TAGS.map(tag => (
+              <label key={tag.id} className="flex items-center gap-1 min-h-[44px]">
+                <Checkbox checked={tags.includes(tag.id)} inputProps={{ 'aria-label': tag.label }}
+                  onChange={(e) => setTags(e.target.checked ? [...tags, tag.id] : tags.filter(t => t !== tag.id))} />
+                <Typography component="span">{tag.label}</Typography>
+              </label>
+            ))}
+          </div>
+          <Input
+            value={otherTags}
+            onChange={(e) => {
+              setOtherTags(e.target.value);
+              setTags([...tags.filter(isPsTag), ...e.target.value.split(',').map(t => t.trim()).filter(Boolean)]);
+            }}
+            placeholder="Other tags, comma separated (e.g. fossil, starter)"
+            aria-label="Other species tags"
+            className="mt-2"
+          />
+          <Typography variant="caption" color="subtle" className="block mt-1">
+            Rules test these with "Species Has a Tag" (the Beast Ball's x5 needs Ultra Beast).
+          </Typography>
         </div>
       </div>
 

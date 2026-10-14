@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fetchCached, fetchEvolutionTree, fetchMoveData } from '../pokeApi';
+import { fetchCached, fetchEvolutionTree, fetchMoveData, fetchPokemonData } from '../pokeApi';
 import { getCustomList } from '../../firebase/db';
 
 vi.mock('../../firebase/db', () => ({
@@ -133,5 +133,12 @@ describe('pokeApi cache and evolution tree construction', () => {
     vi.mocked(getCustomList).mockResolvedValueOnce([{ id: 'thorn-shield', name: 'Thorn Shield', category: 'status', critRatio: 2, willCrit: false, stallingMove: true, breaksProtect: true }] as any);
     const m: any = await fetchMoveData('thorn-shield', 'camp');
     expect(m).toMatchObject({ custom: true, critRatio: 2, willCrit: false, stallingMove: true, breaksProtect: true });
+  });
+
+  it('a homebrew species\' Bestiary tags reach the new Pokémon (check_species_tag)', async () => {
+    vi.mocked(getCustomList).mockResolvedValueOnce([{ id: 'voidling', name: 'Voidling', types: ['Dark'], tags: ['ultrabeast'],
+      base_stats: { hp: 50, attack: 50, defense: 50, 'special-attack': 50, 'special-defense': 50, speed: 50 } }] as any);
+    const p: any = await fetchPokemonData('Voidling', 10, 'tags-camp');
+    expect(p.tags).toEqual(['ultrabeast']);
   });
 });
