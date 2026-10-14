@@ -4,13 +4,11 @@
     "hail"
   ],
   "direct_damage": [
-    "bide",
     "comeuppance",
     "counter",
     "dragon-rage",
     "endeavor",
     "final-gambit",
-    "guardian-of-alola",
     "metal-burst",
     "mirror-coat",
     "natures-madness",
@@ -18,7 +16,6 @@
     "psywave",
     "ruination",
     "seismic-toss",
-    "shadow-half",
     "sonic-boom",
     "super-fang"
   ],

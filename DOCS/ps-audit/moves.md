@@ -211,6 +211,7 @@ Our engine only sees flags through moveGroups.json (PokéAPI has none). Generate
 ### group: direct_damage (PS damageCallback/damage: 14, ours 17)
 - [extra-behaviour] [low] Extra ids: bide* (PS: Bide uses `beforeMoveCallback`/condition, not damageCallback), guardian-of-alola* (Z-move, excluded set), shadow-half (not a PS move). Harmless unless a reader assumes fixed damage.
   - PS: data/moves.ts bide "beforeMoveCallback(pokemon) { if (pokemon.volatiles['bide']) return true; },".
+  - FIXED (Wave 7, git log "Direct-damage moves"): bide, guardian-of-alola, shadow-half dropped from direct_damage; check_move_is_direct_damage also reads a homebrew move's own fixed_damage_move
 
 ### group: spread (PS targets allAdjacent/allAdjacentFoes: 77, ours 19)
 - [missing-entry] [low] 58 spread moves missing (Hyper Voice, Dazzling Gleam, Muddy Water, Eruption, Water Spout, Snarl, Icy Wind ok, Make It Rain, Glacial Lance, Astral Barrage, Precipice Blades, Origin Pulse, Swift, Razor Leaf, Air Cutter, Bleakwind/Wildbolt/Sandsear/Springtide Storm, Clanging Scales, Breaking Swipe, Struggle Bug, Teeter Dance, Cotton Spore, Poison Gas…). Only read by the priority-block exemption (CombatantProperties.ts:1204-1208), which is itself extra-behaviour: PS Dazzling/Queenly Majesty/Armor Tail do block spread moves (data/abilities.ts dazzling onFoeTryMove "if ((source.isAlly(dazzlingHolder) || move.target === 'all') && move.priority > 0.1) {" — only `foeSide`/`all` targets are exempted, not spread targets). Severity low because priority is 0 for every official move today.

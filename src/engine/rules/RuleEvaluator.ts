@@ -684,7 +684,7 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       const move = moveOf(context) || {};
       const id = slug(move.id || move.name);
       const isDirect = moveGroups.direct_damage.includes(id) ||
-        (MoveMechanics[id] || []).some((r: any) => r.actions?.some((a: any) => a.id === 'fixed_damage_move'));
+        [...(MoveMechanics[id] || []), ...(move.custom ? move.triggers || [] : [])].some((r: any) => r.actions?.some((a: any) => a.id === 'fixed_damage_move'));
       return is(op, isDirect);
     }
 

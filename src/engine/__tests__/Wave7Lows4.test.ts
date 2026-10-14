@@ -4,6 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { getEffectiveSpeed } from '../turnOrder';
+import { evaluateAllConditions } from '../rules/RuleEvaluator';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100) => ({ name, type, category, power, accuracy, pp: 10 });
@@ -169,5 +170,16 @@ describe('Move heals round (PS sim/battle-actions.ts moveHit: Math.round(baseMax
       return res.updatedCombatants!.find((c: any) => c.id === 'a').current_hp;
     };
     expect([run('Round'), run()]).toEqual([102, 101]);
+  });
+});
+
+describe('Direct-damage moves are PS damageCallback / damage moves only (PS data/moves.ts: bide uses beforeMoveCallback)', () => {
+  const direct = (move: any) => evaluateAllConditions([{ id: 'check_move_is_direct_damage', parameters: { operator: 'Equal To' } }] as any, mon('a', 'player'), { move } as any);
+  it('official: Seismic Toss and Super Fang are, Bide / Guardian of Alola (Z) / Shadow Half (not a PS move) are not', () => {
+    expect([direct({ name: 'Seismic Toss' }), direct({ name: 'Super Fang' })]).toEqual([true, true]);
+    expect([direct({ name: 'Bide' }), direct({ name: 'Guardian of Alola' }), direct({ name: 'Shadow Half' })]).toEqual([false, false, false]);
+  });
+  it('homebrew: a custom move with its own fixed_damage_move rule counts', () => {
+    expect(direct({ name: 'Sunder', custom: true, triggers: [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'fixed_damage_move', parameters: { damage_type: 'level' } }] }] })).toBe(true);
   });
 });
