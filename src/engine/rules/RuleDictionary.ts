@@ -9,11 +9,12 @@ interface OptionDef {
 interface ParameterDef {
   id: string;
   label: string;
-  type: 'select' | 'target_selector' | 'number' | 'string' | 'dynamic_string' | 'type_selector' | 'dynamic_list';
+  type: 'select' | 'target_selector' | 'number' | 'string' | 'dynamic_string' | 'type_selector' | 'dynamic_list' | 'boolean';
   options?: string[];
   list_source?: 'weather' | 'status' | 'type' | 'item' | 'hazard' | 'move_category' | 'terrain';
   min?: number;
   max?: number;
+  step?: number;
   default?: any;
   placeholder?: string;
   depends_on?: {
@@ -425,7 +426,11 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'prevents_switch', label: 'Holder Cannot Switch While Its Source Is In (binding status)', parameters: [] },
   { id: 'extend_status_duration', label: 'Statuses This Holder Causes Last Longer (Grip Claw)', parameters: [{ id: 'status', label: 'Status', type: 'string', placeholder: 'e.g. partially trapped' }, { id: 'turns', label: 'Turns', type: 'number', default: 8 }] },
   { id: 'set_status_value', label: 'Statuses This Holder Causes Start With a Number (Binding Band)', parameters: [{ id: 'status', label: 'Status', type: 'string', placeholder: 'e.g. partially trapped' }, { id: 'field', label: 'Field ([status.field] in its rules)', type: 'string', placeholder: 'e.g. divisor' }, { id: 'value', label: 'Value', type: 'number', default: 6 }] },
-  { id: 'early_bird_active', label: 'Sleep Counts Down Twice as Fast (Early Bird)', parameters: [] },
+  { id: 'status_countdown_multiplier', label: 'A Counting-Down Status Ends Faster (Early Bird: sleep x2)', parameters: [{ id: 'status', label: 'Status (sleep, confusion)', type: 'dynamic_list', list_source: 'status' }, { id: 'multiplier', label: 'Turns Counted Per Move', type: 'number', min: 1, max: 10, default: 2 }] },
+  { id: 'switch_out_below_hp', label: 'Switch Out When Damage Drops HP to or Below a Line (Emergency Exit, Wimp Out)', parameters: [{ id: 'threshold', label: 'At HP (%)', type: 'number', min: 1, max: 99, default: 50 }] },
+  { id: 'cannot_miss', label: "Moves Can't Miss and Reach Semi-Invulnerable Targets (No Guard)", parameters: [{ id: 'applies_to', label: 'Which Moves', type: 'select', options: ['Both', 'Own Moves', 'Moves Against It'], default: 'Both' }] },
+  { id: 'type_guard', label: "Shield Pokémon of a Type on the Holder's Side, Itself Included (Flower Veil)", parameters: [{ id: 'type', label: 'Type', type: 'dynamic_list', list_source: 'type', default: 'Grass' }, { id: 'stat_drops', label: 'From stat drops by others', type: 'boolean', default: true }, { id: 'statuses', label: 'From major statuses and Yawn', type: 'boolean', default: true }] },
+  { id: 'side_stat_multiplier', label: "Multiply a Stat of the Holder and Its Allies (Flower Gift)", parameters: [{ id: 'stat', label: 'Stat', type: 'select', options: ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'] }, { id: 'multiplier', label: 'Multiplier', type: 'number', min: 0.1, max: 10, default: 1.5, step: 0.05 }, { id: 'weather', label: "Only in This Weather (as the boosted Pokémon feels it)", type: 'dynamic_list', list_source: 'weather' }] },
   { id: 'moody_trigger', label: 'Moody Stat Shuffle', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }] },
   // Passive properties the engine reads (put them on a 'passive' rule)
   { id: 'cannot_be_copied', label: 'Cannot Be Copied (Trace, Receiver...)', parameters: [] },

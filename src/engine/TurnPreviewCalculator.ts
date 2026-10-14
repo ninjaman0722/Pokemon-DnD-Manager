@@ -8,7 +8,7 @@ import { MoveMechanics } from './data/MoveMechanics';
 import { StatusMechanics } from './data/statuses';
 import { moveHasFlag, statusMatches, isMajorStatus, engineContextOf } from './rules/ruleHelpers';
 import { statusTurnsKey } from './rules/RuleEvaluator';
-import { checkDynamicProperty, followMeDrawer, getMovePassiveParams, getModifiedMovePriority, getAbilityStatusOverrideKey, getCritChance, typeMultiplierIgnoringImmunity, getModifiedMoveType } from './CombatantProperties';
+import { checkDynamicProperty, statusCountdownStep, followMeDrawer, getMovePassiveParams, getModifiedMovePriority, getAbilityStatusOverrideKey, getCritChance, typeMultiplierIgnoringImmunity, getModifiedMoveType } from './CombatantProperties';
 import { moveRollKey, secondaryRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from './rolls';
 import { getMultiHitRange, getTargetOptions, hitAllocationKey, parentalBondModifier, partyStrikers, rollHitTargets, type HitAllocation } from './battleSetup';
 
@@ -237,8 +237,7 @@ export function calculateTurnPreview(
         // The resolver's counter (PS slp time; a hand-set sleep uses the DM's length roll), minus this move
         const rolled = dmOverrides[statusTurnsKey(cond.type, id)];
         const time = typeof cond.turns_left === 'number' ? cond.turns_left : (typeof rolled === 'number' ? rolled + 1 : 4);
-        const earlyBird = checkDynamicProperty(actor, { session, battleEngine: { combatants } }, 'early_bird_active');
-        if (time - (earlyBird ? 2 : 1) <= 0) {
+        if (time - statusCountdownStep(actor, { session, battleEngine: { combatants } }, 'slp') <= 0) {
           clearStatus(['asleep', 'sleep']);
         } else if (!moveHasFlag({ name: action.moveName, ...(actor.moves_details?.[action.moveName || ''] || {}) }, 'sleepusable')) {
           isImmobilized = true;

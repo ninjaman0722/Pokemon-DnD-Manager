@@ -5,7 +5,8 @@ import {
   isAbilitySuppressed,
   getPassiveActionParameters,
   getMovePassiveParams,
-  resolveCustomAbilityLog
+  resolveCustomAbilityLog,
+  switchOutThreshold
 } from '../CombatantProperties';
 
 import { MoveMechanics } from '../data/MoveMechanics';
@@ -236,9 +237,12 @@ export function applyActiveFormShifts(c: any, weather: string, nextLogs: string[
  * after the residual damage (sim/battle.ts runs EmergencyExit after both).
  */
 export function triggerEmergencyExit(c: any, previousHp: number | undefined, pendingPivots: any[] | undefined, nextLogs: string[], engineContext: any) {
-  if (!c || c.current_hp <= 0 || !pendingPivots || c.current_hp > c.max_hp / 2) return;
-  if (previousHp !== undefined && previousHp <= c.max_hp / 2) return;
-  if (pendingPivots.some((p: any) => p.pokemonId === c.id) || !checkDynamicProperty(c, engineContext, 'emergency_exit_active')) return;
+  if (!c || c.current_hp <= 0 || !pendingPivots || pendingPivots.some((p: any) => p.pokemonId === c.id)) return;
+  // switch_out_below_hp {threshold} (% of max HP; Emergency Exit / Wimp Out: 50)
+  const threshold = switchOutThreshold(c, engineContext);
+  if (threshold === null) return;
+  const line = c.max_hp * threshold / 100;
+  if (c.current_hp > line || (previousHp !== undefined && previousHp <= line)) return;
   pendingPivots.push({
     pokemonId: c.id,
     name: c.name,

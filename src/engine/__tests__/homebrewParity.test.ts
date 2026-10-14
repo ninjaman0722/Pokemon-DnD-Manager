@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { runRules, type Rule } from '../rules/RuleEvaluator';
-import { checkDynamicProperty, getCritChance, getModifiedMovePriority, isImmuneToStatus } from '../CombatantProperties';
+import { checkDynamicProperty, getCritChance, getModifiedMovePriority, isImmuneToStatus, evaluateStatStageReduction, getPassiveStatModifiers } from '../CombatantProperties';
+import { getHitAccuracy } from '../accuracy';
+import { getAbilityTriggers } from '../rules/triggers';
 import { TypeEffectiveness } from '../TypeDictionary';
 import { weatherMatches } from '../rules/ruleHelpers';
 import { abilityHas } from '../rules/triggers';
@@ -10,7 +12,7 @@ import { WeatherMechanics, SideConditionMechanics } from '../data/fields';
 import { StatusMechanics } from '../data/statuses';
 import { AbilityMechanics } from '../data/abilities';
 import { resolveTurn } from '../TurnResolver';
-import { checkAndTriggerHPMilestones, handleFaintAbilities, revertCombatantState } from '../turn/TurnShared';
+import { checkAndTriggerHPMilestones, handleFaintAbilities, revertCombatantState, triggerEmergencyExit } from '../turn/TurnShared';
 
 // PROJECT_STANDARDS §2: a homebrew ability built only from a property behaves like the official one.
 const mon = (id: string, extra: Record<string, any> = {}): any => ({
@@ -323,14 +325,12 @@ describe('homebrew parity for engine properties', () => {
       expect(checkDynamicProperty(mon('a', { ability_id: 'homebrew', custom_ability: { id: 'homebrew', magic_guard: true, triggers: [] } }), null, 'magic_guard')).toBe(false);
     });
 
-    it('the rule-id aliases still work: suppresses_weather, sturdy_survival, choice_lock_active, the short *_active names', () => {
+    it('the rule-id aliases still work: suppresses_weather, sturdy_survival, trap_opponents, choice_lock_active', () => {
       const has = (action: string, query: string) => checkDynamicProperty(mon('a', { ability_id: 'homebrew', custom_ability: homebrew(passive(action)) }), null, query);
       expect(has('suppresses_weather', 'suppress_weather')).toBe(true);
       expect(has('sturdy_survival', 'survive_fatal_hit')).toBe(true);
       expect(has('trap_opponents', 'shadow_tag_trap')).toBe(true);
       expect(has('choice_lock_active', 'choice_lock')).toBe(true);
-      expect(has('corrosion', 'corrosion_active')).toBe(true);
-      expect(has('dancer', 'dancer_active')).toBe(true);
     });
   });
 
@@ -603,6 +603,86 @@ describe('homebrew parity for engine properties', () => {
       expect(official.res.logs).toContain("⚡ T's Electromorphosis made it Charged!");
       const brew = homebrew({ event: { id: 'on_damage_taken' }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'self', status_name: 'Charged' } }] });
       expect(play({ ability_id: 'homebrew', custom_ability: brew }, 'tackle', tackle).t.status_conditions.map((s: any) => s.type)).toContain('Charged');
+    });
+  });
+
+  describe('more single-ability flags become generic rules (CLEANUP_PLAN 3.7: Corrosion ... Flower Gift)', () => {
+    const brew = (action: string, params: Record<string, any> = {}, extra: Record<string, any> = {}) =>
+      mon('h', { ability_id: 'homebrew', custom_ability: homebrew(passive(action, params)), ...extra });
+
+    it('bypass_status_immunity (PS sim/pokemon.ts setStatus: Corrosion): official poisons Steel; a homebrew "Scorch" burns Fire types', () => {
+      const steel = mon('t', { side: 'opponent', types: ['Steel'] }), fire = mon('t', { side: 'opponent', types: ['Fire'] });
+      expect(isImmuneToStatus(steel, 'poison', { attacker: mon('a') })).toBe(true);
+      expect(isImmuneToStatus(steel, 'poison', { attacker: mon('a', { ability_id: 'corrosion' }) })).toBe(false);
+      expect(isImmuneToStatus(fire, 'burn', { attacker: mon('a', { ability_id: 'corrosion' }) })).toBe(true);
+      expect(isImmuneToStatus(fire, 'burn', { attacker: brew('bypass_status_immunity', { status: 'burn', bypass_type: 'fire' }) })).toBe(false);
+    });
+
+    it('status_countdown_multiplier (PS slp.onBeforeMove: Early Bird time--): official sleep x2; a homebrew "Clear Head" for confusion', () => {
+      const sleeper = (extra: Record<string, any>, status: any) => {
+        const a = mon('a', { name: 'A', status_conditions: [status], moves_details: { tackle: { name: 'tackle', type: 'normal', category: 'physical', power: 40, accuracy: 100 } }, ...extra });
+        const t = mon('t', { name: 'T', side: 'opponent' });
+        const res = resolveTurn([a, t], [a, t], { active_pokemon_ids: ['a', 't'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'tackle', targetIds: ['t'] } } }, {});
+        return (res.updatedCombatants || []).find((c: any) => c.id === 'a').status_conditions.map((s: any) => s.type);
+      };
+      expect(sleeper({}, { type: 'Asleep', turns_left: 2 })).toEqual(['Asleep']);
+      expect(sleeper({ ability_id: 'early-bird' }, { type: 'Asleep', turns_left: 2 })).toEqual([]);
+      const clearHead = { ability_id: 'homebrew', custom_ability: homebrew(passive('status_countdown_multiplier', { status: 'confusion', multiplier: 2 })) };
+      expect(sleeper({}, { type: 'Confused', turns_left: 2 })).toEqual(['Confused']);
+      expect(sleeper(clearHead, { type: 'Confused', turns_left: 2 })).toEqual([]);
+    });
+
+    it('switch_out_below_hp (PS emergencyexit.onEmergencyExit): official at half; a homebrew "Skittish" at 75%', () => {
+      const exits = (c: any, hp: number) => {
+        const pivots: any[] = [];
+        triggerEmergencyExit({ ...c, current_hp: hp }, 100, pivots, [], { battleEngine: { combatants: [] } });
+        return pivots.length === 1;
+      };
+      expect([exits(mon('e', { ability_id: 'emergency-exit' }), 60), exits(mon('e', { ability_id: 'emergency-exit' }), 50)]).toEqual([false, true]);
+      const skittish = brew('switch_out_below_hp', { threshold: 75 });
+      expect([exits(skittish, 80), exits(skittish, 70), exits(mon('e'), 10)]).toEqual([false, true, false]);
+    });
+
+    it("cannot_miss (PS noguard.onAnyAccuracy): official both ways; a homebrew \"Sure Shot\" only for its own moves", () => {
+      const focusBlast = { name: 'Focus Blast', type: 'fighting', category: 'special', power: 120, accuracy: 70 };
+      const foe = mon('t', { side: 'opponent' });
+      expect(getHitAccuracy(mon('a'), foe, focusBlast, {})).toBe(70);
+      expect(getHitAccuracy(mon('a', { ability_id: 'no-guard' }), foe, focusBlast, {})).toBe(true);
+      expect(getHitAccuracy(mon('a'), mon('t', { side: 'opponent', ability_id: 'no-guard' }), focusBlast, {})).toBe(true);
+      const sure = { ability_id: 'homebrew', custom_ability: homebrew(passive('cannot_miss', { applies_to: 'Own Moves' })) };
+      expect(getHitAccuracy(mon('a', sure), foe, focusBlast, {})).toBe(true);
+      expect(getHitAccuracy(mon('a'), mon('t', { side: 'opponent', ...sure }), focusBlast, {})).toBe(70);
+    });
+
+    it('type_guard (PS flowerveil): official shields Grass allies from drops, major statuses and Yawn (not confusion: bug fix); a homebrew "Tide Veil" for Water', () => {
+      const grass = mon('g', { types: ['Grass'] }), veil = mon('v', { ability_id: 'flower-veil', types: ['Fairy'] });
+      const st = { battleEngine: { combatants: [grass, veil] } };
+      expect([isImmuneToStatus(grass, 'burn', st), isImmuneToStatus(grass, 'yawn', st), isImmuneToStatus(grass, 'confusion', st)]).toEqual([true, true, false]);
+      expect(evaluateStatStageReduction(grass, 'attack', false, st).isBlocked).toBe(true);
+      expect(isImmuneToStatus(veil, 'burn', st)).toBe(false);
+      const water = mon('w', { types: ['Water'] }), tide = brew('type_guard', { type: 'Water', stat_drops: false, statuses: true });
+      const st2 = { battleEngine: { combatants: [water, tide] } };
+      expect(isImmuneToStatus(water, 'paralysis', st2)).toBe(true);
+      expect(evaluateStatStageReduction(water, 'attack', false, st2).isBlocked).toBe(false);
+    });
+
+    it("side_stat_multiplier (PS flowergift.onAllyModifyAtk): official Cherrim in sun; a homebrew \"Rain Dancer\" doubling allies' Speed in rain", () => {
+      const ally = mon('b'), cherrim = mon('c', { ability_id: 'flower-gift', species_id: 'cherrim' });
+      const st = (weather: string, holder: any) => ({ battleEngine: { weather, combatants: [ally, holder] } });
+      expect(getPassiveStatModifiers(ally, st('Sun', cherrim), 'attack')).toEqual([1.5]);
+      expect(getPassiveStatModifiers(ally, st('Rain', cherrim), 'attack')).toEqual([]);
+      const rainDancer = brew('side_stat_multiplier', { stat: 'Speed', multiplier: 2, weather: 'Rain' });
+      expect(getPassiveStatModifiers(ally, st('Rain', rainDancer), 'speed')).toEqual([2]);
+      expect(getPassiveStatModifiers(rainDancer, st('Rain', rainDancer), 'speed')).toEqual([2]);
+      expect(getPassiveStatModifiers(ally, st('Sun', rainDancer), 'speed')).toEqual([]);
+    });
+
+    it('saved homebrew abilities with the removed flags keep their own conditions and get the new actions', () => {
+      const old = (flag: string) => getAbilityTriggers({ custom_ability: { triggers: [{ event: { id: 'passive' }, conditions: [{ id: 'check_weather' }], actions: [{ id: flag }] }] } });
+      expect(old('no_guard_active')[0].actions.map((a: any) => a.id)).toEqual(['cannot_miss']);
+      expect(old('flower_gift_active')[0].conditions).toEqual([{ id: 'check_weather' }]);
+      expect(old('flower_gift_active')[0].actions.map((a: any) => a.id)).toEqual(['side_stat_multiplier', 'side_stat_multiplier']);
+      expect(old('corrosion')[0].actions.map((a: any) => a.id)).toEqual(['bypass_status_immunity']);
     });
   });
 });

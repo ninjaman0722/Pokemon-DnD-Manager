@@ -1,6 +1,6 @@
 // The hit chance of a move on one target, step by step as PS sim/battle-actions.ts hitStepAccuracy.
 import { sideConditionRules } from './data/fields';
-import { checkDynamicProperty, getDamageModifiers, getHolderPassives, getPassiveStatMultiplier, isAbilityBypassedFor, isCombatantSemiInvulnerable } from './CombatantProperties';
+import { cannotMiss, checkDynamicProperty, getDamageModifiers, getHolderPassives, getPassiveStatMultiplier, isAbilityBypassedFor, isCombatantSemiInvulnerable } from './CombatantProperties';
 import { psModify, chainModifiers } from './DamageCalculator';
 import { getMoveAction } from './turn/TurnShared';
 import { getPsMove, toPsId } from './psMoves';
@@ -104,7 +104,7 @@ export function getHitAccuracy(attacker: any, target: any, move: any, state: any
   }
   const selfStatus = String(move?.category || '').toLowerCase() === 'status' && (ps?.target === 'self' || target?.id === attacker?.id);
   if (selfStatus || (toPsId(move?.name) === 'toxic' && hasType(attacker, 'poison'))) return true;
-  const noGuard = [attacker, target].some(c => c && checkDynamicProperty(c, state, 'no_guard_active'));
+  const noGuard = cannotMiss(attacker, target, state);
   // The target's onAccuracy `return true` (PS minimize.condition for flags.minimize moves, glaiverush.condition): an
   // always_hit passive on the target whose conditions hold with the move
   const exposed = !!target && target.id !== attacker?.id &&

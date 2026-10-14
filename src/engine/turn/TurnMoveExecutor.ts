@@ -3,6 +3,7 @@ import { calculateBaseRawDamage, effectiveWeather, getEffectiveStat, isFixedDama
 import { rollFor, moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 import {
   abilityLabel,
+  cannotMiss,
   doesAttackerBypassAbilities,
   getMovePassiveParams,
   lockingStatus,
@@ -919,8 +920,7 @@ export function executeMoveAction(
         continue;
       }
 
-      const hasNoGuard = checkDynamicProperty(actor, engineContext, 'no_guard_active') || 
-                         checkDynamicProperty(target, engineContext, 'no_guard_active');
+      const hasNoGuard = cannotMiss(actor, target, engineContext);
 
       if (hitIndexMap[target.id] === undefined) {
         hitIndexMap[target.id] = 0;
@@ -1146,9 +1146,6 @@ export function executeMoveAction(
       // Damage shields (Disguise, Ice Face): the first blocked hit does no damage. The form change, if any, is an on_hit_taken rule.
       let shieldBlocked = false;
       const shieldActions = getPassiveActionParameters(target, engineContext, 'damage_shield');
-      if (shieldActions.length === 0 && checkDynamicProperty(target, engineContext, 'disguise_active')) {
-        shieldActions.push({ parameters: { state_field: 'disguise_busted' } } as any);
-      }
       for (const act of shieldActions) {
         const stateField = act.parameters?.state_field;
         if (attackerBypasses || (stateField && target[stateField])) continue;
@@ -1702,10 +1699,9 @@ export function executeMoveAction(
 
   triggerEjectPacks(activeStates, combatantsAll, nextActiveIds, pendingPivots, nextLogs, engineContext, moveName);
 
-  // Dancer check (Copy Move By Flag)
+  // Dancer: copy_move_by_flag (PS sim/battle-actions.ts runMove: dance moves)
   const dancers = activeStates.filter((c: any) => {
     if (c.id === actor.id || c.current_hp <= 0) return false;
-    if (checkDynamicProperty(c, engineContext, 'dancer_active') && moveHasFlag(moveData, 'dance')) return true;
     const copyActions = getPassiveActionParameters(c, engineContext, 'copy_move_by_flag');
     return copyActions.some(act => {
       const flag = (act.parameters?.move_flag || '').toLowerCase().trim();

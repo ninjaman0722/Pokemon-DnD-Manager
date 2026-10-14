@@ -42,7 +42,7 @@ describe('badge-only abilities wired to existing engine support (Wave 5)', () =>
   });
 
   it('Wimp Out has the same switch-out property as Emergency Exit (PS wimpout.onEmergencyExit)', () => {
-    expect(checkDynamicProperty(mon('golisopod', 'p', { ability_id: 'wimp-out' }), null, 'emergency_exit_active')).toBe(true);
+    expect(checkDynamicProperty(mon('golisopod', 'p', { ability_id: 'wimp-out' }), null, 'switch_out_below_hp')).toBe(true);
   });
 
   it("Pickpocket takes a contact attacker's item when it has none (PS pickpocket.onAfterMoveSecondary: move.flags.contact)", () => {

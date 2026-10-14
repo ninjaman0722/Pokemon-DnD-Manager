@@ -5,10 +5,9 @@ const passive = (actions: any[], conditions: any[] = []) => ({ event: { id: 'pas
 
 describe('extractAbilityProperties', () => {
   it('maps plain flag actions, including aliases', () => {
-    const p = extractAbilityProperties([passive([{ id: 'survive_fatal_hit' }, { id: 'choice_lock' }, { id: 'corrosion' }])]);
+    const p = extractAbilityProperties([passive([{ id: 'survive_fatal_hit' }, { id: 'choice_lock' }])]);
     expect(p.sturdy_survival).toBe(true);
     expect(p.choice_lock_active).toBe(true);
-    expect(p.corrosion_active).toBe(true);
   });
 
   it('ignores non-passive triggers', () => {

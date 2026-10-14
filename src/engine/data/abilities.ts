@@ -1529,19 +1529,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   ],
   "early-bird": [
     // PS data/conditions.ts slp.onBeforeMove: `if (pokemon.hasAbility('earlybird')) pokemon.statusState.time--;`
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "early_bird_active",
-          "parameters": {}
-        }
-      ]
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "status_countdown_multiplier", "parameters": { "status": "sleep", "multiplier": 2 } }] }
   ],
   "earth-eater": [
     {
@@ -1641,19 +1629,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   // PS data/abilities.ts embodyaspectwellspring.onStart: +1 special-defense each time the Terastallized Ogerpon starts (its Tera form only)
   "embody-aspect-wellspring": embodyAspect("special-defense"),
   "emergency-exit": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "emergency_exit_active",
-          "parameters": {}
-        }
-      ]
-    }
+    // PS emergencyexit.onEmergencyExit: switch out when damage takes it from above half its max HP to half or less
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "switch_out_below_hp", "parameters": { "threshold": 50 } }] }
   ],
   "fairy-aura": auraAbility("fairy"),
   "filter": superEffectiveFilter(),
@@ -1678,35 +1655,12 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "flower-gift": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      // PS flowergift.onAllyModifyAtk: `if (this.effectState.target.baseSpecies.baseSpecies !== 'Cherrim') return;`
-      "conditions": [{ "id": "check_species", "parameters": { "target": "self", "operator": "Equal To", "species_id": "cherrim", "include_forms": true } }],
-      "actions": [
-        {
-          "id": "flower_gift_active",
-          "parameters": {}
-        }
-      ]
-    }
+    // PS flowergift.onAllyModifyAtk / onAllyModifySpD: 1.5x in the boosted Pokémon's sun, only while the holder is Cherrim
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_species", "parameters": { "target": "self", "operator": "Equal To", "species_id": "cherrim", "include_forms": true } }], "actions": [{ "id": "side_stat_multiplier", "parameters": { "stat": "Attack", "multiplier": 1.5, "weather": "Sun" } }, { "id": "side_stat_multiplier", "parameters": { "stat": "Sp. Def", "multiplier": 1.5, "weather": "Sun" } }] }
   ],
   "flower-veil": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "flower_veil_active",
-          "parameters": {}
-        }
-      ]
-    }
+    // PS flowerveil.onAllyTryBoost / onAllySetStatus / onAllyTryAddVolatile (Yawn): Grass types on its side
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "type_guard", "parameters": { "type": "Grass", "stat_drops": true, "statuses": true } }] }
   ],
   "fluffy": [
     {
@@ -3347,19 +3301,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "no-guard": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "no_guard_active",
-          "parameters": {}
-        }
-      ]
-    }
+    // PS noguard.onAnyAccuracy / onAnyInvulnerability: moves by or at the holder never miss
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "cannot_miss", "parameters": { "applies_to": "Both" } }] }
   ],
   "normalize": [
     {
@@ -6249,19 +6192,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "wimp-out": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "emergency_exit_active",
-          "parameters": {}
-        }
-      ]
-    }
+    // PS wimpout.onEmergencyExit: the same as Emergency Exit
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "switch_out_below_hp", "parameters": { "threshold": 50 } }] }
   ],
   // PS data/abilities.ts windpower.onDamagingHit: a wind move gives the holder the charge volatile
   "wind-power": [

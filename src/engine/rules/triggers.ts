@@ -13,11 +13,24 @@ const LEGACY_FLAG_ABILITIES: Record<string, string> = {
   prankster_active: 'prankster', gale_wings_active: 'gale-wings', triage_active: 'triage',
   good_as_gold_active: 'good-as-gold', electromorphosis_active: 'electromorphosis'
 };
-const legacyRules = (rules: Rule[]): Rule[] => !rules.some(r => r.event?.id === 'passive' && r.actions?.some(a => LEGACY_FLAG_ABILITIES[a.id]))
+/**
+ * Removed flags (CLEANUP_PLAN 3.7) whose replacement is the official ability's passive actions: the flag action is
+ * swapped for them, keeping the saved rule's own conditions (a homebrew Flower Gift gated on another species).
+ */
+const LEGACY_FLAG_ACTIONS: Record<string, string> = {
+  corrosion: 'corrosion', corrosion_active: 'corrosion', dancer: 'dancer', dancer_active: 'dancer', disguise: 'disguise',
+  disguise_active: 'disguise', early_bird_active: 'early-bird', emergency_exit_active: 'emergency-exit',
+  no_guard_active: 'no-guard', flower_veil_active: 'flower-veil', flower_gift_active: 'flower-gift'
+};
+const passiveActions = (abilityId: string) => (AbilityMechanics[abilityId] || []).filter(r => r.event?.id === 'passive').flatMap(r => r.actions || []);
+const isLegacy = (a: any) => LEGACY_FLAG_ABILITIES[a.id] || LEGACY_FLAG_ACTIONS[a.id];
+const legacyRules = (rules: Rule[]): Rule[] => !rules.some(r => r.event?.id === 'passive' && r.actions?.some(isLegacy))
   ? rules
   : rules.flatMap(r => {
-    const legacy = r.event?.id === 'passive' && r.actions?.length === 1 ? LEGACY_FLAG_ABILITIES[r.actions[0].id] : undefined;
-    return legacy ? AbilityMechanics[legacy] : [r];
+    if (r.event?.id !== 'passive') return [r];
+    const legacy = r.actions?.length === 1 ? LEGACY_FLAG_ABILITIES[r.actions[0].id] : undefined;
+    if (legacy) return AbilityMechanics[legacy];
+    return [{ ...r, actions: (r.actions || []).flatMap(a => LEGACY_FLAG_ACTIONS[a.id] ? passiveActions(LEGACY_FLAG_ACTIONS[a.id]) : [a]) }];
   });
 
 /** A combatant's ability rules: its campaign ability's rules when it has some, otherwise the official ones. */

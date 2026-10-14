@@ -312,11 +312,6 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
     ]
   },
   {
-    id: 'no_guard_active',
-    label: 'No Guard Active',
-    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
-  },
-  {
     id: 'stat_aura',
     label: 'Stat Aura (Ruin / Boost)',
     parameters: [
@@ -326,21 +321,6 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
       { id: 'exclude_same_ability', label: 'Exempt Same Ability', type: 'boolean', default: true },
       { id: 'wonder_room_swap', label: 'Wonder Room Swap (Def/Sp.Def)', type: 'boolean', default: true }
     ]
-  },
-  {
-    id: 'emergency_exit_active',
-    label: 'Emergency Exit Active',
-    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
-  },
-  {
-    id: 'flower_gift_active',
-    label: 'Flower Gift Active',
-    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
-  },
-  {
-    id: 'flower_veil_active',
-    label: 'Flower Veil Active',
-    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
   }
 ];
 
@@ -400,10 +380,7 @@ const RULE_ALIASES: Record<string, string> = {
   suppresses_weather: 'suppress_weather',
   sturdy_survival: 'survive_fatal_hit',
   trap_opponents: 'shadow_tag_trap',
-  choice_lock_active: 'choice_lock',
-  corrosion: 'corrosion_active',
-  dancer: 'dancer_active',
-  disguise: 'disguise_active'
+  choice_lock_active: 'choice_lock'
 };
 
 /**
@@ -561,7 +538,71 @@ export function checkDynamicProperty(
   expectedParams?: Record<string, any>, 
   customContext?: Record<string, any>
 ): boolean {
-  if (!combatant) return false;
+  for (const params of providedParams(combatant, state, actionId, customContext)) {
+    // Compare ignoring case and punctuation ('Sp. Atk' vs 'special-attack')
+    if (!expectedParams || Object.entries(expectedParams).every(([k, v]) => lettersOnly(params[k]) === lettersOnly(v))) return true;
+  }
+  return false;
+}
+
+/**
+ * The parameters of every passive rule providing `actionId` whose conditions hold, from the same sources and with the
+ * same gates as checkDynamicProperty (suppression, Mold Breaker, Magic Room): a property's numbers (thresholds,
+ * statuses, multipliers) for homebrew and official data alike.
+ */
+export function getPropertyParams(combatant: any, state: any, actionId: string, customContext?: Record<string, any>): Record<string, any>[] {
+  return [...providedParams(combatant, state, actionId, customContext)];
+}
+
+/**
+ * How many turns a counting-down status (StatusDurations before_move: sleep, confusion) loses each time the holder
+ * tries to move: the product of its status_countdown_multiplier properties for that status (PS conditions.ts
+ * slp.onBeforeMove: Early Bird `time--` again, i.e. 2).
+ */
+export function statusCountdownStep(c: any, state: any, status: string): number {
+  return getPropertyParams(c, state, 'status_countdown_multiplier')
+    .filter(p => statusMatches(status, String(p.status || '')))
+    .reduce((n, p) => n * (Number(p.multiplier) || 1), 1);
+}
+
+/**
+ * The switch-out threshold (% of max HP) of the holder's switch_out_below_hp property (PS emergencyexit / wimpout
+ * onEmergencyExit: 50), or null without one. Several: the highest.
+ */
+export function switchOutThreshold(c: any, state: any): number | null {
+  const all = getPropertyParams(c, state, 'switch_out_below_hp').map(p => Number(p.threshold ?? 50)).filter(Number.isFinite);
+  return all.length ? Math.max(...all) : null;
+}
+
+/**
+ * cannot_miss (PS noguard onAnyAccuracy / onAnyInvulnerability): moves from the holder (applies_to 'Own Moves'), at
+ * the holder ('Moves Against It') or both ('Both', the default: No Guard) can't miss and reach a semi-invulnerable
+ * target.
+ */
+export function cannotMiss(attacker: any, target: any, state: any): boolean {
+  const covers = (c: any, side: string) => !!c && getPropertyParams(c, state, 'cannot_miss')
+    .some(p => ['both', side].includes(String(p.applies_to || 'Both').toLowerCase()));
+  return covers(attacker, 'own moves') || (!!target && target.id !== attacker?.id && covers(target, 'moves against it'));
+}
+
+/** Every standing Pokémon on c's side (c included) with a property, and its parameters (PS onAlly* handlers). */
+function sideHolderParams(c: any, state: any, actionId: string): { holder: any; params: Record<string, any> }[] {
+  const combatants: any[] = (state?.battleEngine || state)?.combatants || [];
+  return combatants.filter(o => o.side === c.side && o.current_hp > 0)
+    .flatMap(o => getPropertyParams(o, state, actionId).map(params => ({ holder: o, params })));
+}
+
+/**
+ * type_guard {type, stat_drops, statuses}: a Pokémon of `type` on the holder's side (the holder too) is shielded from
+ * stat drops or statuses (PS flowerveil: Grass).
+ */
+function typeGuarded(c: any, state: any, kind: 'stat_drops' | 'statuses'): boolean {
+  return sideHolderParams(c, state, 'type_guard').some(({ params }) => String(params[kind] ?? true) !== 'false' &&
+    (c.types || []).some((t: string) => String(t).toLowerCase() === String(params.type || 'grass').toLowerCase()));
+}
+
+function* providedParams(combatant: any, state: any, actionId: string, customContext?: Record<string, any>): Generator<Record<string, any>> {
+  if (!combatant) return;
   // Gastro Acid / Neutralizing Gas, and Mold Breaker for a breakable ability of anyone but the attacker (PS
   // sim/battle.ts suppressingAbility, sim/pokemon.ts ignoringAbility) switch the ability's properties off
   const abilityOff = isAbilitySuppressed(combatant, state) || isAbilityBypassedFor(combatant, state);
@@ -577,8 +618,6 @@ export function checkDynamicProperty(
     ...fieldRules(state),
     ...sideConditionRules(combatant, state?.session)
   ];
-  if (allTriggers.length === 0) return false;
-
   for (const rule of allTriggers) {
     if (rule.event?.id !== 'passive') continue;
     const provided = (rule.actions || []).map((a: any) => actionProvides(a, actionId)).filter(Boolean) as Record<string, any>[];
@@ -595,11 +634,8 @@ export function checkDynamicProperty(
       isEvaluatingPassive: true
     };
     if (!evaluateAllConditions(rule.conditions, combatant, context)) continue;
-    if (!expectedParams) return true;
-    // Compare ignoring case and punctuation ('Sp. Atk' vs 'special-attack')
-    if (provided.some(params => Object.entries(expectedParams).every(([k, v]) => lettersOnly(params[k]) === lettersOnly(v)))) return true;
+    yield* provided;
   }
-  return false;
 }
 
 /**
@@ -753,27 +789,17 @@ export function getPassiveStatModifiers(combatant: any, state: any, statName: st
     }
   }
 
-  // Flower Gift check (Sunlight: Attack & Sp. Def boosted by 1.5x for self and allies)
-  const isAttackOrSpDef = ['attack', 'special-defense', 'special_defense', 'spdef'].some(s => {
-    const normalize = (val: string) => val.toLowerCase().replace(/[^a-z]/g, '');
-    return normalize(s) === statName.toLowerCase().replace(/[^a-z]/g, '');
-  });
-  if (isAttackOrSpDef) {
-    // PS flowergift: `['sunnyday', 'desolateland'].includes(pokemon.effectiveWeather())` of the boosted Pokémon (Cloud
-    // Nine, Utility Umbrella)
-    const weather = effectiveWeather(state, state?.battleEngine?.weather || state?.session?.field_effects?.weather || state?.weather || '', combatant);
-    if (weatherMatches(weather, 'sun')) {
-      const engine = state?.battleEngine || state;
-      const combatants = engine?.combatants || [];
-      const hasFlowerGiftActive = combatants.some((c: any) => 
-        c.side === combatant.side && 
-        c.current_hp > 0 && 
-        checkDynamicProperty(c, state, 'flower_gift_active')
-      );
-      if (hasFlowerGiftActive) {
-        mods.push(1.5);
-      }
-    }
+  // side_stat_multiplier on the Pokémon or a standing ally (PS flowergift.onAllyModifyAtk / onAllyModifySpD: 1.5x while
+  // the BOOSTED Pokémon's effectiveWeather() is sun; Cloud Nine, Utility Umbrella). One per distinct rule.
+  const weather = effectiveWeather(state, state?.battleEngine?.weather || state?.session?.field_effects?.weather || state?.weather || '', combatant);
+  const sideMults = new Set<string>();
+  for (const { params } of sideHolderParams(combatant, state, 'side_stat_multiplier')) {
+    if (normalizeStatName(params.stat) !== normalizeStatName(statName)) continue;
+    if (params.weather && !weatherMatches(weather, String(params.weather))) continue;
+    const key = JSON.stringify(params);
+    if (sideMults.has(key)) continue;
+    sideMults.add(key);
+    mods.push(Number(params.multiplier ?? 1.5) || 1);
   }
 
   return mods;
@@ -1407,20 +1433,8 @@ export function evaluateStatStageReduction(
     }
   }
   
-  // Flower Veil check (Grass-types are immune to stat drops if self or ally has Flower Veil active)
-  const isGrass = (target.types || []).some((t: string) => t.toLowerCase() === 'grass');
-  if (isGrass) {
-    const engine = state?.battleEngine || state;
-    const combatants = engine?.combatants || [];
-    const hasFlowerVeil = combatants.some((c: any) => 
-      c.side === target.side && 
-      c.current_hp > 0 && 
-      checkDynamicProperty(c, state, 'flower_veil_active')
-    );
-    if (hasFlowerVeil) {
-      return { isBlocked: true };
-    }
-  }
+  // type_guard stat_drops on the Pokémon or a standing ally (PS flowerveil.onAllyTryBoost: Grass types)
+  if (typeGuarded(target, state, 'stat_drops')) return { isBlocked: true };
 
   return { isBlocked: false };
 }
@@ -1553,22 +1567,10 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
     if (allies.some((ally: any) => shieldsAllies(ally, state, st))) return true;
   }
 
-  // Flower Veil check (Grass-types are immune to status conditions if self or ally has Flower Veil active)
-  if (typeof combatantOrAbilityId !== 'string') {
-    const isGrass = (combatant.types || []).some((t: string) => t.toLowerCase() === 'grass');
-    if (isGrass) {
-      const engine = state?.battleEngine || state;
-      const combatants = engine?.combatants || [];
-      const hasFlowerVeil = combatants.some((c: any) => 
-        c.side === combatant.side && 
-        c.current_hp > 0 && 
-        checkDynamicProperty(c, state, 'flower_veil_active')
-      );
-      if (hasFlowerVeil) {
-        return true;
-      }
-    }
-  }
+  // type_guard statuses on the Pokémon or a standing ally (PS flowerveil.onAllySetStatus: major statuses;
+  // onAllyTryAddVolatile: Yawn)
+  if (typeof combatantOrAbilityId !== 'string' && (isMajorStatus(statusName) || statusId(statusName) === 'yawn') &&
+    typeGuarded(combatant, state, 'statuses')) return true;
 
   // Type-based immunities (Fire immune to Burn, Poison/Steel to Poison, Electric to Paralysis, Ice to Freeze)
   // Bypassed if attacker has Corrosion
@@ -1588,12 +1590,11 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
     }
   }
 
-  const hasCorrosion = bypassesTypeImmunity || (attacker ? checkDynamicProperty(attacker, state, 'corrosion_active') : false);
-
-  // Type immunities (Fire can't be burned...) come from the type's status_immunities; Corrosion bypasses the poison ones
+  // Type immunities (Fire can't be burned...) come from the type's status_immunities; the attacker's
+  // bypass_status_immunity for this status and one of the target's types skips them (Corrosion: poison vs Steel/Poison)
   const typeImmunity = (combatant.types || []).flatMap((t: string) => TypeEffectiveness[t.toLowerCase()]?.status_immunities || [])
     .find((immune: string) => statusMatches(statusName, immune));
-  if (typeImmunity && !(statusMatches(typeImmunity, 'poison') && hasCorrosion)) return true;
+  if (typeImmunity && !bypassesTypeImmunity) return true;
   
   return false;
 }

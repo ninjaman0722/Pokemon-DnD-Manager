@@ -1,6 +1,6 @@
 import { StatusDurations } from '../data/statuses';
 import { applyRuleUpdates } from './TurnShared';
-import { abilityLabel, checkDynamicProperty, resolveCustomAbilityLog } from '../CombatantProperties';
+import { abilityLabel, checkDynamicProperty, resolveCustomAbilityLog, statusCountdownStep } from '../CombatantProperties';
 import { runRules, statusTurns } from '../rules/RuleEvaluator';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
 import { engineContextOf, statusId, statusRules } from '../rules/ruleHelpers';
@@ -92,8 +92,7 @@ export function checkImmobilization(
       }
       if (spec?.before_move) {
         if (typeof cond.turns_left !== 'number') cond.turns_left = statusTurns(actor, cond.type) ?? 1;
-        const earlyBird = statusId(type) === 'slp' && checkDynamicProperty(actor, engineContext, 'early_bird_active');
-        cond.turns_left -= earlyBird ? 2 : 1;
+        cond.turns_left -= statusCountdownStep(actor, engineContext, type);
         statusUpdates[actor.id] = actor.status_conditions;
         if (cond.turns_left <= 0) {
           actor.status_conditions = actor.status_conditions.filter((s: any) => s !== cond);
