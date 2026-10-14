@@ -12,13 +12,13 @@ const moves: Record<string, any> = {
   Splash: mv('Splash', 'normal', 'status', 0, null), Tackle: mv('Tackle', 'normal', 'physical', 40),
   'Triple Kick': mv('Triple Kick', 'fighting', 'physical', 10, 90), Recover: mv('Recover', 'normal', 'status', 0, null),
   'Confuse Ray': mv('Confuse Ray', 'ghost', 'status', 0), Yawn: mv('Yawn', 'normal', 'status', 0, null),
-  Surf: mv('Surf', 'water', 'special', 90), Stockpile: mv('Stockpile', 'normal', 'status', 0, null), 'Spit Up': mv('Spit Up', 'normal', 'special', 0), Toxic: mv('Toxic', 'poison', 'status', 0, 90), 'Poison Gas': mv('Poison Gas', 'poison', 'status', 0, 90), 'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90), 'Rain Dance': mv('Rain Dance', 'water', 'status', 0, null)
+  Surf: mv('Surf', 'water', 'special', 90), 'Sunny Day': mv('Sunny Day', 'fire', 'status', 0, null), Ember: mv('Ember', 'fire', 'special', 40), Stockpile: mv('Stockpile', 'normal', 'status', 0, null), 'Spit Up': mv('Spit Up', 'normal', 'special', 0), Toxic: mv('Toxic', 'poison', 'status', 0, 90), 'Poison Gas': mv('Poison Gas', 'poison', 'status', 0, 90), 'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90), 'Rain Dance': mv('Rain Dance', 'water', 'status', 0, null)
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
   base_stats: { ...stats, speed: side === 'player' ? 150 : 100 }, stat_stages: {}, status_conditions: [], turns_on_field: 1, moves_details: moves, ...extra
 });
-const selfMoves = ['Splash', 'Stockpile', 'Recover', 'Swords Dance', 'Rain Dance'];
+const selfMoves = ['Splash', 'Sunny Day', 'Stockpile', 'Recover', 'Swords Dance', 'Rain Dance'];
 const turnBase = (move: string, user: Record<string, any> = {}, foe: Record<string, any> = {}, session: any = {}, answers: any = {}) => {
   const a = mon('a', 'player', user), f = mon('f', 'opponent', foe);
   const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'], ...session,
@@ -321,5 +321,36 @@ describe('Stockpile takes back only the stages its layers gave (PS stockpile.con
     expect(braced.stat_stages.attack).toBe(6);
     expect(run('Let Go', { stat_stages: braced.stat_stages, status_conditions: braced.status_conditions }).stat_stages.attack).toBe(6);
     expect(run('Let Go', run('Brace', {})).stat_stages.attack).toBe(0);
+  });
+});
+
+describe('Forecast changes Castform the moment the weather changes (PS forecast.onWeatherChange / onStart)', () => {
+  /** Castform (a, faster) uses `move` (Sunny Day sets the sun), then the foe uses Ember on it */
+  const run = (aExtra: Record<string, any>, move = 'Sunny Day') => {
+    const a = mon('a', 'player', { name: 'Castform', species_id: 'castform', types: ['normal'], ...aExtra }), f = mon('f', 'opponent');
+    const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: ['a'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Ember', targetIds: ['a'] } } }, {});
+    const at = (s: string) => (res.logs as string[]).findIndex(l => l.includes(s));
+    return { a: res.updatedCombatants!.find((c: any) => c.id === 'a'), changedBeforeEmber: at('transformed') >= 0 && at('transformed') < at('f used Ember') };
+  };
+  it('official: Castform turns Fire right after its own Sunny Day, before the foe\'s Ember', () => {
+    const r = run({ ability_id: 'forecast' });
+    expect([r.a.species_id, r.changedBeforeEmber]).toEqual(['castform-sunny', true]);
+  });
+  it('official: a Castform switching into rain becomes Rainy on entry (onStart); into clear weather nothing happens', () => {
+    const a = mon('a', 'player'), f = mon('f', 'opponent'), c = mon('c', 'player', { name: 'Castform', species_id: 'castform', types: ['normal'], ability_id: 'forecast' });
+    const clear = resolveTurn([a, f], [a, c, f], { active_pokemon_ids: ['a', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'SWITCH', newPokemonId: 'c' } } }, {});
+    expect((clear.logs as string[]).some(l => l.includes('transformed'))).toBe(false);
+    const res = resolveTurn([a, f], [a, c, f], { active_pokemon_ids: ['a', 'f'], field_effects: { weather: 'Rain' },
+      queued_actions: { a: { pokemonId: 'a', type: 'SWITCH', newPokemonId: 'c' }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, {});
+    const at = (s: string) => (res.logs as string[]).findIndex(l => l.includes(s));
+    expect(at('transformed')).toBeGreaterThanOrEqual(0);
+    expect(at('transformed')).toBeLessThan(at('f used Splash'));
+  });
+  it('homebrew: a custom on_weather_change change_form ability (homebrew could already)', () => {
+    const custom_ability = { name: 'Sunshade', triggers: [{ event: { id: 'on_weather_change', parameters: {} }, conditions: [{ id: 'check_weather', parameters: { target: 'self', operator: 'Equal To', weather_value: 'Sun' } }],
+      actions: [{ id: 'change_form', parameters: { target: 'self', form_suffix: '-sunny', types: 'fire', log_text: '[name] transformed!' } }] }] };
+    expect(run({ ability_id: 'sunshade', custom_ability }).changedBeforeEmber).toBe(true);
   });
 });
