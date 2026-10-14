@@ -4,6 +4,7 @@ import { rollFor, moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls
 import {
   doesAttackerBypassAbilities,
   getMovePassiveParams,
+  lockingStatus,
   isCombatantLevitating,
   isCombatantSemiInvulnerable,
   isRaidBoss,
@@ -367,9 +368,9 @@ export function executeMoveAction(
   const rules = customRules.length > 0 ? customRules : mergeMoveRules(showdownMoveRules(moveData), MoveMechanics[moveNameKey] || []);
   const moveWithTriggers = { ...moveData, triggers: rules };
 
-  // PS runMove: a locked move (lockedmove / rollout onLockMove) uses no PP after the first turn
-  const lockedInto = !bouncedMove && !isDancerTriggered
-    ? actor.status_conditions?.find((s: any) => statusId(s.type) === 'lockedmove' && sameMove(s.move)) : null;
+  // PS runMove: a locked move (lockedmove / rollout / uproar onLockMove) uses no PP after the first turn
+  const locking = !bouncedMove && !isDancerTriggered ? lockingStatus(actor) : null;
+  const lockedInto = locking && sameMove(locking.move) ? locking : null;
   // A called move (Sleep Talk, Metronome, Dancer) uses no PP (PS useMove)
   // A failure checked before PP is spent (PS runMove beforeMoveCallback: Focus Punch's lost focus)
   const earlyFailure = getMovePassiveParams(actor, { ...moveData, name: moveData.name || moveName }, engineContext, 'move_fails')

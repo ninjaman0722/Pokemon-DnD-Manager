@@ -2,8 +2,9 @@
 // Revival Blessing. L50, base 100 everywhere (stat 120); players are Water, foes Normal. Tackle (40 BP) from a Normal
 // foe: floor(22 * 40 / 50) + 2 = 19, STAB psModify(19, 1.5) = 28. Uproar (90 BP, special) from a Water user on a
 // Normal foe: floor(22 * 90 / 50) + 2 = 41 (unanswered damage rolls take the max).
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
+import { StatusMechanics } from '../data/statuses';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100, pp = 10) => ({ name, type, category, power, accuracy, pp });
@@ -26,6 +27,7 @@ const run = (active: any[], actions: Record<string, any>, bench: any[] = [], ans
   return { res, get, logs: res.logs as string[] };
 };
 const types = (c: any) => (c.status_conditions || []).map((s: any) => s.type);
+const asleep = { status_conditions: [{ type: 'Asleep', turns_left: 3 }] };
 const hb = (name: string, type: string, category: string, power: number, rules: any[], extra: Record<string, any> = {}) =>
   ({ ...mv(name, type, category, power, null), id: name.toLowerCase(), custom: true, priority: 0, flags: [], triggers: rules, ...extra });
 const passive = (id: string, parameters: Record<string, any> = {}) => ({ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id, parameters }] });
@@ -70,5 +72,66 @@ describe('Ally Switch (PS data/moves.ts allyswitch)', () => {
     const again = doubles({ ...user, status_conditions: [{ type: 'Shuffling', is_volatile: true, counter: 3, turns_left: 1 }] }, {}, 'Shuffle');
     expect(again.res.rolls.map((r: any) => r.key)).toContain('shuffling_a');
     expect(again.res.sessionUpdates.active_pokemon_ids).toEqual(['a', 'b', 'f', 'g']);
+  });
+});
+
+describe('Uproar (PS data/moves.ts uproar)', () => {
+  afterEach(() => { delete StatusMechanics['din']; });
+  it('official: wakes the sleeping foe (onTryHit cureStatus) and starts the Uproar volatile for 3 turns (self volatileStatus, duration 3)', () => {
+    const a = mon('a', 'player'), f = mon('f', 'opponent', asleep);
+    const { get, logs } = run([a, f], { a: fight('a', 'Uproar', 'f'), f: fight('f', 'Splash', 'f') });
+    expect(types(get('f'))).toEqual([]);
+    expect(get('f').current_hp).toBe(159);
+    // duration 3, one end of turn gone
+    expect(get('a').status_conditions).toEqual([expect.objectContaining({ type: 'Uproar', move: 'Uproar', turns_left: 2 })]);
+    expect(logs.some(l => /uproar/i.test(l))).toBe(true);
+  });
+  it('official: the user is locked into it (onLockMove) without spending PP, and it ends after its third turn', () => {
+    const locked = { status_conditions: [{ type: 'Uproar', is_volatile: true, move: 'Uproar', turns_left: 1 }] };
+    const a = mon('a', 'player', locked), f = mon('f', 'opponent');
+    const { get, logs } = run([a, f], { a: fight('a', 'Splash', 'a'), f: fight('f', 'Splash', 'f') });
+    expect(get('f').current_hp).toBe(159);
+    expect(get('a').moves_details.Uproar.pp).toBe(10);
+    expect(types(get('a'))).toEqual([]);
+    expect(logs.some(l => /calmed down/.test(l))).toBe(true);
+  });
+  it('official: while it lasts nobody falls asleep: Spore, Rest (no heal) and Yawn\'s sleep all fail (condition.onAnySetStatus slp -> null)', () => {
+    const roaring = { status_conditions: [{ type: 'Uproar', is_volatile: true, move: 'Uproar', turns_left: 2 }] };
+    // a (faster) is locked into Uproar; f tries Spore on a, then Rest at 100/200 HP
+    const spore = run([mon('a', 'player', roaring), mon('f', 'opponent')], { a: fight('a', 'Splash', 'a'), f: fight('f', 'Spore', 'a') });
+    expect(types(spore.get('a'))).toEqual(['Uproar']);
+    const rest = run([mon('a', 'player', roaring), mon('f', 'opponent', { current_hp: 100 })], { a: fight('a', 'Splash', 'a'), f: fight('f', 'Rest', 'f') });
+    expect(types(rest.get('f'))).toEqual([]);
+    expect(rest.get('f').current_hp).toBe(100 - 41);
+    // Yawn's sleep at its end (yawn.condition.onEnd trySetStatus) fails too
+    const yawned = run([mon('a', 'player', roaring), mon('f', 'opponent', { status_conditions: [{ type: 'Yawn', is_volatile: true, turns_left: 1 }] })],
+      { a: fight('a', 'Splash', 'a'), f: fight('f', 'Splash', 'f') });
+    expect(types(yawned.get('f'))).toEqual([]);
+    // without the uproar the same Spore puts it to sleep
+    expect(types(run([mon('a', 'player'), mon('f', 'opponent')], { a: fight('a', 'Splash', 'a'), f: fight('f', 'Spore', 'a') }).get('a'))).toEqual(['Asleep']);
+  });
+  it('official: it ends early when the user switches out (a volatile), so sleep works again', () => {
+    const roaring = { status_conditions: [{ type: 'Uproar', is_volatile: true, move: 'Uproar', turns_left: 2 }] };
+    const a = mon('a', 'player', roaring), c = mon('c', 'player'), f = mon('f', 'opponent');
+    const { get } = run([a, f], { a: { pokemonId: 'a', type: 'SWITCH', newPokemonId: 'c' }, f: fight('f', 'Spore', 'a') }, [c]);
+    expect(types(get('c'))).toEqual(['Asleep']);
+  });
+  it('homebrew: a custom status with block_status_field + locks_move, and a custom move waking everyone on use', () => {
+    StatusMechanics['din'] = [passive('block_status_field', { status: 'sleep' }), passive('locks_move')] as any;
+    const Racket = hb('Racket', 'normal', 'special', 90, [
+      { event: { id: 'on_try_hit', parameters: {} }, conditions: [], actions: [{ id: 'cure_status', parameters: { target: 'everyone', status_name: 'sleep' } }] },
+      { event: { id: 'on_after_move', parameters: {} }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'self', status_name: 'Din', duration: 2 } }] }
+    ], { accuracy: 100 });
+    const md = { moves_details: { ...moves, Racket } };
+    const first = run([mon('a', 'player', md), mon('f', 'opponent', asleep)], { a: fight('a', 'Racket', 'f'), f: fight('f', 'Splash', 'f') });
+    expect(types(first.get('f'))).toEqual([]);
+    const din = first.get('a').status_conditions.find((s: any) => s.type === 'Din');
+    expect(din).toMatchObject({ turns_left: 1 });
+    // next turn: locked into Racket, and f's Spore fails
+    const second = run([mon('a', 'player', { ...md, status_conditions: [{ ...din, move: 'Racket' }] }), mon('f', 'opponent')],
+      { a: fight('a', 'Splash', 'a'), f: fight('f', 'Spore', 'a') });
+    expect(second.get('f').current_hp).toBe(159);
+    expect(types(second.get('a'))).toEqual([]);
+    expect(second.get('a').status_conditions.some((s: any) => s.type === 'Asleep')).toBe(false);
   });
 });

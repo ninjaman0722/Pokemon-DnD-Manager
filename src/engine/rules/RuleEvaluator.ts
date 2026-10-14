@@ -2508,6 +2508,15 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
       res.badges.push(`🛡️ ${t.name}'s ${abName} prevented ${app.status}!`);
       continue;
     }
+    // PS uproar.condition.onAnySetStatus: while a Pokémon with a block_status_field passive (the Uproar volatile; any
+    // homebrew status, ability or item) is out, nobody on the field gets that status, Rest and Yawn included
+    const fieldBlock = state.combatants.filter((c: any) => c.current_hp > 0)
+      .flatMap((c: any) => getHolderPassives(c, state, 'block_status_field'))
+      .find((p: any) => statusMatches(app.status, p.parameters?.status || 'sleep'));
+    if (fieldBlock) {
+      res.badges.push(fillLog(fieldBlock.parameters?.log_text || `🚫 ${t.name} can't get ${app.status} right now!`, { '[name]': t.name }));
+      continue;
+    }
     t.status_conditions = t.status_conditions || [];
     // `replace`: the new major status takes the old one's place (PS rest onHit: setStatus, not trySetStatus)
     if ((app.params?.replace === true || norm(app.params?.replace) === 'true') && isMajorStatus(app.status)) {

@@ -15,7 +15,7 @@ const PS_VOLATILE: Record<string, string> = {
   aquaring: 'Aqua Ring', ingrain: 'Ingrain', healblock: 'Heal Block', destinybond: 'Destiny Bond', helpinghand: 'Helping Hand',
   defensecurl: 'Defense Curl', minimize: 'Minimize', glaiverush: 'Glaive Rush', followme: 'Follow Me', ragepowder: 'Rage Powder', imprison: 'Imprison',
   saltcure: 'Salt Cure', syrupbomb: 'Syrup Bomb', stockpile: 'Stockpile',
-  tarshot: 'Tar Shot', nightmare: 'Nightmare'
+  tarshot: 'Tar Shot', nightmare: 'Nightmare', uproar: 'Uproar'
 };
 /** PS boost ids -> our stat names. */
 const PS_STAT: Record<string, string> = {

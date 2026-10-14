@@ -1378,6 +1378,15 @@ export function getCritChance(attacker: any, target: any, move: any, state?: any
  * (official MoveMechanics or the homebrew move's triggers) and the user's ability/item passives, when their
  * conditions pass with the move in context. E.g. Grassy Glide's modify_priority, Water Shuriken's move_override.
  */
+/**
+ * The status that locks `c` into a move (PS pokemon.getLockedMove: onLockMove): Locked Move (Outrage, Rollout) or a
+ * status whose rules have a passive locks_move (Uproar); its `move` is the move.
+ */
+export function lockingStatus(c: any): any {
+  return (c?.status_conditions || []).find((s: any) => s?.move && (statusId(s.type) === 'lockedmove' ||
+    (StatusMechanics[String(s.type).toLowerCase()] || []).some((r: any) => r.event?.id === 'passive' && (r.actions || []).some((a: any) => a.id === 'locks_move'))));
+}
+
 export function getMovePassiveParams(user: any, move: any, state: any, actionId: string): any[] {
   if (!move) return [];
   const ctx = { ...(state?.battleEngine ? state : { battleEngine: state || {} }), attacker: user, move, isEvaluatingPassive: true };

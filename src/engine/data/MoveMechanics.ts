@@ -1983,17 +1983,10 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "comeuppance": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "fixed_damage_move", "parameters": { "damage_type": "returned_hit", "category": "any", "multiplier": 1.5 } }] }
   ],
+  // PS data/moves.ts uproar.onTryHit: every active Pokémon that is asleep wakes up (each turn it is used); the lock and
+  // the no-sleep field come from its self volatileStatus 'uproar' (StatusMechanics / StatusDurations uproar)
   "uproar": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_try_hit", "parameters": {} }, "conditions": [], "actions": [{ "id": "cure_status", "parameters": { "target": "everyone", "status_name": "sleep", "log_text": "😠 The uproar woke [name] up!" } }] }
   ],
   // PS data/moves.ts stockpile: onTry fails at 3 layers; volatile stockpile (layers, StatusDurations max_layers) whose
   // onStart / onRestart boosts Def and Sp. Def by 1 and onEnd takes back what it gave (StatusDurations layer_boosts,

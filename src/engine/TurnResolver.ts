@@ -7,6 +7,7 @@ import {
   isImmuneToStatus,
   checkDynamicProperty,
   getMovePassiveParams,
+  lockingStatus,
   resolveCustomAbilityLog
 } from './CombatantProperties';
 
@@ -287,7 +288,8 @@ function runTurn(
 
     // PS lockedmove / rollout onLockMove: a locked Pokémon uses that move again, at the same foe while it can (PS
     // lastMoveTargetLoc), else the first foe standing
-    const lock = preview.type === 'FIGHT' ? actor.status_conditions?.find((s: any) => statusId(s.type) === 'lockedmove' && s.move) : null;
+    // (PS uproar.condition.onLockMove too: a locks_move status)
+    const lock = preview.type === 'FIGHT' ? lockingStatus(actor) : null;
     if (lock) {
       if (preview.actionDetails?.moveName !== lock.move) nextLogs.push(`😤 ${actorLogName} is locked into ${String(lock.move).replace(/-/g, ' ')}!`);
       const foe = (findActive(lock.target_id)?.current_hp ?? 0) > 0 ? findActive(lock.target_id) : activeStates.find((c: any) => c.side !== actor.side && c.current_hp > 0);
@@ -319,8 +321,8 @@ function runTurn(
     if (isImmobilized) {
       // PS conditions.ts lockedmove: a lost turn (paralysis, flinch, confusion, sleep) doesn't restart the lock, so it
       // runs out at this turn's end; it confuses only if this was its last turn (onEnd: trueDuration <= 1), and never
-      // a sleeping Pokémon (onResidual deletes it). Rollout / Ice Ball just end.
-      if (lock) {
+      // a sleeping Pokémon (onResidual deletes it). Rollout / Ice Ball just end. Uproar's volatile keeps its duration.
+      if (lock && statusId(lock.type) === 'lockedmove') {
         lock.uses_left = (Number(lock.uses_left) || 1) - 1;
         actor.status_conditions = actor.status_conditions.filter((s: any) => s !== lock);
         statusUpdates[actor.id] = actor.status_conditions;

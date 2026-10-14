@@ -90,6 +90,9 @@ export const StatusDurations: Record<string, StatusDuration> = {
   stall: { turns: 2 },
   // PS data/moves.ts allyswitch.condition: duration 2, the same 1-in-counter restart as stall (TurnMoveExecutor stall_counter)
   allyswitch: { turns: 2 },
+  // PS data/moves.ts uproar.condition: duration 3 (the turn it starts included), onLockMove 'uproar' (its move, kept as
+  // `move` like Encore's), onEnd '-end Uproar'
+  uproar: { turns: 3, last_move: {}, end_text: '😌 [name] calmed down.' },
   // PS moves.ts taunt.condition: duration 3, +1 if the target already moved this turn
   taunt: { turns: 3, if_acted: 1, end_text: "😤 [name]'s taunt wore off!" },
   // PS moves.ts encore.condition: duration 3, +1 if it already moved; fails on a failencore move or no last move
@@ -293,6 +296,12 @@ export const StatusMechanics: Record<string, Rule[]> = {
   "rage powder": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "redirect_moves", parameters: { powder: true } }] }],
   // PS data/moves.ts imprison.condition.onFoeBeforeMove: a foe can't use a move the holder also knows (not Struggle)
   "imprison": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "imprison_moves", parameters: {} }] }],
+  // PS data/moves.ts uproar.condition: onLockMove 'uproar' (locks_move) and onAnySetStatus: nobody falls asleep while it
+  // lasts, the holder included (block_status_field; Rest and Yawn's sleep fail too)
+  "uproar": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "locks_move", parameters: {} }] },
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "block_status_field", parameters: { status: "sleep", log_text: "😠 [name] can't fall asleep in the uproar!" } }] }
+  ],
   // PS data/moves.ts helpinghand.condition.onBasePower: chainModify([6144, 4096])
   "helping hand": [
     { event: { id: "passive", parameters: { owner: "Attacker" } }, conditions: [], actions: [{ id: "multiply_base_power", parameters: { multiplier: "6144/4096" } }] }
