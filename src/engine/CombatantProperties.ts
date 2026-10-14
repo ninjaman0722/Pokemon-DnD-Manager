@@ -240,23 +240,8 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
     parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
   },
   {
-    id: 'regenerator_heal',
-    label: 'Heal on Switch Out (Regenerator)',
-    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
-  },
-  {
-    id: 'shed_skin_cure',
-    label: 'Chance to Cure Status (Shed Skin)',
-    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
-  },
-  {
     id: 'soundproof_immunity',
     label: 'Immunity to Sound Moves (Soundproof)',
-    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
-  },
-  {
-    id: 'ignore_target_stat_stages',
-    label: 'Ignore Target Stat Stages (Unaware)',
     parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
   },
   {
@@ -347,11 +332,6 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
     parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
   },
   {
-    id: 'dry_skin_active',
-    label: 'Dry Skin Active',
-    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
-  },
-  {
     id: 'electromorphosis_active',
     label: 'Electromorphosis Active',
     parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
@@ -369,11 +349,6 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
   {
     id: 'flower_veil_active',
     label: 'Flower Veil Active',
-    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
-  },
-  {
-    id: 'friend_guard_active',
-    label: 'Friend Guard Active',
     parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
   },
   {
@@ -467,10 +442,7 @@ const ACTION_TO_PROPERTY_MAP: Record<string, string> = {
   'copy_ability_on_ally_faint': 'copy_ability_on_ally_faint',
   'ignore_status_effect': 'ignore_status_effect',
   'poison_heal': 'poison_heal',
-  'regenerator_heal': 'regenerator_heal',
-  'shed_skin_cure': 'shed_skin_cure',
   'soundproof_immunity': 'soundproof_immunity',
-  'ignore_target_stat_stages': 'ignore_target_stat_stages',
   'multiply_stat_stages': 'multiply_stat_stages',
   'modify_status_damage': 'modify_status_damage',
   'modify_stab_multiplier': 'modify_stab_multiplier',
@@ -492,10 +464,7 @@ const ACTION_TO_PROPERTY_MAP: Record<string, string> = {
   'harvest_active': 'harvest_active',
   'pickup_active': 'pickup_active',
   'healer_active': 'healer_active',
-  'gale_wings_active': 'gale_wings_active',
-  'guard_dog_active': 'guard_dog_active',
-  'friend_guard_active': 'friend_guard_active',
-  'dry_skin_active': 'dry_skin_active'
+  'gale_wings_active': 'gale_wings_active'
 };
 
 /**

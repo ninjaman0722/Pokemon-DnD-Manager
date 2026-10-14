@@ -116,12 +116,8 @@ describe('Predefined Ability Schema Alignment', () => {
     const exemptActions = [
       'cure_status_on_switch',
       'heal_on_switch',
-      'battle_bond_active',
       'no_guard_bypass',
-      'forecast_active',
       'natural_cure_cause',
-      'regenerator_active',
-      'stance_change_active'
     ];
 
     const exemptConditions = [

@@ -98,7 +98,6 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
           illusion_on_entry: 'Illusion Disguise on Entry',
           type_changes_with_terrain: 'Type Changes with Terrain (Mimicry)',
           copy_ability_on_ally_faint: 'Copy Ability on Ally Faint (Receiver)',
-          friend_guard_active: 'Friend Guard (Reduce ally damage)',
           copy_ally_stat_stages: 'Copy Ally Stat Stages (Costar)',
           apply_aura: 'Apply Damage Aura',
           aura_break: 'Aura Break (Invert/Negate/Scale Field Auras)'
