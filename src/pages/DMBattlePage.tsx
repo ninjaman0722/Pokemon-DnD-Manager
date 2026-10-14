@@ -4,7 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { 
   Activity, Loader2
 } from 'lucide-react';
-import { subscribeToDocument, updateSession, updatePokemon, getCustomList } from '../firebase/db';
+import { subscribeToDocument, updateSession, updatePokemon } from '../firebase/db';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
 import type { PokemonInstance, Trainer } from '../schema';
 import { fieldOptions } from '../engine/fieldOptions';
@@ -20,6 +20,8 @@ import { Button } from '../components/atoms/Button';
 import { SessionLoadError } from '../components/molecules/SessionLoadError';
 import { MoveLoadError } from '../components/molecules/MoveLoadError';
 import { useMoveDetails } from '../hooks/useMoveDetails';
+import { useTargeting } from '../hooks/useTargeting';
+import { useCustomAbilities } from '../hooks/useCustomAbilities';
 import { showAlert } from '../store/zustand/useDialogStore';
 import { Sprite } from '../components/atoms/PokemonSprite';
 import { Select } from '../components/atoms/Select';
@@ -27,11 +29,8 @@ import { fetchMoveData, fetchPokemonData } from '../utils/pokeApi';
 import { transformationOption, transformationsOf } from '../engine/transformations';
 import { getPsForm } from '../engine/pokedex';
 import { buildTurnOrder, isSpeedReversed } from '../engine/turnOrder';
-import { buildCombatants, getMultiHitRange, getTargetOptions, hitCountChoices, movesToLoad, passedState, resolveReplacement, SINGLE_TARGET_TYPES, turnUpdates } from '../engine/battleSetup';
+import { allocatedHits, buildCombatants, getTargetOptions, hitCountChoices, movesToLoad, passedState, resolveReplacement, SINGLE_TARGET_TYPES, turnUpdates } from '../engine/battleSetup';
 import { HitAllocator } from '../components/molecules/HitAllocator';
-
-/** Hits per target from a per-hit target list ([a, a, b] -> {a: 2, b: 1}). */
-const hitCounts = (ids: string[]) => ids.reduce<Record<string, number>>((acc, id) => ({ ...acc, [id]: (acc[id] || 0) + 1 }), {});
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
 import { calculateTurnPreview } from '../engine/TurnPreviewCalculator';
 import { resolveTurn, dryRunTurn, resolveQueuedTransformations } from '../engine/TurnResolver';
@@ -69,19 +68,7 @@ export default function DMBattlePage() {
   const { data: allPokemon, error: pokemonError } = useFirebaseCollection<PokemonInstance>('pokemon_instances');
   const { data: trainers = [], error: trainersError } = useFirebaseCollection<Trainer>('trainers');
 
-  const [customAbilities, setCustomAbilities] = useState<any[]>([]);
-
-  useEffect(() => {
-    const campaignId = session?.campaign_id;
-    if (!campaignId) return;
-    let active = true;
-    getCustomList(campaignId, 'abilities').then(list => {
-      if (active) setCustomAbilities(list);
-    }).catch(err => console.error("Failed to load custom abilities in DMBattlePage", err));
-    return () => {
-      active = false;
-    };
-  }, [session?.campaign_id]);
+  const customAbilities = useCustomAbilities(session?.campaign_id);
 
   const [actionLog, setActionLog] = useState<{time: string, text: string}[]>([]);
   const [activeIntercept, setActiveIntercept] = useState<InterceptAction | null>(null);
@@ -90,29 +77,7 @@ export default function DMBattlePage() {
   const [selectedCapturer, setSelectedCapturer] = useState<string>('');
 
   // VTT Interactive Targeting State
-  const [targetingInfo, setTargetingInfo] = useState<{
-    isActive: boolean;
-    attackerId: string;
-    moveName: string;
-    targetType: string;
-    potentialIds: string[];
-    selectedIds: string[];
-    isMultiHit: boolean;
-    minHits: number;
-    maxHits: number;
-    hitCount: number;
-  }>({
-    isActive: false,
-    attackerId: '',
-    moveName: '',
-    targetType: 'selected-pokemon',
-    potentialIds: [],
-    selectedIds: [],
-    isMultiHit: false,
-    minHits: 2,
-    maxHits: 5,
-    hitCount: 5
-  });
+  const { targeting: targetingInfo, start: startTargeting, pick: handleCardClick, setAllocation, setSelected, reset: handleCancelTargeting, ready: targetsReady, fightAction } = useTargeting();
 
   const handleEnterTargetingMode = async (attackerId: string, moveName: string) => {
     const attacker = activeCombatants.find(c => c.id === attackerId);
@@ -134,78 +99,20 @@ export default function DMBattlePage() {
       return;
     }
 
-    setTargetingInfo({
-      isActive: true,
-      attackerId,
-      moveName,
-      targetType,
-      potentialIds,
-      selectedIds: initialSelected,
-      // A multi-hit move: the DM splits its hits (the most it can roll) over the targets, Magic Missile style
-      ...getMultiHitRange(moveName, attacker)
-    });
+    // A multi-hit move: the DM splits its hits (the most it can roll) over the targets, Magic Missile style
+    startTargeting(attacker, moveName, targetType, potentialIds, initialSelected);
   };
 
-  const handleCardClick = (cardId: string) => {
-    if (!targetingInfo.isActive || !targetingInfo.potentialIds.includes(cardId)) return;
-
-    if (targetingInfo.isMultiHit) {
-      // Clicking a target puts every hit on it (the base game); the counters split them
-      setTargetingInfo(prev => ({ ...prev, selectedIds: Array(prev.hitCount).fill(cardId) }));
-      return;
-    }
-
-    const isSingleTarget = SINGLE_TARGET_TYPES.includes(targetingInfo.targetType);
-
-    setTargetingInfo(prev => {
-      if (isSingleTarget) {
-        const newSelection = prev.selectedIds.includes(cardId) ? [] : [cardId];
-        return { ...prev, selectedIds: newSelection };
-      } else {
-        const newSelection = prev.selectedIds.includes(cardId)
-          ? prev.selectedIds.filter(id => id !== cardId)
-          : [...prev.selectedIds, cardId];
-        return { ...prev, selectedIds: newSelection };
-      }
-    });
+  /** "2 HITS" on a card while a multi-hit move's hits are being split */
+  const hitLabel = (id: string) => {
+    const count = targetingInfo.isActive && targetingInfo.hits > 0 ? targetingInfo.allocation[id] || 0 : 0;
+    return count > 0 ? `${count} HIT${count > 1 ? 'S' : ''}` : undefined;
   };
 
   const handleConfirmTargets = async () => {
     if (targetingInfo.selectedIds.length === 0) return;
-    await handleQueueAction(targetingInfo.attackerId, {
-      type: 'FIGHT',
-      moveName: targetingInfo.moveName,
-      ...(targetingInfo.isMultiHit
-        ? { targetIds: [...new Set(targetingInfo.selectedIds)], hitAllocation: hitCounts(targetingInfo.selectedIds) }
-        : { targetIds: targetingInfo.selectedIds })
-    });
-    setTargetingInfo({
-      isActive: false,
-      attackerId: '',
-      moveName: '',
-      targetType: 'selected-pokemon',
-      potentialIds: [],
-      selectedIds: [],
-      isMultiHit: false,
-      minHits: 2,
-      maxHits: 5,
-      hitCount: 5
-    });
-  };
-
-  const handleCancelTargeting = () => {
-    setTargetingInfo({
-      isActive: false,
-      attackerId: '',
-      moveName: '',
-      targetType: 'selected-pokemon',
-      potentialIds: [],
-      selectedIds: [],
-      isMultiHit: false,
-      minHits: 2,
-      maxHits: 5,
-      hitCount: 5
-    });
+    await handleQueueAction(targetingInfo.attackerId, fightAction());
+    handleCancelTargeting();
   };
 
   // VTT Simulator Queuing & Execution state variables
@@ -709,27 +616,27 @@ export default function DMBattlePage() {
                 <Typography variant="h3" className="text-[var(--text-core)] font-extrabold tracking-wide uppercase text-sm md:text-base flex items-center gap-2">
                   🎯 Targeting Mode: Select Target(s) for <strong className="underline decoration-2 decoration-red-600 capitalize font-black">{targetingInfo.moveName.replace(/-/g, ' ')}</strong>
                 </Typography>
-                {targetingInfo.isMultiHit && (
+                {targetingInfo.hits > 0 && (
                   <div className="flex items-center gap-2 bg-[var(--bg-surface)]/40 px-3 py-1.5 rounded-xl border border-white/10 shrink-0">
                     <Typography component="span" className="text-[11px] font-bold text-[var(--text-core)] uppercase tracking-wider">{targetingInfo.minHits === targetingInfo.maxHits
-                      ? `Hits: ${targetingInfo.hitCount}`
+                      ? `Hits: ${targetingInfo.hits}`
                       : `Hits rolled at execution: ${hitCountChoices(targetingInfo.minHits, targetingInfo.maxHits).map(c => c.label).join(' · ')}. Split all ${targetingInfo.maxHits}: if fewer land, the last target loses hits first (re-split in the turn preview).`}</Typography>
                   </div>
                 )}
-                {targetingInfo.isMultiHit && targetingInfo.potentialIds.length > 1 && (
+                {targetingInfo.hits > 0 && targetingInfo.potentialIds.length > 1 && (
                   <div className="bg-[var(--bg-surface)]/80 px-3 py-2 rounded-xl w-full sm:w-80">
                     <HitAllocator
                       targets={targetingInfo.potentialIds.map(id => { const c = combatants.find(x => x.id === id); return { id, name: c?.name || c?.species_id || id }; })}
-                      allocation={hitCounts(targetingInfo.selectedIds)}
-                      total={targetingInfo.hitCount}
-                      onChange={next => setTargetingInfo(prev => ({ ...prev, selectedIds: prev.potentialIds.flatMap(id => Array(next[id] || 0).fill(id)) }))}
+                      allocation={targetingInfo.allocation}
+                      total={targetingInfo.hits}
+                      onChange={setAllocation}
                     />
                   </div>
                 )}
               </div>
               <div className="flex gap-3 items-center flex-wrap">
                 {/* Quick Selection Helpers for Multi-Target Moves */}
-                {!SINGLE_TARGET_TYPES.includes(targetingInfo.targetType) && !targetingInfo.isMultiHit && (
+                {!SINGLE_TARGET_TYPES.includes(targetingInfo.targetType) && targetingInfo.hits === 0 && (
                   <div className="flex gap-1.5 bg-[var(--bg-surface)]/45 px-2.5 py-1 rounded-xl border border-white/5 shrink-0 items-center">
                     <Typography component="span" className="text-[10px] font-extrabold text-[var(--text-core)] uppercase tracking-wider mr-1">Quick Select:</Typography>
                     {targetingInfo.potentialIds.some(id => {
@@ -744,7 +651,7 @@ export default function DMBattlePage() {
                           const opponentIds = combatants
                             .filter(c => c.side !== attacker.side && c.current_hp > 0 && targetingInfo.potentialIds.includes(c.id))
                             .map(c => c.id);
-                          setTargetingInfo(prev => ({ ...prev, selectedIds: opponentIds }));
+                          setSelected(opponentIds);
                         }}
                         className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-[var(--bg-surface)] text-white hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer rounded transition-all shadow-sm"
                       >
@@ -763,7 +670,7 @@ export default function DMBattlePage() {
                           const allyIds = combatants
                             .filter(c => c.side === attacker.side && c.current_hp > 0 && targetingInfo.potentialIds.includes(c.id))
                             .map(c => c.id);
-                          setTargetingInfo(prev => ({ ...prev, selectedIds: allyIds }));
+                          setSelected(allyIds);
                         }}
                         className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-[var(--bg-surface)] text-white hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer rounded transition-all shadow-sm"
                       >
@@ -771,17 +678,13 @@ export default function DMBattlePage() {
                       </button>
                     )}
                     <button 
-                      onClick={() => {
-                        setTargetingInfo(prev => ({ ...prev, selectedIds: [...prev.potentialIds] }));
-                      }}
+                      onClick={() => setSelected([...targetingInfo.potentialIds])}
                       className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-[var(--bg-surface)] text-white hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer rounded transition-all shadow-sm"
                     >
                       Select All
                     </button>
                     <button 
-                      onClick={() => {
-                        setTargetingInfo(prev => ({ ...prev, selectedIds: [] }));
-                      }}
+                      onClick={() => setSelected([])}
                       className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-[var(--color-danger)]/80 hover:bg-[var(--color-danger)] text-[var(--color-danger)] border border-[var(--color-danger)]/40 cursor-pointer rounded transition-all shadow-sm"
                     >
                       Clear
@@ -798,14 +701,10 @@ export default function DMBattlePage() {
                 <Button 
                   variant="primary" 
                   onClick={handleConfirmTargets}
-                  disabled={
-                    targetingInfo.isMultiHit 
-                      ? targetingInfo.selectedIds.length !== targetingInfo.hitCount
-                      : targetingInfo.selectedIds.length === 0
-                  }
+                  disabled={!targetsReady}
                   className="!py-2 !px-5 text-xs font-extrabold bg-[var(--color-danger)] hover:bg-[var(--color-danger)] text-white shadow-md disabled:opacity-50 cursor-pointer uppercase tracking-widest border border-[var(--color-danger)] animate-pulse"
                 >
-                  Confirm Targets ({targetingInfo.isMultiHit ? `${targetingInfo.selectedIds.length}/${targetingInfo.hitCount}` : targetingInfo.selectedIds.length})
+                  Confirm Targets ({targetingInfo.hits > 0 ? `${allocatedHits(targetingInfo.allocation)}/${targetingInfo.hits}` : targetingInfo.selectedIds.length})
                 </Button>
               </div>
             </div>
@@ -987,14 +886,7 @@ export default function DMBattlePage() {
                     onEnterTargetingMode={handleEnterTargetingMode}
                     isSelectable={targetingInfo.isActive && targetingInfo.potentialIds.includes(c.id)}
                     isSelected={targetingInfo.isActive && targetingInfo.selectedIds.includes(c.id)}
-                    selectedLabel={
-                      targetingInfo.isActive && targetingInfo.isMultiHit
-                        ? (() => {
-                            const count = targetingInfo.selectedIds.filter(id => id === c.id).length;
-                            return count > 0 ? `${count} HIT${count > 1 ? 'S' : ''}` : undefined;
-                          })()
-                        : undefined
-                    }
+                    selectedLabel={hitLabel(c.id)}
                     onCardClick={() => handleCardClick(c.id)}
                     failedMoves={Object.keys(failedMoves)}
                   />
@@ -1058,14 +950,7 @@ export default function DMBattlePage() {
                     onEnterTargetingMode={handleEnterTargetingMode}
                     isSelectable={targetingInfo.isActive && targetingInfo.potentialIds.includes(c.id)}
                     isSelected={targetingInfo.isActive && targetingInfo.selectedIds.includes(c.id)}
-                    selectedLabel={
-                      targetingInfo.isActive && targetingInfo.isMultiHit
-                        ? (() => {
-                            const count = targetingInfo.selectedIds.filter(id => id === c.id).length;
-                            return count > 0 ? `${count} HIT${count > 1 ? 'S' : ''}` : undefined;
-                          })()
-                        : undefined
-                    }
+                    selectedLabel={hitLabel(c.id)}
                     onCardClick={() => handleCardClick(c.id)}
                     failedMoves={Object.keys(failedMoves)}
                   />

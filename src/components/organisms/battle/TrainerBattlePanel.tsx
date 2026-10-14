@@ -8,16 +8,15 @@ import { Badge } from '../../atoms/Badge';
 import { Modal } from '../../atoms/Modal';
 import { fetchMoveData } from '../../../utils/pokeApi';
 import { useMoveDetails } from '../../../hooks/useMoveDetails';
+import { useTargeting } from '../../../hooks/useTargeting';
+import { useCustomAbilities } from '../../../hooks/useCustomAbilities';
 import { MoveLoadError } from '../../molecules/MoveLoadError';
 import { showAlert } from '../../../store/zustand/useDialogStore';
-import { getCustomList } from '../../../firebase/db';
 import { AlertCircle, X } from 'lucide-react';
 import type { PokemonInstance, Trainer } from '../../../schema';
 import { transformationOption } from '../../../engine/transformations';
-import { allocatedHits, buildCombatants, disabledMoveReason, getMultiHitRange, getTargetOptions, movesToLoad, SINGLE_TARGET_TYPES, usableMoves, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
+import { buildCombatants, disabledMoveReason, getTargetOptions, movesToLoad, usableMoves, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
 import { HitAllocator } from '../../molecules/HitAllocator';
-
-const NO_TARGETING = { isActive: false, attackerId: '', moveName: '', targetType: 'selected-pokemon', potentialIds: [] as string[], selectedIds: [] as string[], hits: 0, allocation: {} as Record<string, number> };
 
 interface TrainerBattlePanelProps {
   roomId: string;
@@ -48,37 +47,14 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
   // Mega Evolve / Ultra Burst / Terastallize: chosen with the move, saved on the queued FIGHT action
   const [transformOn, setTransformOn] = useState<Record<string, boolean>>({});
   const withTransform = (id: string, action: any) => (transformOn[id] ? { ...action, transform: true } : action);
-  const [customAbilities, setCustomAbilities] = useState<any[]>([]);
-
-  useEffect(() => {
-    const campaignId = session?.campaign_id;
-    if (!campaignId) return;
-    let active = true;
-    getCustomList(campaignId, 'abilities').then(list => {
-      if (active) setCustomAbilities(list);
-    }).catch(err => console.error("Failed to load custom abilities in TrainerBattlePanel", err));
-    return () => {
-      active = false;
-    };
-  }, [session?.campaign_id]);
-
+  const customAbilities = useCustomAbilities(session?.campaign_id);
 
   // Item Targeting
   const [selectedItemKey, setSelectedItemKey] = useState<string | null>(null);
   const [isItemTargeting, setIsItemTargeting] = useState(false);
 
   // VTT Interactive Targeting State
-  const [targetingInfo, setTargetingInfo] = useState<{
-    isActive: boolean;
-    attackerId: string;
-    moveName: string;
-    targetType: string;
-    potentialIds: string[];
-    selectedIds: string[];
-    /** A multi-hit move: the hits to split (its most) and the split, Magic Missile style; 0 otherwise */
-    hits: number;
-    allocation: Record<string, number>;
-  }>(NO_TARGETING);
+  const { targeting: targetingInfo, start: startTargeting, pick, setAllocation, reset: resetTargeting, ready: targetsReady, fightAction } = useTargeting();
 
   const activePokemonIds: string[] = session?.active_pokemon_ids || [];
 
@@ -197,17 +173,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
         return;
       }
 
-      const range = getMultiHitRange(moveName, attacker);
-      setTargetingInfo({
-        isActive: true,
-        attackerId,
-        moveName,
-        targetType,
-        potentialIds: potentials,
-        selectedIds: initialSelected,
-        hits: range.isMultiHit ? range.maxHits : 0,
-        allocation: {}
-      });
+      startTargeting(attacker, moveName, targetType, potentials, initialSelected);
       setActiveTab(null);
     } catch (e) {
       // No stand-in move (CLEANUP_PLAN answer 4): say why the move can't be used
@@ -232,40 +198,18 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
       return;
     }
 
-    if (!targetingInfo.isActive || !targetingInfo.potentialIds.includes(cardId)) return;
-
-    const isSingleTarget = SINGLE_TARGET_TYPES.includes(targetingInfo.targetType);
-
-    setTargetingInfo(prev => {
-      // A multi-hit move: the picked target takes every hit (the base game); the counters split them
-      if (prev.hits > 0) return { ...prev, selectedIds: [cardId], allocation: { [cardId]: prev.hits } };
-      if (isSingleTarget) {
-        return { ...prev, selectedIds: prev.selectedIds.includes(cardId) ? [] : [cardId] };
-      } else {
-        return {
-          ...prev,
-          selectedIds: prev.selectedIds.includes(cardId)
-            ? prev.selectedIds.filter(id => id !== cardId)
-            : [...prev.selectedIds, cardId]
-        };
-      }
-    });
+    pick(cardId);
   };
 
   const handleConfirmTargets = async () => {
     if (targetingInfo.selectedIds.length === 0) return;
-    await onQueueAction(targetingInfo.attackerId, withTransform(targetingInfo.attackerId, {
-      type: 'FIGHT',
-      moveName: targetingInfo.moveName,
-      targetIds: targetingInfo.selectedIds,
-      ...(targetingInfo.hits > 0 ? { hitAllocation: targetingInfo.allocation } : {})
-    }));
-    setTargetingInfo(NO_TARGETING);
+    await onQueueAction(targetingInfo.attackerId, withTransform(targetingInfo.attackerId, fightAction()));
+    resetTargeting();
     setSelectedActiveId(null);
   };
 
   const handleCancelTargeting = () => {
-    setTargetingInfo(NO_TARGETING);
+    resetTargeting();
     setSelectedActiveId(null);
   };
 
@@ -561,7 +505,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                   targets={targetingInfo.potentialIds.map(id => { const c = activeCombatants.find(x => x.id === id); return { id, name: c?.name || c?.species_id || id }; })}
                   allocation={targetingInfo.allocation}
                   total={targetingInfo.hits}
-                  onChange={next => setTargetingInfo(prev => ({ ...prev, allocation: next, selectedIds: prev.potentialIds.filter(id => next[id] > 0) }))}
+                  onChange={setAllocation}
                 />
               </div>
             )}
@@ -579,7 +523,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
               variant="primary"
               size="sm"
               onClick={handleConfirmTargets}
-              disabled={targetingInfo.selectedIds.length === 0 || (targetingInfo.hits > 0 && allocatedHits(targetingInfo.allocation) !== targetingInfo.hits)}
+              disabled={!targetsReady}
               className="py-1 px-3 text-[10px] font-black bg-[var(--color-danger)] hover:bg-[var(--color-danger)] text-white disabled:opacity-50 cursor-pointer border border-[var(--color-danger)] uppercase tracking-wider shadow h-7"
             >
               Confirm ({targetingInfo.selectedIds.length})
