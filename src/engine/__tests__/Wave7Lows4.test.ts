@@ -183,3 +183,21 @@ describe('Direct-damage moves are PS damageCallback / damage moves only (PS data
     expect(direct({ name: 'Sunder', custom: true, triggers: [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'fixed_damage_move', parameters: { damage_type: 'level' } }] }] })).toBe(true);
   });
 });
+
+describe('Costar copies the crit volatiles too (PS data/abilities.ts costar.onStart volatilesToCopy)', () => {
+  /** c (player, cExtra) switches in for a next to ally b (Focus Energy, +2 Attack) */
+  const enter = (cExtra: Record<string, any>) => {
+    const a = mon('a', 'player'), b = mon('b', 'player', { stat_stages: { attack: 2 }, status_conditions: [{ type: 'Focus Energy', is_volatile: true }] });
+    const c = mon('c', 'player', cExtra), f = mon('f', 'opponent');
+    const res = resolveTurn([a, b, f], [a, b, c, f], { active_pokemon_ids: ['a', 'b', 'f'], queued_actions: { a: { pokemonId: 'a', type: 'SWITCH', newPokemonId: 'c' } } }, {});
+    const got = res.updatedCombatants!.find((x: any) => x.id === 'c');
+    return [got.stat_stages.attack, got.status_conditions.map((s: any) => s.type)];
+  };
+  it('official: a Costar entrant takes the ally\'s +2 Attack and its Focus Energy', () => {
+    expect(enter({ ability_id: 'costar' })).toEqual([2, ['Focus Energy']]);
+  });
+  it('homebrew: a custom copy_ally_stat_stages ability does the same', () => {
+    const custom_ability = { name: 'Echo', triggers: [{ event: { id: 'on_enter_field', parameters: {} }, conditions: [], actions: [{ id: 'copy_ally_stat_stages', parameters: {} }] }] };
+    expect(enter({ ability_id: 'echo', custom_ability })).toEqual([2, ['Focus Energy']]);
+  });
+});

@@ -1164,10 +1164,16 @@ function transformInto(user: any, target: any): boolean {
   user.ability_id = target.ability_id;
   user.stat_stages = { ...(target.stat_stages || {}) };
   user.transformed = true;
-  const critVolatile = (s: any) => ['focusenergy', 'dragoncheer', 'laserfocus'].includes(statusId(s.type).replace(/ /g, ''));
-  user.status_conditions = [...(user.status_conditions || []).filter((s: any) => !critVolatile(s)),
-    ...(target.status_conditions || []).filter(critVolatile).map((s: any) => ({ ...s }))];
+  copyCritVolatiles(user, target);
   return true;
+}
+
+/** The crit volatiles go with copied stat changes (PS transformInto, psychup.onHit, costar.onStart): the user drops its own
+ *  Focus Energy / Dragon Cheer / Laser Focus and takes the source's. */
+function copyCritVolatiles(user: any, from: any) {
+  const crit = (s: any) => ['focusenergy', 'dragoncheer', 'laserfocus'].includes(statusId(s.type).replace(/ /g, ''));
+  user.status_conditions = [...(user.status_conditions || []).filter((s: any) => !crit(s)),
+    ...(from.status_conditions || []).filter(crit).map((s: any) => ({ ...s }))];
 }
 
 /**
@@ -1811,8 +1817,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         const from = eventTargetOf(context);
         if (!from || from.id === user.id) break;
         user.stat_stages = JSON.parse(JSON.stringify(from.stat_stages || {}));
-        const crit = (s: any) => ['focusenergy', 'dragoncheer', 'laserfocus'].includes(statusId(s.type).replace(/ /g, ''));
-        user.status_conditions = [...(user.status_conditions || []).filter((s: any) => !crit(s)), ...(from.status_conditions || []).filter(crit).map((s: any) => ({ ...s }))];
+        copyCritVolatiles(user, from);
         result.badges.push(fillLog(params.log_text || '🪞 [name] copied [target]\'s stat changes!', { '[name]': userName, '[target]': nameOf(from) }));
         break;
       }
@@ -1912,6 +1917,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         const ally = combatantsOf(context).find((c: any) => c.side === user.side && c.id !== user.id && c.current_hp > 0);
         if (!ally) break;
         user.stat_stages = JSON.parse(JSON.stringify(ally.stat_stages || {})); // overwrite, not add
+        copyCritVolatiles(user, ally); // PS costar.onStart volatilesToCopy
         const abName = formatAbilityName(user.ability?.name || user.custom_ability?.name || user.ability_id || 'Costar');
         result.badges.push(params.log_text
           ? fillLog(params.log_text, { '[name]': userName, '[ability]': abName, '[target]': nameOf(ally) })

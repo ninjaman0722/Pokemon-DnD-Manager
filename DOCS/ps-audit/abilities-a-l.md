@@ -336,6 +336,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1187-1201; `RuleEvaluator.ts:1097-1106` copies stat_stages only.
   - PS: costar.onStart — "const volatilesToCopy = ['dragoncheer', 'focusenergy', 'gmaxchistrike', 'laserfocus'];"
   - fix: also copy those volatiles in copy_ally_stat_stages.
+  - FIXED (Wave 7, git log "Costar copies the crit volatiles"): copy_ally_stat_stages shares copyCritVolatiles with Psych Up / Transform; Costar fires on every switch-in (Wave 2b)
 
 ### cotton-down
 - no findings for the ability itself (see defiant for the Defiant/Competitive interaction).
