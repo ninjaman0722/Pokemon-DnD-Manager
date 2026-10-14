@@ -1946,7 +1946,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "id": "passive",
         "parameters": {}
       },
-      "conditions": [],
+      // PS flowergift.onAllyModifyAtk: `if (this.effectState.target.baseSpecies.baseSpecies !== 'Cherrim') return;`
+      "conditions": [{ "id": "check_species", "parameters": { "target": "self", "operator": "Equal To", "species_id": "cherrim", "include_forms": true } }],
       "actions": [
         {
           "id": "flower_gift_active",
@@ -2542,8 +2543,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "parameters": {
             "target": "target",
             "stat": "Defense",
-            "stages": -1,
-            "source": "gulp-missile"
+            "stages": -1
           }
         },
         {

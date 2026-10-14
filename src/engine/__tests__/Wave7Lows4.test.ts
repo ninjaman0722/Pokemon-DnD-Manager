@@ -201,3 +201,25 @@ describe('Costar copies the crit volatiles too (PS data/abilities.ts costar.onSt
     expect(enter({ ability_id: 'echo', custom_ability })).toEqual([2, ['Focus Energy']]);
   });
 });
+
+describe('Flower Gift is Cherrim\'s, in the boosted Pokémon\'s own weather (PS data/abilities.ts flowergift.onAllyModifyAtk)', () => {
+  /** a uses Tackle at f in sun, next to ally b */
+  const tackle = (bExtra: Record<string, any>, aExtra: Record<string, any> = {}) => {
+    const a = mon('a', 'player', aExtra), b = mon('b', 'player', bExtra), f = mon('f', 'opponent');
+    const res = resolveTurn([a, b, f], [a, b, f], { active_pokemon_ids: ['a', 'b', 'f'], field_effects: { weather: 'Sun' },
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Tackle', targetIds: ['f'] } } }, {});
+    return 200 - res.updatedCombatants!.find((c: any) => c.id === 'f').current_hp;
+  };
+  it('official: a Cherrim ally\'s Flower Gift: Attack 180, floor(floor(22 * 40 * 180 / 120) / 50) + 2 = 28; not from a non-Cherrim holder, not under a Utility Umbrella', () => {
+    expect(tackle({ ability_id: 'flower-gift', species_id: 'cherrim' })).toBe(28);
+    expect(tackle({ ability_id: 'flower-gift', species_id: '421', name: 'Cherrim-Sunshine' })).toBe(28);
+    expect(tackle({ ability_id: 'flower-gift', species_id: 'bulbasaur' })).toBe(19);
+    expect(tackle({ ability_id: 'flower-gift', species_id: 'cherrim' }, { held_item_id: 'utility-umbrella' })).toBe(19);
+  });
+  it('homebrew: a custom flower_gift_active ability gated on check_species, and Utility Umbrella on the boosted ally', () => {
+    const custom_ability = { name: 'Bloom', triggers: [{ event: { id: 'passive', parameters: {} },
+      conditions: [{ id: 'check_species', parameters: { target: 'self', operator: 'Equal To', species_id: 'sunflora' } }], actions: [{ id: 'flower_gift_active', parameters: {} }] }] };
+    expect(tackle({ ability_id: 'bloom', custom_ability, species_id: 'sunflora' })).toBe(28);
+    expect(tackle({ ability_id: 'bloom', custom_ability, species_id: 'sunflora' }, { held_item_id: 'utility-umbrella' })).toBe(19);
+  });
+});

@@ -549,6 +549,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `CombatantProperties.ts:862-881`.
   - PS: flowergift.onAllyModifyAtk — "if (this.effectState.target.baseSpecies.baseSpecies !== 'Cherrim') return;"
   - fix: X5; optionally a check_species condition.
+  - FIXED (Wave 7, git log "Flower Gift"): check_species cherrim (include_forms) on the rule; the weather is effectiveWeather of the boosted Pokémon (Cloud Nine, Utility Umbrella)
 
 ### flower-veil
 - [wrong-scope] [low] Also blocks drops a Grass Pokémon inflicts on itself (X6-style; Flower Veil check sits in evaluateStatStageReduction).

@@ -1363,7 +1363,7 @@ describe('Abilities Backlog Integration Tests', () => {
     });
 
     it('Flower Gift boosts Attack/Sp. Def in Sun', () => {
-      const c = createMockPokemon('gifted', 'player', 'flower-gift');
+      const c = createMockPokemon('gifted', 'player', 'flower-gift', { species_id: 'cherrim' }); // PS flowergift: Cherrim only
       
       const stateSun = {
         session: { field_effects: { weather: 'sun' } },

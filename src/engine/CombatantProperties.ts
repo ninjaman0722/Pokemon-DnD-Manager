@@ -980,7 +980,9 @@ export function getPassiveStatModifiers(combatant: any, state: any, statName: st
     return normalize(s) === statName.toLowerCase().replace(/[^a-z]/g, '');
   });
   if (isAttackOrSpDef) {
-    const weather = (state?.battleEngine?.weather || state?.session?.field_effects?.weather || state?.weather || '').toLowerCase();
+    // PS flowergift: `['sunnyday', 'desolateland'].includes(pokemon.effectiveWeather())` of the boosted Pokémon (Cloud
+    // Nine, Utility Umbrella)
+    const weather = effectiveWeather(state, state?.battleEngine?.weather || state?.session?.field_effects?.weather || state?.weather || '', combatant);
     if (weatherMatches(weather, 'sun')) {
       const engine = state?.battleEngine || state;
       const combatants = engine?.combatants || [];
