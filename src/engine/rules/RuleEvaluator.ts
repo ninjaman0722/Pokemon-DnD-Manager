@@ -214,7 +214,7 @@ interface RuleExecutionResult {
   badges: string[];
   damageDealt: Array<{ targetId: string; amount: number; isFlat: boolean }>;
   healingApplied: Array<{ targetId: string; amount: number }>;
-  statModifications: Array<{ targetId: string; stat: string; stages: number; source?: string; sourceId?: string; foeCaused?: boolean }>;
+  statModifications: Array<{ targetId: string; stat: string; stages: number; source?: string; sourceId?: string; foeCaused?: boolean; countIn?: any }>;
   statusApplications: Array<{ targetId: string; status: string; sourceId?: string; params?: Record<string, any>; moveCaused?: boolean }>;
   formChanges?: Array<FormChange & { targetId: string; logText?: string }>;
   blockMove?: boolean;
@@ -1168,6 +1168,14 @@ function transformInto(user: any, target: any): boolean {
   return true;
 }
 
+/** A stacking status's per-layer boosts (StatusDurations layer_boosts, or a homebrew entry's own). */
+function layerBoostsOf(type: string, entryOrParams?: any): Record<string, number> {
+  const own = entryOrParams?.layer_boosts;
+  const raw = own ? (typeof own === 'string' ? (() => { try { return JSON.parse(own); } catch { return {}; } })() : own)
+    : StatusDurations[statusId(type)]?.layer_boosts;
+  return Object.fromEntries(Object.entries(raw || {}).map(([k, v]) => [k, Number(v) || 0]).filter(([, v]) => v));
+}
+
 /** The crit volatiles go with copied stat changes (PS transformInto, psychup.onHit, costar.onStart): the user drops its own
  *  Focus Energy / Dragon Cheer / Laser Focus and takes the source's. */
 function copyCritVolatiles(user: any, from: any) {
@@ -1411,9 +1419,19 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           if (!t.status_conditions) continue;
           if (t.id !== user.id && exceptAbilities.includes(slug(t.ability_id))) continue;
           const before = t.status_conditions.length;
-          t.status_conditions = statusToCure === 'any' || statusToCure === 'all'
+          const kept = statusToCure === 'any' || statusToCure === 'all'
             ? []
             : t.status_conditions.filter((sc: any) => statusToCure === 'major' ? !isMajorStatus(sc.type) : !statusMatches(sc.type, statusToCure));
+          // PS stockpile.condition.onEnd: boost back by the layers that changed each stat (an older entry without the
+          // count: one stage per layer)
+          for (const gone of t.status_conditions.filter((sc: any) => !kept.includes(sc)) as any[]) {
+            const perLayer = layerBoostsOf(gone.type, gone);
+            for (const stat of Object.keys(perLayer)) {
+              const back = gone.boosted ? Number(gone.boosted[stat]) || 0 : (Number(gone.layers) || 1) * perLayer[stat];
+              if (back) result.statModifications.push({ targetId: t.id, stat, stages: -back, sourceId: t.id });
+            }
+          }
+          t.status_conditions = kept;
           if (t.status_conditions.length < before) {
             // A Substitute lives in substitute_hp too (PS removeVolatile('substitute'): Tidy Up)
             if (t.substitute_hp && !t.status_conditions.some((sc: any) => statusId(sc.type) === 'substitute')) delete t.substitute_hp;
@@ -2368,7 +2386,10 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
   }
 
   const herbsUsed = new Set<any>();
-  for (const mod of res.statModifications) {
+  // applies every queued stat change not applied yet (a stacking status's layer boosts queue more further down)
+  let statsDone = 0;
+  const applyStatMods = () => { for (; statsDone < res.statModifications.length; statsDone++) {
+    const mod = res.statModifications[statsDone];
     const t = find(mod.targetId);
     if (!t) continue;
     const stat = normalizeStatKey(mod.stat);
@@ -2440,6 +2461,8 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     if (next === current) continue;
     setStatStageValue(t.stat_stages, stat, next);
     const diff = next - current;
+    // PS stockpile.condition: `if (curDef !== target.boosts.def) this.effectState.def--` (layers that changed the stat)
+    if (mod.countIn) mod.countIn.boosted = { ...(mod.countIn.boosted || {}), [mod.stat]: (Number(mod.countIn.boosted?.[mod.stat]) || 0) + 1 };
     const degree = Math.abs(diff) === 2 ? 'sharply ' : Math.abs(diff) >= 3 ? 'drastically ' : '';
     res.badges.push(`📈 ${t.name}'s ${stat} ${degree}${diff > 0 ? 'rose' : 'fell'}!`);
     // PS opportunist / mirrorherb.onFoeAfterBoost: a foe's rise (not a copied one) is copied by the holder
@@ -2461,16 +2484,8 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
       if (getPassiveActionParameters(t, state, 'eject_on_drop').some((p: any) => p.source === 'item')) t.eject_pack_pending = true;
       if (isOpponentCaused) t.stat_dropped_by_opponent = true;
     }
-  }
-  // PS mirrorherb.onUse: the herb is used up once it has copied (all of one effect's rises)
-  for (const c of herbsUsed) {
-    res.badges.push(`🌿 ${nameOf(c)} used up its ${String(c.held_item_id || 'item').replace(/-/g, ' ')}!`);
-    c.last_item = c.held_item_id;
-    c.held_item_id = null;
-    c.held_item_consumed = true;
-    c.item_lost = true;
-    c.used_item_this_turn = true;
-  }
+  } };
+  applyStatMods();
 
   for (const app of res.statusApplications) {
     const t = find(app.targetId);
@@ -2497,6 +2512,8 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
       if (maxLayers && (Number(existing.layers) || 1) < maxLayers) {
         existing.layers = (Number(existing.layers) || 1) + 1;
         res.badges.push(`✨ ${t.name}'s ${existing.type} rose to ${existing.layers}!`);
+        // PS stockpile.condition.onRestart: boost({def: 1, spd: 1}) again
+        for (const [stat, stages] of Object.entries(layerBoostsOf(existing.type, existing))) res.statModifications.push({ targetId: t.id, stat, stages, sourceId: t.id, countIn: existing });
       }
       continue;
     }
@@ -2507,6 +2524,10 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     }
     t.status_conditions.push(entry);
     res.badges.push(`✨ ${t.name} was afflicted with ${entry.type}!`);
+    // PS stockpile.condition.onStart: boost({def: 1, spd: 1}), counted on the entry (homebrew: apply_status layer_boosts)
+    if (app.params?.layer_boosts) entry.layer_boosts = layerBoostsOf(entry.type, app.params);
+    if (Object.keys(layerBoostsOf(entry.type, entry)).length) entry.boosted = {};
+    for (const [stat, stages] of Object.entries(layerBoostsOf(entry.type, entry))) res.statModifications.push({ targetId: t.id, stat, stages, sourceId: t.id, countIn: entry });
     // PS synchronize.onAfterSetStatus: a burn / paralysis / poison from another Pokémon is passed back to it
     const giver = app.sourceId && app.sourceId !== t.id ? find(app.sourceId) : null;
     if (giver && giver.current_hp > 0 && !app.params?.synchronized && ['brn', 'par', 'psn', 'tox'].includes(statusId(entry.type)) &&
@@ -2536,6 +2557,17 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
       t.current_hp += heal;
       res.badges.push(`💚 ${t.name} restored ${heal} HP!`);
     }
+  }
+
+  applyStatMods();
+  // PS mirrorherb.onUse: the herb is used up once it has copied (all of one effect's rises)
+  for (const c of herbsUsed) {
+    res.badges.push(`🌿 ${nameOf(c)} used up its ${String(c.held_item_id || 'item').replace(/-/g, ' ')}!`);
+    c.last_item = c.held_item_id;
+    c.held_item_id = null;
+    c.held_item_consumed = true;
+    c.item_lost = true;
+    c.used_item_this_turn = true;
   }
 
   for (const fc of res.formChanges || []) {

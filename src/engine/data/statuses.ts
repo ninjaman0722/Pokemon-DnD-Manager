@@ -43,6 +43,9 @@ export interface StatusDuration {
   cancels?: string[];
   /** Using it again adds a layer (`layers`, from 1) up to this many (PS stockpile.condition.onRestart: layers++). */
   max_layers?: number;
+  /** Each layer boosts these stats; the entry's `boosted` counts the layers that changed each one, and that many stages
+   * are taken back when the status is cured (PS stockpile.condition onStart / onRestart effectState.def--, onEnd). */
+  layer_boosts?: Record<string, number>;
   /** It ends after the holder's next move that isn't a one-hit KO (PS micleberry.condition.onSourceAccuracy). */
   ends_after_move?: boolean;
   /** It only starts on a Pokémon with this status (Comatose counts as asleep) and ends, silently, once that status is
@@ -68,7 +71,7 @@ export const StatusDurations: Record<string, StatusDuration> = {
   // PS data/conditions.ts flinch: duration 1 (it only stops a move later in the same turn)
   flinch: { turns: 1 },
   // PS data/moves.ts stockpile.condition: layers 1, onRestart layers++ (the move fails at 3: onTry)
-  stockpile: { max_layers: 3 },
+  stockpile: { max_layers: 3, layer_boosts: { defense: 1, 'special-defense': 1 } },
   // PS data/items.ts micleberry.condition: duration 2, removed by the holder's next (non-OHKO) move
   micleberry: { turns: 2, ends_after_move: true },
   // PS slp.onStart: startTime = random(2, 5) ('1-3 turns'); onBeforeMove: time-- (twice with Early Bird), wakes at 0.

@@ -179,7 +179,9 @@ export const ACTIONS: RuleActionDef[] = [
       { id: 'replace', label: 'Replaces the current major status (Rest)', type: 'boolean', default: false },
       { id: 'heal_percent', label: 'Heal % of max HP if it sticks (Rest)', type: 'number', min: 0, max: 100 },
       // PS stockpile.condition.onRestart: using it again adds a layer ([user.status.<name>.layers], check_status_value)
-      { id: 'max_layers', label: 'Stacks: applying it again adds a layer, up to (Stockpile 3)', type: 'number', min: 2, max: 99 }
+      { id: 'max_layers', label: 'Stacks: applying it again adds a layer, up to (Stockpile 3)', type: 'number', min: 2, max: 99 },
+      // PS stockpile.condition: each layer boosts, and the boosts it actually gave are taken back when it is cured
+      { id: 'layer_boosts', label: 'Stat stages per layer, taken back when cured (JSON, e.g. {"defense": 1})', type: 'string', placeholder: '{"defense": 1, "special-defense": 1}' }
     ]
   },
   {

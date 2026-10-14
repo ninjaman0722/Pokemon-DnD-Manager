@@ -12,13 +12,13 @@ const moves: Record<string, any> = {
   Splash: mv('Splash', 'normal', 'status', 0, null), Tackle: mv('Tackle', 'normal', 'physical', 40),
   'Triple Kick': mv('Triple Kick', 'fighting', 'physical', 10, 90), Recover: mv('Recover', 'normal', 'status', 0, null),
   'Confuse Ray': mv('Confuse Ray', 'ghost', 'status', 0), Yawn: mv('Yawn', 'normal', 'status', 0, null),
-  Surf: mv('Surf', 'water', 'special', 90), Toxic: mv('Toxic', 'poison', 'status', 0, 90), 'Poison Gas': mv('Poison Gas', 'poison', 'status', 0, 90), 'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90), 'Rain Dance': mv('Rain Dance', 'water', 'status', 0, null)
+  Surf: mv('Surf', 'water', 'special', 90), Stockpile: mv('Stockpile', 'normal', 'status', 0, null), 'Spit Up': mv('Spit Up', 'normal', 'special', 0), Toxic: mv('Toxic', 'poison', 'status', 0, 90), 'Poison Gas': mv('Poison Gas', 'poison', 'status', 0, 90), 'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90), 'Rain Dance': mv('Rain Dance', 'water', 'status', 0, null)
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
   base_stats: { ...stats, speed: side === 'player' ? 150 : 100 }, stat_stages: {}, status_conditions: [], turns_on_field: 1, moves_details: moves, ...extra
 });
-const selfMoves = ['Splash', 'Recover', 'Swords Dance', 'Rain Dance'];
+const selfMoves = ['Splash', 'Stockpile', 'Recover', 'Swords Dance', 'Rain Dance'];
 const turnBase = (move: string, user: Record<string, any> = {}, foe: Record<string, any> = {}, session: any = {}, answers: any = {}) => {
   const a = mon('a', 'player', user), f = mon('f', 'opponent', foe);
   const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'], ...session,
@@ -289,5 +289,37 @@ describe('Power Construct (PS powerconstruct.onResidual order 29; sim/pokemon.ts
     // base HP 100 -> 150 at L50: 175 -> 225, so 200 max HP becomes 250 and 150 / 200 becomes 200
     const r = turnBase('Splash', { ability_id: 'swell', custom_ability, current_hp: 150 });
     expect([r.a.max_hp, r.a.current_hp]).toEqual([250, 200]);
+  });
+});
+
+describe('Stockpile takes back only the stages its layers gave (PS stockpile.condition onStart / onRestart effectState.def--, onEnd)', () => {
+  const pile = (c: any) => c.status_conditions.find((x: any) => x.type === 'Stockpile');
+  it('official: at +6 Defense a layer raises only Sp. Def; Spit Up then lowers Sp. Def by 1 and leaves Defense at +6', () => {
+    const s1 = turn('Stockpile', { stat_stages: { defense: 6 } }).a;
+    expect([s1.stat_stages, pile(s1).boosted]).toEqual([{ defense: 6, 'special-defense': 1 }, { 'special-defense': 1 }]);
+    const spit = turn('Spit Up', { stat_stages: s1.stat_stages, status_conditions: s1.status_conditions }).a;
+    expect([spit.stat_stages, pile(spit)]).toEqual([{ defense: 6, 'special-defense': 0 }, undefined]);
+  });
+  it('official: a full stockpile from 0 gives and takes back 3 of each', () => {
+    let a = turn('Stockpile').a;
+    a = turn('Stockpile', { stat_stages: a.stat_stages, status_conditions: a.status_conditions }).a;
+    a = turn('Stockpile', { stat_stages: a.stat_stages, status_conditions: a.status_conditions }).a;
+    expect([pile(a).layers, pile(a).boosted]).toEqual([3, { defense: 3, 'special-defense': 3 }]);
+    expect(turn('Spit Up', { stat_stages: a.stat_stages, status_conditions: a.status_conditions }).a.stat_stages).toEqual({ defense: 0, 'special-defense': 0 });
+  });
+  it('homebrew: a custom stacking status with apply_status layer_boosts, taken back by cure_status', () => {
+    const Brace = { ...mv('Brace', 'normal', 'status', 0, null), custom: true, priority: 0, flags: [], triggers: [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [],
+      actions: [{ id: 'apply_status', parameters: { target: 'self', status_name: 'Braced', max_layers: 2, layer_boosts: '{"attack": 1}' } }] }] };
+    const Let = { ...mv('Let Go', 'normal', 'status', 0, null), custom: true, priority: 0, flags: [], triggers: [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [],
+      actions: [{ id: 'cure_status', parameters: { target: 'self', status_name: 'Braced' } }] }] };
+    const run = (move: string, a: any) => {
+      const me = mon('a', 'player', { ...a, moves_details: { ...moves, Brace, 'Let Go': Let } }), f = mon('f', 'opponent');
+      const res = resolveTurn([me, f], [me, f], { active_pokemon_ids: ['a', 'f'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: ['a'] } } }, {});
+      return res.updatedCombatants!.find((c: any) => c.id === 'a');
+    };
+    const braced = run('Brace', { stat_stages: { attack: 6 } });
+    expect(braced.stat_stages.attack).toBe(6);
+    expect(run('Let Go', { stat_stages: braced.stat_stages, status_conditions: braced.status_conditions }).stat_stages.attack).toBe(6);
+    expect(run('Let Go', run('Brace', {})).stat_stages.attack).toBe(0);
   });
 });
