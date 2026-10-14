@@ -10,7 +10,7 @@ import {
   resolveCustomAbilityLog
 } from './CombatantProperties';
 
-import { evaluateAllConditions, broadcastBattleEvent, runRules, hasWhileStatus } from './rules/RuleEvaluator';
+import { evaluateAllConditions, broadcastBattleEvent, runRules, hasWhileStatus, itemUsedUp } from './rules/RuleEvaluator';
 
 import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
 import { weatherMatches, isMajorStatus, statusId, hasStatus } from './rules/ruleHelpers';
@@ -227,7 +227,10 @@ function runTurn(
     // PS fractional priority: Quick Claw / Quick Draw / Custap Berry activate as the order is set (Custap is eaten)
     if (!c || !preview.movesFirstBy) continue;
     nextLogs.push(`⚡ ${c.name || c.species_id}'s ${preview.movesFirstBy} let it move first!`);
-    if (preview.consumesItem) { c.held_item_consumed = true; c.item_lost = true; if (/berry$/i.test(String(c.held_item_id || ''))) c.ate_berry = true; }
+    if (preview.consumesItem) {
+      c.held_item_consumed = true; c.item_lost = true; if (/berry$/i.test(String(c.held_item_id || ''))) c.ate_berry = true;
+      nextLogs.push(...itemUsedUp(c, c.held_item_id, activeStates, engineContext));
+    }
   }
 
   // PS eachEvent('Update') after every action (sim/battle.ts runAction): status berries are eaten as soon as the status

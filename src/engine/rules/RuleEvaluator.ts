@@ -1168,6 +1168,22 @@ function transformInto(user: any, target: any): boolean {
   return true;
 }
 
+/**
+ * After a Pokémon's item is used up (PS sim/pokemon.ts useItem / eatItem, Fling, Natural Gift, Air Balloon): lastItem
+ * (Recycle, Harvest, Pickup), usedItemThisTurn (Pickup), then runEvent('AfterUseItem'): an ally with give_item_to_ally
+ * (Symbiosis, PS symbiosis.onAllyAfterUseItem) passes its own item over, not one locked to it. Returns the log lines.
+ */
+export function itemUsedUp(t: any, item: string | null | undefined, combatants: any[], state: any): string[] {
+  if (item) t.last_item = item;
+  t.used_item_this_turn = true; // cleared at the end of the turn
+  const giver = combatants.find((c: any) => c.id !== t.id && c.side === t.side && c.current_hp > 0 &&
+    c.held_item_id && !c.held_item_consumed && !itemLockedTo(c, c.held_item_id) && checkDynamicProperty(c, state, 'give_item_to_ally'));
+  if (!giver || t.current_hp <= 0) return [];
+  Object.assign(t, { held_item_id: giver.held_item_id, held_item: giver.held_item ?? null, held_item_consumed: false });
+  Object.assign(giver, { held_item_id: null, held_item: null, item_lost: true });
+  return [`🤝 ${nameOf(giver)} shared its ${formatAbilityName(String(t.held_item_id))} with ${nameOf(t)}!`];
+}
+
 /** A stacking status's per-layer boosts (StatusDurations layer_boosts, or a homebrew entry's own). */
 function layerBoostsOf(type: string, entryOrParams?: any): Record<string, number> {
   const own = entryOrParams?.layer_boosts;
@@ -1392,21 +1408,12 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
       case 'consume_held_item':
         for (const t of targets) {
           const prevItem = t.held_item_id;
-          if (prevItem) t.last_item = prevItem; // PS pokemon.useItem / eatItem lastItem (Recycle)
           t.held_item_id = null;
           t.held_item_consumed = true;
           t.item_lost = true; // Unburden (PS unburden.onAfterUseItem)
-          t.used_item_this_turn = true; // PS pokemon.usedItemThisTurn (Pickup); cleared at the end of the turn
           if (/berry$/i.test(String(prevItem || ''))) t.ate_berry = true; // PS pokemon.ateBerry (Belch), for the battle
           result.badges.push(`🍓 ${nameOf(t)} consumed their held ${prevItem ? prevItem.replace(/-/g, ' ') : 'item'}!`);
-          // PS symbiosis.onAllyAfterUseItem: an ally with give_item_to_ally passes its own item over (not a locked one)
-          const giver = combatantsOf(context).find((c: any) => c.id !== t.id && c.side === t.side && c.current_hp > 0 &&
-            c.held_item_id && !c.held_item_consumed && !itemLockedTo(c, c.held_item_id) && checkDynamicProperty(c, engineState(context), 'give_item_to_ally'));
-          if (giver && t.current_hp > 0) {
-            Object.assign(t, { held_item_id: giver.held_item_id, held_item: giver.held_item ?? null, held_item_consumed: false });
-            Object.assign(giver, { held_item_id: null, held_item: null, item_lost: true });
-            result.badges.push(`🤝 ${nameOf(giver)} shared its ${formatAbilityName(String(t.held_item_id))} with ${nameOf(t)}!`);
-          }
+          result.badges.push(...itemUsedUp(t, prevItem, combatantsOf(context), engineState(context)));
         }
         break;
 
@@ -1747,10 +1754,10 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           if (!item || t.current_hp <= 0 || !isBerryItem(item)) continue;
           result.badges.push(`🍵 ${nameOf(t)} ate its ${String(item).replace(/-/g, ' ')}!`);
           eatBerry(item, t, context, result);
-          t.last_item = item;
           t.held_item_id = null;
           t.held_item_consumed = true;
           t.item_lost = true;
+          result.badges.push(...itemUsedUp(t, item, combatantsOf(context), engineState(context)));
           ate = true;
         }
         if (!ate) result.badges.push('❌ But it failed!');
@@ -1785,10 +1792,11 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           if (ps?.isBerry || /berry$/i.test(String(item))) eatBerry(item, t, context, result);
         }
         result.badges.push(`🤾 ${userName} flung its ${String(item).replace(/-/g, ' ')}!`);
-        user.last_item = item; // PS fling: pokemon.lastItem = item.id
         user.held_item_id = null;
         user.held_item_consumed = true;
         user.item_lost = true;
+        // PS fling.condition.onUpdate: lastItem = item.id, usedItemThisTurn, runEvent('AfterUseItem')
+        result.badges.push(...itemUsedUp(user, item, combatantsOf(context), engineState(context)));
         break;
       }
 
@@ -2563,11 +2571,11 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
   // PS mirrorherb.onUse: the herb is used up once it has copied (all of one effect's rises)
   for (const c of herbsUsed) {
     res.badges.push(`🌿 ${nameOf(c)} used up its ${String(c.held_item_id || 'item').replace(/-/g, ' ')}!`);
-    c.last_item = c.held_item_id;
+    const herb = c.held_item_id;
     c.held_item_id = null;
     c.held_item_consumed = true;
     c.item_lost = true;
-    c.used_item_this_turn = true;
+    res.badges.push(...itemUsedUp(c, herb, state.combatants, state));
   }
 
   for (const fc of res.formChanges || []) {

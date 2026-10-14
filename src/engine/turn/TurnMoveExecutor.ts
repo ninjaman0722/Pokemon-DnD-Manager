@@ -1,4 +1,4 @@
-import { addHazardLayer, broadcastBattleEvent, runRules, blocksIndirectDamage, evaluateFormula } from '../rules/RuleEvaluator';
+import { addHazardLayer, broadcastBattleEvent, runRules, blocksIndirectDamage, evaluateFormula, itemUsedUp } from '../rules/RuleEvaluator';
 import { calculateBaseRawDamage, effectiveWeather, getEffectiveStat, isFixedDamageMove, sideGuardBlocks, weatherBlocksMove } from '../DamageCalculator';
 import { rollFor, moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 import {
@@ -543,11 +543,12 @@ export function executeMoveAction(
       let isBypassed = !!bypassWeather && weatherMatches(effectiveWeather(engineContext, undefined, actor) || 'Clear', bypassWeather);
       if (!isBypassed && hasPowerHerb) {
         isBypassed = true;
-        actor.last_item = actor.held_item_id;
+        const herb = actor.held_item_id;
         actor.held_item_id = null;
         actor.held_item_consumed = true;
         actor.item_lost = true;
         nextLogs.push(`✨ ${actorLogName} consumed its Power Herb to attack instantly!`);
+        nextLogs.push(...itemUsedUp(actor, herb, activeStates, engineContext));
       }
 
       if (!isBypassed) {
@@ -1177,14 +1178,15 @@ export function executeMoveAction(
         const consumes = getPassiveActionParameters(withoutAbility(target), engineContext, 'survive_fatal_hit')
           .every((a: any) => String(a.parameters?.consume) !== 'false');
         if (survivedViaItem) {
+          const cleanItemName = target.held_item?.name || formatAbilityName(targetItemName);
+          nextLogs.push(`🛡️ ${targetLogName} hung on using its ${cleanItemName}!`);
           if (consumes) {
-            target.last_item = target.held_item_id;
+            const sash = target.held_item_id;
             target.held_item_id = null;
             target.held_item_consumed = true;
             target.item_lost = true;
+            nextLogs.push(...itemUsedUp(target, sash, activeStates, engineContext));
           }
-          const cleanItemName = target.held_item?.name || formatAbilityName(targetItemName);
-          nextLogs.push(`🛡️ ${targetLogName} hung on using its ${cleanItemName}!`);
         } else {
           const targetAbName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Sturdy');
           nextLogs.push(`🛡️ ${targetLogName} hung on with ${targetAbName}!`);
@@ -1601,11 +1603,13 @@ export function executeMoveAction(
       if (actorBench.length === 0) continue;
       nextLogs.push(`🟥 ${holderName} held up its ${eject.sourceName} against ${actorLogName}!`);
       Object.assign(holder, { held_item_consumed: true, item_lost: true });
+      nextLogs.push(...itemUsedUp(holder, holder.held_item_id, activeStates, engineContext));
       dragOut(actor);
     } else {
       if (bench.length === 0) continue;
       nextLogs.push(`⏏️ ${holderName} is switched out with the ${eject.sourceName}!`);
       Object.assign(holder, { held_item_consumed: true, item_lost: true });
+      nextLogs.push(...itemUsedUp(holder, holder.held_item_id, activeStates, engineContext));
       addPendingPivot(holder.id, holderName, holder.side, holder.owner_id, 'eject-button', { ...holder.stat_stages }, holder.substitute_hp);
     }
     break;

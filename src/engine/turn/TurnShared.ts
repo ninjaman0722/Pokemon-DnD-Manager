@@ -1,4 +1,4 @@
-import { broadcastBattleEvent, evaluateAllConditions, runRules, suppressingSecondaries } from '../rules/RuleEvaluator';
+import { broadcastBattleEvent, evaluateAllConditions, itemUsedUp, runRules, suppressingSecondaries } from '../rules/RuleEvaluator';
 import {
   formatAbilityName,
   checkDynamicProperty,
@@ -782,6 +782,7 @@ export function triggerEjectPacks(activeStates: any[], combatantsAll: any[], nex
     const name = holder.name || holder.species_id;
     nextLogs.push(`⏏️ ${name} is switched out by the ${pack.sourceName}!`);
     Object.assign(holder, { held_item_consumed: true, item_lost: true });
+    nextLogs.push(...itemUsedUp(holder, holder.held_item_id, activeStates, state));
     pendingPivots.push({ pokemonId: holder.id, name, side: holder.side, ownerId: holder.owner_id || '', reason: 'eject-pack',
       stat_stages: { ...holder.stat_stages }, substitute_hp: holder.substitute_hp });
   }

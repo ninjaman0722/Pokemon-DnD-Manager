@@ -12,7 +12,7 @@ const moves: Record<string, any> = {
   Splash: mv('Splash', 'normal', 'status', 0, null), Tackle: mv('Tackle', 'normal', 'physical', 40),
   'Triple Kick': mv('Triple Kick', 'fighting', 'physical', 10, 90), Recover: mv('Recover', 'normal', 'status', 0, null),
   'Confuse Ray': mv('Confuse Ray', 'ghost', 'status', 0), Yawn: mv('Yawn', 'normal', 'status', 0, null),
-  Surf: mv('Surf', 'water', 'special', 90), 'Sunny Day': mv('Sunny Day', 'fire', 'status', 0, null), Ember: mv('Ember', 'fire', 'special', 40), Stockpile: mv('Stockpile', 'normal', 'status', 0, null), 'Spit Up': mv('Spit Up', 'normal', 'special', 0), Toxic: mv('Toxic', 'poison', 'status', 0, 90), 'Poison Gas': mv('Poison Gas', 'poison', 'status', 0, 90), 'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90), 'Rain Dance': mv('Rain Dance', 'water', 'status', 0, null)
+  Surf: mv('Surf', 'water', 'special', 90), 'Solar Beam': mv('Solar Beam', 'grass', 'special', 120), 'Sunny Day': mv('Sunny Day', 'fire', 'status', 0, null), Ember: mv('Ember', 'fire', 'special', 40), Stockpile: mv('Stockpile', 'normal', 'status', 0, null), 'Spit Up': mv('Spit Up', 'normal', 'special', 0), Toxic: mv('Toxic', 'poison', 'status', 0, 90), 'Poison Gas': mv('Poison Gas', 'poison', 'status', 0, 90), 'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90), 'Rain Dance': mv('Rain Dance', 'water', 'status', 0, null)
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -352,5 +352,24 @@ describe('Forecast changes Castform the moment the weather changes (PS forecast.
     const custom_ability = { name: 'Sunshade', triggers: [{ event: { id: 'on_weather_change', parameters: {} }, conditions: [{ id: 'check_weather', parameters: { target: 'self', operator: 'Equal To', weather_value: 'Sun' } }],
       actions: [{ id: 'change_form', parameters: { target: 'self', form_suffix: '-sunny', types: 'fire', log_text: '[name] transformed!' } }] }] };
     expect(run({ ability_id: 'sunshade', custom_ability }).changedBeforeEmber).toBe(true);
+  });
+});
+
+describe('Symbiosis after any used-up item (PS symbiosis.onAllyAfterUseItem; sim/pokemon.ts useItem -> runEvent AfterUseItem)', () => {
+  /** a (Power Herb) uses Solar Beam next to ally b (bExtra, holding Leftovers) */
+  const run = (bExtra: Record<string, any>) => {
+    const a = mon('a', 'player', { held_item_id: 'power-herb' }), b = mon('b', 'player', { held_item_id: 'leftovers', ...bExtra }), f = mon('f', 'opponent');
+    const res = resolveTurn([a, b, f], [a, b, f], { active_pokemon_ids: ['a', 'b', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Solar Beam', targetIds: ['f'] } } }, {});
+    const get = (id: string) => res.updatedCombatants!.find((c: any) => c.id === id);
+    return [get('a').held_item_id, get('b').held_item_id, get('a').last_item];
+  };
+  it('official: the Power Herb user gets the Symbiosis ally\'s Leftovers once the herb is used (and remembers the herb)', () => {
+    expect(run({ ability_id: 'symbiosis' })).toEqual(['leftovers', null, 'power-herb']);
+    expect(run({})).toEqual([null, 'leftovers', 'power-herb']);
+  });
+  it('homebrew: a custom give_item_to_ally ability does the same', () => {
+    const custom_ability = { name: 'Share', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'give_item_to_ally', parameters: {} }] }] };
+    expect(run({ ability_id: 'share', custom_ability }).slice(0, 2)).toEqual(['leftovers', null]);
   });
 });
