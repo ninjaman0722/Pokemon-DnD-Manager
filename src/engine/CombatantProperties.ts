@@ -328,11 +328,6 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
     ]
   },
   {
-    id: 'electromorphosis_active',
-    label: 'Electromorphosis Active',
-    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
-  },
-  {
     id: 'emergency_exit_active',
     label: 'Emergency Exit Active',
     parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
@@ -345,11 +340,6 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
   {
     id: 'flower_veil_active',
     label: 'Flower Veil Active',
-    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
-  },
-  {
-    id: 'good_as_gold_active',
-    label: 'Good As Gold Active',
     parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
   }
 ];

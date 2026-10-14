@@ -1626,20 +1626,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS electromorphosis.onDamagingHit: target.addVolatile('charge')
   "electromorphosis": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "electromorphosis_active",
-          "parameters": {}
-        }
-      ]
-    }
+    { "event": { "id": "on_damage_taken", "parameters": {} }, "conditions": [], "actions": [
+      { "id": "apply_status", "parameters": { "target": "self", "status_name": "Charged", "log_text": "⚡ [name]'s [ability] made it Charged!" } }
+    ] }
   ],
   // PS data/abilities.ts embodyaspectcornerstone.onStart: +1 defense each time the Terastallized Ogerpon starts (its Tera form only)
   "embody-aspect-cornerstone": embodyAspect("defense"),
@@ -1894,20 +1885,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "gluttony": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "berry_pinch_threshold", "parameters": { "threshold": 50 } }] }
   ],
+  // PS goodasgold.onTryHit: `move.category === 'Status' && target !== source` -> immune
   "good-as-gold": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "good_as_gold_active",
-          "parameters": {}
-        }
-      ]
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "immunity", "parameters": { "immunity_type": "Opponent Status Moves" } }] }
   ],
   "gooey": contactSpeedDrop(),
   "gorilla-tactics": [

@@ -2581,7 +2581,10 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
       continue;
     }
     t.status_conditions.push(entry);
-    res.badges.push(app.params?.log_text ? fillLog(app.params.log_text, { '[name]': t.name, '[status]': entry.type }) : `✨ ${t.name} was afflicted with ${entry.type}!`);
+    const by = app.sourceId ? find(app.sourceId) : undefined;
+    res.badges.push(app.params?.log_text
+      ? fillLog(app.params.log_text, { '[name]': t.name, '[status]': entry.type, '[ability]': by ? abilityLabel(by) : 'Ability' })
+      : `✨ ${t.name} was afflicted with ${entry.type}!`);
     // PS stockpile.condition.onStart: boost({def: 1, spd: 1}), counted on the entry (homebrew: apply_status layer_boosts)
     if (app.params?.layer_boosts) entry.layer_boosts = layerBoostsOf(entry.type, app.params);
     if (Object.keys(layerBoostsOf(entry.type, entry)).length) entry.boosted = {};

@@ -1032,12 +1032,10 @@ export function executeMoveAction(
       // Sturdy, Multiscale, Disguise...), not Color Change, Perish Body, Berserk, Electromorphosis (flags: {})
       const attackerBypasses = target.id !== actor.id && doesAttackerBypassAbilities(actor, engineContext) && isBreakableAbility(target);
 
-      // Status move immunity (e.g. Good as Gold)
+      // Status move immunity from others (Good as Gold: Immunity 'Opponent Status Moves')
       const isStatusMove = (moveData.category || 'physical').toLowerCase() === 'status';
       if (isStatusMove && actor.id !== target.id && !attackerBypasses) {
-        const hasStatusMoveImmunity = checkDynamicProperty(target, engineContext, 'status_move_immunity') ||
-          checkDynamicProperty(target, engineContext, 'good_as_gold_active');
-        if (hasStatusMoveImmunity) {
+        if (checkDynamicProperty(target, engineContext, 'status_move_immunity')) {
           const targetAbName = abilityLabel(target, 'Good as Gold');
           nextLogs.push(`🛡️ ${targetLogName}'s ${targetAbName} blocked the status move!`);
           continue;
@@ -1304,16 +1302,6 @@ export function executeMoveAction(
           applyRuleUpdates(r, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
         }
 
-        // Electromorphosis check
-        if (checkDynamicProperty(target, engineContext, 'electromorphosis_active') && !attackerBypasses) {
-          target.status_conditions = target.status_conditions || [];
-          if (!target.status_conditions.some((s: any) => s.type.toLowerCase() === 'charged')) {
-            target.status_conditions.push({ type: 'Charged', turns_active: 0, is_volatile: true });
-            statusUpdates[target.id] = target.status_conditions;
-            const targetAbName = abilityLabel(target, 'Electromorphosis');
-            nextLogs.push(`⚡ ${targetLogName}'s ${targetAbName} made it Charged!`);
-          }
-        }
       }
 
       // Perish Body check on contact (PS data/abilities.ts perishbody onDamagingHit: checkMoveMakesContact)

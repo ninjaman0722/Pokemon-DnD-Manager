@@ -66,11 +66,9 @@ const FLAG_ACTIONS: Record<string, string> = {
   no_guard_active: 'no_guard_active',
   choice_lock: 'choice_lock_active',
   early_bird_active: 'early_bird_active',
-  electromorphosis_active: 'electromorphosis_active',
   emergency_exit_active: 'emergency_exit_active',
   flower_gift_active: 'flower_gift_active',
   flower_veil_active: 'flower_veil_active',
-  good_as_gold_active: 'good_as_gold_active',
   block_intimidate: 'block_intimidate',
 };
 

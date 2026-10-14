@@ -580,4 +580,29 @@ describe('homebrew parity for engine properties', () => {
       expect(user.status_conditions.map((s: any) => s.type)).toEqual(['Focus Energy', 'Sharpened']);
     });
   });
+
+  describe('single-ability flags become generic rules (CLEANUP_PLAN 3.7: Good as Gold, Electromorphosis)', () => {
+    const play = (target: any, moveName: string, moveData: any) => {
+      const a = mon('a', { name: 'A', moves_details: { [moveName]: moveData } });
+      const t = mon('t', { name: 'T', side: 'opponent', current_hp: 100, stat_stages: { attack: 0 }, ...target });
+      const res = resolveTurn([a, t], [a, t], { active_pokemon_ids: ['a', 't'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName, targetIds: ['t'] } } }, {});
+      return { res, t: (res.updatedCombatants || []).find((c: any) => c.id === 't') };
+    };
+    const growl = { name: 'growl', type: 'normal', category: 'status', power: null, accuracy: 100 };
+    const tackle = { name: 'tackle', type: 'normal', category: 'physical', power: 40, accuracy: 100 };
+
+    it('Good as Gold is an Immunity (Opponent Status Moves) rule; a homebrew copy blocks Growl the same way', () => {
+      expect(play({ ability_id: 'good-as-gold' }, 'growl', growl).t.stat_stages.attack).toBe(0);
+      expect(play({ ability_id: 'homebrew', custom_ability: homebrew(passive('immunity', { immunity_type: 'Opponent Status Moves' })) }, 'growl', growl).t.stat_stages.attack).toBe(0);
+      expect(play({}, 'growl', growl).t.stat_stages.attack).toBe(-1);
+    });
+
+    it('Electromorphosis is on_damage_taken -> apply_status Charged; a homebrew "Charged by Hits" too', () => {
+      const official = play({ ability_id: 'electromorphosis' }, 'tackle', tackle);
+      expect(official.t.status_conditions.map((s: any) => s.type)).toContain('Charged');
+      expect(official.res.logs).toContain("⚡ T's Electromorphosis made it Charged!");
+      const brew = homebrew({ event: { id: 'on_damage_taken' }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'self', status_name: 'Charged' } }] });
+      expect(play({ ability_id: 'homebrew', custom_ability: brew }, 'tackle', tackle).t.status_conditions.map((s: any) => s.type)).toContain('Charged');
+    });
+  });
 });
