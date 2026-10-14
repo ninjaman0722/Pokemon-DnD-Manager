@@ -522,4 +522,38 @@ describe('homebrew parity for engine properties', () => {
       expect(endTurn([p('s', 'player', { ability_id: 'speed-boost', turns_on_field: 2 }), gas]).of('s').stat_stages.speed ?? 0).toBe(0);
     });
   });
+
+  describe('priority bonuses are modify_priority rules (CLEANUP_PLAN 3.5; PS prankster / galewings / triage onModifyPriority)', () => {
+    const rule = (conditions: any[], parameters: Record<string, any>): Rule => ({ event: { id: 'passive' }, conditions, actions: [{ id: 'modify_priority', parameters }] });
+    const bird = { name: 'Brave Bird', type: 'Flying', category: 'physical', priority: 0 };
+
+    it('Gale Wings: official only at full HP; a homebrew "Gale Wings for Fire moves" built the same way', () => {
+      expect(getModifiedMovePriority(mon('a', { ability_id: 'gale-wings', current_hp: 100 }), bird)).toBe(1);
+      expect(getModifiedMovePriority(mon('a', { ability_id: 'gale-wings', current_hp: 99 }), bird)).toBe(0);
+      const fireWings = homebrew(rule([
+        { id: 'check_original_move_type', parameters: { operator: 'Equal To', value: 'fire' } },
+        { id: 'check_hp_percent', parameters: { target: 'self', operator: 'Equal To', threshold: 100 } }
+      ], { amount: 1 }));
+      expect(getModifiedMovePriority(mon('a', { ability_id: 'homebrew', custom_ability: fireWings }), { name: 'Flamethrower', type: 'Fire', category: 'special', priority: 0 })).toBe(1);
+      expect(getModifiedMovePriority(mon('a', { ability_id: 'homebrew', custom_ability: fireWings }), bird)).toBe(0);
+    });
+
+    it('a suppressed ability gives no priority (PS Gastro Acid; was already so for the flags)', () => {
+      expect(getModifiedMovePriority(mon('a', { ability_id: 'prankster', status_conditions: [{ type: 'gastro-acid' }] }), { name: 'Thunder Wave', category: 'status', priority: 0 })).toBe(0);
+    });
+
+    it('Prankster: official and a homebrew boost with immune_type Dark both fail on a Dark foe; without it they hit', () => {
+      const play = (attacker: any) => {
+        const a = mon('a', { name: 'A', ...attacker, moves_details: { growl: { name: 'growl', type: 'normal', category: 'status', power: null, accuracy: 100 } } });
+        const t = mon('t', { name: 'T', side: 'opponent', types: ['Dark'], stat_stages: { attack: 0 } });
+        const res = resolveTurn([a, t], [a, t], { active_pokemon_ids: ['a', 't'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'growl', targetIds: ['t'] } } }, {});
+        return (res.updatedCombatants || []).find((c: any) => c.id === 't').stat_stages.attack;
+      };
+      const statusMove = [{ id: 'check_move_category', parameters: { operator: 'Equal To', value: 'status' } }];
+      expect(play({ ability_id: 'prankster' })).toBe(0);
+      expect(play({ ability_id: 'homebrew', custom_ability: homebrew(rule(statusMove, { amount: 1, immune_type: 'dark' })) })).toBe(0);
+      expect(play({ ability_id: 'homebrew', custom_ability: homebrew(rule(statusMove, { amount: 1 })) })).toBe(-1);
+      expect(play({ ability_id: 'none' })).toBe(-1);
+    });
+  });
 });

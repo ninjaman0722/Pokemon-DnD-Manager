@@ -1883,19 +1883,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   "gale-wings": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "gale_wings_active",
-          "parameters": {}
-        }
-      ]
-    }
+    // PS galewings.onModifyPriority: `move?.type === 'Flying' && pokemon.hp === pokemon.maxhp` -> priority + 1
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [
+      { "id": "check_original_move_type", "parameters": { "operator": "Equal To", "value": "flying" } },
+      { "id": "check_hp_percent", "parameters": { "target": "self", "operator": "Equal To", "threshold": 100 } }
+    ], "actions": [{ "id": "modify_priority", "parameters": { "amount": 1 } }] }
   ],
   "galvanize": ateAbility("electric"),
   // PS gluttony: a pinch Berry (25%) is eaten at 50% (berries' `hp <= maxhp / 2 && abilityState.gluttony`)
@@ -3868,19 +3860,10 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     {"event": {"id": "passive", "parameters": {"owner": "Attacker Side"}}, "conditions": [{"id": "check_attacker_is_ally", "parameters": {}}], "actions": [{"id": "multiply_damage", "parameters": {"multiplier": "5325/4096", "step": "Base Power"}}]}
   ],
   "prankster": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "prankster_active",
-          "parameters": {}
-        }
-      ]
-    },
+    // PS prankster.onModifyPriority: Status moves + 1 (move.pranksterBoosted: Dark foes are immune, immune_type)
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [
+      { "id": "check_move_category", "parameters": { "operator": "Equal To", "value": "status" } }
+    ], "actions": [{ "id": "modify_priority", "parameters": { "amount": 1, "immune_type": "dark" } }] },
     {
       "event": {
         "id": "on_turn_start",
@@ -5916,19 +5899,10 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   ],
   "transistor": typeAttackBoost("Attacker", "electric", "5325/4096", "Attack"),
   "triage": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "triage_active",
-          "parameters": {}
-        }
-      ]
-    },
+    // PS triage.onModifyPriority: `move?.flags['heal']` -> priority + 3
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [
+      { "id": "check_move_flag", "parameters": { "operator": "Equal To", "flag_value": "heal" } }
+    ], "actions": [{ "id": "modify_priority", "parameters": { "amount": 3 } }] },
     {
       "event": {
         "id": "on_turn_start",

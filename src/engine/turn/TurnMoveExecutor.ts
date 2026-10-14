@@ -1018,10 +1018,13 @@ export function executeMoveAction(
       }
 
       // PS sim/battle-actions.ts hitStepTryImmunity: since Gen 7 Dark types are immune to a Prankster-boosted
-      // (status) move from a foe
-      if (isStatusCategory && target.side !== actor.side && checkDynamicProperty(actor, engineContext, 'prankster_active') &&
-          (target.types || []).some((t: string) => t.toLowerCase() === 'dark')) {
-        nextLogs.push(`❌ It doesn't affect ${targetLogName}... (Dark types are immune to Prankster moves)`);
+      // (status) move from a foe (move.pranksterBoosted: a modify_priority boost with immune_type)
+      const boostImmune = isStatusCategory && target.side !== actor.side
+        ? getMovePassiveParams(actor, moveData, engineContext, 'modify_priority').map(p => String(p.immune_type || '').toLowerCase()).filter(Boolean)
+          .find(type => (target.types || []).some((t: string) => t.toLowerCase() === type))
+        : undefined;
+      if (boostImmune) {
+        nextLogs.push(`❌ It doesn't affect ${targetLogName}... (${boostImmune[0].toUpperCase()}${boostImmune.slice(1)} types are immune to ${abilityLabel(actor, 'boosted')} moves)`);
         continue;
       }
 

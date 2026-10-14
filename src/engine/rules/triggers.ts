@@ -9,7 +9,8 @@ import type { Rule } from './RuleEvaluator';
  */
 const LEGACY_FLAG_ABILITIES: Record<string, string> = {
   harvest_active: 'harvest', healer_active: 'healer', pickup_active: 'pickup', cheek_pouch_active: 'cheek-pouch',
-  cheek_pouch: 'cheek-pouch', cud_chew_active: 'cud-chew', cud_chew: 'cud-chew', gluttony_active: 'gluttony'
+  cheek_pouch: 'cheek-pouch', cud_chew_active: 'cud-chew', cud_chew: 'cud-chew', gluttony_active: 'gluttony',
+  prankster_active: 'prankster', gale_wings_active: 'gale-wings', triage_active: 'triage'
 };
 const legacyRules = (rules: Rule[]): Rule[] => !rules.some(r => r.event?.id === 'passive' && r.actions?.some(a => LEGACY_FLAG_ABILITIES[a.id]))
   ? rules

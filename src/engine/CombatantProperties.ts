@@ -348,11 +348,6 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
     parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
   },
   {
-    id: 'gale_wings_active',
-    label: 'Gale Wings Active',
-    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
-  },
-  {
     id: 'good_as_gold_active',
     label: 'Good As Gold Active',
     parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
@@ -1098,17 +1093,8 @@ export function getModifiedMovePriority(pokemon: any, move: any, state?: any): n
     }
   };
 
-  // Priority bonuses are passive rules. *_active flags gate on the move here; modify_priority rules
-  // (on the user's ability/item, or on the move's own rules, e.g. Grassy Glide) gate with their conditions.
-  const has = (prop: string) => checkDynamicProperty(pokemon, engineContext, prop);
-  if ((move.type || '').toLowerCase() === 'flying') {
-    if (pokemon && pokemon.current_hp === pokemon.max_hp && has('gale_wings_active')) priority += 1;
-  }
-  if ((move.category || '').toLowerCase() === 'status' && has('prankster_active')) priority += 1;
-  const isHealingMove = moveHasFlag(move, 'heal') ||
-    (move.triggers || []).some((r: any) => r.actions?.some((a: any) => a.id === 'restore_hp'));
-  if (isHealingMove && has('triage_active')) priority += 3;
-
+  // Priority bonuses are modify_priority rules (the user's ability / item: Prankster, Gale Wings, Triage; the move's
+  // own rules: Grassy Glide), gated by their conditions
   for (const p of getMovePassiveParams(pokemon, move, engineContext, 'modify_priority')) {
     priority += Number(p.amount) || 0;
   }
@@ -1158,7 +1144,9 @@ export function lockingStatus(c: any): any {
 export function getMovePassiveParams(user: any, move: any, state: any, actionId: string): any[] {
   if (!move) return [];
   const ctx = { ...(state?.battleEngine ? state : { battleEngine: state || {} }), attacker: user, move, isEvaluatingPassive: true };
-  const out = getPassiveActionParameters(user, ctx, actionId).map(p => p.parameters || {});
+  // a suppressed ability gives nothing (PS Neutralizing Gas / Gastro Acid)
+  const abilityOff = isAbilitySuppressed(user, ctx);
+  const out = getPassiveActionParameters(user, ctx, actionId).filter(p => !(abilityOff && p.source === 'ability')).map(p => p.parameters || {});
   for (const rule of [...(MoveMechanics[moveSlug(move)] || []), ...(move.triggers || [])]) {
     if (rule.event?.id !== 'passive' || !evaluateAllConditions(rule.conditions, user, ctx)) continue;
     for (const a of rule.actions || []) if (a.id === actionId) out.push(a.parameters || {});

@@ -71,7 +71,6 @@ const FLAG_ACTIONS: Record<string, string> = {
   flower_gift_active: 'flower_gift_active',
   flower_veil_active: 'flower_veil_active',
   good_as_gold_active: 'good_as_gold_active',
-  gale_wings_active: 'gale_wings_active',
   block_intimidate: 'block_intimidate',
 };
 
