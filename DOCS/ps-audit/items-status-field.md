@@ -55,6 +55,7 @@ Engine facts these findings rely on (all by inspection):
   - PS: sim/battle-actions.ts hitStepMoveHitLoop: "if (targetHits === 10 && pokemon.hasItem('loadeddice')) targetHits -= this.battle.random(7);". data/items.ts loadeddice.onModifyMove: "if (move.multiaccuracy) { delete move.multiaccuracy;"
   - fix: add a 10-hit floor of 4 and skip multiaccuracy re-checks for the holder.
   - PARTLY f96fffd: Population Bomb 4-10 done; multiaccuracy not modelled (one accuracy roll per move)
+  - FIXED (already e97dbdd, Wave 5): Loaded Dice / Skill Link drop the per-hit re-roll (multi_hit_min / multi_hit_max); regression test Wave7Lows4.test.ts
 
 ### light-ball
 - [wrong-scope] [low] Pikachu forms (caps, etc.) aren't matched because the species_id match is exact.

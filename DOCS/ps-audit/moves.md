@@ -134,6 +134,7 @@ Executor: `rules = moveData.triggers || translateMoveToRules(moveData)`; only if
   - ours: battleSetup.ts:205-208.
   - PS: sim/battle-actions.ts hitStepMoveHitLoop — "if (targetHits === 10 && pokemon.hasItem('loadeddice')) targetHits -= this.battle.random(7);"
   - fix: for 10-hit moves with Loaded Dice, ask for 4-10.
+  - FIXED (already f96fffd): Population Bomb with Loaded Dice asks for 4-10 hits (homebrewParity.test.ts multi_hit_min)
 - [missing-handler] [med] Multi-accuracy moves (Triple Kick, Triple Axel, Population Bomb) use one accuracy roll for all hits; PS re-rolls each hit after the first and stops at the first miss. Triple Kick/Axel power escalation (10/20/30, 20/40/60) is also absent (no basePowerCallback equivalent).
   - ours: TurnMoveExecutor.ts:497-508 "One accuracy roll per target; every hit of a multi-hit move shares it".
   - PS: sim/battle-actions.ts — "// like this (Triple Kick)  if (target && move.multiaccuracy && hit > 1) {" … "if (accuracy !== true && !this.battle.randomChance(accuracy, 100)) break;"; data/moves.ts triplekick "basePowerCallback(pokemon, target, move) { return 10 * move.hit;".
