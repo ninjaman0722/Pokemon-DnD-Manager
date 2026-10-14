@@ -981,7 +981,7 @@ describe('Abilities Backlog Integration Tests', () => {
       const { rolls } = resolveTurn([attacker, defender], [attacker, defender], session, {});
 
       // The resolver asks for the Static roll
-      const staticEvent = rolls.find(e => e.key.startsWith('willTriggerStatic_'));
+      const staticEvent = rolls.find(e => e.key.startsWith('willTriggerAbilityStatus_static_paralyzed_'));
       expect(staticEvent).toBeDefined();
       expect(staticEvent?.chance).toBe(30);
     });
@@ -996,9 +996,9 @@ describe('Abilities Backlog Integration Tests', () => {
       const { rolls } = resolveTurn([attacker, defender], [attacker, defender], session, {});
 
       // Three separate Effect Spore rolls
-      const poisonEvent = rolls.find(e => e.key.includes('willTriggerEffectSpore_poison_'));
-      const paralysisEvent = rolls.find(e => e.key.includes('willTriggerEffectSpore_paralysis_'));
-      const sleepEvent = rolls.find(e => e.key.includes('willTriggerEffectSpore_sleep_'));
+      const poisonEvent = rolls.find(e => e.key.includes('willTriggerAbilityStatus_effectspore_poisoned_'));
+      const paralysisEvent = rolls.find(e => e.key.includes('willTriggerAbilityStatus_effectspore_paralyzed_'));
+      const sleepEvent = rolls.find(e => e.key.includes('willTriggerAbilityStatus_effectspore_asleep_'));
 
       expect(poisonEvent).toBeDefined();
       expect(paralysisEvent).toBeDefined();
@@ -1020,7 +1020,7 @@ describe('Abilities Backlog Integration Tests', () => {
 
       // Set static override to true
       const dmOverrides = {
-        [`willTriggerStatic_defender_on_attacker`]: true
+        [`willTriggerAbilityStatus_static_paralyzed_defender_on_attacker`]: true
       };
 
       const res = resolveTurn([attacker, defender], [attacker, defender], session, dmOverrides);
@@ -1041,9 +1041,9 @@ describe('Abilities Backlog Integration Tests', () => {
 
       // Override only sleep to trigger
       const dmOverrides = {
-        [`willTriggerEffectSpore_sleep_defender_on_attacker`]: true,
-        [`willTriggerEffectSpore_poison_defender_on_attacker`]: false,
-        [`willTriggerEffectSpore_paralysis_defender_on_attacker`]: false
+        [`willTriggerAbilityStatus_effectspore_asleep_defender_on_attacker`]: true,
+        [`willTriggerAbilityStatus_effectspore_poisoned_defender_on_attacker`]: false,
+        [`willTriggerAbilityStatus_effectspore_paralyzed_defender_on_attacker`]: false
       };
 
       const res = resolveTurn([attacker, defender], [attacker, defender], session, dmOverrides);

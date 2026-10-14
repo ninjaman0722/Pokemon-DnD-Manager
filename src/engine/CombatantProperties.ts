@@ -2014,18 +2014,6 @@ export function getAbilityStatusOverrideKey(
   const cleanAb = abilityId.toLowerCase().replace(/[^a-z0-9]/g, '');
   const cleanStatus = statusName.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-  // Legacy compatibility keys (so we don't break existing UI mappings)
-  if (cleanAb === 'static') return `willTriggerStatic_${targetId}_on_${attackerId}`;
-  if (cleanAb === 'flamebody') return `willTriggerFlameBody_${targetId}_on_${attackerId}`;
-  if (cleanAb === 'poisonpoint') return `willTriggerPoisonPoint_${targetId}_on_${attackerId}`;
-  if (cleanAb === 'cutecharm') return `willTriggerCuteCharm_${targetId}_on_${attackerId}`;
-  if (cleanAb === 'effectspore') {
-    if (cleanStatus.includes('poison')) return `willTriggerEffectSpore_poison_${targetId}_on_${attackerId}`;
-    if (cleanStatus.includes('paraly')) return `willTriggerEffectSpore_paralysis_${targetId}_on_${attackerId}`;
-    if (cleanStatus.includes('sleep') || cleanStatus.includes('asleep')) return `willTriggerEffectSpore_sleep_${targetId}_on_${attackerId}`;
-  }
-
-  // Generic key format for all custom and other abilities
   return `willTriggerAbilityStatus_${cleanAb}_${cleanStatus}_${targetId}_on_${attackerId}`;
 }
 

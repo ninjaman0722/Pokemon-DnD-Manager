@@ -92,7 +92,7 @@ describe('TurnPreviewCalculator Engine', () => {
 
     const { rolls } = resolveTurn([pika, eevee], [pika, eevee], { queued_actions: actions, active_pokemon_ids: ['pika', 'eevee'] }, {});
     // Eevee uses physical Tackle on Pika (who has Static), should ask for the Static roll
-    expect(rolls.some(e => e.key === 'willTriggerStatic_pika_on_eevee')).toBe(true);
+    expect(rolls.some(e => e.key === 'willTriggerAbilityStatus_static_paralyzed_pika_on_eevee')).toBe(true);
   });
 
   it('should automate held berry cures like chesto-berry', () => {

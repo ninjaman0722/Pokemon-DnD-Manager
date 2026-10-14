@@ -44,7 +44,7 @@ describe('On-hit rules run only for the Pokémon they belong to (PS onDamagingHi
 
   it("the target's own Static and Rough Skin still react (PS onDamagingHit is the target's handler)", () => {
     const res = run(mon('attacker', 'player', { moves_details: tackle }), mon('target', 'opponent', { ability_id: 'static' }), mon('bystander', 'opponent'));
-    expect(res.rolls.map(r => r.key)).toContain('willTriggerStatic_target_on_attacker');
+    expect(res.rolls.map(r => r.key)).toContain('willTriggerAbilityStatus_static_paralyzed_target_on_attacker');
     const skin = run(mon('attacker', 'player', { moves_details: tackle }), mon('target', 'opponent', { ability_id: 'rough-skin' }), mon('bystander', 'opponent'));
     expect(200 - skin.hpUpdates['attacker']).toBe(25); // PS: source.baseMaxhp / 8 = 25
   });
@@ -52,7 +52,7 @@ describe('On-hit rules run only for the Pokémon they belong to (PS onDamagingHi
   it("the attacker's own Static and Justified don't fire as if it were the one hit", () => {
     const attacker = mon('attacker', 'player', { ability_id: 'static', moves_details: tackle });
     const keys = run(attacker, mon('target', 'opponent'), mon('bystander', 'opponent')).rolls.map(r => r.key);
-    expect(keys.some(k => k.startsWith('willTriggerStatic_'))).toBe(false);
+    expect(keys.some(k => k.startsWith('willTriggerAbilityStatus_static_paralyzed_'))).toBe(false);
 
     // PS data/abilities.ts justified onDamagingHit: the target's Attack rises, never the Dark-move user's
     const dark = mon('attacker', 'player', { ability_id: 'justified', moves_details: bite });

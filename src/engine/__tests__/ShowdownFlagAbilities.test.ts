@@ -95,7 +95,7 @@ describe('contact abilities (PS onDamagingHit + checkMoveMakesContact)', () => {
     }, {});
   };
   it('Static asks for its 30% roll on contact (Tackle, special Grass Knot), never on Earthquake', () => {
-    const staticRoll = (res: any) => res.rolls.some((r: any) => r.key.startsWith('willTriggerStatic_'));
+    const staticRoll = (res: any) => res.rolls.some((r: any) => r.key.startsWith('willTriggerAbilityStatus_static_paralyzed_'));
     expect(staticRoll(run('tackle', 'physical', 'static'))).toBe(true);
     expect(staticRoll(run('grass-knot', 'special', 'static'))).toBe(true);
     expect(staticRoll(run('earthquake', 'physical', 'static'))).toBe(false);

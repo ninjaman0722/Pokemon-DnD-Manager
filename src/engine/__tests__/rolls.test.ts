@@ -164,9 +164,9 @@ describe('The program never rolls', () => {
     const bystander = mon('bystander', 'opponent', { ability_id: 'flame-body' });
     const session = { active_pokemon_ids: ['attacker', 'target', 'bystander'], queued_actions: { attacker: fight('attacker', 'Tackle', ['target']) } };
     const keys = resolveTurn([attacker, target, bystander], [attacker, target, bystander], session, {}).rolls.map(r => r.key);
-    expect(keys).toContain('willTriggerStatic_target_on_attacker');
-    expect(keys).not.toContain('willTriggerStatic_attacker_on_attacker');
-    expect(keys.some(k => k.startsWith('willTriggerFlameBody_'))).toBe(false);
+    expect(keys).toContain('willTriggerAbilityStatus_static_paralyzed_target_on_attacker');
+    expect(keys).not.toContain('willTriggerAbilityStatus_static_paralyzed_attacker_on_attacker');
+    expect(keys.some(k => k.startsWith('willTriggerAbilityStatus_flamebody_'))).toBe(false);
   });
 
   it('dry runs leave the page state untouched', () => {
