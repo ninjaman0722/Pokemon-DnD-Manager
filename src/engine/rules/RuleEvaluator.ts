@@ -1201,7 +1201,7 @@ function layerBoostsOf(type: string, entryOrParams?: any): Record<string, number
 /** The crit volatiles go with copied stat changes (PS transformInto, psychup.onHit, costar.onStart): the user drops its own
  *  Focus Energy / Dragon Cheer / Laser Focus and takes the source's. */
 function copyCritVolatiles(user: any, from: any) {
-  const crit = (s: any) => ['focusenergy', 'dragoncheer', 'laserfocus'].includes(statusId(s.type).replace(/ /g, ''));
+  const crit = (s: any) => statusRules(s?.type).some(r => r.event?.id === 'passive' && r.actions?.some(a => a.id === 'copied_with_boosts'));
   user.status_conditions = [...(user.status_conditions || []).filter((s: any) => !crit(s)),
     ...(from.status_conditions || []).filter(crit).map((s: any) => ({ ...s }))];
 }

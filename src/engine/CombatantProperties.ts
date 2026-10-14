@@ -1118,11 +1118,9 @@ export function getCritChance(attacker: any, target: any, move: any, state?: any
   const context = { ...(state?.battleEngine ? state : { battleEngine: state || {} }), attacker, target, defender: target, move };
   if (checkDynamicProperty(attacker, context, 'always_critical', undefined, context)) return 100;
   let stage = move.critRatio ?? getPsMove(move)?.critRatio ?? 1;
-  for (const act of getPassiveActionParameters(attacker, context, 'boost_critical_stage')) stage += Number(act.parameters?.stages) || 1;
+  // the ability's, item's and statuses' (Focus Energy +2, Dragon Cheer) boost_critical_stage passives
+  for (const act of getHolderPassives(attacker, context, 'boost_critical_stage')) stage += Number(act.parameters?.stages) || 1;
   stage += 2 * getPassiveActionParameters(attacker, context, 'focus_critical_rate').length;
-  const statuses = (attacker?.status_conditions || []).map((s: any) => String(s.type || '').toLowerCase());
-  if (statuses.includes('focus energy')) stage += 2;
-  if (statuses.includes('dragon cheer')) stage += (attacker.types || []).some((t: string) => t.toLowerCase() === 'dragon') ? 2 : 1;
   stage = Math.max(0, Math.min(4, stage));
   return stage === 0 ? 0 : 100 / CRIT_MULT[stage];
 }

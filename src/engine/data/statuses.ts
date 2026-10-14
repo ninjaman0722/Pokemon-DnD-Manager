@@ -290,6 +290,18 @@ const protectVariant = (statusThrough: boolean, punish: Rule['actions']): Rule[]
  * conditions are registered that way) and then the PS id, so every spelling ('Burned', 'burn') finds them.
  */
 export const StatusMechanics: Record<string, Rule[]> = {
+  // PS data/moves.ts focusenergy.condition.onModifyCritRatio: critRatio + 2; dragoncheer: + 2 for a Dragon type, else + 1
+  // (PS reads the type when it starts; here, live). copied_with_boosts: Psych Up / Transform / Costar take them along
+  // with the stat changes (PS transformInto, psychup.onHit, costar.onStart); laserfocus too
+  "focus energy": [
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "boost_critical_stage", parameters: { stages: 2 } }, { id: "copied_with_boosts", parameters: {} }] }
+  ],
+  "dragon cheer": [true, false].map(dragon => ({
+    event: { id: "passive", parameters: {} },
+    conditions: [{ id: "check_type", parameters: { target: "self", operator: dragon ? "Equal To" : "Not Equal To", type_value: "dragon" } }],
+    actions: [{ id: "boost_critical_stage", parameters: { stages: dragon ? 2 : 1 } }, { id: "copied_with_boosts", parameters: {} }]
+  })),
+  "laser focus": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "copied_with_boosts", parameters: {} }] }],
   // PS spikyshield: this.damage(source.baseMaxhp / 8, source, target); banefulbunker / burningbulwark:
   // source.trySetStatus('psn' / 'brn', target); kingsshield / silktrap / obstruct: this.boost({atk: -1} / {spe: -1} /
   // {def: -2}, source, target)

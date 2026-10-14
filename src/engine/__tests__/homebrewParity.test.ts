@@ -556,4 +556,28 @@ describe('homebrew parity for engine properties', () => {
       expect(play({ ability_id: 'none' })).toBe(-1);
     });
   });
+
+  describe('crit-raising statuses are status data (CLEANUP_PLAN 3.6; PS focusenergy / dragoncheer onModifyCritRatio)', () => {
+    afterEach(() => { delete StatusMechanics['sharpened']; });
+    const hit = { name: 'tackle', type: 'normal', category: 'physical', power: 40 };
+    const crit = (statuses: string[], extra: Record<string, any> = {}) =>
+      getCritChance(mon('a', { status_conditions: statuses.map(type => ({ type })), ...extra }), mon('t', { side: 'opponent' }), hit);
+
+    it('official Focus Energy (+2) and Dragon Cheer (+1, +2 for Dragons); a homebrew "Sharpened" status (+1) the same way', () => {
+      expect(crit([])).toBeCloseTo(100 / 24);
+      expect(crit(['Focus Energy'])).toBe(50);
+      expect(crit(['Dragon Cheer'])).toBe(12.5);
+      expect(crit(['Dragon Cheer'], { types: ['Dragon'] })).toBe(50);
+      StatusMechanics['sharpened'] = [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'boost_critical_stage', parameters: { stages: 1 } }, { id: 'copied_with_boosts', parameters: {} }] }];
+      expect(crit(['Sharpened'])).toBe(12.5);
+    });
+
+    it('Psych Up copies statuses marked copied_with_boosts: official Focus Energy and the homebrew one, not others', () => {
+      StatusMechanics['sharpened'] = [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'copied_with_boosts', parameters: {} }] }];
+      const user = mon('u', { status_conditions: [] });
+      const from = mon('f', { side: 'opponent', stat_stages: { attack: 2 }, status_conditions: [{ type: 'Focus Energy' }, { type: 'Sharpened' }, { type: 'Confused' }] });
+      runRules('on_attack_hit', [{ event: { id: 'on_attack_hit' }, conditions: [], actions: [{ id: 'copy_stat_stages', parameters: {} }] }], { attacker: user, target: from, activeCombatants: [user, from], session: {} });
+      expect(user.status_conditions.map((s: any) => s.type)).toEqual(['Focus Energy', 'Sharpened']);
+    });
+  });
 });
