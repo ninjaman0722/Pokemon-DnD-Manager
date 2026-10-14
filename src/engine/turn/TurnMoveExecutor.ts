@@ -33,9 +33,9 @@ import { getMultiHitRange, parentalBondModifier, partyStrikers, rollHitTargets }
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
 import moveGroups from '../data/moveGroups.json';
-import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, isMajorStatus, statusId, hasStatus, statusMatches, moveSlug, isLockedOn } from '../rules/ruleHelpers';
+import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, isMajorStatus, statusId, hasStatus, statusMatches, statusRules, moveSlug, isLockedOn } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
-import { StatusMechanics, StatusDurations } from '../data/statuses';
+import { StatusDurations } from '../data/statuses';
 import { showdownMoveRules, mergeMoveRules } from '../ShowdownMoveRules';
 import { withShowdownData, getPsMove, toPsId, allPsMoveNames, psMoveDetails } from '../psMoves';
 import { getTypeMultiplier } from '../TypeDictionary';
@@ -1361,8 +1361,8 @@ export function executeMoveAction(
       // The target's statuses react to the hit (PS frz.onDamagingHit / onAfterMoveSecondary: a Fire hit or a
       // thawsTarget move thaws it); Mold Breaker doesn't matter to a status
       if ((moveData.category || 'physical').toLowerCase() !== 'status' && target.current_hp > 0) {
-        const statusRules = (target.status_conditions || []).flatMap((s: any) => StatusMechanics[String(s.type || '').toLowerCase()] || []);
-        const thawRes = runRules('on_hit_taken', Array.from(new Set<any>(statusRules)), {
+        const targetStatusRules = (target.status_conditions || []).flatMap((s: any) => statusRules(s.type));
+        const thawRes = runRules('on_hit_taken', Array.from(new Set<any>(targetStatusRules)), {
           attacker: target, target: actor, activeCombatants: activeStates, move: moveData, session, dmOverrides,
           hitResult: shieldBlocked ? 'Blocked' : dmg > 0 ? 'Damaged' : 'None',
           actionDetails: { moveCategory: moveData.category || 'Any', damageTaken: dmg, moveName, move: moveData }

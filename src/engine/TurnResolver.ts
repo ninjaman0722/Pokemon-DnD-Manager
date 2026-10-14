@@ -14,9 +14,9 @@ import {
 import { evaluateAllConditions, broadcastBattleEvent, runRules, hasWhileStatus, itemUsedUp } from './rules/RuleEvaluator';
 
 import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
-import { weatherMatches, isMajorStatus, statusId, hasStatus } from './rules/ruleHelpers';
+import { weatherMatches, isMajorStatus, statusId, statusRules, hasStatus } from './rules/ruleHelpers';
 import { WeatherMechanics, TerrainMechanics, sideConditionsOf, SideConditionMechanics } from './data/fields';
-import { StatusMechanics, StatusDurations, BATON_PASS_NO_COPY } from './data/statuses';
+import { StatusDurations, BATON_PASS_NO_COPY } from './data/statuses';
 import { TrainerSkillMechanics } from './data/skills';
 import { residualOrderOf } from './data/residualOrder';
 
@@ -347,7 +347,7 @@ function runTurn(
       // a status says so with a prevents_switch passive
       const preventsSwitch = (rules: any[]) => rules.some(r => r.event?.id === 'passive' && r.actions?.some((a: any) => a.id === 'prevents_switch'));
       const binding = (actor.status_conditions || []).find((s: any) =>
-        preventsSwitch(StatusMechanics[String(s.type).toLowerCase()] || []) &&
+        preventsSwitch(statusRules(s.type)) &&
         (!s.source_id || activeStates.some((o: any) => o.id === s.source_id && o.current_hp > 0))) ||
         // a side / field condition (Fairy Lock: PS fairylock.condition.onTrapPokemon)
         Object.keys(sideConditionsOf(session, actor.side)).map(type => ({ type: `held by ${type}` })).find(c => preventsSwitch(SideConditionMechanics[c.type.slice(8).toLowerCase()] || []));
@@ -724,7 +724,7 @@ function runTurn(
     // Each status: its countdown and its own effect share its slot (PS: duration-- when its handler comes up)
     for (const cond of [...(c.status_conditions || [])]) {
       const type = cond.type.toLowerCase();
-      const rules = StatusMechanics[type] || [];
+      const rules = statusRules(type);
       const slot = residualOrderOf('status', statusId(cond.type), turnEndRules(rules)[0]);
       addResidual(slot, c, () => {
         if (!c.status_conditions?.includes(cond)) return;

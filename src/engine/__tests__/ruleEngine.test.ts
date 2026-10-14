@@ -22,7 +22,7 @@ describe('rule engine (merged RuleEvaluator)', () => {
 
   it('Toxic deals turns/16 of max HP as plain HP', () => {
     const c = mon('a', { max_hp: 160, current_hp: 160, status_conditions: [{ type: 'badly poisoned', turns_active: 2 }] });
-    runRules('on_turn_end', StatusMechanics['badly poisoned'], { attacker: c, activeCombatants: [c], session: {}, actionDetails: { turnsActive: 2 } });
+    runRules('on_turn_end', StatusMechanics.tox, { attacker: c, activeCombatants: [c], session: {}, actionDetails: { turnsActive: 2 } });
     expect(c.current_hp).toBe(140);
   });
 

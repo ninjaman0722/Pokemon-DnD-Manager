@@ -41,6 +41,7 @@ import {
   storedStatusName,
   statusId,
   statusMatches,
+  statusRules,
   getStatStageValue,
   hasStatus,
   normalizeStatKey,
@@ -49,7 +50,7 @@ import {
   moveHasFlag
 } from './ruleHelpers';
 import { getAbilityTriggers, getItemTriggers } from './triggers';
-import { StatusDurations, StatusMechanics } from '../data/statuses';
+import { StatusDurations } from '../data/statuses';
 import { rollFor, secondaryRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 
 export interface Rule {
@@ -2620,7 +2621,7 @@ const ownedRules = (c: any, abilityIgnored = false): Rule[] => [
   ...getItemTriggers(c),
   ...(c.active_perks || []).flatMap((perk: string) => TrainerSkillMechanics[perk.toLowerCase()] || []),
   // a status's own hit reactions (PS beakblast.condition.onHit: contact burns the attacker)
-  ...(c.status_conditions || []).flatMap((s: any) => StatusMechanics[String(s?.type || '').toLowerCase()] || []).filter((r: Rule) => r.event?.id === 'on_attack_hit')
+  ...(c.status_conditions || []).flatMap((s: any) => statusRules(s?.type)).filter((r: Rule) => r.event?.id === 'on_attack_hit')
 ];
 
 /**

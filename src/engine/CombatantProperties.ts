@@ -4,7 +4,7 @@ import { WeatherMechanics, TerrainMechanics, RoomMechanics, sideConditionRules }
 import { MoveMechanics } from './data/MoveMechanics';
 import { StatusMechanics } from './data/statuses';
 import { TypeEffectiveness, getTypeMultiplier } from './TypeDictionary';
-import { weatherMatches, weatherRuleChain, moveHasFlag, moveSlug, statusMatches, isMajorStatus, statusId } from './rules/ruleHelpers';
+import { weatherMatches, weatherRuleChain, moveHasFlag, moveSlug, statusMatches, isMajorStatus, statusId, statusRules } from './rules/ruleHelpers';
 import { getPsMove, toPsId } from './psMoves';
 import psAbilities from './data/psAbilities.json';
 
@@ -476,7 +476,7 @@ export function getHolderPassives(combatant: any, state: any, actionId: string):
   const baseContext = state ? (state.battleEngine ? state : { battleEngine: state }) : { battleEngine: {} };
   const ctx = { attacker: combatant, target: baseContext.target || baseContext.defender, defender: baseContext.defender || baseContext.target, ...baseContext, isEvaluatingPassive: true };
   const extra = [
-    ...(combatant.status_conditions || []).flatMap((s: any) => StatusMechanics[String(s?.type || '').toLowerCase()] || []),
+    ...(combatant.status_conditions || []).flatMap((s: any) => statusRules(s?.type)),
     ...sideConditionRules(combatant, baseContext.session)
   ].filter((r: any) => r.event?.id === 'passive' && evaluateAllConditions(r.conditions, combatant, ctx))
     .flatMap((r: any) => (r.actions || []).filter((a: any) => a.id === actionId).map((a: any) => ({ parameters: a.parameters, source: 'status' })));
@@ -620,7 +620,7 @@ export function isAbilitySuppressed(combatant: any, state: any): boolean {
   if (!combatant || abilityHas(combatant, 'unsuppressable') || hasAbilityShield(combatant, state)) return false;
   const others = state?.battleEngine?.combatants || state?.combatants || [];
   return (combatant.status_conditions || []).some((s: any) =>
-    (StatusMechanics[(s.type || s || '').toLowerCase()] || []).some(r => r.actions?.some(a => a.id === 'suppress_ability'))
+    statusRules(s.type || s).some(r => r.actions?.some(a => a.id === 'suppress_ability'))
   ) || (!abilityHas(combatant, 'suppress_field_abilities') &&
     others.some((c: any) => c.current_hp > 0 && c.id !== combatant.id && abilityHas(c, 'suppress_field_abilities')));
 }
@@ -730,7 +730,7 @@ export function checkDynamicProperty(
   const statusConditions = combatant.status_conditions || [];
   const statusTriggers = statusConditions.flatMap((cond: any) => {
     const type = (cond.type || cond || '').toLowerCase();
-    return StatusMechanics[type] || [];
+    return statusRules(type);
   });
 
   // 5. Boss status triggers
@@ -832,7 +832,7 @@ export function getPassiveStatModifiers(combatant: any, state: any, statName: st
   const statusConditions = combatant.status_conditions || [];
   const statusTriggers = statusConditions.flatMap((cond: any) => {
     const type = (cond.type || cond || '').toLowerCase();
-    return StatusMechanics[type] || [];
+    return statusRules(type);
   });
 
   const allTriggers = [
@@ -991,7 +991,7 @@ export function getDynamicStabMultiplier(combatant: any, _state: any, context: a
   const statusConditions = combatant.status_conditions || [];
   const statusTriggers = statusConditions.flatMap((cond: any) => {
     const type = (cond.type || cond || '').toLowerCase();
-    return StatusMechanics[type] || [];
+    return statusRules(type);
   });
 
   const allTriggers = [
@@ -1107,9 +1107,9 @@ export function getDamageModifiers(
     const itemRules = holder.held_item_consumed || isMagicRoomActive(state) ? [] : getItemTriggers(holder);
     // A volatile's base-power boost (PS helpinghand.condition.onBasePower); status damage penalties (burn) are
     // applied separately (statusDamageModifiers)
-    const statusRules = (holder.status_conditions || []).flatMap((s: any) => StatusMechanics[String(s?.type || s || '').toLowerCase()] || [])
+    const holderStatusRules = (holder.status_conditions || []).flatMap((s: any) => statusRules(s?.type || s))
       .filter((r: any) => r.event?.parameters?.owner || r.actions?.every((a: any) => a.id === 'multiply_base_power'));
-    for (const rule of [...abilityRules, ...itemRules, ...statusRules]) {
+    for (const rule of [...abilityRules, ...itemRules, ...holderStatusRules]) {
       if (rule.event?.id !== 'passive' && rule.event?.id !== 'on_damage_calculation') continue;
       const actions = (rule.actions || []).filter((a: any) =>
         (a.id === 'multiply_damage' || a.id === 'multiply_base_power' || a.id === 'modify_accuracy') && damageStepOf(a) === step);
@@ -1353,7 +1353,7 @@ export function getCritChance(attacker: any, target: any, move: any, state?: any
  */
 export function lockingStatus(c: any): any {
   return (c?.status_conditions || []).find((s: any) => s?.move && (statusId(s.type) === 'lockedmove' ||
-    (StatusMechanics[String(s.type).toLowerCase()] || []).some((r: any) => r.event?.id === 'passive' && (r.actions || []).some((a: any) => a.id === 'locks_move'))));
+    statusRules(s.type).some((r: any) => r.event?.id === 'passive' && (r.actions || []).some((a: any) => a.id === 'locks_move'))));
 }
 
 export function getMovePassiveParams(user: any, move: any, state: any, actionId: string): any[] {
@@ -1507,7 +1507,7 @@ function checkDynamicAbsorption(combatant: any, state: any, incomingType: string
   const statusConditions = combatant.status_conditions || [];
   const statusTriggers = statusConditions.flatMap((cond: any) => {
     const type = (cond.type || cond || '').toLowerCase();
-    return StatusMechanics[type] || [];
+    return statusRules(type);
   });
 
   // 5. Weather, Terrain, Room

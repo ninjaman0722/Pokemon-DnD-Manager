@@ -8,8 +8,7 @@ import { evaluateMathExpression } from '../utils/formulaEvaluator';
 import FormulaConstants from './data/FormulaConstants.json';
 import { rollFor } from './rolls';
 import { getPsMove } from './psMoves';
-import { StatusMechanics } from './data/statuses';
-import { weatherMatches, weatherRuleChain } from './rules/ruleHelpers';
+import { weatherMatches, weatherRuleChain, statusRules } from './rules/ruleHelpers';
 import { getPassiveActionParameters } from './CombatantProperties';
 import type { DamageStep } from './CombatantProperties';
 
@@ -360,7 +359,7 @@ export function effectiveWeather(state: any, weather?: string, holder?: any): st
 
 /** The status penalties on the attacker's damage (burn): `multiply_damage` on its statuses' passive rules. */
 function statusDamageModifiers(attacker: any, context: any): number[] {
-  const rules = (attacker.status_conditions || []).flatMap((s: any) => StatusMechanics[String(s.type || s || '').toLowerCase()] || []);
+  const rules = (attacker.status_conditions || []).flatMap((s: any) => statusRules(s.type || s));
   return fieldModifiers(rules, 'multiply_damage', attacker, context);
 }
 

@@ -1,9 +1,9 @@
-import { StatusMechanics, StatusDurations } from '../data/statuses';
+import { StatusDurations } from '../data/statuses';
 import { applyRuleUpdates } from './TurnShared';
 import { checkDynamicProperty, resolveCustomAbilityLog, formatAbilityName } from '../CombatantProperties';
 import { runRules, statusTurns } from '../rules/RuleEvaluator';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
-import { statusId } from '../rules/ruleHelpers';
+import { statusId, statusRules } from '../rules/ruleHelpers';
 
 export function checkImmobilization(
   actor: any,
@@ -75,7 +75,7 @@ export function checkImmobilization(
   } else {
     // Generic status immobilization checks via on_before_move trigger, in PS onBeforeMovePriority order (the rule
     // event's `priority`: sleep/freeze 10, flinch 8, taunt 5, confusion 3, attract 2, paralysis 1)
-    const priority = (cond: any) => Math.max(0, ...(StatusMechanics[String(cond.type || cond || '').toLowerCase()] || [])
+    const priority = (cond: any) => Math.max(0, ...(statusRules(cond.type || cond))
       .filter(r => r.event?.id === 'on_before_move').map(r => Number(r.event.parameters?.priority) || 0));
     const activeConditions = [...(actor.status_conditions || [])].sort((a, b) => priority(b) - priority(a));
     const actionDetails: Record<string, any> = {};
@@ -102,7 +102,7 @@ export function checkImmobilization(
           continue;
         }
       }
-      const rules = StatusMechanics[type] || [];
+      const rules = statusRules(type);
       if (rules.length > 0) {
         const ctx = {
           attacker: actor,

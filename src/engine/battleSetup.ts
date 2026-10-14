@@ -1,10 +1,9 @@
 import { MoveMechanics } from './data/MoveMechanics';
 import { buildTurnOrder } from './turnOrder';
 import { getMovePassiveParams, getPassiveActionParameters } from './CombatantProperties';
-import { isMajorStatus, moveHasFlag, statusId, unmimic } from './rules/ruleHelpers';
+import { isMajorStatus, moveHasFlag, statusId, statusRules, unmimic } from './rules/ruleHelpers';
 import { evaluateAllConditions, evaluateFormula } from './rules/RuleEvaluator';
 import { getPsMove, toPsId, withShowdownData } from './psMoves';
-import { StatusMechanics } from './data/statuses';
 import { checkDynamicProperty } from './CombatantProperties';
 import { revertForm } from './formChange';
 import { hasKeyStone } from './transformations';
@@ -408,7 +407,7 @@ export function disabledMoveReason(c: any, moveName: string, detail?: any): stri
   const move = withShowdownData({ name: moveName, ...(detail || c.moves_details?.[moveName] || {}) } as any);
   for (const s of c.status_conditions || []) {
     if (statusId(s.type) === 'disable' && same(s.move || s.disabled_move)) return 'Disabled';
-    for (const rule of StatusMechanics[String(s.type).toLowerCase()] || []) {
+    for (const rule of statusRules(s.type)) {
       const p: any = rule.event?.parameters || {};
       if (rule.event?.id !== 'on_before_move' || !(p.disable_move === true || p.disable_move === 'true')) continue;
       if (!rule.actions?.some((a: any) => a.id === 'skip_turn')) continue;

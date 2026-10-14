@@ -273,6 +273,11 @@ const flinch: Rule[] = [
   }
 ];
 
+/**
+ * Status rules by name. Burn, poison, bad poison, paralysis and infatuation are keyed by their PS id (brn, psn, tox, par,
+ * attract); read them through `statusRules` (rules/ruleHelpers.ts), which tries the lowercased name first (homebrew
+ * conditions are registered that way) and then the PS id, so every spelling ('Burned', 'burn') finds them.
+ */
 export const StatusMechanics: Record<string, Rule[]> = {
   // PS data/moves.ts minimize.condition: onSourceModifyDamage chainModify(2) and onAccuracy true for flags.minimize
   // moves (Stomp, Body Slam, Heavy Slam, Dragon Rush...)
@@ -308,7 +313,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
   ],
   "flinched": flinch,
   "flinch": flinch,
-  "burn": [
+  "brn": [
     {
       event: { id: "passive", parameters: {} },
       conditions: [
@@ -352,75 +357,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "burned": [
-    {
-      event: { id: "passive", parameters: {} },
-      conditions: [
-        {
-          id: "check_move_category",
-          parameters: { operator: "Equal To", value: "physical" }
-        },
-        {
-          id: "check_dynamic_property",
-          parameters: {
-            target: "self",
-            operator: "Not Equal To",
-            property_name: "ignore_status_effect",
-            expected_params: { status: "burn", effect: "attack_penalty" }
-          }
-        },
-        {
-          id: "check_move_name",
-          parameters: { operator: "Not Equal To", value: "Facade" }
-        }
-      ],
-      actions: [
-        {
-          id: "multiply_damage",
-          parameters: { multiplier: 0.5 }
-        }
-      ]
-    },
-    {
-      event: { id: "on_turn_end", parameters: {} },
-      conditions: [],
-      actions: [
-        {
-          id: "deal_damage",
-          parameters: { target: "self", damage_type: "burn", amount: "1/16" }
-        },
-        {
-          id: "display_badge",
-          parameters: { target: "self", amount: "1/16", text: "🔥 [name] takes damage from its burn! (-[amount] HP)" }
-        }
-      ]
-    }
-  ],
-  "poison": [
-    {
-      event: { id: "on_turn_end", parameters: {} },
-      conditions: [
-        {
-          id: "check_dynamic_property",
-          parameters: {
-            property_name: "poison_heal",
-            operator: "Not Equal To"
-          }
-        }
-      ],
-      actions: [
-        {
-          id: "deal_damage",
-          parameters: { target: "self", damage_type: "Percent Max HP", amount: "1/8" }
-        },
-        {
-          id: "display_badge",
-          parameters: { target: "self", amount: "1/8", text: "🤢 [name] is hurt by poison! (-[amount] HP)" }
-        }
-      ]
-    }
-  ],
-  "poisoned": [
+  "psn": [
     {
       event: { id: "on_turn_end", parameters: {} },
       conditions: [
@@ -446,31 +383,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
   ],
   // PS data/conditions.ts tox.onResidual (order 9): stage++ (to 15), damage(clampIntRange(baseMaxhp / 16, 1) * stage);
   // onSwitchIn: stage = 0 (turns_active, reset by handleEntryFieldResolution)
-  "badly poisoned": [
-    {
-      event: { id: "on_turn_end", parameters: {} },
-      conditions: [
-        {
-          id: "check_dynamic_property",
-          parameters: {
-            property_name: "poison_heal",
-            operator: "Not Equal To"
-          }
-        }
-      ],
-      actions: [
-        {
-          id: "deal_damage",
-          parameters: { target: "self", damage_type: "Flat HP", amount: "max(1, floor([user.max_hp] / 16)) * min([status.turns_active], 15)" }
-        },
-        {
-          id: "display_badge",
-          parameters: { target: "self", amount: "max(1, floor([user.max_hp] / 16)) * min([status.turns_active], 15)", text: "💀 [name] takes heavy damage from poison! (-[amount] HP)" }
-        }
-      ]
-    }
-  ],
-  "bad_poison": [
+  "tox": [
     {
       event: { id: "on_turn_end", parameters: {} },
       conditions: [
@@ -498,7 +411,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
   "sleep": sleep,
   "frozen": freeze,
   "freeze": freeze,
-  "infatuated": [
+  "attract": [
     {
       event: { id: "on_before_move", parameters: { priority: 2 } },
       conditions: [
@@ -519,49 +432,7 @@ export const StatusMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "infatuation": [
-    {
-      event: { id: "on_before_move", parameters: { priority: 2 } },
-      conditions: [
-        {
-          id: "check_chance",
-          parameters: { chance: 50.0, override_key: "isImmobilizedByLove" }
-        }
-      ],
-      actions: [
-        {
-          id: "skip_turn",
-          parameters: {}
-        },
-        {
-          id: "display_badge",
-          parameters: { target: "self", text: "💖 [name] is immobilized by love!" }
-        }
-      ]
-    }
-  ],
-  "paralyzed": [
-    {
-      event: { id: "on_before_move", parameters: { priority: 1 } },
-      conditions: [
-        {
-          id: "check_chance",
-          parameters: { chance: 25.0, override_key: "isFullyParalyzed" }
-        }
-      ],
-      actions: [
-        {
-          id: "skip_turn",
-          parameters: {}
-        },
-        {
-          id: "display_badge",
-          parameters: { target: "self", text: "⚡ [name] is fully paralyzed!" }
-        }
-      ]
-    }
-  ],
-  "paralysis": [
+  "par": [
     {
       event: { id: "on_before_move", parameters: { priority: 1 } },
       conditions: [

@@ -1,5 +1,6 @@
 // Small shared helpers for the rule engine and the turn pipeline. They import only data, so anything can use them.
 import { WeatherMechanics } from '../data/fields';
+import { StatusMechanics } from '../data/statuses';
 import type { Rule } from './RuleEvaluator';
 import moveGroups from '../data/moveGroups.json';
 import { getPsMove, type PsMove } from '../psMoves';
@@ -83,6 +84,12 @@ export const statusId = (s: unknown): string => {
   const key = String(s ?? '').toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
   // Protect and its variants ('Spiky Shield Protected'...) share PS's one-turn protect volatile
   return STATUS_IDS[key] || STATUS_IDS[key.replace(/ /g, '')] || (key.endsWith('protected') ? 'protect' : key);
+};
+
+/** A status's StatusMechanics rules: under its lowercased name first (homebrew conditions), else under its PS id. */
+export const statusRules = (s: unknown): Rule[] => {
+  const name = String(s ?? '').toLowerCase();
+  return StatusMechanics[name] || StatusMechanics[statusId(name)] || [];
 };
 
 /** The major statuses (one at a time; PS pokemon.status) by id, with the names the engine stores them under. */

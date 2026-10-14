@@ -5,7 +5,8 @@ import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { calculateBaseRawDamage } from '../DamageCalculator';
 import { getCritChance, isImmuneToStatus } from '../CombatantProperties';
-import { statusMatches, hasStatus } from '../rules/ruleHelpers';
+import { statusMatches, hasStatus, statusRules } from '../rules/ruleHelpers';
+import { StatusMechanics } from '../data/statuses';
 
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -123,5 +124,31 @@ describe('homebrew statuses take the same path', () => {
     }] } });
     const tackle = { name: 'Tackle', type: 'normal', category: 'physical', base_power: 40 };
     expect(getCritChance(user, mon('t', 'opponent', { status_conditions: [st('Badly Poisoned')] }), tackle, { combatants: [user] })).toBe(100);
+  });
+});
+
+describe('StatusMechanics is keyed by PS id; statusRules finds every spelling (CLEANUP_PLAN 2.3)', () => {
+  it('each spelling of burn, poison, bad poison, paralysis and infatuation reads the one entry', () => {
+    for (const [id, names] of [['brn', ['Burned', 'burn', 'burned']], ['psn', ['Poisoned', 'poison']],
+      ['tox', ['Badly Poisoned', 'bad_poison', 'toxic']], ['par', ['Paralyzed', 'paralysis']],
+      ['attract', ['infatuated', 'Infatuation', 'attract']]] as const) {
+      expect(StatusMechanics[id]?.length).toBeGreaterThan(0);
+      for (const name of names) expect(statusRules(name)).toBe(StatusMechanics[id]);
+    }
+    expect(statusRules('Leech Seed')).toBe(StatusMechanics['leech seed']);
+    expect(statusRules('no such status')).toEqual([]);
+  });
+
+  it('a homebrew condition named like an alias wins for its own name and leaves the official entry when removed', () => {
+    const custom = [{ event: { id: 'on_turn_end', parameters: {} }, conditions: [], actions: [] }] as any;
+    const official = StatusMechanics.brn;
+    StatusMechanics['burned'] = custom; // useHomebrewSync registers a 'Burned' condition under its lowercased name
+    try {
+      expect(statusRules('Burned')).toBe(custom);
+      expect(statusRules('burn')).toBe(official);
+    } finally {
+      delete StatusMechanics['burned']; // the hook's cleanup
+    }
+    expect(statusRules('Burned')).toBe(official);
   });
 });

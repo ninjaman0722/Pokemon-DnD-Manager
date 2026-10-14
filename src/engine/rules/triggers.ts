@@ -1,6 +1,6 @@
 import { AbilityMechanics } from '../data/abilities';
 import { ItemMechanics } from '../data/items';
-import { StatusMechanics } from '../data/statuses';
+import { statusRules } from './ruleHelpers';
 import type { Rule } from './RuleEvaluator';
 
 /** A combatant's ability rules: its campaign ability's rules when it has some, otherwise the official ones. */
@@ -11,7 +11,7 @@ export function getAbilityTriggers(c: any): Rule[] {
   return (id && AbilityMechanics[id]) || [];
 }
 
-const statusRules = (c: any): Rule[] => (c?.status_conditions || []).flatMap((s: any) => StatusMechanics[String(s?.type || s || '').toLowerCase()] || []);
+const statusTriggers = (c: any): Rule[] => (c?.status_conditions || []).flatMap((s: any) => statusRules(s?.type || s));
 const hasPassive = (rules: Rule[], actionId: string) => rules.some(r => r.event?.id === 'passive' && r.actions?.some(a => a.id === actionId));
 
 function itemRules(c: any): Rule[] {
@@ -28,7 +28,7 @@ function itemRules(c: any): Rule[] {
  */
 export function ownItemSuppressed(c: any): boolean {
   if (!c) return false;
-  const statuses = statusRules(c);
+  const statuses = statusTriggers(c);
   if (hasPassive(statuses, 'suppress_own_item')) return true;
   if (hasPassive(statuses, 'suppress_ability')) return false;
   return hasPassive(getAbilityTriggers(c), 'suppress_own_item') && !hasPassive(itemRules(c), 'ignores_klutz');
