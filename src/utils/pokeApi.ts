@@ -225,85 +225,77 @@ export const fetchPokemonListWithIds = async (limit = 1025, campaignId?: string)
   }
 };
 
-const buildEvolutionTreeHelper = (chainNode: any, varietiesMap: Record<string, any[]>) => {
+/** Shapes one evolution-tree node (`isBase`: the species itself rather than a regional variant or a form). */
+type EvoNodeOf = (id: string | undefined, rawName: string, isBase: boolean, method: string | null, methodType: string | null) => any;
+
+/**
+ * The one evolution-tree builder (Compendium list and drawer): regional variants get their own branch, Mega /
+ * Gigantamax / Primal forms hang off their (regional) base, and `nodeOf` shapes each node.
+ */
+const buildEvolutionTree = (chainNode: any, varietiesMap: Record<string, any[]>, nodeOf: EvoNodeOf) => {
   if (!chainNode) return [];
 
   const regionalKeywords = ['alola', 'galar', 'hisui', 'paldea'];
   const excludedKeywords = ['totem', 'starter', 'cosplay', 'rockstar', 'belle', 'pop-star', 'phd', 'libre', 'partner', 'cap', 'world'];
   const transformKeywords = ['mega', 'gmax', 'primal'];
+  const idOf = (url: string) => url.split('/').filter(Boolean).pop();
 
   const isValidForm = (v: any) => {
      if (v.is_default) return false;
      return !excludedKeywords.some(kw => v.pokemon.name.includes(kw));
   };
 
-  const buildNodes = (cNode: any) => {
+  const buildNodes = (cNode: any): Record<string, any> => {
     const baseSpeciesName = cNode.species.name;
-    const baseSpeciesId = cNode.species.url.split('/').filter(Boolean).pop();
 
     let method: string | null = null;
     let methodType: string | null = null;
 
     if (cNode.evolution_details && cNode.evolution_details.length > 0) {
       const details = cNode.evolution_details[0];
-      if (details.item) { methodType = 'item'; method = details.item.name.replace(/-/g, ' '); } 
-      else if (details.min_happiness) { methodType = 'happiness'; method = 'Friendship'; } 
-      else if (details.trigger?.name === 'trade') { methodType = 'trade'; method = 'Trade'; } 
-      else if (details.min_level) { methodType = 'level'; method = `Lv. ${details.min_level}`; } 
+      if (details.item) { methodType = 'item'; method = details.item.name.replace(/-/g, ' '); }
+      else if (details.min_happiness) { methodType = 'happiness'; method = 'Friendship'; }
+      else if (details.trigger?.name === 'trade') { methodType = 'trade'; method = 'Trade'; }
+      else if (details.min_level) { methodType = 'level'; method = `Lv. ${details.min_level}`; }
       else { methodType = 'other'; method = 'Evolves'; }
     }
 
-    const myNodes: Record<string, any> = {
-      base: {
-        id: baseSpeciesId, name: baseSpeciesName, rawName: baseSpeciesName,
-        method, methodType, evolves_to: []
-      }
-    };
+    const myNodes: Record<string, any> = { base: nodeOf(idOf(cNode.species.url), baseSpeciesName, true, method, methodType) };
 
     const myVarieties = varietiesMap[baseSpeciesName] || [];
 
-    // Map regional variants
-    myVarieties.filter(isValidForm).forEach(v => {
+    // Regional variants
+    myVarieties.filter(isValidForm).forEach((v: any) => {
       const vName = v.pokemon.name;
       const region = regionalKeywords.find(kw => vName.includes(`-${kw}`));
-      if (region) {
-        myNodes[region] = {
-          id: v.pokemon.url.split('/').filter(Boolean).pop(),
-          name: vName.replace(/-/g, ' '), rawName: vName,
-          method: method, methodType: methodType, evolves_to: []
-        };
-      }
+      if (region) myNodes[region] = nodeOf(idOf(v.pokemon.url), vName, false, method, methodType);
     });
 
-    // Map Transformations (Megas/Gmax)
-    myVarieties.filter(isValidForm).forEach(v => {
+    // Transformations (Mega / Gigantamax / Primal)
+    myVarieties.filter(isValidForm).forEach((v: any) => {
       const vName = v.pokemon.name;
       if (transformKeywords.some(kw => vName.includes(`-${kw}`))) {
         const formType = vName.includes('mega') ? 'Mega' : vName.includes('gmax') ? 'Gigantamax' : 'Primal';
         const region = regionalKeywords.find(kw => vName.includes(`-${kw}`));
         const targetNode = (region && myNodes[region]) ? myNodes[region] : myNodes.base;
-        targetNode.evolves_to.push({
-          id: v.pokemon.url.split('/').filter(Boolean).pop(),
-          name: vName.replace(/-/g, ' '), rawName: vName,
-          method: formType, methodType: 'form', evolves_to: []
-        });
+        targetNode.evolves_to.push(nodeOf(idOf(v.pokemon.url), vName, false, formType, 'form'));
       }
     });
 
-    // Process deep children
+    // Deeper stages
     if (cNode.evolves_to && cNode.evolves_to.length > 0) {
-      cNode.evolves_to.forEach(childChain => {
+      cNode.evolves_to.forEach((childChain: any) => {
         const childNodes = buildNodes(childChain);
-        
+
         if (childNodes.base) myNodes.base.evolves_to.push(childNodes.base);
 
         Object.keys(childNodes).forEach(region => {
           if (region === 'base') return;
           const childRegNode = childNodes[region];
           if (myNodes[region]) {
-            myNodes[region].evolves_to.push(childRegNode); 
+            myNodes[region].evolves_to.push(childRegNode);
           } else {
-            myNodes.base.evolves_to.push(childRegNode); 
+            myNodes.base.evolves_to.push(childRegNode);
           }
         });
       });
@@ -311,9 +303,12 @@ const buildEvolutionTreeHelper = (chainNode: any, varietiesMap: Record<string, a
     return myNodes;
   };
 
-  const allNodes = buildNodes(chainNode);
-  return Object.values(allNodes); 
+  return Object.values(buildNodes(chainNode));
 };
+
+/** Compendium list nodes: raw names (variants with spaces), no sprite. */
+const listEvoNode: EvoNodeOf = (id, rawName, isBase, method, methodType) =>
+  ({ id, name: isBase ? rawName : rawName.replace(/-/g, ' '), rawName, method, methodType, evolves_to: [] });
 
 export const fetchSpeciesAndEvolutionChain = async (speciesIdOrName: string) => {
   try {
@@ -345,7 +340,7 @@ export const fetchSpeciesAndEvolutionChain = async (speciesIdOrName: string) => 
           if (species && species.name) varietiesMap[species.name] = species.varieties;
         });
 
-        evolutionTrees = buildEvolutionTreeHelper(evoData.chain, varietiesMap);
+        evolutionTrees = buildEvolutionTree(evoData.chain, varietiesMap, listEvoNode);
       }
     }
 
@@ -1065,107 +1060,18 @@ const fetchVarietiesMap = async (speciesUrls: string[]) => {
   return varietiesMap;
 };
 
-const buildOfficialEvolutionTree = (chainNode: any, varietiesMap: Record<string, any[]>): EvoTreeNode[] => {
-  if (!chainNode) return [];
-
-  const regionalKeywords = ['alola', 'galar', 'hisui', 'paldea'];
-  const excludedKeywords = ['totem', 'starter', 'cosplay', 'rockstar', 'belle', 'pop-star', 'phd', 'libre', 'partner', 'cap', 'world'];
-  const transformKeywords = ['mega', 'gmax', 'primal'];
-
-  const isValidForm = (v: any) => {
-     if (v.is_default) return false;
-     return !excludedKeywords.some(kw => v.pokemon.name.includes(kw));
-  };
-
-  const buildNodes = (cNode: any): Record<string, EvoTreeNode> => {
-    const baseSpeciesName = cNode.species.name;
-    const baseSpeciesId = cNode.species.url.split('/').filter(Boolean).pop() || '';
-
-    let method = '';
-    let methodType = '';
-
-    if (cNode.evolution_details && cNode.evolution_details.length > 0) {
-      const details = cNode.evolution_details[0];
-      if (details.item) { methodType = 'item'; method = details.item.name.replace(/-/g, ' '); } 
-      else if (details.min_happiness) { methodType = 'happiness'; method = 'Friendship'; } 
-      else if (details.trigger?.name === 'trade') { methodType = 'trade'; method = 'Trade'; } 
-      else if (details.min_level) { methodType = 'level'; method = `Lv. ${details.min_level}`; } 
-      else { methodType = 'other'; method = 'Evolves'; }
-    }
-
-    const myNodes: Record<string, EvoTreeNode> = {
-      base: {
-        id: baseSpeciesId,
-        name: baseSpeciesName.charAt(0).toUpperCase() + baseSpeciesName.slice(1),
-        rawName: baseSpeciesName,
-        sprite_url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${baseSpeciesId}.png`,
-        method: method || undefined,
-        methodType: methodType || undefined,
-        evolves_to: []
-      }
-    };
-
-    const myVarieties = varietiesMap[baseSpeciesName] || [];
-
-    myVarieties.filter(isValidForm).forEach((v: any) => {
-      const vName = v.pokemon.name;
-      const region = regionalKeywords.find(kw => vName.includes(`-${kw}`));
-      if (region) {
-        const vId = v.pokemon.url.split('/').filter(Boolean).pop() || '';
-        myNodes[region] = {
-          id: vId,
-          name: vName.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
-          rawName: vName,
-          sprite_url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${vId}.png`,
-          method: method || undefined,
-          methodType: methodType || undefined,
-          evolves_to: []
-        };
-      }
-    });
-
-    myVarieties.filter(isValidForm).forEach((v: any) => {
-      const vName = v.pokemon.name;
-      if (transformKeywords.some(kw => vName.includes(`-${kw}`))) {
-        const formType = vName.includes('mega') ? 'Mega' : vName.includes('gmax') ? 'Gigantamax' : 'Primal';
-        const region = regionalKeywords.find(kw => vName.includes(`-${kw}`));
-        const targetNode = (region && myNodes[region]) ? myNodes[region] : myNodes.base;
-        const vId = v.pokemon.url.split('/').filter(Boolean).pop() || '';
-        targetNode.evolves_to.push({
-          id: vId,
-          name: vName.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
-          rawName: vName,
-          sprite_url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${vId}.png`,
-          method: formType,
-          methodType: 'form',
-          evolves_to: []
-        });
-      }
-    });
-
-    if (cNode.evolves_to && cNode.evolves_to.length > 0) {
-      cNode.evolves_to.forEach((childChain: any) => {
-        const childNodes = buildNodes(childChain);
-        
-        if (childNodes.base) myNodes.base.evolves_to.push(childNodes.base);
-
-        Object.keys(childNodes).forEach(region => {
-          if (region === 'base') return;
-          const childRegNode = childNodes[region];
-          if (myNodes[region]) {
-            myNodes[region].evolves_to.push(childRegNode); 
-          } else {
-            myNodes.base.evolves_to.push(childRegNode); 
-          }
-        });
-      });
-    }
-    return myNodes;
-  };
-
-  const allNodes = buildNodes(chainNode);
-  return Object.values(allNodes); 
-};
+/** Drawer nodes: capitalised names and a sprite. */
+const drawerEvoNode: EvoNodeOf = (id, rawName, isBase, method, methodType): EvoTreeNode => ({
+  id: id || '',
+  name: isBase
+    ? rawName.charAt(0).toUpperCase() + rawName.slice(1)
+    : rawName.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
+  rawName,
+  sprite_url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id || ''}.png`,
+  method: method || undefined,
+  methodType: methodType || undefined,
+  evolves_to: []
+});
 
 export const fetchEvolutionTree = async (speciesName: string, campaignId?: string): Promise<EvoTreeNode[]> => {
   const rootName = await getRootSpeciesName(speciesName, campaignId);
@@ -1202,7 +1108,7 @@ export const fetchEvolutionTree = async (speciesName: string, campaignId?: strin
     collectUrls(chainData.chain);
 
     const varietiesMap = await fetchVarietiesMap(speciesUrls);
-    const trees = buildOfficialEvolutionTree(chainData.chain, varietiesMap);
+    const trees: EvoTreeNode[] = buildEvolutionTree(chainData.chain, varietiesMap, drawerEvoNode);
 
     const injectCustomEvolutions = async (node: EvoTreeNode) => {
       const customList = campaignId ? await getCachedCustomPokemonList(campaignId) : [];
