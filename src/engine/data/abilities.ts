@@ -1,5 +1,326 @@
 import type { Rule } from '../rules/RuleEvaluator';
 
+// PS data/abilities.ts aerilate / galvanize / pixilate / refrigerate: Normal moves become `type` (not the
+// variable-type moves) with a 4915/4096 base-power boost
+const ateAbility = (type: string): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [
+      { id: "check_move_name", parameters: { operator: "Not Equal To", value: "Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball" } }
+    ],
+    actions: [{ id: "convert_move_type", parameters: { from_type: "normal", to_type: type } }]
+  },
+  {
+    event: { id: "passive", parameters: { owner: "Attacker" } },
+    conditions: [
+      { id: "check_original_move_type", parameters: { operator: "Equal To", value: "normal" } },
+      { id: "check_move_name", parameters: { operator: "Not Equal To", value: "Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball" } }
+    ],
+    actions: [{ id: "multiply_damage", parameters: { multiplier: "4915/4096", step: "Base Power" } }]
+  }
+];
+
+// PS data/abilities.ts blaze / overgrow / swarm / torrent: `type` moves x1.5 at the Attack step at 1/3 HP or less
+const pinchTypeBoost = (type: string): Rule[] => [
+  {
+    event: { id: "passive", parameters: { owner: "Attacker" } },
+    conditions: [
+      { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", value: 33.3334 } },
+      { id: "check_move_type", parameters: { operator: "Equal To", value: type } }
+    ],
+    actions: [{ id: "multiply_damage", parameters: { multiplier: 1.5, step: "Attack" } }]
+  }
+];
+
+// PS data/abilities.ts cutecharm / flamebody / poisonpoint / static: a contact hit on the holder may give the
+// attacker `status` (30%)
+const contactStatus = (status: string): Rule[] => [
+  {
+    event: { id: "on_attack_hit", parameters: { owner: "Target" } },
+    conditions: [{ id: "check_move_flag", parameters: { operator: "Equal To", flag_value: "contact" } }],
+    actions: [
+      { id: "apply_status", parameters: { target: "attacker", status_name: status, chance: 30, is_secondary: false } }
+    ]
+  }
+];
+
+// PS data/abilities.ts armortail / dazzling / queenlymajesty: foes' priority moves fail against the holder's side
+const priorityBlock = (): Rule[] => [
+  {
+    event: { id: "on_before_move_execution", parameters: {} },
+    conditions: [
+      { id: "check_attacker_is_enemy", parameters: { operator: "Equal To" } },
+      { id: "check_move_priority", parameters: { operator: "Greater Than", value: 0 } },
+      { id: "check_target_relationship", parameters: { operator: "Equal To", value: "Self or Ally" } }
+    ],
+    actions: [
+      { id: "block_move", parameters: { log_text: "[attacker]'s [move] was blocked by [name]'s [ability]!" } }
+    ]
+  }
+];
+
+// PS data/abilities.ts embodyaspect*: Ogerpon's Tera form raises `stat` by 1 on entry
+const embodyAspect = (stat: string): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [],
+    actions: [{ id: "cannot_be_copied", parameters: {} }]
+  },
+  {
+    event: { id: "on_enter_field", parameters: {} },
+    conditions: [],
+    actions: [{ id: "modify_stat", parameters: { target: "self", stat, stages: 1 } }]
+  }
+];
+
+// PS data/abilities.ts beadsofruin / swordofruin / tabletsofruin / vesselofruin: every other active Pokémon's
+// `stat` x0.75
+const ruinAbility = (stat: string, wonderRoomSwap: boolean): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [],
+    actions: [
+      { id: "stat_aura", parameters: { stat, multiplier: 0.75, target: "all-other-combatants", exclude_same_ability: true, wonder_room_swap: wonderRoomSwap } }
+    ]
+  }
+];
+
+// PS data/abilities.ts filter / prismarmor / solidrock: super-effective hits on the holder deal 0.75x
+const superEffectiveFilter = (): Rule[] => [
+  {
+    event: { id: "passive", parameters: { owner: "Target" } },
+    conditions: [{ id: "check_type_effectiveness", parameters: { operator: "Super Effective" } }],
+    actions: [{ id: "multiply_damage", parameters: { multiplier: 0.75, step: "Damage" } }]
+  }
+];
+
+// PS data/abilities.ts chlorophyll / slushrush / swiftswim: 2x Speed in `weather`
+const weatherSpeed = (weather: string): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [{ id: "check_weather", parameters: { operator: "Equal To", weather_value: weather } }],
+    actions: [{ id: "multiply_stat", parameters: { stat: "Speed", multiplier: 2 } }]
+  }
+];
+
+// PS data/abilities.ts sandveil / snowcloak: evasion up in `weather`, immune to its damage
+const weatherEvasion = (weather: string, immunity: string): Rule[] => [
+  {
+    event: { id: "passive", parameters: { owner: "Target" } },
+    conditions: [{ id: "check_weather", parameters: { operator: "Equal To", weather_value: weather } }],
+    actions: [{ id: "modify_accuracy", parameters: { multiplier: "3277/4096" } }]
+  },
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [],
+    actions: [{ id: "immunity", parameters: { immunity_type: immunity } }]
+  }
+];
+
+// PS data/abilities.ts powerofalchemy / receiver: copies a fainted ally's ability
+const copyFaintedAllyAbility = (): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [],
+    actions: [{ id: "cannot_be_copied", parameters: {} }]
+  },
+  {
+    event: { id: "on_ally_faint", parameters: {} },
+    conditions: [
+      { id: "check_dynamic_property", parameters: { target: "target", property_name: "cannot_be_copied", operator: "Not Equal To" } }
+    ],
+    actions: [{ id: "set_ability", parameters: { target: "self", from: "target" } }]
+  }
+];
+
+// PS data/abilities.ts plus / minus: 1.5x Sp. Atk while an ally has Plus or Minus
+const plusMinus = (): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [
+      { id: "check_ability", parameters: { target: "other_allies", operator: "Equal To", value: "plus,minus" } }
+    ],
+    actions: [{ id: "multiply_stat", parameters: { target: "self", stat: "Sp. Atk", multiplier: 1.5 } }]
+  }
+];
+
+// PS data/abilities.ts justified / watercompaction: hit by a `type` move, raise `stat` by `stages`
+const hitByTypeBoost = (type: string, stat: string, stages: number): Rule[] => [
+  {
+    event: { id: "on_attack_hit", parameters: { owner: "Target" } },
+    conditions: [{ id: "check_move_type", parameters: { operator: "Equal To", value: type } }],
+    actions: [{ id: "modify_stat", parameters: { target: "self", stat, stages } }]
+  }
+];
+
+// PS data/abilities.ts gooey / tanglinghair: a contact hit lowers the attacker's Speed by 1
+const contactSpeedDrop = (): Rule[] => [
+  {
+    event: { id: "on_attack_hit", parameters: { owner: "Target" } },
+    conditions: [{ id: "check_move_flag", parameters: { operator: "Equal To", flag_value: "contact" } }],
+    actions: [{ id: "modify_stat", parameters: { target: "attacker", stat: "Speed", stages: -1 } }]
+  }
+];
+
+// PS data/abilities.ts chillingneigh / grimneigh / moxie: +1 `stat` after a KO
+const koBoost = (stat: string): Rule[] => [
+  {
+    event: { id: "on_fainting", parameters: {} },
+    conditions: [{ id: "check_is_attacker", parameters: {} }],
+    actions: [{ id: "modify_stat", parameters: { target: "self", stat, stages: 1 } }]
+  }
+];
+
+// PS data/abilities.ts asoneglastrier / asonespectrier: Unnerve plus Chilling / Grim Neigh (`stat`)
+const asOne = (stat: string): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [],
+    actions: [{ id: "block_item_effect", parameters: { item_tag: "berry" } }]
+  },
+  {
+    event: { id: "on_fainting", parameters: {} },
+    conditions: [{ id: "check_is_attacker", parameters: {} }],
+    actions: [{ id: "modify_stat", parameters: { target: "self", stat, stages: 1 } }]
+  }
+];
+
+// PS data/abilities.ts lightningrod / stormdrain onTryHit: a `type` move -> boost spa +1; onAnyRedirectTarget draws
+// `type` moves
+const redirectAbsorb = (type: string): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [],
+    actions: [
+      { id: "absorb_damage", parameters: { type, effect: "Nullify Only", boost_stat: "Sp. Atk", boost_stages: 1, redirect: true } }
+    ]
+  }
+];
+
+// PS data/abilities.ts illuminate / keeneye (and mindseye): accuracy can't be lowered, ignores evasion
+const accuracyGuard = (): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [],
+    actions: [{ id: "immunity", parameters: { target: "self", immunity_type: "Stat Changes", stat: "Accuracy" } }]
+  },
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [],
+    actions: [{ id: "ignore_evasion", parameters: {} }]
+  }
+];
+
+// PS data/abilities.ts motordrive / wellbakedbody onTryHit: a `type` move -> boost `stat` by `stages`, return null
+const absorbBoost = (type: string, stat: string, stages: number): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [],
+    actions: [
+      { id: "absorb_damage", parameters: { type, effect: "Nullify Only", boost_stat: stat, boost_stages: stages } }
+    ]
+  }
+];
+
+// PS data/abilities.ts ironbarbs / roughskin: a contact hit costs the attacker 1/8 of its max HP
+const contactRecoil = (): Rule[] => [
+  {
+    event: { id: "on_turn_start", parameters: {} },
+    conditions: [],
+    actions: [
+      { id: "display_badge", parameters: { text: "[name]'s skin is rough, threatening anyone making contact!" } }
+    ]
+  },
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [],
+    actions: [{ id: "contact_recoil", parameters: { percent: 12.5 } }]
+  }
+];
+
+// PS data/abilities.ts darkaura / fairyaura: `type` moves of every active Pokémon get the aura boost
+const auraAbility = (type: string): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [],
+    actions: [{ id: "mold_breaker_immune", parameters: {} }]
+  },
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [],
+    actions: [{ id: "apply_aura", parameters: { move_type: type, multiplier: 1.33 } }]
+  }
+];
+
+// PS data/abilities.ts multiscale / shadowshield: half damage taken at full HP
+const fullHpHalve = (): Rule[] => [
+  {
+    event: { id: "passive", parameters: { owner: "Target" } },
+    conditions: [
+      { id: "check_is_target", parameters: {} },
+      { id: "check_hp_percent", parameters: { operator: "Equal To", value: 100 } }
+    ],
+    actions: [{ id: "multiply_damage", parameters: { multiplier: 0.5, step: "Damage" } }]
+  }
+];
+
+// PS data/abilities.ts moldbreaker / teravolt / turboblaze onModifyMove: move.ignoreAbility = true (breakable
+// abilities); onStart announces it with `text`
+const moldBreaker = (text: string): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [],
+    actions: [{ id: "bypass_abilities", parameters: {} }]
+  },
+  {
+    event: { id: "on_enter_field", parameters: {} },
+    conditions: [],
+    actions: [{ id: "display_badge", parameters: { text } }]
+  }
+];
+
+// PS data/abilities.ts dauntlessshield / intrepidsword: +1 `stat` on entry
+const heroEntryBoost = (text: string, stat: string): Rule[] => [
+  {
+    event: { id: "on_enter_field", parameters: {} },
+    conditions: [],
+    actions: [
+      { id: "display_badge", parameters: { text } },
+      { id: "modify_stat", parameters: { target: "self", stat, stages: 1 } }
+    ],
+    once: true
+  }
+];
+
+// PS data/abilities.ts flareboost / marvelscale / toxicboost: `stat` x1.5 while the status condition holds
+const statusStatBoost = (operator: string, status: string, stat: string): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [{ id: "check_status", parameters: { target: "self", operator, status_value: status } }],
+    actions: [{ id: "multiply_stat", parameters: { target: "self", stat, multiplier: 1.5 } }]
+  }
+];
+
+// PS data/abilities.ts dragonsmaw / rockypayload / steelworker / transistor (Attack step), steelyspirit
+// (the side's Base Power): `type` moves x`multiplier`
+const typeAttackBoost = (owner: string, type: string, multiplier: number | string, step: string): Rule[] => [
+  {
+    event: { id: "passive", parameters: { owner } },
+    conditions: [{ id: "check_move_type", parameters: { operator: "Equal To", value: type } }],
+    actions: [{ id: "multiply_damage", parameters: { multiplier, step } }]
+  }
+];
+
+// PS data/abilities.ts lingeringaroma / mummy (`give`) / wanderingspirit (`swap`): a contact hit gives the
+// holder's ability to the attacker, or swaps the two
+const contactAbilityChange = (mode: string): Rule[] => [
+  {
+    event: { id: "on_attack_hit", parameters: { owner: "Target" } },
+    conditions: [{ id: "check_move_flag", parameters: { operator: "Equal To", flag_value: "contact" } }],
+    actions: [{ id: "spread_ability", parameters: { mode } }]
+  }
+];
+
 export const AbilityMechanics: Record<string, Rule[]> = {
   "adaptability": [
     {
@@ -16,65 +337,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "aerilate": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_name",
-          "parameters": {
-            "operator": "Not Equal To",
-            "value": "Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "convert_move_type",
-          "parameters": {
-            "from_type": "normal",
-            "to_type": "flying"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Attacker"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_original_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "normal"
-          }
-        },
-        {
-          "id": "check_move_name",
-          "parameters": {
-            "operator": "Not Equal To",
-            "value": "Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": "4915/4096",
-            "step": "Base Power"
-          }
-        }
-      ]
-    }
-  ],
+  "aerilate": ateAbility("flying"),
   "aftermath": [
     {
       "event": {
@@ -289,44 +552,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "armor-tail": [
-    {
-      "event": {
-        "id": "on_before_move_execution",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_attacker_is_enemy",
-          "parameters": {
-            "operator": "Equal To"
-          }
-        },
-        {
-          "id": "check_move_priority",
-          "parameters": {
-            "operator": "Greater Than",
-            "value": 0
-          }
-        },
-        {
-          "id": "check_target_relationship",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Self or Ally"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "block_move",
-          "parameters": {
-            "log_text": "[attacker]'s [move] was blocked by [name]'s [ability]!"
-          }
-        }
-      ]
-    }
-  ],
+  "armor-tail": priorityBlock(),
   "aroma-veil": [
     // PS aromaveil onAllyTryAddVolatile
     {
@@ -360,84 +586,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "actions": [{ "id": "immunity", "parameters": { "immunity_type": "Status Conditions", "status": "torment", "protects_allies": true } }]
     }
   ],
-  "as-one-glastrier": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "block_item_effect",
-          "parameters": {
-            "item_tag": "berry"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_fainting",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_is_attacker",
-          "parameters": {}
-        }
-      ],
-      "actions": [
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Attack",
-            "stages": 1
-          }
-        }
-      ]
-    }
-  ],
-  "as-one-spectrier": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "block_item_effect",
-          "parameters": {
-            "item_tag": "berry"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_fainting",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_is_attacker",
-          "parameters": {}
-        }
-      ],
-      "actions": [
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Special Attack",
-            "stages": 1
-          }
-        }
-      ]
-    }
-  ],
+  "as-one-glastrier": asOne("Attack"),
+  "as-one-spectrier": asOne("Special Attack"),
   "aura-break": [
     {
       "event": {
@@ -641,27 +791,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "once": true
     }
   ],
-  "beads-of-ruin": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "stat_aura",
-          "parameters": {
-            "stat": "special-defense",
-            "multiplier": 0.75,
-            "target": "all-other-combatants",
-            "exclude_same_ability": true,
-            "wonder_room_swap": true
-          }
-        }
-      ]
-    }
-  ],
+  "beads-of-ruin": ruinAbility("special-defense", true),
   "beast-boost": [
     {
       "event": {
@@ -738,42 +868,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "blaze": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Attacker"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_hp_percent",
-          "parameters": {
-            "target": "self",
-            "operator": "Less Than or Equal To",
-            "value": 33.3334
-          }
-        },
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "fire"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 1.5,
-            "step": "Attack"
-          }
-        }
-      ]
-    }
-  ],
+  "blaze": pinchTypeBoost("fire"),
   "bulletproof": [
     {
       "event": {
@@ -822,56 +917,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "chilling-neigh": [
-    {
-      "event": {
-        "id": "on_fainting",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_is_attacker",
-          "parameters": {}
-        }
-      ],
-      "actions": [
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Attack",
-            "stages": 1
-          }
-        }
-      ]
-    }
-  ],
-  "chlorophyll": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_weather",
-          "parameters": {
-            "operator": "Equal To",
-            "weather_value": "Sunshine"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_stat",
-          "parameters": {
-            "stat": "Speed",
-            "multiplier": 2
-          }
-        }
-      ]
-    }
-  ],
+  "chilling-neigh": koBoost("Attack"),
+  "chlorophyll": weatherSpeed("Sunshine"),
   "clear-body": [
     {
       "event": {
@@ -1135,36 +1182,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "cute-charm": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_move_flag",
-          "parameters": {
-            "operator": "Equal To",
-            "flag_value": "contact"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "apply_status",
-          "parameters": {
-            "target": "attacker",
-            "status_name": "infatuated",
-            "chance": 30,
-            "is_secondary": false
-          }
-        }
-      ]
-    }
-  ],
+  "cute-charm": contactStatus("infatuated"),
   "damp": [
     {
       "event": {
@@ -1201,101 +1219,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "dark-aura": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "mold_breaker_immune",
-          "parameters": {}
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "apply_aura",
-          "parameters": {
-            "move_type": "dark",
-            "multiplier": 1.33
-          }
-        }
-      ]
-    }
-  ],
-  "dauntless-shield": [
-    {
-      "event": {
-        "id": "on_enter_field",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Defense rose via Dauntless Shield!"
-          }
-        },
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Defense",
-            "stages": 1
-          }
-        }
-      ],
-      "once": true
-    }
-  ],
-  "dazzling": [
-    {
-      "event": {
-        "id": "on_before_move_execution",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_attacker_is_enemy",
-          "parameters": {
-            "operator": "Equal To"
-          }
-        },
-        {
-          "id": "check_move_priority",
-          "parameters": {
-            "operator": "Greater Than",
-            "value": 0
-          }
-        },
-        {
-          "id": "check_target_relationship",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Self or Ally"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "block_move",
-          "parameters": {
-            "log_text": "[attacker]'s [move] was blocked by [name]'s [ability]!"
-          }
-        }
-      ]
-    }
-  ],
+  "dark-aura": auraAbility("dark"),
+  "dauntless-shield": heroEntryBoost("[name]'s Defense rose via Dauntless Shield!", "Defense"),
+  "dazzling": priorityBlock(),
   "defeatist": [
     {
       "event": {
@@ -1500,34 +1426,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "dragons-maw": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Attacker"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "dragon"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 1.5,
-            "step": "Attack"
-          }
-        }
-      ]
-    }
-  ],
+  "dragons-maw": typeAttackBoost("Attacker", "dragon", 1.5, "Attack"),
   "drizzle": [
     {
       "event": {
@@ -1772,25 +1671,13 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   // PS data/abilities.ts embodyaspectcornerstone.onStart: +1 defense each time the Terastallized Ogerpon starts (its Tera form only)
-  "embody-aspect-cornerstone": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "cannot_be_copied", "parameters": {} }] },
-    { "event": { "id": "on_enter_field", "parameters": {} }, "conditions": [], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "defense", "stages": 1 } }] }
-  ],
+  "embody-aspect-cornerstone": embodyAspect("defense"),
   // PS data/abilities.ts embodyaspecthearthflame.onStart: +1 attack each time the Terastallized Ogerpon starts (its Tera form only)
-  "embody-aspect-hearthflame": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "cannot_be_copied", "parameters": {} }] },
-    { "event": { "id": "on_enter_field", "parameters": {} }, "conditions": [], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "attack", "stages": 1 } }] }
-  ],
+  "embody-aspect-hearthflame": embodyAspect("attack"),
   // PS data/abilities.ts embodyaspectteal.onStart: +1 speed each time the Terastallized Ogerpon starts (its Tera form only)
-  "embody-aspect-teal": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "cannot_be_copied", "parameters": {} }] },
-    { "event": { "id": "on_enter_field", "parameters": {} }, "conditions": [], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "speed", "stages": 1 } }] }
-  ],
+  "embody-aspect-teal": embodyAspect("speed"),
   // PS data/abilities.ts embodyaspectwellspring.onStart: +1 special-defense each time the Terastallized Ogerpon starts (its Tera form only)
-  "embody-aspect-wellspring": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "cannot_be_copied", "parameters": {} }] },
-    { "event": { "id": "on_enter_field", "parameters": {} }, "conditions": [], "actions": [{ "id": "modify_stat", "parameters": { "target": "self", "stat": "special-defense", "stages": 1 } }] }
-  ],
+  "embody-aspect-wellspring": embodyAspect("special-defense"),
   "emergency-exit": [
     {
       "event": {
@@ -1806,122 +1693,10 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "fairy-aura": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "mold_breaker_immune",
-          "parameters": {}
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "apply_aura",
-          "parameters": {
-            "move_type": "fairy",
-            "multiplier": 1.33
-          }
-        }
-      ]
-    }
-  ],
-  "filter": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_type_effectiveness",
-          "parameters": {
-            "operator": "Super Effective"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 0.75,
-            "step": "Damage"
-          }
-        }
-      ]
-    }
-  ],
-  "flame-body": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_move_flag",
-          "parameters": {
-            "operator": "Equal To",
-            "flag_value": "contact"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "apply_status",
-          "parameters": {
-            "target": "attacker",
-            "status_name": "burned",
-            "chance": 30,
-            "is_secondary": false
-          }
-        }
-      ]
-    }
-  ],
-  "flare-boost": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_status",
-          "parameters": {
-            "target": "self",
-            "operator": "Specific Status",
-            "status_value": "Burn"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Sp. Atk",
-            "multiplier": 1.5
-          }
-        }
-      ]
-    }
-  ],
+  "fairy-aura": auraAbility("fairy"),
+  "filter": superEffectiveFilter(),
+  "flame-body": contactStatus("burned"),
+  "flare-boost": statusStatBoost("Specific Status", "Burn", "Sp. Atk"),
   "flash-fire": [
     {
       "event": {
@@ -2151,65 +1926,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "galvanize": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_name",
-          "parameters": {
-            "operator": "Not Equal To",
-            "value": "Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "convert_move_type",
-          "parameters": {
-            "from_type": "normal",
-            "to_type": "electric"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Attacker"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_original_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "normal"
-          }
-        },
-        {
-          "id": "check_move_name",
-          "parameters": {
-            "operator": "Not Equal To",
-            "value": "Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": "4915/4096",
-            "step": "Base Power"
-          }
-        }
-      ]
-    }
-  ],
+  "galvanize": ateAbility("electric"),
   "gluttony": [
     {
       "event": {
@@ -2255,35 +1972,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "gooey": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_move_flag",
-          "parameters": {
-            "operator": "Equal To",
-            "flag_value": "contact"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "attacker",
-            "stat": "Speed",
-            "stages": -1
-          }
-        }
-      ]
-    }
-  ],
+  "gooey": contactSpeedDrop(),
   "gorilla-tactics": [
     {
       "event": {
@@ -2362,30 +2051,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "grim-neigh": [
-    {
-      "event": {
-        "id": "on_fainting",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_is_attacker",
-          "parameters": {}
-        }
-      ],
-      "actions": [
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Special Attack",
-            "stages": 1
-          }
-        }
-      ]
-    }
-  ],
+  "grim-neigh": koBoost("Special Attack"),
   "guard-dog": [
     {
       "event": {
@@ -2939,145 +2605,40 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   ],
   "ice-face": [
     {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Ice Face blocks physical hits!"
-          }
-        }
+      event: { id: "on_turn_start", parameters: {} },
+      conditions: [],
+      actions: [{ id: "display_badge", parameters: { text: "[name]'s Ice Face blocks physical hits!" } }]
+    },
+    {
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_form", parameters: { target: "self", operator: "Not Equal To", form_suffix: "-noice" } }
+      ],
+      actions: [
+        { id: "damage_shield", parameters: { recoil_percent: 0, blocked_categories: "physical", log_text: "❄️ [name]'s [ability] took the hit and broke! (Noice Forme)" } }
       ]
     },
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_form",
-          "parameters": {
-            "target": "self",
-            "operator": "Not Equal To",
-            "form_suffix": "-noice"
-          }
-        }
+      event: { id: "on_hit_taken", parameters: { hit_result: "Blocked" } },
+      conditions: [
+        { id: "check_form", parameters: { target: "self", operator: "Not Equal To", form_suffix: "-noice" } }
       ],
-      "actions": [
-        {
-          "id": "damage_shield",
-          "parameters": {
-            "recoil_percent": 0,
-            "blocked_categories": "physical",
-            "log_text": "❄️ [name]'s [ability] took the hit and broke! (Noice Forme)"
-          }
-        }
+      actions: [
+        { id: "change_form", parameters: { target: "self", form_suffix: "-noice", stats: { speed: 130, defense: 70, "special-defense": 50, special_defense: 50 } } }
       ]
     },
-    {
-      "event": {
-        "id": "on_hit_taken",
-        "parameters": {
-          "hit_result": "Blocked"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_form",
-          "parameters": {
-            "target": "self",
-            "operator": "Not Equal To",
-            "form_suffix": "-noice"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "change_form",
-          "parameters": {
-            "target": "self",
-            "form_suffix": "-noice",
-            "stats": {
-              "speed": 130,
-              "defense": 70,
-              "special-defense": 50,
-              "special_defense": 50
-            }
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_weather_change",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_form",
-          "parameters": {
-            "target": "self",
-            "operator": "Equal To",
-            "form_suffix": "-noice"
-          }
-        },
-        {
-          "id": "check_weather",
-          "parameters": {
-            "operator": "Equal To",
-            "weather_value": "Hail"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "change_form",
-          "parameters": {
-            "target": "self",
-            "revert": "True",
-            "log_text": "❄️ [name]'s Ice Face restored its ice mask!"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_enter_field",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_form",
-          "parameters": {
-            "target": "self",
-            "operator": "Equal To",
-            "form_suffix": "-noice"
-          }
-        },
-        {
-          "id": "check_weather",
-          "parameters": {
-            "operator": "Equal To",
-            "weather_value": "Hail"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "change_form",
-          "parameters": {
-            "target": "self",
-            "revert": "True",
-            "log_text": "❄️ [name]'s Ice Face restored its ice mask!"
-          }
-        }
-      ]
-    }
+    ...["on_weather_change", "on_enter_field"].map((id): Rule => (
+      {
+        event: { id, parameters: {} },
+        conditions: [
+          { id: "check_form", parameters: { target: "self", operator: "Equal To", form_suffix: "-noice" } },
+          { id: "check_weather", parameters: { operator: "Equal To", weather_value: "Hail" } }
+        ],
+        actions: [
+          { id: "change_form", parameters: { target: "self", revert: "True", log_text: "❄️ [name]'s Ice Face restored its ice mask!" } }
+        ]
+      }
+    ))
   ],
   "ice-scales": [
     {
@@ -3111,38 +2672,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "illuminate": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "immunity",
-          "parameters": {
-            "target": "self",
-            "immunity_type": "Stat Changes",
-            "stat": "Accuracy"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "ignore_evasion",
-          "parameters": {}
-        }
-      ]
-    }
-  ],
+  "illuminate": accuracyGuard(),
   // PS data/abilities.ts illusion: onBeforeSwitchIn disguise as the last healthy party member, broken by a damaging hit
   // (TurnShared illusion_on_entry, TurnMoveExecutor); flags failroleplay, noreceiver, noentrain, notrace, failskillswap
   "illusion": [
@@ -3306,64 +2836,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "intrepid-sword": [
-    {
-      "event": {
-        "id": "on_enter_field",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Attack rose via Intrepid Sword!"
-          }
-        },
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Attack",
-            "stages": 1
-          }
-        }
-      ],
-      "once": true
-    }
-  ],
-  "iron-barbs": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s skin is rough, threatening anyone making contact!"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "contact_recoil",
-          "parameters": {
-            "percent": 12.5
-          }
-        }
-      ]
-    }
-  ],
+  "intrepid-sword": heroEntryBoost("[name]'s Attack rose via Intrepid Sword!", "Attack"),
+  "iron-barbs": contactRecoil(),
   "iron-fist": [
     {
       "event": {
@@ -3396,67 +2870,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "justified": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Dark"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Attack",
-            "stages": 1
-          }
-        }
-      ]
-    }
-  ],
-  "keen-eye": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "immunity",
-          "parameters": {
-            "target": "self",
-            "immunity_type": "Stat Changes",
-            "stat": "Accuracy"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "ignore_evasion",
-          "parameters": {}
-        }
-      ]
-    }
-  ],
+  "justified": hitByTypeBoost("Dark", "Attack", 1),
+  "keen-eye": accuracyGuard(),
   "klutz": [
     {
       "event": {
@@ -3503,14 +2918,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "light-metal": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "modify_weight", "parameters": { "multiplier": "1/2" } }] }
   ],
-  "lightning-rod": [
-    // PS lightningrod onTryHit: Electric move -> boost spa +1; onAnyRedirectTarget
-    {
-      "event": { "id": "passive", "parameters": {} },
-      "conditions": [],
-      "actions": [{ "id": "absorb_damage", "parameters": { "type": "Electric", "effect": "Nullify Only", "boost_stat": "Sp. Atk", "boost_stages": 1, "redirect": true } }]
-    }
-  ],
+  "lightning-rod": redirectAbsorb("Electric"),
   "limber": [
     {
       "event": {
@@ -3533,33 +2941,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "lingering-aroma": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_move_flag",
-          "parameters": {
-            "operator": "Equal To",
-            "flag_value": "contact"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "spread_ability",
-          "parameters": {
-            "mode": "give"
-          }
-        }
-      ]
-    }
-  ],
+  "lingering-aroma": contactAbilityChange("give"),
   "liquid-ooze": [
     {
       "event": {
@@ -3693,34 +3075,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "actions": [{ "id": "trap_opponents", "parameters": {} }]
     }
   ],
-  "marvel-scale": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_status",
-          "parameters": {
-            "target": "self",
-            "operator": "Not Equal To",
-            "status_value": "No Status"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Defense",
-            "multiplier": 1.5
-          }
-        }
-      ]
-    }
-  ],
+  "marvel-scale": statusStatBoost("Not Equal To", "No Status", "Defense"),
   "mega-launcher": [
     {
       "event": {
@@ -3860,34 +3215,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "minus": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_ability",
-          "parameters": {
-            "target": "other_allies",
-            "operator": "Equal To",
-            "value": "plus,minus"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Sp. Atk",
-            "multiplier": 1.5
-          }
-        }
-      ]
-    }
-  ],
+  "minus": plusMinus(),
   "mirror-armor": [
     {
       "event": {
@@ -3920,19 +3248,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "mold-breaker": [
-    // PS moldbreaker onModifyMove: move.ignoreAbility = true (breakable abilities); onStart announces it
-    {
-      "event": { "id": "passive", "parameters": {} },
-      "conditions": [],
-      "actions": [{ "id": "bypass_abilities", "parameters": {} }]
-    },
-    {
-      "event": { "id": "on_enter_field", "parameters": {} },
-      "conditions": [],
-      "actions": [{ "id": "display_badge", "parameters": { "text": "[name] breaks the mold!" } }]
-    }
-  ],
+  "mold-breaker": moldBreaker("[name] breaks the mold!"),
   "moody": [
     {
       "event": {
@@ -3950,14 +3266,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "motor-drive": [
-    // PS motordrive onTryHit: Electric move -> boost spe +1, return null
-    {
-      "event": { "id": "passive", "parameters": {} },
-      "conditions": [],
-      "actions": [{ "id": "absorb_damage", "parameters": { "type": "Electric", "effect": "Nullify Only", "boost_stat": "Speed", "boost_stages": 1 } }]
-    }
-  ],
+  "motor-drive": absorbBoost("Electric", "Speed", 1),
   "mountaineer": [
     {
       "event": {
@@ -3981,62 +3290,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "moxie": [
-    {
-      "event": {
-        "id": "on_fainting",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_is_attacker",
-          "parameters": {}
-        }
-      ],
-      "actions": [
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Attack",
-            "stages": 1
-          }
-        }
-      ]
-    }
-  ],
-  "multiscale": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_is_target",
-          "parameters": {}
-        },
-        {
-          "id": "check_hp_percent",
-          "parameters": {
-            "operator": "Equal To",
-            "value": 100
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 0.5,
-            "step": "Damage"
-          }
-        }
-      ]
-    }
-  ],
+  "moxie": koBoost("Attack"),
+  "multiscale": fullHpHalve(),
   // PS data/abilities.ts multitype flags: cantsuppress, failroleplay, failskillswap, notrace, noreceiver, noentrain
   "multitype": [
     {"event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "unsuppressable", "parameters": {}}, {"id": "cannot_be_copied", "parameters": {}}]},
@@ -4056,33 +3311,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "mummy": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_move_flag",
-          "parameters": {
-            "operator": "Equal To",
-            "flag_value": "contact"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "spread_ability",
-          "parameters": {
-            "mode": "give"
-          }
-        }
-      ]
-    }
-  ],
+  "mummy": contactAbilityChange("give"),
   "mycelium-might": [
     {
       "event": {
@@ -4438,42 +3667,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "overgrow": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Attacker"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_hp_percent",
-          "parameters": {
-            "target": "self",
-            "operator": "Less Than or Equal To",
-            "value": 33.3334
-          }
-        },
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "grass"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 1.5,
-            "step": "Attack"
-          }
-        }
-      ]
-    }
-  ],
+  "overgrow": pinchTypeBoost("grass"),
   "own-tempo": [
     {
       "event": {
@@ -4608,93 +3802,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "pixilate": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_name",
-          "parameters": {
-            "operator": "Not Equal To",
-            "value": "Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "convert_move_type",
-          "parameters": {
-            "from_type": "normal",
-            "to_type": "fairy"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Attacker"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_original_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "normal"
-          }
-        },
-        {
-          "id": "check_move_name",
-          "parameters": {
-            "operator": "Not Equal To",
-            "value": "Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": "4915/4096",
-            "step": "Base Power"
-          }
-        }
-      ]
-    }
-  ],
-  "plus": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_ability",
-          "parameters": {
-            "target": "other_allies",
-            "operator": "Equal To",
-            "value": "plus,minus"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Sp. Atk",
-            "multiplier": 1.5
-          }
-        }
-      ]
-    }
-  ],
+  "pixilate": ateAbility("fairy"),
+  "plus": plusMinus(),
   "poison-heal": [
     {
       "event": { "id": "passive", "parameters": {} },
@@ -4734,36 +3843,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "poison-point": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_move_flag",
-          "parameters": {
-            "operator": "Equal To",
-            "flag_value": "contact"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "apply_status",
-          "parameters": {
-            "target": "attacker",
-            "status_name": "poisoned",
-            "chance": 30,
-            "is_secondary": false
-          }
-        }
-      ]
-    }
-  ],
+  "poison-point": contactStatus("poisoned"),
   // PS data/abilities.ts poisonpuppeteer.onAnyAfterSetStatus: Pecharunt only; its move's poison / bad poison also confuses
   "poison-puppeteer": [
     { "event": { "id": "passive", "parameters": {} },
@@ -4840,10 +3920,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     }
   ],
   // PS powerofalchemy: the same as Receiver
-  "power-of-alchemy": [
-    {"event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "cannot_be_copied", "parameters": {}}]},
-    {"event": {"id": "on_ally_faint", "parameters": {}}, "conditions": [{"id": "check_dynamic_property", "parameters": {"target": "target", "property_name": "cannot_be_copied", "operator": "Not Equal To"}}], "actions": [{"id": "set_ability", "parameters": {"target": "self", "from": "target"}}]}
-  ],
+  "power-of-alchemy": copyFaintedAllyAbility(),
   // PS data/abilities.ts powerspot.onAllyBasePower: an ally's moves (not the holder's) x5325/4096
   "power-spot": [
     {"event": {"id": "passive", "parameters": {"owner": "Attacker Side"}}, "conditions": [{"id": "check_attacker_is_ally", "parameters": {}}], "actions": [{"id": "multiply_damage", "parameters": {"multiplier": "5325/4096", "step": "Base Power"}}]}
@@ -4911,33 +3988,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "prism-armor": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_type_effectiveness",
-          "parameters": {
-            "operator": "Super Effective"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 0.75,
-            "step": "Damage"
-          }
-        }
-      ]
-    }
-  ],
+  "prism-armor": superEffectiveFilter(),
   // PS data/abilities.ts propellertail.onModifyMove: move.tracksTarget (Follow Me, Rage Powder, Lightning Rod don't redirect)
   "propeller-tail": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "track_target", "parameters": {} }] }
@@ -5162,44 +4213,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "queenly-majesty": [
-    {
-      "event": {
-        "id": "on_before_move_execution",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_attacker_is_enemy",
-          "parameters": {
-            "operator": "Equal To"
-          }
-        },
-        {
-          "id": "check_move_priority",
-          "parameters": {
-            "operator": "Greater Than",
-            "value": 0
-          }
-        },
-        {
-          "id": "check_target_relationship",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Self or Ally"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "block_move",
-          "parameters": {
-            "log_text": "[attacker]'s [move] was blocked by [name]'s [ability]!"
-          }
-        }
-      ]
-    }
-  ],
+  "queenly-majesty": priorityBlock(),
   "quick-draw": [
     {
       "event": {
@@ -5345,10 +4359,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   ],
   // PS receiver.onAllyFaint: takes a fainted ally's ability unless it has noreceiver (cannot_be_copied);
   // flags failroleplay, noreceiver, noentrain, notrace
-  "receiver": [
-    {"event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "cannot_be_copied", "parameters": {}}]},
-    {"event": {"id": "on_ally_faint", "parameters": {}}, "conditions": [{"id": "check_dynamic_property", "parameters": {"target": "target", "property_name": "cannot_be_copied", "operator": "Not Equal To"}}], "actions": [{"id": "set_ability", "parameters": {"target": "self", "from": "target"}}]}
-  ],
+  "receiver": copyFaintedAllyAbility(),
   "reckless": [
     {
       "event": {
@@ -5381,65 +4392,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "refrigerate": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_move_name",
-          "parameters": {
-            "operator": "Not Equal To",
-            "value": "Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "convert_move_type",
-          "parameters": {
-            "from_type": "normal",
-            "to_type": "ice"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Attacker"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_original_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "normal"
-          }
-        },
-        {
-          "id": "check_move_name",
-          "parameters": {
-            "operator": "Not Equal To",
-            "value": "Judgment,Multi-Attack,Natural Gift,Revelation Dance,Techno Blast,Terrain Pulse,Weather Ball"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": "4915/4096",
-            "step": "Base Power"
-          }
-        }
-      ]
-    }
-  ],
+  "refrigerate": ateAbility("ice"),
   "regenerator": [
     {
       "event": {
@@ -5529,66 +4482,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "rocky-payload": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Attacker"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "rock"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 1.5,
-            "step": "Attack"
-          }
-        }
-      ]
-    }
-  ],
-  "rough-skin": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s skin is rough, threatening anyone making contact!"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "contact_recoil",
-          "parameters": {
-            "percent": 12.5
-          }
-        }
-      ]
-    }
-  ],
+  "rocky-payload": typeAttackBoost("Attacker", "rock", 1.5, "Attack"),
+  "rough-skin": contactRecoil(),
   "run-away": [
     {
       "event": {
@@ -5767,48 +4662,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "sand-veil": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_weather",
-          "parameters": {
-            "operator": "Equal To",
-            "weather_value": "Sandstorm"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "modify_accuracy",
-          "parameters": {
-            "multiplier": "3277/4096"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "immunity",
-          "parameters": {
-            "immunity_type": "Sandstorm Damage"
-          }
-        }
-      ]
-    }
-  ],
+  "sand-veil": weatherEvasion("Sandstorm", "Sandstorm Damage"),
   "sap-sipper": [
     // PS sapsipper onTryHit: Grass move -> boost atk +1, return null
     {
@@ -5819,214 +4673,38 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   ],
   "schooling": [
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "unsuppressable",
-          "parameters": {}
-        },
-        {
-          "id": "cannot_be_copied",
-          "parameters": {}
-        }
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "unsuppressable", parameters: {} },
+        { id: "cannot_be_copied", parameters: {} }
       ]
     },
-    {
-      "event": {
-        "id": "on_enter_field",
-        "parameters": {}
+    ...["on_enter_field", "on_form_shift"].flatMap((id): Rule[] => [
+      {
+        event: { id, parameters: {} },
+        conditions: [
+          { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "wishiwashi", include_forms: "true" } },
+          { id: "check_form", parameters: { target: "self", operator: "Not Equal To", form_suffix: "-school" } },
+          { id: "check_combatant_field", parameters: { target: "self", field: "level", operator: "Greater Than or Equal To", value: 20 } },
+          { id: "check_hp_percent", parameters: { target: "self", operator: "Greater Than", threshold: 25 } }
+        ],
+        actions: [
+          { id: "change_form", parameters: { target: "self", species_id: "wishiwashi-school", revert_on: "Switch Out", log_text: "🐟 [name] formed a school!" } }
+        ]
       },
-      "conditions": [
-        {
-          "id": "check_species",
-          "parameters": {
-            "target": "self",
-            "operator": "Equal To",
-            "species_id": "wishiwashi",
-            "include_forms": "true"
-          }
-        },
-        {
-          "id": "check_form",
-          "parameters": {
-            "target": "self",
-            "operator": "Not Equal To",
-            "form_suffix": "-school"
-          }
-        },
-        {
-          "id": "check_combatant_field",
-          "parameters": {
-            "target": "self",
-            "field": "level",
-            "operator": "Greater Than or Equal To",
-            "value": 20
-          }
-        },
-        {
-          "id": "check_hp_percent",
-          "parameters": {
-            "target": "self",
-            "operator": "Greater Than",
-            "threshold": 25
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "change_form",
-          "parameters": {
-            "target": "self",
-            "species_id": "wishiwashi-school",
-            "revert_on": "Switch Out",
-            "log_text": "🐟 [name] formed a school!"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_enter_field",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_form",
-          "parameters": {
-            "target": "self",
-            "operator": "Equal To",
-            "form_suffix": "-school"
-          }
-        },
-        {
-          "id": "check_combatant_field",
-          "parameters": {
-            "target": "self",
-            "field": "level",
-            "operator": "Greater Than or Equal To",
-            "value": 20
-          }
-        },
-        {
-          "id": "check_hp_percent",
-          "parameters": {
-            "target": "self",
-            "operator": "Less Than or Equal To",
-            "threshold": 25
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "change_form",
-          "parameters": {
-            "target": "self",
-            "species_id": "wishiwashi-solo",
-            "log_text": "🐟 [name]'s school scattered!"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_form_shift",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_species",
-          "parameters": {
-            "target": "self",
-            "operator": "Equal To",
-            "species_id": "wishiwashi",
-            "include_forms": "true"
-          }
-        },
-        {
-          "id": "check_form",
-          "parameters": {
-            "target": "self",
-            "operator": "Not Equal To",
-            "form_suffix": "-school"
-          }
-        },
-        {
-          "id": "check_combatant_field",
-          "parameters": {
-            "target": "self",
-            "field": "level",
-            "operator": "Greater Than or Equal To",
-            "value": 20
-          }
-        },
-        {
-          "id": "check_hp_percent",
-          "parameters": {
-            "target": "self",
-            "operator": "Greater Than",
-            "threshold": 25
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "change_form",
-          "parameters": {
-            "target": "self",
-            "species_id": "wishiwashi-school",
-            "revert_on": "Switch Out",
-            "log_text": "🐟 [name] formed a school!"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_form_shift",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_form",
-          "parameters": {
-            "target": "self",
-            "operator": "Equal To",
-            "form_suffix": "-school"
-          }
-        },
-        {
-          "id": "check_combatant_field",
-          "parameters": {
-            "target": "self",
-            "field": "level",
-            "operator": "Greater Than or Equal To",
-            "value": 20
-          }
-        },
-        {
-          "id": "check_hp_percent",
-          "parameters": {
-            "target": "self",
-            "operator": "Less Than or Equal To",
-            "threshold": 25
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "change_form",
-          "parameters": {
-            "target": "self",
-            "species_id": "wishiwashi-solo",
-            "log_text": "🐟 [name]'s school scattered!"
-          }
-        }
-      ]
-    }
+      {
+        event: { id, parameters: {} },
+        conditions: [
+          { id: "check_form", parameters: { target: "self", operator: "Equal To", form_suffix: "-school" } },
+          { id: "check_combatant_field", parameters: { target: "self", field: "level", operator: "Greater Than or Equal To", value: 20 } },
+          { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 25 } }
+        ],
+        actions: [
+          { id: "change_form", parameters: { target: "self", species_id: "wishiwashi-solo", log_text: "🐟 [name]'s school scattered!" } }
+        ]
+      }
+    ])
   ],
   "scrappy": [
     {
@@ -6086,38 +4764,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "shadow-shield": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_is_target",
-          "parameters": {}
-        },
-        {
-          "id": "check_hp_percent",
-          "parameters": {
-            "operator": "Equal To",
-            "value": 100
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 0.5,
-            "step": "Damage"
-          }
-        }
-      ]
-    }
-  ],
+  "shadow-shield": fullHpHalve(),
   "shadow-tag": [
     {
       "event": {
@@ -6281,220 +4928,44 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   ],
   "shields-down": [
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "unsuppressable",
-          "parameters": {}
-        },
-        {
-          "id": "cannot_be_copied",
-          "parameters": {}
-        }
+      event: { id: "passive", parameters: {} },
+      conditions: [],
+      actions: [
+        { id: "unsuppressable", parameters: {} },
+        { id: "cannot_be_copied", parameters: {} }
       ]
     },
     {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_form",
-          "parameters": {
-            "target": "self",
-            "operator": "Equal To",
-            "form_suffix": "-meteor"
-          }
-        }
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_form", parameters: { target: "self", operator: "Equal To", form_suffix: "-meteor" } }
       ],
-      "actions": [
-        {
-          "id": "status_immunity_all",
-          "parameters": {}
-        }
-      ]
+      actions: [{ id: "status_immunity_all", parameters: {} }]
     },
-    {
-      "event": {
-        "id": "on_enter_field",
-        "parameters": {}
+    ...["on_enter_field", "on_form_shift"].flatMap((id): Rule[] => [
+      {
+        event: { id, parameters: {} },
+        conditions: [
+          { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "minior", include_forms: "true" } },
+          { id: "check_form", parameters: { target: "self", operator: "Not Equal To", form_suffix: "-meteor" } },
+          { id: "check_hp_percent", parameters: { target: "self", operator: "Greater Than", threshold: 50 } }
+        ],
+        actions: [
+          { id: "change_form", parameters: { target: "self", species_id: "minior-red-meteor", revert_on: "Switch Out", log_text: "🛡️ [name]'s shell is back up!" } }
+        ]
       },
-      "conditions": [
-        {
-          "id": "check_species",
-          "parameters": {
-            "target": "self",
-            "operator": "Equal To",
-            "species_id": "minior",
-            "include_forms": "true"
-          }
-        },
-        {
-          "id": "check_form",
-          "parameters": {
-            "target": "self",
-            "operator": "Not Equal To",
-            "form_suffix": "-meteor"
-          }
-        },
-        {
-          "id": "check_hp_percent",
-          "parameters": {
-            "target": "self",
-            "operator": "Greater Than",
-            "threshold": 50
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "change_form",
-          "parameters": {
-            "target": "self",
-            "species_id": "minior-red-meteor",
-            "revert_on": "Switch Out",
-            "log_text": "🛡️ [name]'s shell is back up!"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_enter_field",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_species",
-          "parameters": {
-            "target": "self",
-            "operator": "Equal To",
-            "species_id": "minior",
-            "include_forms": "true"
-          }
-        },
-        {
-          "id": "check_form",
-          "parameters": {
-            "target": "self",
-            "operator": "Equal To",
-            "form_suffix": "-meteor"
-          }
-        },
-        {
-          "id": "check_hp_percent",
-          "parameters": {
-            "target": "self",
-            "operator": "Less Than or Equal To",
-            "threshold": 50
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "change_form",
-          "parameters": {
-            "target": "self",
-            "species_id": "minior-red",
-            "revert_on": "Switch Out",
-            "log_text": "💥 [name]'s shell broke!"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_form_shift",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_species",
-          "parameters": {
-            "target": "self",
-            "operator": "Equal To",
-            "species_id": "minior",
-            "include_forms": "true"
-          }
-        },
-        {
-          "id": "check_form",
-          "parameters": {
-            "target": "self",
-            "operator": "Not Equal To",
-            "form_suffix": "-meteor"
-          }
-        },
-        {
-          "id": "check_hp_percent",
-          "parameters": {
-            "target": "self",
-            "operator": "Greater Than",
-            "threshold": 50
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "change_form",
-          "parameters": {
-            "target": "self",
-            "species_id": "minior-red-meteor",
-            "revert_on": "Switch Out",
-            "log_text": "🛡️ [name]'s shell is back up!"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_form_shift",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_species",
-          "parameters": {
-            "target": "self",
-            "operator": "Equal To",
-            "species_id": "minior",
-            "include_forms": "true"
-          }
-        },
-        {
-          "id": "check_form",
-          "parameters": {
-            "target": "self",
-            "operator": "Equal To",
-            "form_suffix": "-meteor"
-          }
-        },
-        {
-          "id": "check_hp_percent",
-          "parameters": {
-            "target": "self",
-            "operator": "Less Than or Equal To",
-            "threshold": 50
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "change_form",
-          "parameters": {
-            "target": "self",
-            "species_id": "minior-red",
-            "revert_on": "Switch Out",
-            "log_text": "💥 [name]'s shell broke!"
-          }
-        }
-      ]
-    }
+      {
+        event: { id, parameters: {} },
+        conditions: [
+          { id: "check_species", parameters: { target: "self", operator: "Equal To", species_id: "minior", include_forms: "true" } },
+          { id: "check_form", parameters: { target: "self", operator: "Equal To", form_suffix: "-meteor" } },
+          { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 50 } }
+        ],
+        actions: [
+          { id: "change_form", parameters: { target: "self", species_id: "minior-red", revert_on: "Switch Out", log_text: "💥 [name]'s shell broke!" } }
+        ]
+      }
+    ])
   ],
   "simple": [
     {
@@ -6565,32 +5036,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "slush-rush": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_weather",
-          "parameters": {
-            "operator": "Equal To",
-            "weather_value": "Snow"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_stat",
-          "parameters": {
-            "stat": "Speed",
-            "multiplier": 2
-          }
-        }
-      ]
-    }
-  ],
+  "slush-rush": weatherSpeed("Snow"),
   "sniper": [
     {
       "event": {
@@ -6620,48 +5066,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "snow-cloak": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_weather",
-          "parameters": {
-            "operator": "Equal To",
-            "weather_value": "Hail"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "modify_accuracy",
-          "parameters": {
-            "multiplier": "3277/4096"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "immunity",
-          "parameters": {
-            "immunity_type": "Hail Damage"
-          }
-        }
-      ]
-    }
-  ],
+  "snow-cloak": weatherEvasion("Hail", "Hail Damage"),
   "snow-warning": [
     {
       "event": {
@@ -6734,33 +5139,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "solid-rock": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_type_effectiveness",
-          "parameters": {
-            "operator": "Super Effective"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 0.75,
-            "step": "Damage"
-          }
-        }
-      ]
-    }
-  ],
+  "solid-rock": superEffectiveFilter(),
   "soul-heart": [
     {
       "event": {
@@ -6976,36 +5355,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "static": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_move_flag",
-          "parameters": {
-            "operator": "Equal To",
-            "flag_value": "contact"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "apply_status",
-          "parameters": {
-            "target": "attacker",
-            "status_name": "paralyzed",
-            "chance": 30,
-            "is_secondary": false
-          }
-        }
-      ]
-    }
-  ],
+  "static": contactStatus("paralyzed"),
   "steadfast": [
     // PS data/abilities.ts steadfast.onFlinch: this.boost({ spe: 1 })
     {
@@ -7080,62 +5430,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "steelworker": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Attacker"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "steel"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 1.5,
-            "step": "Attack"
-          }
-        }
-      ]
-    }
-  ],
-  "steely-spirit": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Attacker Side"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "steel"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 1.5,
-            "step": "Base Power"
-          }
-        }
-      ]
-    }
-  ],
+  "steelworker": typeAttackBoost("Attacker", "steel", 1.5, "Attack"),
+  "steely-spirit": typeAttackBoost("Attacker Side", "steel", 1.5, "Base Power"),
   // PS stench.onModifyMove: a damaging move without a flinch secondary gets a 10% flinch secondary
   "stench": [
     {"event": {"id": "on_attack_hit", "parameters": {}}, "conditions": [{"id": "check_move_category", "parameters": {"operator": "Not Equal To", "value": "Status"}}, {"id": "check_move_flag", "parameters": {"operator": "Not Equal To", "flag_value": "flinch"}}], "actions": [{"id": "apply_status", "parameters": {"target": "target", "status_name": "Flinched", "chance": 10, "is_secondary": true}}]}
@@ -7155,14 +5451,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "storm-drain": [
-    // PS stormdrain onTryHit: Water move -> boost spa +1; onAnyRedirectTarget
-    {
-      "event": { "id": "passive", "parameters": {} },
-      "conditions": [],
-      "actions": [{ "id": "absorb_damage", "parameters": { "type": "Water", "effect": "Nullify Only", "boost_stat": "Sp. Atk", "boost_stages": 1, "redirect": true } }]
-    }
-  ],
+  "storm-drain": redirectAbsorb("Water"),
   "strong-jaw": [
     {
       "event": {
@@ -7353,42 +5642,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "swarm": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Attacker"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_hp_percent",
-          "parameters": {
-            "target": "self",
-            "operator": "Less Than or Equal To",
-            "value": 33.3334
-          }
-        },
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "bug"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 1.5,
-            "step": "Attack"
-          }
-        }
-      ]
-    }
-  ],
+  "swarm": pinchTypeBoost("bug"),
   "sweet-veil": [
     // PS sweetveil onAllySetStatus (slp)
     {
@@ -7397,53 +5651,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       "actions": [{ "id": "immunity", "parameters": { "immunity_type": "Status Conditions", "status": "sleep", "protects_allies": true } }]
     }
   ],
-  "swift-swim": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_weather",
-          "parameters": {
-            "operator": "Equal To",
-            "weather_value": "Rain"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_stat",
-          "parameters": {
-            "stat": "Speed",
-            "multiplier": 2
-          }
-        }
-      ]
-    }
-  ],
-  "sword-of-ruin": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "stat_aura",
-          "parameters": {
-            "stat": "defense",
-            "multiplier": 0.75,
-            "target": "all-other-combatants",
-            "exclude_same_ability": true,
-            "wonder_room_swap": true
-          }
-        }
-      ]
-    }
-  ],
+  "swift-swim": weatherSpeed("Rain"),
+  "sword-of-ruin": ruinAbility("defense", true),
   // PS symbiosis.onAllyAfterUseItem: passes the holder's item to an ally that used up its own (consume_held_item)
   "symbiosis": [
     {"event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "give_item_to_ally", "parameters": {}}]}
@@ -7463,27 +5672,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "tablets-of-ruin": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "stat_aura",
-          "parameters": {
-            "stat": "attack",
-            "multiplier": 0.75,
-            "target": "all-other-combatants",
-            "exclude_same_ability": true,
-            "wonder_room_swap": false
-          }
-        }
-      ]
-    }
-  ],
+  "tablets-of-ruin": ruinAbility("attack", false),
   "tangled-feet": [
     {
       "event": {
@@ -7512,35 +5701,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "tangling-hair": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_move_flag",
-          "parameters": {
-            "operator": "Equal To",
-            "flag_value": "contact"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "attacker",
-            "stat": "Speed",
-            "stages": -1
-          }
-        }
-      ]
-    }
-  ],
+  "tangling-hair": contactSpeedDrop(),
   "technician": [
     {
       "event": {
@@ -7594,19 +5755,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "cannot_be_copied", "parameters": {} }] },
     { "event": { "id": "on_enter_field", "parameters": {} }, "once": true, "conditions": [], "actions": [{ "id": "set_weather", "parameters": { "weather_name": "Clear", "clear": true } }, { "id": "set_terrain", "parameters": { "terrain_name": "None" } }] }
   ],
-  "teravolt": [
-    // PS teravolt onModifyMove: move.ignoreAbility = true (breakable abilities); onStart announces it
-    {
-      "event": { "id": "passive", "parameters": {} },
-      "conditions": [],
-      "actions": [{ "id": "bypass_abilities", "parameters": {} }]
-    },
-    {
-      "event": { "id": "on_enter_field", "parameters": {} },
-      "conditions": [],
-      "actions": [{ "id": "display_badge", "parameters": { "text": "[name] is radiating a bursting aura!" } }]
-    }
-  ],
+  "teravolt": moldBreaker("[name] is radiating a bursting aura!"),
   "thermal-exchange": [
     {
       "event": {
@@ -7747,42 +5896,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "torrent": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Attacker"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_hp_percent",
-          "parameters": {
-            "target": "self",
-            "operator": "Less Than or Equal To",
-            "value": 33.3334
-          }
-        },
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "water"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": 1.5,
-            "step": "Attack"
-          }
-        }
-      ]
-    }
-  ],
+  "torrent": pinchTypeBoost("water"),
   "tough-claws": [
     {
       "event": {
@@ -7815,34 +5929,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "toxic-boost": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_status",
-          "parameters": {
-            "target": "self",
-            "operator": "Specific Status",
-            "status_value": "Poison"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Attack",
-            "multiplier": 1.5
-          }
-        }
-      ]
-    }
-  ],
+  "toxic-boost": statusStatBoost("Specific Status", "Poison", "Attack"),
   "toxic-chain": [
     // PS toxicchain.onSourceDamagingHit: 30% target.trySetStatus('tox', source); Shield Dust / Covert Cloak block it
     {
@@ -7885,34 +5972,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "transistor": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {
-          "owner": "Attacker"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "electric"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "multiply_damage",
-          "parameters": {
-            "multiplier": "5325/4096",
-            "step": "Attack"
-          }
-        }
-      ]
-    }
-  ],
+  "transistor": typeAttackBoost("Attacker", "electric", "5325/4096", "Attack"),
   "triage": [
     {
       "event": {
@@ -8002,19 +6062,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "turboblaze": [
-    // PS turboblaze onModifyMove: move.ignoreAbility = true (breakable abilities); onStart announces it
-    {
-      "event": { "id": "passive", "parameters": {} },
-      "conditions": [],
-      "actions": [{ "id": "bypass_abilities", "parameters": {} }]
-    },
-    {
-      "event": { "id": "on_enter_field", "parameters": {} },
-      "conditions": [],
-      "actions": [{ "id": "display_badge", "parameters": { "text": "[name] is radiating a blazing aura!" } }]
-    }
-  ],
+  "turboblaze": moldBreaker("[name] is radiating a blazing aura!"),
   "unaware": [
     {
       "event": {
@@ -8072,27 +6120,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "vessel-of-ruin": [
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "stat_aura",
-          "parameters": {
-            "stat": "special-attack",
-            "multiplier": 0.75,
-            "target": "all-other-combatants",
-            "exclude_same_ability": true,
-            "wonder_room_swap": false
-          }
-        }
-      ]
-    }
-  ],
+  "vessel-of-ruin": ruinAbility("special-attack", false),
   "victory-star": [
     {
       "event": {
@@ -8152,33 +6180,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "wandering-spirit": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_move_flag",
-          "parameters": {
-            "operator": "Equal To",
-            "flag_value": "contact"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "spread_ability",
-          "parameters": {
-            "mode": "swap"
-          }
-        }
-      ]
-    }
-  ],
+  "wandering-spirit": contactAbilityChange("swap"),
   "water-absorb": [
     {
       "event": {
@@ -8267,35 +6269,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "water-compaction": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "owner": "Target"
-        }
-      },
-      "conditions": [
-        {
-          "id": "check_move_type",
-          "parameters": {
-            "operator": "Equal To",
-            "value": "Water"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "modify_stat",
-          "parameters": {
-            "target": "self",
-            "stat": "Defense",
-            "stages": 2
-          }
-        }
-      ]
-    }
-  ],
+  "water-compaction": hitByTypeBoost("Water", "Defense", 2),
   "water-veil": [
     {
       "event": {
@@ -8355,14 +6329,7 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "well-baked-body": [
-    // PS wellbakedbody onTryHit: Fire move -> boost def +2, return null
-    {
-      "event": { "id": "passive", "parameters": {} },
-      "conditions": [],
-      "actions": [{ "id": "absorb_damage", "parameters": { "type": "Fire", "effect": "Nullify Only", "boost_stat": "Defense", "boost_stages": 2 } }]
-    }
-  ],
+  "well-baked-body": absorbBoost("Fire", "Defense", 2),
   "white-smoke": [
     {
       "event": {
