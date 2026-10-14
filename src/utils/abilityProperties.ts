@@ -79,6 +79,7 @@ const FLAG_ACTIONS: Record<string, string> = {
   flower_veil_active: 'flower_veil_active',
   good_as_gold_active: 'good_as_gold_active',
   harvest_active: 'harvest_active',
+  pickup_active: 'pickup_active',
   healer_active: 'healer_active',
   gale_wings_active: 'gale_wings_active',
   guard_dog_active: 'guard_dog_active',

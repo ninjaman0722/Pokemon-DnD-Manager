@@ -1388,6 +1388,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           t.held_item_id = null;
           t.held_item_consumed = true;
           t.item_lost = true; // Unburden (PS unburden.onAfterUseItem)
+          t.used_item_this_turn = true; // PS pokemon.usedItemThisTurn (Pickup); cleared at the end of the turn
           if (/berry$/i.test(String(prevItem || ''))) t.ate_berry = true; // PS pokemon.ateBerry (Belch), for the battle
           result.badges.push(`🍓 ${nameOf(t)} consumed their held ${prevItem ? prevItem.replace(/-/g, ' ') : 'item'}!`);
           // PS symbiosis.onAllyAfterUseItem: an ally with give_item_to_ally passes its own item over (not a locked one)
@@ -2468,6 +2469,7 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     c.held_item_id = null;
     c.held_item_consumed = true;
     c.item_lost = true;
+    c.used_item_this_turn = true;
   }
 
   for (const app of res.statusApplications) {

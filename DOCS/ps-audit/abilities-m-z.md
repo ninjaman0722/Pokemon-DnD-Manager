@@ -248,6 +248,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4738 — display_badge only.
   - PS: data/abilities.ts pickup.onResidual — "if (pokemon.item) return; const pickupTargets = this.getAllActive().filter(target => (target.lastItem && target.usedItemThisTurn && ..."
   - fix: on_turn_end action restoring a consumed item (needs lastItem/usedItemThisTurn tracking).
+  - FIXED (Wave 7, git log "Pickup"): passive pickup_active, residual 28.2; used_item_this_turn set by consume_held_item / Mirror Herb; several sources = DM pick pickup_<id>
 
 ### pixilate
 - [missing-handler] [high] Converts Normal moves to Fairy but has NO 1.2× boost (Aerilate at :19-58 has the extra multiply_damage 1.2 rule; Pixilate doesn't). Sylveon/Mega Gardevoir/Mega Altaria lose 20% damage. Check refrigerate too.

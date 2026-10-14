@@ -661,6 +661,20 @@ function runTurn(
       }
     });
 
+    // PS pickup.onResidual (order 28, sub 2): with no item, take one another active Pokémon used up this turn (its
+    // lastItem; this.sample of several -> the table picks)
+    if (checkDynamicProperty(c, engineContext, 'pickup_active')) addResidual(residualOrderOf('ability', 'pickup'), c, () => {
+      if (c.current_hp <= 0 || (c.held_item_id && !c.held_item_consumed)) return;
+      const pool = activeStates.filter((o: any) => o.id !== c.id && o.current_hp > 0 && o.used_item_this_turn && o.last_item);
+      if (pool.length === 0) return;
+      const pick = rollFor(`pickup_${c.id}`, `Whose used item does ${logName}'s Pickup find?`,
+        { choices: pool.map((o: any) => ({ value: o.id, label: `${o.name || o.species_id} (${formatAbilityName(o.last_item)})` })) });
+      const from = pool.find((o: any) => o.id === pick) || pool[0];
+      Object.assign(c, { held_item_id: from.last_item, held_item: null, held_item_consumed: false, item_lost: false });
+      delete from.last_item;
+      nextLogs.push(`🎒 ${logName}'s ${formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id || 'Pickup')} found ${formatAbilityName(c.held_item_id)}!`);
+    });
+
     // Healer status curing (PS healer onResidualOrder 5, sub 3)
     if (checkDynamicProperty(c, engineContext, 'healer_active')) addResidual(residualOrderOf('ability', 'healer'), c, () => {
       const activeAllies = activeStates.filter((other: any) => other.side === c.side && other.id !== c.id && other.current_hp > 0);
@@ -858,6 +872,7 @@ function runTurn(
     delete c.stats_lowered_this_turn;
     delete c.stats_raised_this_turn;
     delete c.damaged_by_this_turn;
+    delete c.used_item_this_turn;
   }
 
   for (const c of activeStates) {

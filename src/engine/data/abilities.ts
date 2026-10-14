@@ -4585,22 +4585,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts pickup.onResidual (order 28.2): picks up an item another Pokémon used up this turn (TurnResolver)
   "pickup": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Pickup is active!"
-          }
-        }
-      ]
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "pickup_active", "parameters": {} }] }
   ],
   "piercing-drill": [
     {

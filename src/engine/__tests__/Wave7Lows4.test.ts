@@ -255,3 +255,16 @@ describe('Poison Puppeteer (PS data/abilities.ts poisonpuppeteer.onAnyAfterSetSt
     expect(kinds(turn('Thunder Wave', { ability_id: 'puppet-strings', custom_ability }))).toEqual(['Confused', 'Paralyzed']);
   });
 });
+
+describe('Pickup (PS data/abilities.ts pickup.onResidual: an item another Pokémon used up this turn)', () => {
+  it('official: the itemless Pickup user takes the Sitrus Berry the foe ate this turn; not when it holds an item, nor a berry eaten earlier', () => {
+    const r = turn('Tackle', { ability_id: 'pickup' }, { held_item_id: 'sitrus-berry', current_hp: 110 });
+    expect([r.a.held_item_id, r.f.last_item]).toEqual(['sitrus-berry', undefined]);
+    expect(turn('Tackle', { ability_id: 'pickup', held_item_id: 'leftovers' }, { held_item_id: 'sitrus-berry', current_hp: 110 }).a.held_item_id).toBe('leftovers');
+    expect(turn('Splash', { ability_id: 'pickup' }, { last_item: 'sitrus-berry', held_item_consumed: true }).a.held_item_id).toBeFalsy();
+  });
+  it('homebrew: a custom pickup_active ability', () => {
+    const custom_ability = { name: 'Scavenge', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'pickup_active', parameters: {} }] }] };
+    expect(turn('Tackle', { ability_id: 'scavenge', custom_ability }, { held_item_id: 'sitrus-berry', current_hp: 110 }).a.held_item_id).toBe('sitrus-berry');
+  });
+});

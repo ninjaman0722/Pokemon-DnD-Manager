@@ -392,6 +392,11 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
     parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
   },
   {
+    id: 'pickup_active',
+    label: 'Pickup Active',
+    parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
+  },
+  {
     id: 'healer_active',
     label: 'Healer Active',
     parameters: [{ id: 'target', label: 'Entity', type: 'target_selector' }]
@@ -485,6 +490,7 @@ const ACTION_TO_PROPERTY_MAP: Record<string, string> = {
   'flower_veil_active': 'flower_veil_active',
   'good_as_gold_active': 'good_as_gold_active',
   'harvest_active': 'harvest_active',
+  'pickup_active': 'pickup_active',
   'healer_active': 'healer_active',
   'gale_wings_active': 'gale_wings_active',
   'guard_dog_active': 'guard_dog_active',
