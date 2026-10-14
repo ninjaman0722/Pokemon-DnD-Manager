@@ -1,11 +1,11 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { evaluateMathExpression } from '../formulaEvaluator';
 import { evaluateFormula } from '../../engine/rules/RuleEvaluator';
-import FormulaConstants from '../../engine/data/FormulaConstants.json';
 
 // Regression for security audit finding formulaEvaluator/non-numeric-env-to-new-Function
 // and lead rule-engine/dice-notation-uncapped-count.
-const STAT = FormulaConstants.STAT_OTHER_FORMULA.formula;
+// The non-HP stat formula, as a stored formula string
+const STAT = 'floor((floor((2 * base + 31) * level / 100) + 5) * nature)';
 const g = globalThis as Record<string, unknown>;
 
 describe('formula evaluator input hardening', () => {

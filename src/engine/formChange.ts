@@ -2,9 +2,8 @@
 // The `change_form` rule action builds a FormChange; nothing in the engine switches forms by species name.
 import { getPsForm, speciesWeight } from './pokedex';
 import { toPsId } from './psMoves';
+import { calcHp } from '../utils/pokemonUtils';
 
-/** Base HP -> max HP at `level` (the app's stat formula, 31 IVs). */
-const hpAt = (base: number, level: number) => Math.floor(((2 * base + 31) * level) / 100) + level + 10;
 
 export interface FormChange {
   speciesId?: string;      // the new form's species id
@@ -88,7 +87,7 @@ export function applyFormChange(c: any, fc: FormChange): boolean {
   // max HP at the app's stat formula (31 IVs) and the damage taken is kept
   const newHpBase = Number(c.base_stats?.hp) || 0;
   if (oldHpBase && newHpBase && newHpBase !== oldHpBase && c.max_hp) {
-    const newMax = c.max_hp + hpAt(newHpBase, c.level || 50) - hpAt(oldHpBase, c.level || 50);
+    const newMax = c.max_hp + calcHp(newHpBase, c.level || 50) - calcHp(oldHpBase, c.level || 50);
     c.current_hp = c.current_hp <= 0 ? 0 : Math.max(1, newMax - (c.max_hp - c.current_hp));
     c.max_hp = newMax;
   }

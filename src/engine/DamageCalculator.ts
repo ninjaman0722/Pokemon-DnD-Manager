@@ -4,8 +4,7 @@ import { evaluateAllConditions, evaluateFormula, rolledPower } from './rules/Rul
 import { WeatherMechanics, TerrainMechanics, RoomMechanics, sideConditionRules } from './data/fields';
 import { MoveMechanics } from './data/MoveMechanics';
 import { getTypeMultiplier } from './TypeDictionary';
-import { evaluateMathExpression } from '../utils/formulaEvaluator';
-import FormulaConstants from './data/FormulaConstants.json';
+import { calcHp, calcStat } from '../utils/pokemonUtils';
 import { rollFor } from './rolls';
 import { getPsMove } from './psMoves';
 import { weatherMatches, weatherRuleChain, statusRules } from './rules/ruleHelpers';
@@ -14,6 +13,8 @@ import type { DamageStep } from './CombatantProperties';
 
 /** Same-type attack bonus (PS getDamage: modify(baseDamage, 1.5) unless an ability changes it). */
 const STAB = 1.5;
+/** PS getDamage: a critical hit deals 1.5x (sim/battle-actions.ts critModifier). */
+const CRIT_MULTIPLIER = 1.5;
 
 interface AttackingStatsData {
   level: number;
@@ -276,7 +277,7 @@ export function calculateBaseRawDamage(
   damage = psModify(damage, chainModifiers(fieldModifiers(weatherRuleChain(activeWeather), 'multiply_damage', attacker, combatContext)));
 
   // Critical hit: not a modifier, a plain truncation
-  if (isCrit) damage = tr(damage * evaluateMathExpression(FormulaConstants.CRITICAL_HIT_MULTIPLIER.formula, {}));
+  if (isCrit) damage = tr(damage * CRIT_MULTIPLIER);
 
   // Damage roll (sim/battle.ts randomizer): int(int(damage * (85..100)) / 100)
   damage = tr(tr(damage * Math.round(random * 100)) / 100);
@@ -477,10 +478,7 @@ export function getEffectiveStat(
   let scaledBase = baseValue;
   if (level !== undefined && level !== null) {
     if (targetStatName.toLowerCase() === 'hp') {
-      scaledBase = evaluateMathExpression(FormulaConstants.STAT_HP_FORMULA.formula, {
-        base: baseValue,
-        level: level
-      });
+      scaledBase = calcHp(baseValue, level);
     } else {
       const nature = pokemon.nature || 'Hardy';
       const natureInfo = NATURE_MODIFIERS[nature] || NATURE_MODIFIERS['Hardy'] || { up: 'none', down: 'none' };
@@ -494,11 +492,7 @@ export function getEffectiveStat(
       if (up === target) natureMult = 1.1;
       else if (down === target) natureMult = 0.9;
       
-      scaledBase = evaluateMathExpression(FormulaConstants.STAT_OTHER_FORMULA.formula, {
-        base: baseValue,
-        level: level,
-        nature: natureMult
-      });
+      scaledBase = calcStat(baseValue, level, natureMult);
     }
   }
   // PS guardsplit / powersplit: the stored stat set by average_stats (until it switches out)
@@ -533,19 +527,11 @@ export function getEffectiveStat(
   let stageMultiplier = 1;
   const isAccEva = ['accuracy', 'evasion'].includes(targetStatName.toLowerCase());
   
-  if (isAccEva) {
-    if (stage > 0) {
-      stageMultiplier = evaluateMathExpression(FormulaConstants.STAGE_ACC_EVA_POS.formula, { stage });
-    } else if (stage < 0) {
-      stageMultiplier = evaluateMathExpression(FormulaConstants.STAGE_ACC_EVA_NEG.formula, { stage });
-    }
-  } else {
-    if (stage > 0) {
-      stageMultiplier = evaluateMathExpression(FormulaConstants.STAGE_COMBAT_POS.formula, { stage });
-    } else if (stage < 0) {
-      stageMultiplier = evaluateMathExpression(FormulaConstants.STAGE_COMBAT_NEG.formula, { stage });
-    }
-  }
+  // Stage multipliers: (3 + n) / 3 and 3 / (3 + n) for accuracy and evasion, (2 + n) / 2 and 2 / (2 + n) otherwise
+  const stageBase = isAccEva ? 3 : 2;
+  const n = Number(stage); // stored stages may be numeric strings
+  if (n > 0) stageMultiplier = (n + stageBase) / stageBase;
+  else if (n < 0) stageMultiplier = stageBase / (Math.abs(n) + stageBase);
   const staged = Math.floor(scaledBase * stageMultiplier);
   if (!withModifiers) return staged;
 

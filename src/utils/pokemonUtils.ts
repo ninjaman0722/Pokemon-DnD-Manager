@@ -1,6 +1,18 @@
 import { NATURE_MODIFIERS } from './constants';
 import type { BaseStats, PokemonInstance, InventoryItem } from '../schema';
 
+// The app's one stat formula: the main-series formula with 31 IVs and no EVs.
+// Stored numbers may be strings (Firestore); anything non-numeric gives 0.
+const statCore = (base: number, level: number) => Math.floor(((2 * Number(base) + 31) * Number(level)) / 100);
+const finiteOr0 = (n: number) => (Number.isFinite(n) ? n : 0);
+
+/** Max HP from base HP at `level`. */
+export const calcHp = (base: number, level: number): number => finiteOr0(statCore(base, level) + Number(level) + 10);
+
+/** Any other stat from its base at `level`, times the nature multiplier (1.1 / 1 / 0.9). */
+export const calcStat = (base: number, level: number, nature = 1): number =>
+  finiteOr0(Math.floor((statCore(base, level) + 5) * nature));
+
 export const calculateStat = (
   stat: keyof BaseStats,
   base: number,
@@ -8,16 +20,12 @@ export const calculateStat = (
   nature: string,
   isHp: boolean = false
 ) => {
-  // In this D&D system, there are no EVs or IVs. Stats assume a base IV of 31 and 0 EVs.
-  const core = Math.floor(((2 * base + 31) * level) / 100);
-  if (isHp) return core + level + 10;
-  
+  if (isHp) return calcHp(base, level);
   const natureInfo = NATURE_MODIFIERS[nature || 'Hardy'] || { up: 'none', down: 'none' };
   let mult = 1;
   if (natureInfo.up === stat) mult = 1.1;
   if (natureInfo.down === stat) mult = 0.9;
-  
-  return Math.floor((core + 5) * mult);
+  return calcStat(base, level, mult);
 };
 
 export const calculateAllStats = (

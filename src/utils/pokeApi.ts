@@ -1,5 +1,6 @@
 import { getCustomList } from '../firebase/db';
 import { withShowdownData } from '../engine/psMoves';
+import { calcHp } from './pokemonUtils';
 
 // Global cache objects to optimize loading and prevent network issues
 const apiCache: Record<string, any> = {};
@@ -663,7 +664,7 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
           "special-defense": customPokemon.base_stats["special-defense"],
           speed: customPokemon.base_stats.speed
         };
-        const maxHp = Math.floor(((2 * baseStats.hp + 31) * level) / 100) + level + 10;
+        const maxHp = calcHp(baseStats.hp, level);
 
         const available_abilities = (customPokemon.abilities || []).map((abName: string, idx: number) => ({
           name: abName,
@@ -759,7 +760,7 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
       speed: data.stats.find((s: any) => s.stat.name === 'speed')?.base_stat || 10,
     };
 
-    const maxHp = Math.floor(((2 * baseStats.hp + 31) * level) / 100) + level + 10;
+    const maxHp = calcHp(baseStats.hp, level);
 
     let randomNature = 'Hardy';
     try {

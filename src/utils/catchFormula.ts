@@ -1,5 +1,8 @@
-import { evaluateMathExpression } from './formulaEvaluator';
-import FormulaConstants from '../engine/data/FormulaConstants.json';
+/** Tabletop catch DC from a (modified) catch rate: max(2, 21 - round(20 * (rate / 255) ^ 0.25)). */
+const catchDC = (rate: number) => {
+  const dc = Math.max(2, 21 - Math.round(20 * Math.pow(Number(rate) / 255, 0.25)));
+  return Number.isFinite(dc) ? dc : 0;
+};
 
 /**
  * Interface for input parameters to the catch mechanics calculator.
@@ -54,9 +57,7 @@ export function calculateCatchMechanics(params: CatchParams): CatchResults {
   // 1. CALCULATE THE TARGET'S STATIC BASE DC
   // (Assumes Full HP, Normal Pokéball, No Status)
   // ==========================================
-  const baseDC = evaluateMathExpression(FormulaConstants.CATCH_BASE_DC.formula, {
-    catchRate: baseCatchRate
-  });
+  const baseDC = catchDC((1 / 3) * Number(baseCatchRate));
 
   // ==========================================
   // 2. CALCULATE CURRENT MODIFIED CATCH RATE (a)
@@ -67,19 +68,11 @@ export function calculateCatchMechanics(params: CatchParams): CatchResults {
     currentBallBonus = isUltraBeast ? 5.0 : 0.1;
   }
 
-  const hpFactor = evaluateMathExpression(FormulaConstants.CATCH_HP_FACTOR.formula, {
-    hpMax,
-    hpCurrent
-  });
+  const hpFactor = ((3 * hpMax) - (2 * hpCurrent)) / (3 * hpMax);
   const shinyBonus = isShiny ? 3 : 1;
 
-  const aCurrent = evaluateMathExpression(FormulaConstants.CATCH_CURRENT_RATE.formula, {
-    hpFactor,
-    baseCatchRate,
-    ballBonus: currentBallBonus,
-    statusBonus,
-    shinyBonus
-  });
+  const rate = hpFactor * baseCatchRate * currentBallBonus * statusBonus * shinyBonus;
+  const aCurrent = Number.isFinite(rate) ? rate : 0;
 
   // ==========================================
   // 3. CHECK FOR GUARANTEED CATCH
@@ -98,9 +91,7 @@ export function calculateCatchMechanics(params: CatchParams): CatchResults {
   // ==========================================
   // Find what the DC *would* be with their current advantages
   const safeACurrent = Math.max(0, aCurrent);
-  const currentDC = evaluateMathExpression(FormulaConstants.CATCH_CURRENT_DC.formula, {
-    currentCatchRate: safeACurrent
-  });
+  const currentDC = catchDC(safeACurrent);
 
   // The difference between the static Base DC and the current easier DC becomes their modifier
   const playerModifier = (baseDC - currentDC) + additionalModifier;

@@ -4,6 +4,7 @@ import { Card } from '../../../../components/atoms/Card';
 import { Typography } from '../../../../components/atoms/Typography';
 import { NumberInput } from '../../../../components/atoms/NumberInput';
 import { Slider } from '../../../../components/atoms/Slider';
+import { calcHp, calcStat } from '../../../../utils/pokemonUtils';
 
 export default function Step3Stats({ pokemon, setPokemon }: any) {
   const [simLevel, setSimLevel] = useState(50);
@@ -19,13 +20,8 @@ export default function Step3Stats({ pokemon, setPokemon }: any) {
   };
 
   // VTT Math Engine simulation for actual play stats
-  const calculateScaledStat = (base: number, isHp = false) => {
-    if (isHp) {
-      return Math.floor(((2 * base + 31) * simLevel) / 100) + simLevel + 10;
-    }
-    // Simple scaling assuming neutral nature and flat IV/EV distribution for DM simplicity
-    return Math.floor((Math.floor(((2 * base + 31) * simLevel) / 100) + 5) * 1);
-  };
+  // Neutral nature for the preview
+  const calculateScaledStat = (base: number, isHp = false) => (isHp ? calcHp(base, simLevel) : calcStat(base, simLevel));
 
   const STATS = [
     { key: 'hp', label: 'HP', icon: Heart, color: 'text-[var(--color-hp)]', bg: 'bg-[var(--color-hp)]', isHp: true },
