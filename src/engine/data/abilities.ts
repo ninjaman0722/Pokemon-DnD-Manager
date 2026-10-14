@@ -248,7 +248,7 @@ const auraAbility = (type: string): Rule[] => [
   {
     event: { id: "passive", parameters: {} },
     conditions: [],
-    actions: [{ id: "apply_aura", parameters: { move_type: type, multiplier: 1.33 } }]
+    actions: [{ id: "apply_aura", parameters: { move_type: type, multiplier: "5448/4096" } }]
   }
 ];
 
@@ -613,7 +613,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
           "id": "aura_break",
           "parameters": {
             "target_aura_type": "all",
-            "effect": "Invert"
+            "effect": "Invert",
+            "multiplier": "3072/4096"
           }
         }
       ]

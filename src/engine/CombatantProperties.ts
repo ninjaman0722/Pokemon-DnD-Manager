@@ -11,7 +11,7 @@ import psAbilities from './data/psAbilities.json';
 const PS_BREAKABLE = new Set<string>(psAbilities.breakable);
 import { getAbilityTriggers, getItemTriggers, abilityHas, statusTriggers } from './rules/triggers';
 import type { Rule } from './rules/RuleEvaluator';
-import { getEffectiveStat, effectiveWeather } from './DamageCalculator';
+import { getEffectiveStat, effectiveWeather, parseMultiplier } from './DamageCalculator';
 
 interface TypeInterceptionResult {
   wasAbsorbed: boolean;
@@ -299,7 +299,7 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
     parameters: [
       { id: 'target', label: 'Entity', type: 'target_selector' },
       { id: 'move_type', label: 'Move Type', type: 'type_selector' },
-      { id: 'multiplier', label: 'Damage Multiplier', type: 'number', min: 0.1, max: 10.0, default: 1.33 }
+      { id: 'multiplier', label: 'Damage Multiplier (number or fraction; Fairy Aura 5448/4096)', type: 'string', default: '5448/4096' }
     ]
   },
   {
@@ -309,7 +309,8 @@ export const ENGINE_PROPERTY_ACTIONS: any[] = [
       { id: 'target', label: 'Entity', type: 'target_selector' },
       { id: 'target_aura_type', label: 'Target Aura Type', type: 'type_selector', default: 'all' },
       { id: 'effect', label: 'Aura Break Effect', type: 'select', options: ['Invert', 'Negate', 'Scale'], default: 'Invert' },
-      { id: 'scale_factor', label: 'Scale Factor (for Scale effect)', type: 'number', min: -10.0, max: 10.0, default: 1.0 }
+      { id: 'scale_factor', label: 'Scale Factor (for Scale effect)', type: 'number', min: -10.0, max: 10.0, default: 1.0 },
+      { id: 'multiplier', label: 'Inverted Multiplier (Invert; Aura Break 3072/4096; empty: 1 / the aura)', type: 'string' }
     ]
   },
   {
@@ -993,6 +994,7 @@ export function getDamageModifiers(
  * [3072, 4096] with Aura Break (aurabreak onAnyTryPrimaryHit sets move.hasAuraBreak). Homebrew auras: apply_aura with
  * any multiplier; aura_break Invert / Negate / Scale.
  */
+const AURA_MULTIPLIER = 5448 / 4096;
 function auraModifiers(holders: any[], move: any, state: any): number[] {
   const alive = holders.filter(c => c.current_hp > 0);
   const breaks = alive.flatMap(c => getPassiveActionParameters(c, state, 'aura_break'));
@@ -1006,16 +1008,16 @@ function auraModifiers(holders: any[], move: any, state: any): number[] {
     const auraKey = `${aura.sourceId}|${auraType}`;
     if (boosted.has(auraKey)) continue;
     boosted.add(auraKey);
-    const raw = parseFloat(aura.parameters?.multiplier) || 1.33;
-    const isOfficial = Math.abs(raw - 1.33) < 0.01;
-    let mult = isOfficial ? 5448 / 4096 : raw;
+    // PS fairyaura / darkaura onAnyBasePower: chainModify([5448, 4096]); Aura Break's own multiplier ([3072, 4096]), else 1/x
+    const raw = parseMultiplier(aura.parameters?.multiplier) || AURA_MULTIPLIER;
+    let mult = raw;
     for (const b of breaks) {
       const target = String(b.parameters?.target_aura_type || 'all').toLowerCase();
       if (target !== 'all' && target !== auraType) continue;
       const effect = b.parameters?.effect || 'Invert';
       if (effect === 'Negate') mult = 1;
       else if (effect === 'Scale') mult = 1 + (raw - 1) * (parseFloat(b.parameters?.scale_factor) || 1);
-      else mult = isOfficial ? 3072 / 4096 : 1 / raw;
+      else mult = parseMultiplier(b.parameters?.multiplier) || 1 / raw;
     }
     mods.push(mult);
   }
@@ -1148,6 +1150,8 @@ export function getModifiedMovePriority(pokemon: any, move: any, state?: any): n
 
 /** PS sim/battle-actions.ts getDamage, Gen 7+: the 1-in-N crit chance per crit stage (stage 0 never crits). */
 const CRIT_MULT = [0, 24, 8, 2, 1];
+/** PS getDamage: critRatio is clamped to the table (stage 4+ always crits). */
+export const MAX_CRIT_STAGE = CRIT_MULT.length - 1;
 
 /**
  * A hit's critical-hit chance in %, per PS getDamage: willCrit moves always crit; otherwise the stage is the
@@ -1165,7 +1169,7 @@ export function getCritChance(attacker: any, target: any, move: any, state?: any
   // the ability's, item's and statuses' (Focus Energy +2, Dragon Cheer) boost_critical_stage passives
   for (const act of getHolderPassives(attacker, context, 'boost_critical_stage')) stage += Number(act.parameters?.stages) || 1;
   stage += 2 * getPassiveActionParameters(attacker, context, 'focus_critical_rate').length;
-  stage = Math.max(0, Math.min(4, stage));
+  stage = Math.max(0, Math.min(MAX_CRIT_STAGE, stage));
   return stage === 0 ? 0 : 100 / CRIT_MULT[stage];
 }
 

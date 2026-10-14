@@ -56,6 +56,10 @@ import { rollFor, secondaryRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../
 
 /** PS forewarn.onStart: the power it ranks OHKO moves, the counter group (Counter, Metal Burst, Mirror Coat) and
  * variable-power attacks at. */
+/** PS data/items.ts bigroot.onTryHeal: chainModify([5324, 4096]) (a draining_boost without its own multiplier). */
+const BIG_ROOT_MULTIPLIER = 5324 / 4096;
+/** Stat stages run from -6 to +6 (PS sim/pokemon.ts boostBy). */
+export const MAX_STAGE = 6;
 const FOREWARN_OHKO_POWER = 150, FOREWARN_COUNTER_POWER = 120, FOREWARN_VARIABLE_POWER = 80;
 
 export interface Rule {
@@ -1330,7 +1334,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
             const boosts = context.eventId === 'on_attack_hit' ? getPassiveActionParameters(t, null, 'draining_boost') : [];
             if (boosts.length > 0) {
               const m = parseFloat(boosts[0].parameters?.multiplier);
-              heal = psModify(heal, isNaN(m) ? 5324 / 4096 : m);
+              heal = psModify(heal, isNaN(m) ? BIG_ROOT_MULTIPLIER : m);
             }
           } else {
             // PS sim/battle-actions.ts moveHit: a move's heal is Math.round(baseMaxhp * heal[0] / heal[1]) (gen 5+); other
@@ -1340,7 +1344,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
               : hpAmount(params.heal_type, formula, user, t, context);
             // drain_heal: a heal Big Root boosts (PS bigroot.onTryHeal: drain, leechseed, ingrain, aquaring, strengthsap)
             const boost = isTrue(params.drain_heal) ? getPassiveActionParameters(t, null, 'draining_boost')[0] : null;
-            if (boost && heal > 0) heal = psModify(heal, parseFloat(boost.parameters?.multiplier) || 5324 / 4096);
+            if (boost && heal > 0) heal = psModify(heal, parseFloat(boost.parameters?.multiplier) || BIG_ROOT_MULTIPLIER);
           }
           // PS liquidooze.onSourceTryHeal (drain, strengthsap; leechseed in leech_hp): a heal drawn from the holder by a
           // move hurts the drainer by that much instead
@@ -2267,7 +2271,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         result.damageDealt.push({ targetId: user.id, amount, isFlat: true });
         // Big Root: PS bigroot.onTryHeal covers leechseed
         const boost = getPassiveActionParameters(recipient, null, 'draining_boost')[0];
-        const heal = boost ? psModify(amount, parseFloat(boost.parameters?.multiplier) || 5324 / 4096) : amount;
+        const heal = boost ? psModify(amount, parseFloat(boost.parameters?.multiplier) || BIG_ROOT_MULTIPLIER) : amount;
         // PS liquidooze.onSourceTryHeal (leechseed): the seeder loses what it would have healed
         if (checkDynamicProperty(user, engineState(context), 'liquid_ooze')) {
           if (!blocksIndirectDamage(recipient, engineState(context))) result.damageDealt.push({ targetId: recipient.id, amount: heal, isFlat: true });
@@ -2516,7 +2520,7 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     }
     t.stat_stages = t.stat_stages || {};
     const current = getStatStageValue(t.stat_stages, stat);
-    const next = Math.max(-6, Math.min(6, current + stages));
+    const next = Math.max(-MAX_STAGE, Math.min(MAX_STAGE, current + stages));
     if (next === current) continue;
     setStatStageValue(t.stat_stages, stat, next);
     const diff = next - current;

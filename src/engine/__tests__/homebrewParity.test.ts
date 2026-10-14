@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { runRules, type Rule } from '../rules/RuleEvaluator';
-import { checkDynamicProperty, getCritChance, getModifiedMovePriority, isImmuneToStatus, evaluateStatStageReduction, getPassiveStatModifiers, isTargetImmuneToPriority } from '../CombatantProperties';
+import { getDamageModifiers, checkDynamicProperty, getCritChance, getModifiedMovePriority, isImmuneToStatus, evaluateStatStageReduction, getPassiveStatModifiers, isTargetImmuneToPriority } from '../CombatantProperties';
 import { mergeMoveRules, showdownMoveRules, withInflictedTurns } from '../ShowdownMoveRules';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { ItemMechanics } from '../data/items';
@@ -777,6 +777,23 @@ describe('homebrew parity for engine properties', () => {
       expect(pivotPasses({ pivot_type: 'baton-pass' })).toEqual({ stages: true, substitute: true });
       expect(pivotPasses({ pivot_type: 'shed-tail' })).toEqual({ stages: false, substitute: true });
       expect(pivotPasses({ pivot_type: 'standard' })).toEqual({ stages: false, substitute: false });
+    });
+  });
+
+  describe('magic numbers are data (CLEANUP_PLAN 3.12)', () => {
+    const fairyMove = { name: 'moonblast', type: 'fairy', category: 'special', power: 95 };
+    const mods = (holders: any[]) => {
+      const a = mon('a'), t = mon('t', { side: 'opponent' });
+      const state = { battleEngine: { combatants: [a, t, ...holders] } };
+      return getDamageModifiers(a, t, fairyMove, state, 'base_power' as any).filter(m => m !== 1);
+    };
+    it('auras: official Fairy Aura 5448/4096 and Aura Break 3072/4096 come from their data; a homebrew aura and break use their own numbers', () => {
+      expect(mods([mon('x', { ability_id: 'fairy-aura' })])).toEqual([5448 / 4096]);
+      expect(mods([mon('x', { ability_id: 'fairy-aura' }), mon('y', { ability_id: 'aura-break' })])).toEqual([3072 / 4096]);
+      const aura = mon('x', { ability_id: 'homebrew', custom_ability: homebrew(passive('apply_aura', { move_type: 'fairy', multiplier: '3/2' })) });
+      expect(mods([aura])).toEqual([1.5]);
+      const brk = mon('y', { ability_id: 'homebrew2', custom_ability: homebrew(passive('aura_break', { target_aura_type: 'all', effect: 'Invert', multiplier: '1/2' })) });
+      expect(mods([aura, brk])).toEqual([0.5]);
     });
   });
 });

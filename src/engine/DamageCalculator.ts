@@ -326,7 +326,7 @@ export function chainModifiers(multipliers: number[]): number {
 }
 
 /** A rule multiplier: a number, or a fraction such as '5325/4096' (PS's exact terrain boost). */
-function parseMultiplier(value: unknown): number {
+export function parseMultiplier(value: unknown): number {
   const frac = String(value ?? '').trim().match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
   return frac ? Number(frac[1]) / Number(frac[2]) : parseFloat(String(value));
 }

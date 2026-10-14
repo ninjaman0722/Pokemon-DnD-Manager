@@ -4,7 +4,7 @@ import { cannotMiss, checkDynamicProperty, getDamageModifiers, getHolderPassives
 import { psModify, chainModifiers } from './DamageCalculator';
 import { getMoveAction } from './turn/TurnShared';
 import { getPsMove } from './psMoves';
-import { evaluateAllConditions } from './rules/RuleEvaluator';
+import { evaluateAllConditions, MAX_STAGE } from './rules/RuleEvaluator';
 import { isLockedOn } from './rules/ruleHelpers';
 import { MoveMechanics } from './data/MoveMechanics';
 
@@ -97,9 +97,9 @@ export function getHitAccuracy(attacker: any, target: any, move: any, state: any
     accuracy = psModify(accuracy, chainModifiers(mods));
     const bypassState = { ...state, attacker, target };
     const unaware = (c: any) => checkDynamicProperty(c, bypassState, 'ignore_stat_stages', { target: 'opponent' });
-    let stage = unaware(target) ? 0 : Math.max(-6, Math.min(6, Number(attacker?.stat_stages?.accuracy) || 0));
+    let stage = unaware(target) ? 0 : Math.max(-MAX_STAGE, Math.min(MAX_STAGE, Number(attacker?.stat_stages?.accuracy) || 0));
     const ignoresEvasion = !!ps?.ignoreEvasion || checkDynamicProperty(attacker, bypassState, 'ignore_evasion') || unaware(attacker);
-    if (!ignoresEvasion) stage = Math.max(-6, Math.min(6, stage - (Number(target?.stat_stages?.evasion) || 0)));
+    if (!ignoresEvasion) stage = Math.max(-MAX_STAGE, Math.min(MAX_STAGE, stage - (Number(target?.stat_stages?.evasion) || 0)));
     accuracy = applyStage(accuracy, stage);
   }
   const selfStatus = String(move?.category || '').toLowerCase() === 'status' && (ps?.target === 'self' || target?.id === attacker?.id);
