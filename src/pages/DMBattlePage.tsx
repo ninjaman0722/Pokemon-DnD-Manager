@@ -8,7 +8,8 @@ import { subscribeToDocument, updateSession, updatePokemon } from '../firebase/d
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
 import type { PokemonInstance, Trainer } from '../schema';
 import { fieldOptions } from '../engine/fieldOptions';
-import { PokemonCombatCard, type Combatant } from '../components/organisms/PokemonCombatCard';
+import type { Combatant } from '../components/organisms/PokemonCombatCard';
+import { BattleSideColumn } from '../components/organisms/battle/BattleSideColumn';
 import { InterceptModal, type InterceptAction } from '../components/organisms/InterceptModal';
 import { Typography } from '../components/atoms/Typography';
 
@@ -29,7 +30,7 @@ import { fetchMoveData, fetchPokemonData } from '../utils/pokeApi';
 import { transformationOption, transformationsOf } from '../engine/transformations';
 import { getPsForm } from '../engine/pokedex';
 import { buildTurnOrder, isSpeedReversed } from '../engine/turnOrder';
-import { allocatedHits, buildCombatants, getTargetOptions, hitCountChoices, movesToLoad, passedState, resolveReplacement, SINGLE_TARGET_TYPES, turnUpdates } from '../engine/battleSetup';
+import { allocatedHits, benchCanReplace, buildCombatants, getTargetOptions, hitCountChoices, movesToLoad, passedState, resolveReplacement, SINGLE_TARGET_TYPES, turnUpdates } from '../engine/battleSetup';
 import { HitAllocator } from '../components/molecules/HitAllocator';
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
 import { calculateTurnPreview } from '../engine/TurnPreviewCalculator';
@@ -714,6 +715,9 @@ export default function DMBattlePage() {
           {session.phase === 'REPLACEMENT' && (session.replacement_queue?.length > 0 || session.replacement_info) && (() => {
             const currentFaint = session.replacement_queue?.[0] || session.replacement_info;
             if (!currentFaint) return null;
+            // Bench channeling: the fainted Pokémon's own trainer's conscious benched Pokémon
+            const fainted = combatants.find(c => c.id === currentFaint.pokemonId);
+            const replacements = benchedCombatants.filter(b => b.side === currentFaint.side && b.current_hp > 0 && (!fainted || benchCanReplace(fainted, b)));
             return (
               <div className="mb-6 p-6 bg-[var(--bg-surface)]/90 border-2 border-[var(--color-danger)]/50 backdrop-blur-md rounded-2xl shadow-2xl text-center max-w-7xl mx-auto w-full space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
                 <Typography variant="h3" className="text-[var(--color-danger)] font-extrabold flex items-center justify-center gap-2">
@@ -723,31 +727,7 @@ export default function DMBattlePage() {
                   Trainer Pokémon <strong className="text-[var(--color-danger)] font-black capitalize">{currentFaint.name}</strong> has fainted. Select a benched teammate to deploy to the field:
                 </Typography>
                 <div className="flex flex-wrap justify-center gap-4 pt-2">
-                  {benchedCombatants
-                    .filter(b => {
-                      if (b.side !== currentFaint.side || b.current_hp <= 0) return false;
-                      
-                      // Bench Channeling: Lock bench replacement options to the owner trainer
-                      const faintId = currentFaint.pokemonId;
-                      const faintedPokemon = combatants.find(c => c.id === faintId);
-                      if (!faintedPokemon) return true;
-
-                      const cOwner = faintedPokemon.owner_id || '';
-                      const bOwner = b.owner_id || '';
-                      const cTrainer = (faintedPokemon.original_trainer || '').toLowerCase().trim();
-                      const bTrainer = (b.original_trainer || '').toLowerCase().trim();
-                      
-                      if (cOwner && cOwner !== 'wild') {
-                        if (bOwner === cOwner) return true;
-                      }
-                      if (cTrainer && cTrainer !== 'wild' && cTrainer !== 'unknown') {
-                        if (bTrainer === cTrainer) return true;
-                      }
-                      if ((cOwner && cOwner !== 'wild') || (cTrainer && cTrainer !== 'wild' && cTrainer !== 'unknown')) {
-                        return false;
-                      }
-                      return true;
-                    })
+                  {replacements
                     .map(b => (
                       <Button
                         key={b.id}
@@ -765,29 +745,7 @@ export default function DMBattlePage() {
                         <Typography component="span" className="text-[10px] opacity-60 font-mono">HP: {b.current_hp}/{b.max_hp}</Typography>
                       </Button>
                     ))}
-                  {benchedCombatants.filter(b => {
-                    if (b.side !== currentFaint.side || b.current_hp <= 0) return false;
-                    
-                    const faintId = currentFaint.pokemonId;
-                    const faintedPokemon = combatants.find(c => c.id === faintId);
-                    if (!faintedPokemon) return true;
-
-                    const cOwner = faintedPokemon.owner_id || '';
-                    const bOwner = b.owner_id || '';
-                    const cTrainer = (faintedPokemon.original_trainer || '').toLowerCase().trim();
-                    const bTrainer = (b.original_trainer || '').toLowerCase().trim();
-                    
-                    if (cOwner && cOwner !== 'wild') {
-                      if (bOwner === cOwner) return true;
-                    }
-                    if (cTrainer && cTrainer !== 'wild' && cTrainer !== 'unknown') {
-                      if (bTrainer === cTrainer) return true;
-                    }
-                    if ((cOwner && cOwner !== 'wild') || (cTrainer && cTrainer !== 'wild' && cTrainer !== 'unknown')) {
-                      return false;
-                    }
-                    return true;
-                  }).length === 0 && (
+                  {replacements.length === 0 && (
                     <Typography variant="body" color="subtle" className="italic text-[var(--text-core)]">
                       No benched teammates left with HP!
                     </Typography>
@@ -856,128 +814,39 @@ export default function DMBattlePage() {
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 h-full max-w-7xl mx-auto w-full">
             
-            {/* Player Side */}
-            <ErrorBoundary>
-              <div className="flex flex-col">
-              <div className="flex justify-between items-end mb-4 border-b border-[var(--color-primary)]/50 pb-2">
-                <Typography variant="h2" className="text-[var(--color-primary)] tracking-wider uppercase">Player Party</Typography>
-                <Typography variant="label" className="bg-[var(--bg-panel)] px-2 py-1 rounded shadow-inner">
-                  Hazards: {hazardList(session?.field_effects?.playerHazards)}{sideList(session?.field_effects?.playerSideConditions)}
-                </Typography>
-              </div>
-              
-              <div className="space-y-4">
-                {activeCombatants.filter(c => c.side === 'player').map(c => (
-                  <PokemonCombatCard 
-                    key={c.id} 
-                    combatant={c} 
-                    allTargets={activeCombatants}
-                    onActionTriggered={(attacker, defender, move) => triggerInterceptAction(attacker, defender, move)}
-                    onUpdate={(id, updates) => updateCombatant(id, updates)} 
-                    isBenched={false}
-                    queuedAction={session.queued_actions?.[c.id]}
-                    transformLabel={transformationOption(c, session)?.label}
-                    transformOn={!!transformToggles[c.id]}
-                    onToggleTransform={() => setTransformToggles(prev => ({ ...prev, [c.id]: !prev[c.id] }))}
-                    onQueueAction={handleQueueAction}
-                    onCancelAction={handleCancelAction}
-                    onBench={handleBench}
-                    benchedTeammates={benchedCombatants.filter(b => b.side === 'player')}
-                    onEnterTargetingMode={handleEnterTargetingMode}
-                    isSelectable={targetingInfo.isActive && targetingInfo.potentialIds.includes(c.id)}
-                    isSelected={targetingInfo.isActive && targetingInfo.selectedIds.includes(c.id)}
-                    selectedLabel={hitLabel(c.id)}
-                    onCardClick={() => handleCardClick(c.id)}
-                    failedMoves={Object.keys(failedMoves)}
-                  />
-                ))}
-              </div>
-
-              {/* Render player bench */}
-              {benchedCombatants.filter(c => c.side === 'player').length > 0 && (
-                <div className="mt-6 border-t border-[var(--border-subtle)] pt-4 space-y-2">
-                  <Typography variant="label" className="text-[var(--text-core)] uppercase tracking-widest text-[9px] font-black block mb-2">Teammates on Bench</Typography>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    {benchedCombatants.filter(c => c.side === 'player').map(c => (
-                      <PokemonCombatCard
-                        key={c.id}
-                        combatant={c}
-                        allTargets={combatants}
-                        onUpdate={(id, updates) => updateCombatant(id, updates)}
-                        onActionTriggered={async () => {}}
-                        isBenched={true}
-                        onDeploy={handleDeploy}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-            </ErrorBoundary>
-
-            {/* Opponent Side */}
-            <ErrorBoundary>
-              <div className="flex flex-col">
-              <div className="flex justify-between items-end mb-4 border-b border-[var(--color-hp-low)]/50 pb-2">
-                <Typography variant="h2" className="text-[var(--color-hp-low)] tracking-wider uppercase">Enemies</Typography>
-                <Typography variant="label" className="bg-[var(--bg-panel)] px-2 py-1 rounded shadow-inner">
-                  Hazards: {hazardList(session?.field_effects?.opponentHazards)}{sideList(session?.field_effects?.opponentSideConditions)}
-                </Typography>
-              </div>
-              
-              <div className="space-y-4">
-                {activeCombatants.filter(c => c.side === 'opponent').map(c => (
-                  <PokemonCombatCard 
-                    key={c.id} 
-                    combatant={c} 
-                    allTargets={activeCombatants}
-                    onActionTriggered={(attacker, defender, move) => triggerInterceptAction(attacker, defender, move)}
-                    onUpdate={(id, updates) => updateCombatant(id, updates)} 
-                    onCatchTriggered={
-                      session?.battle_type === 'WILD' && (!c.owner_id || c.owner_id === 'wild') 
-                        ? setActiveCatch 
-                        : undefined
-                    }
-                    isBenched={false}
-                    queuedAction={session.queued_actions?.[c.id]}
-                    transformLabel={transformationOption(c, session)?.label}
-                    transformOn={!!transformToggles[c.id]}
-                    onToggleTransform={() => setTransformToggles(prev => ({ ...prev, [c.id]: !prev[c.id] }))}
-                    onQueueAction={handleQueueAction}
-                    onCancelAction={handleCancelAction}
-                    onBench={handleBench}
-                    benchedTeammates={benchedCombatants.filter(b => b.side === 'opponent')}
-                    onEnterTargetingMode={handleEnterTargetingMode}
-                    isSelectable={targetingInfo.isActive && targetingInfo.potentialIds.includes(c.id)}
-                    isSelected={targetingInfo.isActive && targetingInfo.selectedIds.includes(c.id)}
-                    selectedLabel={hitLabel(c.id)}
-                    onCardClick={() => handleCardClick(c.id)}
-                    failedMoves={Object.keys(failedMoves)}
-                  />
-                ))}
-              </div>
-
-              {/* Render opponent bench */}
-              {benchedCombatants.filter(c => c.side === 'opponent').length > 0 && (
-                <div className="mt-6 border-t border-[var(--border-subtle)] pt-4 space-y-2">
-                  <Typography variant="label" className="text-[var(--text-core)] uppercase tracking-widest text-[9px] font-black block mb-2">Teammates on Bench</Typography>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    {benchedCombatants.filter(c => c.side === 'opponent').map(c => (
-                      <PokemonCombatCard
-                        key={c.id}
-                        combatant={c}
-                        allTargets={combatants}
-                        onUpdate={(id, updates) => updateCombatant(id, updates)}
-                        onActionTriggered={async () => {}}
-                        isBenched={true}
-                        onDeploy={handleDeploy}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-            </ErrorBoundary>
+            {(['player', 'opponent'] as const).map(side => (
+              <BattleSideColumn
+                key={side}
+                side={side}
+                fieldText={`Hazards: ${hazardList(session?.field_effects?.[`${side}Hazards`])}${sideList(session?.field_effects?.[`${side}SideConditions`])}`}
+                active={activeCombatants.filter(c => c.side === side)}
+                bench={benchedCombatants.filter(c => c.side === side)}
+                allCombatants={combatants}
+                onUpdate={(id, updates) => updateCombatant(id, updates)}
+                onDeploy={handleDeploy}
+                activeCardProps={c => ({
+                  allTargets: activeCombatants,
+                  onActionTriggered: (attacker, defender, move) => triggerInterceptAction(attacker, defender, move),
+                  onUpdate: (id, updates) => updateCombatant(id, updates),
+                  // Only a wild opponent can be caught
+                  onCatchTriggered: side === 'opponent' && session?.battle_type === 'WILD' && (!c.owner_id || c.owner_id === 'wild') ? setActiveCatch : undefined,
+                  queuedAction: session.queued_actions?.[c.id],
+                  transformLabel: transformationOption(c, session)?.label,
+                  transformOn: !!transformToggles[c.id],
+                  onToggleTransform: () => setTransformToggles(prev => ({ ...prev, [c.id]: !prev[c.id] })),
+                  onQueueAction: handleQueueAction,
+                  onCancelAction: handleCancelAction,
+                  onBench: handleBench,
+                  benchedTeammates: benchedCombatants.filter(b => b.side === side),
+                  onEnterTargetingMode: handleEnterTargetingMode,
+                  isSelectable: targetingInfo.isActive && targetingInfo.potentialIds.includes(c.id),
+                  isSelected: targetingInfo.isActive && targetingInfo.selectedIds.includes(c.id),
+                  selectedLabel: hitLabel(c.id),
+                  onCardClick: () => handleCardClick(c.id),
+                  failedMoves: Object.keys(failedMoves)
+                })}
+              />
+            ))}
 
           </div>
         </div>

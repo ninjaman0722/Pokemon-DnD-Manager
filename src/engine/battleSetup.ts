@@ -193,6 +193,20 @@ export function launchResetUpdates(pkmn: Record<string, any>): Record<string, an
   return updates;
 }
 
+/**
+ * Bench channeling: who may come in for a Pokémon on the field. A benched Pokémon of the same trainer (same owner id,
+ * or the same trainer name) may; a wild or ownerless one may be replaced by anyone on its side.
+ */
+export function benchCanReplace(onField: { owner_id?: string; original_trainer?: string }, benched: { owner_id?: string; original_trainer?: string }): boolean {
+  const owner = onField.owner_id || '';
+  const trainer = (onField.original_trainer || '').toLowerCase().trim();
+  const ownedById = !!owner && owner !== 'wild';
+  const ownedByName = !!trainer && trainer !== 'wild' && trainer !== 'unknown';
+  if (ownedById && (benched.owner_id || '') === owner) return true;
+  if (ownedByName && (benched.original_trainer || '').toLowerCase().trim() === trainer) return true;
+  return !ownedById && !ownedByName;
+}
+
 /** Move target types that pick exactly one Pokémon. */
 export const SINGLE_TARGET_TYPES = ['selected-pokemon', 'specific-move', 'random-opponent', 'user-or-ally', 'ally'];
 

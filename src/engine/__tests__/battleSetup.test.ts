@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildCombatants, disabledMoveReason, getMultiHitRange, getTargetOptions, movesToLoad, resolveReplacement, unloadedMoves, usableMoves } from '../battleSetup';
+import { benchCanReplace, buildCombatants, disabledMoveReason, getMultiHitRange, getTargetOptions, movesToLoad, resolveReplacement, unloadedMoves, usableMoves } from '../battleSetup';
 import { StatusMechanics } from '../data/statuses';
 import { calculateAttackDamage } from '../DamageCalculator';
 
@@ -163,5 +163,19 @@ describe('disabledMoveReason (PS onDisableMove: the move pickers grey these out)
     expect(disabledMoveReason(c, 'Tackle', { type: 'normal', category: 'physical' })).toBe('Scorched');
     expect(disabledMoveReason(c, 'Swift', { type: 'normal', category: 'special' })).toBeNull();
     delete StatusMechanics['scorched'];
+  });
+});
+
+describe('benchCanReplace (bench channeling)', () => {
+  it("lets only the same trainer's Pokémon come in, by owner id or trainer name", () => {
+    expect(benchCanReplace({ owner_id: 't1' }, { owner_id: 't1' })).toBe(true);
+    expect(benchCanReplace({ owner_id: 't1' }, { owner_id: 't2' })).toBe(false);
+    expect(benchCanReplace({ owner_id: 'wild', original_trainer: 'Gary' }, { original_trainer: ' gary ' })).toBe(true);
+    expect(benchCanReplace({ owner_id: 'wild', original_trainer: 'Gary' }, { original_trainer: 'Ash' })).toBe(false);
+  });
+
+  it('a wild or ownerless Pokémon can be replaced by anyone on its side', () => {
+    expect(benchCanReplace({ owner_id: 'wild', original_trainer: 'Wild' }, { owner_id: 't9' })).toBe(true);
+    expect(benchCanReplace({ original_trainer: 'Unknown' }, { owner_id: 't9' })).toBe(true);
   });
 });

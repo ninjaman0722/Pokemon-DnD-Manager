@@ -12,7 +12,7 @@ import { Typography } from '../atoms/Typography';
 import { NumberInput } from '../atoms/NumberInput';
 import { Slider } from '../atoms/Slider';
 import { ConditionToggle } from '../molecules/ConditionToggle';
-import { disabledMoveReason, usableMoves } from '../../engine/battleSetup';
+import { benchCanReplace, disabledMoveReason, usableMoves } from '../../engine/battleSetup';
 import { STATUS_COLORS, TYPE_COLORS } from '../../utils/constants';
 
 // This is an extended interface specifically for the VTT Combatant
@@ -107,6 +107,8 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 	const [actionTab, setActionTab] = useState<'FIGHT' | 'SWITCH' | 'ITEM'>('FIGHT');
 
 	const isMenuOpen = showActionMenu || showStatusMenu;
+	// Bench channeling: only the same trainer's conscious benched Pokémon can switch in
+	const switchOptions = benchedTeammates.filter(b => b.current_hp > 0 && benchCanReplace(combatant, b));
 
 
 	if (isBenched) {
@@ -691,26 +693,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 											Select Teammate to Switch In
 										</Typography>
 										<div className="space-y-1 max-h-40 overflow-y-auto pr-1 custom-scrollbar">
-											{benchedTeammates
-												.filter(b => {
-													if (b.current_hp <= 0) return false;
-													// Bench Channeling: Restrict switch options to benched Pokémon owned by the same trainer
-													const cOwner = combatant.owner_id || '';
-													const bOwner = b.owner_id || '';
-													const cTrainer = (combatant.original_trainer || '').toLowerCase().trim();
-													const bTrainer = (b.original_trainer || '').toLowerCase().trim();
-
-													if (cOwner && cOwner !== 'wild') {
-														if (bOwner === cOwner) return true;
-													}
-													if (cTrainer && cTrainer !== 'wild' && cTrainer !== 'unknown') {
-														if (bTrainer === cTrainer) return true;
-													}
-													if ((cOwner && cOwner !== 'wild') || (cTrainer && cTrainer !== 'wild' && cTrainer !== 'unknown')) {
-														return false;
-													}
-													return true;
-												})
+											{switchOptions
 												.map((b) => (
 													<Button
 														key={b.id}
@@ -738,25 +721,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 														<Typography component="span" className="text-[10px] opacity-60 font-mono">HP: {b.current_hp}/{b.max_hp}</Typography>
 													</Button>
 												))}
-											{benchedTeammates.filter(b => {
-												if (b.current_hp <= 0) return false;
-
-												const cOwner = combatant.owner_id || '';
-												const bOwner = b.owner_id || '';
-												const cTrainer = (combatant.original_trainer || '').toLowerCase().trim();
-												const bTrainer = (b.original_trainer || '').toLowerCase().trim();
-
-												if (cOwner && cOwner !== 'wild') {
-													if (bOwner === cOwner) return true;
-												}
-												if (cTrainer && cTrainer !== 'wild' && cTrainer !== 'unknown') {
-													if (bTrainer === cTrainer) return true;
-												}
-												if ((cOwner && cOwner !== 'wild') || (cTrainer && cTrainer !== 'wild' && cTrainer !== 'unknown')) {
-													return false;
-												}
-												return true;
-											}).length === 0 && (
+											{switchOptions.length === 0 && (
 													<Typography variant="caption" color="subtle" className="italic py-2 text-center block">
 														No benched teammates available.
 													</Typography>
