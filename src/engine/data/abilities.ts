@@ -6170,7 +6170,8 @@ export const AbilityMechanics: Record<string, Rule[]> = {
         "id": "passive",
         "parameters": {}
       },
-      "conditions": [],
+      // PS shadowtag.onFoeTrapPokemon: `if (!pokemon.hasAbility('shadowtag') && ...)`; Arena Trap / Magnet Pull have no such exemption
+      "conditions": [{ "id": "check_ability", "parameters": { "target": "target", "operator": "Not Equal To", "value": "shadow-tag" } }],
       "actions": [
         {
           "id": "shadow_tag_trap",

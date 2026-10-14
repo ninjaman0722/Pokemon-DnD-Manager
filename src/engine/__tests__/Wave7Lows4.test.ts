@@ -36,3 +36,25 @@ describe('Loaded Dice / Skill Link drop multiaccuracy (PS data/items.ts loadeddi
     expect(hitRolls(turn('Triple Kick', { held_item_id: 'weighted-die', custom_held_item }).res)).toHaveLength(1);
   });
 });
+
+describe('Trapping abilities: only Shadow Tag exempts its own holder (PS data/abilities.ts shadowtag / arenatrap / magnetpull onFoeTrapPokemon)', () => {
+  /** a (player) tries to switch out for b; f is the foe */
+  const switchOut = (aExtra: Record<string, any>, fExtra: Record<string, any>) => {
+    const a = mon('a', 'player', aExtra), b = mon('b', 'player'), f = mon('f', 'opponent', fExtra);
+    const res = resolveTurn([a, f], [a, b, f], { active_pokemon_ids: ['a', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'SWITCH', newPokemonId: 'b' }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, {});
+    return res.sessionUpdates.active_pokemon_ids.includes('a');
+  };
+  it('official: an Arena Trap or Magnet Pull holder is trapped by a foe\'s Arena Trap / Magnet Pull; a Shadow Tag holder escapes Shadow Tag only', () => {
+    expect(switchOut({ ability_id: 'arena-trap' }, { ability_id: 'arena-trap' })).toBe(true);
+    expect(switchOut({ ability_id: 'magnet-pull', types: ['steel'] }, { ability_id: 'magnet-pull' })).toBe(true);
+    expect(switchOut({ ability_id: 'shadow-tag' }, { ability_id: 'arena-trap' })).toBe(true);
+    expect(switchOut({ ability_id: 'shadow-tag' }, { ability_id: 'shadow-tag' })).toBe(false);
+    expect(switchOut({ ability_id: 'arena-trap' }, { ability_id: 'shadow-tag' })).toBe(true);
+    expect(switchOut({}, {})).toBe(false);
+  });
+  it('homebrew: a custom trap_opponents holder is trapped by a foe with the same custom ability', () => {
+    const custom_ability = { name: 'Snare', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'trap_opponents', parameters: {} }] }] };
+    expect(switchOut({ custom_ability, ability_id: 'snare' }, { custom_ability, ability_id: 'snare' })).toBe(true);
+  });
+});

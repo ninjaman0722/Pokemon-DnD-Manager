@@ -337,8 +337,6 @@ function runTurn(
 
     if (preview.type === 'SWITCH' && preview.actionDetails.newPokemonId) {
       const isGhost = actor.types?.some((t: string) => t.toLowerCase() === 'ghost');
-      const opponent = activeStates.find((c: any) => c.side !== actor.side);
-      const hasShadowTagSelf = doesCombatantTrapOpponents(actor, engineContext, opponent);
       let isTrapped = false;
       // A binding move holds it while its user is on the field (PS partiallytrapped.onTrapPokemon: source.isActive);
       // a status says so with a prevents_switch passive
@@ -352,7 +350,7 @@ function runTurn(
         isTrapped = true;
         nextLogs.push(`❌ ${actorLogName} is ${binding.type.toLowerCase()} and cannot switch!`);
       }
-      if (!isTrapped && !isGhost && !hasShadowTagSelf && !checkDynamicProperty(actor, engineContext, 'can_bypass_trapping')) {
+      if (!isTrapped && !isGhost && !checkDynamicProperty(actor, engineContext, 'can_bypass_trapping')) {
         const shadowTagOpponent = activeStates.find((c: any) => doesCombatantTrapOpponents(c, engineContext, actor) && c.side !== actor.side);
         if (shadowTagOpponent) {
           isTrapped = true;

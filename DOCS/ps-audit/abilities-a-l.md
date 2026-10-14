@@ -131,6 +131,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `TurnResolver.ts:156-158` (`hasShadowTagSelf = doesCombatantTrapOpponents(actor…)` skips the trap check).
   - PS: arenatrap.onFoeTrapPokemon — "if (pokemon.isGrounded()) { pokemon.tryTrap(true);" (no holder exemption; shadowtag has "if (!pokemon.hasAbility('shadowtag') && ...").
   - fix: remove the generic self-trapper exemption; keep it only for Shadow Tag vs Shadow Tag.
+  - FIXED (Wave 7, git log "Trapping abilities"): the self exemption is gone; Shadow Tag's rule checks the target's ability (Wave7Lows4.test.ts)
 
 ### armor-tail
 - [missing-handler] [high] Never triggers on official moves: their priority is always 0 (X3).
