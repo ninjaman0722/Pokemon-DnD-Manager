@@ -2527,17 +2527,11 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts acupressure.onHit: +2 to a random boost below +6 (accuracy / evasion included; this.sample -> the
+  // table picks), fails if none; target adjacentAllyOrSelf
   "acupressure": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [],
+      "actions": [{ "id": "boost_random_stat", "parameters": { "target": "target", "stages": 2, "include_accuracy_evasion": true } }] }
   ],
   "u-turn": [
     {

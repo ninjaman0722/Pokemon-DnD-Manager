@@ -2053,10 +2053,13 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         break;
 
       case 'boost_random_stat':
-        // PS starfberry.onEat: this.sample() over atk/def/spa/spd/spe below +6 -> the table picks; nothing if all are maxed
+        // PS starfberry.onEat: this.sample() over atk/def/spa/spd/spe below +6 -> the table picks; nothing if all are maxed.
+        // include_accuracy_evasion: PS acupressure.onHit samples every boost (accuracy, evasion too) and fails if none is open
         for (const t of targets) {
-          const open = ['attack', 'defense', 'special-attack', 'special-defense', 'speed'].filter(s => getStatStageValue(t.stat_stages || {}, s) < 6);
-          if (open.length === 0) continue;
+          const all = isTrue(params.include_accuracy_evasion);
+          const open = ['attack', 'defense', 'special-attack', 'special-defense', 'speed', ...(all ? ['accuracy', 'evasion'] : [])]
+            .filter(s => getStatStageValue(t.stat_stages || {}, s) < 6);
+          if (open.length === 0) { if (all) result.badges.push('❌ But it failed!'); continue; }
           const stat: string = rollFor(`randomStat_${t.id}`, `Which stat of ${nameOf(t)} rises?`, {
             choices: open.map(s => ({ value: s, label: s.replace(/-/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase()) }))
           }, context.dmOverrides);

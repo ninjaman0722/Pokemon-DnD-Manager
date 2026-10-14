@@ -12,13 +12,13 @@ const moves: Record<string, any> = {
   Splash: mv('Splash', 'normal', 'status', 0, null), Tackle: mv('Tackle', 'normal', 'physical', 40),
   'Triple Kick': mv('Triple Kick', 'fighting', 'physical', 10, 90), Recover: mv('Recover', 'normal', 'status', 0, null),
   'Confuse Ray': mv('Confuse Ray', 'ghost', 'status', 0), Yawn: mv('Yawn', 'normal', 'status', 0, null),
-  Surf: mv('Surf', 'water', 'special', 90), 'Solar Beam': mv('Solar Beam', 'grass', 'special', 120), 'Sunny Day': mv('Sunny Day', 'fire', 'status', 0, null), Ember: mv('Ember', 'fire', 'special', 40), Stockpile: mv('Stockpile', 'normal', 'status', 0, null), 'Spit Up': mv('Spit Up', 'normal', 'special', 0), Toxic: mv('Toxic', 'poison', 'status', 0, 90), 'Poison Gas': mv('Poison Gas', 'poison', 'status', 0, 90), 'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90), 'Rain Dance': mv('Rain Dance', 'water', 'status', 0, null)
+  Surf: mv('Surf', 'water', 'special', 90), Acupressure: mv('Acupressure', 'normal', 'status', 0, null), 'Solar Beam': mv('Solar Beam', 'grass', 'special', 120), 'Sunny Day': mv('Sunny Day', 'fire', 'status', 0, null), Ember: mv('Ember', 'fire', 'special', 40), Stockpile: mv('Stockpile', 'normal', 'status', 0, null), 'Spit Up': mv('Spit Up', 'normal', 'special', 0), Toxic: mv('Toxic', 'poison', 'status', 0, 90), 'Poison Gas': mv('Poison Gas', 'poison', 'status', 0, 90), 'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90), 'Rain Dance': mv('Rain Dance', 'water', 'status', 0, null)
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
   base_stats: { ...stats, speed: side === 'player' ? 150 : 100 }, stat_stages: {}, status_conditions: [], turns_on_field: 1, moves_details: moves, ...extra
 });
-const selfMoves = ['Splash', 'Sunny Day', 'Stockpile', 'Recover', 'Swords Dance', 'Rain Dance'];
+const selfMoves = ['Splash', 'Acupressure', 'Sunny Day', 'Stockpile', 'Recover', 'Swords Dance', 'Rain Dance'];
 const turnBase = (move: string, user: Record<string, any> = {}, foe: Record<string, any> = {}, session: any = {}, answers: any = {}) => {
   const a = mon('a', 'player', user), f = mon('f', 'opponent', foe);
   const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'], ...session,
@@ -371,5 +371,22 @@ describe('Symbiosis after any used-up item (PS symbiosis.onAllyAfterUseItem; sim
   it('homebrew: a custom give_item_to_ally ability does the same', () => {
     const custom_ability = { name: 'Share', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'give_item_to_ally', parameters: {} }] }] };
     expect(run({ ability_id: 'share', custom_ability }).slice(0, 2)).toEqual(['leftovers', null]);
+  });
+});
+
+describe('Acupressure (PS data/moves.ts acupressure.onHit: +2 to a random boost below +6, accuracy / evasion included; this.sample)', () => {
+  it('official: the table picks the stat (randomStat_<id>); evasion can be picked; all at +6 = it fails', () => {
+    const r = turn('Acupressure', {}, {}, {}, { randomStat_a: 'evasion' });
+    expect(r.a.stat_stages.evasion).toBe(2);
+    expect(r.res.rolls!.find((x: any) => x.key === 'randomStat_a')?.choices?.map((c: any) => c.value)).toContain('accuracy');
+    const maxed = { attack: 6, defense: 6, 'special-attack': 6, 'special-defense': 6, speed: 6, accuracy: 6, evasion: 6 };
+    expect(turn('Acupressure', { stat_stages: maxed }).logs.some(l => l.includes('But it failed'))).toBe(true);
+  });
+  it('homebrew: a custom move with boost_random_stat include_accuracy_evasion', () => {
+    const Focus = { ...mv('Focus', 'normal', 'status', 0, null), custom: true, priority: 0, flags: [], triggers: [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [],
+      actions: [{ id: 'boost_random_stat', parameters: { target: 'self', stages: 1, include_accuracy_evasion: true } }] }] };
+    const a = mon('a', 'player', { moves_details: { ...moves, Focus } }), f = mon('f', 'opponent');
+    const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Focus', targetIds: ['a'] } } }, { randomStat_a: 'accuracy' });
+    expect(res.updatedCombatants!.find((c: any) => c.id === 'a').stat_stages.accuracy).toBe(1);
   });
 });

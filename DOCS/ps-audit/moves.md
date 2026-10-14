@@ -596,7 +596,9 @@ Each line: ids — PS behaviour (PS data/moves.ts key + decisive field). Severit
 - [med] transform (1514) — onHit "return pokemon.transformInto(target);" (our Imposter path has a transform action, but the move doesn't use it).
   - FIXED 67ddc9d (transform action, shared transformInto with Imposter)
 - [low] acupressure (2394) — raises a random stat by 2 (DM pick list).
+  - FIXED (Wave 7, git log "Acupressure"): boost_random_stat include_accuracy_evasion (+2, accuracy / evasion included, fails when all are +6; the table picks)
 - [low] spite (1667) — "target.deductPP(move.id, 4)".
+  - FIXED (already c502723, Wave 6 move handlers: deductPP 4; tests in Wave6MoveHandlers.test.ts)
 - [med] metronome (1368), assist* (1991), copycat (2516), me-first* (2504), sleep-talk (1766), instruct (3480) — call another move.
   - PARTLY 3fbb039: Sleep Talk done (call_own_move); Metronome, Assist, Copycat, Me First, Instruct left
   - FIXED 5647c2f (Metronome / Copycat / Assist via call_own_move from Any / Last Used / Party; Instruct via instruct_target; Me First is a Past move, not done)
