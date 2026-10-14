@@ -4,7 +4,6 @@ import { evaluateAllConditions, evaluateFormula, rolledPower } from './rules/Rul
 import { WeatherMechanics, TerrainMechanics, RoomMechanics, sideConditionRules } from './data/fields';
 import { MoveMechanics } from './data/MoveMechanics';
 import { getTypeMultiplier } from './TypeDictionary';
-import BattleConstants from './data/BattleConstants.json';
 import { evaluateMathExpression } from '../utils/formulaEvaluator';
 import FormulaConstants from './data/FormulaConstants.json';
 import { rollFor } from './rolls';
@@ -13,6 +12,9 @@ import { StatusMechanics } from './data/statuses';
 import { weatherMatches, weatherRuleChain } from './rules/ruleHelpers';
 import { getPassiveActionParameters } from './CombatantProperties';
 import type { DamageStep } from './CombatantProperties';
+
+/** Same-type attack bonus (PS getDamage: modify(baseDamage, 1.5) unless an ability changes it). */
+const STAB = 1.5;
 
 interface AttackingStatsData {
   level: number;
@@ -239,7 +241,7 @@ export function calculateBaseRawDamage(
   const isStab = !isTypeless && (attackerTypes.includes(moveTypeId) || baseTypes.includes(moveTypeId) ||
     getMovePassiveParams(attacker, move, moveState, 'force_stab').length > 0);
   let stabMultiplier = isStab
-    ? getDynamicStabMultiplier(attacker, state, combatContext, BattleConstants.DEFAULT_STAB_MULTIPLIER)
+    ? getDynamicStabMultiplier(attacker, state, combatContext, STAB)
     : 1.0;
   if (tera === 'stellar' && !isTypeless) stabMultiplier = isStab ? 2 : 4915 / 4096;
   else if (tera && tera === moveTypeId && baseTypes.includes(moveTypeId)) stabMultiplier = 2;
