@@ -698,6 +698,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: `TurnResolver.ts:421-430` (no berry check).
   - PS: harvest.onResidual — "if (pokemon.hp && !pokemon.item && this.dex.items.get(pokemon.lastItem).isBerry) {"
   - fix: require held_item_id to end in "-berry".
+  - FIXED (Wave 7, git log "Harvest brings back Berries only"): harvest_active needs isBerryItem (PS isBerry, or a homebrew id ending in berry)
 
 ### healer
 - no findings.

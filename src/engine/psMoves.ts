@@ -67,6 +67,9 @@ const PS_ITEMS = psItemsJson as unknown as Record<string, PsItem>;
 /** The PS data of an official item by id ('king-s-rock' / "King's Rock" -> kingsrock), undefined if PS has none. */
 export const getPsItem = (id: unknown): PsItem | undefined => PS_ITEMS[toPsId(id)];
 
+/** PS item.isBerry; a homebrew item counts when its id ends in 'berry'. */
+export const isBerryItem = (id: unknown): boolean => !!getPsItem(id)?.isBerry || /berry$/i.test(String(id ?? ''));
+
 /** PS toID: our ids ('close-combat', "King's Shield", 'u_turn') -> PS ids ('closecombat', 'kingsshield', 'uturn'). */
 export const toPsId = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 

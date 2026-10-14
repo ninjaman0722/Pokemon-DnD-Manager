@@ -37,7 +37,7 @@ import {
 import { checkImmobilization } from './turn/TurnImmobilization';
 import { executeMoveAction, spendMovePP } from './turn/TurnMoveExecutor';
 import { recordRolls, rollFor, type Roll } from './rolls';
-import { toPsId, withShowdownData } from './psMoves';
+import { isBerryItem, toPsId, withShowdownData } from './psMoves';
 import { applyTransformation, markTransformationUsed, transformationOption, type Transformation } from './transformations';
 
 interface TurnResolutionResult {
@@ -646,7 +646,8 @@ function runTurn(
 
     // Harvest berry restoration (PS harvest onResidualOrder 28, sub 2)
     if (checkDynamicProperty(c, engineContext, 'harvest_active')) addResidual(residualOrderOf('ability', 'harvest'), c, () => {
-      if (!c.held_item_consumed) return;
+      // PS harvest.onResidual: only `this.dex.items.get(pokemon.lastItem).isBerry` comes back
+      if (!c.held_item_consumed || !isBerryItem(c.held_item_id)) return;
       const isSun = weatherMatches(effectiveWeather, 'sun');
       if (rollFor(`harvest_${c.id}`, `${logName}'s Harvest restores its berry?`, { chance: isSun ? 100 : 50 })) {
         c.held_item_consumed = false;

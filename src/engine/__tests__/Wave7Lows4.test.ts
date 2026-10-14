@@ -123,3 +123,16 @@ describe('Innards Out vs Magic Guard (PS innardsout.onDamagingHit this.damage();
     expect(turn('Tackle', { ability_id: 'ward', custom_ability: guard }, { ability_id: 'burst', custom_ability, current_hp: 15 }).a.current_hp).toBe(200);
   });
 });
+
+describe('Harvest brings back Berries only (PS data/abilities.ts harvest.onResidual: items.get(pokemon.lastItem).isBerry)', () => {
+  const sun = { field_effects: { weather: 'Sun' } };
+  it('official: in sun Harvest restores a used Sitrus Berry, not a used White Herb', () => {
+    expect(turn('Splash', { ability_id: 'harvest', held_item_id: 'sitrus-berry', held_item_consumed: true }, {}, sun).a.held_item_consumed).toBe(false);
+    expect(turn('Splash', { ability_id: 'harvest', held_item_id: 'white-herb', held_item_consumed: true }, {}, sun).a.held_item_consumed).toBe(true);
+  });
+  it('homebrew: a custom harvest_active ability restores a custom berry but not a Focus Sash', () => {
+    const custom_ability = { name: 'Orchard', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'harvest_active', parameters: {} }] }] };
+    const run = (held_item_id: string) => turn('Splash', { ability_id: 'orchard', custom_ability, held_item_id, held_item_consumed: true }, {}, sun).a.held_item_consumed;
+    expect([run('glow-berry'), run('focus-sash')]).toEqual([false, true]);
+  });
+});

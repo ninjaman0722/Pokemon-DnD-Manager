@@ -13,7 +13,7 @@ import { applyFormChange, type FormChange } from '../formChange';
 import { itemLockedTo } from '../transformations';
 import { isNfe } from '../pokedex';
 import { calculateConfusionDamage, getEffectiveStat, psModify, weatherIgnoredBy } from '../DamageCalculator';
-import { getPsItem, getPsMove, toPsId, withShowdownData } from '../psMoves';
+import { getPsItem, getPsMove, isBerryItem, toPsId, withShowdownData } from '../psMoves';
 import { getTypeMultiplier, TypeEffectiveness } from '../TypeDictionary';
 import {
   checkDynamicProperty,
@@ -657,7 +657,7 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
       if (op === 'No Item') return !held;
       if (op === 'Specific Item') return norm(held) === norm(params.item_name);
       // PS item.isBerry (Stuff Cheeks' onTry)
-      const berry = !!held && (!!getPsItem(String(held))?.isBerry || /berry$/i.test(String(held)));
+      const berry = !!held && isBerryItem(held);
       if (op === 'A Berry') return berry;
       if (op === 'No Berry') return !berry;
       // Used or lost its item since it came in and holds none now (PS unburden volatile + onModifySpe `!pokemon.item`)
@@ -1635,8 +1635,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         if (swap ? !has(victim) && !has(user) : !has(victim) || (!discard && user.held_item_id)) break;
         // PS incinerate.onHit (item.isBerry || item.isGem), bugbite / pluck.onHit (item.isBerry): only that kind goes
         const kind = norm(params.item_kind || 'any');
-        const isBerry = (id: unknown) => !!getPsItem(String(id))?.isBerry || /berry$/i.test(String(id));
-        if (kind !== 'any' && !(isBerry(victim.held_item_id) || (kind.includes('gem') && /-gem$/i.test(String(victim.held_item_id))))) break;
+        if (kind !== 'any' && !(isBerryItem(victim.held_item_id) || (kind.includes('gem') && /-gem$/i.test(String(victim.held_item_id))))) break;
         // PS stickyhold.onTakeItem: another Pokémon can't take the holder's item
         if (has(victim) && checkDynamicProperty(victim, engineState(context), 'sticky_hold')) {
           result.badges.push(`🍯 ${nameOf(victim)}'s item is stuck fast!`);
@@ -1715,7 +1714,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         let ate = false;
         for (const t of targets) {
           const item = t.held_item_consumed ? null : t.held_item_id;
-          if (!item || t.current_hp <= 0 || !(getPsItem(item)?.isBerry || /berry$/i.test(String(item)))) continue;
+          if (!item || t.current_hp <= 0 || !isBerryItem(item)) continue;
           result.badges.push(`🍵 ${nameOf(t)} ate its ${String(item).replace(/-/g, ' ')}!`);
           eatBerry(item, t, context, result);
           t.last_item = item;
