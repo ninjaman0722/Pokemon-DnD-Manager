@@ -3493,22 +3493,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts libero.onPrepareHit: the user becomes the move's type, once per switch-in (TurnMoveExecutor)
   "libero": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Libero is active!"
-          }
-        }
-      ]
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "type_change_on_move_use", "parameters": {} }] }
   ],
   // PS data/abilities.ts lightmetal.onModifyWeight: trunc(weighthg / 2) (breakable)
   "light-metal": [
@@ -4975,22 +4962,9 @@ export const AbilityMechanics: Record<string, Rule[]> = {
   "propeller-tail": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "track_target", "parameters": {} }] }
   ],
+  // PS data/abilities.ts protean.onPrepareHit: the user becomes the move's type, once per switch-in (TurnMoveExecutor)
   "protean": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Protean is active!"
-          }
-        }
-      ]
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "type_change_on_move_use", "parameters": {} }] }
   ],
   "protosynthesis": [
     {

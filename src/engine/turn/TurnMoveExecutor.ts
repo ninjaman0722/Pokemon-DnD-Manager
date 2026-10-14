@@ -452,11 +452,11 @@ export function executeMoveAction(
   // counter ([field.<name>]) that starts at 1 and rises each turn the move is used again; it ends after a turn without it
   if (!futureHit) bumpFieldCounters(session, actor, moveData, moveName, engineContext);
 
-  // Libero / Protean type-change
-  const isLiberoProtean = checkDynamicProperty(actor, engineContext, 'type_change_on_move_use') ||
-                          ['libero', 'protean'].includes(actor.ability_id?.toLowerCase());
-  if (isLiberoProtean && !actor.type_changed_this_switch && !futureHit) {
-    const moveType = getModifiedMoveType(actor, moveData.type || 'normal', engineContext, moveData);
+  // Libero / Protean (PS protean.onPrepareHit): not for Future Sight / Doom Desire; the once-per-switch flag is only
+  // used up by a real change (`source.getTypes().join() !== type`), and a suppressed ability does nothing
+  const moveType = getModifiedMoveType(actor, moveData.type || 'normal', engineContext, moveData);
+  if (checkDynamicProperty(actor, engineContext, 'type_change_on_move_use') && !actor.type_changed_this_switch && !futureHit &&
+      !moveHasFlag(moveData, 'futuremove') && (actor.types || []).map((t: string) => t.toLowerCase()).join() !== String(moveType).toLowerCase()) {
     if (!actor.original_types) {
       actor.original_types = [...actor.types];
     }

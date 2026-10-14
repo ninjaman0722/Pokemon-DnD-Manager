@@ -357,6 +357,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/turn/TurnMoveExecutor.ts:193-202; data src/engine/data/abilities.ts:5139 badge only.
   - PS: data/abilities.ts protean.onPrepareHit — "if (type && type !== '???' && source.getTypes().join() !== type) { if (!source.setType(type)) return; this.effectState.protean = true;"
   - fix: data: passive type_change_on_move_use (drop the name fallback); only set type_changed_this_switch when the types differ.
+  - FIXED (Wave 7, git log "Protean / Libero"): passive type_change_on_move_use in the data (no name fallback, so suppression works); the flag is used only by a real change; Future Sight / Doom Desire skipped
 
 ### protosynthesis
 - [missing-handler] [high] No effect: Paradox Pokémon get no 1.3× (Speed 1.5×) best-stat boost in sun or from Booster Energy.

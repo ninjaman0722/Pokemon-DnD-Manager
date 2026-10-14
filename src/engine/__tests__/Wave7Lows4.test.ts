@@ -12,7 +12,7 @@ const moves: Record<string, any> = {
   Splash: mv('Splash', 'normal', 'status', 0, null), Tackle: mv('Tackle', 'normal', 'physical', 40),
   'Triple Kick': mv('Triple Kick', 'fighting', 'physical', 10, 90), Recover: mv('Recover', 'normal', 'status', 0, null),
   'Confuse Ray': mv('Confuse Ray', 'ghost', 'status', 0), Yawn: mv('Yawn', 'normal', 'status', 0, null),
-  'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90), 'Rain Dance': mv('Rain Dance', 'water', 'status', 0, null)
+  Surf: mv('Surf', 'water', 'special', 90), 'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90), 'Rain Dance': mv('Rain Dance', 'water', 'status', 0, null)
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -221,5 +221,20 @@ describe('Flower Gift is Cherrim\'s, in the boosted Pokémon\'s own weather (PS 
       conditions: [{ id: 'check_species', parameters: { target: 'self', operator: 'Equal To', species_id: 'sunflora' } }], actions: [{ id: 'flower_gift_active', parameters: {} }] }] };
     expect(tackle({ ability_id: 'bloom', custom_ability, species_id: 'sunflora' })).toBe(28);
     expect(tackle({ ability_id: 'bloom', custom_ability, species_id: 'sunflora' }, { held_item_id: 'utility-umbrella' })).toBe(19);
+  });
+});
+
+describe('Protean / Libero (PS data/abilities.ts protean.onPrepareHit: only a real change uses it up; off when suppressed)', () => {
+  const lc = (c: any) => c.types.map((t: string) => t.toLowerCase());
+  it('official: a Water Protean user\'s Surf changes nothing and keeps Protean for later; Tackle makes it Normal; Gastro Acid stops it', () => {
+    const surf = turn('Surf', { ability_id: 'protean' }).a;
+    expect([lc(surf), !!surf.type_changed_this_switch]).toEqual([['water'], false]);
+    const tackle = turn('Tackle', { ability_id: 'libero' }).a;
+    expect([lc(tackle), tackle.type_changed_this_switch]).toEqual([['normal'], true]);
+    expect(lc(turn('Tackle', { ability_id: 'protean', status_conditions: [{ type: 'gastro-acid', is_volatile: true }] }).a)).toEqual(['water']);
+  });
+  it('homebrew: a custom type_change_on_move_use ability keeps its once-per-switch use after a same-type move', () => {
+    const custom_ability = { name: 'Shift', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'type_change_on_move_use', parameters: {} }] }] };
+    expect(!!turn('Surf', { ability_id: 'shift', custom_ability }).a.type_changed_this_switch).toBe(false);
   });
 });
