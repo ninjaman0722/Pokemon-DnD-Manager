@@ -459,6 +459,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'mirror_armor', label: "Stat Drops From Others Bounce Back to Them (Mirror Armor)", parameters: [] },
   { id: 'opportunist', label: "Copy Foes' Stat Rises (Opportunist / Mirror Herb)", parameters: [{ id: 'consume', label: 'Use Up the Held Item After Copying', type: 'boolean', default: false }] },
   { id: 'synchronize', label: 'Pass Burn / Paralysis / Poison Back to Whoever Caused It (Synchronize)', parameters: [] },
+  { id: 'add_status_on_inflict', label: "When the Holder's Move Inflicts a Status, Add Another (Poison Puppeteer)", parameters: [{ id: 'status', label: 'Inflicted Status', type: 'string', placeholder: 'e.g. poison' }, { id: 'add_status', label: 'Also Inflict', type: 'string', placeholder: 'e.g. Confused' }] },
   { id: 'pass_status_back', label: 'Pass a Status Back to Whoever Caused It (Destiny Knot: infatuation)', parameters: [{ id: 'status', label: 'Status', type: 'string', placeholder: 'e.g. attract' }] },
   { id: 'pressure', label: "Foes' Moves at the Holder Use 1 More PP (Pressure)", parameters: [] },
   { id: 'sticky_hold', label: "Holder's Item Can't Be Taken (Sticky Hold)", parameters: [] },

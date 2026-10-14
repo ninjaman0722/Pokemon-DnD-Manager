@@ -215,7 +215,7 @@ interface RuleExecutionResult {
   damageDealt: Array<{ targetId: string; amount: number; isFlat: boolean }>;
   healingApplied: Array<{ targetId: string; amount: number }>;
   statModifications: Array<{ targetId: string; stat: string; stages: number; source?: string; sourceId?: string; foeCaused?: boolean }>;
-  statusApplications: Array<{ targetId: string; status: string; sourceId?: string; params?: Record<string, any> }>;
+  statusApplications: Array<{ targetId: string; status: string; sourceId?: string; params?: Record<string, any>; moveCaused?: boolean }>;
   formChanges?: Array<FormChange & { targetId: string; logText?: string }>;
   blockMove?: boolean;
   skipTurn?: boolean;
@@ -1358,7 +1358,8 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
             const picked = choices.length > 1
               ? String(rollFor(`statusPick_${user.id}_on_${t.id}`, `Which status does ${userName}'s move inflict on ${nameOf(t)}?`, { choices: choices.map(s => ({ value: s, label: s })) }, context.dmOverrides))
               : choices[0] || status;
-            result.statusApplications.push({ targetId: t.id, status: picked, sourceId: by.id, params });
+            // moveCaused: the move's own rule, not an ability / item reacting to it (PS effect.effectType === 'Move')
+            result.statusApplications.push({ targetId: t.id, status: picked, sourceId: by.id, params, moveCaused: !!fromMove && !context.ownedRule });
           }
         }
         break;
@@ -2510,6 +2511,15 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
         checkDynamicProperty(t, state, 'synchronize')) {
       res.statusApplications.push({ targetId: giver.id, status: app.status, sourceId: t.id, params: { synchronized: true } });
       res.badges.push(`🔁 ${t.name}'s ${abilityName(t)} passed the ${entry.type} status back!`);
+    }
+    // PS poisonpuppeteer.onAnyAfterSetStatus: a poison from the holder's move also confuses (add_status_on_inflict)
+    if (giver && giver.current_hp > 0 && app.moveCaused) {
+      for (const p of getPassiveActionParameters(giver, state, 'add_status_on_inflict')) {
+        if (p.parameters?.add_status && statusMatches(entry.type, p.parameters?.status)) {
+          res.statusApplications.push({ targetId: t.id, status: p.parameters.add_status, sourceId: giver.id, params: {} });
+          res.badges.push(`🎭 ${giver.name}'s ${abilityName(giver)} acted on ${t.name}!`);
+        }
+      }
     }
     // PS destinyknot.onAttract: the holder's infatuation goes back to its source too (pass_status_back {status})
     if (giver && giver.current_hp > 0 && !app.params?.synchronized &&

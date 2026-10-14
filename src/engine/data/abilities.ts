@@ -4775,22 +4775,11 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
+  // PS data/abilities.ts poisonpuppeteer.onAnyAfterSetStatus: Pecharunt only; its move's poison / bad poison also confuses
   "poison-puppeteer": [
-    {
-      "event": {
-        "id": "on_turn_start",
-        "parameters": {}
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name]'s Poison Puppeteer is active!"
-          }
-        }
-      ]
-    }
+    { "event": { "id": "passive", "parameters": {} },
+      "conditions": [{ "id": "check_species", "parameters": { "target": "self", "operator": "Equal To", "species_id": "pecharunt", "include_forms": true } }],
+      "actions": [{ "id": "add_status_on_inflict", "parameters": { "status": "poison", "add_status": "Confused" } }] }
   ],
   "poison-touch": [
     {

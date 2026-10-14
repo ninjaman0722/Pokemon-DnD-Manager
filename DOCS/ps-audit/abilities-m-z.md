@@ -283,6 +283,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/data/abilities.ts:4890 — display_badge only.
   - PS: data/abilities.ts poisonpuppeteer.onAnyAfterSetStatus — "if (status.id === 'psn' || status.id === 'tox') { target.addVolatile('confusion'); }"
   - fix: hook after a holder's move applies poison/toxic → apply confusion.
+  - FIXED (Wave 7, git log "Poison Puppeteer"): passive add_status_on_inflict (move-caused statuses only), gated on check_species pecharunt
 
 ### poison-touch
 - no finding.

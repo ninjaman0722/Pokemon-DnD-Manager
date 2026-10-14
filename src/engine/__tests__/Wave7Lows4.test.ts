@@ -12,7 +12,7 @@ const moves: Record<string, any> = {
   Splash: mv('Splash', 'normal', 'status', 0, null), Tackle: mv('Tackle', 'normal', 'physical', 40),
   'Triple Kick': mv('Triple Kick', 'fighting', 'physical', 10, 90), Recover: mv('Recover', 'normal', 'status', 0, null),
   'Confuse Ray': mv('Confuse Ray', 'ghost', 'status', 0), Yawn: mv('Yawn', 'normal', 'status', 0, null),
-  Surf: mv('Surf', 'water', 'special', 90), 'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90), 'Rain Dance': mv('Rain Dance', 'water', 'status', 0, null)
+  Surf: mv('Surf', 'water', 'special', 90), Toxic: mv('Toxic', 'poison', 'status', 0, 90), 'Poison Gas': mv('Poison Gas', 'poison', 'status', 0, 90), 'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90), 'Rain Dance': mv('Rain Dance', 'water', 'status', 0, null)
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -236,5 +236,18 @@ describe('Protean / Libero (PS data/abilities.ts protean.onPrepareHit: only a re
   it('homebrew: a custom type_change_on_move_use ability keeps its once-per-switch use after a same-type move', () => {
     const custom_ability = { name: 'Shift', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'type_change_on_move_use', parameters: {} }] }] };
     expect(!!turn('Surf', { ability_id: 'shift', custom_ability }).a.type_changed_this_switch).toBe(false);
+  });
+});
+
+describe('Poison Puppeteer (PS data/abilities.ts poisonpuppeteer.onAnyAfterSetStatus: Pecharunt\'s move poisons -> also confusion)', () => {
+  const kinds = (r: any) => r.f.status_conditions.map((s: any) => s.type).sort();
+  it('official: Pecharunt\'s Toxic badly poisons and confuses; not from a non-Pecharunt holder; Thunder Wave doesn\'t confuse', () => {
+    expect(kinds(turn('Toxic', { ability_id: 'poison-puppeteer', species_id: 'pecharunt' }))).toEqual(['Badly Poisoned', 'Confused']);
+    expect(kinds(turn('Toxic', { ability_id: 'poison-puppeteer', species_id: 'muk' }))).toEqual(['Badly Poisoned']);
+    expect(kinds(turn('Thunder Wave', { ability_id: 'poison-puppeteer', species_id: 'pecharunt' }))).toEqual(['Paralyzed']);
+  });
+  it('homebrew: a custom add_status_on_inflict ability (paralysis -> confusion)', () => {
+    const custom_ability = { name: 'Puppet Strings', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'add_status_on_inflict', parameters: { status: 'paralysis', add_status: 'Confused' } }] }] };
+    expect(kinds(turn('Thunder Wave', { ability_id: 'puppet-strings', custom_ability }))).toEqual(['Confused', 'Paralyzed']);
   });
 });
