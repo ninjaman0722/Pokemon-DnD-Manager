@@ -2966,17 +2966,11 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
+  // PS data/moves.ts allyswitch: priority +2; onPrepareHit addVolatile('allyswitch') (condition duration 2, counter 3,
+  // onRestart randomChance(1, counter), x3 up to 729); onHit swapPosition with the ally at the far end of the side
   "ally-switch": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "stall_counter", "parameters": { "counter_status": "Ally Switch" } }] },
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "swap_with_ally", "parameters": {} }] }
   ],
   "sky-drop": [
     {

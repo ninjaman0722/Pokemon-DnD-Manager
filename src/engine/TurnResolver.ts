@@ -84,7 +84,7 @@ export function resolveTurn(
 }
 
 /** Conditions that end without a message (PS flinch and Protect have no -end line). */
-const isSilentEnd = (type: string) => ['flinch', 'stall', 'roost', 'yawn'].includes(statusId(type)) || /protect/i.test(type);
+const isSilentEnd = (type: string) => ['flinch', 'stall', 'allyswitch', 'roost', 'yawn'].includes(statusId(type)) || /protect/i.test(type);
 
 type EntryResult = Pick<TurnResolutionResult, 'logs' | 'hpUpdates' | 'statusUpdates' | 'statStageUpdates'>;
 
@@ -478,6 +478,27 @@ function runTurn(
       );
       delete actor.combo_source;
       delete actor.destiny_bond_was_up;
+      // PS allyswitch.onHit / battle.swapPosition: the user trades slots with the ally at the far end of its side (fails
+      // without one, or from the middle of three); the actions still to come that aim at either slot follow the slot
+      // (PS targets by location), so a foe's move at the user now hits the ally. A passive swap_with_ally on the move.
+      if (!actor.last_move_failed && getMovePassiveParams(actor, usedMove, engineContext, 'swap_with_ally').length > 0) {
+        const sideIds = nextActiveIds.filter(id => findActive(id)?.side === actor.side);
+        const pos = sideIds.indexOf(actor.id);
+        const ally = findActive(sideIds[pos === 0 ? sideIds.length - 1 : 0]);
+        if (sideIds.length < 2 || (sideIds.length === 3 && pos === 1) || !ally || ally.id === actor.id || ally.current_hp <= 0) {
+          actor.last_move_failed = true;
+          nextLogs.push('❌ But it failed!');
+        } else {
+          const i = nextActiveIds.indexOf(actor.id), j = nextActiveIds.indexOf(ally.id);
+          [nextActiveIds[i], nextActiveIds[j]] = [ally.id, actor.id];
+          const swap: Record<string, string> = { [actor.id]: ally.id, [ally.id]: actor.id };
+          for (const later of previewActions.slice(previewActions.indexOf(preview) + 1)) {
+            if (later.pokemonId === actor.id || later.pokemonId === ally.id) continue;
+            for (const r of later.targetResolutions || []) if (swap[r.targetId]) r.targetId = swap[r.targetId];
+          }
+          nextLogs.push(`🔀 ${actorLogName} and ${ally.name || ally.species_id} switched places!`);
+        }
+      }
       // PS afteryou.onHit queue.prioritizeAction / quash.onHit action.order = 201: the target's queued action moves to
       // right after this one / to the end of the turn (a passive reorder_target on the move; only if it worked)
       for (const p of actor.last_move_failed ? [] : getMovePassiveParams(actor, usedMove, engineContext, 'reorder_target')) {

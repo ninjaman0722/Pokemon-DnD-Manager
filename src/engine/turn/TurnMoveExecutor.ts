@@ -487,11 +487,17 @@ export function executeMoveAction(
   // Protect, Detect, Endure... (PS stallingMove): onPrepareHit `!!this.queue.willAct() && runEvent('StallMove')`.
   // It fails when nobody is left to act this turn; used again while its stall counter is up (PS conditions.ts stall:
   // duration 2, counter 3 -> x3 per success, max 729) it works only on a 1-in-counter roll the DM makes.
-  if (!isDancerTriggered && !futureHit && (moveData.stallingMove ?? getPsMove(moveData)?.stallingMove)) {
-    const stall = actor.status_conditions?.find((s: any) => statusId(s.type) === 'stall');
-    const othersToAct = activeStates.some((o: any) => o.id !== actor.id && o.pending_action && o.current_hp > 0);
+  // Ally Switch has the same counter in its own volatile and no willAct check (PS allyswitch.onPrepareHit
+  // addVolatile('allyswitch'), condition.onRestart randomChance(1, counter)): a passive stall_counter on the move.
+  const stallSpec = isDancerTriggered || futureHit ? null : (moveData.stallingMove ?? getPsMove(moveData)?.stallingMove)
+    ? { counter_status: 'stall', needs_others_to_act: true } : getMovePassiveParams(actor, moveData, engineContext, 'stall_counter')[0];
+  if (stallSpec) {
+    const counterStatus = String(stallSpec.counter_status || 'stall');
+    const stall = actor.status_conditions?.find((s: any) => statusId(s.type) === statusId(counterStatus));
+    const othersToAct = String(stallSpec.needs_others_to_act) !== 'true' ||
+      activeStates.some((o: any) => o.id !== actor.id && o.pending_action && o.current_hp > 0);
     const counter = Number(stall?.counter) || 1;
-    const works = othersToAct && (!stall || rollFor(`stall_${actor.id}`,
+    const works = othersToAct && (!stall || rollFor(`${statusId(counterStatus).replace(/[^a-z0-9]/g, '')}_${actor.id}`,
       `${actorLogName} uses ${moveName.replace(/-/g, ' ')} again in a row: does it work? (1 in ${counter})`, { chance: 100 / counter }));
     if (!works) {
       if (stall) actor.status_conditions = actor.status_conditions.filter((s: any) => s !== stall);
@@ -500,7 +506,7 @@ export function executeMoveAction(
       return;
     }
     if (stall) Object.assign(stall, { counter: Math.min(counter * 3, 729), turns_left: 2 });
-    else actor.status_conditions = [...(actor.status_conditions || []), { type: 'stall', turns_active: 0, is_volatile: true, counter: 3, turns_left: 2 }];
+    else actor.status_conditions = [...(actor.status_conditions || []), { type: counterStatus, turns_active: 0, is_volatile: true, counter: 3, turns_left: 2 }];
     statusUpdates[actor.id] = actor.status_conditions;
   }
 

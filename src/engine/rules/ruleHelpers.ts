@@ -76,7 +76,7 @@ const STATUS_IDS: Record<string, string> = {
   'salt cure': 'saltcure', saltcure: 'saltcure', 'syrup bomb': 'syrupbomb', syrupbomb: 'syrupbomb',
   'throat chop': 'throatchop', throatchop: 'throatchop', 'beak blast': 'beakblast', beakblast: 'beakblast',
   'lock on': 'lockon', lockon: 'lockon', charge: 'charge', charged: 'charge', 'tar shot': 'tarshot', tarshot: 'tarshot',
-  nightmare: 'nightmare'
+  nightmare: 'nightmare', uproar: 'uproar', 'ally switch': 'allyswitch', allyswitch: 'allyswitch'
 };
 
 export const statusId = (s: unknown): string => {
@@ -90,7 +90,7 @@ const MAJOR_STATUS_NAMES: Record<string, string> = {
   brn: 'Burned', par: 'Paralyzed', slp: 'Asleep', frz: 'Frozen', psn: 'Poisoned', tox: 'Badly Poisoned'
 };
 /** Volatile conditions the engine stores (cleared on switch-out). */
-const VOLATILE_STATUS_IDS = ['confusion', 'flinch', 'attract', 'disable', 'taunt', 'encore', 'torment', 'healblock', 'focus energy', 'dragon cheer', 'leechseed', 'partiallytrapped', 'protect', 'stall', 'protosynthesis', 'quarkdrive', 'gastroacid', 'magiccoat', 'embargo', 'yawn', 'perishsong', 'curse', 'roost', 'smackdown', 'trapped', 'octolock', 'endure', 'grudge', 'commanding', 'commanded', 'aquaring', 'ingrain', 'magnetrise', 'destinybond', 'helpinghand', 'defensecurl', 'minimize', 'glaiverush', 'followme', 'ragepowder', 'imprison', 'lockedmove', 'doubleshock', 'burnup', 'saltcure', 'syrupbomb', 'throatchop', 'beakblast', 'lockon', 'charge', 'stockpile', 'tarshot', 'nightmare'];
+const VOLATILE_STATUS_IDS = ['confusion', 'flinch', 'attract', 'disable', 'taunt', 'encore', 'torment', 'healblock', 'focus energy', 'dragon cheer', 'leechseed', 'partiallytrapped', 'protect', 'stall', 'protosynthesis', 'quarkdrive', 'gastroacid', 'magiccoat', 'embargo', 'yawn', 'perishsong', 'curse', 'roost', 'smackdown', 'trapped', 'octolock', 'endure', 'grudge', 'commanding', 'commanded', 'aquaring', 'ingrain', 'magnetrise', 'destinybond', 'helpinghand', 'defensecurl', 'minimize', 'glaiverush', 'followme', 'ragepowder', 'imprison', 'lockedmove', 'doubleshock', 'burnup', 'saltcure', 'syrupbomb', 'throatchop', 'beakblast', 'lockon', 'charge', 'stockpile', 'tarshot', 'nightmare', 'uproar', 'allyswitch'];
 
 export const isMajorStatus = (s: unknown) => statusId(s) in MAJOR_STATUS_NAMES;
 export const isVolatileStatus = (s: unknown) => VOLATILE_STATUS_IDS.includes(statusId(s));

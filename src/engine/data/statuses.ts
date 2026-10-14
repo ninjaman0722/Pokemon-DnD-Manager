@@ -88,6 +88,8 @@ export const StatusDurations: Record<string, StatusDuration> = {
   endure: { turns: 1 },
   // PS data/conditions.ts stall: duration 2 (its counter is set by the stalling move, TurnMoveExecutor)
   stall: { turns: 2 },
+  // PS data/moves.ts allyswitch.condition: duration 2, the same 1-in-counter restart as stall (TurnMoveExecutor stall_counter)
+  allyswitch: { turns: 2 },
   // PS moves.ts taunt.condition: duration 3, +1 if the target already moved this turn
   taunt: { turns: 3, if_acted: 1, end_text: "😤 [name]'s taunt wore off!" },
   // PS moves.ts encore.condition: duration 3, +1 if it already moved; fails on a failencore move or no last move

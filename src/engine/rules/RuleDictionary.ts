@@ -491,6 +491,8 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'swap_defenses', label: 'Swap Defense and Sp. Def', parameters: [] },
   { id: 'counts_as', label: 'Weather Counts As', parameters: [{ id: 'weather', label: 'Weather', type: 'dynamic_list', list_source: 'weather' }] },
   { id: 'lock_move', label: 'Move: Locks the User Into It for Several Turns (Outrage 2-3 then confusion; Rollout 5, [user.lock_hits]); a miss ends it', parameters: [{ id: 'min_turns', label: 'Fewest Turns', type: 'number', default: 2 }, { id: 'max_turns', label: 'Most Turns (the DM rolls between)', type: 'number', default: 3 }, { id: 'confuse_after', label: 'Confused When It Runs Out', type: 'boolean', default: false }] },
+  { id: 'stall_counter', label: 'Move: Used Again While Its Counter Status Is Up, It Works Only on a 1-in-Counter Roll (x3 each time, max 729; Ally Switch, like Protect)', parameters: [{ id: 'counter_status', label: 'Counter Status (lasts to the end of the next turn)', type: 'string', placeholder: 'Ally Switch' }, { id: 'needs_others_to_act', label: 'Also Fails When Nobody Is Left to Act (Protect)', type: 'boolean', default: false }] },
+  { id: 'swap_with_ally', label: "Move: The User Trades Places With Its Ally; Later Moves Aimed at Either Slot Follow the Slot (Ally Switch; fails without an ally)", parameters: [] },
   { id: 'redirect_moves', label: "Draws the Foes' Single-Target Moves (Follow Me; Rage Powder: powder only)", parameters: [{ id: 'powder', label: 'Not for Powder-Immune Attackers (Rage Powder)', type: 'boolean', default: false }] },
   { id: 'track_target', label: 'Moves Ignore Redirection (Stalwart, Propeller Tail, Snipe Shot)', parameters: [] },
   { id: 'imprison_moves', label: "Foes Can't Use Moves the Holder Knows (Imprison)", parameters: [] },
