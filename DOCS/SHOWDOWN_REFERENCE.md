@@ -99,7 +99,9 @@ A `multiply_damage` rule (ability, item, homebrew) says **whose** it is and **wh
 - **Residual ties:** effects in the same residual slot at equal Speed run in data order; PS breaks speed ties at random.
 - **Protosynthesis / Quark Drive** read the best stat live (stat stages included, like PS getBestStat(false, true)); PS fixes it when the boost starts, so a later boost can move it here. Booster Energy activates on entry and at turn start (PS onUpdate: any time).
 - **Mold Breaker vs stat drops** skips the target's whole stat-drop check when its ability is breakable, items included (Clear Amulet should still block).
-- **Moves with no handler** (`node scripts/list-unhandled-moves.mjs`): Uproar, Ally Switch, Revival Blessing; Past: Sky Drop, Bide, Pursuit, Powder. Their MoveMechanics entries are empty stubs.
+- **Moves with no handler** (`node scripts/list-unhandled-moves.mjs`): only the Past moves Sky Drop, Bide, Pursuit and Powder (out of Gen 9 play; their MoveMechanics entries are empty stubs).
+- **Uproar** wakes the sleepers only when it connects (the move's on_try_hit runs after the accuracy check); PS onTryHit runs before accuracy and type immunity, so a miss or a Ghost target still wakes them. Throat Chop doesn't end the uproar early (PS uproar.condition.onResidual), and the locked turns aim at the first foe standing (PS randomNormal: a random one).
+- **Ally Switch** moves the foes' later moves aimed at either slot, but the two swapped Pokémon's own queued moves keep the targets they picked (PS follows locations for those too).
 - **Non-permanent form changes** also get PS updateMaxHp when the new form's base HP differs (applyFormChange); PS only does that for permanent ones (Power Construct, Tera Shift, Megas). No official non-permanent form changes base HP, so only homebrew forms notice.
 
 ## PS vs PokéAPI disagreements (`npm run check:ps-data`, Oct 2026)

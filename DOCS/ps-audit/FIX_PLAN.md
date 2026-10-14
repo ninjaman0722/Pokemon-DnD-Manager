@@ -3,8 +3,9 @@
 ## Audit complete (Oct 2026)
 
 - **Counts** (script over `DOCS/ps-audit/[aim]*.md`, a `- [kind] [sev]` item with no FIXED / WONTFIX sub-line is
-  open): high 88/88 FIXED, med 197/197 FIXED, low 160/160 FIXED. Of moves.md Part 3's untagged `- [sev]` lines, one
-  [low] line is still open (below) and one is WONTFIX (Max moves).
+  open): high 88/88 FIXED, med 197/197 FIXED, low 160/160 FIXED. Of moves.md Part 3's untagged `- [sev]` lines, none
+  is open: the last [low] line got Ally Switch, Uproar and Revival Blessing (the Past Sky Drop, Bide, Pursuit and
+  Powder are WONTFIX), and one is WONTFIX (Max moves).
 - **Deliberate differences** (SHOWDOWN_REFERENCE.md): the table rolls every chance event (exact %, no dice notation);
   catching is the d20 DC system; multi-hit moves split their hits like Magic Missile; old homebrew moves load as
   Protect-able contact moves.
@@ -12,8 +13,8 @@
   Dynamax / Max moves; only Megas, Primal Reversion, Ultra Burst, the Crowned forms and Ogerpon's / Terapagos's Tera
   forms.
 - **Remaining known gaps:**
-  - Moves with no handler (`node scripts/list-unhandled-moves.mjs`): Uproar, Ally Switch, Revival Blessing (Gen 9);
-    Sky Drop, Bide, Pursuit, Powder (Past). Wide Guard / Quick Guard show up there but work (executor protect_side).
+  - Moves with no handler (`node scripts/list-unhandled-moves.mjs`): none in Gen 9 play. Sky Drop, Bide, Pursuit and
+    Powder are Past moves (WONTFIX). Wide Guard / Quick Guard show up there but work (executor protect_side).
     Celebrate, Happy Hour and Splash have no battle effect.
   - The "Known gaps" list in SHOWDOWN_REFERENCE.md (modifier order within a step, Effect Spore's single roll, King's
     Rock as a secondary, spread moves vs Dazzling, Disguise vs confusion, redirection in the preview, Pastel Veil
@@ -249,7 +250,8 @@ Recount after these commits (script over DOCS/ps-audit/[aim]*.md): low 49 open +
     and Revival Blessing.
 Recount at the end (script over DOCS/ps-audit/[aim]*.md, `- [..] [sev]` items): high 88 FIXED, med 197 FIXED, low 160
 FIXED, 0 open. The untagged `- [low]` lines of moves.md Part 3: 2 FIXED (Acupressure, Spite), 1 WONTFIX (Max moves),
-1 open (Ally Switch, Sky Drop, Bide, Uproar, Pursuit, Powder, Revival Blessing).
+1 open (Ally Switch, Sky Drop, Bide, Uproar, Pursuit, Powder, Revival Blessing), since closed: Ally Switch, Uproar and
+Revival Blessing done (git log), the four Past moves WONTFIX.
 
 ## Not in scope without Kendon
 Kendon's decisions (Oct 2026):
