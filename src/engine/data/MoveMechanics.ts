@@ -5,12 +5,297 @@ const screenBreak: Rule[] = [
     { id: 'remove_side_conditions', parameters: { side: 'Target Side', conditions: 'Reflect, Light Screen, Aurora Veil', log_text: '💥 [name] shattered the [condition]!' } }
   ] }
 ];
+// PS data/moves.ts multihit: between `min` and `max` hits
+const multiHit = (min: number, max: number): Rule[] => [
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [],
+    actions: [{ id: "multi_hit_move", parameters: { min_hits: min, max_hits: max } }]
+  }
+];
+
+// PS data/moves.ts synthesis / moonlight / morningsun onHit: heal 2/3 in sun, 1/4 in rain, sand or hail,
+// 1/2 otherwise
+const weatherHeal = (): Rule[] => [
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [{ id: "check_weather", parameters: { operator: "Equal To", weather_value: "Sunshine" } }],
+    actions: [
+      { id: "restore_hp", parameters: { target: "self", heal_type: "Flat HP", amount: "floor((floor([user.max_hp] * 2732) + 2047) / 4096)" } }
+    ]
+  },
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [
+      { id: "check_weather", parameters: { operator: "Equal To", weather_value: "Rain" }, group: 0 },
+      { id: "check_weather", parameters: { operator: "Equal To", weather_value: "Sandstorm" }, group: 1 },
+      { id: "check_weather", parameters: { operator: "Equal To", weather_value: "Hail" }, group: 2 }
+    ],
+    actions: [
+      { id: "restore_hp", parameters: { target: "self", heal_type: "Flat HP", amount: "floor((floor([user.max_hp] * 1024) + 2047) / 4096)" } }
+    ]
+  },
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [
+      { id: "check_weather", parameters: { operator: "Not Equal To", weather_value: "Sunshine" } },
+      { id: "check_weather", parameters: { operator: "Not Equal To", weather_value: "Rain" } },
+      { id: "check_weather", parameters: { operator: "Not Equal To", weather_value: "Sandstorm" } },
+      { id: "check_weather", parameters: { operator: "Not Equal To", weather_value: "Hail" } }
+    ],
+    actions: [
+      { id: "restore_hp", parameters: { target: "self", heal_type: "Flat HP", amount: "floor((floor([user.max_hp] * 2048) + 2047) / 4096)" } }
+    ]
+  }
+];
+
+// PS data/moves.ts solarbeam / solarblade: half power in snow, hail, sand and rain; the charge turn is
+// skipped in sun
+const solarMove = (): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [
+      { id: "check_weather", parameters: { target: "self", operator: "Equal To", weather_value: "Snow" } }
+    ],
+    actions: [{ id: "multiply_base_power", parameters: { multiplier: 0.5 } }]
+  },
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [
+      { id: "check_weather", parameters: { target: "self", operator: "Equal To", weather_value: "Hail" } }
+    ],
+    actions: [{ id: "multiply_base_power", parameters: { multiplier: 0.5 } }]
+  },
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [
+      { id: "check_weather", parameters: { target: "self", operator: "Equal To", weather_value: "Sandstorm" } }
+    ],
+    actions: [{ id: "multiply_base_power", parameters: { multiplier: 0.5 } }]
+  },
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [
+      { id: "check_weather", parameters: { target: "self", operator: "Equal To", weather_value: "Rain" } }
+    ],
+    actions: [{ id: "multiply_base_power", parameters: { multiplier: 0.5 } }]
+  },
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [],
+    actions: [
+      { id: "charge_move", parameters: { charge_turns: 1, semi_invulnerable: null, stat_boost: null, charge_message: "is absorbing light!", bypass_weather: "sun" } }
+    ]
+  }
+];
+
+// PS data/moves.ts thunder / hurricane: hits a target in the air, never misses in rain, 50% accuracy in sun
+const weatherAccuracyMove = (): Rule[] => [
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [],
+    actions: [{ id: "bypass_semi_invulnerability", parameters: { bypasses: "flying" } }]
+  },
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [
+      { id: "check_weather", parameters: { target: "target", operator: "Equal To", weather_value: "Rain" } }
+    ],
+    actions: [{ id: "set_accuracy", parameters: { accuracy: "always" } }]
+  },
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [
+      { id: "check_weather", parameters: { target: "target", operator: "Equal To", weather_value: "Sunshine" } }
+    ],
+    actions: [{ id: "set_accuracy", parameters: { accuracy: 50 } }]
+  }
+];
+
+// PS data/moves.ts rapidspin / mortalspin onAfterHit: clears binding, Leech Seed and the user's hazards
+const hazardSpin = (): Rule[] => [
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [
+      { id: "check_dynamic_property", parameters: { target: "self", property_name: "suppress_secondary_effects", operator: "Not Equal To" } }
+    ],
+    actions: [
+      { id: "cure_status", parameters: { target: "self", status_name: "leech seed", log_text: "🌀 [name] blew away Leech Seed!" } },
+      { id: "cure_status", parameters: { target: "self", status_name: "partially trapped", log_text: "🌀 [name] was freed!" } },
+      { id: "remove_hazards", parameters: { side: "User Side" } }
+    ]
+  }
+];
+
+// PS data/moves.ts rollout / iceball: locked in for 5 turns, power doubling each hit (and after Defense Curl)
+const rolloutMove = (): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [],
+    actions: [{ id: "lock_move", parameters: { min_turns: 5, max_turns: 5 } }]
+  },
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [
+      { id: "check_status", parameters: { target: "self", operator: "Specific Status", status_value: "Defense Curl" } }
+    ],
+    actions: [{ id: "move_override", parameters: { base_power: "[move.base_power] * 2 ** [user.lock_hits] * 2" } }]
+  },
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [],
+    actions: [{ id: "move_override", parameters: { base_power: "[move.base_power] * 2 ** [user.lock_hits]" } }]
+  }
+];
+
+// PS data/moves.ts phantomforce / shadowforce: vanish for a charge turn, then hit through Protect
+const vanishingAttack = (): Rule[] => [
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [],
+    actions: [{ id: "bypass_protection", parameters: {} }]
+  },
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [],
+    actions: [
+      { id: "charge_move", parameters: { charge_turns: 1, semi_invulnerable: "phantom", stat_boost: null, charge_message: "vanished instantly!", bypass_weather: null } }
+    ]
+  },
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [],
+    actions: [{ id: "bypass_protection", parameters: {} }]
+  }
+];
+
+// PS data/moves.ts hex / infernalparade basePowerCallback: double power against a target with a status
+const doubleVsStatused = (): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [{ id: "check_status", parameters: { target: "target", operator: "Any Status" } }],
+    actions: [{ id: "move_override", parameters: { base_power: "[move.base_power] * 2" } }]
+  },
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [
+      { id: "check_dynamic_property", parameters: { target: "target", operator: "Equal To", property_name: "comatose_status_treatment" } }
+    ],
+    actions: [{ id: "move_override", parameters: { base_power: "[move.base_power] * 2" } }]
+  }
+];
+
+// PS data/moves.ts firstimpression / fakeout / matblock onTry: fails after the user's first turn out
+const firstTurnOnly = (): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [
+      { id: "check_combatant_field", parameters: { target: "self", field: "move_actions", operator: "Greater Than", value: 1 } }
+    ],
+    actions: [{ id: "move_fails", parameters: { log_text: "❌ [name]'s move only works on its first turn out!" } }]
+  }
+];
+
+// PS data/moves.ts protect and its variants: the user takes the `status` protection for the turn
+const protectMove = (text: string, status: string): Rule[] => [
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [],
+    actions: [
+      { id: "display_badge", parameters: { text } },
+      { id: "apply_status", parameters: { target: "self", status_name: status, chance: 100 } },
+      { id: "protect_move", parameters: { protection_type: status } }
+    ]
+  }
+];
+
+// PS data/moves.ts feint / hyperspacehole (breaksProtect): hit through Protect
+const protectBreaker = (): Rule[] => [
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [],
+    actions: [{ id: "bypass_protection", parameters: {} }]
+  },
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [],
+    actions: [{ id: "bypass_protection", parameters: {} }]
+  }
+];
+
+// PS data/moves.ts bounce / freezeshock / iceburn: a charge turn (`message`), then a 30% `status` secondary
+const chargeAttack = (status: string, semiInvulnerable: string | null, message: string): Rule[] => [
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [],
+    actions: [{ id: "apply_status", parameters: { target: "target", status_name: status, chance: 30 } }]
+  },
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [],
+    actions: [
+      { id: "charge_move", parameters: { charge_turns: 1, semi_invulnerable: semiInvulnerable, stat_boost: null, charge_message: message, bypass_weather: null } }
+    ]
+  }
+];
+
+// PS data/moves.ts guillotine / horndrill (ohko): 30% base accuracy
+const ohkoMove = (): Rule[] => [
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [],
+    actions: [
+      { id: "ohko_move", parameters: { base_accuracy: 30, non_ice_accuracy: null, target_immunity_type: null } }
+    ]
+  }
+];
+
+// PS data/moves.ts triplekick / tripleaxel: 3 hits, each with its own accuracy check, rising power
+const tripleKickMove = (): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [],
+    actions: [{ id: "multi_accuracy", parameters: { escalating_power: true } }]
+  },
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [],
+    actions: [{ id: "multi_hit_move", parameters: { min_hits: 3, max_hits: 3 } }]
+  }
+];
+
+// PS data/moves.ts healingwish / lunardance: the user faints and leaves `condition` for its replacement
+const healingWishMove = (condition: string): Rule[] => [
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [],
+    actions: [
+      { id: "self_destruct_move", parameters: { when: "ifHit" } },
+      { id: "set_side_condition", parameters: { condition, log_text: "💖 [name] made a wish for the next Pokémon!" } }
+    ]
+  }
+];
+
+// PS data/moves.ts gust / twister (flying), earthquake / magnitude (underground), surf / whirlpool (underwater):
+// they reach a target in that semi-invulnerable state and deal it double damage
+const hitsSemiInvulnerable = (where: string): Rule[] => [
+  {
+    event: { id: "passive", parameters: {} },
+    conditions: [
+      { id: "check_status", parameters: { target: "target", operator: "Specific Status", status_value: `semi_invulnerable_${where}` } }
+    ],
+    actions: [{ id: "multiply_damage", parameters: { multiplier: 2 } }]
+  },
+  {
+    event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+    conditions: [],
+    actions: [{ id: "bypass_semi_invulnerability", parameters: { bypasses: where } }]
+  }
+];
+
 export const MoveMechanics: Record<string, Rule[]> = {
   // PS data/moves.ts firstimpression.onTry: `if (source.activeMoveActions > 1) return false`
-  "first-impression": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "move_actions", "operator": "Greater Than", "value": 1 } }],
-      "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ [name]'s move only works on its first turn out!" } }] }
-  ],
+  "first-impression": firstTurnOnly(),
   // PS data/moves.ts snore.onTry: only while the user is asleep (or has Comatose; sleepUsable from psMoves.json)
   "snore": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "self", "operator": "Not Equal To", "status_value": "Asleep" } }], "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But it failed! [name] isn't asleep." } }] }],
   // PS data/moves.ts dreameater.onTryImmunity: only a sleeping (or Comatose) target
@@ -83,10 +368,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "sandsear-storm": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "target", "operator": "Equal To", "value": "Rain" } }], "actions": [{ "id": "set_accuracy", "parameters": { "accuracy": "always" } }] }],
   "wildbolt-storm": [{ "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "target", "operator": "Equal To", "value": "Rain" } }], "actions": [{ "id": "set_accuracy", "parameters": { "accuracy": "always" } }] }],
   // PS data/moves.ts fakeout.onTry: `if (source.activeMoveActions > 1) return false` (the flinch comes from PS secondaries)
-  "fake-out": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "move_actions", "operator": "Greater Than", "value": 1 } }],
-      "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ [name]'s move only works on its first turn out!" } }] }
-  ],
+  "fake-out": firstTurnOnly(),
   "blizzard": [
     {
       "event": {
@@ -184,270 +466,14 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "protect": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name] is protecting itself!"
-          }
-        },
-        {
-          "id": "apply_status",
-          "parameters": {
-            "target": "self",
-            "status_name": "Protected",
-            "chance": 100
-          }
-        },
-        {
-          "id": "protect_move",
-          "parameters": {
-            "protection_type": "Protected"
-          }
-        }
-      ]
-    }
-  ],
-  "detect": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name] is protecting itself!"
-          }
-        },
-        {
-          "id": "apply_status",
-          "parameters": {
-            "target": "self",
-            "status_name": "Protected",
-            "chance": 100
-          }
-        },
-        {
-          "id": "protect_move",
-          "parameters": {
-            "protection_type": "Protected"
-          }
-        }
-      ]
-    }
-  ],
-  "spiky-shield": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name] protected itself with Spiky Shield!"
-          }
-        },
-        {
-          "id": "apply_status",
-          "parameters": {
-            "target": "self",
-            "status_name": "Spiky Shield Protected",
-            "chance": 100
-          }
-        },
-        {
-          "id": "protect_move",
-          "parameters": {
-            "protection_type": "Spiky Shield Protected"
-          }
-        }
-      ]
-    }
-  ],
-  "baneful-bunker": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name] protected itself with Baneful Bunker!"
-          }
-        },
-        {
-          "id": "apply_status",
-          "parameters": {
-            "target": "self",
-            "status_name": "Baneful Bunker Protected",
-            "chance": 100
-          }
-        },
-        {
-          "id": "protect_move",
-          "parameters": {
-            "protection_type": "Baneful Bunker Protected"
-          }
-        }
-      ]
-    }
-  ],
-  "kings-shield": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name] protected itself with King's Shield!"
-          }
-        },
-        {
-          "id": "apply_status",
-          "parameters": {
-            "target": "self",
-            "status_name": "King's Shield Protected",
-            "chance": 100
-          }
-        },
-        {
-          "id": "protect_move",
-          "parameters": {
-            "protection_type": "King's Shield Protected"
-          }
-        }
-      ]
-    }
-  ],
-  "burning-bulwark": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name] protected itself with Burning Bulwark!"
-          }
-        },
-        {
-          "id": "apply_status",
-          "parameters": {
-            "target": "self",
-            "status_name": "Burning Bulwark Protected",
-            "chance": 100
-          }
-        },
-        {
-          "id": "protect_move",
-          "parameters": {
-            "protection_type": "Burning Bulwark Protected"
-          }
-        }
-      ]
-    }
-  ],
-  "silk-trap": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name] protected itself with Silk Trap!"
-          }
-        },
-        {
-          "id": "apply_status",
-          "parameters": {
-            "target": "self",
-            "status_name": "Silk Trap Protected",
-            "chance": 100
-          }
-        },
-        {
-          "id": "protect_move",
-          "parameters": {
-            "protection_type": "Silk Trap Protected"
-          }
-        }
-      ]
-    }
-  ],
-  "obstruct": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "display_badge",
-          "parameters": {
-            "text": "[name] protected itself with Obstruct!"
-          }
-        },
-        {
-          "id": "apply_status",
-          "parameters": {
-            "target": "self",
-            "status_name": "Obstruct Protected",
-            "chance": 100
-          }
-        },
-        {
-          "id": "protect_move",
-          "parameters": {
-            "protection_type": "Obstruct Protected"
-          }
-        }
-      ]
-    }
-  ],
+  "protect": protectMove("[name] is protecting itself!", "Protected"),
+  "detect": protectMove("[name] is protecting itself!", "Protected"),
+  "spiky-shield": protectMove("[name] protected itself with Spiky Shield!", "Spiky Shield Protected"),
+  "baneful-bunker": protectMove("[name] protected itself with Baneful Bunker!", "Baneful Bunker Protected"),
+  "kings-shield": protectMove("[name] protected itself with King's Shield!", "King's Shield Protected"),
+  "burning-bulwark": protectMove("[name] protected itself with Burning Bulwark!", "Burning Bulwark Protected"),
+  "silk-trap": protectMove("[name] protected itself with Silk Trap!", "Silk Trap Protected"),
+  "obstruct": protectMove("[name] protected itself with Obstruct!", "Obstruct Protected"),
   "substitute": [
     {
       "event": {
@@ -499,115 +525,11 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "hurricane": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_semi_invulnerability",
-          "parameters": {
-            "bypasses": "flying"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_weather",
-          "parameters": {
-            "target": "target",
-            "operator": "Equal To",
-            "weather_value": "Rain"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "set_accuracy",
-          "parameters": {
-            "accuracy": "always"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_weather",
-          "parameters": {
-            "target": "target",
-            "operator": "Equal To",
-            "weather_value": "Sunshine"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "set_accuracy",
-          "parameters": {
-            "accuracy": 50
-          }
-        }
-      ]
-    }
-  ],
+  "hurricane": weatherAccuracyMove(),
   // PS data/moves.ts fly.condition.onSourceModifyDamage: chainModify(2) for this move on a target in that state
-  "twister": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "target", "operator": "Specific Status", "status_value": "semi_invulnerable_flying" } }], "actions": [{ "id": "multiply_damage", "parameters": { "multiplier": 2 } }] },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_semi_invulnerability",
-          "parameters": {
-            "bypasses": "flying"
-          }
-        }
-      ]
-    }
-  ],
+  "twister": hitsSemiInvulnerable("flying"),
   // PS data/moves.ts fly.condition.onSourceModifyDamage: chainModify(2) for this move on a target in that state
-  "gust": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "target", "operator": "Specific Status", "status_value": "semi_invulnerable_flying" } }], "actions": [{ "id": "multiply_damage", "parameters": { "multiplier": 2 } }] },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_semi_invulnerability",
-          "parameters": {
-            "bypasses": "flying"
-          }
-        }
-      ]
-    }
-  ],
+  "gust": hitsSemiInvulnerable("flying"),
   "smack-down": [
     {
       "event": {
@@ -627,73 +549,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "thunder": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_semi_invulnerability",
-          "parameters": {
-            "bypasses": "flying"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_weather",
-          "parameters": {
-            "target": "target",
-            "operator": "Equal To",
-            "weather_value": "Rain"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "set_accuracy",
-          "parameters": {
-            "accuracy": "always"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "passive",
-        "parameters": {}
-      },
-      "conditions": [
-        {
-          "id": "check_weather",
-          "parameters": {
-            "target": "target",
-            "operator": "Equal To",
-            "weather_value": "Sunshine"
-          }
-        }
-      ],
-      "actions": [
-        {
-          "id": "set_accuracy",
-          "parameters": {
-            "accuracy": 50
-          }
-        }
-      ]
-    }
-  ],
+  "thunder": weatherAccuracyMove(),
   "thousand-arrows": [
     {
       "event": {
@@ -714,47 +570,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
     }
   ],
   // PS data/moves.ts dig.condition.onSourceModifyDamage: chainModify(2) for this move on a target in that state
-  "earthquake": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "target", "operator": "Specific Status", "status_value": "semi_invulnerable_underground" } }], "actions": [{ "id": "multiply_damage", "parameters": { "multiplier": 2 } }] },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_semi_invulnerability",
-          "parameters": {
-            "bypasses": "underground"
-          }
-        }
-      ]
-    }
-  ],
+  "earthquake": hitsSemiInvulnerable("underground"),
   // PS data/moves.ts dig.condition.onSourceModifyDamage: chainModify(2) for this move on a target in that state
-  "magnitude": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "target", "operator": "Specific Status", "status_value": "semi_invulnerable_underground" } }], "actions": [{ "id": "multiply_damage", "parameters": { "multiplier": 2 } }] },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_semi_invulnerability",
-          "parameters": {
-            "bypasses": "underground"
-          }
-        }
-      ]
-    }
-  ],
+  "magnitude": hitsSemiInvulnerable("underground"),
   "fissure": [
     {
       "event": {
@@ -811,330 +629,34 @@ export const MoveMechanics: Record<string, Rule[]> = {
     }
   ],
   // PS data/moves.ts dive.condition.onSourceModifyDamage: chainModify(2) for this move on a target in that state
-  "surf": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "target", "operator": "Specific Status", "status_value": "semi_invulnerable_underwater" } }], "actions": [{ "id": "multiply_damage", "parameters": { "multiplier": 2 } }] },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_semi_invulnerability",
-          "parameters": {
-            "bypasses": "underwater"
-          }
-        }
-      ]
-    }
-  ],
+  "surf": hitsSemiInvulnerable("underwater"),
   // PS data/moves.ts dive.condition.onSourceModifyDamage: chainModify(2) for this move on a target in that state
   "whirlpool": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_status", "parameters": { "target": "target", "operator": "Specific Status", "status_value": "semi_invulnerable_underwater" } }], "actions": [{ "id": "multiply_damage", "parameters": { "multiplier": 2 } }] },
+    ...hitsSemiInvulnerable("underwater"),
     {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_semi_invulnerability",
-          "parameters": {
-            "bypasses": "underwater"
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_semi_invulnerability",
-          "parameters": {
-            "bypasses": "underwater"
-          }
-        }
-      ]
+      event: { id: "on_attack_hit", parameters: { move_type: "Any" } },
+      conditions: [],
+      actions: [{ id: "bypass_semi_invulnerability", parameters: { bypasses: "underwater" } }]
     }
   ],
-  "feint": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_protection",
-          "parameters": {}
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_protection",
-          "parameters": {}
-        }
-      ]
-    }
-  ],
-  "hyperspace-hole": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_protection",
-          "parameters": {}
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_protection",
-          "parameters": {}
-        }
-      ]
-    }
-  ],
+  "feint": protectBreaker(),
+  "hyperspace-hole": protectBreaker(),
   // PS data/moves.ts hyperspacefury.onTry: only Hoopa-Unbound can use it (it fails for anyone else)
   "hyperspace-fury": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_species", "parameters": { "target": "self", "operator": "Not Equal To", "species_id": "hoopa-unbound" } }],
-      "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ But [name] can't use it the way it is now!" } }] },
     {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_protection",
-          "parameters": {}
-        }
-      ]
+      event: { id: "passive", parameters: {} },
+      conditions: [
+        { id: "check_species", parameters: { target: "self", operator: "Not Equal To", species_id: "hoopa-unbound" } }
+      ],
+      actions: [{ id: "move_fails", parameters: { log_text: "❌ But [name] can't use it the way it is now!" } }]
     },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_protection",
-          "parameters": {}
-        }
-      ]
-    }
+    ...protectBreaker()
   ],
-  "phantom-force": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_protection",
-          "parameters": {}
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "charge_move",
-          "parameters": {
-            "charge_turns": 1,
-            "semi_invulnerable": "phantom",
-            "stat_boost": null,
-            "charge_message": "vanished instantly!",
-            "bypass_weather": null
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_protection",
-          "parameters": {}
-        }
-      ]
-    }
-  ],
-  "shadow-force": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_protection",
-          "parameters": {}
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "charge_move",
-          "parameters": {
-            "charge_turns": 1,
-            "semi_invulnerable": "phantom",
-            "stat_boost": null,
-            "charge_message": "vanished instantly!",
-            "bypass_weather": null
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "bypass_protection",
-          "parameters": {}
-        }
-      ]
-    }
-  ],
-  "double-slap": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 5
-          }
-        }
-      ]
-    }
-  ],
-  "comet-punch": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 5
-          }
-        }
-      ]
-    }
-  ],
-  "guillotine": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "ohko_move",
-          "parameters": {
-            "base_accuracy": 30,
-            "non_ice_accuracy": null,
-            "target_immunity_type": null
-          }
-        }
-      ]
-    }
-  ],
+  "phantom-force": vanishingAttack(),
+  "shadow-force": vanishingAttack(),
+  "double-slap": multiHit(2, 5),
+  "comet-punch": multiHit(2, 5),
+  "guillotine": ohkoMove(),
   "razor-wind": [
     {
       "event": {
@@ -1210,67 +732,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
-  "double-kick": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 2
-          }
-        }
-      ]
-    }
-  ],
-  "fury-attack": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 5
-          }
-        }
-      ]
-    }
-  ],
-  "horn-drill": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "ohko_move",
-          "parameters": {
-            "base_accuracy": 30,
-            "non_ice_accuracy": null,
-            "target_immunity_type": null
-          }
-        }
-      ]
-    }
-  ],
+  "double-kick": multiHit(2, 2),
+  "fury-attack": multiHit(2, 5),
+  "horn-drill": ohkoMove(),
   "wrap": [
     {
       "event": {
@@ -1322,26 +786,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "pin-missile": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 5
-          }
-        }
-      ]
-    }
-  ],
+  "pin-missile": multiHit(2, 5),
   "roar": [
     {
       "event": {
@@ -1425,33 +870,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
     }
   ],
   // PS data/moves.ts solarbeam / solarblade onBasePower: chainModify(0.5) in raindance, primordialsea, sandstorm, hail, snowscape (pokemon.effectiveWeather)
-  "solar-beam": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "weather_value": "Snow" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "weather_value": "Hail" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "weather_value": "Sandstorm" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "weather_value": "Rain" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "charge_move",
-          "parameters": {
-            "charge_turns": 1,
-            "semi_invulnerable": null,
-            "stat_boost": null,
-            "charge_message": "is absorbing light!",
-            "bypass_weather": "sun"
-          }
-        }
-      ]
-    }
-  ],
+  "solar-beam": solarMove(),
   "fire-spin": [
     {
       "event": {
@@ -1607,46 +1026,8 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "spike-cannon": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 5
-          }
-        }
-      ]
-    }
-  ],
-  "barrage": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 5
-          }
-        }
-      ]
-    }
-  ],
+  "spike-cannon": multiHit(2, 5),
+  "barrage": multiHit(2, 5),
   "sky-attack": [
     {
       "event": {
@@ -1711,46 +1092,8 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "fury-swipes": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 5
-          }
-        }
-      ]
-    }
-  ],
-  "bonemerang": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 2
-          }
-        }
-      ]
-    }
-  ],
+  "fury-swipes": multiHit(2, 5),
+  "bonemerang": multiHit(2, 2),
   "super-fang": [
     {
       "event": {
@@ -1772,27 +1115,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
     }
   ],
   // PS data/moves.ts triplekick: multiaccuracy and basePowerCallback (base power x hit number)
-  "triple-kick": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "multi_accuracy", "parameters": { "escalating_power": true } }] },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 3,
-            "max_hits": 3
-          }
-        }
-      ]
-    }
-  ],
+  "triple-kick": tripleKickMove(),
   // PS data/moves.ts spiderweb onHit: target.addVolatile('trapped', source, move, 'trapper')
   "spider-web": [
     { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Trapped" } }] }
@@ -1852,26 +1175,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": [{ "id": "apply_status", "parameters": { "target": "everyone", "status_name": "Perish Song" } }]
     }
   ],
-  "bone-rush": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 5
-          }
-        }
-      ]
-    }
-  ],
+  "bone-rush": multiHit(2, 5),
   "endure": [
     {
       "event": {
@@ -1960,17 +1264,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
     }
   ],
   // PS data/moves.ts rapidspin.onAfterHit (not with Sheer Force): removes the user's Leech Seed, hazards and binding
-  "rapid-spin": [
-    {
-      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
-      "conditions": [{ "id": "check_dynamic_property", "parameters": { "target": "self", "property_name": "suppress_secondary_effects", "operator": "Not Equal To" } }],
-      "actions": [
-        { "id": "cure_status", "parameters": { "target": "self", "status_name": "leech seed", "log_text": "🌀 [name] blew away Leech Seed!" } },
-        { "id": "cure_status", "parameters": { "target": "self", "status_name": "partially trapped", "log_text": "🌀 [name] was freed!" } },
-        { "id": "remove_hazards", "parameters": { "side": "User Side" } }
-      ]
-    }
-  ],
+  "rapid-spin": hazardSpin(),
   // PS data/moves.ts mirrorcoat: damageCallback 2x the last special hit from a foe this turn, else it fails
   "mirror-coat": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "fixed_damage_move", "parameters": { "damage_type": "returned_hit", "category": "special", "multiplier": 2 } }] }
@@ -2230,26 +1524,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "arm-thrust": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 5
-          }
-        }
-      ]
-    }
-  ],
+  "arm-thrust": multiHit(2, 5),
   "blast-burn": [
     {
       "event": {
@@ -2317,46 +1592,8 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "bullet-seed": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 5
-          }
-        }
-      ]
-    }
-  ],
-  "icicle-spear": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 5
-          }
-        }
-      ]
-    }
-  ],
+  "bullet-seed": multiHit(2, 5),
+  "icicle-spear": multiHit(2, 5),
   // PS data/moves.ts block onHit: target.addVolatile('trapped', source, move, 'trapper')
   "block": [
     { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Trapped" } }] }
@@ -2378,68 +1615,8 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "bounce": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "apply_status",
-          "parameters": {
-            "target": "target",
-            "status_name": "Paralyzed",
-            "chance": 30
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "charge_move",
-          "parameters": {
-            "charge_turns": 1,
-            "semi_invulnerable": "flying",
-            "stat_boost": null,
-            "charge_message": "sprang up!",
-            "bypass_weather": null
-          }
-        }
-      ]
-    }
-  ],
-  "rock-blast": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 5
-          }
-        }
-      ]
-    }
-  ],
+  "bounce": chargeAttack("Paralyzed", "flying", "sprang up!"),
+  "rock-blast": multiHit(2, 5),
   "gravity": [
     {
       "event": {
@@ -2459,21 +1636,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
   ],
   // PS data/moves.ts synthesis / moonlight / morningsun onHit: heal modify(maxhp, 0.667) in sun (Desolate Land too),
   // 0.25 in rain / sand / hail / snow, else 0.5 (PS modify: 4096ths, rounded half down)
-  "synthesis": [
-    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Sunshine"}}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 2732) + 2047) / 4096)"}}]},
-    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Rain"}, "group": 0}, {"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Sandstorm"}, "group": 1}, {"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Hail"}, "group": 2}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 1024) + 2047) / 4096)"}}]},
-    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Sunshine"}}, {"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Rain"}}, {"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Sandstorm"}}, {"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Hail"}}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 2048) + 2047) / 4096)"}}]}
-  ],
-  "moonlight": [
-    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Sunshine"}}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 2732) + 2047) / 4096)"}}]},
-    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Rain"}, "group": 0}, {"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Sandstorm"}, "group": 1}, {"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Hail"}, "group": 2}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 1024) + 2047) / 4096)"}}]},
-    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Sunshine"}}, {"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Rain"}}, {"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Sandstorm"}}, {"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Hail"}}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 2048) + 2047) / 4096)"}}]}
-  ],
-  "morning-sun": [
-    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Sunshine"}}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 2732) + 2047) / 4096)"}}]},
-    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Rain"}, "group": 0}, {"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Sandstorm"}, "group": 1}, {"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Hail"}, "group": 2}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 1024) + 2047) / 4096)"}}]},
-    {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Sunshine"}}, {"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Rain"}}, {"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Sandstorm"}}, {"id": "check_weather", "parameters": {"operator": "Not Equal To", "weather_value": "Hail"}}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 2048) + 2047) / 4096)"}}]}
-  ],
+  "synthesis": weatherHeal(),
+  "moonlight": weatherHeal(),
+  "morning-sun": weatherHeal(),
   // PS data/moves.ts shoreup onHit: modify(maxhp, 0.667) in sand, else 0.5
   "shore-up": [
     {"event": {"id": "on_attack_hit", "parameters": {"move_type": "Any"}}, "conditions": [{"id": "check_weather", "parameters": {"operator": "Equal To", "weather_value": "Sandstorm"}}], "actions": [{"id": "restore_hp", "parameters": {"target": "self", "heal_type": "Flat HP", "amount": "floor((floor([user.max_hp] * 2732) + 2047) / 4096)"}}]},
@@ -2488,26 +1653,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "jungle-healing": [
     {"event": {"id": "on_after_move", "parameters": {}}, "conditions": [], "actions": [{"id": "restore_hp", "parameters": {"target": "all_allies", "heal_type": "Flat HP", "amount": "floor((floor([target.max_hp] * 1024) + 2047) / 4096)"}}, {"id": "cure_status", "parameters": {"target": "all_allies", "status_name": "major"}}]}
   ],
-  "healing-wish": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "self_destruct_move",
-          "parameters": {
-            "when": "ifHit"
-          }
-        },
-        { "id": "set_side_condition", "parameters": { "condition": "Healing Wish", "log_text": "💖 [name] made a wish for the next Pokémon!" } }
-      ]
-    }
-  ],
+  "healing-wish": healingWishMove("Healing Wish"),
   "natural-gift": [
     {
       "event": {
@@ -2827,26 +1973,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
-  "double-hit": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 2
-          }
-        }
-      ]
-    }
-  ],
+  "double-hit": multiHit(2, 2),
   "roar-of-time": [
     {
       "event": {
@@ -2864,26 +1991,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "lunar-dance": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "self_destruct_move",
-          "parameters": {
-            "when": "ifHit"
-          }
-        },
-        { "id": "set_side_condition", "parameters": { "condition": "Lunar Dance", "log_text": "💖 [name] made a wish for the next Pokémon!" } }
-      ]
-    }
-  ],
+  "lunar-dance": healingWishMove("Lunar Dance"),
   "magma-storm": [
     {
       "event": {
@@ -3074,155 +2182,13 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ],
-  "dual-chop": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 2
-          }
-        }
-      ]
-    }
-  ],
-  "tail-slap": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 5
-          }
-        }
-      ]
-    }
-  ],
-  "gear-grind": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 2
-          }
-        }
-      ]
-    }
-  ],
-  "freeze-shock": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "apply_status",
-          "parameters": {
-            "target": "target",
-            "status_name": "Paralyzed",
-            "chance": 30
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "charge_move",
-          "parameters": {
-            "charge_turns": 1,
-            "semi_invulnerable": null,
-            "stat_boost": null,
-            "charge_message": "became cloaked in freezing light!",
-            "bypass_weather": null
-          }
-        }
-      ]
-    }
-  ],
-  "ice-burn": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "apply_status",
-          "parameters": {
-            "target": "target",
-            "status_name": "Burned",
-            "chance": 30
-          }
-        }
-      ]
-    },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "charge_move",
-          "parameters": {
-            "charge_turns": 1,
-            "semi_invulnerable": null,
-            "stat_boost": null,
-            "charge_message": "became cloaked in freezing air!",
-            "bypass_weather": null
-          }
-        }
-      ]
-    }
-  ],
+  "dual-chop": multiHit(2, 2),
+  "tail-slap": multiHit(2, 5),
+  "gear-grind": multiHit(2, 2),
+  "freeze-shock": chargeAttack("Paralyzed", null, "became cloaked in freezing light!"),
+  "ice-burn": chargeAttack("Burned", null, "became cloaked in freezing air!"),
   // PS data/moves.ts matblock: onTry first turn only; sideCondition 'matblock' (ShowdownMoveRules) blocks damaging moves this turn
-  "mat-block": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "move_actions", "operator": "Greater Than", "value": 1 } }],
-      "actions": [{ "id": "move_fails", "parameters": { "log_text": "❌ [name]'s move only works on its first turn out!" } }] }
-  ],
+  "mat-block": firstTurnOnly(),
   // PS data/moves.ts belch: onDisableMove / onTry `return source.ateBerry` (a Berry eaten this battle)
   "belch": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_combatant_field", "parameters": { "target": "self", "field": "ate_berry", "operator": "False" } }],
@@ -3401,33 +2367,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
     { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Trapped", "is_secondary": true, "secondary_index": 0 } }] }
   ],
   // PS data/moves.ts solarbeam / solarblade onBasePower: chainModify(0.5) in raindance, primordialsea, sandstorm, hail, snowscape (pokemon.effectiveWeather)
-  "solar-blade": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "weather_value": "Snow" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "weather_value": "Hail" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "weather_value": "Sandstorm" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_weather", "parameters": { "target": "self", "operator": "Equal To", "weather_value": "Rain" } }], "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 0.5 } }] },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "charge_move",
-          "parameters": {
-            "charge_turns": 1,
-            "semi_invulnerable": null,
-            "stat_boost": null,
-            "charge_message": "is absorbing light!",
-            "bypass_weather": "sun"
-          }
-        }
-      ]
-    }
-  ],
+  "solar-blade": solarMove(),
   // PS data/moves.ts anchorshot secondary (100%): onHit, if the source is active, target.addVolatile('trapped')
   "anchor-shot": [
     { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "apply_status", "parameters": { "target": "target", "status_name": "Trapped", "is_secondary": true, "secondary_index": 0 } }] }
@@ -3525,16 +2465,8 @@ export const MoveMechanics: Record<string, Rule[]> = {
     { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "lock_move", "parameters": {"min_turns": 2, "max_turns": 3, "confuse_after": true}}]}
   ],
   // PS data/moves.ts rollout / iceball: locked for up to 5 hits (condition onLockMove; a miss ends it); basePowerCallback basePower * 2 ** hitCount, x2 after Defense Curl
-  "rollout": [
-    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "lock_move", "parameters": {"min_turns": 5, "max_turns": 5}}]},
-    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_status", "parameters": {"target": "self", "operator": "Specific Status", "status_value": "Defense Curl"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2 ** [user.lock_hits] * 2"}}]},
-    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2 ** [user.lock_hits]"}}]}
-  ],
-  "ice-ball": [
-    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "lock_move", "parameters": {"min_turns": 5, "max_turns": 5}}]},
-    { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_status", "parameters": {"target": "self", "operator": "Specific Status", "status_value": "Defense Curl"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2 ** [user.lock_hits] * 2"}}]},
-    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2 ** [user.lock_hits]"}}]}
-  ],
+  "rollout": rolloutMove(),
+  "ice-ball": rolloutMove(),
   // PS data/moves.ts beatup: onModifyMove multihit = the user + allies not fainted and without a status; basePowerCallback 5 + floor(species base Atk / 10) per striker
   "beat-up": [
     { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "move_override", "parameters": {"hits": "[user.party_strikers]", "base_power": "5 + floor([user.striker_attack] / 10)"}}]}
@@ -3649,26 +2581,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
-  "double-iron-bash": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 2
-          }
-        }
-      ]
-    }
-  ],
+  "double-iron-bash": multiHit(2, 2),
   "max-guard": [
     {
       "event": {
@@ -3725,26 +2638,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
       { "id": "check_species", "parameters": { "target": "target", "operator": "Not Equal To", "species_id": "silvally", "include_forms": true } }
     ], "actions": [{ "id": "set_type", "parameters": { "target": "target", "mode": "Replace", "types": "psychic" } }] }
   ],
-  "dragon-darts": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 2
-          }
-        }
-      ]
-    }
-  ],
+  "dragon-darts": multiHit(2, 2),
   // PS data/moves.ts freezedry.onEffectiveness: `if (type === 'Water') return 1` (super effective on Water)
   "freeze-dry": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "modify_type_effectiveness", "parameters": { "defender_type": "water", "multiplier": 2 } }] }
@@ -4192,67 +3086,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
     }
   ],
   // PS data/moves.ts tripleaxel: multiaccuracy and basePowerCallback (base power x hit number)
-  "triple-axel": [
-    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "multi_accuracy", "parameters": { "escalating_power": true } }] },
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 3,
-            "max_hits": 3
-          }
-        }
-      ]
-    }
-  ],
-  "dual-wingbeat": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 2
-          }
-        }
-      ]
-    }
-  ],
-  "surging-strikes": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 3,
-            "max_hits": 3
-          }
-        }
-      ]
-    }
-  ],
+  "triple-axel": tripleKickMove(),
+  "dual-wingbeat": multiHit(2, 2),
+  "surging-strikes": multiHit(3, 3),
   "thunder-cage": [
     {
       "event": {
@@ -4364,38 +3200,9 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "revival-blessing": [
     { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "revive_party_member", "parameters": { "hp_percent": 50 } }] }
   ],
-  "triple-dive": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 3,
-            "max_hits": 3
-          }
-        }
-      ]
-    }
-  ],
+  "triple-dive": multiHit(3, 3),
   // PS data/moves.ts mortalspin.onAfterHit: the same as Rapid Spin (its poison is the PS secondary)
-  "mortal-spin": [
-    {
-      "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
-      "conditions": [{ "id": "check_dynamic_property", "parameters": { "target": "self", "property_name": "suppress_secondary_effects", "operator": "Not Equal To" } }],
-      "actions": [
-        { "id": "cure_status", "parameters": { "target": "self", "status_name": "leech seed", "log_text": "🌀 [name] blew away Leech Seed!" } },
-        { "id": "cure_status", "parameters": { "target": "self", "status_name": "partially trapped", "log_text": "🌀 [name] was freed!" } },
-        { "id": "remove_hazards", "parameters": { "side": "User Side" } }
-      ]
-    }
-  ],
+  "mortal-spin": hazardSpin(),
   "ruination": [
     {
       "event": {
@@ -4483,26 +3290,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
-  "twin-beam": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 2
-          }
-        }
-      ]
-    }
-  ],
+  "twin-beam": multiHit(2, 2),
   // PS data/moves.ts electroshot.onTryMove: +1 SpA on the charge turn, before the Power Herb / rain check
   "electro-shot": [
     {
@@ -4539,26 +3327,7 @@ export const MoveMechanics: Record<string, Rule[]> = {
       "actions": []
     }
   ],
-  "tachyon-cutter": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "id": "multi_hit_move",
-          "parameters": {
-            "min_hits": 2,
-            "max_hits": 2
-          }
-        }
-      ]
-    }
-  ],
+  "tachyon-cutter": multiHit(2, 2),
   "dragon-cheer": [
     {
       "event": {
@@ -4712,14 +3481,8 @@ export const MoveMechanics: Record<string, Rule[]> = {
     {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_status", "parameters": {"target": "self", "operator": "Any Status"}}, {"id": "check_status", "parameters": {"target": "self", "operator": "Not Equal To", "status_value": "sleep"}}], "actions": [{"id": "multiply_base_power", "parameters": {"multiplier": "2"}}]}
   ],
   // PS data/moves.ts hex / infernalparade basePowerCallback: basePower * 2 if target.status || target.hasAbility('comatose')
-  "hex": [
-    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_status", "parameters": {"target": "target", "operator": "Any Status"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2"}}]},
-    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_dynamic_property", "parameters": {"target": "target", "operator": "Equal To", "property_name": "comatose_status_treatment"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2"}}]}
-  ],
-  "infernal-parade": [
-    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_status", "parameters": {"target": "target", "operator": "Any Status"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2"}}]},
-    {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_dynamic_property", "parameters": {"target": "target", "operator": "Equal To", "property_name": "comatose_status_treatment"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2"}}]}
-  ],
+  "hex": doubleVsStatused(),
+  "infernal-parade": doubleVsStatused(),
   // PS data/moves.ts venoshock / barbbarrage onBasePower: chainModify(2) if target.status is psn or tox
   "venoshock": [
     {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_status", "parameters": {"target": "target", "operator": "Specific Status", "status_value": "poison"}}], "actions": [{"id": "multiply_base_power", "parameters": {"multiplier": "2"}}]}
