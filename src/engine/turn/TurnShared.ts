@@ -398,65 +398,9 @@ export function checkAndTriggerStatDropMilestones(
 ) {
   if (!c || c.current_hp <= 0) return;
 
-  // 1. Defiant & Competitive (only on opponent-caused drops)
+  // 1. Defiant & Competitive (only on opponent-caused drops): their on_stat_drop rules
   if (c.stat_dropped_by_opponent) {
     delete c.stat_dropped_by_opponent;
-
-    const engineContext = { session, battleEngine: { weather: session.field_effects?.weather || 'Clear', combatants: activeStates } };
-    const hasDefiant = checkDynamicProperty(c, engineContext, 'defiant_trigger');
-    const hasCompetitive = checkDynamicProperty(c, engineContext, 'competitive_trigger');
-
-    if (hasDefiant) {
-      const res = runRules('on_stat_drop', [
-        {
-          event: { id: 'on_stat_drop', parameters: {} },
-          conditions: [],
-          actions: [
-            {
-              id: 'modify_stat',
-              parameters: {
-                target: 'self',
-                stat: 'Attack',
-                stages: 2,
-                source: 'defiant'
-              }
-            }
-          ]
-        }
-      ], {
-        attacker: c,
-        target: c,
-        activeCombatants: activeStates,
-        session
-      });
-      applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
-    }
-
-    if (hasCompetitive) {
-      const res = runRules('on_stat_drop', [
-        {
-          event: { id: 'on_stat_drop', parameters: {} },
-          conditions: [],
-          actions: [
-            {
-              id: 'modify_stat',
-              parameters: {
-                target: 'self',
-                stat: 'special-attack',
-                stages: 2,
-                source: 'competitive'
-              }
-            }
-          ]
-        }
-      ], {
-        attacker: c,
-        target: c,
-        activeCombatants: activeStates,
-        session
-      });
-      applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
-    }
 
     // Evaluate custom on_stat_drop triggers from the combatant's ability
     const res = runRules('on_stat_drop', getAbilityTriggers(c), {

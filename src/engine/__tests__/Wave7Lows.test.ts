@@ -230,8 +230,8 @@ describe('Sticky Web counts as a foe\'s drop (PS stickyweb.condition.onSwitchIn 
     expect(enter({ ability_id: 'defiant' })).toEqual({ speed: -1, attack: 2 });
     expect(enter({ ability_id: 'competitive' })).toEqual({ speed: -1, 'special-attack': 2 });
   });
-  it('homebrew: a custom drop-punishing ability (defiant_trigger) reacts to Sticky Web too', () => {
-    const custom_ability = { name: 'Spite Web', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'defiant_trigger', parameters: {} }] }] };
+  it('homebrew: a custom drop-punishing ability (on_stat_drop rule) reacts to Sticky Web too', () => {
+    const custom_ability = { name: 'Spite Web', triggers: [{ event: { id: 'on_stat_drop', parameters: {} }, conditions: [], actions: [{ id: 'modify_stat', parameters: { target: 'self', stat: 'Attack', stages: 2 } }] }] };
     expect(enter({ custom_ability })).toEqual({ speed: -1, attack: 2 });
   });
 });
