@@ -260,6 +260,23 @@ export function executeMoveAction(
     }
   };
 
+  // HP lost outside the damage step (recoil, crash, Spiky Shield): clamp, record, log, and queue the faint
+  const loseHp = (c: any, name: string, amount: number, log: string) => {
+    c.current_hp = Math.max(0, c.current_hp - amount);
+    hpUpdates[c.id] = c.current_hp;
+    nextLogs.push(log);
+    if (c.current_hp === 0) {
+      nextLogs.push(`💀 ${name} fainted!`);
+      addPendingFaint(c.id, name, c.side, c.owner_id);
+    }
+  };
+  const faintNow = (c: any, name: string, log: string) => {
+    c.current_hp = 0;
+    hpUpdates[c.id] = 0;
+    nextLogs.push(log);
+    addPendingFaint(c.id, name, c.side, c.owner_id);
+  };
+
   const addPendingPivot = (id: string, name: string, side: string, ownerId: string, reason: string, statStages: any, substituteHp?: number) => {
     if (!pendingPivots.some(p => p.pokemonId === id)) {
       pendingPivots.push({
@@ -615,23 +632,14 @@ export function executeMoveAction(
   // Healing Wish) only once the move connects, after its damage (sim/battle-actions.ts spreadMoveHit)
   const faintsIfHit = selfDestructAction?.parameters?.when === 'ifHit';
   if (!skipResolutions && selfDestructAction && !faintsIfHit) {
-    actor.current_hp = 0;
-    hpUpdates[actor.id] = 0;
-    nextLogs.push(`💀 ${actorLogName} fainted from self-destructing!`);
-    addPendingFaint(actor.id, actorLogName, actor.side, actor.owner_id);
+    faintNow(actor, actorLogName, `💀 ${actorLogName} fainted from self-destructing!`);
   }
 
   // 3. Recoil Moves (Mind Blown, Steel Beam)
   // PS mindblown / steelbeam: damage(Math.round(maxhp / 2)) from a condition, so Magic Guard stops it
   if (!skipResolutions && halfHpRecoilAction && !blocksIndirectDamage(actor, engineContext)) {
     const recoilDmg = Math.round(actor.max_hp / 2);
-    actor.current_hp = Math.max(0, actor.current_hp - recoilDmg);
-    hpUpdates[actor.id] = actor.current_hp;
-    nextLogs.push(`💥 ${actorLogName} took recoil! (-${recoilDmg} HP)`);
-    if (actor.current_hp === 0) {
-      nextLogs.push(`💀 ${actorLogName} fainted!`);
-      addPendingFaint(actor.id, actorLogName, actor.side, actor.owner_id);
-    }
+    loseHp(actor, actorLogName, recoilDmg, `💥 ${actorLogName} took recoil! (-${recoilDmg} HP)`);
   }
 
   // 4. Substitute Setup Moves
@@ -1009,13 +1017,7 @@ export function executeMoveAction(
           };
           if (protectKind.includes('spikyshield')) {
             const spikeDmg = Math.max(1, Math.floor(actor.max_hp / 8));
-            actor.current_hp = Math.max(0, actor.current_hp - spikeDmg);
-            hpUpdates[actor.id] = actor.current_hp;
-            nextLogs.push(`💥 ${actorLogName} was hurt by Spiky Shield! (-${spikeDmg} HP)`);
-            if (actor.current_hp === 0) {
-              nextLogs.push(`💀 ${actorLogName} fainted!`);
-              addPendingFaint(actor.id, actorLogName, actor.side, actor.owner_id);
-            }
+            loseHp(actor, actorLogName, spikeDmg, `💥 ${actorLogName} was hurt by Spiky Shield! (-${spikeDmg} HP)`);
           } else if (protectKind.includes('banefulbunker')) {
             inflict('Poisoned', `🤮 ${actorLogName} was poisoned by Baneful Bunker!`);
           } else if (protectKind.includes('burningbulwark')) {
@@ -1416,13 +1418,7 @@ export function executeMoveAction(
       for (const [recoilPercent, sourceName] of dmg > 0 ? contactRecoils : []) {
         if (actor.current_hp > 0 && makesContact(moveData, actor, engineContext) && !blocksIndirectDamage(actor, engineContext)) {
           const recoil = Math.max(1, Math.floor(actor.max_hp * recoilPercent));
-          actor.current_hp = Math.max(0, actor.current_hp - recoil);
-          hpUpdates[actor.id] = actor.current_hp;
-          nextLogs.push(`💥 ${actorLogName} took ${sourceName} recoil! (-${recoil} HP)`);
-          if (actor.current_hp === 0) {
-            nextLogs.push(`💀 ${actorLogName} fainted!`);
-            addPendingFaint(actor.id, actorLogName, actor.side, actor.owner_id);
-          }
+          loseHp(actor, actorLogName, recoil, `💥 ${actorLogName} took ${sourceName} recoil! (-${recoil} HP)`);
         }
       }
 
@@ -1580,10 +1576,7 @@ export function executeMoveAction(
         // PS destinybond.condition.onFaint: a foe's move that KOs the holder makes the attacker faint too
         if (target.status_conditions?.some((s: any) => statusId(s.type) === 'destinybond')) {
           if (actor.id !== target.id && actor.side !== target.side && actor.current_hp > 0) {
-            actor.current_hp = 0;
-            hpUpdates[actor.id] = 0;
-            nextLogs.push(`👻 ${targetLogName} took ${actorLogName} down with it using Destiny Bond!`);
-            addPendingFaint(actor.id, actorLogName, actor.side, actor.owner_id);
+            faintNow(actor, actorLogName, `👻 ${targetLogName} took ${actorLogName} down with it using Destiny Bond!`);
           }
         }
 
@@ -1657,10 +1650,7 @@ export function executeMoveAction(
   }
 
   if (hitForSelfDestruct && faintsIfHit && actor.current_hp > 0) {
-    actor.current_hp = 0;
-    hpUpdates[actor.id] = 0;
-    nextLogs.push(`💀 ${actorLogName} fainted!`);
-    addPendingFaint(actor.id, actorLogName, actor.side, actor.owner_id);
+    faintNow(actor, actorLogName, `💀 ${actorLogName} fainted!`);
   }
   if (moveConnected) {
     const actorHpBefore = actor.current_hp;
@@ -1689,13 +1679,7 @@ export function executeMoveAction(
       !blocksIndirectDamage(actor, { session, battleEngine: { combatants: activeStates } })) {
     const share = evaluateFormula(String(crash.parameters?.fraction || '1/2'), actor, actor, {} as any, true);
     const loss = Math.max(1, Math.floor((actor.max_hp || 0) * share));
-    actor.current_hp = Math.max(0, actor.current_hp - loss);
-    hpUpdates[actor.id] = actor.current_hp;
-    nextLogs.push(`💥 ${actorLogName} kept going and crashed! (-${loss} HP)`);
-    if (actor.current_hp === 0) {
-      nextLogs.push(`💀 ${actorLogName} fainted!`);
-      addPendingFaint(actor.id, actorLogName, actor.side, actor.owner_id);
-    }
+    loseHp(actor, actorLogName, loss, `💥 ${actorLogName} kept going and crashed! (-${loss} HP)`);
   }
 
   // PS conditions.ts lockedmove (Outrage, Thrash, Petal Dance, Raging Fury: self volatileStatus) and moves.ts rollout /
