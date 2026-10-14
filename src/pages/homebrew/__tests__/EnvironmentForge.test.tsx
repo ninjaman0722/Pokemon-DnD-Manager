@@ -1,12 +1,15 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import EnvironmentForge from '../EnvironmentForge';
+import { saveCustom } from '../../../firebase/db';
 import { useDialogStore } from '../../../store/zustand/useDialogStore';
 
 
 // Mock Firebase db save actions
 vi.mock('../../../firebase/db', () => ({
-  saveCustom: vi.fn(async () => {})
+  saveCustom: vi.fn(async () => {}),
+  getCustomList: vi.fn(async () => []),
+  deleteCustom: vi.fn(async () => {})
 }));
 
 // Mock DynamicRuleBuilder
@@ -44,6 +47,28 @@ describe('EnvironmentForge Template', () => {
     await waitFor(() => {
       expect(useDialogStore.getState().dialog?.kind).toBe('alert');
     });
+    useDialogStore.getState().close(null);
+  });
+
+  it('side conditions save to custom_side_conditions; an official one (Tailwind) can be cloned and edited (CLEANUP_PLAN 3.11)', async () => {
+    render(<EnvironmentForge campaignId="camp123" />);
+    fireEvent.click(screen.getByRole('button', { name: /Side Condition/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Official Base/i }));
+    fireEvent.click(screen.getByText('tailwind'));
+    fireEvent.change(screen.getByDisplayValue('tailwind'), { target: { value: 'Gale Front' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save to Campaign/i }));
+    await waitFor(() => expect(saveCustom).toHaveBeenCalledWith('camp123', 'side_conditions', expect.objectContaining({
+      name: 'Gale Front', triggers: expect.arrayContaining([expect.objectContaining({ event: expect.objectContaining({ id: 'passive' }) })])
+    })));
+    useDialogStore.getState().close(null);
+  });
+
+  it('an official weather (Rain) clones with its kind and rules into custom_environments', async () => {
+    render(<EnvironmentForge campaignId="camp123" />);
+    fireEvent.click(screen.getByRole('button', { name: /Official Base/i }));
+    fireEvent.click(screen.getByText('rain'));
+    fireEvent.click(screen.getByRole('button', { name: /Save to Campaign/i }));
+    await waitFor(() => expect(saveCustom).toHaveBeenCalledWith('camp123', 'environments', expect.objectContaining({ name: 'rain', type: 'weather' })));
     useDialogStore.getState().close(null);
   });
 });

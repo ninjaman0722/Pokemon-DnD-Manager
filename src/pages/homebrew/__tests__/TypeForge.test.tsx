@@ -1,12 +1,15 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import TypeForge from '../Spellbook/TypeForge';
+import { saveCustom } from '../../../firebase/db';
 import { useDialogStore } from '../../../store/zustand/useDialogStore';
 
 
 // Mock Firebase db save action
 vi.mock('../../../firebase/db', () => ({
-  saveCustom: vi.fn(async () => {})
+  saveCustom: vi.fn(async () => {}),
+  getCustomList: vi.fn(async () => []),
+  deleteCustom: vi.fn(async () => {})
 }));
 
 describe('TypeForge Template', () => {
@@ -37,12 +40,23 @@ describe('TypeForge Template', () => {
     fireEvent.click(fireWeakBtns[0]);
 
     // Save
-    const saveBtn = screen.getByRole('button', { name: /Save Type/i });
+    const saveBtn = screen.getByRole('button', { name: /Save to Campaign/i });
     fireEvent.click(saveBtn);
 
     await waitFor(() => {
       expect(useDialogStore.getState().dialog?.kind).toBe('alert');
     });
+    useDialogStore.getState().close(null);
+  });
+
+  it('an official type (Fire) clones with its chart, offensive side included, and status immunities (CLEANUP_PLAN 3.11)', async () => {
+    render(<TypeForge campaignId="camp123" />);
+    fireEvent.click(screen.getByRole('button', { name: /Official Base/i }));
+    fireEvent.click(screen.getByText('fire'));
+    fireEvent.click(screen.getByRole('button', { name: /Save to Campaign/i }));
+    await waitFor(() => expect(saveCustom).toHaveBeenCalledWith('camp123', 'types', expect.objectContaining({
+      name: 'Fire', weak_to: ['Water', 'Ground', 'Rock'], strong_against: expect.arrayContaining(['Grass', 'Ice', 'Bug', 'Steel']), status_immunities: ['burn']
+    })));
     useDialogStore.getState().close(null);
   });
 });

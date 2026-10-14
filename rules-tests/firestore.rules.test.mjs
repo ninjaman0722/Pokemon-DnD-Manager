@@ -94,6 +94,15 @@ test('trainer_categories: cannot be moved into another campaign', async () => {
   await assertSucceeds(updateDoc(doc(db('dm'), 'trainer_categories/k1'), { name: 'Bosses' }));
 });
 
+test('custom_side_conditions: only the campaign DM writes homebrew side conditions (CLEANUP_PLAN 3.11)', async () => {
+  const sc = { id: 'gale-front', name: 'Gale Front', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [] }] };
+  await assertSucceeds(setDoc(doc(db('dm'), 'campaigns/c1/custom_side_conditions/gale-front'), sc));
+  await assertSucceeds(getDoc(doc(db('alice'), 'campaigns/c1/custom_side_conditions/gale-front')));
+  await assertFails(setDoc(doc(db('alice'), 'campaigns/c1/custom_side_conditions/gale-front'), { ...sc, triggers: [] }));
+  await assertFails(deleteDoc(doc(db('alice'), 'campaigns/c1/custom_side_conditions/gale-front')));
+  await assertFails(setDoc(doc(db('mallory'), 'campaigns/c1/custom_side_conditions/evil'), sc));
+});
+
 test('users: profiles are owner-only', async () => {
   await assertSucceeds(getDoc(doc(db('alice'), 'users/alice')));
   await assertFails(getDoc(doc(db('mallory'), 'users/alice')));

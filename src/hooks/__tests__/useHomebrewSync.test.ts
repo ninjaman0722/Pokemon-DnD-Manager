@@ -38,10 +38,15 @@ describe('useHomebrewSync Hook', () => {
     });
   });
 
-  it('subscribes to custom collections and registers mechanics', () => {
+  it('subscribes to custom collections and registers mechanics; an entry named like an official one replaces it until removed', () => {
+    // Overgrow is official: the campaign's copy overrides it, and removing the copy puts the official rules back
+    const official = AbilityMechanics['overgrow'];
+    expect(official).toBeDefined();
     const { unmount } = renderHook(() => useHomebrewSync('room_123'));
 
-    expect(onSnapshot).toHaveBeenCalledTimes(8);
+    // 10 listeners: custom_conditions twice (rules and durations), custom_side_conditions (CLEANUP_PLAN 3.11)
+    expect(onSnapshot).toHaveBeenCalledTimes(10);
+    expect(callbacks['custom_side_conditions']).toBeDefined();
     expect(callbacks['custom_abilities']).toBeDefined();
 
     // Test docChanges: 'added'
@@ -92,7 +97,7 @@ describe('useHomebrewSync Hook', () => {
     };
 
     callbacks['custom_abilities'](mockSnapRemoved);
-    expect(AbilityMechanics['overgrow']).toBeUndefined();
+    expect(AbilityMechanics['overgrow']).toBe(official);
 
     // Verify cleanup deletes keys that were registered
     // Register again
@@ -101,7 +106,7 @@ describe('useHomebrewSync Hook', () => {
 
     // Unmount hook
     unmount();
-    expect(AbilityMechanics['overgrow']).toBeUndefined();
+    expect(AbilityMechanics['overgrow']).toBe(official);
   });
 
   const snap = (type: string, id: string, data: any) => ({ docChanges: () => [{ type, doc: { id, data: () => data } }] });

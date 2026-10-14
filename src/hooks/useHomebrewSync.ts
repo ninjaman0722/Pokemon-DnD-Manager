@@ -3,8 +3,8 @@ import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { AbilityMechanics } from '../engine/data/abilities';
 import { ItemMechanics } from '../engine/data/items';
-import { StatusMechanics } from '../engine/data/statuses';
-import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics } from '../engine/data/fields';
+import { StatusMechanics, CustomStatusDurations } from '../engine/data/statuses';
+import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics, SideConditionMechanics } from '../engine/data/fields';
 import { MoveMechanics } from '../engine/data/MoveMechanics';
 import { TypeEffectiveness } from '../engine/TypeDictionary';
 import { TrainerSkillMechanics } from '../engine/data/skills';
@@ -38,9 +38,18 @@ export function useHomebrewSync(roomId: string | undefined) {
     const cleanups: (() => void)[] = [];
 
     // Mirror campaigns/{roomId}/{subcollection} into one registry keyed by lowercased name.
+    // A campaign entry named like an official one (an edited copy of Intimidate or confusion) replaces it while the
+    // campaign is open; the official value is kept and put back when the entry is removed or the campaign closes.
     const syncRegistry = (subcollection: string, registry: Registry, toValue: (data: any) => any = toTriggers) => {
       const added = new Set<string>();
+      const originals = new Map<string, any>();
       const docKeys = new Map<string, string>(); // docId -> key, so renames drop the old key
+      const drop = (key: string) => {
+        if (originals.has(key)) registry[key] = originals.get(key);
+        else delete registry[key];
+        originals.delete(key);
+        added.delete(key);
+      };
       const unsub = onSnapshot(collection(db, 'campaigns', roomId, subcollection), (snap) => {
         snap.docChanges().forEach((change) => {
           const data = change.doc.data();
@@ -48,32 +57,32 @@ export function useHomebrewSync(roomId: string | undefined) {
 
           if (change.type === 'modified' || change.type === 'removed') {
             const oldKey = docKeys.get(change.doc.id);
-            if (oldKey && oldKey !== key) {
-              delete registry[oldKey];
-              added.delete(oldKey);
-            }
+            if (oldKey && oldKey !== key) drop(oldKey);
           }
 
           if (change.type === 'added' || change.type === 'modified') {
+            if (!added.has(key) && key in registry) originals.set(key, registry[key]);
             registry[key] = toValue(data);
             added.add(key);
             docKeys.set(change.doc.id, key);
           } else if (change.type === 'removed') {
-            delete registry[key];
-            added.delete(key);
+            drop(key);
             docKeys.delete(change.doc.id);
           }
         });
       }, (err) => console.error(`Error syncing ${subcollection}:`, err));
       cleanups.push(() => {
         unsub();
-        added.forEach((key) => { delete registry[key]; });
+        [...added].forEach(drop);
       });
     };
 
     syncRegistry('custom_abilities', AbilityMechanics);
     syncRegistry('custom_items', ItemMechanics);
     syncRegistry('custom_conditions', StatusMechanics);
+    // A condition's length (ConditionClinic durations panel), read through ruleHelpers statusDuration
+    syncRegistry('custom_conditions', CustomStatusDurations, (data: any) => data.duration || undefined);
+    syncRegistry('custom_side_conditions', SideConditionMechanics);
     syncRegistry('custom_hazards', HazardMechanics);
     syncRegistry('custom_moves', MoveMechanics);
     syncRegistry('custom_types', TypeEffectiveness, toTypeRelation);

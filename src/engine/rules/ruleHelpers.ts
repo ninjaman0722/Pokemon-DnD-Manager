@@ -1,6 +1,6 @@
 // Small shared helpers for the rule engine and the turn pipeline. They import only data, so anything can use them.
 import { WeatherMechanics } from '../data/fields';
-import { StatusMechanics } from '../data/statuses';
+import { StatusMechanics, StatusDurations, CustomStatusDurations, type StatusDuration } from '../data/statuses';
 import type { Rule } from './RuleEvaluator';
 import moveGroups from '../data/moveGroups.json';
 import { getPsMove, type PsMove } from '../psMoves';
@@ -89,6 +89,10 @@ export const statusId = (s: unknown): string => {
 /** The engine context the rule helpers read the field and the active Pokémon from (weather 'Clear' when none). */
 export const engineContextOf = (session: any, combatants: any[]) =>
   ({ session, battleEngine: { weather: session?.field_effects?.weather || 'Clear', combatants } });
+
+/** A status's length spec (StatusDurations): a campaign condition's own (by lowercased name) first, else by PS id. */
+export const statusDuration = (s: unknown): StatusDuration | undefined =>
+  CustomStatusDurations[String(s ?? '').toLowerCase()] || StatusDurations[statusId(s)];
 
 /** A status's StatusMechanics rules: under its lowercased name first (homebrew conditions), else under its PS id. */
 export const statusRules = (s: unknown): Rule[] => {

@@ -16,9 +16,9 @@ import {
 import { evaluateAllConditions, broadcastBattleEvent, runRules, hasWhileStatus, itemUsedUp } from './rules/RuleEvaluator';
 
 import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
-import { statusId, statusRules, hasStatus, engineContextOf } from './rules/ruleHelpers';
+import { statusId, statusRules, hasStatus, engineContextOf, statusDuration } from './rules/ruleHelpers';
 import { WeatherMechanics, TerrainMechanics, sideConditionsOf, SideConditionMechanics } from './data/fields';
-import { StatusDurations, BATON_PASS_NO_COPY } from './data/statuses';
+import { BATON_PASS_NO_COPY } from './data/statuses';
 import { TrainerSkillMechanics } from './data/skills';
 import { residualOrderOf } from './data/residualOrder';
 
@@ -312,7 +312,7 @@ function runTurn(
       // volatile is still up fails (destiny_bond_was_up, read by its move_fails rule)
       if (actor.status_conditions) {
         if (actor.status_conditions.some((s: any) => statusId(s.type) === 'destinybond')) actor.destiny_bond_was_up = true;
-        actor.status_conditions = actor.status_conditions.filter((s: any) => !StatusDurations[statusId(s.type)]?.ends_on_own_move);
+        actor.status_conditions = actor.status_conditions.filter((s: any) => !statusDuration(s.type)?.ends_on_own_move);
         statusUpdates[actor.id] = actor.status_conditions;
       }
 
@@ -673,7 +673,7 @@ function runTurn(
         if (!c.status_conditions?.includes(cond)) return;
         statusTouched.add(c);
         // PS sim/battle.ts fieldEvent('Residual'): `duration--`, and at 0 the condition ends instead of acting
-        const lengthSpec = StatusDurations[statusId(cond.type)];
+        const lengthSpec = statusDuration(cond.type);
         // PS nightmare: it ended (silently) when the Pokémon woke up
         if (lengthSpec?.while_status && !hasWhileStatus(c, lengthSpec.while_status, engineContext)) {
           c.status_conditions = c.status_conditions.filter((s: any) => s !== cond);

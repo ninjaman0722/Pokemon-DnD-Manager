@@ -1,112 +1,77 @@
-import { useState } from 'react';
-import { Save, GraduationCap, Medal, Star, Users, Zap } from 'lucide-react';
+import { GraduationCap, Medal, Star, Users, Zap } from 'lucide-react';
 import DynamicRuleBuilder from '../../../components/organisms/DynamicRuleBuilder';
+import { HomebrewWorkspace } from '../../../components/organisms/HomebrewWorkspace';
 import { Card } from '../../../components/atoms/Card';
 import { Typography } from '../../../components/atoms/Typography';
 import { Button } from '../../../components/atoms/Button';
 import { Input } from '../../../components/atoms/Input';
 import { Textarea } from '../../../components/atoms/Textarea';
-import { saveCustom } from '../../../firebase/db';
-import { showAlert } from '../../../store/zustand/useDialogStore';
+import { useHomebrewWorkspace } from '../../../hooks/useHomebrewWorkspace';
+import { TrainerSkillMechanics } from '../../../engine/data/skills';
+import { slugify } from '../../../utils/slug';
+
+const BLANK_SKILL = {
+  id: 'new-trainer-skill',
+  name: 'New Trainer Skill / Aura',
+  type: 'aura', // aura, action, passive
+  requirements: '',
+  description: '',
+  triggers: [] as any[]
+};
+type SkillDraft = typeof BLANK_SKILL;
+
+const TYPES = [
+  { value: 'aura', label: 'Party Aura (Constant Field Buff)', icon: Star },
+  { value: 'action', label: 'Combat Action (Uses Action Economy)', icon: Zap },
+  { value: 'passive', label: 'Out-of-Combat Passive (Narrative)', icon: Medal }
+];
+
+const officialSkill = (slug: string) => ({ id: slugify(slug), name: slug, type: 'aura', description: 'Official skill loaded from the engine data.', triggers: TrainerSkillMechanics[slug] || [] });
 
 export default function TrainerSkillTree({ campaignId }: { campaignId: string }) {
-  const [isSaving, setIsSaving] = useState(false);
-
-  const [skill, setSkill] = useState({
-    id: 'new-trainer-skill',
-    name: 'New Trainer Skill / Aura',
-    type: 'aura', // aura, action, passive
-    requirements: '',
-    description: '',
-    triggers: [] as any[]
+  const ws = useHomebrewWorkspace<SkillDraft>({
+    campaignId, kind: 'skills', noun: 'skill',
+    blank: BLANK_SKILL, normalize: (raw: any) => ({ ...BLANK_SKILL, ...raw, triggers: raw.triggers || [] }),
+    fromApi: officialSkill, offline: officialSkill,
+    prepareSave: (d) => (d.name.trim() ? d : 'Skill name cannot be empty.')
   });
-
-  const TYPES = [
-    { value: 'aura', label: 'Party Aura (Constant Field Buff)', icon: Star },
-    { value: 'action', label: 'Combat Action (Uses Action Economy)', icon: Zap },
-    { value: 'passive', label: 'Out-of-Combat Passive (Narrative)', icon: Medal }
-  ];
-
-  const handleSave = async () => {
-    if (!campaignId) {
-      showAlert('Error: No active campaign detected.');
-      return;
-    }
-    if (!skill.name.trim()) {
-      showAlert('Error: Skill name cannot be empty.');
-      return;
-    }
-    setIsSaving(true);
-    try {
-      await saveCustom(campaignId, 'skills', skill);
-      showAlert(`Trainer Skill "${skill.name}" saved successfully!`);
-    } catch (e) {
-      console.error(e);
-      showAlert('Failed to save custom trainer skill.');
-    } finally {
-      setIsSaving(false);
-    }
-  };
+  const { draft: skill, setDraft: setSkill } = ws;
 
   return (
-    <div className="mt-4 relative">
-      <div className="max-w-5xl mx-auto pb-12">
-        {/* Header */}
-        <header className="flex justify-between items-center mb-6 border-b border-[var(--border-subtle)] pb-4">
-          <div>
-            <Typography variant="h1" className="flex items-center gap-2">
-              <GraduationCap size={28} className="text-[var(--color-primary)]" /> Trainer Skill Tree
-            </Typography>
-            <Typography variant="body" color="subtle" className="mt-1">Design D&D-style classes, feats, and party synergies for the human players.</Typography>
+    <HomebrewWorkspace
+      title={<><GraduationCap size={28} className="text-[var(--color-primary)]" /> Trainer Skill Tree</>}
+      subtitle="Design D&D-style classes, feats, and party synergies for the human players."
+      noun="skill"
+      ws={ws}
+      blankId={BLANK_SKILL.id}
+      baseIds={Object.keys(TrainerSkillMechanics)}
+      customSubtitle={(sk) => sk.type}
+      sidebarExtra={<>
+        <Card variant="panel" padding="lg" elevation={1}>
+          <Typography variant="h3" className="mb-4">Skill Type</Typography>
+          <div className="space-y-2">
+            {TYPES.map(t => {
+              const Icon = t.icon;
+              return (
+                <Button key={t.value} variant="outline" selected={skill.type === t.value} onClick={() => setSkill({ ...skill, type: t.value })} fullWidth className="justify-start px-4 py-3">
+                  <Icon size={18} className="shrink-0" />
+                  <Typography component="span" className="text-left">{t.label}</Typography>
+                </Button>
+              );
+            })}
           </div>
-          <Button variant="primary" onClick={handleSave} disabled={isSaving}>
-            <Save size={18} />
-            {isSaving ? 'Saving...' : 'Save Skill'}
-          </Button>
-        </header>
-
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          
-          {/* Left Column: Types & Info */}
-          <div className="lg:col-span-1 space-y-6">
-            <Card variant="panel" padding="lg" elevation={1}>
-              <Typography variant="h3" className="mb-4">Skill Type</Typography>
-              <div className="space-y-2">
-                {TYPES.map(t => {
-                  const Icon = t.icon;
-                  return (
-                    <Button
-                      key={t.value}
-                      variant="outline"
-                      selected={skill.type === t.value}
-                      onClick={() => setSkill({...skill, type: t.value})}
-                      fullWidth
-                      className="justify-start px-4 py-3"
-                    >
-                      <Icon size={18} className="shrink-0" />
-                      <Typography component="span" className="text-left">{t.label}</Typography>
-                    </Button>
-                  );
-                })}
-              </div>
-            </Card>
-
-            <Card variant="surface" padding="md" className="border-l-4 border-l-[var(--color-primary)]" elevation={1}>
-               <Typography variant="h4" className="text-[var(--color-primary)] flex items-center gap-2 mb-2">
-                  <Users size={16} />
-                  Party Synergies
-               </Typography>
-               <Typography variant="caption" color="subtle" className="block">
-                 Skills categorized as <strong>Auras</strong> will automatically apply their math engine triggers to all active Pokémon controlled by the Trainer who equips this skill!
-               </Typography>
-            </Card>
-          </div>
-
-          {/* Right Column: The Editor */}
-          <div className="lg:col-span-2 space-y-6">
-            <Card variant="panel" padding="lg" elevation={1}>
-              
+        </Card>
+        <Card variant="surface" padding="md" className="border-l-4 border-l-[var(--color-primary)]" elevation={1}>
+          <Typography variant="h4" className="text-[var(--color-primary)] flex items-center gap-2 mb-2">
+            <Users size={16} />
+            Party Synergies
+          </Typography>
+          <Typography variant="caption" color="subtle" className="block">
+            Skills categorized as <strong>Auras</strong> will automatically apply their math engine triggers to all active Pokémon controlled by the Trainer who equips this skill!
+          </Typography>
+        </Card>
+      </>}
+    >
               <div className="flex gap-4 mb-6">
                 <div className="flex-1">
                   <Typography variant="label" className="mb-1 block">Skill / Perk Name</Typography>
@@ -172,10 +137,6 @@ export default function TrainerSkillTree({ campaignId }: { campaignId: string })
                 </div>
               )}
 
-            </Card>
-          </div>
-        </div>
-      </div>
-    </div>
+    </HomebrewWorkspace>
   );
 }

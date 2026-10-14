@@ -1,9 +1,8 @@
-import { StatusDurations } from '../data/statuses';
 import { applyRuleUpdates } from './TurnShared';
 import { abilityLabel, checkDynamicProperty, resolveCustomAbilityLog, statusCountdownStep } from '../CombatantProperties';
 import { runRules, statusTurns } from '../rules/RuleEvaluator';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
-import { engineContextOf, statusId, statusRules } from '../rules/ruleHelpers';
+import { engineContextOf, statusId, statusRules, statusDuration } from '../rules/ruleHelpers';
 
 export function checkImmobilization(
   actor: any,
@@ -83,7 +82,7 @@ export function checkImmobilization(
       const type = (cond.type || cond || '').toLowerCase();
       // Sleep and confusion count down first (PS slp / confusion onBeforeMove: time--), and when they run out the
       // Pokémon acts. A status set by hand has no counter yet: the DM rolls it now. Early Bird counts sleep twice.
-      const spec = StatusDurations[statusId(type)];
+      const spec = statusDuration(type);
       // PS attract.condition.onUpdate: its source has left the field -> it ends at once (before this move)
       if (spec?.ends_with_source && cond.source_id && !activeStates.some((o: any) => o.id === cond.source_id && o.current_hp > 0)) {
         actor.status_conditions = actor.status_conditions.filter((s: any) => s !== cond);

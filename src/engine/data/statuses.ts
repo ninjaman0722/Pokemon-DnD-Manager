@@ -70,6 +70,11 @@ export const BATON_PASS_NO_COPY = ['attract', 'counter', 'defensecurl', 'destiny
   'syrupbomb', 'torment', 'yawn', 'trapped', 'trapper', 'choicelock', 'commanded', 'commanding', 'flashfire', 'protosynthesis',
   'quarkdrive'];
 
+/** The campaign's own conditions' lengths (ConditionClinic's durations panel), by lowercased name; useHomebrewSync
+ *  fills it. Read through ruleHelpers statusDuration, which tries these first, so a homebrew status never overwrites an
+ *  official entry. */
+export const CustomStatusDurations: Record<string, StatusDuration | undefined> = {};
+
 export const StatusDurations: Record<string, StatusDuration> = {
   // PS data/conditions.ts flinch: duration 1 (it only stops a move later in the same turn)
   flinch: { turns: 1 },

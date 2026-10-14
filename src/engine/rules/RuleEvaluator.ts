@@ -48,10 +48,10 @@ import {
   normalizeStatKey,
   setStatStageValue,
   weatherMatches,
-  moveHasFlag
+  moveHasFlag,
+  statusDuration
 } from './ruleHelpers';
 import { getAbilityTriggers, getItemTriggers } from './triggers';
-import { StatusDurations } from '../data/statuses';
 import { rollFor, secondaryRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 
 /** PS forewarn.onStart: the power it ranks OHKO moves, the counter group (Counter, Metal Burst, Mirror Coat) and
@@ -1206,7 +1206,7 @@ export function itemUsedUp(t: any, item: string | null | undefined, combatants: 
 function layerBoostsOf(type: string, entryOrParams?: any): Record<string, number> {
   const own = entryOrParams?.layer_boosts;
   const raw = own ? (typeof own === 'string' ? (() => { try { return JSON.parse(own); } catch { return {}; } })() : own)
-    : StatusDurations[statusId(type)]?.layer_boosts;
+    : statusDuration(type)?.layer_boosts;
   return Object.fromEntries(Object.entries(raw || {}).map(([k, v]) => [k, Number(v) || 0]).filter(([, v]) => v));
 }
 
@@ -2350,8 +2350,7 @@ export const hasWhileStatus = (c: any, status: string, state: any) =>
 
 function newStatusEntry(t: any, app: { status: string; sourceId?: string; params?: Record<string, any> }, state: { combatants: any[] }): any | null {
   const type = storedStatusName(app.status);
-  const id = statusId(type);
-  const spec = StatusDurations[id] || {};
+  const spec = statusDuration(type) || {};
   const entry: any = { type, turns_active: 0, is_volatile: isVolatileStatus(type), ...(spec.values || {}) };
   if (spec.max_layers || optionalNumber(app.params?.max_layers)) entry.layers = 1;
   // Encore / Disable lock onto the Pokémon's last move (PS effectState.move) and fail without a usable one
@@ -2407,7 +2406,7 @@ export const statusTurnsKey = (type: string, id: string) => `statusTurns_${statu
  * official length (StatusDurations: fixed, or rolled), plus its `add`. Undefined: it has no length.
  */
 export function statusTurns(t: any, type: string, p: Record<string, any> = {}, source?: any): number | undefined {
-  const spec = StatusDurations[statusId(type)] || {};
+  const spec = statusDuration(type) || {};
   // The source's item can fix the length (Grip Claw: PS partiallytrapped.durationCallback `return 8`)
   for (const act of source ? getPassiveActionParameters(source, null, 'extend_status_duration') : []) {
     if (statusMatches(type, act.parameters?.status) && Number(act.parameters?.turns) > 0) return Number(act.parameters.turns);
@@ -2577,7 +2576,7 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     const existing = t.status_conditions.find((sc: any) => statusMatches(sc.type, app.status) && statusMatches(app.status, sc.type));
     if (existing) {
       // A layered condition stacks instead (PS stockpile.condition.onRestart: layers++ up to 3)
-      const maxLayers = optionalNumber(app.params?.max_layers) ?? StatusDurations[statusId(app.status)]?.max_layers;
+      const maxLayers = optionalNumber(app.params?.max_layers) ?? statusDuration(app.status)?.max_layers;
       if (maxLayers && (Number(existing.layers) || 1) < maxLayers) {
         existing.layers = (Number(existing.layers) || 1) + 1;
         res.badges.push(`✨ ${t.name}'s ${existing.type} rose to ${existing.layers}!`);

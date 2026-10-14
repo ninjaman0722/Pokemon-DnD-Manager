@@ -34,9 +34,8 @@ import { getHitAccuracy } from '../accuracy';
 import { getMultiHitRange, parentalBondModifier, partyStrikers, rollHitTargets } from '../battleSetup';
 
 import { getAbilityTriggers, abilityHas } from '../rules/triggers';
-import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, statusId, hasStatus, statusMatches, statusRules, moveSlug, isLockedOn, pivotPasses } from '../rules/ruleHelpers';
+import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, statusId, hasStatus, statusMatches, statusRules, moveSlug, isLockedOn, pivotPasses, statusDuration } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
-import { StatusDurations } from '../data/statuses';
 import { SideConditionMechanics } from '../data/fields';
 import { showdownMoveRules, mergeMoveRules, withInflictedTurns } from '../ShowdownMoveRules';
 import { withShowdownData, getPsMove, toPsId, allPsMoveNames, psMoveDetails } from '../psMoves';
@@ -1705,7 +1704,7 @@ export function executeMoveAction(
   }
 
   // Statuses used up by the holder's next move (StatusDurations ends_after_move: PS micleberry onSourceAccuracy, not OHKO)
-  const usedUp = (actor.status_conditions || []).filter((s: any) => StatusDurations[statusId(s.type)]?.ends_after_move);
+  const usedUp = (actor.status_conditions || []).filter((s: any) => statusDuration(s.type)?.ends_after_move);
   if (usedUp.length && !getPsMove(moveData)?.ohko) {
     actor.status_conditions = actor.status_conditions.filter((s: any) => !usedUp.includes(s));
     statusUpdates[actor.id] = actor.status_conditions;

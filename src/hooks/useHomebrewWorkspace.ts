@@ -11,8 +11,8 @@ export interface HomebrewWorkspaceOptions<T> {
   kind: CustomKind;
   /** Singular noun for messages, e.g. "item". */
   noun: string;
-  /** PokeAPI endpoint used to clone an official entry, e.g. "item". */
-  apiEndpoint: string;
+  /** PokeAPI endpoint used to clone an official entry, e.g. "item"; none: clones come from `offline` (engine data). */
+  apiEndpoint?: string;
   blank: T;
   /** Turns a stored / cloned record into a full draft. */
   normalize: (raw: any) => T;
@@ -24,7 +24,7 @@ export interface HomebrewWorkspaceOptions<T> {
   prepareSave?: (draft: T) => any;
 }
 
-/** State and actions shared by the homebrew editors (ItemForge, MoveForge, AbilityForge). */
+/** State and actions shared by the homebrew editors (Item / Move / Ability / Type Forge, Environment Forge, Condition Clinic, Trainer Skill Tree). */
 export function useHomebrewWorkspace<T extends { id: string; name: string }>(opts: HomebrewWorkspaceOptions<T>) {
   const { campaignId, kind, noun, apiEndpoint, blank, normalize, fromApi, offline, prepareSave } = opts;
   const [draft, setDraft] = useState<T>(blank);
@@ -59,6 +59,10 @@ export function useHomebrewWorkspace<T extends { id: string; name: string }>(opt
 
   const loadBase = async (slug: string) => {
     if (!slug.trim()) return;
+    if (!apiEndpoint) {
+      load(offline(slug), false);
+      return;
+    }
     setIsFetchingBase(true);
     try {
       const response = await fetch(`https://pokeapi.co/api/v2/${apiEndpoint}/${slugify(slug)}`);
