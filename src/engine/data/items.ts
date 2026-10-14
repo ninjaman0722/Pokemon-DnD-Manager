@@ -85,6 +85,16 @@ const statusCuringBerry = (status: string): Rule[] => [
   }
 ];
 
+/** Every official Poké Ball (the ball a caught Pokémon lives in: PokeballSelect). Catch data: on_catch_attempt rules. */
+export const POKE_BALLS = ['poke-ball', 'great-ball', 'ultra-ball', 'master-ball', 'safari-ball', 'net-ball', 'dive-ball', 'nest-ball',
+  'repeat-ball', 'timer-ball', 'luxury-ball', 'premier-ball', 'dusk-ball', 'heal-ball', 'quick-ball', 'fast-ball', 'level-ball',
+  'lure-ball', 'heavy-ball', 'love-ball', 'friend-ball', 'moon-ball', 'sport-ball', 'dream-ball', 'beast-ball', 'cherish-ball', 'park-ball'];
+
+// A Poké Ball's plain catch multiplier (on_catch_attempt rule)
+const catchBall = (multiplier: number): Rule[] => [
+  { event: { id: "on_catch_attempt", parameters: {} }, conditions: [], actions: [{ id: "catch_multiplier", parameters: { multiplier } }] }
+];
+
 // Helper to create Speed-halving EV training items
 // PS data/items.ts machobrace / power items: onModifySpe chainModify(0.5), ignoreKlutz
 const speedHalver = (): Rule[] => [
@@ -815,11 +825,13 @@ export const ItemMechanics: Record<string, Rule[]> = {
   "sitrus-berry": hpBerry("Percent Max HP", "25"),
 
   // --- CATCH ITEMS (POKE BALLS) ---
-  // Registered with empty lists since they don't have battle/turn rules
-  "poke-ball": [],
-  "great-ball": [],
-  "ultra-ball": [],
-  "master-ball": [],
+  // A ball's catch data are on_catch_attempt rules (engine/catching.ts ballCatch): the last catch_multiplier whose
+  // conditions hold on the Pokémon being caught (self), and auto_catch. Catching stays the d20 DC system
+  // (utils/catchFormula.ts); these are the multipliers it always used. Balls without rules have no catch data yet.
+  "poke-ball": catchBall(1),
+  "great-ball": catchBall(1.5),
+  "ultra-ball": catchBall(2),
+  "master-ball": [{ event: { id: "on_catch_attempt", parameters: {} }, conditions: [], actions: [{ id: "auto_catch", parameters: {} }] }],
   "safari-ball": [],
   "net-ball": [],
   "dive-ball": [],
@@ -840,7 +852,10 @@ export const ItemMechanics: Record<string, Rule[]> = {
   "moon-ball": [],
   "sport-ball": [],
   "dream-ball": [],
-  "beast-ball": [],
+  // x5 on an Ultra Beast (PS pokedex tag), x0.1 on anything else
+  "beast-ball": [...catchBall(0.1), { event: { id: "on_catch_attempt", parameters: {} },
+    conditions: [{ id: "check_species_tag", parameters: { target: "self", operator: "Equal To", tag: "ultrabeast" } }],
+    actions: [{ id: "catch_multiplier", parameters: { multiplier: 5 } }] }],
   "cherish-ball": [],
   "park-ball": [],
 

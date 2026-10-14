@@ -5,6 +5,7 @@ import { Button } from '../../atoms/Button';
 import { Select } from '../../atoms/Select';
 import { Sprite } from '../../atoms/PokemonSprite';
 import { calculateCatchMechanics } from '../../../utils/catchFormula';
+import { ballCatch, ballLabel, catchBalls } from '../../../engine/catching';
 import type { Combatant } from '../PokemonCombatCard';
 
 interface CatchAssistantModalProps {
@@ -32,20 +33,6 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
 }) => {
   if (!activeCatch) return null;
 
-  const getBallName = (ballKey: string) => {
-    if (ballKey === 'poke-ball') return 'Poké Ball';
-    if (ballKey === 'great-ball') return 'Great Ball';
-    if (ballKey === 'ultra-ball') return 'Ultra Ball';
-    if (ballKey === 'master-ball') return 'Master Ball';
-    return 'Poké Ball';
-  };
-
-  const getBallBonus = (ballKey: string) => {
-    if (ballKey === 'great-ball') return 1.5;
-    if (ballKey === 'ultra-ball') return 2.0;
-    return 1.0;
-  };
-
   const getStatusBonus = () => {
     if (!activeCatch.status_conditions || activeCatch.status_conditions.length === 0) return 1.0;
     const cond = activeCatch.status_conditions[0];
@@ -57,9 +44,8 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
 
   const activeCatchAny = activeCatch as any;
 
-  const isUltraBeast = activeCatchAny.species_id 
-    ? activeCatchAny.species_id.toLowerCase().includes('ultra') || ['nihilego', 'buzzwole', 'pheromosa', 'xurkitree', 'celesteela', 'kartana', 'guzzlord', 'poipole', 'naganadel', 'stakataka', 'blacephalon'].includes(activeCatchAny.species_id.toLowerCase()) 
-    : false;
+  // The ball's catch data are its on_catch_attempt rules (official or the campaign's own balls)
+  const ball = ballCatch(selectedBall, activeCatch, combatants);
 
   const catchRate = activeCatchAny.catch_rate || (30 - (activeCatchAny.tabletop_mechanics?.catch_dc_base ?? 15)) * 10;
 
@@ -67,16 +53,15 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
     hpMax: activeCatchAny.max_hp || 100,
     hpCurrent: activeCatchAny.current_hp !== undefined ? activeCatchAny.current_hp : (activeCatchAny.max_hp || 100),
     baseCatchRate: catchRate,
-    isUltraBeast,
-    ballName: getBallName(selectedBall),
-    ballBonus: getBallBonus(selectedBall),
+    ballBonus: ball.multiplier,
+    autoCatch: ball.autoCatch,
     statusBonus: getStatusBonus(),
     isShiny: !!activeCatchAny.is_shiny,
     additionalModifier: 0
   });
 
   const rollTarget = Math.max(1, results.baseDC - results.playerModifier);
-  const isAuto = results.isAutoCatch || selectedBall === 'master-ball';
+  const isAuto = results.isAutoCatch;
 
   return (
     <Modal
@@ -120,7 +105,7 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
                 : '+0'}
             </Typography>
             <Typography variant="body" className="font-bold text-[var(--color-success)]">
-              {selectedBall === 'great-ball' ? '-2 (Great Ball)' : selectedBall === 'ultra-ball' ? '-4 (Ultra Ball)' : selectedBall === 'master-ball' ? 'Auto-Catch' : '+0'}
+              {ball.autoCatch ? 'Auto-Catch' : `x${ball.multiplier} (${ballLabel(selectedBall)})`}
             </Typography>
           </div>
         </div>
@@ -134,10 +119,14 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
               onChange={(e) => setSelectedBall(e.target.value)}
               className="font-bold text-sm w-full"
             >
-              <option value="poke-ball" className="bg-[var(--bg-panel)] font-sans">🔴 Poké Ball (1.0x)</option>
-              <option value="great-ball" className="bg-[var(--bg-panel)] font-sans text-[var(--color-primary)]">🔵 Great Ball (-2 DC)</option>
-              <option value="ultra-ball" className="bg-[var(--bg-panel)] font-sans text-yellow-400">🟡 Ultra Ball (-4 DC)</option>
-              <option value="master-ball" className="bg-[var(--bg-panel)] font-sans text-purple-400">🟣 Master Ball (Auto-Catch)</option>
+              {catchBalls().map(id => {
+                const b = ballCatch(id, activeCatch, combatants);
+                return (
+                  <option key={id} value={id} className="bg-[var(--bg-panel)] font-sans">
+                    {ballLabel(id)} ({b.autoCatch ? 'Auto-Catch' : `x${b.multiplier}`})
+                  </option>
+                );
+              })}
             </Select>
           </div>
           <div>

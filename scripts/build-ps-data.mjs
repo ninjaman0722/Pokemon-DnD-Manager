@@ -182,6 +182,13 @@ for (const mask of ['', 'wellspring', 'hearthflame', 'cornerstone']) {
   transformations.push({ kind: 'signature', label: 'Terastallize', species: from, ...(mask ? { item: mask + 'mask' } : {}), into: 'ogerpon' + (mask || 'teal') + 'tera', tera_type: Pokedex[from].requiredTeraType.toLowerCase() });
 }
 transformations.push({ kind: 'signature', label: 'Terastallize', species: 'terapagosterastal', into: 'terapagosstellar', tera_type: Pokedex.terapagosstellar.requiredTeraType.toLowerCase() });
+// PS data/pokedex.ts tags ('Ultra Beast', 'Mythical', 'Restricted Legendary', 'Sub-Legendary', 'Paradox'): tag id ->
+// species ids, every form included. Poké Ball conditions read them (check_species_tag: the Beast Ball).
+const tags = {};
+for (const [id, s] of Object.entries(Pokedex)) {
+  if (s.isNonstandard === 'CAP' || s.num <= 0) continue;
+  for (const tag of s.tags || []) (tags[toId(tag)] ||= []).push(id);
+}
 const pokedexDest = join(dirname(fileURLToPath(import.meta.url)), '../src/engine/data/psPokedex.json');
-writeFileSync(pokedexDest, JSON.stringify({ weights, forms, transformations, nfe }) + '\n');
-console.log(`psPokedex.json: ${Object.keys(weights).length} weights, ${Object.keys(forms).length} forms, ${transformations.length} transformations, ${nfe.length} nfe`);
+writeFileSync(pokedexDest, JSON.stringify({ weights, forms, transformations, nfe, tags }) + '\n');
+console.log(`psPokedex.json: ${Object.keys(weights).length} weights, ${Object.keys(forms).length} forms, ${transformations.length} transformations, ${nfe.length} nfe, ${Object.keys(tags).length} tags`);

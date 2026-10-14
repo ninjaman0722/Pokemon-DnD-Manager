@@ -21,6 +21,17 @@ vi.mock('../../../components/organisms/DynamicRuleBuilder', () => ({
 }));
 
 describe('ItemForge Template', () => {
+  it('a Poké Ball item gets catch data: the multiplier is saved as an on_catch_attempt rule (CLEANUP_PLAN 3.10)', async () => {
+    const { container } = render(<ItemForge campaignId="camp123" />);
+    fireEvent.change(container.querySelector('select')!, { target: { value: 'standard-balls' } });
+    const mult = screen.getByLabelText('Catch rate multiplier');
+    fireEvent.change(mult, { target: { value: '3' } });
+    fireEvent.blur(mult);
+    fireEvent.click(screen.getByRole('button', { name: /Save to Campaign/i }));
+    await waitFor(() => expect(saveCustom).toHaveBeenCalledWith('camp123', 'items', expect.objectContaining({ category: 'standard-balls',
+      triggers: [{ event: { id: 'on_catch_attempt', parameters: {} }, conditions: [], actions: [{ id: 'catch_multiplier', parameters: { multiplier: 3 } }] }] })));
+  });
+
   it('renders item forge form elements and updates state on input change', () => {
     const { container } = render(<ItemForge campaignId="camp123" />);
 

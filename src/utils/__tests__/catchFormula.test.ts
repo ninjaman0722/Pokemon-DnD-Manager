@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { calculateCatchMechanics } from '../catchFormula';
+import { ballCatch } from '../../engine/catching';
 
 describe('calculateCatchMechanics', () => {
   it('calculates standard static base DC and player modifier at full HP', () => {
@@ -7,8 +8,6 @@ describe('calculateCatchMechanics', () => {
       hpMax: 100,
       hpCurrent: 100,
       baseCatchRate: 45, // typical starter catch rate is 45
-      isUltraBeast: false,
-      ballName: 'Poké Ball',
       ballBonus: 1.0,
       statusBonus: 1.0,
       isShiny: false,
@@ -32,9 +31,8 @@ describe('calculateCatchMechanics', () => {
       hpMax: 500,
       hpCurrent: 500,
       baseCatchRate: 3, // very low catch rate (e.g., legendary)
-      isUltraBeast: false,
-      ballName: 'Master Ball',
       ballBonus: 1.0,
+      autoCatch: true,
       statusBonus: 1.0,
       isShiny: false,
       additionalModifier: 0,
@@ -50,8 +48,6 @@ describe('calculateCatchMechanics', () => {
       hpMax: 100,
       hpCurrent: 10,
       baseCatchRate: 255, // maximum base catch rate
-      isUltraBeast: false,
-      ballName: 'Ultra Ball',
       ballBonus: 2.0, // x2 bonus
       statusBonus: 2.0, // status multiplier
       isShiny: false,
@@ -68,8 +64,6 @@ describe('calculateCatchMechanics', () => {
       hpMax: 0,
       hpCurrent: 0,
       baseCatchRate: 45,
-      isUltraBeast: false,
-      ballName: 'Poké Ball',
       ballBonus: 1.0,
       statusBonus: 1.0,
       isShiny: false,
@@ -95,9 +89,7 @@ describe('calculateCatchMechanics', () => {
       hpMax: 100,
       hpCurrent: 50,
       baseCatchRate: 45,
-      isUltraBeast: true,
-      ballName: 'Beast Ball',
-      ballBonus: 1.0, // will be overridden to 5.0
+      ballBonus: ballCatch('beast-ball', { name: 'Nihilego' }).multiplier, // 5 (PS tag Ultra Beast)
       statusBonus: 1.0,
       isShiny: false,
       additionalModifier: 0,
@@ -107,7 +99,7 @@ describe('calculateCatchMechanics', () => {
     // 2. On a non-Ultra Beast
     const paramsNormal = {
       ...paramsUB,
-      isUltraBeast: false,
+      ballBonus: ballCatch('beast-ball', { name: 'Pikachu' }).multiplier, // 0.1
     };
     const resultsNormal = calculateCatchMechanics(paramsNormal);
 
@@ -121,8 +113,6 @@ describe('calculateCatchMechanics', () => {
       hpMax: 100,
       hpCurrent: 50,
       baseCatchRate: 45,
-      isUltraBeast: false,
-      ballName: 'Poké Ball',
       ballBonus: 1.0,
       statusBonus: 1.0,
       isShiny: false,
@@ -145,8 +135,6 @@ describe('calculateCatchMechanics', () => {
       hpMax: 100,
       hpCurrent: -50,
       baseCatchRate: 45,
-      isUltraBeast: false,
-      ballName: 'Poké Ball',
       ballBonus: 1.0,
       statusBonus: 1.0,
       isShiny: false,
@@ -162,8 +150,6 @@ describe('calculateCatchMechanics', () => {
       hpMax: 100,
       hpCurrent: 200, // hpFactor will be ((3*100) - (2*200)) / 300 = -100 / 300 = -1/3
       baseCatchRate: 45,
-      isUltraBeast: false,
-      ballName: 'Poké Ball',
       ballBonus: 1.0,
       statusBonus: 1.0,
       isShiny: false,

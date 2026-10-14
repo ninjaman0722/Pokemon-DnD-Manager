@@ -10,7 +10,7 @@ import { TrainerSkillMechanics } from '../data/skills';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { applyFormChange, type FormChange } from '../formChange';
 import { itemLockedTo } from '../transformations';
-import { isNfe } from '../pokedex';
+import { isNfe, hasSpeciesTag } from '../pokedex';
 import { calculateConfusionDamage, getEffectiveStat, psModify, weatherIgnoredBy } from '../DamageCalculator';
 import { getPsItem, getPsMove, isBerryItem, toPsId, withShowdownData } from '../psMoves';
 import { getTypeMultiplier, TypeEffectiveness } from '../TypeDictionary';
@@ -102,6 +102,7 @@ export const ENGINE_EVENTS = [
   { id: 'on_after_move', label: "After the User's Move Hits (once per move; damage = the move's total)" },
   { id: 'on_hit_taken', label: 'After Taking a Hit (own rules; not when abilities are bypassed)', parameters: [{ id: 'hit_result', label: 'Hit Result', type: 'select', options: ['Any', 'Blocked', 'Damaged'] }] },
   { id: 'on_eat_berry', label: 'After It Eats a Berry (the berry is [item]; Cheek Pouch, Cud Chew)' },
+  { id: 'on_catch_attempt', label: 'Poké Ball: When It Is Thrown (self = the Pokémon being caught; catching stays the d20 roll)' },
   { id: 'on_protect_hit', label: "When Its Protection Stops a Move (a status named '<Move> Protected'; the attacker is the target: Spiky Shield)" },
   { id: 'on_foe_ko', label: 'After Its Damaging Move KOs a Pokémon (battle continues)' },
   { id: 'on_ally_faint', label: 'When An Ally Faints (the fainted ally is the target: Receiver)' },
@@ -172,6 +173,7 @@ export const ENGINE_CONDITIONS = [
   { id: 'check_is_last', label: 'No Other Pokémon Still Has to Move This Turn (Analytic)', parameters: [{ id: 'operator', label: 'Is Last', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_rolled_power', label: "The Power the Table Rolled for This Move (roll_power; Present's heal)", parameters: [{ id: 'operator', label: 'Is', type: 'select', options: ['Equal To', 'Not Equal To'] }, { id: 'value', label: 'Rolled Value', type: 'string', placeholder: 'heal' }] },
   { id: 'check_pending_move', label: 'Entity Still Has a Move Queued This Turn (Sucker Punch: Attacking; Upper Hand: priority above 0.1)', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: ['Equal To', 'Not Equal To'] }, { id: 'category', label: 'Move Kind', type: 'select', options: ['Any', 'Attacking'], default: 'Attacking' }, { id: 'min_priority', label: 'Priority Above (empty: any)', type: 'number' }] },
+  { id: 'check_species_tag', label: 'Species Has a Tag (PS: ultrabeast, mythical, restrictedlegendary, sublegendary, paradox; homebrew `tags`)', parameters: [{ id: 'target', label: 'Who', type: 'select', options: ['self', 'target', 'attacker'], default: 'self' }, isOp, { id: 'tag', label: 'Tag', type: 'string', placeholder: 'e.g. ultrabeast' }] },
   { id: 'check_nfe', label: 'Pokémon Can Still Evolve (Eviolite; PS species.nfe, homebrew `nfe: true`)', parameters: [{ id: 'target', label: 'Who', type: 'select', options: ['self', 'target', 'attacker'], default: 'self' }, isOp] },
   { id: 'check_room', label: 'Current Room Is (Trick Room, Magic Room, Wonder Room)', parameters: [isOp, { id: 'value', label: 'Room', type: 'string', placeholder: 'Trick Room' }] },
   { id: 'check_turn_move', label: 'A Move Used Earlier This Turn (Fusion Bolt: the last successful one; Round: any)', parameters: [{ id: 'move', label: 'Move(s), comma-separated', type: 'string' }, { id: 'which', label: 'Which', type: 'select', options: ['Last Successful', 'Any Earlier'], default: 'Last Successful' }, { id: 'operator', label: 'Operator', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
@@ -881,6 +883,11 @@ function evaluateCondition(cond: { id: string; parameters?: Record<string, any> 
     case 'check_nfe': {
       const list = resolveTargets(params.target || 'self', user, context);
       return list.length > 0 && is(op, list.some(isNfe));
+    }
+
+    case 'check_species_tag': {
+      const list = resolveTargets(params.target || 'self', user, context);
+      return list.length > 0 && is(op, list.some(c => hasSpeciesTag(c, String(params.tag || ''))));
     }
 
     case 'check_room': {

@@ -7,6 +7,7 @@ import { Input } from '../../components/atoms/Input';
 import { Select } from '../../components/atoms/Select';
 import { Textarea } from '../../components/atoms/Textarea';
 import { ItemSprite } from '../../components/atoms/ItemSprite';
+import { BallCatchFields } from '../../components/molecules/BallCatchFields';
 import { useHomebrewWorkspace } from '../../hooks/useHomebrewWorkspace';
 import { slugify, titleCase } from '../../utils/slug';
 import { ItemMechanics } from '../../engine/data/items';
@@ -26,8 +27,7 @@ const STAT_TARGETS = [
   { value: 'defense', label: 'Defense' },
   { value: 'special-attack', label: 'Special Attack' },
   { value: 'special-defense', label: 'Special Defense' },
-  { value: 'speed', label: 'Speed' },
-  { value: 'catch_rate', label: 'Catch Rate (DC Modifier)' }
+  { value: 'speed', label: 'Speed' }
 ];
 
 const BLANK_ITEM = {
@@ -157,6 +157,14 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
           placeholder="e.g., An item to be held by a Pokémon. It boosts Attack but only allows the use of one move."
         />
       </div>
+
+      {/* Poké Ball catch data (on_catch_attempt rules; catching stays the d20 roll) */}
+      {(draft.category === 'standard-balls' || draft.triggers.some((r: any) => r.event?.id === 'on_catch_attempt')) && (
+        <div className="mb-8 border-t border-[var(--border-subtle)] pt-6">
+          <Typography variant="h3" className="mb-3">Poké Ball Catch Data</Typography>
+          <BallCatchFields triggers={draft.triggers} onChange={(triggers) => setDraft({ ...draft, triggers })} />
+        </div>
+      )}
 
       {/* VTT Math Modifiers */}
       <div className="mb-8 border-t border-[var(--border-subtle)] pt-6">

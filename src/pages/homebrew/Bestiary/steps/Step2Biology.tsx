@@ -6,13 +6,14 @@ import { NumberInput } from '../../../../components/atoms/NumberInput';
 import { Select } from '../../../../components/atoms/Select';
 import { Slider } from '../../../../components/atoms/Slider';
 import { calculateCatchMechanics } from '../../../../utils/catchFormula';
+import { ballCatch, ballLabel, catchBalls } from '../../../../engine/catching';
 import { Checkbox } from '../../../../components/atoms/Checkbox';
 
 export default function Step2Biology({ pokemon, setPokemon }: any) {
   // Simulator State
   const [simHpPercent, setSimHpPercent] = useState(100);
   const [simStatus, setSimStatus] = useState('none');
-  const [simBall, setSimBall] = useState('Pokéball');
+  const [simBall, setSimBall] = useState('poke-ball');
   const [simIsUltraBeast, setSimIsUltraBeast] = useState(false);
   const [simIsShiny, setSimIsShiny] = useState(false);
   const [simFlatModifier, setSimFlatModifier] = useState(0);
@@ -24,13 +25,13 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
     return 1.0;
   };
 
-  const getBallBonus = (ball: string): number => {
-    if (ball === 'Great Ball') return 1.5;
-    if (ball === 'Ultra Ball') return 2.0;
-    return 1.0; // Pokéball, Master Ball, and Beast Ball defaults
-  };
 
-  // Run the user's custom formula simulation
+  // Run the user's custom formula simulation. The ball's catch data are its on_catch_attempt rules; the Ultra Beast
+  // box gives the simulated Pokémon the ultrabeast tag (Beast Ball)
+  const ball = ballCatch(simBall, {
+    name: pokemon.name, types: pokemon.types, tags: simIsUltraBeast ? ['ultrabeast'] : [],
+    status_conditions: simStatus === 'none' ? [] : [{ type: simStatus }]
+  });
   const hpMax = 100;
   const hpCurrent = Math.round((simHpPercent / 100) * hpMax);
 
@@ -38,9 +39,8 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
     hpMax,
     hpCurrent,
     baseCatchRate: pokemon.catch_rate || 45,
-    isUltraBeast: simIsUltraBeast,
-    ballName: simBall,
-    ballBonus: getBallBonus(simBall),
+    ballBonus: ball.multiplier,
+    autoCatch: ball.autoCatch,
     statusBonus: getStatusBonus(simStatus),
     isShiny: simIsShiny,
     additionalModifier: simFlatModifier
@@ -300,11 +300,9 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                       onChange={(e) => setSimBall(e.target.value)}
                       className="font-semibold text-xs h-9"
                     >
-                      <option value="Pokéball">Pokéball (x1.0)</option>
-                      <option value="Great Ball">Great Ball (x1.5)</option>
-                      <option value="Ultra Ball">Ultra Ball (x2.0)</option>
-                      <option value="Beast Ball">Beast Ball (UB x5/Norm x0.1)</option>
-                      <option value="Master Ball">Master Ball (Guaranteed)</option>
+                      {catchBalls().map(id => (
+                        <option key={id} value={id}>{ballLabel(id)}</option>
+                      ))}
                     </Select>
                   </div>
                   

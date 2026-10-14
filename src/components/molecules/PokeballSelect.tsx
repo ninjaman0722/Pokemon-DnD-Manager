@@ -1,15 +1,10 @@
 import React from 'react';
 import { Select } from '../atoms/Select';
+import { allPokeBalls, ballLabel } from '../../engine/catching';
 
-const POKEBALLS = [
-  'poke-ball', 'great-ball', 'ultra-ball', 'master-ball', 'premier-ball', 'heal-ball', 'net-ball', 'nest-ball',
-  'dive-ball', 'dusk-ball', 'timer-ball', 'quick-ball', 'repeat-ball', 'luxury-ball', 'cherish-ball',
-];
-
-const label = (id: string) => (id === 'poke-ball' ? 'Poké Ball' : id.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' '));
-
+/** The ball a Pokémon lives in: the official balls plus the campaign's own (item data, CLEANUP_PLAN 3.10). */
 export const PokeballSelect: React.FC<{ value: string; onChange: (ball: string) => void; className?: string }> = ({ value, onChange, className }) => (
   <Select value={value} onChange={(e) => onChange(e.target.value)} className={className}>
-    {POKEBALLS.map((id) => <option key={id} value={id}>{label(id)}</option>)}
+    {allPokeBalls().map((id) => <option key={id} value={id}>{ballLabel(id)}</option>)}
   </Select>
 );

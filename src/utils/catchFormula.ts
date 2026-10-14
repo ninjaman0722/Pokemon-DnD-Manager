@@ -11,9 +11,10 @@ interface CatchParams {
   hpMax: number;
   hpCurrent: number;
   baseCatchRate: number;
-  isUltraBeast: boolean;
-  ballName: string;
+  /** The ball's catch multiplier (engine/catching.ts ballCatch: its on_catch_attempt rules). */
   ballBonus: number;
+  /** The ball always catches (auto_catch: Master Ball). */
+  autoCatch?: boolean;
   statusBonus: number;
   isShiny: boolean;
   additionalModifier: number;
@@ -38,8 +39,7 @@ interface CatchResults {
  */
 export function calculateCatchMechanics(params: CatchParams): CatchResults {
   const {
-    hpMax, hpCurrent, baseCatchRate, isUltraBeast,
-    ballName, ballBonus, statusBonus, isShiny, additionalModifier
+    hpMax, hpCurrent, baseCatchRate, ballBonus, autoCatch, statusBonus, isShiny, additionalModifier
   } = params;
 
   // Safety check to prevent divide-by-zero
@@ -62,22 +62,16 @@ export function calculateCatchMechanics(params: CatchParams): CatchResults {
   // ==========================================
   // 2. CALCULATE CURRENT MODIFIED CATCH RATE (a)
   // ==========================================
-  // Handle Beast Ball logic (x5 for UBs, x0.1 for normal Pokémon)
-  let currentBallBonus = ballBonus;
-  if (ballName === 'Beast Ball') {
-    currentBallBonus = isUltraBeast ? 5.0 : 0.1;
-  }
-
   const hpFactor = ((3 * hpMax) - (2 * hpCurrent)) / (3 * hpMax);
   const shinyBonus = isShiny ? 3 : 1;
 
-  const rate = hpFactor * baseCatchRate * currentBallBonus * statusBonus * shinyBonus;
+  const rate = hpFactor * baseCatchRate * ballBonus * statusBonus * shinyBonus;
   const aCurrent = Number.isFinite(rate) ? rate : 0;
 
   // ==========================================
   // 3. CHECK FOR GUARANTEED CATCH
   // ==========================================
-  if (aCurrent >= 255 || ballName === 'Master Ball') {
+  if (aCurrent >= 255 || autoCatch) {
     return {
       baseDC: baseDC,
       playerModifier: 0,
