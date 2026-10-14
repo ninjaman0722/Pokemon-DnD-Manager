@@ -626,3 +626,12 @@ circular-import check (`npx madge --circular src/engine`).
 5. **1.6 / 1.7 / 1.8:** keep or drop the `.kilo/`, `.agents/` and `agent/` trees, `chromatic`, and `openapi.yml`.
 6. **3.10:** customisable balls are in scope (catching stays the d20 system)?
 7. **3.11:** a new `custom_side_conditions` collection (needs a `firestore.rules` change and a deploy by you).
+
+### Answers (Kendon, 2026-10-14; 2 and 3 decided by the lead under his "pick and execute" standing preference)
+1. **3.1: YES.** It is a bug fix: homebrew and official abilities share one rule path, and conditional homebrew passives respect their conditions.
+2. **4.8: YES.** Shrink TurnPreviewCalculator to ordering and targeting, and take everything else (rolls, damage ranges, immobilisation, berries) from `dryRunTurn`, so the resolver is the single source of truth. Do it after the Wave 4 split of executeMoveAction, and keep every existing preview display (damage ranges, fizzles, "hits this slot in 2 turns", and so on) working, checked by tests.
+3. **2.10: replace `FormulaConstants.json` with plain named functions or constants.** It isn't DM-editable today, so evaluating strings at runtime is just overhead. If DM-editable campaign rules (STAB, crit multiplier and the like) are wanted later, that is a separate campaign-settings feature. Note it in the plan's open-ideas list; don't build it now.
+4. **2.11: SHOW AN ERROR.** A move that fails to load is shown to the DM as an error, with no silent 80-power Normal substitute.
+5. **1.6 / 1.7 / 1.8: REMOVE ALL** of `.kilo/`, `.agents/`, `agent/`, `chromatic` and `openapi.yml`. DOCS/ and the Hermes skill are the agent docs. Keep DOCS/PROJECT_STANDARDS.md and fix any references to the removed paths.
+6. **3.10: YES**, custom Poké Balls are in scope (catching stays the d20 system).
+7. **3.11: YES**, add a `custom_side_conditions` collection, with a firestore.rules change, a rules test (one legit flow, one abuse), and `npm run test:rules`. Kendon deploys the rules himself.
