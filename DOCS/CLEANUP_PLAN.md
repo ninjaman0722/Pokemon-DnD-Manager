@@ -13,6 +13,45 @@ Nothing below repeats a finding from it that has been fixed.
 
 Behaviour must not change unless an item says it is a bug fix.
 
+## Progress (Oct 14, 2026: Waves 1 and 2, commits 4c27e1a..e9214eb on top of 3c20498)
+
+Full suite at the last commit: 1,713 passed; the only failures are the 38 baseline ones (useThemeStore,
+storybook-runner). tsc 0 errors. Not pushed, unsigned (`--no-gpg-sign`).
+
+- **Wave 1: done.** 1.1 dcba726, 1.2 6584e2d, 1.3 498c36a, 1.4 0ea5d81, 1.5 cbf27cd, 1.6-1.8 4c27e1a.
+  - 1.1: the `defiant_trigger` block was reachable only through a hand-written passive `defiant_trigger` action (one
+    Wave7Lows homebrew test used it). The test now uses the rule a DM can build: `on_stat_drop` -> `modify_stat`.
+  - 1.2 also removed `regenerator_heal`, `shed_skin_cure` and `ignore_target_stat_stages`, which had no reader
+    either. The new `engine/__tests__/ActionReaders.test.ts` fails if an `ACTIONS` id has no reader.
+  - 1.6: the local, untracked `.kilo/kilo.json` (MCP config) is left on disk, and `.kilo/` stays in `.gitignore`.
+    There is no root CLAUDE.md or AGENTS.md, and nothing else referenced the removed trees.
+- **Wave 2: 2.1-2.10 and 2.14 done; 2.13 partly done; 2.11, 2.12 and 2.15 open.**
+  - 2.1 3fd4c2f, 2.2 12fc92e, 2.3 ccaec1d, 2.4 b281912, 2.5 5511f0b, 2.6 0ef6138, 2.7 + 2.8 328087a, 2.9 15c8378,
+    2.10 9d11a07, 2.14 ccb12da, 2.13 (SessionLoadError only) e9214eb.
+  - Data factories (2.1, 2.2, 2.4) were checked with the registry snapshot: byte-identical JSON. 2.3 changed only
+    the five alias keys.
+  - **Behaviour changes, all approved or bug fixes:**
+    - 1.5: roll keys for Static, Flame Body, Poison Point, Cute Charm and Effect Spore now use the generic
+      `willTriggerAbilityStatus_` shape.
+    - 2.3: every spelling `statusId` knows now finds a status's rules (e.g. 'toxic'). A homebrew condition named
+      'Burned' no longer overwrites the official burn rules, and no longer deletes them on cleanup.
+    - 2.10 (Kendon answer 3): FormulaConstants.json is gone. Only corrupt input differs: a non-numeric stat
+      stage now means no stage instead of a stat of 0.
+  - 2.5: the copies left out different sources on purpose, so each keeps its own list, now built from shared
+    helpers (`heldItemRules`, `perkRules`, `statusTriggers`, `fieldRules`).
+  - 2.7: RuleEvaluator's `norm`, `slug` and `bare` keep spaces and are not PS ids, so they stay.
+  - 2.8: the context literals with a different default (no 'Clear', a terrain, the preview's effectiveWeather) stay
+    as they are.
+  - 2.9: `loseHp` and `faintNow` are closures in `executeMoveAction`. HP code outside the executor has no faint
+    handling, so it stays.
+- **Next:** 2.11 `useMoveDetails` (show a failed fetch instead of the 80-power substitute, Kendon answer 4; watch
+  out for moves that Transform or battle_state add), 2.12 `useTargeting` / `useCustomAbilities`, 2.13
+  `BattleSideColumn`, 2.15 the small UI clones. Then Wave 3.
+- **Registry snapshot recipe:** a throwaway vitest file plus a config outside the repo, e.g.
+  `{ root: <repo>, test: { environment: 'node', include: ['<tmp>/*.test.ts'] } }`. It imports the registries by
+  absolute path and compares `JSON.stringify` with a saved copy (`SNAP_WRITE=1` rewrites the copy). The same setup
+  compared the two evolution builders' output before and after (2.14).
+
 ## How to run a wave
 
 - Do the waves in order, one agent at a time, on main. Commit after each green item with `--no-gpg-sign`.
@@ -32,22 +71,22 @@ Behaviour must not change unless an item says it is a bug fix.
 
 ## Metrics to track (before → target)
 
-| Metric | Now | Target | How to measure |
-|---|---|---|---|
-| jscpd duplicated lines | 3,357 (6.15%, 193 clones) | < 1,200 (< 2.5%) | `npx -y jscpd src --ignore "**/__tests__/**,**/*.test.*,**/*.stories.*,**/*.json"` |
-| … of which in `engine/data/*.ts` | 2,521 (75% of all) | < 600 | jscpd JSON report, grouped by file |
-| … of which in engine code | about 260 | < 60 | same |
-| … of which in pages/components | about 520 | < 250 | same |
-| knip unused exports | 26 symbols in 7 files, 1 unused devDep (`chromatic`), 1 unused file | 0 (or justified in `knip.json`) | `npx -y knip --reporter compact` |
-| Official names in engine string literals (non-data `src/engine`, mechanics only) | about 60 real checks (scanner: 335 literal hits, most of them labels) | < 15 | `$TMPDIR/cl/names.py` (below) |
-| Ability-named engine flags (`*_active`) | 28 (8 of them read by nothing) | ≤ 8 | grep `'[a-z_]+_active'` in `src/engine` |
-| Display-name idiom `x.ability?.name \|\| x.custom_ability?.name \|\| …` | 39 copies | 1 helper | grep |
-| Stat formula copies | 7 | 1 | grep `2 \* base` / `STAT_*_FORMULA` |
-| Functions over 400 lines | 6 (`executeMoveAction` 1,667, `evaluateRuleBlock` 1,063, `runTurn` 793, `evaluateCondition` 483, DMBattlePage 1,155, TrainerBattlePanel 903) | 0 over 400 | `$TMPDIR/cl/funcs.py` (top-level declaration sizes) |
-| Source files over 500 lines (excluding tests) | 23 | ≤ 15 (data files excepted) | `wc -l` |
-| Tailwind palette classes (`text-yellow-400` …) outside the theme | 197 | 0 | grep `(text\|bg\|border\|from\|to\|ring)-(red\|blue\|…)-[0-9]{3}` |
-| Raw hex outside `index.css` | 2 (DM colour-picker defaults) | 0 or justified | grep `#[0-9a-f]{3,8}` |
-| `any` (excluding tests) | 1,218 (PROJECT_STANDARDS says "about 800") | don't grow it; fix the number in §8 | grep |
+| Metric | Now (audit) | Target | How to measure | After Waves 1-2 (e9214eb) |
+|---|---|---|---|---|
+| jscpd duplicated lines | 3,357 (6.15%, 193 clones) | < 1,200 (< 2.5%) | `npx -y jscpd src --ignore "**/__tests__/**,**/*.test.*,**/*.stories.*,**/*.json"` | 1,153 (2.28%, 99 clones) |
+| … of which in `engine/data/*.ts` | 2,521 (75% of all) | < 600 | jscpd JSON report, grouped by file | 487 |
+| … of which in engine code | about 260 | < 60 | same | 63 (same script measured 143 before; it leaves out `engine/data`) |
+| … of which in pages/components | about 520 | < 250 | same | 507 (536 before) |
+| knip unused exports | 26 symbols in 7 files, 1 unused devDep (`chromatic`), 1 unused file | 0 (or justified in `knip.json`) | `npx -y knip --reporter compact` | 0 (35 "unlisted" `@storybook/react` story imports predate this; the package comes in through `@storybook/react-vite`) |
+| Official names in engine string literals (non-data `src/engine`, mechanics only) | about 60 real checks (scanner: 335 literal hits, most of them labels) | < 15 | `$TMPDIR/cl/names.py` (below) | not measured |
+| Ability-named engine flags (`*_active`) | 28 (8 of them read by nothing) | ≤ 8 | grep `'[a-z_]+_active'` in `src/engine` | not measured |
+| Display-name idiom `x.ability?.name \|\| x.custom_ability?.name \|\| …` | 39 copies | 1 helper | grep | 1 helper (`abilityLabel`, 0 copies left) |
+| Stat formula copies | 7 | 1 | grep `2 \* base` / `STAT_*_FORMULA` | 1 (`calcHp` / `calcStat` in pokemonUtils) |
+| Functions over 400 lines | 6 (`executeMoveAction` 1,667, `evaluateRuleBlock` 1,063, `runTurn` 793, `evaluateCondition` 483, DMBattlePage 1,155, TrainerBattlePanel 903) | 0 over 400 | `$TMPDIR/cl/funcs.py` (top-level declaration sizes) | not measured |
+| Source files over 500 lines (excluding tests) | 23 | ≤ 15 (data files excepted) | `wc -l` | not measured |
+| Tailwind palette classes (`text-yellow-400` …) outside the theme | 197 | 0 | grep `(text\|bg\|border\|from\|to\|ring)-(red\|blue\|…)-[0-9]{3}` | not measured |
+| Raw hex outside `index.css` | 2 (DM colour-picker defaults) | 0 or justified | grep `#[0-9a-f]{3,8}` | not measured |
+| `any` (excluding tests) | 1,218 (PROJECT_STANDARDS says "about 800") | don't grow it; fix the number in §8 | grep | not measured |
 
 The scanner (`names.py`) normalises every string literal in `src/engine` (excluding `data/`), `src/pages` and
 `src/components` to a PS id and matches it against PS move, ability, item and species ids. Ids that are also
@@ -635,3 +674,7 @@ circular-import check (`npx madge --circular src/engine`).
 5. **1.6 / 1.7 / 1.8: REMOVE ALL** of `.kilo/`, `.agents/`, `agent/`, `chromatic` and `openapi.yml`. DOCS/ and the Hermes skill are the agent docs. Keep DOCS/PROJECT_STANDARDS.md and fix any references to the removed paths.
 6. **3.10: YES**, custom Poké Balls are in scope (catching stays the d20 system).
 7. **3.11: YES**, add a `custom_side_conditions` collection, with a firestore.rules change, a rules test (one legit flow, one abuse), and `npm run test:rules`. Kendon deploys the rules himself.
+
+### Open ideas (not planned)
+- DM-editable campaign rules (STAB, the crit multiplier and the like) as a campaign-settings feature. FormulaConstants.json
+  was removed in 2.10 because nobody could edit it (Kendon answer 3).
