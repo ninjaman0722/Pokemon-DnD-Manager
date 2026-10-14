@@ -284,7 +284,7 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
     it('should shift type to match damage taken if color_change_on_hit is true', () => {
       const actor = createMockPokemon('actor', 'player');
       const target = createMockPokemon('target', 'opponent');
-      target.custom_ability = { color_change_on_hit: true, name: 'Adaptability' };
+      target.custom_ability = { name: 'Adaptability', triggers: [getPassiveTrigger('color_change_on_hit')] };
 
       const session = {
         queued_actions: {
@@ -302,7 +302,7 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
     it('should inflict contact recoil when contact_recoil_percent is configured', () => {
       const actor = createMockPokemon('actor', 'player');
       const target = createMockPokemon('target', 'opponent');
-      target.custom_ability = { contact_recoil_percent: 0.25, name: 'Spiky Carapace' };
+      target.custom_ability = { name: 'Spiky Carapace', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'contact_recoil', parameters: { percent: 25 } }] }] };
 
       const session = {
         queued_actions: {
@@ -765,7 +765,7 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
         actor.ability_id = 'custom-truant';
         actor.custom_ability = {
           name: 'Custom Truant',
-          skip_every_other_turn: true,
+          triggers: [getPassiveTrigger('skip_every_other_turn')],
           custom_logs: {
             skip_turn: '[name] custom loafs around!'
           }
@@ -792,7 +792,7 @@ describe('Homebrew Dynamic Property Integration Tests', () => {
         const mguard = createMockPokemon('mguard', 'player');
         mguard.custom_ability = {
           name: 'Custom Magic Guard',
-          magic_guard: true,
+          triggers: [getPassiveTrigger('magic_guard')],
           custom_logs: {
             magic_guard_block: '[name] blocked indirect dmg via [ability]!'
           }

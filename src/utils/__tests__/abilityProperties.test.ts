@@ -51,7 +51,7 @@ describe('extractAbilityProperties', () => {
 });
 
 describe('buildAbilityDocument', () => {
-  it('keeps only set properties and non-empty logs', () => {
+  it('saves identity, triggers and non-empty logs, never derived flags (the engine reads the rules: CLEANUP_PLAN 3.1)', () => {
     const doc = buildAbilityDocument({
       id: 'x', name: 'X', description: 'd',
       triggers: [passive([{ id: 'magic_guard' }], [{ id: 'check_turns_on_field' }])],
@@ -60,8 +60,6 @@ describe('buildAbilityDocument', () => {
     expect(doc).toEqual({
       id: 'x', name: 'X', description: 'd',
       triggers: [passive([{ id: 'magic_guard' }], [{ id: 'check_turns_on_field' }])],
-      magic_guard: true,
-      has_duration_condition: true,
     });
   });
 });

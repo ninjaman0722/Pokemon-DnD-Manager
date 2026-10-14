@@ -111,7 +111,7 @@ describe('homebrew statuses take the same path', () => {
     }] };
     const { get } = idleTurn([mon('a', 'player', { held_item_id: 'ash-berry', custom_held_item: berry, status_conditions: [st('burn')] }), mon('b', 'opponent')]);
     expect(types(get('a'))).toEqual([]);
-    const shielded = mon('s', 'player', { ability_id: 'venom-ward', custom_ability: { name: 'Venom Ward', status_immunities: ['poisoned'] } });
+    const shielded = mon('s', 'player', { ability_id: 'venom-ward', custom_ability: { name: 'Venom Ward', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'block_status', parameters: { status: 'poisoned' } }] }] } });
     expect(isImmuneToStatus(shielded, 'toxic', {})).toBe(true);
     expect(isImmuneToStatus(shielded, 'Burned', {})).toBe(false);
   });

@@ -12,8 +12,8 @@ import { useHomebrewWorkspace } from '../../../hooks/useHomebrewWorkspace';
 import { slugify, titleCase } from '../../../utils/slug';
 import { extractAbilityProperties, buildAbilityDocument } from '../../../utils/abilityProperties';
 
-// The engine properties (critical_immunity, magic_guard, ...) are derived from the triggers at save time,
-// so the draft only holds what the form edits.
+// The engine reads the triggers' rules (with their conditions); the derived properties only pick which battle-log
+// templates to show, so the draft holds only what the form edits.
 const BLANK_ABILITY = {
   id: 'new-custom-ability',
   name: 'New Custom Ability',

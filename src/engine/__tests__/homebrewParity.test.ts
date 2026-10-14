@@ -285,4 +285,52 @@ describe('homebrew parity for engine properties', () => {
       expect(shifter('Faint')).toBe('shifter-charged');
     });
   });
+
+  describe('one rule path for homebrew and official abilities (CLEANUP_PLAN 3.1, Kendon answer 1)', () => {
+    // What the Ability Forge used to save: the triggers plus flat flags derived from them, flags that ignored the
+    // rule's conditions (a rain-only Magic Guard was always on)
+    const rainOnly = (action: string, parameters: Record<string, any> = {}): Rule =>
+      ({ event: { id: 'passive' }, conditions: [{ id: 'check_weather', parameters: { weather_value: 'Rain' } }], actions: [{ id: action, parameters }] });
+    const state = (weather: string) => ({ session: { field_effects: { weather } }, battleEngine: { weather, combatants: [] } });
+    const savedDoc = (rule: Rule, flags: Record<string, any>) => ({ ...homebrew(rule), ...flags });
+
+    it('a conditional homebrew passive respects its condition, like an official one', () => {
+      const guard = mon('a', { ability_id: 'homebrew', custom_ability: savedDoc(rainOnly('magic_guard'), { magic_guard: true }) });
+      expect(checkDynamicProperty(guard, state('Rain'), 'magic_guard')).toBe(true);
+      expect(checkDynamicProperty(guard, state('Clear'), 'magic_guard')).toBe(false);
+      // An official passive (Battle Armor's crit immunity) has no condition, so it is on in any weather; a homebrew copy
+      // gated to rain follows its gate
+      expect(checkDynamicProperty(mon('b', { ability_id: 'battle-armor' }), state('Clear'), 'critical_immunity')).toBe(true);
+      const armor = mon('c', { ability_id: 'homebrew', custom_ability: savedDoc(rainOnly('immunity', { immunity_type: 'Critical Hits' }), { critical_immunity: true }) });
+      expect(checkDynamicProperty(armor, state('Clear'), 'critical_immunity')).toBe(false);
+      expect(checkDynamicProperty(armor, state('Rain'), 'critical_immunity')).toBe(true);
+    });
+
+    it('status immunities, stat-drop immunities and Intimidate blocks follow the rule, not saved flag lists', () => {
+      const veil = mon('a', { ability_id: 'homebrew', custom_ability: savedDoc(rainOnly('block_status', { status: 'burn' }), { status_immunities: ['burn'] }) });
+      expect(checkDynamicProperty(veil, state('Rain'), 'status_immunity_burn')).toBe(true);
+      expect(checkDynamicProperty(veil, state('Clear'), 'status_immunity_burn')).toBe(false);
+      const body = mon('a', { ability_id: 'homebrew', custom_ability: savedDoc(rainOnly('ignore_stat_drops', { stat: 'all' }), { stat_drop_immunity: ['attack'] }) });
+      expect(checkDynamicProperty(body, state('Clear'), 'stat_drop_immunity_attack')).toBe(false);
+      expect(checkDynamicProperty(body, state('Rain'), 'stat_drop_immunity_attack')).toBe(true);
+      const owntempo = mon('a', { ability_id: 'homebrew', custom_ability: savedDoc(rainOnly('immunity', { immunity_type: 'Intimidate' }), { block_intimidate: true }) });
+      expect(checkDynamicProperty(owntempo, state('Clear'), 'block_intimidate')).toBe(false);
+      expect(checkDynamicProperty(owntempo, state('Rain'), 'block_intimidate')).toBe(true);
+    });
+
+    it('a flag with no rule behind it does nothing (only rules count, as for official data)', () => {
+      expect(checkDynamicProperty(mon('a', { ability_id: 'homebrew', custom_ability: { id: 'homebrew', magic_guard: true, triggers: [] } }), null, 'magic_guard')).toBe(false);
+    });
+
+    it('the rule-id aliases still work: suppresses_weather, sturdy_survival, choice_lock_active, the short *_active names', () => {
+      const has = (action: string, query: string) => checkDynamicProperty(mon('a', { ability_id: 'homebrew', custom_ability: homebrew(passive(action)) }), null, query);
+      expect(has('suppresses_weather', 'suppress_weather')).toBe(true);
+      expect(has('sturdy_survival', 'survive_fatal_hit')).toBe(true);
+      expect(has('trap_opponents', 'shadow_tag_trap')).toBe(true);
+      expect(has('choice_lock_active', 'choice_lock')).toBe(true);
+      expect(has('corrosion', 'corrosion_active')).toBe(true);
+      expect(has('dancer', 'dancer_active')).toBe(true);
+      expect(has('cud_chew', 'cud_chew_active')).toBe(true);
+    });
+  });
 });

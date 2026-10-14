@@ -1,5 +1,6 @@
-// Derives the flat engine properties (critical_immunity, magic_guard, ...) that a custom
-// ability's passive rules imply. Used by the Ability Forge before saving to Firestore.
+// Derives the engine properties (critical_immunity, magic_guard, ...) that a custom ability's passive rules imply.
+// The Ability Forge uses them only to show the matching battle-log templates: the engine reads the rules themselves
+// (with their conditions), so nothing derived here is saved (CLEANUP_PLAN 3.1).
 
 const ALL_STATS = ['attack', 'defense', 'special-attack', 'special-defense', 'speed', 'accuracy', 'evasion'];
 
@@ -203,7 +204,7 @@ export function extractAbilityProperties(triggers: any[] | undefined): Record<st
   return props;
 }
 
-/** The ability document saved to Firestore: identity + triggers + every property the triggers imply (only set values). */
+/** The ability document saved to Firestore: identity, triggers and any custom logs. The engine reads the triggers. */
 export function buildAbilityDocument(ability: { id: string; name: string; description: string; triggers: any[]; custom_logs?: Record<string, string> }) {
   const doc: Record<string, any> = {
     id: ability.id,
@@ -211,11 +212,6 @@ export function buildAbilityDocument(ability: { id: string; name: string; descri
     description: ability.description,
     triggers: ability.triggers || [],
   };
-  for (const [k, v] of Object.entries(extractAbilityProperties(ability.triggers))) {
-    if (Array.isArray(v) ? v.length > 0 : v && typeof v === 'object' ? Object.keys(v).length > 0 : v !== undefined && v !== false) {
-      doc[k] = v;
-    }
-  }
   if (ability.custom_logs && Object.keys(ability.custom_logs).length > 0) {
     doc.custom_logs = ability.custom_logs;
   }

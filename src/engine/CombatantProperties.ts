@@ -9,7 +9,7 @@ import { getPsMove, toPsId } from './psMoves';
 import psAbilities from './data/psAbilities.json';
 
 const PS_BREAKABLE = new Set<string>(psAbilities.breakable);
-import { getAbilityTriggers, getItemTriggers, abilityHas, ownItemSuppressed, statusTriggers } from './rules/triggers';
+import { getAbilityTriggers, getItemTriggers, abilityHas, statusTriggers } from './rules/triggers';
 import type { Rule } from './rules/RuleEvaluator';
 import { getEffectiveStat, effectiveWeather } from './DamageCalculator';
 
@@ -428,63 +428,19 @@ function isWonderRoomActive(state: any): boolean {
 }
 
 /**
- * Helper to dynamically check if a combatant's ability or held item grants a specific engine property
- * via a 'passive' event trigger that passes its conditions.
+ * Rule-action ids that provide another id's property: older spellings a saved homebrew rule may still use. This is
+ * the only alias list; every property is read from rules (CLEANUP_PLAN 3.1), so homebrew and official data share it.
  */
-const ACTION_TO_PROPERTY_MAP: Record<string, string> = {
-  'suppress_weather': 'suppresses_weather',
-  'suppresses_weather': 'suppresses_weather',
-  'critical_immunity': 'critical_immunity',
-  'survive_fatal_hit': 'sturdy_survival',
-  'sturdy_survival': 'sturdy_survival',
-  'sandstorm_immune': 'sandstorm_immune',
-  'hail_immune': 'hail_immune',
-  'shield_dust_effect': 'shield_dust_effect',
-  'shadow_tag_trap': 'shadow_tag_trap',
-  'trap_opponents': 'shadow_tag_trap',
-  'suction_cups_anchored': 'suction_cups_anchored',
-  'choice_lock': 'choice_lock_active',
-  'block_forced_switch': 'block_forced_switch',
-  'damp_explosion_block': 'damp_explosion_block',
-  'levitate_ground_immune': 'levitate_ground_immune',
-  'bypass_abilities': 'bypass_abilities',
-  'magic_guard': 'magic_guard',
-  'status_move_immunity': 'status_move_immunity',
-  'powder_immunity': 'powder_immunity',
-  'type_change_on_move_use': 'type_change_on_move_use',
-  'skip_every_other_turn': 'skip_every_other_turn',
-  'comatose_status_treatment': 'comatose_status_treatment',
-  'multi_hit_parental_bond': 'multi_hit_parental_bond',
-  'perish_body_contact_trigger': 'perish_body_contact_trigger',
-  'illusion_on_entry': 'illusion_on_entry',
-  'type_changes_with_terrain': 'type_changes_with_terrain',
-  'copy_ally_stat_stages': 'copy_ally_stat_stages',
-  'copy_ability_on_ally_faint': 'copy_ability_on_ally_faint',
-  'ignore_status_effect': 'ignore_status_effect',
-  'poison_heal': 'poison_heal',
-  'soundproof_immunity': 'soundproof_immunity',
-  'multiply_stat_stages': 'multiply_stat_stages',
-  'modify_status_damage': 'modify_status_damage',
-  'modify_stab_multiplier': 'modify_stab_multiplier',
-  'block_berry_consumption': 'block_berry_consumption',
-  'bulletproof_immunity': 'bulletproof_immunity',
-  'bullet_move_immunity': 'bullet_move_immunity',
-  'ball_move_immunity': 'ball_move_immunity',
-  'bomb_move_immunity': 'bomb_move_immunity',
-  'convert_move_type': 'convert_move_type',
-  'apply_aura': 'apply_aura',
-  'aura_break': 'aura_break',
-  'no_guard_active': 'no_guard_active',
-  'early_bird_active': 'early_bird_active',
-  'electromorphosis_active': 'electromorphosis_active',
-  'emergency_exit_active': 'emergency_exit_active',
-  'flower_gift_active': 'flower_gift_active',
-  'flower_veil_active': 'flower_veil_active',
-  'good_as_gold_active': 'good_as_gold_active',
-  'harvest_active': 'harvest_active',
-  'pickup_active': 'pickup_active',
-  'healer_active': 'healer_active',
-  'gale_wings_active': 'gale_wings_active'
+const RULE_ALIASES: Record<string, string> = {
+  suppresses_weather: 'suppress_weather',
+  sturdy_survival: 'survive_fatal_hit',
+  trap_opponents: 'shadow_tag_trap',
+  choice_lock_active: 'choice_lock',
+  corrosion: 'corrosion_active',
+  cheek_pouch: 'cheek_pouch_active',
+  cud_chew: 'cud_chew_active',
+  dancer: 'dancer_active',
+  disguise: 'disguise_active'
 };
 
 /**
@@ -573,7 +529,7 @@ const MOVE_ATTRIBUTE_PROPERTY: Record<string, string> = {
  */
 function actionProvides(action: any, actionId: string): Record<string, any> | null {
   const p = action.parameters || {};
-  if (action.id === actionId) return p;
+  if (action.id === actionId || RULE_ALIASES[action.id] === actionId) return p;
   const without = (...keys: string[]) => { const c = { ...p }; keys.forEach(k => delete c[k]); return c; };
   const status = actionId.startsWith('status_immunity_') ? actionId.slice('status_immunity_'.length) : null;
   const stat = actionId === 'stat_drop_immunity_all' ? 'all' : actionId.startsWith('stat_drop_immunity_') ? actionId.slice('stat_drop_immunity_'.length).toLowerCase() : null;
@@ -646,81 +602,8 @@ export function checkDynamicProperty(
   // Gastro Acid / Neutralizing Gas, and Mold Breaker for a breakable ability of anyone but the attacker (PS
   // sim/battle.ts suppressingAbility, sim/pokemon.ts ignoringAbility) switch the ability's properties off
   const abilityOff = isAbilitySuppressed(combatant, state) || isAbilityBypassedFor(combatant, state);
-  const ability = abilityOff ? undefined : combatant.ability;
-  const customAbility = abilityOff ? undefined : combatant.custom_ability;
 
-  // Direct property check on ability / custom_ability / held_item / custom_held_item
-  const propName = ACTION_TO_PROPERTY_MAP[actionId];
-  if (propName) {
-    if (ability?.[propName] !== undefined && ability[propName] !== false) return true;
-    if (customAbility?.[propName] !== undefined && customAbility[propName] !== false) return true;
-    if (!combatant.held_item_consumed && !isMagicRoomActive(state) && !ownItemSuppressed(combatant)) {
-      if (combatant.held_item?.[propName] !== undefined && combatant.held_item[propName] !== false) return true;
-      if (combatant.custom_held_item?.[propName] !== undefined && combatant.custom_held_item[propName] !== false) return true;
-    }
-  }
-
-  // Direct array checks for status_immunities
-  if (actionId.startsWith('status_immunity_')) {
-    const targetStatus = actionId.replace('status_immunity_', '');
-    const checkArray = (arr: any) => Array.isArray(arr) &&
-      arr.some(x => String(x).toLowerCase() === 'all' || statusMatches(targetStatus, x));
-    if (checkArray(ability?.status_immunities)) return true;
-    if (checkArray(customAbility?.status_immunities)) return true;
-    if (!combatant.held_item_consumed && !isMagicRoomActive(state) && !ownItemSuppressed(combatant)) {
-      if (checkArray(combatant.held_item?.status_immunities)) return true;
-      if (checkArray(combatant.custom_held_item?.status_immunities)) return true;
-    }
-  }
-
-  // Direct checks for stat_drop_immunity (boolean or array of strings)
-  if (actionId.startsWith('stat_drop_immunity_') || actionId === 'stat_drop_immunity_all') {
-    const targetStat = actionId === 'stat_drop_immunity_all' ? 'all' : actionId.replace('stat_drop_immunity_', '').toLowerCase().replace(/[^a-z]/g, '');
-    const checkDropImmunity = (val: any) => {
-      if (val === true) return true;
-      if (Array.isArray(val)) {
-        return val.some(x => {
-          const s = String(x).toLowerCase().replace(/[^a-z]/g, '');
-          return s === 'all' || s === targetStat;
-        });
-      }
-      return false;
-    };
-    if (checkDropImmunity(ability?.stat_drop_immunity)) return true;
-    if (checkDropImmunity(customAbility?.stat_drop_immunity)) return true;
-    if (!combatant.held_item_consumed && !isMagicRoomActive(state) && !ownItemSuppressed(combatant)) {
-      if (checkDropImmunity(combatant.held_item?.stat_drop_immunity)) return true;
-      if (checkDropImmunity(combatant.custom_held_item?.stat_drop_immunity)) return true;
-    }
-  }
-
-  // Direct check for block_intimidate
-  if (actionId === 'block_intimidate') {
-    if (ability?.block_intimidate === true) return true;
-    if (customAbility?.block_intimidate === true) return true;
-    if (!combatant.held_item_consumed && !isMagicRoomActive(state) && !ownItemSuppressed(combatant)) {
-      if (combatant.held_item?.block_intimidate === true) return true;
-      if (combatant.custom_held_item?.block_intimidate === true) return true;
-    }
-  }
-
-  // Direct check for intimidate_boost
-  if (actionId.startsWith('intimidate_boost_')) {
-    const targetStat = actionId.replace('intimidate_boost_', '').toLowerCase().replace(/[^a-z]/g, '');
-    const checkBoost = (val: any) => {
-      if (typeof val === 'string') {
-        return val.toLowerCase().replace(/[^a-z]/g, '') === targetStat;
-      }
-      return false;
-    };
-    if (checkBoost(ability?.intimidate_boost)) return true;
-    if (checkBoost(customAbility?.intimidate_boost)) return true;
-    if (!combatant.held_item_consumed && !isMagicRoomActive(state) && !ownItemSuppressed(combatant)) {
-      if (checkBoost(combatant.held_item?.intimidate_boost)) return true;
-      if (checkBoost(combatant.custom_held_item?.intimidate_boost)) return true;
-    }
-  }
-  
+  // Properties come only from passive rules (with their conditions), for homebrew and official data alike
   // Ability, held item (not under Magic Room), trainer perks, statuses, the boss status, field and side conditions
   const allTriggers = [
     ...(abilityOff ? [] : getAbilityTriggers(combatant)),
@@ -1178,9 +1061,7 @@ export function doesCombatantSuppressWeather(combatant: any, state?: any, target
  */
 export function hasColorChange(combatant: any, state?: any): boolean {
   if (!combatant) return false;
-  if (checkDynamicProperty(combatant, state, 'color_change_on_hit')) return true;
-  if (combatant.ability?.color_change_on_hit === true || combatant.custom_ability?.color_change_on_hit === true) return true;
-  return false;
+  return checkDynamicProperty(combatant, state, 'color_change_on_hit');
 }
 
 /**
@@ -1194,9 +1075,6 @@ export function makesContact(move: any, attacker: any, state?: any): boolean {
 
 export function getContactRecoilPercent(combatant: any, _state?: any): number {
   if (!combatant) return 0;
-  if (combatant.ability?.contact_recoil_percent !== undefined) return combatant.ability.contact_recoil_percent;
-  if (combatant.custom_ability?.contact_recoil_percent !== undefined) return combatant.custom_ability.contact_recoil_percent;
-
   const triggers = getAbilityTriggers(combatant);
   if (triggers && triggers.length > 0) {
     for (const rule of triggers) {
@@ -1846,17 +1724,6 @@ function escapeRegExp(str: string) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function getDirectConvert(combatant: any, state?: any): any {
-  if (!combatant) return null;
-  if (combatant.ability?.convert_move_type) return combatant.ability.convert_move_type;
-  if (combatant.custom_ability?.convert_move_type) return combatant.custom_ability.convert_move_type;
-  if (!combatant.held_item_consumed && !isMagicRoomActive(state) && !ownItemSuppressed(combatant)) {
-    if (combatant.held_item?.convert_move_type) return combatant.held_item.convert_move_type;
-    if (combatant.custom_held_item?.convert_move_type) return combatant.custom_held_item.convert_move_type;
-  }
-  return null;
-}
-
 let isEvaluatingModifiedMoveType = false;
 
 /** The move's type after the attacker's convert_move_type rules (-ate abilities, Normalize; gated by their conditions,
@@ -1890,15 +1757,6 @@ export function getModifiedMoveType(attacker: any, baseType: string, state?: any
           return types[0] || baseType;
         }
         return to;
-      }
-    }
-
-    const directConvert = getDirectConvert(attacker, state);
-    if (directConvert) {
-      const fromType = (directConvert.from_type || 'normal').toLowerCase();
-      const toType = (directConvert.to_type || 'normal').toLowerCase();
-      if (baseType.toLowerCase() === fromType) {
-        return toType;
       }
     }
 
