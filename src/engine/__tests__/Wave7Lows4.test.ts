@@ -3,18 +3,21 @@
 // take the max).
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
+import { getEffectiveSpeed } from '../turnOrder';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100) => ({ name, type, category, power, accuracy, pp: 10 });
 const moves: Record<string, any> = {
   Splash: mv('Splash', 'normal', 'status', 0, null), Tackle: mv('Tackle', 'normal', 'physical', 40),
-  'Triple Kick': mv('Triple Kick', 'fighting', 'physical', 10, 90)
+  'Triple Kick': mv('Triple Kick', 'fighting', 'physical', 10, 90), Recover: mv('Recover', 'normal', 'status', 0, null),
+  'Confuse Ray': mv('Confuse Ray', 'ghost', 'status', 0), Yawn: mv('Yawn', 'normal', 'status', 0, null),
+  'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null), 'Rain Dance': mv('Rain Dance', 'water', 'status', 0, null)
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
   base_stats: { ...stats, speed: side === 'player' ? 150 : 100 }, stat_stages: {}, status_conditions: [], turns_on_field: 1, moves_details: moves, ...extra
 });
-const selfMoves = ['Splash'];
+const selfMoves = ['Splash', 'Recover', 'Swords Dance', 'Rain Dance'];
 const turn = (move: string, user: Record<string, any> = {}, foe: Record<string, any> = {}, session: any = {}, answers: any = {}) => {
   const a = mon('a', 'player', user), f = mon('f', 'opponent', foe);
   const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'], ...session,
@@ -56,5 +59,34 @@ describe('Trapping abilities: only Shadow Tag exempts its own holder (PS data/ab
   it('homebrew: a custom trap_opponents holder is trapped by a foe with the same custom ability', () => {
     const custom_ability = { name: 'Snare', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'trap_opponents', parameters: {} }] }] };
     expect(switchOut({ custom_ability, ability_id: 'snare' }, { custom_ability, ability_id: 'snare' })).toBe(true);
+  });
+});
+
+describe('Re-checked, already fixed: Dancer, Huge Power vs Gastro Acid, Quick Feet vs paralysis, hail immunities', () => {
+  const ab = (name: string, actions: any[]) => ({ name, triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions }] });
+  it('official: Dancer copies Swords Dance but not Rain Dance (PS dance flag, not the name; already since Wave 1 flags)', () => {
+    expect(turn('Swords Dance', {}, { ability_id: 'dancer' }).f.stat_stages.attack).toBe(2);
+    expect(turn('Rain Dance', {}, { ability_id: 'dancer' }).logs.some(l => l.includes('mirrored'))).toBe(false);
+  });
+  it('official: Huge Power is off under Gastro Acid (PS sim/pokemon.ts ignoringAbility): Tackle 19, not 37', () => {
+    expect(turn('Tackle', { ability_id: 'huge-power', status_conditions: [{ type: 'gastro-acid', is_volatile: true }] }).f.current_hp).toBe(181);
+  });
+  it('official: a paralysed Quick Feet holder has 170 x 1.5 = 255 Speed, not halved (PS par.onModifySpe: !hasAbility(\'quickfeet\'))', () => {
+    expect(getEffectiveSpeed(mon('a', 'player', { ability_id: 'quick-feet', status_conditions: [{ type: 'Paralyzed' }] }))).toBe(255);
+  });
+  it('official: Overcoat, Safety Goggles and Snow Cloak take no hail damage (PS onImmunity \'hail\'); others take 200 / 16 = 12', () => {
+    for (const x of [{ ability_id: 'overcoat' }, { held_item_id: 'safety-goggles' }, { ability_id: 'snow-cloak' }])
+      expect(turn('Splash', x, {}, { field_effects: { weather: 'Hail' } }).a.current_hp).toBe(200);
+    expect(turn('Splash', {}, {}, { field_effects: { weather: 'Hail' } }).a.current_hp).toBe(188);
+  });
+  it('homebrew: custom copy_move_by_flag, multiply_stat under Gastro Acid, ignore_status_effect and a hail immunity (homebrew could already)', () => {
+    const dancer = ab('Mimic Step', [{ id: 'copy_move_by_flag', parameters: { move_flag: 'dance' } }]);
+    expect(turn('Swords Dance', {}, { ability_id: 'mimic-step', custom_ability: dancer }).f.stat_stages.attack).toBe(2);
+    const power = ab('Brawn', [{ id: 'multiply_stat', parameters: { target: 'self', stat: 'Attack', multiplier: 2 } }]);
+    expect(turn('Tackle', { ability_id: 'brawn', custom_ability: power, status_conditions: [{ type: 'gastro-acid', is_volatile: true }] }).f.current_hp).toBe(181);
+    const feet = ab('Spry', [{ id: 'ignore_status_effect', parameters: { target: 'self', status: 'paralysis', effect: 'speed_penalty' } }]);
+    expect(getEffectiveSpeed(mon('a', 'player', { ability_id: 'spry', custom_ability: feet, status_conditions: [{ type: 'Paralyzed' }] }))).toBe(170);
+    const coat = ab('Fur', [{ id: 'immunity', parameters: { immunity_type: 'Hail Damage' } }]);
+    expect(turn('Splash', { ability_id: 'fur', custom_ability: coat }, {}, { field_effects: { weather: 'Hail' } }).a.current_hp).toBe(200);
   });
 });

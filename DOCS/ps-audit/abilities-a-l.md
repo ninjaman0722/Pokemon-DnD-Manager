@@ -382,6 +382,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:1327-1343; `turn/TurnMoveExecutor.ts:1181,1187`.
   - PS: data/moves.ts raindance — "flags: { metronome: 1 },"; dance flag is on aquastep, clangoroussoul, dragondance, featherdance, fierydance, lunardance, petaldance, quiverdance, revelationdance, swordsdance, teeterdance, victorydance.
   - fix: X3 (real dance flags) or a moveGroups `dance` list.
+  - FIXED (already: Wave 1 PS flags, moveHasFlag dance; regression test Wave7Lows4.test.ts "Re-checked")
 
 ### dark-aura
 - [extra-behaviour] [low] Two aura holders stack (1.33²); PS applies only one booster per move.
@@ -726,6 +727,7 @@ Abbreviations: `ours: abilities.ts:N` = `src/engine/data/abilities.ts` line N. P
   - ours: abilities.ts:3010-3028.
   - PS: sim/pokemon.ts ignoringAbility() gates hugepower.onModifyAtk — "return this.chainModify(2);"
   - fix: X8.
+  - FIXED (already: Wave 2 X8 isAbilitySuppressed; regression test Wave7Lows4.test.ts "Re-checked")
 
 ### hunger-switch
 - [missing-handler] [low] Badge only; Morpeko doesn't alternate forms (Aura Wheel type).

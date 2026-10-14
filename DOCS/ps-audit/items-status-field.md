@@ -439,6 +439,7 @@ Taken from PS data/items.ts entries that have an `on*` handler or an "implemente
   - ours: turnOrder.ts:13-16 (always `speed * 0.5`).
   - PS: data/conditions.ts par.onModifySpe: "if (!pokemon.hasAbility('quickfeet')) { spe = Math.floor(spe * 50 / 100); }"
   - fix: skip the halving when the Pokémon has ignore_status_effect for paralysis speed (Quick Feet).
+  - FIXED (already: turnOrder getEffectiveSpeed ignore_status_effect; regression test Wave7Lows4.test.ts "Re-checked")
 - 25% full-paralysis chance matches.
 
 ### infatuated / infatuation
@@ -538,6 +539,7 @@ The moves have empty rule lists in MoveMechanics.ts, PokeApiTranslator.translate
   - ours: fields.ts:88-122.
   - PS: data/conditions.ts hail.onWeather: "this.damage(target.baseMaxhp / 16);". Immunity comes from onImmunity 'hail' (data/items.ts safetygoggles, data/abilities.ts overcoat "if (type === 'sandstorm' || type === 'hail' || type === 'powder') return false;").
   - fix: add a `hail_immune` property check, like sandstorm_immune.
+  - FIXED (already 1c6e236: hail_immune; regression test Wave7Lows4.test.ts "Re-checked")
 
 ### snow
 - No findings (Ice Def 1.5x; counts_as hail for move interactions, no damage). PS: snowscape.onModifyDef.
