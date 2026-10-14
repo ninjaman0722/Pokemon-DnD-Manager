@@ -23,8 +23,9 @@ dist-ssr
 *.sln
 *.sw?
 
-# Kilo config
+# Local tool config and Firebase deploy cache
 .kilo/
+.firebase/
 
 *storybook.log
 storybook-static
