@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { runRules, type Rule } from '../rules/RuleEvaluator';
-import { checkDynamicProperty, getCritChance, getModifiedMovePriority, isImmuneToStatus, evaluateStatStageReduction, getPassiveStatModifiers } from '../CombatantProperties';
+import { checkDynamicProperty, getCritChance, getModifiedMovePriority, isImmuneToStatus, evaluateStatStageReduction, getPassiveStatModifiers, isTargetImmuneToPriority } from '../CombatantProperties';
+import { mergeMoveRules, showdownMoveRules, withInflictedTurns } from '../ShowdownMoveRules';
+import { MoveMechanics } from '../data/MoveMechanics';
 import { getHitAccuracy } from '../accuracy';
 import { getAbilityTriggers } from '../rules/triggers';
 import { TypeEffectiveness } from '../TypeDictionary';
@@ -683,6 +685,67 @@ describe('homebrew parity for engine properties', () => {
       expect(old('flower_gift_active')[0].conditions).toEqual([{ id: 'check_weather' }]);
       expect(old('flower_gift_active')[0].actions.map((a: any) => a.id)).toEqual(['side_stat_multiplier', 'side_stat_multiplier']);
       expect(old('corrosion')[0].actions.map((a: any) => a.id)).toEqual(['bypass_status_immunity']);
+    });
+  });
+
+  describe('moves and items by id become data (CLEANUP_PLAN 3.8)', () => {
+    const L = (name: string, type: string, category: string, power: number | null, accuracy: number | null = 100, extra: Record<string, any> = {}) =>
+      ({ name, type, category, power, accuracy, pp: 10, ...extra });
+    const moves: Record<string, any> = {
+      'Solar Beam': L('Solar Beam', 'grass', 'special', 120), Toxic: L('Toxic', 'poison', 'status', null, 90), Splash: L('Splash', 'normal', 'status', null, null)
+    };
+    const fighter = (id: string, side: string, extra: Record<string, any> = {}) => mon(id, { name: id.toUpperCase(), side, types: ['Water'], ability_id: 'none',
+      current_hp: 200, max_hp: 200, moves_details: moves, base_stats: { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 }, ...extra });
+    const play = (moveName: string, user: Record<string, any>, foe: Record<string, any> = {}) => {
+      const a = fighter('a', 'player', user), f = fighter('f', 'opponent', foe);
+      const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'], queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName, targetIds: ['f'] } } }, {});
+      const get = (id: string) => (res.updatedCombatants || []).find((c: any) => c.id === id);
+      return { res, a: get('a'), f: get('f') };
+    };
+
+    it('skip_charge_turn (PS powerherb.onChargeMove useItem): official Power Herb, not under Klutz (bug fix); a homebrew "Impatient" ability keeps no item', () => {
+      const herb = play('Solar Beam', { held_item_id: 'power-herb' });
+      expect([herb.f.current_hp < 200, herb.a.held_item_id]).toEqual([true, null]);
+      expect(herb.res.logs).toContain('✨ A consumed its Power Herb to attack instantly!');
+      const klutz = play('Solar Beam', { held_item_id: 'power-herb', ability_id: 'klutz' });
+      expect([klutz.f.current_hp, klutz.a.held_item_id]).toEqual([200, 'power-herb']);
+      const impatient = play('Solar Beam', { ability_id: 'homebrew', custom_ability: homebrew(passive('skip_charge_turn')), held_item_id: 'leftovers' });
+      expect([impatient.f.current_hp < 200, impatient.a.held_item_id]).toEqual([true, 'leftovers']);
+    });
+
+    it('cannot_miss on a move (PS hitStepAccuracy / hitStepInvulnerabilityEvent): Toxic from a Poison type, even at a flyer (bug fix); a homebrew move for Fire users', () => {
+      const asked = (r: any) => r.res.rolls.some((x: any) => x.key.startsWith('willHit_a_with_Toxic'));
+      expect(asked(play('Toxic', {}))).toBe(true);
+      expect(asked(play('Toxic', { types: ['Poison'] }))).toBe(false);
+      const flyer = { status_conditions: [{ type: 'semi_invulnerable_flying', is_volatile: true }] };
+      expect(play('Toxic', { types: ['Poison'] }, flyer).f.status_conditions.map((s: any) => s.type)).toContain('Badly Poisoned');
+      expect(play('Toxic', {}, flyer).f.status_conditions.map((s: any) => s.type)).not.toContain('Badly Poisoned');
+      const flare = L('Flare', 'fire', 'special', 40, 50, { custom: true, priority: 0, flags: ['protect'], triggers: [
+        { event: { id: 'passive' }, conditions: [{ id: 'check_type', parameters: { target: 'self', operator: 'Equal To', type_value: 'Fire' } }], actions: [{ id: 'cannot_miss' }] }] });
+      const flareAsked = (types: string[]) => play('Flare', { types, moves_details: { ...moves, Flare: flare } }).res.rolls.some((x: any) => x.key.startsWith('willHit_a_with_Flare'));
+      expect([flareAsked(['Water']), flareAsked(['Fire'])]).toEqual([true, false]);
+    });
+
+    it('inflicted_status_turns: official Axe Kick confusion 3-5 and Psychic Noise Heal Block 2; a homebrew move burning for 2 turns', () => {
+      const rulesOf = (id: string) => withInflictedTurns(mergeMoveRules(showdownMoveRules({ name: id }), MoveMechanics[id] || []));
+      const status = (rules: Rule[], name: string) => rules.flatMap(r => r.actions || []).find((a: any) => a.id === 'apply_status' && a.parameters.status_name === name)?.parameters;
+      expect(status(rulesOf('axe-kick'), 'Confused')).toMatchObject({ duration_min: 3, duration_max: 5 });
+      expect(status(rulesOf('psychic-noise'), 'Heal Block')).toMatchObject({ duration: 2 });
+      expect(status(rulesOf('confusion'), 'Confused')?.duration_min).toBeUndefined();
+      const brew = withInflictedTurns([passive('inflicted_status_turns', { status: 'burn', duration: 2 }),
+        { event: { id: 'on_attack_hit' }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'target', status_name: 'Burned' } }] }]);
+      expect(status(brew, 'Burned')).toMatchObject({ duration: 2 });
+    });
+
+    it('priority_blockable_field_move (PS dazzling.onFoeTryMove): Perish Song is blocked, Haze is not; a homebrew whole-field move with the group', () => {
+      const foe = fighter('opp', 'opponent', { ability_id: 'prankster' }), holder = fighter('holder', 'player', { ability_id: 'dazzling' });
+      const state = { battleEngine: { combatants: [foe, holder] } };
+      const official = (name: string) => ({ id: name, name, type: 'normal', category: 'status', power: null, accuracy: null });
+      expect(isTargetImmuneToPriority(foe, holder, official('perish-song'), state)).toBe(true);
+      expect(isTargetImmuneToPriority(foe, holder, official('haze'), state)).toBe(false);
+      const field = (flags: string[]) => ({ name: 'Doom Chant', type: 'normal', category: 'status', power: null, accuracy: null, custom: true, priority: 0, target: 'entire-field', flags });
+      expect(isTargetImmuneToPriority(foe, holder, field(['priority_blockable_field_move']), state)).toBe(true);
+      expect(isTargetImmuneToPriority(foe, holder, field([]), state)).toBe(false);
     });
   });
 });

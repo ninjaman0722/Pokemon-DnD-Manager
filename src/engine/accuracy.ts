@@ -3,7 +3,7 @@ import { sideConditionRules } from './data/fields';
 import { cannotMiss, checkDynamicProperty, getDamageModifiers, getHolderPassives, getPassiveStatMultiplier, isAbilityBypassedFor, isCombatantSemiInvulnerable } from './CombatantProperties';
 import { psModify, chainModifiers } from './DamageCalculator';
 import { getMoveAction } from './turn/TurnShared';
-import { getPsMove, toPsId } from './psMoves';
+import { getPsMove } from './psMoves';
 import { evaluateAllConditions } from './rules/RuleEvaluator';
 import { isLockedOn } from './rules/ruleHelpers';
 import { MoveMechanics } from './data/MoveMechanics';
@@ -59,8 +59,8 @@ function applyStage(accuracy: number, stage: number): number {
  *    target's, skipped under Mold Breaker when breakable; homebrew multiply_stat accuracy / evasion passives too),
  *    then ONE stage = clamp(accuracy stage - evasion stage, -6, 6). Unaware zeroes the other side's stage; Keen Eye,
  *    Mind's Eye, Illuminate (ignore_evasion) and PS ignoreEvasion moves skip the evasion stage.
- * 3. Self-targeting status moves and Toxic from a Poison type always hit; No Guard on either side (PS noguard
- *    onAnyAccuracy) too.
+ * 3. Self-targeting status moves always hit; so do cannot_miss moves: No Guard on either side (PS noguard
+ *    onAnyAccuracy), and a move's own cannot_miss rule (Toxic from a Poison type).
  */
 export function getHitAccuracy(attacker: any, target: any, move: any, state: any): number | true | 'immune' {
   // PS lockon.condition.onSourceAccuracy: the user's moves on its Lock-On target can't miss
@@ -103,8 +103,8 @@ export function getHitAccuracy(attacker: any, target: any, move: any, state: any
     accuracy = applyStage(accuracy, stage);
   }
   const selfStatus = String(move?.category || '').toLowerCase() === 'status' && (ps?.target === 'self' || target?.id === attacker?.id);
-  if (selfStatus || (toPsId(move?.name) === 'toxic' && hasType(attacker, 'poison'))) return true;
-  const noGuard = cannotMiss(attacker, target, state);
+  if (selfStatus) return true;
+  const noGuard = cannotMiss(attacker, target, state, move);
   // The target's onAccuracy `return true` (PS minimize.condition for flags.minimize moves, glaiverush.condition): an
   // always_hit passive on the target whose conditions hold with the move
   const exposed = !!target && target.id !== attacker?.id &&

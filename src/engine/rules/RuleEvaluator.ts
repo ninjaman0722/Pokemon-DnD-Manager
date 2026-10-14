@@ -53,6 +53,10 @@ import { getAbilityTriggers, getItemTriggers } from './triggers';
 import { StatusDurations } from '../data/statuses';
 import { rollFor, secondaryRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 
+/** PS forewarn.onStart: the power it ranks OHKO moves, the counter group (Counter, Metal Burst, Mirror Coat) and
+ * variable-power attacks at. */
+const FOREWARN_OHKO_POWER = 150, FOREWARN_COUNTER_POWER = 120, FOREWARN_VARIABLE_POWER = 80;
+
 export interface Rule {
   event: { id: string; parameters?: any };
   conditions?: Array<{ id: string; parameters?: any; group?: number }>;
@@ -2040,12 +2044,11 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         for (const opp of combatantsOf(context).filter((c: any) => c.side !== user.side && c.current_hp > 0)) {
           for (const move of Object.values(opp.moves_details || {}) as any[]) {
             if (!move?.name) continue;
-            const id = slug(move.name);
             let bp = Number(move.power) || 0;
-            if (moveHasFlag(move, 'ohko')) bp = 150;
-            if (['counter', 'metal-burst', 'mirror-coat'].includes(id)) bp = 120;
-            if (bp === 1) bp = 80;
-            if (!bp && norm(move.category) !== 'status') bp = 80;
+            if (moveHasFlag(move, 'ohko')) bp = FOREWARN_OHKO_POWER;
+            if (moveHasFlag(move, 'counter')) bp = FOREWARN_COUNTER_POWER;
+            if (bp === 1) bp = FOREWARN_VARIABLE_POWER;
+            if (!bp && norm(move.category) !== 'status') bp = FOREWARN_VARIABLE_POWER;
             warn.push({ label: `${move.name} (${nameOf(opp)})`, bp });
           }
         }

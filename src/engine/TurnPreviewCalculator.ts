@@ -3,7 +3,7 @@ import { getEffectiveSpeed, getInitiativeScore, getFractionalPriority } from './
 import { moveSecondaryStatuses } from './ShowdownMoveRules';
 import { toPsId, withShowdownData } from './psMoves';
 import { bumpFieldCounters, recordTurnMove } from './turn/TurnShared';
-import { mergeMoveRules, showdownMoveRules } from './ShowdownMoveRules';
+import { mergeMoveRules, showdownMoveRules, withInflictedTurns } from './ShowdownMoveRules';
 import { MoveMechanics } from './data/MoveMechanics';
 import { StatusMechanics } from './data/statuses';
 import { moveHasFlag, statusMatches, isMajorStatus, engineContextOf } from './rules/ruleHelpers';
@@ -15,7 +15,7 @@ import { getMultiHitRange, getTargetOptions, hitAllocationKey, parentalBondModif
 /** The status a move gives its user that draws the foes' moves (Follow Me / Rage Powder: a redirect_moves passive). */
 function redirectStatusOf(move: any): string | undefined {
   const slug = String(move?.name || '').toLowerCase().trim().replace(/[\s_]+/g, '-').replace(/'/g, '');
-  const rules = move?.custom ? move.triggers || [] : mergeMoveRules(showdownMoveRules(move), MoveMechanics[slug] || []);
+  const rules = withInflictedTurns(move?.custom ? move.triggers || [] : mergeMoveRules(showdownMoveRules(move), MoveMechanics[slug] || []));
   for (const rule of rules) {
     for (const a of rule.actions || []) {
       const name = a.id === 'apply_status' && ['self', 'user'].includes(String(a.parameters?.target || '').toLowerCase()) ? String(a.parameters?.status_name || '') : '';

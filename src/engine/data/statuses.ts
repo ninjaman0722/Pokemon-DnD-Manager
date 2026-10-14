@@ -48,6 +48,9 @@ export interface StatusDuration {
   layer_boosts?: Record<string, number>;
   /** It ends after the holder's next move that isn't a one-hit KO (PS micleberry.condition.onSourceAccuracy). */
   ends_after_move?: boolean;
+  /** It ends when the holder next tries to use a move (PS destinybond / grudge / glaiverush condition.onBeforeMove:
+   * removeVolatile). */
+  ends_on_own_move?: boolean;
   /** It only starts on a Pokémon with this status (Comatose counts as asleep) and ends, silently, once that status is
    * gone (PS nightmare.condition.onStart; sim/pokemon.ts cureStatus and conditions.ts slp: removeVolatile('nightmare')). */
   while_status?: string;
@@ -74,6 +77,10 @@ export const StatusDurations: Record<string, StatusDuration> = {
   stockpile: { max_layers: 3, layer_boosts: { defense: 1, 'special-defense': 1 } },
   // PS data/items.ts micleberry.condition: duration 2, removed by the holder's next (non-OHKO) move
   micleberry: { turns: 2, ends_after_move: true },
+  // PS data/moves.ts destinybond / grudge / glaiverush condition.onBeforeMove: removeVolatile, the holder's next move ends it
+  destinybond: { ends_on_own_move: true },
+  grudge: { ends_on_own_move: true },
+  glaiverush: { ends_on_own_move: true },
   // PS slp.onStart: startTime = random(2, 5) ('1-3 turns'); onBeforeMove: time-- (twice with Early Bird), wakes at 0.
   // The DM rolls the turns asleep; turns_left = PS time. Rest sets time 3 (duration 2).
   slp: { roll: [1, 3], add: 1, before_move: true, end_text: '☀️ [name] woke up!', label: 'How many turns does [name] sleep?' },

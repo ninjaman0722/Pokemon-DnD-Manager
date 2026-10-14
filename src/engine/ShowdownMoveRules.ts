@@ -1,6 +1,6 @@
 import type { Rule } from './rules/RuleEvaluator';
-import { getPsMove, toPsId, type PsEffect, type PsMove } from './psMoves';
-import { normalizeStatKey } from './rules/ruleHelpers';
+import { getPsMove, type PsEffect, type PsMove } from './psMoves';
+import { normalizeStatKey, statusMatches } from './rules/ruleHelpers';
 
 /** PS status ids (data/conditions.ts) -> our status names. */
 const PS_STATUS: Record<string, string> = {
@@ -43,7 +43,7 @@ const percentOf = ([n, d]: [number, number]) => (100 * n) / d;
 const statusOf = (e: PsEffect) => (e.status && PS_STATUS[e.status]) || (e.volatileStatus && PS_VOLATILE[e.volatileStatus]) || null;
 
 /** The actions of one PS hit effect (moveHit's moveData: boosts, status, volatileStatus) on `target`. */
-function effectActions(e: PsEffect, target: string, chance: number, isSecondary: boolean, secondaryIndex = 0, minTurns = 0): any[] {
+function effectActions(e: PsEffect, target: string, chance: number, isSecondary: boolean, secondaryIndex = 0): any[] {
   const actions: any[] = [];
   // Each secondary has its own roll (secondary_index); the actions of one secondary, its `self` part included, share it
   const extra = isSecondary ? { is_secondary: true, secondary_index: secondaryIndex } : { is_secondary: false };
@@ -51,7 +51,7 @@ function effectActions(e: PsEffect, target: string, chance: number, isSecondary:
     actions.push({ id: 'modify_stat', parameters: { target, stat: PS_STAT[stat] || stat, stages, chance, ...extra } });
   }
   const status = statusOf(e);
-  if (status) actions.push({ id: 'apply_status', parameters: { target, status_name: status, chance, ...extra, ...(minTurns ? { duration_min: minTurns, duration_max: 5 } : {}) } });
+  if (status) actions.push({ id: 'apply_status', parameters: { target, status_name: status, chance, ...extra } });
   return actions;
 }
 
@@ -79,14 +79,9 @@ export function showdownMoveRules(move: any): Rule[] {
   else if (ps.heal) onHit.push({ id: 'restore_hp', parameters: { target: primaryTarget, heal_type: 'Percent Max HP', amount: String(percentOf(ps.heal)), rounding: 'Round' } });
   if (ps.drain) onHit.push({ id: 'restore_hp', parameters: { target: 'self', heal_type: 'Percent Damage Dealt', amount: String(percentOf(ps.drain)) } });
 
-  // PS confusion.onStart: `const min = sourceEffect?.id === 'axekick' ? 3 : 2`
-  const confusionMin = toPsId(move?.id || move?.name) === 'axekick' ? 3 : 0;
-  // PS healblock.condition.durationCallback: `if (effect?.name === 'Psychic Noise') return 2`
-  const healBlockTurns = toPsId(move?.id || move?.name) === 'psychicnoise' ? 2 : 0;
   (ps.secondaries || []).forEach((sec, i) => {
     const chance = sec.chance ?? 100;
-    const actions = effectActions(sec, 'target', chance, true, i, sec.volatileStatus === 'confusion' ? confusionMin : 0);
-    if (healBlockTurns && sec.volatileStatus === 'healblock') actions.forEach(a => { if (a.id === 'apply_status') a.parameters.duration = healBlockTurns; });
+    const actions = effectActions(sec, 'target', chance, true, i);
     onHit.push(...actions);
     if (sec.self) onHit.push(...effectActions(sec.self, 'self', chance, true, i));
   });
@@ -125,6 +120,22 @@ export function mergeMoveRules(psRules: Rule[], mechanicsRules: Rule[]): Rule[] 
     .map(r => ({ ...r, actions: (r.actions || []).filter(a => !fromPs.has(effectKey(a))) }))
     .filter((r, i) => r.actions.length > 0 || (mechanicsRules[i].actions || []).length === 0);
   return [...psRules, ...extra];
+}
+
+/**
+ * A move's rules with its passive inflicted_status_turns applied to every apply_status of that status (Axe Kick's
+ * confusion 3-5, PS confusion.onStart; Psychic Noise's 2-turn Heal Block, PS healblock.condition.durationCallback).
+ */
+export function withInflictedTurns(rules: Rule[]): Rule[] {
+  const turns = rules.filter(r => r.event?.id === 'passive').flatMap(r => r.actions || []).filter(a => a.id === 'inflicted_status_turns');
+  if (!turns.length) return rules;
+  return rules.map(r => ({ ...r, actions: (r.actions || []).map(a => {
+    const t = a.id === 'apply_status' && turns.find(o => statusMatches(a.parameters?.status_name, String(o.parameters?.status || '')));
+    if (!t) return a;
+    const parameters = { ...a.parameters };
+    for (const k of ['duration', 'duration_min', 'duration_max']) if (t.parameters?.[k] !== undefined) parameters[k] = t.parameters[k];
+    return { ...a, parameters };
+  }) }));
 }
 
 /** The statuses a move's secondaries inflict on its target, with each one's roll index (the preview reads the same answers). */

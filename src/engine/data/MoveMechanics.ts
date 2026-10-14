@@ -1818,6 +1818,11 @@ export const MoveMechanics: Record<string, Rule[]> = {
       { "id": "cure_status", "parameters": { "target": "target", "status_name": "sleep" } }
     ] }
   ],
+  // PS sim/battle-actions.ts hitStepInvulnerabilityEvent / hitStepAccuracy (gen 8+): Toxic from a Poison type can't miss,
+  // even a semi-invulnerable target
+  "toxic": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [{ "id": "check_type", "parameters": { "target": "self", "operator": "Equal To", "type_value": "Poison" } }], "actions": [{ "id": "cannot_miss", "parameters": { "applies_to": "Own Moves" } }] }
+  ],
   // PS data/moves.ts toxicspikes: target foeSide; onSideRestart fails at 2 layers
   "toxic-spikes": [
     {
@@ -3537,17 +3542,13 @@ export const MoveMechanics: Record<string, Rule[]> = {
   "fickle-beam": [
     {"event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_chance", "parameters": {"chance": "30", "operator": "Normal", "override_key": "fickleBeam", "label": "Fickle Beam all out (2x power)"}}], "actions": [{"id": "multiply_base_power", "parameters": {"multiplier": "2"}}]}
   ],
+  // PS healblock.condition.durationCallback: `if (effect?.name === 'Psychic Noise') return 2`
   "psychic-noise": [
-    {
-      "event": {
-        "id": "on_attack_hit",
-        "parameters": {
-          "move_type": "Any"
-        }
-      },
-      "conditions": [],
-      "actions": []
-    }
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "inflicted_status_turns", "parameters": { "status": "Heal Block", "duration": 2 } }] }
+  ],
+  // PS confusion.onStart: `const min = sourceEffect?.id === 'axekick' ? 3 : 2` (3-5 turns)
+  "axe-kick": [
+    { "event": { "id": "passive", "parameters": {} }, "conditions": [], "actions": [{ "id": "inflicted_status_turns", "parameters": { "status": "confusion", "duration_min": 3, "duration_max": 5 } }] }
   ],
   "grassy-glide": [
     {

@@ -4,6 +4,7 @@ import { rollFor, moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls
 import {
   abilityLabel,
   cannotMiss,
+  isAbilitySuppressed,
   doesAttackerBypassAbilities,
   getMovePassiveParams,
   lockingStatus,
@@ -37,7 +38,7 @@ import { weatherMatches, moveHasFlag, getStatStageValue, setStatStageValue, stat
 import { MoveMechanics } from '../data/MoveMechanics';
 import { StatusDurations } from '../data/statuses';
 import { SideConditionMechanics } from '../data/fields';
-import { showdownMoveRules, mergeMoveRules } from '../ShowdownMoveRules';
+import { showdownMoveRules, mergeMoveRules, withInflictedTurns } from '../ShowdownMoveRules';
 import { withShowdownData, getPsMove, toPsId, allPsMoveNames, psMoveDetails } from '../psMoves';
 import { getTypeMultiplier } from '../TypeDictionary';
 
@@ -383,7 +384,7 @@ export function executeMoveAction(
   // Homebrew moves run their own rules; official moves run their PS effects plus the MoveMechanics entry
   const customRules = moveData.triggers || [];
   const moveNameKey = moveSlug(moveName);
-  const rules = customRules.length > 0 ? customRules : mergeMoveRules(showdownMoveRules(moveData), MoveMechanics[moveNameKey] || []);
+  const rules = withInflictedTurns(customRules.length > 0 ? customRules : mergeMoveRules(showdownMoveRules(moveData), MoveMechanics[moveNameKey] || []));
   const moveWithTriggers = { ...moveData, triggers: rules };
 
   // PS runMove: a locked move (lockedmove / rollout / uproar onLockMove) uses no PP after the first turn
@@ -592,21 +593,26 @@ export function executeMoveAction(
         statStageUpdates[actor.id] = stages;
       }
 
-      // Check bypass conditions
-      const hasPowerHerb = actor.held_item_id?.toLowerCase() === 'power-herb' && !actor.held_item_consumed;
+      // skip_charge_turn on the item or ability (PS powerherb.onChargeMove: useItem, so not under Klutz / Magic Room)
+      const skipCharge = getPassiveActionParameters(actor, engineContext, 'skip_charge_turn')
+        .find(p => p.source === 'item' || !isAbilitySuppressed(actor, engineContext));
 
       const bypassWeather = chargeAction.parameters?.bypass_weather;
       // PS electroshot onTryMove: attacker.effectiveWeather() (Cloud Nine / Air Lock suppress it); heavy rain counts as rain
       // (and the user's Utility Umbrella: PS solarbeam / electroshot read pokemon.effectiveWeather())
       let isBypassed = !!bypassWeather && weatherMatches(effectiveWeather(engineContext, undefined, actor) || 'Clear', bypassWeather);
-      if (!isBypassed && hasPowerHerb) {
+      if (!isBypassed && skipCharge) {
         isBypassed = true;
-        const herb = actor.held_item_id;
-        actor.held_item_id = null;
-        actor.held_item_consumed = true;
-        actor.item_lost = true;
-        nextLogs.push(`✨ ${actorLogName} consumed its Power Herb to attack instantly!`);
-        nextLogs.push(...itemUsedUp(actor, herb, activeStates, engineContext));
+        const p = skipCharge.parameters || {};
+        nextLogs.push(String(p.log_text || '✨ [name] skipped its charge turn thanks to its [source]!')
+          .replace(/\[name\]/g, actorLogName).replace(/\[source\]/g, skipCharge.sourceName || ''));
+        if (skipCharge.source === 'item' && String(p.consume) !== 'false') {
+          const herb = actor.held_item_id;
+          actor.held_item_id = null;
+          actor.held_item_consumed = true;
+          actor.item_lost = true;
+          nextLogs.push(...itemUsedUp(actor, herb, activeStates, engineContext));
+        }
       }
 
       if (!isBypassed) {
@@ -920,7 +926,7 @@ export function executeMoveAction(
         continue;
       }
 
-      const hasNoGuard = cannotMiss(actor, target, engineContext);
+      const hasNoGuard = cannotMiss(actor, target, engineContext, { ...moveData, name: moveName });
 
       if (hitIndexMap[target.id] === undefined) {
         hitIndexMap[target.id] = 0;

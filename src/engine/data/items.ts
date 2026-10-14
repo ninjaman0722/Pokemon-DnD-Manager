@@ -1050,7 +1050,8 @@ export const ItemMechanics: Record<string, Rule[]> = {
   "kee-berry": hitStatBerry("physical", "Defense"),
   "maranga-berry": hitStatBerry("special", "Sp. Def"),
   "jaboca-berry": retaliationBerry("physical"),
-  "power-herb": [],
+  // PS data/items.ts powerherb.onChargeMove: useItem() -> the charge turn is skipped
+  "power-herb": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "skip_charge_turn", parameters: { consume: true, log_text: "✨ [name] consumed its Power Herb to attack instantly!" } }] }],
   // PS data/items.ts boosterenergy.onUpdate: Protosynthesis outside sun / Quark Drive outside Electric Terrain uses the
   // item and gets the boost volatile (fromBooster: it lasts until switch-out). onUpdate ~ entry and each turn start here.
   "booster-energy": ["on_enter_field", "on_turn_start"].flatMap(event => [

@@ -44,5 +44,15 @@
   "ignores_priority_block": [
     "pursuit",
     "metronome"
+  ],
+  "counter": [
+    "counter",
+    "metal-burst",
+    "mirror-coat"
+  ],
+  "priority_blockable_field_move": [
+    "perish-song",
+    "flower-shield",
+    "rototiller"
   ]
 }

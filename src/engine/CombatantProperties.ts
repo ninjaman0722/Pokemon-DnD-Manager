@@ -577,12 +577,17 @@ export function switchOutThreshold(c: any, state: any): number | null {
 /**
  * cannot_miss (PS noguard onAnyAccuracy / onAnyInvulnerability): moves from the holder (applies_to 'Own Moves'), at
  * the holder ('Moves Against It') or both ('Both', the default: No Guard) can't miss and reach a semi-invulnerable
- * target.
+ * target. On a move (its passive rules, gated by conditions) it covers that move: Toxic from a Poison type (PS
+ * sim/battle-actions.ts hitStepInvulnerabilityEvent / hitStepAccuracy, gen 8+).
  */
-export function cannotMiss(attacker: any, target: any, state: any): boolean {
-  const covers = (c: any, side: string) => !!c && getPropertyParams(c, state, 'cannot_miss')
-    .some(p => ['both', side].includes(String(p.applies_to || 'Both').toLowerCase()));
-  return covers(attacker, 'own moves') || (!!target && target.id !== attacker?.id && covers(target, 'moves against it'));
+export function cannotMiss(attacker: any, target: any, state: any, move?: any): boolean {
+  const covers = (params: Record<string, any>[], side: string) =>
+    params.some(p => ['both', side].includes(String(p.applies_to || 'Both').toLowerCase()));
+  if (attacker && covers(getPropertyParams(attacker, state, 'cannot_miss'), 'own moves')) return true;
+  if (target && target.id !== attacker?.id && covers(getPropertyParams(target, state, 'cannot_miss'), 'moves against it')) return true;
+  return !!move && (MoveMechanics[moveSlug(move)] || []).concat(move.custom ? move.triggers || [] : [])
+    .some((r: any) => r.event?.id === 'passive' && (r.actions || []).some((a: any) => a.id === 'cannot_miss') &&
+      evaluateAllConditions(r.conditions, attacker, { ...(state?.battleEngine ? state : { battleEngine: state || {} }), attacker, target, move, isEvaluatingPassive: true }));
 }
 
 /** Every standing Pokémon on c's side (c included) with a property, and its parameters (PS onAlly* handlers). */
@@ -1179,12 +1184,14 @@ export function isTargetImmuneToPriority(attacker: any, target: any, move: any, 
   const engine = state?.battleEngine || state || {};
 
   // 2. PS data/abilities.ts dazzling/queenlymajesty/armortail onFoeTryMove: moves aimed at the foe's side
-  // ('foeSide': hazards) and at the whole field ('all', except Perish Song, Flower Shield, Rototiller) are not
-  // blocked; spread moves are. Homebrew moves use the PokéAPI-style target names.
+  // ('foeSide': hazards) and at the whole field ('all') are not blocked, except the priority_blockable_field_move
+  // group (moveGroups.json: Perish Song, Flower Shield, Rototiller); spread moves are. Homebrew moves use the
+  // PokéAPI-style target names.
   const psTarget = getPsMove(move)?.target;
   const fieldTarget = psTarget
-    ? psTarget === 'self' || psTarget === 'foeSide' || (psTarget === 'all' && !['perishsong', 'flowershield', 'rototiller'].includes(toPsId(move.id || move.name)))
-    : ['user', 'opponents-field', 'users-field', 'entire-field'].includes(String(move.target || ''));
+    ? psTarget === 'self' || psTarget === 'foeSide' || (psTarget === 'all' && !moveHasFlag(move, 'priority_blockable_field_move'))
+    : ['user', 'opponents-field', 'users-field'].includes(String(move.target || '')) ||
+      (move.target === 'entire-field' && !moveHasFlag(move, 'priority_blockable_field_move'));
   if (fieldTarget) {
     return false;
   }

@@ -307,12 +307,12 @@ function runTurn(
     if (preview.type === 'FIGHT') {
       // PS runMove: pokemon.activeMoveActions++ (Fake Out, First Impression, Mat Block: only the first since entering)
       actor.move_actions = (actor.move_actions || 0) + 1;
-      // Clear Destiny Bond / Grudge if taking a new action (PS grudge.condition.onBeforeMove: removeVolatile('grudge'))
-      // and Glaive Rush's drawback (PS glaiverush.condition.onBeforeMove). PS destinybond.onPrepareHit: Destiny Bond used
-      // while its volatile is still up fails (destiny_bond_was_up, read by its move_fails rule)
+      // Statuses that end when the holder moves again (StatusDurations ends_on_own_move: Destiny Bond, Grudge, Glaive
+      // Rush; PS condition.onBeforeMove removeVolatile). PS destinybond.onPrepareHit: Destiny Bond used while its
+      // volatile is still up fails (destiny_bond_was_up, read by its move_fails rule)
       if (actor.status_conditions) {
         if (actor.status_conditions.some((s: any) => statusId(s.type) === 'destinybond')) actor.destiny_bond_was_up = true;
-        actor.status_conditions = actor.status_conditions.filter((s: any) => !['destinybond', 'grudge', 'glaiverush'].includes(statusId(s.type)));
+        actor.status_conditions = actor.status_conditions.filter((s: any) => !StatusDurations[statusId(s.type)]?.ends_on_own_move);
         statusUpdates[actor.id] = actor.status_conditions;
       }
 

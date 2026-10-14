@@ -93,7 +93,9 @@ const MOVE_FLAGS = [
   { value: 'direct_damage', label: 'Direct / Fixed Damage (the Move Is Direct Damage condition)' },
   { value: 'ability_overwrite', label: "Overwrites the Target's Ability (fails on unsuppressable ones)" },
   { value: 'ability_swap', label: 'Swaps or Copies Abilities (fails on uncopyable ones)' },
-  { value: 'ignores_priority_block', label: 'Never Blocked by Priority Blockers (Dazzling)' }
+  { value: 'ignores_priority_block', label: 'Never Blocked by Priority Blockers (Dazzling)' },
+  { value: 'priority_blockable_field_move', label: 'Whole-Field Move Priority Blockers Still Stop (Perish Song)' },
+  { value: 'counter', label: 'Returns Damage Like Counter (Forewarn ranks it 120)' }
 ];
 
 /** PS critRatio stages (sim/battle-actions.ts getDamage) and willCrit, as one choice. */
