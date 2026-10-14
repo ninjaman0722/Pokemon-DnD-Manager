@@ -442,7 +442,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'boost_critical_stage', label: 'Raise Critical-Hit Stage (Scope Lens, Super Luck)', parameters: [{ id: 'stages', label: 'Stages', type: 'number', default: 1 }] },
   { id: 'focus_critical_rate', label: 'Critical-Hit Stage +2 (Leek, Lucky Punch)', parameters: [] },
   { id: 'bypass_hazard', label: 'Ignore Entry Hazard', parameters: [{ id: 'hazard', label: 'Hazard', type: 'dynamic_list', list_source: 'hazard' }] },
-  { id: 'status_immunity_all', label: 'Immune to All Statuses', parameters: [{ id: 'protects_allies', label: 'Also protects allies (Aroma Veil, Sweet Veil)', type: 'boolean', default: false }] },
+  { id: 'status_immunity_all', label: 'Immune to All Major Statuses and Yawn', parameters: [{ id: 'protects_allies', label: 'Also protects allies (Aroma Veil, Sweet Veil)', type: 'boolean', default: false }] },
   { id: 'block_status', label: 'Block Status', parameters: [{ id: 'status', label: 'Status (or "all")', type: 'string' }, { id: 'protects_allies', label: 'Also protects allies (Aroma Veil, Sweet Veil)', type: 'boolean', default: false }] },
   { id: 'ignore_stat_drops', label: 'Ignore Stat Drops', parameters: [{ id: 'stat', label: 'Stat (or "all")', type: 'string' }] },
   { id: 'ignore_stat_stages', label: 'Ignore Stat Stages', parameters: [] },

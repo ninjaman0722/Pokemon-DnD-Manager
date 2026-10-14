@@ -730,10 +730,15 @@ export const TerrainMechanics: Record<string, Rule[]> = {
           }
         }
       ],
+      // PS mistyterrain.onSetStatus (every major status) and onTryAddVolatile (confusion)
       "actions": [
         {
           "id": "status_immunity_all",
           "parameters": {}
+        },
+        {
+          "id": "block_status",
+          "parameters": { "status": "confusion" }
         }
       ]
     }

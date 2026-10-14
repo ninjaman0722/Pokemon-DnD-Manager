@@ -11,20 +11,21 @@ const moves: Record<string, any> = {
   Splash: mv('Splash', 'normal', 'status', 0, null), Tackle: mv('Tackle', 'normal', 'physical', 40),
   'Triple Kick': mv('Triple Kick', 'fighting', 'physical', 10, 90), Recover: mv('Recover', 'normal', 'status', 0, null),
   'Confuse Ray': mv('Confuse Ray', 'ghost', 'status', 0), Yawn: mv('Yawn', 'normal', 'status', 0, null),
-  'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null), 'Rain Dance': mv('Rain Dance', 'water', 'status', 0, null)
+  'Swords Dance': mv('Swords Dance', 'normal', 'status', 0, null), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90), 'Rain Dance': mv('Rain Dance', 'water', 'status', 0, null)
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
   base_stats: { ...stats, speed: side === 'player' ? 150 : 100 }, stat_stages: {}, status_conditions: [], turns_on_field: 1, moves_details: moves, ...extra
 });
 const selfMoves = ['Splash', 'Recover', 'Swords Dance', 'Rain Dance'];
-const turn = (move: string, user: Record<string, any> = {}, foe: Record<string, any> = {}, session: any = {}, answers: any = {}) => {
+const turnBase = (move: string, user: Record<string, any> = {}, foe: Record<string, any> = {}, session: any = {}, answers: any = {}) => {
   const a = mon('a', 'player', user), f = mon('f', 'opponent', foe);
   const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'], ...session,
     queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: [selfMoves.includes(move) ? 'a' : 'f'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, answers);
   const get = (id: string) => res.updatedCombatants!.find((c: any) => c.id === id);
   return { res, a: get('a'), f: get('f'), logs: res.logs as string[] };
 };
+const turn = turnBase;
 const rollKeys = (res: any): string[] => (res.rolls || []).map((r: any) => r.key);
 const hitRolls = (res: any) => rollKeys(res).filter(k => k.startsWith('willHit_'));
 
@@ -136,3 +137,20 @@ describe('Harvest brings back Berries only (PS data/abilities.ts harvest.onResid
     expect([run('glow-berry'), run('focus-sash')]).toEqual([false, true]);
   });
 });
+
+describe('Purifying Salt blocks major statuses and Yawn, not confusion (PS purifyingsalt.onSetStatus, onTryAddVolatile: yawn only)', () => {
+  const kinds = (r: any) => r.f.status_conditions.map((s: any) => s.type);
+  const turn = (move: string, user: any, foe: any, session: any = {}) => turnBase(move, user, { types: ['water'], ...foe }, session);
+  it('official: Confuse Ray confuses a Purifying Salt holder; Yawn and Thunder Wave don\'t land; Misty Terrain still stops confusion', () => {
+    expect(kinds(turn('Confuse Ray', {}, { ability_id: 'purifying-salt' })).length).toBe(1);
+    expect(kinds(turn('Yawn', {}, { ability_id: 'purifying-salt' }))).toEqual([]);
+    expect(kinds(turn('Thunder Wave', {}, { ability_id: 'purifying-salt' }))).toEqual([]);
+    expect(kinds(turn('Confuse Ray', {}, {}, { field_effects: { terrain: 'Misty' }, terrain: 'Misty' }))).toEqual([]);
+  });
+  it('homebrew: a custom status_immunity_all ability lets confusion through too', () => {
+    const custom_ability = { name: 'Brine', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'status_immunity_all', parameters: {} }] }] };
+    expect(kinds(turn('Confuse Ray', {}, { ability_id: 'brine', custom_ability })).length).toBe(1);
+    expect(kinds(turn('Thunder Wave', {}, { ability_id: 'brine', custom_ability }))).toEqual([]);
+  });
+});
+

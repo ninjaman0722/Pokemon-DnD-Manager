@@ -4,7 +4,7 @@ import { WeatherMechanics, TerrainMechanics, RoomMechanics, sideConditionRules }
 import { MoveMechanics } from './data/MoveMechanics';
 import { StatusMechanics } from './data/statuses';
 import { TypeEffectiveness, getTypeMultiplier } from './TypeDictionary';
-import { weatherMatches, weatherRuleChain, moveHasFlag, moveSlug, statusMatches, isMajorStatus } from './rules/ruleHelpers';
+import { weatherMatches, weatherRuleChain, moveHasFlag, moveSlug, statusMatches, isMajorStatus, statusId } from './rules/ruleHelpers';
 import { getPsMove, toPsId } from './psMoves';
 import psAbilities from './data/psAbilities.json';
 
@@ -600,7 +600,10 @@ function actionProvides(action: any, actionId: string): Record<string, any> | nu
   };
 
   // A homebrew passive named status_immunity_<any spelling> (status_immunity_asleep provides status_immunity_sleep)
-  if (status !== null && String(action.id).startsWith('status_immunity_') && statusOk(String(action.id).slice('status_immunity_'.length))) return p;
+  if (status !== null && String(action.id).startsWith('status_immunity_') && statusOk(String(action.id).slice('status_immunity_'.length))) {
+    // status_immunity_all is PS onSetStatus (every major status) plus Yawn, not confusion (Purifying Salt, Shields Down)
+    return action.id !== 'status_immunity_all' || isMajorStatus(status) || statusId(status) === 'yawn' ? p : null;
+  }
 
   switch (action.id) {
     case 'immunity': {
@@ -1737,7 +1740,7 @@ function shieldsAllies(ally: any, state: any, status: string): boolean {
   return rules.some((rule: any) =>
     ['passive', 'on_incoming_status'].includes(rule.event?.id) &&
     (rule.actions || []).some((a: any) => String(a.parameters?.protects_allies).toLowerCase() === 'true' &&
-      (actionProvides(a, 'status_immunity_all') || actionProvides(a, `status_immunity_${status}`) ||
+      ((actionProvides(a, 'status_immunity_all') && (isMajorStatus(status) || statusId(status) === 'yawn')) || actionProvides(a, `status_immunity_${status}`) ||
         (a.id === 'block_status' && a.parameters?.status_value && statusMatches(status, a.parameters.status_value)))) &&
     evaluateAllConditions(rule.conditions, ally, context));
 }
@@ -1794,7 +1797,8 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
     if (checkStatusRules(combatant)) return true;
   }
 
-  if (checkDynamicProperty(combatant, state, 'status_immunity_all')) return true;
+  // PS purifyingsalt / shieldsdown / mistyterrain: onSetStatus blocks the major statuses, onTryAddVolatile only Yawn
+  if ((isMajorStatus(statusName) || statusId(statusName) === 'yawn') && checkDynamicProperty(combatant, state, 'status_immunity_all')) return true;
   if (checkDynamicProperty(combatant, state, `status_immunity_${st}`)) return true;
 
   // The weather's own immunities (PS sunnyday / desolateland onImmunity: `if (type === 'frz') return false`): a passive

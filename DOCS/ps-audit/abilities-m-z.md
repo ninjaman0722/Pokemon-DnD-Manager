@@ -388,6 +388,7 @@ None: every standard (non-CAP/LGPE/Custom/Future/Unobtainable, num>0) PS ability
   - ours: src/engine/CombatantProperties.ts:1534.
   - PS: data/abilities.ts purifyingsalt.onTryAddVolatile — "if (status.id === 'yawn') { ... return null; }"
   - fix: limit status_immunity_all to major statuses + yawn.
+  - FIXED (Wave 7, git log "Purifying Salt"): status_immunity_all covers the major statuses and Yawn only (confusion traced: apply_status -> isImmuneToStatus); Misty Terrain blocks confusion with its own block_status
 
 ### quark-drive
 - [missing-handler] [high] No effect: no 1.3× / 1.5× best-stat boost in Electric Terrain or from Booster Energy (Iron Paradox Pokémon).
