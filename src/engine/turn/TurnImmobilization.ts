@@ -1,6 +1,6 @@
 import { StatusDurations } from '../data/statuses';
 import { applyRuleUpdates } from './TurnShared';
-import { checkDynamicProperty, resolveCustomAbilityLog, formatAbilityName } from '../CombatantProperties';
+import { abilityLabel, checkDynamicProperty, resolveCustomAbilityLog } from '../CombatantProperties';
 import { runRules, statusTurns } from '../rules/RuleEvaluator';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
 import { statusId, statusRules } from '../rules/ruleHelpers';
@@ -28,7 +28,7 @@ export function checkImmobilization(
         actor.status_conditions = [...(actor.status_conditions || []), { type: 'loafing', turns_active: 0, is_volatile: true }];
         statusUpdates[actor.id] = actor.status_conditions;
       }
-      const abName = formatAbilityName(actor.ability?.name || actor.custom_ability?.name || actor.ability_id || 'Ability');
+      const abName = abilityLabel(actor, 'Ability');
       const msg = resolveCustomAbilityLog(actor, 'skip_turn', `💤 [name] is loafing around!`, {
         '[name]': actorLogName,
         '[ability]': abName

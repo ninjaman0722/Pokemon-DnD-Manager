@@ -2,6 +2,7 @@ import { addHazardLayer, broadcastBattleEvent, runRules, blocksIndirectDamage, e
 import { calculateBaseRawDamage, effectiveWeather, getEffectiveStat, isFixedDamageMove, sideGuardBlocks, weatherBlocksMove } from '../DamageCalculator';
 import { rollFor, moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 import {
+  abilityLabel,
   doesAttackerBypassAbilities,
   getMovePassiveParams,
   lockingStatus,
@@ -279,7 +280,7 @@ export function executeMoveAction(
   const dragOut = (victim: any): boolean => {
     const victimName = victim.name || victim.species_id;
     if (checkDynamicProperty(victim, engineContext, 'suction_cups_anchored') || checkDynamicProperty(victim, engineContext, 'block_forced_switch')) {
-      const abName = formatAbilityName(victim.ability?.name || victim.custom_ability?.name || victim.ability_id || 'Suction Cups');
+      const abName = abilityLabel(victim, 'Suction Cups');
       nextLogs.push(resolveCustomAbilityLog(victim, 'suction_cups_block', "But [name] is anchored by its [ability] and cannot be dragged out!", {
         '[name]': victimName,
         '[ability]': abName
@@ -353,7 +354,7 @@ export function executeMoveAction(
     if (dampUser) {
       isDamped = true;
       const dampName = dampUser.name || dampUser.species_id;
-      const abName = formatAbilityName(dampUser.ability?.name || dampUser.custom_ability?.name || dampUser.ability_id || 'Damp');
+      const abName = abilityLabel(dampUser, 'Damp');
       nextLogs.push(`🛡️ ${dampName}'s ${abName} prevented the explosion!`);
     }
   }
@@ -496,7 +497,7 @@ export function executeMoveAction(
     }
     actor.types = [moveType];
     actor.type_changed_this_switch = true;
-    const abName = formatAbilityName(actor.ability?.name || actor.custom_ability?.name || actor.ability_id || 'Protean');
+    const abName = abilityLabel(actor, 'Protean');
     const msg = resolveCustomAbilityLog(actor, 'libero_type_change', "[name]'s [ability] changed its type to [type]!", {
       '[name]': actorLogName,
       '[ability]': abName,
@@ -765,7 +766,7 @@ export function executeMoveAction(
         const redirectType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext, moveData);
         const rod = findMoveRedirector(actor, moveData, redirectType, activeStates, engineContext);
         if (rod && rod.id !== res.targetId) {
-          nextLogs.push(`🧲 ${rod.name || rod.species_id}'s ${formatAbilityName(rod.ability?.name || rod.custom_ability?.name || rod.ability_id)} drew in the move!`);
+          nextLogs.push(`🧲 ${rod.name || rod.species_id}'s ${abilityLabel(rod)} drew in the move!`);
           res.targetId = rod.id;
         }
       }
@@ -829,7 +830,7 @@ export function executeMoveAction(
 
       // Priority immunity block check
       if (isTargetImmuneToPriority(actor, target, moveData, engineContext)) {
-        const abName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Queenly Majesty');
+        const abName = abilityLabel(target, 'Queenly Majesty');
         const msg = resolveCustomAbilityLog(target, 'priority_block', "[name] is immune to priority moves via [ability]!", {
           '[name]': targetLogName,
           '[ability]': abName
@@ -851,7 +852,7 @@ export function executeMoveAction(
         const hasPowderImmunity = isTargetGrass || 
                                   checkDynamicProperty(target, engineContext, 'powder_immunity');
         if (hasPowderImmunity) {
-          const abName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Powder Immunity');
+          const abName = abilityLabel(target, 'Powder Immunity');
           const msg = resolveCustomAbilityLog(target, 'powder_block', "[name] is immune to powder moves via its [ability]!", {
             '[name]': targetLogName,
             '[ability]': abName
@@ -865,7 +866,7 @@ export function executeMoveAction(
       const hasSoundFlag = moveHasFlag({ ...moveData, name: moveName }, 'sound');
       if (hasSoundFlag) {
         if (checkDynamicProperty(target, engineContext, 'soundproof_immunity')) {
-          const abName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Soundproof');
+          const abName = abilityLabel(target, 'Soundproof');
           const msg = resolveCustomAbilityLog(target, 'sound_block', "[name] is immune to sound moves via its [ability]!", {
             '[name]': targetLogName,
             '[ability]': abName
@@ -902,7 +903,7 @@ export function executeMoveAction(
       }
 
       if (isBulletproofBlocked) {
-        const abName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Bulletproof');
+        const abName = abilityLabel(target, 'Bulletproof');
         const msg = resolveCustomAbilityLog(target, 'bulletproof_block', `[name] is immune to ${blockReason} moves via its [ability]!`, {
           '[name]': targetLogName,
           '[ability]': abName
@@ -1055,7 +1056,7 @@ export function executeMoveAction(
         const hasStatusMoveImmunity = checkDynamicProperty(target, engineContext, 'status_move_immunity') ||
           checkDynamicProperty(target, engineContext, 'good_as_gold_active');
         if (hasStatusMoveImmunity) {
-          const targetAbName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Good as Gold');
+          const targetAbName = abilityLabel(target, 'Good as Gold');
           nextLogs.push(`🛡️ ${targetLogName}'s ${targetAbName} blocked the status move!`);
           continue;
         }
@@ -1098,7 +1099,7 @@ export function executeMoveAction(
         const interception = evaluateTypeInterception(target, moveType, moveData.category || 'physical', typeMult, engineContext, moveData);
         if (interception.wasAbsorbed) {
           wasAbsorbed = true;
-          const targetAbName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Ability');
+          const targetAbName = abilityLabel(target, 'Ability');
           if (interception.healPercent) {
             const heal = Math.floor(target.max_hp * interception.healPercent);
             target.current_hp = Math.min(target.max_hp, target.current_hp + heal);
@@ -1176,7 +1177,7 @@ export function executeMoveAction(
         dmg = 0;
         if (stateField) target[stateField] = true;
         shieldBlocked = true;
-        const targetAbName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Disguise');
+        const targetAbName = abilityLabel(target, 'Disguise');
         nextLogs.push((act.parameters?.log_text || "🎭 [name]'s [ability] took the hit and broke!")
           .replace(/\[name\]/g, targetLogName).replace(/\[ability\]/g, targetAbName));
         const recoilPercent = parseFloat(act.parameters?.recoil_percent ?? '12.5');
@@ -1228,7 +1229,7 @@ export function executeMoveAction(
             nextLogs.push(...itemUsedUp(target, sash, activeStates, engineContext));
           }
         } else {
-          const targetAbName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Sturdy');
+          const targetAbName = abilityLabel(target, 'Sturdy');
           nextLogs.push(`🛡️ ${targetLogName} hung on with ${targetAbName}!`);
         }
       }
@@ -1324,7 +1325,7 @@ export function executeMoveAction(
           if (!target.status_conditions.some((s: any) => s.type.toLowerCase() === 'charged')) {
             target.status_conditions.push({ type: 'Charged', turns_active: 0, is_volatile: true });
             statusUpdates[target.id] = target.status_conditions;
-            const targetAbName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Electromorphosis');
+            const targetAbName = abilityLabel(target, 'Electromorphosis');
             nextLogs.push(`⚡ ${targetLogName}'s ${targetAbName} made it Charged!`);
           }
         }
@@ -1343,7 +1344,7 @@ export function executeMoveAction(
               statusUpdates[c.id] = c.status_conditions;
             }
             
-            const targetAbName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Perish Body');
+            const targetAbName = abilityLabel(target, 'Perish Body');
             const msg = resolveCustomAbilityLog(target, 'perish_body_trigger', "Both Pokemon were cursed by [name]'s [ability]! (Perish count: 3)", {
               '[name]': targetLogName,
               '[ability]': targetAbName
@@ -1384,7 +1385,7 @@ export function executeMoveAction(
         });
         applyRuleUpdates(hitRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
         if (actorWasUp && actor.current_hp === 0) {
-          nextLogs.push(`💀 ${actorLogName} fainted from ${targetLogName}'s ${formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'ability')}!`);
+          nextLogs.push(`💀 ${actorLogName} fainted from ${targetLogName}'s ${abilityLabel(target, 'ability')}!`);
           addPendingFaint(actor.id, actorLogName, actor.side, actor.owner_id);
         }
       }
@@ -1396,7 +1397,7 @@ export function executeMoveAction(
         const alreadyType = (target.types || []).some((t: string) => String(t).toLowerCase() === moveType.toLowerCase());
         if (!alreadyType) {
           target.types = [moveType];
-          const targetAbName = formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Color Change');
+          const targetAbName = abilityLabel(target, 'Color Change');
           nextLogs.push(`🌈 ${targetLogName}'s ${targetAbName} changed its type to ${moveType}!`);
         }
       }
@@ -1407,7 +1408,7 @@ export function executeMoveAction(
       // The ability's and the item's (PS rockyhelmet.onDamagingHit: baseMaxhp / 6) each hurt the attacker
       const contactRecoils: [number, string][] = [];
       const abilityRecoil = getContactRecoilPercent(target, engineContext);
-      if (abilityRecoil > 0) contactRecoils.push([abilityRecoil, formatAbilityName(target.ability?.name || target.custom_ability?.name || target.ability_id || 'Rough Skin')]);
+      if (abilityRecoil > 0) contactRecoils.push([abilityRecoil, abilityLabel(target, 'Rough Skin')]);
       for (const p of getPassiveActionParameters(target, engineContext, 'contact_recoil').filter((p: any) => p.source === 'item')) {
         const share = evaluateFormula(String(p.parameters?.percent ?? p.parameters?.amount ?? 0), target, actor, {} as any, true);
         if (share > 0) contactRecoils.push([share >= 1 ? share / 100 : share, p.sourceName]);
@@ -1784,7 +1785,7 @@ export function executeMoveAction(
         }]
       };
       
-      const dancerAbName = formatAbilityName(dancer.ability?.name || dancer.custom_ability?.name || dancer.ability_id || 'Dancer');
+      const dancerAbName = abilityLabel(dancer, 'Dancer');
       nextLogs.push(`💃 ${dancer.name || dancer.species_id}'s ${dancerAbName} mirrored the dance move!`);
       
       executeMoveAction(

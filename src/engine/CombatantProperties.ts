@@ -1600,6 +1600,10 @@ export function formatAbilityName(nameOrId: string | undefined): string {
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
+/** A combatant's ability for log text: its ability's name, else its custom ability's, else its id, else `fallback`. */
+export const abilityLabel = (c: any, fallback?: string): string =>
+  formatAbilityName(c?.ability?.name || c?.custom_ability?.name || c?.ability_id || fallback);
+
 export function doesAttackerBypassAbilities(attacker: any, state?: any): boolean {
   if (!attacker) return false;
   // A move's own ignoreAbility (PS moongeistbeam / sunsteelstrike / photongeyser): set by the executor for its move

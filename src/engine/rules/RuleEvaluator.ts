@@ -16,6 +16,7 @@ import { calculateConfusionDamage, getEffectiveStat, psModify, weatherIgnoredBy 
 import { getPsItem, getPsMove, isBerryItem, toPsId, withShowdownData } from '../psMoves';
 import { getTypeMultiplier, TypeEffectiveness } from '../TypeDictionary';
 import {
+  abilityLabel,
   checkDynamicProperty,
   doesAttackerBypassAbilities,
   isBreakableAbility,
@@ -225,9 +226,6 @@ interface RuleExecutionResult {
 const norm = (s: unknown) => String(s ?? '').toLowerCase().trim();
 const slug = (s: unknown) => norm(s).replace(/[\s_]+/g, '-');
 const nameOf = (c: any) => c?.name || c?.species_id || '';
-const abilityName = (c: any, fallback = 'Ability') => (c?.ability_id || c?.ability?.name || c?.custom_ability?.name)
-  ? formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id)
-  : fallback;
 
 /** 'Not Equal To' negates; any other (or no) operator means "is". */
 const is = (op: unknown, matches: boolean) => (op === 'Not Equal To' ? !matches : matches);
@@ -1047,7 +1045,7 @@ function chanceApplies(params: Record<string, any>, chance: number, user: Combat
     const m = parseFloat(act.parameters?.multiplier);
     finalChance *= isNaN(m) ? 2 : m;
   }
-  if (key) return rollFor(key, `${nameOf(user)}'s ${abilityName(user)}: ${what}?`, { chance: finalChance }, context.dmOverrides);
+  if (key) return rollFor(key, `${nameOf(user)}'s ${abilityLabel(user)}: ${what}?`, { chance: finalChance }, context.dmOverrides);
   const moveName = context.move?.name || context.actionDetails?.moveName || '';
   // One roll per secondary and per hit (secondaryRollKey); the target is the move's target, also for a `self` part
   const rollTarget = eventTargetOf(context) || t;
@@ -1229,7 +1227,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           '[attacker]': attackerName,
           '[move]': (context.move?.name || context.move?.id || 'Move').replace(/-/g, ' '),
           '[name]': userName,
-          '[ability]': abilityName(user)
+          '[ability]': abilityLabel(user)
         }));
         result.blockMove = true;
         break;
@@ -1246,7 +1244,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           const amount = Math.floor((t.max_hp * percent) / 100);
           result.healingApplied.push({ targetId: t.id, amount });
           result.badges.push(fillLog(params.log_text || `💚 ${nameOf(t)} restored ${amount} HP!`, {
-            '[name]': nameOf(t), '[amount]': String(amount), '[ability]': abilityName(user)
+            '[name]': nameOf(t), '[amount]': String(amount), '[ability]': abilityLabel(user)
           }));
         }
         break;
@@ -1275,14 +1273,14 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           const mult = isIndirect ? indirectDamageMultiplier(t, raw, user, context) : 1;
           if (mult === 0 || (isIndirect && checkDynamicProperty(t, context.session, 'magic_guard'))) {
             result.badges.push(resolveCustomAbilityLog(t, 'magic_guard_block', "[name]'s [ability] protected it from indirect damage!", {
-              '[name]': nameOf(t), '[ability]': abilityName(t)
+              '[name]': nameOf(t), '[ability]': abilityLabel(t)
             }));
             continue;
           }
           const modified = statusDamageModifier(t, kind, raw, context);
           const amount = Math.floor(modified.amount * mult);
           result.damageDealt.push({ targetId: t.id, amount, isFlat: params.damage_type === 'Flat HP' || params.damage_type === 'Percent Max HP' });
-          const abName = user.ability_id ? abilityName(user) : '';
+          const abName = user.ability_id ? abilityLabel(user) : '';
           if (params.log_text) {
             result.badges.push(fillLog(params.log_text, { '[name]': nameOf(t), '[amount]': String(amount), '[ability]': abName || 'Ability' }));
           } else if (modified.source) {
@@ -1444,7 +1442,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
             // A Substitute lives in substitute_hp too (PS removeVolatile('substitute'): Tidy Up)
             if (t.substitute_hp && !t.status_conditions.some((sc: any) => statusId(sc.type) === 'substitute')) delete t.substitute_hp;
             result.badges.push(fillLog(params.log_text || `✨ ${nameOf(t)} was cured of their status!`, {
-              '[name]': nameOf(t), '[ability]': abilityName(user)
+              '[name]': nameOf(t), '[ability]': abilityLabel(user)
             }));
           }
         }
@@ -1639,7 +1637,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         }
         const stat = totalSpDef <= totalDef ? 'special-attack' : 'attack';
         result.statModifications.push({ targetId: user.id, stat, stages: 1, source: 'download' });
-        const abName = formatAbilityName(user.ability?.name || user.custom_ability?.name || user.ability_id || 'Download');
+        const abName = abilityLabel(user, 'Download');
         const statLabel = stat === 'special-attack' ? 'Sp. Atk' : 'Attack';
         result.badges.push(params.log_text
           ? fillLog(params.log_text, { '[name]': userName, '[ability]': abName, '[stat]': statLabel })
@@ -1648,7 +1646,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
       }
 
       case 'frisk_opponents': {
-        const abName = formatAbilityName(user.ability?.name || user.custom_ability?.name || user.ability_id || 'Frisk');
+        const abName = abilityLabel(user, 'Frisk');
         for (const opp of combatantsOf(context).filter((c: any) => c.side !== user.side && c.current_hp > 0)) {
           const oppName = nameOf(opp);
           if (opp.held_item_id && !opp.held_item_consumed) {
@@ -1715,7 +1713,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         victim.held_item = null;
         victim.custom_held_item = null;
         victim.item_lost = true; // Unburden (PS unburden.onTakeItem)
-        const abName = formatAbilityName(user.ability?.name || user.custom_ability?.name || user.ability_id || 'Pickpocket');
+        const abName = abilityLabel(user, 'Pickpocket');
         const itemName = user.held_item?.name || formatAbilityName(String(stolenItemId));
         result.badges.push(params.log_text
           ? fillLog(params.log_text, { '[name]': userName, '[ability]': abName, '[item]': itemName, '[target]': nameOf(victim) })
@@ -1947,7 +1945,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         if (!ally) break;
         user.stat_stages = JSON.parse(JSON.stringify(ally.stat_stages || {})); // overwrite, not add
         copyCritVolatiles(user, ally); // PS costar.onStart volatilesToCopy
-        const abName = formatAbilityName(user.ability?.name || user.custom_ability?.name || user.ability_id || 'Costar');
+        const abName = abilityLabel(user, 'Costar');
         result.badges.push(params.log_text
           ? fillLog(params.log_text, { '[name]': userName, '[ability]': abName, '[target]': nameOf(ally) })
           : `👥 ${userName}'s ${abName} copied ${nameOf(ally)}'s stat changes!`);
@@ -2024,7 +2022,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
         for (const t of targets) {
           t.stat_stages = { attack: 0, defense: 0, 'special-attack': 0, 'special-defense': 0, speed: 0, accuracy: 0, evasion: 0 };
           result.badges.push(fillLog(params.log_text || `💊 [name]'s stat changes were reset!`, {
-            '[name]': nameOf(t), '[ability]': abilityName(user)
+            '[name]': nameOf(t), '[ability]': abilityLabel(user)
           }));
         }
         break;
@@ -2037,7 +2035,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           for (const c of [...(context.roster || []), ...combatantsOf(context)]) if (c?.id) latest.set(c.id, c);
           const fallen = [...latest.values()].filter(c => c.id !== t.id && c.side === t.side && c.current_hp <= 0).length;
           t.fallen_allies = Math.min(fallen, params.max !== undefined ? Number(params.max) : 5);
-          if (t.fallen_allies > 0) result.badges.push(`👑 ${nameOf(t)}'s ${abilityName(t, 'Supreme Overlord')}: ${t.fallen_allies} fallen ${t.fallen_allies === 1 ? 'ally' : 'allies'}!`);
+          if (t.fallen_allies > 0) result.badges.push(`👑 ${nameOf(t)}'s ${abilityLabel(t, 'Supreme Overlord')}: ${t.fallen_allies} fallen ${t.fallen_allies === 1 ? 'ally' : 'allies'}!`);
         }
         break;
 
@@ -2049,7 +2047,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
             getEffectiveStat(t as any, k, undefined, false, false, true, false) > getEffectiveStat(t as any, best, undefined, false, false, true, false) ? k : best);
           result.statModifications.push({ targetId: t.id, stat, stages: params.stages !== undefined ? parseInt(params.stages) : 1 });
           const statLabel = stat.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-          result.badges.push(`🌀 ${nameOf(t)}'s ${abilityName(t, 'Beast Boost')} raised its highest stat, ${statLabel}!`);
+          result.badges.push(`🌀 ${nameOf(t)}'s ${abilityLabel(t, 'Beast Boost')} raised its highest stat, ${statLabel}!`);
         }
         break;
 
@@ -2134,7 +2132,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           for (const name of Object.keys(hazards)) {
             if (!hazards[name] || (wanted && !wanted.includes(norm(name)))) continue;
             delete hazards[name];
-            result.badges.push(fillLog(params.log_text || `🧹 The ${name} disappeared from the ${side}'s side!`, { '[name]': userName, '[ability]': abilityName(user) }));
+            result.badges.push(fillLog(params.log_text || `🧹 The ${name} disappeared from the ${side}'s side!`, { '[name]': userName, '[ability]': abilityLabel(user) }));
           }
         }
         break;
@@ -2170,7 +2168,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
           const values = field[`${side}SideConditionValues`] = field[`${side}SideConditionValues`] || {};
           values[name] = { value: evaluateFormula(String(params.value), user, user, context), source_id: user.id };
         }
-        result.badges.push(fillLog(params.log_text || `🌬️ ${name} started on the ${side}'s side!`, { '[name]': userName, '[ability]': abilityName(user) }));
+        result.badges.push(fillLog(params.log_text || `🌬️ ${name} started on the ${side}'s side!`, { '[name]': userName, '[ability]': abilityLabel(user) }));
         break;
       }
 
@@ -2256,7 +2254,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
             t.current_hp = Math.max(0, t.current_hp - recoil);
             result.damageDealt.push({ targetId: t.id, amount: recoil, isFlat: true });
           }
-          result.badges.push(`🛡️ ${t.name}'s ${abilityName(user, 'Disguise')} acted as a shield and was busted!`);
+          result.badges.push(`🛡️ ${t.name}'s ${abilityLabel(user, 'Disguise')} acted as a shield and was busted!`);
         }
         break;
 
@@ -2441,7 +2439,7 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
         checkDynamicProperty(t, state, 'mirror_armor')) {
       if (getStatStageValue(t.stat_stages || {}, stat) === -6) continue;
       if (cause.current_hp > 0) {
-        res.badges.push(`🪞 ${t.name}'s ${abilityName(t)} reflected the stat drop!`);
+        res.badges.push(`🪞 ${t.name}'s ${abilityLabel(t)} reflected the stat drop!`);
         res.statModifications.push({ targetId: cause.id, stat: mod.stat, stages, sourceId: t.id, source: 'mirror_armor' });
       }
       continue;
@@ -2554,14 +2552,14 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     if (giver && giver.current_hp > 0 && !app.params?.synchronized && ['brn', 'par', 'psn', 'tox'].includes(statusId(entry.type)) &&
         checkDynamicProperty(t, state, 'synchronize')) {
       res.statusApplications.push({ targetId: giver.id, status: app.status, sourceId: t.id, params: { synchronized: true } });
-      res.badges.push(`🔁 ${t.name}'s ${abilityName(t)} passed the ${entry.type} status back!`);
+      res.badges.push(`🔁 ${t.name}'s ${abilityLabel(t)} passed the ${entry.type} status back!`);
     }
     // PS poisonpuppeteer.onAnyAfterSetStatus: a poison from the holder's move also confuses (add_status_on_inflict)
     if (giver && giver.current_hp > 0 && app.moveCaused) {
       for (const p of getPassiveActionParameters(giver, state, 'add_status_on_inflict')) {
         if (p.parameters?.add_status && statusMatches(entry.type, p.parameters?.status)) {
           res.statusApplications.push({ targetId: t.id, status: p.parameters.add_status, sourceId: giver.id, params: {} });
-          res.badges.push(`🎭 ${giver.name}'s ${abilityName(giver)} acted on ${t.name}!`);
+          res.badges.push(`🎭 ${giver.name}'s ${abilityLabel(giver)} acted on ${t.name}!`);
         }
       }
     }

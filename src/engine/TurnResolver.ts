@@ -1,6 +1,7 @@
 import { calculateTurnPreview } from './TurnPreviewCalculator';
 import { berryBlocked, buildTurnOrder, getEffectiveSpeed, isSpeedReversed, speedContext } from './turnOrder';
 import {
+  abilityLabel,
   doesCombatantSuppressWeather,
   doesCombatantTrapOpponents,
   formatAbilityName,
@@ -182,7 +183,7 @@ function runTurn(
       c.status_conditions = c.status_conditions.filter((s: any) => !isImmuneToStatus(c, s.type, engineContext));
       if (c.status_conditions.length < originalLength) {
         statusUpdates[c.id] = c.status_conditions;
-        const abName = formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id);
+        const abName = abilityLabel(c);
         nextLogs.push(`🛡️ ${logName}'s ${abName} cured its status!`);
       }
     }
@@ -360,7 +361,7 @@ function runTurn(
         if (shadowTagOpponent) {
           isTrapped = true;
           const oppName = shadowTagOpponent.name || shadowTagOpponent.species_id;
-          const abName = formatAbilityName(shadowTagOpponent.ability?.name || shadowTagOpponent.custom_ability?.name || shadowTagOpponent.ability_id || 'Shadow Tag');
+          const abName = abilityLabel(shadowTagOpponent, 'Shadow Tag');
           nextLogs.push(`❌ ${actorLogName} is trapped by ${oppName}'s ${abName} and cannot switch!`);
         }
       }
@@ -598,7 +599,7 @@ function runTurn(
           const isActive = evaluateAllConditions(rule.conditions, c, evalContextCurr);
           
           if (wasActive && !isActive && !c.slow_start_ended_log) {
-            const abName = formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id);
+            const abName = abilityLabel(c);
             const defaultMsg = `✨ ${logName}'s ${abName} expired!`;
             let msg = resolveCustomAbilityLog(c, 'slow_start_end', defaultMsg, {
               '[name]': logName,
@@ -662,10 +663,10 @@ function runTurn(
           const cheekHeal = Math.floor(c.max_hp / 3) // PS cheekpouch.onEatItem: heal(baseMaxhp / 3);
           c.current_hp = Math.min(c.max_hp, c.current_hp + cheekHeal);
           hpUpdates[c.id] = c.current_hp;
-          const abName = formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id || 'Cheek Pouch');
+          const abName = abilityLabel(c, 'Cheek Pouch');
           nextLogs.push(`🐹 ${abName} restored additional HP! (+${cheekHeal} HP)`);
         }
-        const abChewName = formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id || 'Cud Chew');
+        const abChewName = abilityLabel(c, 'Cud Chew');
         nextLogs.push(`🐮 ${logName} ate its saved ${formatAbilityName(originalBerry)} via ${abChewName}!`);
       }
     });
@@ -681,7 +682,7 @@ function runTurn(
         if (c.held_item && String(c.held_item.id || c.held_item.name || '').toLowerCase().replace(/[^a-z0-9]/g, '') !== String(last).toLowerCase().replace(/[^a-z0-9]/g, '')) c.held_item = null;
         Object.assign(c, { held_item_id: last, held_item_consumed: false, item_lost: false });
         delete c.last_item;
-        const abName = formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id || 'Harvest');
+        const abName = abilityLabel(c, 'Harvest');
         const itemName = formatAbilityName(c.held_item_id || 'Berry');
         nextLogs.push(`🍎 ${logName}'s ${abName} harvested a ${itemName}!`);
       }
@@ -698,7 +699,7 @@ function runTurn(
       const from = pool.find((o: any) => o.id === pick) || pool[0];
       Object.assign(c, { held_item_id: from.last_item, held_item: null, held_item_consumed: false, item_lost: false });
       delete from.last_item;
-      nextLogs.push(`🎒 ${logName}'s ${formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id || 'Pickup')} found ${formatAbilityName(c.held_item_id)}!`);
+      nextLogs.push(`🎒 ${logName}'s ${abilityLabel(c, 'Pickup')} found ${formatAbilityName(c.held_item_id)}!`);
     });
 
     // Healer status curing (PS healer onResidualOrder 5, sub 3)
@@ -715,7 +716,7 @@ function runTurn(
         if (condIndex !== -1) {
           const removed = targetAlly.status_conditions.splice(condIndex, 1)[0];
           statusUpdates[targetAlly.id] = targetAlly.status_conditions;
-          const abName = formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id || 'Healer');
+          const abName = abilityLabel(c, 'Healer');
           nextLogs.push(`💖 ${logName}'s ${abName} cured ${targetAlly.name}'s ${removed.type}!`);
         }
       }

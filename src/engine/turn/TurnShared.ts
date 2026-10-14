@@ -1,5 +1,6 @@
 import { broadcastBattleEvent, evaluateAllConditions, itemUsedUp, runRules, suppressingSecondaries } from '../rules/RuleEvaluator';
 import {
+  abilityLabel,
   formatAbilityName,
   checkDynamicProperty,
   getPassiveActionParameters,
@@ -246,7 +247,7 @@ export function triggerEmergencyExit(c: any, previousHp: number | undefined, pen
     statStages: { ...c.stat_stages },
     substituteHp: c.substitute_hp
   });
-  const abName = formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id || 'Emergency Exit');
+  const abName = abilityLabel(c, 'Emergency Exit');
   nextLogs.push(`🏃 ${c.name}'s ${abName} activated! It prepared to pivot out!`);
 }
 
@@ -348,13 +349,13 @@ export function checkAndTriggerHPMilestones(
             const cheekHeal = Math.floor(c.max_hp / 3) // PS cheekpouch.onEatItem: heal(baseMaxhp / 3);
             c.current_hp = Math.min(c.max_hp, c.current_hp + cheekHeal);
             hpUpdates[c.id] = c.current_hp;
-            const abName = formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id || 'Cheek Pouch');
+            const abName = abilityLabel(c, 'Cheek Pouch');
             nextLogs.push(`🐹 ${abName} restored additional HP! (+${cheekHeal} HP)`);
           }
           if (checkDynamicProperty(c, engineContext, 'cud_chew_active')) {
             c.cud_chew_berry = originalItem;
             c.cud_chew_turn = (session.round || 1) + 1;
-            const abName = formatAbilityName(c.ability?.name || c.custom_ability?.name || c.ability_id || 'Cud Chew');
+            const abName = abilityLabel(c, 'Cud Chew');
             nextLogs.push(`🐮 ${c.name} saved the digested ${formatAbilityName(originalItem)} for later with ${abName}!`);
           }
         }
