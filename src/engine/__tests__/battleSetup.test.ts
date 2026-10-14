@@ -70,7 +70,7 @@ describe('getMultiHitRange', () => {
   });
 
   it('fixes Water Shuriken at 3 hits for Ash-Greninja', () => {
-    expect(getMultiHitRange('Water Shuriken', mon('g', { species_id: 'greninja-ash' }))).toEqual({ isMultiHit: true, minHits: 3, maxHits: 3, hitCount: 3 });
+    expect(getMultiHitRange('Water Shuriken', mon('g', { species_id: 'greninja-ash', ability_id: 'battle-bond' }))).toEqual({ isMultiHit: true, minHits: 3, maxHits: 3, hitCount: 3 });
   });
 });
 

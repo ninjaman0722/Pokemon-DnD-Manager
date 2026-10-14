@@ -133,7 +133,7 @@ describe('homebrew parity for engine properties', () => {
 
   describe('move overrides', () => {
     it('move_override: Water Shuriken hits 3 times only as Ash-Greninja (conditions gate the override)', () => {
-      expect(getMultiHitRange('water-shuriken', mon('a', { species_id: 'greninja-ash' })).maxHits).toBe(3);
+      expect(getMultiHitRange('water-shuriken', mon('a', { species_id: 'greninja-ash', ability_id: 'battle-bond' })).maxHits).toBe(3);
       expect(getMultiHitRange('water-shuriken', mon('a', { species_id: 'greninja' })).maxHits).toBe(5);
     });
 
