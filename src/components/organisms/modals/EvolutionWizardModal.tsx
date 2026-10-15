@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Loader2, Sparkles, CheckCircle } from 'lucide-react';
 import type { PokemonInstance } from '../../../schema';
-import { fetchEvolutionOptions, fetchPokemonData } from '../../../utils/pokeApi';
+import { fetchEvolutionOptions } from '../../../utils/pokeApi/evolution';
+import { fetchPokemonData } from '../../../utils/pokeApi/pokemon';
 import { Sprite } from '../../atoms/PokemonSprite';
 import { Modal } from '../../atoms/Modal';
 import { Typography } from '../../atoms/Typography';

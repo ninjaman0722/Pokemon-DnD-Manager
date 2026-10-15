@@ -4,7 +4,7 @@ import { Typography } from '../../atoms/Typography';
 import { Button } from '../../atoms/Button';
 import { Select } from '../../atoms/Select';
 import { Badge } from '../../atoms/Badge';
-import { fetchPokemonData } from '../../../utils/pokeApi';
+import { fetchPokemonData } from '../../../utils/pokeApi/pokemon';
 import { TYPE_COLORS } from '../../../utils/constants';
 import { Trash2 } from 'lucide-react';
 

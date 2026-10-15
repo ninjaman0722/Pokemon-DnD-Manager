@@ -17,10 +17,8 @@ vi.mock('firebase/firestore', () => ({
   onSnapshot: (ref: any, cb: any, err?: any) => mockOnSnapshot(ref, cb, err),
 }));
 vi.mock('../../firebase/config', () => ({ db: { mockDb: true } }));
-vi.mock('../../utils/pokeApi', () => ({
-  fetchItemList: vi.fn(async () => ['potion', 'poke-ball']),
-  fetchTypes: vi.fn(async () => ['fire', 'water']),
-}));
+vi.mock('../../utils/pokeApi/items', () => ({ fetchItemList: vi.fn(async () => ['potion', 'poke-ball']) }));
+vi.mock('../../utils/pokeApi/pokemon', () => ({ fetchTypes: vi.fn(async () => ['fire', 'water']) }));
 
 const docs = (...names: (string | undefined)[]) => ({
   docs: names.map((name, i) => ({ id: `doc-${i}`, data: () => (name ? { name } : {}) })),

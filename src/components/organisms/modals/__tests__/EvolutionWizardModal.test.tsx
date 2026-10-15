@@ -1,12 +1,11 @@
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import EvolutionWizardModal from '../EvolutionWizardModal';
-import { fetchEvolutionOptions, fetchPokemonData } from '../../../../utils/pokeApi';
+import { fetchEvolutionOptions } from '../../../../utils/pokeApi/evolution';
+import { fetchPokemonData } from '../../../../utils/pokeApi/pokemon';
 
-vi.mock('../../../../utils/pokeApi', () => ({
-  fetchEvolutionOptions: vi.fn(),
-  fetchPokemonData: vi.fn()
-}));
+vi.mock('../../../../utils/pokeApi/evolution', () => ({ fetchEvolutionOptions: vi.fn() }));
+vi.mock('../../../../utils/pokeApi/pokemon', () => ({ fetchPokemonData: vi.fn() }));
 
 describe('EvolutionWizardModal', () => {
   const dummyPokemon: any = {

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Search, Plus, Edit3, Trash2 } from 'lucide-react';
 import PokemonEditor from './PokemonEditor';
 import { getCustomList, deleteCustom } from '../../../firebase/db';
-import { clearCustomPokemonCache } from '../../../utils/pokeApi';
+import { clearCustomPokemonCache } from '../../../utils/pokeApi/cache';
 import { Card } from '../../../components/atoms/Card';
 import { Typography } from '../../../components/atoms/Typography';
 import { Button } from '../../../components/atoms/Button';

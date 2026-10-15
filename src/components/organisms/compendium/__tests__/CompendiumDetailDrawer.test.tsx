@@ -1,11 +1,9 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { CompendiumDetailDrawer } from '../CompendiumDetailDrawer';
-import { fetchEvolutionTree } from '../../../../utils/pokeApi';
+import { fetchEvolutionTree } from '../../../../utils/pokeApi/evolution';
 
-vi.mock('../../../../utils/pokeApi', () => ({
-  fetchEvolutionTree: vi.fn(),
-}));
+vi.mock('../../../../utils/pokeApi/evolution', () => ({ fetchEvolutionTree: vi.fn() }));
 
 describe('CompendiumDetailDrawer - Evolution Tree & Selection Navigation', () => {
   const defaultProps = {

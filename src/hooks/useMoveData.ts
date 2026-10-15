@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fetchMoveData } from '../utils/pokeApi';
+import { fetchMoveData } from '../utils/pokeApi/moves';
 
 /** Move details keyed by move id, fetched once per id. Missing entries are still loading (or failed). */
 export function useMoveData(moveIds: (string | null)[] | undefined) {

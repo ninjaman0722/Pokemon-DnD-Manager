@@ -10,7 +10,7 @@ import { InventoryGrid } from '../components/organisms/InventoryGrid';
 
 import { HoverSummarySidebar } from '../components/organisms/HoverSummarySidebar';
 
-import { fetchItemData } from '../utils/pokeApi';
+import { fetchItemData } from '../utils/pokeApi/items';
 import { applyInventoryDelta } from '../utils/inventory';
 import { applyPokemonItemEffect, calculateGiveItemUpdates } from '../utils/pokemonUtils';
 

@@ -113,10 +113,8 @@ vi.mock('../../firebase/db', () => ({
   updatePokemon: vi.fn()
 }));
 
-vi.mock('../../utils/pokeApi', () => ({
-  fetchMoveData: vi.fn(async (name: string) => ({ name, type: 'water', category: 'physical', power: 30, accuracy: 95, target: 'selected-pokemon' })),
-  fetchPokemonData: vi.fn(async () => ({}))
-}));
+vi.mock('../../utils/pokeApi/moves', () => ({ fetchMoveData: vi.fn(async (name: string) => ({ name, type: 'water', category: 'physical', power: 30, accuracy: 95, target: 'selected-pokemon' })) }));
+vi.mock('../../utils/pokeApi/pokemon', () => ({ fetchPokemonData: vi.fn(async () => ({})) }));
 
 // Mock PokemonCombatCard
 vi.mock('../../components/organisms/PokemonCombatCard', () => ({
@@ -175,7 +173,7 @@ describe('DMBattlePage Integration', () => {
   });
 
   it("tells the DM when a move's data fails to load instead of using a stand-in move (CLEANUP_PLAN answer 4)", async () => {
-    const { fetchMoveData } = await import('../../utils/pokeApi');
+    const { fetchMoveData } = await import('../../utils/pokeApi/moves');
     vi.mocked(fetchMoveData).mockRejectedValueOnce(new Error('PokéAPI is down'));
     render(<DMBattlePage />);
     await act(async () => { fireEvent.click(screen.getByText('Use Triple Dive')); });

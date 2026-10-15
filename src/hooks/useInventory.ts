@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
-import { fetchItemList, fetchMoveData, fetchItemData, fetchPokemonLearnset, fetchItemCategories, fetchItemPockets } from '../utils/pokeApi';
+import { fetchItemList, fetchItemData, fetchItemCategories, fetchItemPockets } from '../utils/pokeApi/items';
+import { fetchMoveData } from '../utils/pokeApi/moves';
+import { fetchPokemonLearnset } from '../utils/pokeApi/pokemon';
 import { TM_DICTIONARY } from '../constants/tms';
 import type { InventoryItem, PokemonInstance, Trainer } from '../schema';
 

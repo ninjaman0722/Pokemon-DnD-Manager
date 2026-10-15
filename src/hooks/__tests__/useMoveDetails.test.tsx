@@ -7,7 +7,7 @@ const fetchMoveData = vi.fn(async (name: string, _campaignId?: string): Promise<
   if (name === 'surf') throw new Error('404 Not Found');
   return { name, type: 'normal', power: 40 };
 });
-vi.mock('../../utils/pokeApi', () => ({ fetchMoveData: (name: string, campaignId?: string) => fetchMoveData(name, campaignId) }));
+vi.mock('../../utils/pokeApi/moves', () => ({ fetchMoveData: (name: string, campaignId?: string) => fetchMoveData(name, campaignId) }));
 
 describe('useMoveDetails (CLEANUP_PLAN 2.11, answer 4)', () => {
   it('loads each move once with the campaign, and reports a failed one instead of faking it', async () => {

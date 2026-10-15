@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fetchCached, fetchEvolutionTree, fetchMoveData, fetchPokemonData } from '../pokeApi';
+import { fetchCached } from '../pokeApi/cache';
+import { fetchEvolutionTree } from '../pokeApi/evolution';
+import { fetchMoveData } from '../pokeApi/moves';
+import { fetchPokemonData } from '../pokeApi/pokemon';
 import { getCustomList } from '../../firebase/db';
 
 vi.mock('../../firebase/db', () => ({

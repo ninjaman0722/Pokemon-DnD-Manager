@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Loader2, Plus, Sparkles, ChevronDown, ChevronRight, ArrowLeft } from 'lucide-react';
-import { fetchPokemonList, fetchPokemonData, fetchNatures, fetchMoveList, fetchItemList } from '../../../utils/pokeApi';
+import { fetchPokemonList, fetchPokemonData, fetchNatures } from '../../../utils/pokeApi/pokemon';
+import { fetchMoveList } from '../../../utils/pokeApi/moves';
+import { fetchItemList } from '../../../utils/pokeApi/items';
 import type { PokemonInstance } from '../../../schema';
 import { useFirebaseSync } from '../../../hooks/useFirebaseSync';
 import { getCustomList } from '../../../firebase/db';

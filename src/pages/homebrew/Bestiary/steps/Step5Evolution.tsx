@@ -6,7 +6,9 @@ import { Button } from '../../../../components/atoms/Button';
 import { Input } from '../../../../components/atoms/Input';
 import { NumberInput } from '../../../../components/atoms/NumberInput';
 import { Select } from '../../../../components/atoms/Select';
-import { fetchPokemonList, fetchItemList, fetchMoveList } from '../../../../utils/pokeApi';
+import { fetchPokemonList } from '../../../../utils/pokeApi/pokemon';
+import { fetchItemList } from '../../../../utils/pokeApi/items';
+import { fetchMoveList } from '../../../../utils/pokeApi/moves';
 import AutocompleteInput from '../../../../components/molecules/AutocompleteInput';
 
 export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any) {

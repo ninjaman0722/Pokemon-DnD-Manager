@@ -11,7 +11,7 @@ import { Button } from '../../../components/atoms/Button';
 import { Badge } from '../../../components/atoms/Badge';
 import { TYPE_COLORS } from '../../../utils/constants';
 import { saveCustom } from '../../../firebase/db';
-import { clearCustomPokemonCache } from '../../../utils/pokeApi';
+import { clearCustomPokemonCache } from '../../../utils/pokeApi/cache';
 import { showAlert } from '../../../store/zustand/useDialogStore';
 
 const VERSION_PRIORITY = [

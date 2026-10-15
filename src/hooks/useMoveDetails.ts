@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { fetchMoveData } from '../utils/pokeApi';
+import { fetchMoveData } from '../utils/pokeApi/moves';
 
 /**
  * Loads move data (PokéAPI + Showdown, or the campaign's homebrew moves) for the battle pages. Moves are fetched once

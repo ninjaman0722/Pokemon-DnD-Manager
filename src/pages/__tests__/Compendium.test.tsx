@@ -113,7 +113,7 @@ vi.mock('../../hooks/useFirebaseSync', () => {
 });
 
 // Mock API utilities
-vi.mock('../../utils/pokeApi', () => ({
+vi.mock('../../utils/pokeApi/pokemon', () => ({
   fetchPokemonList: vi.fn(async (limit, campaignId) => {
     if (mockPokeApiOverrides.fetchPokemonList) {
       return mockPokeApiOverrides.fetchPokemonList(limit, campaignId);
@@ -246,6 +246,18 @@ vi.mock('../../utils/pokeApi', () => ({
       tabletop_mechanics: { grid_movement: 30, catch_dc_base: 15 }
     };
   }),
+  fetchAbilityData: vi.fn(async (name) => {
+    if (mockPokeApiOverrides.fetchAbilityData) {
+      return mockPokeApiOverrides.fetchAbilityData(name);
+    }
+    return {
+      id: name,
+      name: name.replace(/-/g, ' '),
+      effect_text: 'Has a special effect.'
+    };
+  })
+}));
+vi.mock('../../utils/pokeApi/items', () => ({
   fetchItemList: vi.fn(async () => {
     if (mockPokeApiOverrides.fetchItemList) {
       return mockPokeApiOverrides.fetchItemList();
@@ -265,7 +277,9 @@ vi.mock('../../utils/pokeApi', () => ({
       availability: 'Standard Shop',
       effect_text: 'A device for catching wild Pokémon.'
     };
-  }),
+  })
+}));
+vi.mock('../../utils/pokeApi/moves', () => ({
   fetchMoveList: vi.fn(async () => {
     if (mockPokeApiOverrides.fetchMoveList) {
       return mockPokeApiOverrides.fetchMoveList();
@@ -285,17 +299,9 @@ vi.mock('../../utils/pokeApi', () => ({
       pp: 35,
       effect_text: 'A physical attack.'
     };
-  }),
-  fetchAbilityData: vi.fn(async (name) => {
-    if (mockPokeApiOverrides.fetchAbilityData) {
-      return mockPokeApiOverrides.fetchAbilityData(name);
-    }
-    return {
-      id: name,
-      name: name.replace(/-/g, ' '),
-      effect_text: 'Has a special effect.'
-    };
-  }),
+  })
+}));
+vi.mock('../../utils/pokeApi/evolution', () => ({
   fetchEvolutionTree: vi.fn(async (speciesName, campaignId) => {
     if (mockPokeApiOverrides.fetchEvolutionTree) {
       return mockPokeApiOverrides.fetchEvolutionTree(speciesName, campaignId);

@@ -1,0 +1,84 @@
+// Items, pockets and categories from PokéAPI or the campaign's custom items.
+
+import { fetchCached } from './cache';
+import { getCustomList } from '../../firebase/db';
+
+export const fetchItemList = async (limit = 2000, campaignId?: string) => {
+  try {
+    const data = await fetchCached(`https://pokeapi.co/api/v2/item?limit=${limit}`);
+    const officialItems = data.results
+      .map((i: { name: string, url: string }) => i.name)
+      .filter((name: string) => !name.match(/^(tm|tr|hm)\d+/i));
+
+    let list = officialItems;
+    if (campaignId) {
+      const customItems = await getCustomList(campaignId, 'items');
+      const customNames = customItems.map((i: any) => i.name);
+      list = [...new Set([...customNames, ...officialItems])];
+    }
+    return list.sort((a, b) => a.localeCompare(b));
+  } catch (error) {
+    console.error("Failed to fetch item list", error);
+    return [];
+  }
+};
+
+export const fetchItemData = async (name: string, campaignId?: string) => {
+  try {
+    const cleanName = name.toLowerCase().trim();
+    if (campaignId) {
+      const customItems = await getCustomList(campaignId, 'items');
+      const customItem = customItems.find((i: any) => i.name.toLowerCase() === cleanName || i.id.toLowerCase() === cleanName);
+      if (customItem) {
+        return {
+          id: customItem.id,
+          name: customItem.name,
+          sprite_url: customItem.sprite_url,
+          category: customItem.category,
+          effect_text: customItem.effect_text,
+          modifiers: customItem.modifiers,
+          triggers: customItem.triggers
+        };
+      }
+    }
+
+    const data = await fetchCached(`https://pokeapi.co/api/v2/item/${cleanName.replace(/\s/g, '-')}`);
+    return {
+      id: data.name,
+      name: data.name.replace(/-/g, ' '),
+      sprite_url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${data.name}.png`,
+      category: data.category.name,
+      effect_text: data.effect_entries.find((e: any) => e.language.name === 'en')?.short_effect || ""
+    };
+  } catch (error) {
+    console.error("Error fetching item data:", error);
+    throw error;
+  }
+};
+
+export const fetchItemPockets = async () => {
+  try {
+    const data = await fetchCached(`https://pokeapi.co/api/v2/item-pocket?limit=20`);
+    return data.results.map((p: { name: string, url: string }) => p.name);
+  } catch (error) {
+    console.error("Error fetching item pockets:", error);
+    return [];
+  }
+};
+
+export const fetchItemCategories = async () => {
+  try {
+    const data = await fetchCached(`https://pokeapi.co/api/v2/item-category?limit=100`);
+    
+    return Promise.all(data.results.map(async (c: { name: string, url: string }) => {
+      const catData = await fetchCached(c.url);
+      return {
+        name: catData.name,
+        pocket: catData.pocket.name
+      };
+    }));
+  } catch (error) {
+    console.error("Error fetching item categories:", error);
+    return [];
+  }
+};

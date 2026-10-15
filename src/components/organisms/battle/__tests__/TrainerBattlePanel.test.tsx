@@ -4,7 +4,7 @@ import { TrainerBattlePanel } from '../TrainerBattlePanel';
 import type { Trainer, PokemonInstance } from '../../../../schema';
 
 // Mock fetchMoveData
-vi.mock('../../../../utils/pokeApi', () => ({
+vi.mock('../../../../utils/pokeApi/moves', () => ({
   fetchMoveData: vi.fn().mockImplementation(async (name: string) => ({
     name,
     type: 'normal',

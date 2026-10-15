@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Save } from 'lucide-react';
 import type { PokemonInstance, Trainer } from '../../../../schema';
-import { fetchMoveData, fetchAbilityData, fetchSpeciesData, fetchPokemonLearnset, fetchEvolutionOptions, fetchItemList } from '../../../../utils/pokeApi';
+import { fetchMoveData } from '../../../../utils/pokeApi/moves';
+import { fetchAbilityData, fetchSpeciesData, fetchPokemonLearnset } from '../../../../utils/pokeApi/pokemon';
+import { fetchEvolutionOptions } from '../../../../utils/pokeApi/evolution';
+import { fetchItemList } from '../../../../utils/pokeApi/items';
 import EvolutionWizardModal from '../EvolutionWizardModal';
 import { PokemonInfoTab } from '../../PokemonInfoTab';
 import { PokemonStatsTab } from '../../PokemonStatsTab';

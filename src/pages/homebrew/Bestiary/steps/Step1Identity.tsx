@@ -7,7 +7,7 @@ import { Input } from '../../../../components/atoms/Input';
 import { Modal } from '../../../../components/atoms/Modal';
 import { Badge } from '../../../../components/atoms/Badge';
 import { Checkbox } from '../../../../components/atoms/Checkbox';
-import { fetchPokemonList } from '../../../../utils/pokeApi';
+import { fetchPokemonList } from '../../../../utils/pokeApi/pokemon';
 import AutocompleteInput from '../../../../components/molecules/AutocompleteInput';
 
 const POKEMON_TYPES = [

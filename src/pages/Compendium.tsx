@@ -8,16 +8,10 @@ import {
 import { useAuthStore } from '../store/zustand/useAuthStore';
 import { useFirebaseSync } from '../hooks/useFirebaseSync';
 import { getCustomList, updateCampaignBlacklist, updateCampaignSpawnRarity, updateCampaignItemEconomics, updateCampaignBiomeOverride, updateCampaignMoveRestraint } from '../firebase/db';
-import { 
-  fetchPokemonListWithIds, 
-  fetchPokemonData, 
-  fetchSpeciesAndEvolutionChain,
-  fetchItemList, 
-  fetchItemData,
-  fetchMoveList,
-  fetchMoveData, 
-  fetchAbilityData 
-} from '../utils/pokeApi';
+import { fetchPokemonListWithIds, fetchPokemonData, fetchAbilityData } from '../utils/pokeApi/pokemon';
+import { fetchSpeciesAndEvolutionChain } from '../utils/pokeApi/evolution';
+import { fetchItemList, fetchItemData } from '../utils/pokeApi/items';
+import { fetchMoveList, fetchMoveData } from '../utils/pokeApi/moves';
 import { Card } from '../components/atoms/Card';
 import { Typography } from '../components/atoms/Typography';
 import { Button } from '../components/atoms/Button';

@@ -5,7 +5,7 @@ import { Sprite } from '../../atoms/PokemonSprite';
 import { Typography } from '../../atoms/Typography';
 import { Badge } from '../../atoms/Badge';
 import { Modal } from '../../atoms/Modal';
-import { fetchMoveData } from '../../../utils/pokeApi';
+import { fetchMoveData } from '../../../utils/pokeApi/moves';
 import { useMoveDetails } from '../../../hooks/useMoveDetails';
 import { useTargeting } from '../../../hooks/useTargeting';
 import { useCustomAbilities } from '../../../hooks/useCustomAbilities';

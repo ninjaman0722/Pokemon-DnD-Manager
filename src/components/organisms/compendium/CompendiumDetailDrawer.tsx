@@ -7,7 +7,7 @@ import { Typography } from '../../atoms/Typography';
 import { Select } from '../../atoms/Select';
 import { Input } from '../../atoms/Input';
 import { TypeBadge } from '../../atoms/TypeBadge';
-import { fetchEvolutionTree } from '../../../utils/pokeApi';
+import { fetchEvolutionTree } from '../../../utils/pokeApi/evolution';
 import { Checkbox } from '../../atoms/Checkbox';
 
 const TYPE_BG_GRADIENTS: Record<string, string> = {

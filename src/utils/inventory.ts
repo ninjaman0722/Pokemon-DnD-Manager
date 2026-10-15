@@ -1,4 +1,4 @@
-import { fetchItemData } from './pokeApi';
+import { fetchItemData } from './pokeApi/items';
 
 /**
  * Applies the items an edit used up (positive quantity) or handed back (negative quantity)

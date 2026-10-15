@@ -1,17 +1,17 @@
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useInventory } from '../useInventory';
-import { fetchItemList, fetchItemData, fetchItemCategories, fetchItemPockets } from '../../utils/pokeApi';
+import { fetchItemList, fetchItemData, fetchItemCategories, fetchItemPockets } from '../../utils/pokeApi/items';
 import type { Trainer, PokemonInstance } from '../../schema';
 
-vi.mock('../../utils/pokeApi', () => ({
+vi.mock('../../utils/pokeApi/items', () => ({
   fetchItemList: vi.fn(),
-  fetchMoveData: vi.fn(),
   fetchItemData: vi.fn(),
-  fetchPokemonLearnset: vi.fn(),
   fetchItemCategories: vi.fn(),
   fetchItemPockets: vi.fn()
 }));
+vi.mock('../../utils/pokeApi/moves', () => ({ fetchMoveData: vi.fn() }));
+vi.mock('../../utils/pokeApi/pokemon', () => ({ fetchPokemonLearnset: vi.fn() }));
 
 describe('useInventory', () => {
   const dummyTrainer = {

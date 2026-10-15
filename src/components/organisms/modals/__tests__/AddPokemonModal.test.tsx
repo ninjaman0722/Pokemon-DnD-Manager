@@ -1,16 +1,16 @@
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import AddPokemonModal from '../AddPokemonModal';
-import { fetchPokemonList, fetchPokemonData, fetchNatures } from '../../../../utils/pokeApi';
+import { fetchPokemonList, fetchPokemonData, fetchNatures } from '../../../../utils/pokeApi/pokemon';
 import { getCustomList } from '../../../../firebase/db';
 
-vi.mock('../../../../utils/pokeApi', () => ({
+vi.mock('../../../../utils/pokeApi/pokemon', () => ({
   fetchPokemonList: vi.fn(),
   fetchPokemonData: vi.fn(),
-  fetchNatures: vi.fn(),
-  fetchMoveList: vi.fn(),
-  fetchItemList: vi.fn()
+  fetchNatures: vi.fn()
 }));
+vi.mock('../../../../utils/pokeApi/moves', () => ({ fetchMoveList: vi.fn() }));
+vi.mock('../../../../utils/pokeApi/items', () => ({ fetchItemList: vi.fn() }));
 
 vi.mock('../../../../hooks/useFirebaseSync', () => ({
   useFirebaseSync: vi.fn(() => ({ data: { blacklist: {} } }))

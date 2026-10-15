@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { fetchItemList, fetchTypes } from '../utils/pokeApi';
+import { fetchItemList } from '../utils/pokeApi/items';
+import { fetchTypes } from '../utils/pokeApi/pokemon';
 import { fieldOptions } from '../engine/fieldOptions';
 
 type Source = 'weather' | 'status' | 'type' | 'item' | 'hazard' | 'move_category' | 'terrain';
