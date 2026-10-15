@@ -28,7 +28,7 @@ const AppWrapper = () => {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <StyledEngineProvider injectFirst>
+    <StyledEngineProvider enableCssLayer>
       <AppWrapper />
     </StyledEngineProvider>
   </StrictMode>,

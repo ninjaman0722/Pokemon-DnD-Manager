@@ -1,3 +1,6 @@
+/* MUI (emotion) styles go in the `mui` layer, below Tailwind's utilities, so className utilities win. Without it,
+   unlayered MUI CSS beats every layered Tailwind v4 utility. */
+@layer theme, base, mui, components, utilities;
 @import "tailwindcss";
 
 @theme {
