@@ -476,7 +476,7 @@ export default function DMBattlePage() {
             variant="primary"
             onClick={() => setShowResolutionModal(true)}
             disabled={activeCombatants.length === 0 || Object.keys(session?.queued_actions || {}).length === 0 || queuedMovesUnloaded}
-            className={`px-5 py-2.5 text-xs font-bold bg-gradient-to-r from-red-600 via-orange-500 to-red-600 border-none hover:from-red-500 hover:to-orange-500 text-white shadow-md relative overflow-hidden group uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-all duration-300 ${
+            className={`px-5 py-2.5 text-xs font-bold bg-gradient-to-r from-alert-600 via-ember-500 to-alert-600 border-none hover:from-alert-500 hover:to-ember-500 text-white shadow-md relative overflow-hidden group uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-all duration-300 ${
               allActionsQueued 
                 ? 'animate-pulse ring-2 ring-[var(--color-danger)] shadow-[var(--shadow-card)] border-[var(--color-danger)] scale-[1.02]' 
                 : 'opacity-85 hover:opacity-100'
@@ -500,14 +500,14 @@ export default function DMBattlePage() {
 
           {/* VTT Interactive Targeting Banner */}
           {targetingInfo.isActive && (
-            <div className="mb-6 p-4 bg-gradient-to-r from-amber-600/90 via-yellow-500/90 to-amber-600/90 border-2 border-amber-400 backdrop-blur-md rounded-2xl shadow-[var(--shadow-card)] flex justify-between items-center px-6 max-w-7xl mx-auto w-full animate-in fade-in slide-in-from-top-4 duration-300 relative z-30 flex-wrap gap-4">
+            <div className="mb-6 p-4 bg-gradient-to-r from-highlight-600/90 via-star-500/90 to-highlight-600/90 border-2 border-highlight-400 backdrop-blur-md rounded-2xl shadow-[var(--shadow-card)] flex justify-between items-center px-6 max-w-7xl mx-auto w-full animate-in fade-in slide-in-from-top-4 duration-300 relative z-30 flex-wrap gap-4">
               <div className="flex items-center gap-3 flex-wrap">
                 <Typography component="span" className="flex h-3 w-3 relative">
                   <strong className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--color-danger)] opacity-75"></strong>
                   <strong className="relative inline-flex rounded-full h-3 w-3 bg-[var(--color-danger)]"></strong>
                 </Typography>
                 <Typography variant="h3" className="text-[var(--text-core)] font-extrabold tracking-wide uppercase text-sm md:text-base flex items-center gap-2">
-                  🎯 Targeting Mode: Select Target(s) for <strong className="underline decoration-2 decoration-red-600 capitalize font-black">{targetingInfo.moveName.replace(/-/g, ' ')}</strong>
+                  🎯 Targeting Mode: Select Target(s) for <strong className="underline decoration-2 decoration-alert-600 capitalize font-black">{targetingInfo.moveName.replace(/-/g, ' ')}</strong>
                 </Typography>
                 {targetingInfo.hits > 0 && (
                   <div className="flex items-center gap-2 bg-[var(--bg-surface)]/40 px-3 py-1.5 rounded-xl border border-white/10 shrink-0">
@@ -687,7 +687,7 @@ export default function DMBattlePage() {
                           {queuedAction ? (
                             <Typography component="span" className="w-2 h-2 rounded-full bg-[var(--color-success)] animate-pulse" title="Move Queued" />
                           ) : (
-                            <Typography component="span" className="w-2 h-2 rounded-full bg-amber-500" title="Awaiting action" />
+                            <Typography component="span" className="w-2 h-2 rounded-full bg-highlight-500" title="Awaiting action" />
                           )}
                         </div>
                       </div>

@@ -158,7 +158,7 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                       })}
                     />
                     <div className="flex items-center gap-2">
-                      <Wind size={16} className="text-cyan-400" />
+                      <Wind size={16} className="text-frost-400" />
                       <Typography variant="body" className="font-bold">Fly Speed</Typography>
                     </div>
                   </label>
@@ -220,7 +220,7 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                       })}
                     />
                     <div className="flex items-center gap-2">
-                      <Mountain size={16} className="text-yellow-600" />
+                      <Mountain size={16} className="text-star-600" />
                       <Typography variant="body" className="font-bold">Burrow Speed</Typography>
                     </div>
                   </label>
@@ -343,7 +343,7 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
                       aria-label="Ultra Beast status modifier"
                       color="danger"
                     />
-                    <Typography component="span" className="font-semibold text-purple-400">👾 Ultra Beast</Typography>
+                    <Typography component="span" className="font-semibold text-arcane-400">👾 Ultra Beast</Typography>
                   </label>
                 </div>
 

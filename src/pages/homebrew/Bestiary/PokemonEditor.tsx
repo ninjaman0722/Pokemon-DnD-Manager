@@ -499,7 +499,7 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
                   </div>
                   <div>
                     <Typography variant="label" className="block">Speed</Typography>
-                    <Typography variant="body" className="font-mono font-bold text-cyan-400">{pokemon.tabletop_mechanics.grid_movement}ft</Typography>
+                    <Typography variant="body" className="font-mono font-bold text-frost-400">{pokemon.tabletop_mechanics.grid_movement}ft</Typography>
                   </div>
                   <div>
                     <Typography variant="label" className="block">Moves</Typography>

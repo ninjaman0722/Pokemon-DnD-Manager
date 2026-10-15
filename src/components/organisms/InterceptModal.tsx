@@ -237,13 +237,13 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
 
         {/* Footer actions */}
         <div className="border-t border-[var(--border-subtle)] pt-6 mt-4">
-          <div className="bg-[var(--bg-surface)]/80 rounded-xl border border-amber-500/30 p-4 mb-6 shadow-[var(--shadow-card)] relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-1 h-full bg-amber-500 shadow-[var(--shadow-card)]"></div>
+          <div className="bg-[var(--bg-surface)]/80 rounded-xl border border-highlight-500/30 p-4 mb-6 shadow-[var(--shadow-card)] relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-1 h-full bg-highlight-500 shadow-[var(--shadow-card)]"></div>
             <Typography variant="label" color="warning" className="text-center flex flex-col items-center justify-center gap-1 font-sans relative z-10">
-              <strong className="flex items-center gap-2 text-orange-400 font-black tracking-widest text-sm uppercase mb-1">
+              <strong className="flex items-center gap-2 text-ember-400 font-black tracking-widest text-sm uppercase mb-1">
                 <Shield size={16}/> Action Resolution Required
               </strong>
-              <strong className="text-2xl text-amber-400 font-black drop-shadow-[var(--shadow-card)]">
+              <strong className="text-2xl text-highlight-400 font-black drop-shadow-[var(--shadow-card)]">
                 🎯 Move Accuracy: {intercept.move.accuracy ?? 100}%
               </strong>
             </Typography>
@@ -270,7 +270,7 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
                 });
                 onResolve(results);
               }}
-              className="flex-1 py-4 text-lg font-bold bg-gradient-to-r from-[var(--color-primary)] to-blue-400 border-none relative overflow-hidden group shadow-lg shadow-[var(--shadow-card)]/20"
+              className="flex-1 py-4 text-lg font-bold bg-gradient-to-r from-[var(--color-primary)] to-ocean-400 border-none relative overflow-hidden group shadow-lg shadow-[var(--shadow-card)]/20"
             >
               {missingRolls ? 'Roll for damage first (85–100)' : 'Apply Action Resolutions'}
             </Button>

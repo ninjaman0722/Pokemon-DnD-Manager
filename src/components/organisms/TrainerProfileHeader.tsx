@@ -89,7 +89,7 @@ export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
           <div>
             <Typography variant="h2" className="flex items-center gap-2">
-              <Crown className="text-yellow-400" size={28} />
+              <Crown className="text-star-400" size={28} />
               {selectedTrainer.name}
             </Typography>
             <div className="flex items-center gap-4 mt-2">
@@ -97,7 +97,7 @@ export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
                 <Shield size={14} className="text-[var(--color-primary)]" /> {selectedTrainer.role || 'No Role'}
               </Typography>
               <Typography variant="body" color="subtle" className="flex items-center gap-1 bg-[var(--bg-surface)] px-3 py-1 rounded-full text-sm border border-[var(--border-subtle)] font-mono">
-                <strong className="text-yellow-400 font-bold">₽</strong> {selectedTrainer.money?.toLocaleString() || 0}
+                <strong className="text-star-400 font-bold">₽</strong> {selectedTrainer.money?.toLocaleString() || 0}
               </Typography>
             </div>
           </div>
@@ -116,7 +116,7 @@ export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
         </button>
         <button 
           onClick={() => setRosterView('BOX')}
-          className={`px-6 py-2.5 rounded-t-xl font-bold flex items-center gap-2 border-t border-x transition-all ${rosterView === 'BOX' ? 'bg-[var(--bg-surface)] text-yellow-400 border-[var(--border-subtle)] shadow-inner' : 'text-[var(--text-core)] opacity-70 hover:opacity-100 hover:bg-[var(--bg-surface)]/50 border-transparent'}`}
+          className={`px-6 py-2.5 rounded-t-xl font-bold flex items-center gap-2 border-t border-x transition-all ${rosterView === 'BOX' ? 'bg-[var(--bg-surface)] text-star-400 border-[var(--border-subtle)] shadow-inner' : 'text-[var(--text-core)] opacity-70 hover:opacity-100 hover:bg-[var(--bg-surface)]/50 border-transparent'}`}
         >
           <Box size={18} /> PC Boxes
         </button>

@@ -89,14 +89,14 @@ const TrainerManager: React.FC = () => {
       heading: '🏥 Pokémon Center Heal',
       text: 'Fully restore HP, PP, and cure all status conditions for all Pokémon in the campaign.',
       button: '🏥 Pokémon Center Heal (All Pokémon)',
-      className: 'bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 border-teal-500/30',
+      className: 'bg-lagoon-500/10 hover:bg-lagoon-500/20 text-lagoon-300 border-lagoon-500/30',
       run: () => restAll('full', 'Pokémon Center Heal Complete', (n) => `🏥 Successfully fully healed HP, PP, and status conditions for all ${n} Pokémon in this campaign!`),
     },
     {
       heading: '🏕️ Long Rest',
       text: 'The party takes a full Long Rest. Fully heals HP, PP, and removes all status ailments with a custom resting log alert.',
       button: '🏕️ Trigger Long Rest (All Pokémon)',
-      className: 'bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border-amber-500/30',
+      className: 'bg-highlight-500/10 hover:bg-highlight-500/20 text-highlight-300 border-highlight-500/30',
       run: () => restAll('full', 'Long Rest Complete', (n) => `🏕️ The party took a Long Rest. All ${n} Pokémon were fully healed and moves PP restored!`),
     },
     {

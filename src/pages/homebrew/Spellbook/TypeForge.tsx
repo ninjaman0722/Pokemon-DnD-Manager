@@ -233,7 +233,7 @@ export default function TypeForge({ campaignId }: { campaignId: string }) {
                   </Card>
 
                   <Card variant="surface" padding="md" elevation={1}>
-                    <Typography variant="label" className="text-orange-400 mb-3 border-b border-orange-900/50 pb-2 block">Not Very Effective Against (Deals 0.5x Damage)</Typography>
+                    <Typography variant="label" className="text-ember-400 mb-3 border-b border-ember-900/50 pb-2 block">Not Very Effective Against (Deals 0.5x Damage)</Typography>
                     <div className="flex flex-wrap gap-2">
                       {OFFICIAL_TYPES.map(t => (
                         <Button 
@@ -241,7 +241,7 @@ export default function TypeForge({ campaignId }: { campaignId: string }) {
                           size="sm"
                           variant={has('weak_against', t) ? 'outline' : 'ghost'} 
                           onClick={() => toggle('weak_against', t)}
-                          className={has('weak_against', t) ? '!border-orange-500 !bg-orange-500/20 !text-orange-400' : 'border border-[var(--border-subtle)]'}
+                          className={has('weak_against', t) ? '!border-ember-500 !bg-ember-500/20 !text-ember-400' : 'border border-[var(--border-subtle)]'}
                         >
                           {t}
                         </Button>

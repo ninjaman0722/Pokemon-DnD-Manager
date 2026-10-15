@@ -93,6 +93,80 @@
   --color-status-tox: oklch(0.50 0.18 300);
 
 
+  /* App accent palette: the hues the UI uses for highlights, field cards and wallpapers. The values are
+     Tailwind v4's defaults (amber -> highlight, yellow -> star, orange -> ember, red -> alert, ...), so the look
+     is unchanged; components use these tokens (text-highlight-400, bg-ember-500/20), never Tailwind's palette,
+     and a theme may override any shade. */
+  --color-highlight-200: oklch(92.4% 0.12 95.746);
+  --color-highlight-300: oklch(87.9% 0.169 91.605);
+  --color-highlight-400: oklch(82.8% 0.189 84.429);
+  --color-highlight-500: oklch(76.9% 0.188 70.08);
+  --color-highlight-600: oklch(66.6% 0.179 58.318);
+  --color-highlight-700: oklch(55.5% 0.163 48.998);
+  --color-highlight-800: oklch(47.3% 0.137 46.201);
+  --color-highlight-950: oklch(27.9% 0.077 45.635);
+  --color-star-200: oklch(94.5% 0.129 101.54);
+  --color-star-400: oklch(85.2% 0.199 91.936);
+  --color-star-500: oklch(79.5% 0.184 86.047);
+  --color-star-600: oklch(68.1% 0.162 75.834);
+  --color-ember-100: oklch(95.4% 0.038 75.164);
+  --color-ember-300: oklch(83.7% 0.128 66.29);
+  --color-ember-400: oklch(75% 0.183 55.934);
+  --color-ember-500: oklch(70.5% 0.213 47.604);
+  --color-ember-600: oklch(64.6% 0.222 41.116);
+  --color-ember-700: oklch(55.3% 0.195 38.402);
+  --color-ember-900: oklch(40.8% 0.123 38.172);
+  --color-ember-950: oklch(26.6% 0.079 36.259);
+  --color-alert-400: oklch(70.4% 0.191 22.216);
+  --color-alert-500: oklch(63.7% 0.237 25.331);
+  --color-alert-600: oklch(57.7% 0.245 27.325);
+  --color-alert-700: oklch(50.5% 0.213 27.518);
+  --color-alert-900: oklch(39.6% 0.141 25.723);
+  --color-alert-950: oklch(25.8% 0.092 26.042);
+  --color-blush-500: oklch(64.5% 0.246 16.439);
+  --color-blush-600: oklch(58.6% 0.253 17.585);
+  --color-blossom-400: oklch(71.8% 0.202 349.761);
+  --color-blossom-500: oklch(65.6% 0.241 354.308);
+  --color-arcane-200: oklch(90.2% 0.063 306.703);
+  --color-arcane-400: oklch(71.4% 0.203 305.504);
+  --color-arcane-500: oklch(62.7% 0.265 303.9);
+  --color-arcane-700: oklch(49.6% 0.265 301.924);
+  --color-arcane-800: oklch(43.8% 0.218 303.724);
+  --color-arcane-900: oklch(38.1% 0.176 304.987);
+  --color-arcane-950: oklch(29.1% 0.149 302.717);
+  --color-twilight-950: oklch(28.3% 0.141 291.089);
+  --color-orchid-100: oklch(95.2% 0.037 318.852);
+  --color-orchid-500: oklch(66.7% 0.295 322.15);
+  --color-orchid-600: oklch(59.1% 0.293 322.896);
+  --color-orchid-950: oklch(29.3% 0.136 325.661);
+  --color-dusk-100: oklch(93% 0.034 272.788);
+  --color-dusk-500: oklch(58.5% 0.233 277.117);
+  --color-dusk-600: oklch(51.1% 0.262 276.966);
+  --color-dusk-700: oklch(45.7% 0.24 277.023);
+  --color-dusk-950: oklch(25.7% 0.09 281.288);
+  --color-ocean-400: oklch(70.7% 0.165 254.624);
+  --color-ocean-500: oklch(62.3% 0.214 259.815);
+  --color-ocean-600: oklch(54.6% 0.245 262.881);
+  --color-ocean-950: oklch(28.2% 0.091 267.935);
+  --color-mist-300: oklch(82.8% 0.111 230.318);
+  --color-frost-100: oklch(95.6% 0.045 203.388);
+  --color-frost-400: oklch(78.9% 0.154 211.53);
+  --color-frost-500: oklch(71.5% 0.143 215.221);
+  --color-frost-700: oklch(52% 0.105 223.128);
+  --color-frost-950: oklch(30.2% 0.056 229.695);
+  --color-lagoon-300: oklch(85.5% 0.138 181.071);
+  --color-lagoon-500: oklch(70.4% 0.14 182.503);
+  --color-lagoon-600: oklch(60% 0.118 184.704);
+  --color-jade-400: oklch(76.5% 0.177 163.223);
+  --color-jade-600: oklch(59.6% 0.145 163.225);
+  --color-jade-950: oklch(26.2% 0.051 172.552);
+  --color-leaf-500: oklch(72.3% 0.219 149.579);
+  --color-leaf-950: oklch(26.6% 0.065 152.934);
+  --color-steel-500: oklch(55.4% 0.046 257.417);
+  --color-ash-600: oklch(44.2% 0.017 285.786);
+  --color-rock-500: oklch(55.3% 0.013 58.071);
+  --color-rock-700: oklch(37.4% 0.01 67.558);
+
   /* Mathematical Spacing Primitives */
   --spacing-1: 0.25rem;
   --spacing-base: 1rem;
@@ -144,6 +218,14 @@
 
     /* MUI slider thumb */
     --slider-thumb-bg: #ffffff;
+
+    /* PC box wallpaper textures (dots / stripes), the user menu's shadow, the login error banner */
+    --texture-default: rgba(255, 255, 255, 0.05);
+    --texture-pink: rgba(217, 70, 239, 0.08);
+    --texture-blue: rgba(6, 182, 212, 0.08);
+    --texture-red: rgba(239, 68, 68, 0.08);
+    --shadow-menu: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+    --bg-error-tint: rgba(239, 68, 68, 0.05);
     --slider-rail-dark: rgba(0, 0, 0, 0.4);
     --shadow-slider-thumb: 0 0 10px rgba(0, 0, 0, 0.5);
   }

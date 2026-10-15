@@ -16,22 +16,22 @@ export const STATIC_CONDITIONS = [
 ];
 
 export const ENVIRONMENTS = [
-  { id: 'clear', category: 'weather', name: 'Clear Sky', icon: Sun, color: 'from-amber-400/20 to-orange-500/10', desc: 'No active battlefield modifications. Default conditions.' },
-  { id: 'sunny', category: 'weather', name: 'Harsh Sunlight', icon: Sun, color: 'from-orange-500/30 to-red-600/10', desc: 'Boosts Fire-type moves by 50%. Weakens Water-type moves by 50%. Solar Beam charges instantly. Synthesis heals 2/3 maximum HP. Prevents Freeze.' },
-  { id: 'rain', category: 'weather', name: 'Heavy Rain', icon: CloudRain, color: 'from-blue-500/30 to-indigo-600/10', desc: 'Boosts Water-type moves by 50%. Weakens Fire-type moves by 50%. Thunder and Hurricane never miss.' },
-  { id: 'sandstorm', category: 'weather', name: 'Sandstorm', icon: Wind, color: 'from-yellow-600/30 to-amber-700/10', desc: 'Deals 1/16th max HP damage at the end of each round to non-Rock/Ground/Steel Pokémon. Boosts Special Defense of Rock Pokémon by 50%. Shore Up heals 2/3 HP.' },
-  { id: 'snow', category: 'weather', name: 'Snow / Hail', icon: Snowflake, color: 'from-sky-300/30 to-blue-400/10', desc: 'Boosts Defense of Ice-type Pokémon by 50%. Blizzard never misses. Allows the activation of Aurora Veil.' },
-  { id: 'fog', category: 'weather', name: 'Thick Fog', icon: Wind, color: 'from-slate-500/30 to-zinc-600/10', desc: 'Reduces accuracy of all Pokémon moves.' },
+  { id: 'clear', category: 'weather', name: 'Clear Sky', icon: Sun, color: 'from-highlight-400/20 to-ember-500/10', desc: 'No active battlefield modifications. Default conditions.' },
+  { id: 'sunny', category: 'weather', name: 'Harsh Sunlight', icon: Sun, color: 'from-ember-500/30 to-alert-600/10', desc: 'Boosts Fire-type moves by 50%. Weakens Water-type moves by 50%. Solar Beam charges instantly. Synthesis heals 2/3 maximum HP. Prevents Freeze.' },
+  { id: 'rain', category: 'weather', name: 'Heavy Rain', icon: CloudRain, color: 'from-ocean-500/30 to-dusk-600/10', desc: 'Boosts Water-type moves by 50%. Weakens Fire-type moves by 50%. Thunder and Hurricane never miss.' },
+  { id: 'sandstorm', category: 'weather', name: 'Sandstorm', icon: Wind, color: 'from-star-600/30 to-highlight-700/10', desc: 'Deals 1/16th max HP damage at the end of each round to non-Rock/Ground/Steel Pokémon. Boosts Special Defense of Rock Pokémon by 50%. Shore Up heals 2/3 HP.' },
+  { id: 'snow', category: 'weather', name: 'Snow / Hail', icon: Snowflake, color: 'from-mist-300/30 to-ocean-400/10', desc: 'Boosts Defense of Ice-type Pokémon by 50%. Blizzard never misses. Allows the activation of Aurora Veil.' },
+  { id: 'fog', category: 'weather', name: 'Thick Fog', icon: Wind, color: 'from-steel-500/30 to-ash-600/10', desc: 'Reduces accuracy of all Pokémon moves.' },
 
-  { id: 'electric-terrain', category: 'terrain', name: 'Electric Terrain', icon: Zap, color: 'from-yellow-400/30 to-yellow-600/10', desc: 'Boosts Electric moves by 30% for ground-bound Pokémon. Prevents ground-bound Pokémon from falling asleep. Rest fails. Triggers Quark Drive.' },
-  { id: 'grassy-terrain', category: 'terrain', name: 'Grassy Terrain', icon: Sparkles, color: 'from-green-500/30 to-emerald-600/10', desc: 'Boosts Grass moves by 30% for ground-bound Pokémon. Ground-bound Pokémon heal 1/16th max HP at the end of each round. Halves Earthquake/Magnmagnitude damage.' },
-  { id: 'misty-terrain', category: 'terrain', name: 'Misty Terrain', icon: Wind, color: 'from-pink-400/30 to-purple-500/10', desc: 'Halves Dragon-type damage. Ground-bound Pokémon are immune to status conditions and confusion.' },
-  { id: 'psychic-terrain', category: 'terrain', name: 'Psychic Terrain', icon: Eye, color: 'from-purple-500/30 to-pink-500/10', desc: 'Boosts Psychic moves by 30% for ground-bound Pokémon. Ground-bound Pokémon become immune to priority moves (e.g. Quick Attack). Boosts Expanding Force.' },
+  { id: 'electric-terrain', category: 'terrain', name: 'Electric Terrain', icon: Zap, color: 'from-star-400/30 to-star-600/10', desc: 'Boosts Electric moves by 30% for ground-bound Pokémon. Prevents ground-bound Pokémon from falling asleep. Rest fails. Triggers Quark Drive.' },
+  { id: 'grassy-terrain', category: 'terrain', name: 'Grassy Terrain', icon: Sparkles, color: 'from-leaf-500/30 to-jade-600/10', desc: 'Boosts Grass moves by 30% for ground-bound Pokémon. Ground-bound Pokémon heal 1/16th max HP at the end of each round. Halves Earthquake/Magnmagnitude damage.' },
+  { id: 'misty-terrain', category: 'terrain', name: 'Misty Terrain', icon: Wind, color: 'from-blossom-400/30 to-arcane-500/10', desc: 'Halves Dragon-type damage. Ground-bound Pokémon are immune to status conditions and confusion.' },
+  { id: 'psychic-terrain', category: 'terrain', name: 'Psychic Terrain', icon: Eye, color: 'from-arcane-500/30 to-blossom-500/10', desc: 'Boosts Psychic moves by 30% for ground-bound Pokémon. Ground-bound Pokémon become immune to priority moves (e.g. Quick Attack). Boosts Expanding Force.' },
 
-  { id: 'stealth-rock', category: 'hazard', name: 'Stealth Rock', icon: ShieldAlert, color: 'from-stone-500/30 to-stone-700/10', desc: 'Deals entry damage to switching-in Pokémon based on their weakness to the Rock type. Ranges from 3.125% to 50% max HP.' },
-  { id: 'spikes', category: 'hazard', name: 'Spikes', icon: AlertTriangle, color: 'from-red-500/30 to-red-700/10', desc: 'Deals fixed entry damage to ground-bound Pokémon (1 layer: 12.5%, 2 layers: 16.6%, 3 layers: 25% max HP).' },
-  { id: 'toxic-spikes', category: 'hazard', name: 'Toxic Spikes', icon: Zap, color: 'from-purple-500/30 to-purple-700/10', desc: 'Poisons ground-bound Pokémon upon entering. 1 layer causes normal Poison; 2 layers cause Badly Poisoned (Toxic).' },
-  { id: 'sticky-web', category: 'hazard', name: 'Sticky Web', icon: Wind, color: 'from-amber-500/30 to-amber-700/10', desc: 'Decreases the Speed of all entering ground-bound Pokémon by 1 stage.' }
+  { id: 'stealth-rock', category: 'hazard', name: 'Stealth Rock', icon: ShieldAlert, color: 'from-rock-500/30 to-rock-700/10', desc: 'Deals entry damage to switching-in Pokémon based on their weakness to the Rock type. Ranges from 3.125% to 50% max HP.' },
+  { id: 'spikes', category: 'hazard', name: 'Spikes', icon: AlertTriangle, color: 'from-alert-500/30 to-alert-700/10', desc: 'Deals fixed entry damage to ground-bound Pokémon (1 layer: 12.5%, 2 layers: 16.6%, 3 layers: 25% max HP).' },
+  { id: 'toxic-spikes', category: 'hazard', name: 'Toxic Spikes', icon: Zap, color: 'from-arcane-500/30 to-arcane-700/10', desc: 'Poisons ground-bound Pokémon upon entering. 1 layer causes normal Poison; 2 layers cause Badly Poisoned (Toxic).' },
+  { id: 'sticky-web', category: 'hazard', name: 'Sticky Web', icon: Wind, color: 'from-highlight-500/30 to-highlight-700/10', desc: 'Decreases the Speed of all entering ground-bound Pokémon by 1 stage.' }
 ];
 
 // Every type the engine knows (official plus any synced custom types), TitleCased for display.

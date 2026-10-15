@@ -265,29 +265,26 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
     if (styleId === 'glow') {
       if (colorId === 'red') return 'border-2 shadow-[var(--shadow-card)] border-[var(--color-danger)]/50';
       if (colorId === 'green') return 'border-2 shadow-[var(--shadow-card)] border-[var(--color-success)]/50';
-      if (colorId === 'blue') return 'border-2 shadow-[var(--shadow-card)] border-cyan-500/50';
-      if (colorId === 'purple') return 'border-2 shadow-[var(--shadow-card)] border-indigo-500/50';
-      if (colorId === 'pink') return 'border-2 shadow-[var(--shadow-card)] border-fuchsia-500/50';
-      if (colorId === 'orange') return 'border-2 shadow-[var(--shadow-card)] border-orange-500/50';
+      if (colorId === 'blue') return 'border-2 shadow-[var(--shadow-card)] border-frost-500/50';
+      if (colorId === 'purple') return 'border-2 shadow-[var(--shadow-card)] border-dusk-500/50';
+      if (colorId === 'pink') return 'border-2 shadow-[var(--shadow-card)] border-orchid-500/50';
+      if (colorId === 'orange') return 'border-2 shadow-[var(--shadow-card)] border-ember-500/50';
       return 'border-2 shadow-[var(--shadow-card)]';
     }
     if (styleId === 'cyber') {
       if (colorId === 'red') return 'border-2 border-[var(--color-danger)]/60 ring-2 ring-[var(--color-danger)]/10 shadow-[var(--shadow-card)]';
       if (colorId === 'green') return 'border-2 border-[var(--color-success)]/60 ring-2 ring-[var(--color-success)]/10 shadow-[var(--shadow-card)]';
-      if (colorId === 'blue') return 'border-2 border-cyan-500/60 ring-2 ring-cyan-500/10 shadow-[var(--shadow-card)]';
-      if (colorId === 'purple') return 'border-2 border-indigo-500/60 ring-2 ring-indigo-500/10 shadow-[var(--shadow-card)]';
-      if (colorId === 'pink') return 'border-2 border-fuchsia-500/60 ring-2 ring-fuchsia-500/15 shadow-[var(--shadow-card)]';
-      if (colorId === 'orange') return 'border-2 border-orange-500/60 ring-2 ring-orange-500/10 shadow-[var(--shadow-card)]';
+      if (colorId === 'blue') return 'border-2 border-frost-500/60 ring-2 ring-frost-500/10 shadow-[var(--shadow-card)]';
+      if (colorId === 'purple') return 'border-2 border-dusk-500/60 ring-2 ring-dusk-500/10 shadow-[var(--shadow-card)]';
+      if (colorId === 'pink') return 'border-2 border-orchid-500/60 ring-2 ring-orchid-500/15 shadow-[var(--shadow-card)]';
+      if (colorId === 'orange') return 'border-2 border-ember-500/60 ring-2 ring-ember-500/10 shadow-[var(--shadow-card)]';
       return 'border-2 border-[var(--border-subtle)] ring-1 ring-white/10';
     }
     return '';
   };
 
   const getTextureStyle = (textureId: string, colorId: string) => {
-    let colorOpacity = 'rgba(255, 255, 255, 0.05)';
-    if (colorId === 'pink') colorOpacity = 'rgba(217, 70, 239, 0.08)';
-    if (colorId === 'blue') colorOpacity = 'rgba(6, 182, 212, 0.08)';
-    if (colorId === 'red') colorOpacity = 'rgba(239, 68, 68, 0.08)';
+    const colorOpacity = ['pink', 'blue', 'red'].includes(colorId) ? `var(--texture-${colorId})` : 'var(--texture-default)';
 
     if (textureId === 'dots') {
       return {
@@ -500,12 +497,12 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
               if (slotOverride) {
                 const colorId = slotOverride.color;
                 if (colorId === 'default') return 'bg-[var(--bg-surface)]/25 border-[var(--border-subtle)]/60 backdrop-blur-sm shadow-inner';
-                if (colorId === 'red') return 'bg-gradient-to-br from-red-950/50 to-red-900/30 border-[var(--color-danger)]/40 backdrop-blur-sm text-[var(--color-danger)]';
-                if (colorId === 'green') return 'bg-gradient-to-br from-emerald-950/50 to-green-950/30 border-[var(--color-success)]/40 backdrop-blur-sm text-[var(--color-success)]';
-                if (colorId === 'blue') return 'bg-gradient-to-br from-cyan-950/50 to-blue-950/30 border-cyan-500/40 backdrop-blur-sm text-cyan-100';
-                if (colorId === 'purple') return 'bg-gradient-to-br from-indigo-950/50 to-violet-950/30 border-indigo-500/40 backdrop-blur-sm text-indigo-100';
-                if (colorId === 'pink') return 'bg-gradient-to-br from-purple-950/50 to-fuchsia-950/30 border-fuchsia-500/40 backdrop-blur-sm text-fuchsia-100';
-                if (colorId === 'orange') return 'bg-gradient-to-br from-amber-950/50 to-orange-950/30 border-orange-500/40 backdrop-blur-sm text-orange-100';
+                if (colorId === 'red') return 'bg-gradient-to-br from-alert-950/50 to-alert-900/30 border-[var(--color-danger)]/40 backdrop-blur-sm text-[var(--color-danger)]';
+                if (colorId === 'green') return 'bg-gradient-to-br from-jade-950/50 to-leaf-950/30 border-[var(--color-success)]/40 backdrop-blur-sm text-[var(--color-success)]';
+                if (colorId === 'blue') return 'bg-gradient-to-br from-frost-950/50 to-ocean-950/30 border-frost-500/40 backdrop-blur-sm text-frost-100';
+                if (colorId === 'purple') return 'bg-gradient-to-br from-dusk-950/50 to-twilight-950/30 border-dusk-500/40 backdrop-blur-sm text-dusk-100';
+                if (colorId === 'pink') return 'bg-gradient-to-br from-arcane-950/50 to-orchid-950/30 border-orchid-500/40 backdrop-blur-sm text-orchid-100';
+                if (colorId === 'orange') return 'bg-gradient-to-br from-highlight-950/50 to-ember-950/30 border-ember-500/40 backdrop-blur-sm text-ember-100';
               }
               return p
                 ? 'bg-[var(--bg-surface)]/25 border-[var(--border-subtle)]/60 backdrop-blur-sm shadow-inner hover:border-[var(--color-primary)] hover:scale-105'
@@ -514,7 +511,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
 
             const slotBgClass = getSlotBgClass();
             const slotBorderClass = slotOverride ? getStyleEffectClass(slotOverride.style, slotOverride.color) : '';
-            const paintbrushHoverClass = paintbrushActive ? 'hover:ring-2 hover:ring-purple-400 hover:border-purple-400 cursor-crosshair' : '';
+            const paintbrushHoverClass = paintbrushActive ? 'hover:ring-2 hover:ring-arcane-400 hover:border-arcane-400 cursor-crosshair' : '';
 
             return (
               <div
@@ -524,8 +521,8 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
                   w-full aspect-square rounded-xl border-2 cursor-pointer transition-all duration-200 relative group overflow-hidden ${slotBgClass} ${slotBorderClass} ${paintbrushHoverClass}
                   ${isShuffling ? 'scale-[0.85] opacity-25 -rotate-2 duration-300' : 'scale-100 opacity-100'}
                   ${isTarget ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 animate-pulse' : ''}
-                  ${isHeld ? 'opacity-30 ring-2 ring-yellow-400 border-yellow-400 scale-95' : ''}
-                  ${isSelected ? '!border-[var(--color-primary)] !ring-2 !ring-[var(--color-primary)] scale-[0.97] shadow-[var(--shadow-card)] !bg-gradient-to-br !from-blue-950/20 !to-indigo-950/20' : ''}
+                  ${isHeld ? 'opacity-30 ring-2 ring-star-400 border-star-400 scale-95' : ''}
+                  ${isSelected ? '!border-[var(--color-primary)] !ring-2 !ring-[var(--color-primary)] scale-[0.97] shadow-[var(--shadow-card)] !bg-gradient-to-br !from-ocean-950/20 !to-dusk-950/20' : ''}
                 `}
               >
                 {/* Slot custom texture pattern */}
@@ -626,7 +623,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
                         w-full aspect-square rounded-xl border-2 cursor-pointer transition-all duration-200 relative hover:scale-105
                         ${p ? 'bg-[var(--bg-panel)] border-[var(--border-subtle)] hover:border-[var(--color-primary)] shadow-lg' : 'bg-black/10 border-dashed border-[var(--border-subtle)] hover:border-[var(--color-primary)]'}
                         ${isTarget ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/20 animate-pulse' : ''}
-                        ${isHeld ? 'opacity-30 ring-2 ring-yellow-400 border-yellow-400 scale-95' : ''}
+                        ${isHeld ? 'opacity-30 ring-2 ring-star-400 border-star-400 scale-95' : ''}
                       `}
               >
                 <div className="absolute inset-0 flex items-center justify-center p-1">

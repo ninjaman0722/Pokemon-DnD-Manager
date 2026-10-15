@@ -52,12 +52,12 @@ export const CompendiumItemsTab: React.FC<CompendiumItemsTabProps> = ({
                     {i.isCustom && <Typography variant="caption" className="text-[9px] font-bold text-[var(--text-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)] uppercase">Custom</Typography>}
                     <Typography variant="caption" className="text-[10px] font-bold text-[var(--text-subtle)] uppercase truncate max-w-[120px]">{i.category.replace(/-/g, ' ')}</Typography>
                     {i.availability && (
-                      <Typography variant="caption" className="text-[9px] font-bold text-amber-400 bg-amber-950/40 px-1.5 py-0.5 rounded border border-amber-800/40 uppercase">
+                      <Typography variant="caption" className="text-[9px] font-bold text-highlight-400 bg-highlight-950/40 px-1.5 py-0.5 rounded border border-highlight-800/40 uppercase">
                         {i.availability}
                       </Typography>
                     )}
                     {i.cost !== undefined && i.cost > 0 && (
-                      <Typography variant="caption" className="text-[9px] font-bold text-emerald-400">
+                      <Typography variant="caption" className="text-[9px] font-bold text-jade-400">
                         {`₽${i.cost}`}
                       </Typography>
                     )}

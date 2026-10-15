@@ -94,7 +94,7 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
       onClose={onClose}
       maxWidth="5xl"
       title={
-        <Typography component="span" className="text-amber-400 font-extrabold tracking-wide text-center block w-full">
+        <Typography component="span" className="text-highlight-400 font-extrabold tracking-wide text-center block w-full">
           🔮 Round Turn Resolution Preview
         </Typography>
       }
@@ -120,18 +120,18 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                 return (
                   <div 
                     key={`preview-${action.pokemonId}-${idx}`}
-                    className="p-4 rounded-xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all duration-300 bg-gradient-to-r from-[var(--bg-panel)] to-[var(--bg-surface)] border border-amber-500/10"
+                    className="p-4 rounded-xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all duration-300 bg-gradient-to-r from-[var(--bg-panel)] to-[var(--bg-surface)] border border-highlight-500/10"
                   >
-                    <div className="absolute top-0 left-0 w-1.5 h-full bg-amber-500 shadow-[var(--shadow-card)]"></div>
+                    <div className="absolute top-0 left-0 w-1.5 h-full bg-highlight-500 shadow-[var(--shadow-card)]"></div>
 
                     {/* Left Column: Actor & Move */}
                     <div className="space-y-2 pl-2 flex-1">
                       {/* Attacker title & Speed */}
                       <div className="flex items-center gap-2">
-                        <Typography component="span" className="text-xs bg-[var(--bg-surface)] text-amber-400 font-mono font-bold px-2 py-0.5 rounded shadow-inner">
+                        <Typography component="span" className="text-xs bg-[var(--bg-surface)] text-highlight-400 font-mono font-bold px-2 py-0.5 rounded shadow-inner">
                           #{idx + 1}
                         </Typography>
-                        <Typography variant="h4" className="capitalize text-amber-200">
+                        <Typography variant="h4" className="capitalize text-highlight-200">
                           {action.pokemonName}
                         </Typography>
                         <Typography component="span" className="text-[10px] opacity-50 font-mono">Speed: {action.speed}</Typography>
@@ -198,7 +198,7 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                               <Typography component="span" className="capitalize font-bold text-[var(--text-core)] text-sm">On {res.targetName}</Typography>
                               <div className="flex items-center gap-2">
                                 {res.isStab && (
-                                  <Typography component="span" className="bg-amber-950/80 border border-amber-500/40 text-amber-300 font-black rounded px-1.5 py-0.5 text-[9px] tracking-wide">
+                                  <Typography component="span" className="bg-highlight-950/80 border border-highlight-500/40 text-highlight-300 font-black rounded px-1.5 py-0.5 text-[9px] tracking-wide">
                                     STAB
                                   </Typography>
                                 )}
@@ -207,7 +207,7 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                                     x{res.multiplier} Super Effective
                                   </Typography>
                                 ) : res.multiplier < 1 && res.multiplier > 0 ? (
-                                  <Typography component="span" className="bg-orange-950/80 border border-orange-500/40 text-orange-300 font-black rounded px-1.5 py-0.5 text-[9px] tracking-wide">
+                                  <Typography component="span" className="bg-ember-950/80 border border-ember-500/40 text-ember-300 font-black rounded px-1.5 py-0.5 text-[9px] tracking-wide">
                                     x{res.multiplier} Not Effective
                                   </Typography>
                                 ) : res.multiplier === 0 ? (
@@ -221,7 +221,7 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                                     FAINTED!
                                   </Typography>
                                 ) : (
-                                  <Typography component="span" className="font-mono font-bold text-orange-400 text-sm">
+                                  <Typography component="span" className="font-mono font-bold text-ember-400 text-sm">
                                     {damageText}
                                   </Typography>
                                 )}
@@ -311,7 +311,7 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
         <Button variant="primary" 
           onClick={onExecute} 
           disabled={isExecuting || previewActions.length === 0 || unanswered > 0 || unsplit > 0}
-          className="flex-grow py-3 text-sm font-bold bg-gradient-to-r from-red-600 via-orange-500 to-red-600 border-none shadow-lg shadow-[var(--shadow-card)]/20 text-white cursor-pointer relative overflow-hidden flex items-center justify-center gap-2 p-3">
+          className="flex-grow py-3 text-sm font-bold bg-gradient-to-r from-alert-600 via-ember-500 to-alert-600 border-none shadow-lg shadow-[var(--shadow-card)]/20 text-white cursor-pointer relative overflow-hidden flex items-center justify-center gap-2 p-3">
           {isExecuting ? (
             <Typography component="span" className="flex items-center gap-2">
               <strong className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></strong>

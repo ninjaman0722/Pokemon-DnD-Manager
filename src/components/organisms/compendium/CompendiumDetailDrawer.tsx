@@ -519,13 +519,13 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
             <div className="flex items-center justify-between gap-4 mb-2">
               <Typography variant="h2" className="capitalize text-[var(--text-core)]">{selectedEntity.name}</Typography>
               {selectedEntity.cost !== undefined && selectedEntity.cost > 0 && (
-                <Typography variant="h3" className="font-extrabold text-emerald-400">
+                <Typography variant="h3" className="font-extrabold text-jade-400">
                   {`₽${selectedEntity.cost}`}
                 </Typography>
               )}
             </div>
             {selectedEntity.availability && (
-              <span className="inline-block text-[10px] font-bold text-amber-400 bg-amber-950/40 px-2 py-0.5 rounded border border-amber-800/40 uppercase">
+              <span className="inline-block text-[10px] font-bold text-highlight-400 bg-highlight-950/40 px-2 py-0.5 rounded border border-highlight-800/40 uppercase">
                 {selectedEntity.availability}
               </span>
             )}

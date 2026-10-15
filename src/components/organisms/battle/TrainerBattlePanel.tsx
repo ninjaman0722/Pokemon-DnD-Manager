@@ -243,9 +243,9 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
     const isItemTargetable = isItemTargeting && (combatant.side === 'player');
 
     if (isTargeted) {
-      targetStyle = 'border-amber-400 ring-4 ring-amber-400/60 shadow-[var(--shadow-card)] scale-[1.02] z-10';
+      targetStyle = 'border-highlight-400 ring-4 ring-highlight-400/60 shadow-[var(--shadow-card)] scale-[1.02] z-10';
     } else if (isTargetable) {
-      targetStyle = 'border-dashed border-amber-500/70 hover:border-amber-400 cursor-pointer animate-pulse';
+      targetStyle = 'border-dashed border-highlight-500/70 hover:border-highlight-400 cursor-pointer animate-pulse';
     } else if (isItemTargetable) {
       targetStyle = 'border-dashed border-[var(--color-success)]/70 hover:border-[var(--color-success)] cursor-pointer animate-pulse';
     } else if (targetingInfo.isActive || isItemTargeting) {
@@ -326,8 +326,8 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
             </div>
 
             {isTargeted && (
-              <div className="absolute inset-0 bg-amber-500/20 backdrop-blur-[0.5px] flex flex-col items-center justify-center">
-                <Typography component="span" className="text-[9px] font-black text-amber-300 drop-shadow-[var(--shadow-card)] tracking-widest leading-none">
+              <div className="absolute inset-0 bg-highlight-500/20 backdrop-blur-[0.5px] flex flex-col items-center justify-center">
+                <Typography component="span" className="text-[9px] font-black text-highlight-300 drop-shadow-[var(--shadow-card)] tracking-widest leading-none">
                   TARGETED
                 </Typography>
                 <Typography component="span" className="text-sm mt-0.5 leading-none">🎯</Typography>
@@ -347,7 +347,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
               const isPos = stage > 0;
               return (
                 <Typography component="span" key={stat}
-                  className={`text-[7px] font-black uppercase px-1 py-0.5 rounded border ${isPos ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/20' : 'bg-orange-600/10 text-orange-400 border-orange-500/20'}`}>
+                  className={`text-[7px] font-black uppercase px-1 py-0.5 rounded border ${isPos ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/20' : 'bg-ember-600/10 text-ember-400 border-ember-500/20'}`}>
                   {stat.substring(0, 3)} {isPos ? `+${stage}` : stage}
                 </Typography>
               );
@@ -409,7 +409,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
           <Typography variant="caption" className="text-[8px] uppercase font-black opacity-60 leading-none mb-1 tracking-wider">
             Round {session?.round || 1}
           </Typography>
-          <Typography component="span" className="text-[8px] font-bold bg-slate-850 text-amber-500 px-1.5 py-0.5 rounded truncate max-w-[95%] font-mono uppercase tracking-wide leading-none">
+          <Typography component="span" className="text-[8px] font-bold text-highlight-500 px-1.5 py-0.5 rounded truncate max-w-[95%] font-mono uppercase tracking-wide leading-none">
             {session?.phase?.replace(/_/g, ' ') || 'PLANNING'}
           </Typography>
         </Card>
@@ -490,7 +490,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
 
       {/* 6. TARGETING FLOATING BANNER (Absolute Overlay) */}
       {targetingInfo.isActive && (
-        <div className="absolute bottom-2 left-2 right-2 max-w-md mx-auto p-3 bg-gradient-to-r from-amber-600 to-yellow-600 border border-amber-400 backdrop-blur-md rounded-xl shadow-xl flex justify-between items-center px-4 animate-in slide-in-from-bottom-2 duration-300 z-30">
+        <div className="absolute bottom-2 left-2 right-2 max-w-md mx-auto p-3 bg-gradient-to-r from-highlight-600 to-star-600 border border-highlight-400 backdrop-blur-md rounded-xl shadow-xl flex justify-between items-center px-4 animate-in slide-in-from-bottom-2 duration-300 z-30">
           <div className="min-w-0">
             <Typography variant="h4" className="text-[var(--text-core)] font-black text-xs leading-tight uppercase tracking-wider">
               🎯 Select Target
@@ -533,7 +533,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
 
       {/* 7. ITEM TARGETING BANNER (Absolute Overlay) */}
       {isItemTargeting && selectedItemKey && (
-        <div className="absolute bottom-2 left-2 right-2 max-w-md mx-auto p-3 bg-gradient-to-r from-emerald-600 to-teal-600 border border-[var(--color-success)] backdrop-blur-md rounded-xl shadow-xl flex justify-between items-center px-4 animate-in slide-in-from-bottom-2 duration-300 z-30">
+        <div className="absolute bottom-2 left-2 right-2 max-w-md mx-auto p-3 bg-gradient-to-r from-jade-600 to-lagoon-600 border border-[var(--color-success)] backdrop-blur-md rounded-xl shadow-xl flex justify-between items-center px-4 animate-in slide-in-from-bottom-2 duration-300 z-30">
           <div className="min-w-0">
             <Typography variant="h4" className="text-white font-black text-xs leading-tight uppercase tracking-wider">
               🎒 Select Ally Target
@@ -626,7 +626,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                 </button>
                 <button
                   onClick={() => setActiveTab('RUN')}
-                  className={`flex-1 min-w-[3.4375rem] min-h-[38px] py-1.5 px-2 text-[10px] font-bold uppercase rounded-lg transition-colors cursor-pointer border ${activeTab === 'RUN' ? 'bg-amber-950/40 text-amber-400 border-amber-500/30' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-core)]'}`}
+                  className={`flex-1 min-w-[3.4375rem] min-h-[38px] py-1.5 px-2 text-[10px] font-bold uppercase rounded-lg transition-colors cursor-pointer border ${activeTab === 'RUN' ? 'bg-highlight-950/40 text-highlight-400 border-highlight-500/30' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-core)]'}`}
                 >
                   🏃 Run
                 </button>

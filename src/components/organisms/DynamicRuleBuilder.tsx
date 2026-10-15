@@ -138,7 +138,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
             fullWidth={false}
             value={value || TARGETS[0].id} 
             onChange={(e) => onChangeCallback(e.target.value)}
-            className="w-auto h-auto py-0 bg-purple-900/50 border border-purple-800 text-purple-200 text-xs font-bold"
+            className="w-auto h-auto py-0 bg-arcane-900/50 border border-arcane-800 text-arcane-200 text-xs font-bold"
           >
             {TARGETS.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
           </Select>
@@ -405,8 +405,8 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
                           const condSchema = CONDITIONS.find(c => c.id === cond.id);
                           return (
                             <div key={originalIdx} className="flex items-start gap-3 mb-3">
-                              <div className="bg-orange-900/30 p-1.5 rounded border border-orange-900/50 mt-1">
-                                <Filter size={14} className="text-orange-400" />
+                              <div className="bg-ember-900/30 p-1.5 rounded border border-ember-900/50 mt-1">
+                                <Filter size={14} className="text-ember-400" />
                               </div>
                               <div className="flex-1">
                                 <div className="flex items-center gap-2 mb-1">
@@ -455,7 +455,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
                             variant="outline"
                             size="sm"
                             onClick={() => updateRule(ruleIdx, 'conditions', [...rule.conditions, { id: CONDITIONS[0].id, parameters: {}, group: groupId }])}
-                            className="text-[10px] uppercase font-bold tracking-widest text-orange-400 hover:text-orange-300 flex items-center gap-1 bg-orange-900/20 border-orange-900/50 h-[28px] py-1 px-2"
+                            className="text-[10px] uppercase font-bold tracking-widest text-ember-400 hover:text-ember-300 flex items-center gap-1 bg-ember-900/20 border-ember-900/50 h-[28px] py-1 px-2"
                           >
                             <Plus size={10} /> Add AND Condition
                           </Button>

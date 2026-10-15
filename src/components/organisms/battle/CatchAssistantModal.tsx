@@ -176,9 +176,9 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
         {/* Target DC Display */}
         <div className="border-t border-[var(--border-subtle)] pt-6 text-center">
           {isAuto ? (
-            <Typography variant="h2" className="text-purple-400 font-extrabold uppercase animate-pulse">Guaranteed Auto-Catch! 🌟</Typography>
+            <Typography variant="h2" className="text-arcane-400 font-extrabold uppercase animate-pulse">Guaranteed Auto-Catch! 🌟</Typography>
           ) : (
-            <Typography variant="h2" className="text-cyan-400 font-black">
+            <Typography variant="h2" className="text-frost-400 font-black">
               🎲 ROLL TARGET: Roll a {rollTarget}+ to catch!
             </Typography>
           )}
@@ -193,7 +193,7 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
             variant="primary" 
             disabled={!selectedCapturer}
             onClick={() => handleCaptureSuccess(activeCatch, selectedCapturer)} 
-            className="flex-1 py-4 text-lg font-bold bg-gradient-to-r from-red-600 via-orange-500 to-red-600 border-none relative overflow-hidden group shadow-lg shadow-[var(--shadow-card)]/20 disabled:opacity-50"
+            className="flex-1 py-4 text-lg font-bold bg-gradient-to-r from-alert-600 via-ember-500 to-alert-600 border-none relative overflow-hidden group shadow-lg shadow-[var(--shadow-card)]/20 disabled:opacity-50"
           >
             <Typography component="span" className="relative z-10 flex items-center justify-center gap-2 text-white">
               Capture Success

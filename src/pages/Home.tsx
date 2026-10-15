@@ -214,7 +214,7 @@ const Home: React.FC = () => {
               <Typography variant="body" color="subtle" className="italic">Loading campaigns...</Typography>
             ) : dmCampaigns.map(campaign => (
               <Card key={campaign.id} variant="panel" interactive className="flex flex-col relative group overflow-hidden border-2 border-[var(--border-subtle)] hover:border-[var(--color-hp-low)]/50" elevation={1}>
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--color-hp-low)] to-orange-500 opacity-50 group-hover:opacity-100 transition-opacity"></div>
+                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--color-hp-low)] to-ember-500 opacity-50 group-hover:opacity-100 transition-opacity"></div>
 
                 <div className="flex justify-between items-start mb-3 gap-2">
                   <Typography variant="h3" className="font-display truncate flex-1">{campaign.name}</Typography>
@@ -303,7 +303,7 @@ const Home: React.FC = () => {
               <Typography variant="body" color="subtle" className="italic">Loading campaigns...</Typography>
             ) : playerCampaigns.map(campaign => (
               <Card key={campaign.id} variant="panel" interactive className="flex flex-col relative group overflow-hidden border-2 border-[var(--border-subtle)] hover:border-[var(--color-primary)]/50" elevation={1}>
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--color-primary)] to-cyan-500 opacity-50 group-hover:opacity-100 transition-opacity"></div>
+                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--color-primary)] to-frost-500 opacity-50 group-hover:opacity-100 transition-opacity"></div>
                 <Typography variant="h3" className="mb-3 font-display">{campaign.name}</Typography>
 
                 <div className="mb-6 flex">

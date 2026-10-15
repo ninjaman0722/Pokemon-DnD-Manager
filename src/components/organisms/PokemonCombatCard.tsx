@@ -200,9 +200,9 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 			className={`overflow-visible transition-all relative ${isMenuOpen ? 'z-40 shadow-2xl scale-[1.005]' : ''} ${isFainted
 				? 'opacity-60 grayscale'
 				: isSelected
-					? 'border-amber-400 ring-4 ring-amber-400/60 shadow-[var(--shadow-card)] scale-[1.02] z-10'
+					? 'border-highlight-400 ring-4 ring-highlight-400/60 shadow-[var(--shadow-card)] scale-[1.02] z-10'
 					: isSelectable
-						? 'border-dashed border-cyan-400/80 shadow-[var(--shadow-card)] animate-pulse cursor-pointer'
+						? 'border-dashed border-frost-400/80 shadow-[var(--shadow-card)] animate-pulse cursor-pointer'
 						: combatant.side === 'player'
 							? 'border-[var(--color-primary)] shadow-[var(--shadow-card)]'
 							: 'border-[var(--color-hp-low)] shadow-[var(--shadow-card)]'
@@ -221,8 +221,8 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 						size="sm"
 					/>
 					{isSelected && (
-						<div className="absolute inset-0 bg-amber-500/20 backdrop-blur-[0.5px] flex flex-col items-center justify-center animate-pulse">
-							<Typography component="span" className="text-[9px] font-black text-amber-300 drop-shadow-[var(--shadow-card)] tracking-widest leading-none">
+						<div className="absolute inset-0 bg-highlight-500/20 backdrop-blur-[0.5px] flex flex-col items-center justify-center animate-pulse">
+							<Typography component="span" className="text-[9px] font-black text-highlight-300 drop-shadow-[var(--shadow-card)] tracking-widest leading-none">
 								{selectedLabel || 'TARGETED'}
 							</Typography>
 							<Typography component="span" className="text-xs mt-0.5 leading-none">🎯</Typography>
@@ -337,7 +337,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 					return (
 						<div
 							key={stat}
-							className={`text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded border-2 flex items-center gap-1 shrink-0 ${isPos ? 'bg-[var(--color-primary)]/20 text-[var(--color-primary)] border-[var(--color-primary)]/50' : 'bg-orange-900/20 text-orange-400 border-orange-900/50'}`}
+							className={`text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded border-2 flex items-center gap-1 shrink-0 ${isPos ? 'bg-[var(--color-primary)]/20 text-[var(--color-primary)] border-[var(--color-primary)]/50' : 'bg-ember-900/20 text-ember-400 border-ember-900/50'}`}
 						>
 							{stat.substring(0, 3)} {isPos ? `+${stage}` : stage}
 							<Button
@@ -474,7 +474,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 						{queuedAction ? (
 							<div className="text-center py-2 space-y-3">
 								<Typography variant="body" className="text-xs font-bold">
-									Action Confirmed: <strong className="text-amber-400 font-black tracking-wider capitalize">
+									Action Confirmed: <strong className="text-highlight-400 font-black tracking-wider capitalize">
 										{queuedAction.type === 'FIGHT' ? `FIGHT (${queuedAction.moveName?.replace(/-/g, ' ')})` : queuedAction.type === 'SWITCH' ? `SWITCH` : queuedAction.type}
 										{queuedAction.transform && transformLabel ? ` + ${transformLabel}` : ''}
 									</strong>
@@ -581,7 +581,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 																		}}
 																		data-testid={`move-${m}`}
 																		disabled={!!blockedBy}
-																		className={`w-full flex flex-col items-start gap-1 p-2.5 h-auto text-left border transition-all rounded-xl shadow-sm ${blockedBy ? 'border-[var(--color-danger)]/30 bg-[var(--color-danger)]/10 opacity-60 cursor-not-allowed' : 'cursor-pointer border-[var(--border-subtle)] hover:border-amber-500/50 bg-[var(--bg-panel)]/40 hover:bg-[var(--bg-surface)]/40'}`}
+																		className={`w-full flex flex-col items-start gap-1 p-2.5 h-auto text-left border transition-all rounded-xl shadow-sm ${blockedBy ? 'border-[var(--color-danger)]/30 bg-[var(--color-danger)]/10 opacity-60 cursor-not-allowed' : 'cursor-pointer border-[var(--border-subtle)] hover:border-highlight-500/50 bg-[var(--bg-panel)]/40 hover:bg-[var(--bg-surface)]/40'}`}
 																	>
 																		<div className="flex justify-between items-center w-full">
 																			<Typography variant="body" className="font-bold capitalize text-sm text-[var(--text-core)]">

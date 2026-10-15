@@ -269,7 +269,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
               <div className="flex justify-between items-center opacity-70 font-mono text-sm border-t border-[var(--border-subtle)] pt-3">
                 <Typography variant="body" as="span" className="font-bold">Level {level}</Typography>
                 <Typography variant="body" as="span" title="Friendship" className="flex items-center gap-1 font-bold">
-                  <Heart size={14} className="text-pink-500" /> {friendship}
+                  <Heart size={14} className="text-blossom-500" /> {friendship}
                 </Typography>
               </div>
             </Card>
@@ -370,10 +370,10 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
                     className="sr-only peer"
                     aria-label="Shiny Form"
                   />
-                  <div className={`w-10 h-6 rounded-full relative border shrink-0 transition-all duration-300 peer-focus-visible:ring-2 peer-focus-visible:ring-yellow-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--bg-surface)] peer-focus:ring-2 peer-focus:ring-yellow-400/50 peer-focus:outline-none focus-visible:outline-none ${isShiny ? 'bg-yellow-400 border-yellow-500/80 shadow-[var(--shadow-card)]' : 'bg-[var(--bg-raised)] border-[var(--border-subtle)]/80'}`}>
+                  <div className={`w-10 h-6 rounded-full relative border shrink-0 transition-all duration-300 peer-focus-visible:ring-2 peer-focus-visible:ring-star-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--bg-surface)] peer-focus:ring-2 peer-focus:ring-star-400/50 peer-focus:outline-none focus-visible:outline-none ${isShiny ? 'bg-star-400 border-star-500/80 shadow-[var(--shadow-card)]' : 'bg-[var(--bg-raised)] border-[var(--border-subtle)]/80'}`}>
                     <div className={`w-4 h-4 rounded-full bg-white absolute top-[3px] left-[3px] transition-transform duration-300 shadow-sm ${isShiny ? 'translate-x-4' : 'translate-x-0'}`} />
                   </div>
-                  <Typography variant="label" className="group-hover:text-yellow-400 transition-colors whitespace-nowrap">Shiny Form</Typography>
+                  <Typography variant="label" className="group-hover:text-star-400 transition-colors whitespace-nowrap">Shiny Form</Typography>
                 </label>
               </div>
             </div>

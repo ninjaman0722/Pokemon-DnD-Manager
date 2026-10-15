@@ -80,7 +80,7 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 								onMouseEnter={() => onHoverPokemon(pokemon.id)}
 								onMouseLeave={() => onHoverPokemon(null)}
 								className={`relative group hover:border-[var(--color-primary)]/50 transition-colors cursor-pointer shadow-lg overflow-hidden
-                  ${isHeld ? 'opacity-30 ring-4 ring-yellow-400 border-yellow-400 scale-95' : ''}
+                  ${isHeld ? 'opacity-30 ring-4 ring-star-400 border-star-400 scale-95' : ''}
                 `} elevation={1}>
 								{/* Sleek Sliding Action Bar (DM View Only) */}
 								{!isPlayerView && (
@@ -121,7 +121,7 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 										className="capitalize flex items-center gap-1 truncate w-full"
 									>
 										{pokemon.is_shiny && (
-											<strong className="text-yellow-400 text-xs select-none">✨</strong>
+											<strong className="text-star-400 text-xs select-none">✨</strong>
 										)}
 										<strong className="truncate">{pokemon.nickname || pokemon.name}</strong>
 										{pokemon.gender === 'Male' && (

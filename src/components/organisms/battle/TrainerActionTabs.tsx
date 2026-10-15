@@ -52,7 +52,7 @@ export function MovePicker({ pkmn, session, transformOn, onToggleTransform, isLo
               className={`w-full flex flex-col items-start gap-1 p-3 h-auto text-left cursor-pointer border rounded-xl transition-all ${
                 isLocked 
                   ? 'border-[var(--color-danger)]/30 bg-[var(--color-danger)]/10 opacity-60 cursor-not-allowed' 
-                  : 'border-[var(--border-subtle)] hover:border-amber-500/50 bg-[var(--bg-panel)]/40 hover:bg-[var(--bg-surface)]/40'
+                  : 'border-[var(--border-subtle)] hover:border-highlight-500/50 bg-[var(--bg-panel)]/40 hover:bg-[var(--bg-surface)]/40'
               }`}
             >
               <div className="flex justify-between items-center w-full">
@@ -191,7 +191,7 @@ export function BagPanel({ inventory, onUse }: BagPanelProps) {
                 )}
                 <div className="min-w-0">
                   <Typography component="span" className="capitalize font-bold text-xs truncate block mb-0.5">
-                    {item.name} <strong className="text-[10px] text-amber-500 font-mono">x{item.quantity}</strong>
+                    {item.name} <strong className="text-[10px] text-highlight-500 font-mono">x{item.quantity}</strong>
                   </Typography>
                   <Typography component="span" className="text-[10px] text-[var(--text-core)] block leading-tight truncate">
                     {item.effect_text || 'No effect text.'}

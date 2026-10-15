@@ -164,7 +164,7 @@ const Login: React.FC = () => {
             variant="outlined" 
             className="mb-6 rounded-xl border-[var(--color-hp-low)]/50 text-[var(--color-hp-low)] font-medium"
             sx={{
-              backgroundColor: 'rgba(239, 68, 68, 0.05)',
+              backgroundColor: 'var(--bg-error-tint)',
               '& .MuiAlert-icon': {
                 color: 'var(--color-hp-low)',
               }

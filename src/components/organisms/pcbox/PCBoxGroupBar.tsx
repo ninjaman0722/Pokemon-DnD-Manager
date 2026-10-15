@@ -17,7 +17,7 @@ interface PCBoxGroupBarProps {
 
 /** Action bar shown while a group of Pokémon is selected in the PC box. */
 export const PCBoxGroupBar: React.FC<PCBoxGroupBarProps> = ({ count, boxes, currentBoxIndex, onMoveToBox, onRelease, onClear }) => (
-  <Card variant="panel" padding="sm" className="bg-gradient-to-r from-blue-950 to-indigo-950 border-[var(--color-primary)] shadow-[var(--shadow-card)] flex items-center justify-between gap-4 shrink-0 px-4 py-3 border-2 animate-in slide-in-from-bottom-6 duration-200" elevation={1}>
+  <Card variant="panel" padding="sm" className="bg-gradient-to-r from-ocean-950 to-dusk-950 border-[var(--color-primary)] shadow-[var(--shadow-card)] flex items-center justify-between gap-4 shrink-0 px-4 py-3 border-2 animate-in slide-in-from-bottom-6 duration-200" elevation={1}>
     <div className="flex items-center gap-2">
       <div className="bg-[var(--color-primary)]/20 text-[var(--color-primary)] px-2.5 py-1 rounded-lg border border-[var(--color-primary)]/40 font-mono font-bold text-xs">
         {count} SELECTED
@@ -28,7 +28,7 @@ export const PCBoxGroupBar: React.FC<PCBoxGroupBarProps> = ({ count, boxes, curr
     <div className="flex items-center gap-2.5">
       {/* Move selected to box selection */}
       <div className="flex items-center gap-1">
-        <FolderSync size={14} className="opacity-70 text-cyan-400" />
+        <FolderSync size={14} className="opacity-70 text-frost-400" />
         <Select
           onChange={(e) => {
             const targetIdx = parseInt(e.target.value);

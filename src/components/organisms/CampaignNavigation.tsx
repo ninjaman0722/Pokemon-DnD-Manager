@@ -59,9 +59,9 @@ const CampaignNavigation: React.FC = () => {
 
   const presets: { id: ThemePreset; name: string; colorClass: string }[] = [
     { id: 'nord', name: 'Polar Night', colorClass: 'bg-[rgb(136,192,208)]' },
-    { id: 'volcano', name: 'Cinnabar Volcano', colorClass: 'bg-orange-500' },
+    { id: 'volcano', name: 'Cinnabar Volcano', colorClass: 'bg-ember-500' },
     { id: 'forest', name: 'Viridian Forest', colorClass: 'bg-[var(--color-success)]' },
-    { id: 'lavender', name: 'Lavender Ghost', colorClass: 'bg-purple-500' },
+    { id: 'lavender', name: 'Lavender Ghost', colorClass: 'bg-arcane-500' },
     { id: 'pokedex', name: 'Retro Pokédex', colorClass: 'bg-[var(--color-danger)]' },
   ];
 
@@ -323,7 +323,7 @@ const CampaignNavigation: React.FC = () => {
                         backgroundColor: 'var(--bg-panel)',
                         border: '1px solid var(--border-subtle)',
                         borderRadius: '0.75rem',
-                        boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.3)',
+                        boxShadow: 'var(--shadow-menu)',
                         minWidth: '160px',
                         marginTop: '0.5rem',
                       }

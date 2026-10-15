@@ -141,7 +141,7 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
           />
           {isEditingExisting ? (
             <Typography variant="caption" className="mt-1.5 block text-[var(--text-subtle)]">
-              ⚠️ ID is locked to <code className="font-mono text-amber-300 font-bold bg-black/20 px-1 py-0.5 rounded">{ability.id}</code> to prevent breaking existing combatant sheets. To change the ID, click <strong>Duplicate as Copy</strong>.
+              ⚠️ ID is locked to <code className="font-mono text-highlight-300 font-bold bg-black/20 px-1 py-0.5 rounded">{ability.id}</code> to prevent breaking existing combatant sheets. To change the ID, click <strong>Duplicate as Copy</strong>.
             </Typography>
           ) : (
             <Typography variant="caption" className="mt-1.5 block text-[var(--text-subtle)]">
@@ -197,7 +197,7 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
                   <Typography variant="caption" className="mb-2 block">Inject these bracketed tokens into any <strong>Amount</strong>, <strong>Stages</strong>, <strong>Chance</strong>, or <strong>Multiplier</strong> field to scale them dynamically:</Typography>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1.5 font-mono text-[11px] bg-black/15 p-2 rounded border border-[var(--border-subtle)]/40">
                     {FORMULA_VARIABLES.map(([token, meaning]) => (
-                      <div key={token}><code className="text-orange-300 font-bold">{token}</code> : {meaning}</div>
+                      <div key={token}><code className="text-ember-300 font-bold">{token}</code> : {meaning}</div>
                     ))}
                   </div>
                 </div>
@@ -228,10 +228,10 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
                 <div>
                   <Typography variant="caption" className="text-[var(--color-primary)] font-bold mb-1 block uppercase tracking-wider">Example Formulas</Typography>
                   <div className="space-y-1 text-xs">
-                    <div>💡 <strong>Level-Scaled Flat Damage:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-yellow-200">[user.level] * 2</code></div>
-                    <div>💡 <strong>Stat-Dependent Healing:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-yellow-200">[user.special-attack] * 0.5</code></div>
-                    <div>💡 <strong>Complex Threshold Boost:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-yellow-200">max(5, [user.level] * 3)</code></div>
-                    <div>💡 <strong>Recoil scaled by base power:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-yellow-200">[user.max_hp] / 16 + ([move.base_power] / 10)</code></div>
+                    <div>💡 <strong>Level-Scaled Flat Damage:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-star-200">[user.level] * 2</code></div>
+                    <div>💡 <strong>Stat-Dependent Healing:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-star-200">[user.special-attack] * 0.5</code></div>
+                    <div>💡 <strong>Complex Threshold Boost:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-star-200">max(5, [user.level] * 3)</code></div>
+                    <div>💡 <strong>Recoil scaled by base power:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-star-200">[user.max_hp] / 16 + ([move.base_power] / 10)</code></div>
                   </div>
                 </div>
               </div>

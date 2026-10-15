@@ -109,7 +109,7 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
 
           {/* Defensive Matchups */}
           <div>
-            <Typography variant="h3" className="text-purple-400 mb-3 flex items-center gap-2 border-b border-[var(--border-subtle)] pb-1">
+            <Typography variant="h3" className="text-arcane-400 mb-3 flex items-center gap-2 border-b border-[var(--border-subtle)] pb-1">
               <Shield size={18} />
               Defensive: Defending as {type1}{type2 !== 'None' ? ` / ${type2}` : ''}
             </Typography>

@@ -194,7 +194,7 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
 
                 return (
                   <Card key={idx} variant="panel" padding="md" className="relative overflow-hidden group border-[var(--color-primary)] hover:border-[var(--color-primary)] transition-colors" elevation={1}>
-                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-indigo-500 transform origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300"></div>
+                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-ocean-500 to-dusk-500 transform origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300"></div>
                     <Typography variant="h3" className="capitalize mb-4 flex items-center gap-2">
                       {opt.species}
                     </Typography>

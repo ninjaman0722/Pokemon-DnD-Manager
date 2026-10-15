@@ -87,7 +87,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
       customSubtitle={(i) => i.category}
       sidebarExtra={
         <Card variant="panel" elevation={1}>
-          <Typography variant="h3" className="mb-4 text-purple-400 flex items-center gap-2">
+          <Typography variant="h3" className="mb-4 text-arcane-400 flex items-center gap-2">
             <Shield size={20} />
             Bag Integration
           </Typography>

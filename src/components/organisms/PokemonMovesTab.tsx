@@ -113,17 +113,17 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <Badge variant="type" color={TYPE_COLORS[mData.type.toLowerCase()]}>{mData.type}</Badge>
                     {mData.category === 'physical' && (
-                      <Typography component="span" className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase bg-gradient-to-r from-red-500 to-orange-600 text-white border border-[var(--color-danger)]/30 shadow-[var(--shadow-card)] tracking-wider">
+                      <Typography component="span" className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase bg-gradient-to-r from-alert-500 to-ember-600 text-white border border-[var(--color-danger)]/30 shadow-[var(--shadow-card)] tracking-wider">
                         <Sword size={10} className="text-white" /> Physical
                       </Typography>
                     )}
                     {mData.category === 'special' && (
-                      <Typography component="span" className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase bg-gradient-to-r from-blue-600 to-indigo-600 text-white border border-[var(--color-primary)]/30 shadow-[var(--shadow-card)] tracking-wider">
+                      <Typography component="span" className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase bg-gradient-to-r from-ocean-600 to-dusk-600 text-white border border-[var(--color-primary)]/30 shadow-[var(--shadow-card)] tracking-wider">
                         <Zap size={10} className="text-white" /> Special
                       </Typography>
                     )}
                     {mData.category === 'status' && (
-                      <Typography component="span" className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase bg-gradient-to-r from-slate-500 to-stone-500 text-white border border-[var(--border-subtle)]/30 shadow-[var(--shadow-card)] tracking-wider">
+                      <Typography component="span" className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase bg-gradient-to-r from-steel-500 to-rock-500 text-white border border-[var(--border-subtle)]/30 shadow-[var(--shadow-card)] tracking-wider">
                         <Info size={10} className="text-white" /> Status
                       </Typography>
                     )}
@@ -157,7 +157,7 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
         <Card padding="none" className="mt-6 border-[var(--color-primary)]/50 shadow-2xl animate-in fade-in slide-in-from-top-4 overflow-hidden" elevation={1}>
           <div className="bg-[var(--color-primary)]/20 border-b border-[var(--color-primary)]/50 p-3 flex justify-between items-center">
             <Typography variant="h3" className="flex items-center gap-2 text-sm font-black uppercase tracking-wider text-[var(--text-core)]">
-              <Sparkles size={16} className="text-yellow-400" /> Learn Move (Slot {selectingMoveSlot + 1})
+              <Sparkles size={16} className="text-star-400" /> Learn Move (Slot {selectingMoveSlot + 1})
             </Typography>
             <Button variant="ghost" onClick={() => setSelectingMoveSlot(null)} className="relative text-[var(--text-core)] opacity-50 hover:opacity-100 min-w-0 p-0 w-11 h-11 flex items-center justify-center bg-transparent border-none">
               <X size={18}/>

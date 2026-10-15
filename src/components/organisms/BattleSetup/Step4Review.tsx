@@ -34,7 +34,7 @@ const Step4Review: React.FC<Step4ReviewProps> = ({ battleType, playerTeamIds, op
     <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
       
       {players.length !== opponents.length && (
-        <div className="bg-amber-950/20 border border-amber-500/30 p-4 rounded-xl text-amber-400 font-bold flex items-start gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
+        <div className="bg-highlight-950/20 border border-highlight-500/30 p-4 rounded-xl text-highlight-400 font-bold flex items-start gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
           <Typography component="span" className="text-xl">⚠️</Typography>
           <div>
             <div className="text-sm font-bold"><Typography>Asymmetric Encounter Detected</Typography></div>

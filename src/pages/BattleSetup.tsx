@@ -240,7 +240,7 @@ const BattleSetup: React.FC = () => {
             <Button 
               variant="danger"
               onClick={handleLaunch}
-              className="!bg-gradient-to-r !from-red-600 !to-rose-600 hover:!from-red-500 hover:!to-rose-500 !text-white px-8 py-3 !shadow-[var(--shadow-card)] !border-none uppercase tracking-widest text-lg"
+              className="!bg-gradient-to-r !from-alert-600 !to-blush-600 hover:!from-alert-500 hover:!to-blush-500 !text-white px-8 py-3 !shadow-[var(--shadow-card)] !border-none uppercase tracking-widest text-lg"
             >
               Launch Battle <Swords size={20} />
             </Button>

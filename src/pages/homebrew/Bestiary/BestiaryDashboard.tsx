@@ -177,11 +177,11 @@ export default function BestiaryDashboard({ campaignId }: { campaignId: string }
                         </div>
                         <div>
                           <Typography variant="caption" color="subtle" className="block text-[10px] font-bold tracking-wider uppercase opacity-75">Catch DC</Typography>
-                          <Typography variant="body" className="font-mono font-bold text-sm text-yellow-400">{dcVal}</Typography>
+                          <Typography variant="body" className="font-mono font-bold text-sm text-star-400">{dcVal}</Typography>
                         </div>
                         <div>
                           <Typography variant="caption" color="subtle" className="block text-[10px] font-bold tracking-wider uppercase opacity-75">Grid Speed</Typography>
-                          <Typography variant="body" className="font-mono font-bold text-sm text-cyan-400">{gridSpeed}ft</Typography>
+                          <Typography variant="body" className="font-mono font-bold text-sm text-frost-400">{gridSpeed}ft</Typography>
                         </div>
                         <div>
                           <Typography variant="caption" color="subtle" className="block text-[10px] font-bold tracking-wider uppercase opacity-75">Size Class</Typography>

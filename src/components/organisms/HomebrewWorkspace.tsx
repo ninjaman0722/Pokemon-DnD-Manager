@@ -180,7 +180,7 @@ export function HomebrewWorkspace<T extends { id: string; name: string }>({
 
               {/* Mode banner */}
               <div className={`mb-6 px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2 text-xs font-semibold border ${isEditingExisting
-                ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+                ? 'bg-highlight-500/10 border-highlight-500/30 text-highlight-200'
                 : isBaseDraft
                   ? 'bg-[var(--color-primary)]/10 border-[var(--color-primary)]/30 text-[var(--color-primary)]'
                   : 'bg-[var(--color-success)]/10 border-[var(--color-success)]/30 text-[var(--color-success)]'}`}>
