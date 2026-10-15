@@ -1,0 +1,249 @@
+// The tabs of a trainer's command modal (TrainerBattlePanel): Fight (move picker), Party (switch), Bag (items), Run.
+import { Button } from '../../atoms/Button';
+import { Sprite } from '../../atoms/PokemonSprite';
+import { ItemSprite } from '../../atoms/ItemSprite';
+import { Typography } from '../../atoms/Typography';
+import type { PokemonInstance, Trainer } from '../../../schema';
+import { transformationOption } from '../../../engine/transformations';
+import { disabledMoveReason, usableMoves, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
+
+interface MovePickerProps {
+  pkmn: Combatant;
+  session: any;
+  /** The Pokémon's transformation (Mega Evolution...) is toggled on for this turn */
+  transformOn: boolean;
+  onToggleTransform: () => void;
+  isLoadingMove: boolean;
+  onPickMove: (move: string) => void;
+}
+
+/** Fight: the transformation toggle and the Pokémon's usable moves (locked ones show why, PS onDisableMove). */
+export function MovePicker({ pkmn, session, transformOn, onToggleTransform, isLoadingMove, onPickMove }: MovePickerProps) {
+  return (
+    <div className="space-y-3">
+      {transformationOption(pkmn, session) && (
+        <button
+          type="button"
+          aria-pressed={transformOn}
+          onClick={onToggleTransform}
+          className={`w-full min-h-[44px] rounded-xl border-2 text-xs font-black uppercase tracking-widest cursor-pointer transition-colors ${transformOn ? 'bg-[var(--color-primary)] text-white border-[var(--color-primary)]' : 'border-[var(--color-primary)]/50 text-[var(--color-primary)]'}`}
+        >
+          {transformOn ? `✓ ${transformationOption(pkmn, session)!.label} this turn` : transformationOption(pkmn, session)!.label}
+        </button>
+      )}
+      <Typography variant="label" color="subtle" className="text-xs block font-bold border-b border-[var(--border-subtle)] pb-1 mb-2">
+        Select a Move:
+      </Typography>
+      <div className="grid grid-cols-1 gap-2 max-h-[18.75rem] overflow-y-auto pr-1 custom-scrollbar">
+        {usableMoves(pkmn).map((m) => {
+          const detail = pkmn.moves_details?.[m];
+
+          // PS onDisableMove: choice lock, Disable, Taunt, Throat Chop, Heal Block, Assault Vest
+          const blockedBy = disabledMoveReason(pkmn, m, detail);
+          const isLocked = !!blockedBy;
+
+          return (
+            <Button
+              key={m}
+              variant="action"
+              size="sm"
+              disabled={isLoadingMove || isLocked}
+              onClick={() => onPickMove(m)}
+              className={`w-full flex flex-col items-start gap-1 p-3 h-auto text-left cursor-pointer border rounded-xl transition-all ${
+                isLocked 
+                  ? 'border-[var(--color-danger)]/30 bg-[var(--color-danger)]/10 opacity-60 cursor-not-allowed' 
+                  : 'border-[var(--border-subtle)] hover:border-amber-500/50 bg-[var(--bg-panel)]/40 hover:bg-[var(--bg-surface)]/40'
+              }`}
+            >
+              <div className="flex justify-between items-center w-full">
+                <Typography component="span" className="font-bold capitalize text-sm text-[var(--text-core)] flex items-center gap-1">
+                  {detail?.name || m.replace(/-/g, ' ')} {isLocked && <strong className="text-[var(--color-danger)] text-xs font-normal">🔒 {blockedBy}</strong>}
+                </Typography>
+                {detail && (
+                  <Typography component="span" className="text-[9px] font-black uppercase px-2 py-0.5 rounded border tracking-widest bg-[var(--bg-surface)]/20 text-[var(--text-core)] border-[var(--border-subtle)]/30">
+                    {detail.type}
+                  </Typography>
+                )}
+              </div>
+              {detail && (
+                <div className="flex gap-4 text-[10px] text-[var(--text-core)] font-mono mt-0.5">
+                  <Typography component="span">BP: <strong className="text-[var(--text-core)] font-bold">{detail.power ?? '—'}</strong></Typography>
+                  <Typography component="span">Acc: <strong className="text-[var(--text-core)] font-bold">{detail.accuracy ? `${detail.accuracy}%` : '—'}</strong></Typography>
+                  <Typography component="span">PP: <strong className="text-[var(--text-core)] font-bold">{detail.pp ?? '—'}</strong></Typography>
+                </div>
+              )}
+            </Button>
+          );
+        })}
+        {usableMoves(pkmn).length === 0 && (
+          <Typography variant="body" color="subtle" className="italic py-4 text-center block text-xs">
+            No moves assigned to this Pokémon.
+          </Typography>
+        )}
+      </div>
+    </div>
+  );
+}
+
+interface SwitchPanelProps {
+  party: PokemonInstance[];
+  activePokemonIds: string[];
+  onSwitchIn: (pokemonId: string) => void;
+  /** Opens a party member's summary (absent: no Summary button) */
+  onSummary?: (pokemonId: string) => void;
+}
+
+/** Party: switch a benched Pokémon in, or open its summary. */
+export function SwitchPanel({ party, activePokemonIds, onSwitchIn, onSummary }: SwitchPanelProps) {
+  return (
+    <div className="space-y-3">
+      <Typography variant="label" color="subtle" className="text-xs block font-bold border-b border-[var(--border-subtle)] pb-1 mb-2">
+        Party Pokémon:
+      </Typography>
+      <div className="space-y-2 max-h-[18.75rem] overflow-y-auto pr-1 custom-scrollbar">
+        {party.map((p) => {
+          const isActiveOnField = activePokemonIds.includes(p.id);
+          const isFaint = p.current_hp === 0;
+
+          return (
+            <div
+              key={p.id}
+              className="flex justify-between items-center p-3 bg-[var(--bg-panel)]/40 border border-[var(--border-subtle)] rounded-xl gap-4 flex-wrap"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-10 h-10 rounded-lg overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-subtle)]/50 flex items-center justify-center shrink-0">
+                  <Sprite url={p.sprite_url} name={p.name} sprites={p.sprites} size="sm" />
+                </div>
+                <div className="min-w-0">
+                  <Typography component="span" className="capitalize font-bold text-xs leading-none truncate block mb-1">
+                    {p.name}
+                  </Typography>
+                  <Typography component="span" className="text-[10px] font-mono opacity-50 block leading-none">
+                    HP: {p.current_hp}/{p.max_hp}
+                  </Typography>
+                </div>
+              </div>
+              
+              <div className="flex items-center gap-2">
+                {isActiveOnField ? (
+                  <Typography component="span" className="text-[9px] font-black text-[var(--color-success)] bg-[var(--color-success)]/40 border border-[var(--color-success)]/20 px-2 py-1 rounded uppercase tracking-wider">
+                    ON FIELD
+                  </Typography>
+                ) : isFaint ? (
+                  <Typography component="span" className="text-[9px] font-black text-[var(--color-danger)] bg-[var(--color-danger)]/40 border border-[var(--color-danger)]/20 px-2 py-1 rounded uppercase tracking-wider">
+                    FAINTED
+                  </Typography>
+                ) : (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => onSwitchIn(p.id)}
+                    className="text-[10px] font-bold py-1.5 px-3 uppercase tracking-wider"
+                  >
+                    Switch In
+                  </Button>
+                )}
+
+                {onSummary && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onSummary(p.id)}
+                    className="text-[10px] font-bold py-1.5 px-2 bg-transparent text-[var(--color-primary)] hover:underline border-none"
+                  >
+                    Summary
+                  </Button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+interface BagPanelProps {
+  inventory: Trainer['inventory'];
+  onUse: (itemId: string) => void;
+}
+
+/** Bag: the trainer's items with a quantity left; Use starts picking the item's target. */
+export function BagPanel({ inventory, onUse }: BagPanelProps) {
+  return (
+    <div className="space-y-3">
+      <Typography variant="label" color="subtle" className="text-xs block font-bold border-b border-[var(--border-subtle)] pb-1 mb-2">
+        Trainer Inventory:
+      </Typography>
+      <div className="space-y-2 max-h-[18.75rem] overflow-y-auto pr-1 custom-scrollbar">
+        {Object.values(inventory || {}).map((item: any) => {
+          if (item.quantity <= 0) return null;
+          return (
+            <div
+              key={item.id}
+              className="flex justify-between items-center p-3 bg-[var(--bg-panel)]/40 border border-[var(--border-subtle)] rounded-xl gap-4"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                {item.sprite_url ? (
+                  <img src={item.sprite_url} alt={item.name} className="w-8 h-8 object-contain shrink-0 rendering-pixelated" onError={(e) => { e.currentTarget.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }} />
+                ) : (
+                  <ItemSprite id={item.id} name={item.name} size="sm" />
+                )}
+                <div className="min-w-0">
+                  <Typography component="span" className="capitalize font-bold text-xs truncate block mb-0.5">
+                    {item.name} <strong className="text-[10px] text-amber-500 font-mono">x{item.quantity}</strong>
+                  </Typography>
+                  <Typography component="span" className="text-[10px] text-[var(--text-core)] block leading-tight truncate">
+                    {item.effect_text || 'No effect text.'}
+                  </Typography>
+                </div>
+              </div>
+              
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => onUse(item.id)}
+                className="text-[10px] font-bold py-1.5 px-3 uppercase tracking-wider shrink-0"
+              >
+                Use
+              </Button>
+            </div>
+          );
+        })}
+        {Object.values(inventory || {}).filter((i: any) => i.quantity > 0).length === 0 && (
+          <Typography variant="body" color="subtle" className="italic py-4 text-center block text-xs">
+            Your Bag is empty.
+          </Typography>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Run: confirm fleeing (the DM decides whether it works). */
+export function RunPanel({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
+  return (
+    <div className="text-center py-4 space-y-4">
+      <Typography variant="body" className="text-sm">
+        Are you sure you want to attempt to flee from this battle?
+      </Typography>
+      <Typography variant="caption" color="subtle" className="text-[10px] leading-normal block max-w-xs mx-auto">
+        Note: Running will notify the DM, who will decide if you escape successfully based on abilities, held items, and speed.
+      </Typography>
+      <div className="flex justify-center gap-3 pt-2">
+        <Button
+          variant="ghost"
+          onClick={onCancel}
+          className="text-xs px-4 py-2"
+        >
+          Cancel
+        </Button>
+        <Button variant="primary"
+          onClick={onConfirm}
+          className="text-xs px-5 py-2 font-bold uppercase tracking-wider">
+          Confirm Flee 🏃
+        </Button>
+      </div>
+    </div>
+  );
+}
