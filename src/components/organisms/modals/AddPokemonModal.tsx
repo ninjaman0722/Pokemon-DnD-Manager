@@ -337,7 +337,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                           size="sm"
                           onClick={() => !isBlocked && handleSelectSpecies(name)}
                           disabled={isAdding || isBlocked}
-                          className={`${isBlocked ? 'opacity-50 cursor-not-allowed' : 'opacity-0 group-hover:opacity-100'} disabled:opacity-50`}
+                          className={`${isBlocked ? 'opacity-50 cursor-not-allowed' : 'opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100'} disabled:opacity-50`}
                         >
                           {isAdding ? <Loader2 size={16} className="animate-spin" /> : <ChevronRight size={16} />}
                           Select

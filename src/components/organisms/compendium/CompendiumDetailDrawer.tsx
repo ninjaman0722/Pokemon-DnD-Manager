@@ -199,13 +199,8 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
     <div className="flex flex-col h-full relative w-full overflow-hidden bg-[var(--bg-panel)]">
       
       {/* Mobile Back Button */}
-      <button onClick={onClose} aria-label="Close Viewer" className="absolute top-4 left-4 z-50 p-2 bg-black/20 hover:bg-black/40 rounded-full text-white backdrop-blur-sm transition-colors border border-white/10">
+      <button onClick={onClose} aria-label="Close Viewer" className="absolute top-4 left-4 z-50 w-11 h-11 flex items-center justify-center bg-black/20 hover:bg-black/40 rounded-full text-white backdrop-blur-sm transition-colors border border-white/10">
         <ArrowLeft size={20} />
-      </button>
-
-      {/* Compare Button */}
-      <button onClick={() => {}} className="absolute top-4 right-4 z-50 p-2 rounded-full border backdrop-blur-sm transition-colors bg-black/20 text-white border-white/10 hover:bg-black/40">
-        <ArrowLeftRight size={20} />
       </button>
       
       {selectedEntity.typeCategory === 'pokemon' && (

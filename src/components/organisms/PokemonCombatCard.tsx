@@ -319,7 +319,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 							className={`text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded border-2 flex items-center gap-1 shrink-0 ${isPos ? 'bg-[var(--color-primary)]/20 text-[var(--color-primary)] border-[var(--color-primary)]/50' : 'bg-ember-900/20 text-ember-400 border-ember-900/50'}`}
 						>
 							{stat.substring(0, 3)} {isPos ? `+${stage}` : stage}
-							<Button
+							<Button aria-label={`Reset ${stat} stage`}
 								variant="ghost"
 								onClick={() => modifyStatStage(stat, -stage)}
 								className="ml-1 hover:text-[var(--text-core)] min-w-0 p-3 h-11 w-11 flex items-center justify-center bg-transparent border-none text-current relative -my-3.5 -mr-3.5"

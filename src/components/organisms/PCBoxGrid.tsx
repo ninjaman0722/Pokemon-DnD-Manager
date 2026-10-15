@@ -332,7 +332,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
                 autoFocus
                 onKeyDown={e => e.key === 'Enter' && handleSaveBoxName()}
               />
-              <Button variant="success" size="sm" onClick={handleSaveBoxName} className="p-2 min-w-0 h-9 w-9 flex items-center justify-center">
+              <Button aria-label="Save box name" variant="success" size="sm" onClick={handleSaveBoxName} className="p-2 min-w-0 h-9 w-9 flex items-center justify-center">
                 <Check size={16} />
               </Button>
             </div>
@@ -342,7 +342,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
               setIsEditingName(true);
             }}>
               <Typography variant="h3" className="font-bold tracking-wide capitalize">{currentBox.boxName}</Typography>
-              <Edit2 size={13} className="opacity-0 group-hover:opacity-60 transition-opacity text-[var(--text-subtle)]" />
+              <Edit2 size={13} className="opacity-0 group-hover:opacity-60 pointer-coarse:opacity-60 transition-opacity text-[var(--text-subtle)]" />
             </div>
           )}
           <Typography variant="caption" color="subtle" className="mt-1 tracking-widest uppercase text-[10px] font-bold">

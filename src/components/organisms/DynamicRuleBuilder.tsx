@@ -428,7 +428,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
                                       className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] py-1.5 px-3 rounded-lg text-sm font-bold shadow-inner text-[var(--text-core)]"
                                     />
                                   </div>
-                                  <Button variant="ghost"
+                                  <Button aria-label="Remove condition" variant="ghost"
                                     onClick={() => {
                                       const newConds = rule.conditions.filter((_, i) => i !== originalIdx);
                                       updateRule(ruleIdx, 'conditions', newConds);
@@ -505,7 +505,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
                         />
                       </div>
                       {actIdx > 0 && (
-                        <Button variant="ghost"
+                        <Button aria-label="Remove action" variant="ghost"
                           onClick={() => {
                             const newActs = rule.actions.filter((_, i) => i !== actIdx);
                             updateRule(ruleIdx, 'actions', newActs);

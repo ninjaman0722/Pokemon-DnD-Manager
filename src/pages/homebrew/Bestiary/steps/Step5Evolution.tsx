@@ -179,7 +179,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                     sourceList={allSpeciesList}
                     className="w-full font-bold capitalize"
                   />
-                  <Button 
+                  <Button aria-label="Remove evolution path" 
                     variant="ghost"
                     onClick={() => removeEvolutionPath(idx)}
                     className="absolute right-3 top-4 text-[var(--color-hp-low)] hover:opacity-80 !p-2 transition-colors !min-w-0 !h-auto !bg-transparent"
@@ -273,7 +273,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                           )}
                         </div>
 
-                        <Button 
+                        <Button aria-label="Remove condition" 
                           variant="ghost"
                           onClick={() => removeCondition(idx, condIdx)}
                           className="opacity-50 hover:opacity-100 hover:text-[var(--color-hp-low)] !p-1 bg-[var(--bg-surface)] rounded border border-[var(--border-subtle)] !min-w-0 !h-auto"

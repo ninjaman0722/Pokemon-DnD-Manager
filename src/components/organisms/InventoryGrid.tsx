@@ -227,7 +227,7 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 												variant="action"
 												size="sm"
 												disabled={isAdding}
-												className="opacity-0 group-hover:opacity-100"
+												className="opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100"
 											>
 												{isAdding ? (
 													<Loader2 size={16} className="animate-spin" />

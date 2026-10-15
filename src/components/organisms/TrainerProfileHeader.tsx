@@ -33,7 +33,7 @@ export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
       
       {isEditingProfile ? (
         <div className="mb-6 space-y-4">
-          <div className="flex justify-between items-start">
+          <div className="flex flex-wrap justify-between items-start gap-3">
             <Typography variant="h3" className="flex items-center gap-2">
               <Edit3 className="text-[var(--color-primary)]" size={24} /> Edit Character Profile
             </Typography>
@@ -47,7 +47,7 @@ export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
             </div>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-4">
             <div>
               <Typography variant="label" className="mb-1 block">Trainer Name</Typography>
               <Input 

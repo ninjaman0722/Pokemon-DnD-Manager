@@ -239,7 +239,7 @@ const TrainerBattlePage: React.FC = () => {
           >
             <BookOpen size={20} />
           </button>
-          <button 
+          <button aria-label="Leave battle" 
             onClick={() => navigate('/')} 
             className="text-[var(--text-core)] opacity-50 hover:opacity-100 hover:text-[var(--color-hp-low)] transition-all cursor-pointer p-1"
           >

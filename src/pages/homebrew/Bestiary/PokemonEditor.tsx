@@ -453,7 +453,7 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
                         <Icon size={16} />
                       </div>
                       <div>
-                        <Typography variant="h4" className={`leading-none mb-1 ${isActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-core)]'}`}>
+                        <Typography variant="h4" className={`text-sm leading-tight mb-1 ${isActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-core)]'}`}>
                           Step {step.id}: {step.title}
                         </Typography>
                         <Typography variant="caption" color="subtle" className="leading-tight block">{step.desc}</Typography>

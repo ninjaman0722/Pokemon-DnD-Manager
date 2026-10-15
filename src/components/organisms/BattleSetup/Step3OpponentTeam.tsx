@@ -114,7 +114,7 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
                     <strong>{p.current_hp}/{p.max_hp} HP</strong>
                   </Typography>
                 </div>
-                <button 
+                <button aria-label="Remove opponent" 
                   onClick={() => removeCustomOpponent(p.id)}
                   className="p-3 opacity-50 hover:opacity-100 hover:text-[var(--color-status-brn)] hover:bg-[var(--bg-panel)] rounded-lg transition-colors"
                 >

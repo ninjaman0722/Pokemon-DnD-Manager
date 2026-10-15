@@ -123,7 +123,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
 
       {/* Mobile Close Button */}
       <div className="md:hidden absolute top-4 left-4 z-10">
-        <Button variant="ghost" size="sm" onClick={onClose}>
+        <Button aria-label="Close" variant="ghost" size="sm" onClick={onClose}>
           <X size={18} />
         </Button>
       </div>
@@ -131,7 +131,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
       <div className="p-6 flex-grow flex flex-col md:overflow-y-auto overflow-x-hidden max-w-full pt-14 md:pt-6 border-b border-[var(--border-subtle)] md:border-b-0">
 
         {/* Sprite & Badges */}
-        <div className="relative w-full aspect-square bg-black/20 rounded-2xl border-2 border-dashed border-[var(--border-subtle)] mb-4 flex items-center justify-center overflow-hidden">
+        <div className="relative w-full aspect-square shrink-0 bg-black/20 rounded-2xl border-2 border-dashed border-[var(--border-subtle)] mb-4 flex items-center justify-center overflow-hidden">
           <div className="absolute inset-0 pattern-dots opacity-5 text-white"></div>
           <div className="relative z-10 scale-[3]">
             <Sprite
@@ -319,7 +319,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <div className="min-w-0">
                 <Typography variant="label" className="mb-1 block">Level</Typography>
                 <NumberInput
@@ -340,7 +340,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
                   compact
                 />
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 col-span-2">
                 <Typography variant="label" className="mb-1 block">Gender</Typography>
                 <Select
                   value={gender}

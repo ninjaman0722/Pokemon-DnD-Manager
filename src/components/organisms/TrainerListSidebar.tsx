@@ -120,7 +120,7 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 										)}
 										{category.name}
 									</Typography>
-									<div className="flex gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+									<div className="flex gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
 										{!category.isDefault && (
 											<Button
 												variant="danger"
@@ -180,7 +180,7 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 														e.stopPropagation();
 														handleDeleteTrainer(e, trainer.id, trainer.name);
 													}}
-													className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus:opacity-100 transition-opacity w-11 h-11 flex items-center justify-center p-0"
+													className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus:opacity-100 transition-opacity w-11 h-11 flex items-center justify-center p-0"
 												>
 													<Trash2 size={18} />
 												</Button>

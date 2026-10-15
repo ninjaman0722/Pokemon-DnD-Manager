@@ -125,7 +125,7 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
         {pokemon.learnset[category].map((m: string, idx: number) => (
           <div key={idx} className="flex justify-between items-center text-xs bg-[var(--bg-surface)] px-2 py-1.5 rounded group">
             <Typography variant="body" className="capitalize text-xs !mb-0">{m.replace(/-/g, ' ')}</Typography>
-            <Button
+            <Button aria-label="Remove move"
               variant="ghost"
               onClick={() => handleRemoveLearnsetMove(category, idx)}
               className="opacity-50 hover:opacity-100 hover:text-[var(--color-hp-low)] !p-0 !min-w-0 !h-auto !bg-transparent"
@@ -183,7 +183,7 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
           {pokemon.abilities.map((ability: string, idx: number) => (
             <div key={idx} className="bg-[var(--bg-surface)] shadow-inner border border-[var(--border-subtle)] pl-4 pr-2 py-2 rounded-full flex items-center gap-2">
               <Typography variant="body" className="capitalize font-semibold">{ability.replace(/-/g, ' ')}</Typography>
-              <Button
+              <Button aria-label={`Remove ${ability}`}
                 variant="ghost"
                 onClick={() => handleRemoveAbility(ability)}
                 className="opacity-50 hover:text-[var(--color-hp-low)] hover:opacity-100 hover:bg-[var(--bg-panel)] !p-1 rounded-full transition-colors !min-w-0 !h-auto !bg-transparent"
@@ -227,7 +227,7 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
                 className="w-full font-medium capitalize"
               />
             </div>
-            <Button variant="action" onClick={() => handleAddLevelMove()} className="px-4 py-3">
+            <Button aria-label="Add level-up move" variant="action" onClick={() => handleAddLevelMove()} className="px-4 py-3">
               <Plus size={20} />
             </Button>
           </div>
@@ -239,10 +239,10 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
                   <Typography variant="caption" className="w-12 text-xs font-mono font-bold text-[var(--color-primary)] bg-[var(--color-primary)]/20 px-1 py-1 rounded text-center block">L.{m.level}</Typography>
                   <Typography variant="body" className="capitalize font-bold">{m.name.replace(/-/g, ' ')}</Typography>
                 </div>
-                <Button
+                <Button aria-label="Remove move"
                   variant="ghost"
                   onClick={() => handleRemoveLearnsetMove('levelUp', idx)}
-                  className="opacity-0 group-hover:opacity-50 hover:!opacity-100 hover:text-[var(--color-hp-low)] transition-all !p-0 !min-w-0 !h-auto !bg-transparent"
+                  className="opacity-0 group-hover:opacity-50 pointer-coarse:opacity-60 hover:!opacity-100 hover:text-[var(--color-hp-low)] transition-all !p-0 !min-w-0 !h-auto !bg-transparent"
                 >
                   <Trash2 size={18} />
                 </Button>

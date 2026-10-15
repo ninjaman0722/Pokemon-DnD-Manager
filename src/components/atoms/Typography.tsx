@@ -11,9 +11,13 @@ interface TypographyProps extends Omit<MUITypographyProps, 'color' | 'variant'> 
   as?: React.ElementType;
 }
 
+/**
+ * With no variant and no color, the text inherits its parent's size, weight, font and colour
+ * (a plain wrapper inside a styled badge or button). Pass a variant for a typographic role.
+ */
 export const Typography: React.FC<TypographyProps> = ({
-  variant = 'body',
-  color = 'core',
+  variant,
+  color,
   as,
   children,
   className = '',
@@ -48,12 +52,16 @@ export const Typography: React.FC<TypographyProps> = ({
     caption: 'span'
   } as const;
 
-  const component = as || componentMap[variant] || 'p';
+  const component = as || (variant ? componentMap[variant] : 'p');
+  const base = variant
+    ? `font-display ${variants[variant]} ${colors[color ?? 'core']}`
+    : (color ? colors[color] : '');
 
   return (
     <MUITypography
       component={component}
-      className={withOverrides(`font-display ${variants[variant]} ${colors[color]}`, className)}
+      variant={variant ? undefined : 'inherit'}
+      className={withOverrides(base, className)}
       {...props}
     >
       {children}

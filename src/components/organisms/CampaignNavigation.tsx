@@ -151,7 +151,7 @@ const CampaignNavigation: React.FC = () => {
                   <div className="text-[10px] font-bold text-[var(--text-subtle)] mb-2 uppercase tracking-wider"><Typography>Background Mode</Typography></div>
                   <div className="flex bg-[var(--bg-surface)] rounded-lg p-1 border border-[var(--border-subtle)] w-full">
                     <Tooltip title="Light" arrow placement="top">
-                      <button
+                      <button aria-label="Light mode"
                         onClick={() => setMode('light')}
                         className={`flex-1 flex justify-center py-1.5 rounded-md transition-all ${mode === 'light' ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] shadow-sm' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
                       >
@@ -159,7 +159,7 @@ const CampaignNavigation: React.FC = () => {
                       </button>
                     </Tooltip>
                     <Tooltip title="Dim" arrow placement="top">
-                      <button
+                      <button aria-label="Dim mode"
                         onClick={() => setMode('dim')}
                         className={`flex-1 flex justify-center py-1.5 rounded-md transition-all ${mode === 'dim' ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] shadow-sm' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
                       >
@@ -167,7 +167,7 @@ const CampaignNavigation: React.FC = () => {
                       </button>
                     </Tooltip>
                     <Tooltip title="Deep" arrow placement="top">
-                      <button
+                      <button aria-label="Deep dark mode"
                         onClick={() => setMode('deep')}
                         className={`flex-1 flex justify-center py-1.5 rounded-md transition-all ${mode === 'deep' ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] shadow-sm' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
                       >

@@ -27,6 +27,12 @@ describe('Typography Atom Component', () => {
     expect(span).toHaveTextContent('Header Span');
   });
 
+  it('inherits size and colour from its parent when no variant or color is given', () => {
+    const { container } = render(<div className="text-[10px]"><Typography>Badge</Typography></div>);
+    const p = container.querySelector('p')!;
+    expect(p.className).not.toMatch(/text-base|text-\[var\(--text-core\)\]|font-display/);
+  });
+
   it('applies color classes correctly', () => {
     const { container } = render(<Typography color="danger">Danger Text</Typography>);
     const p = container.querySelector('p');
