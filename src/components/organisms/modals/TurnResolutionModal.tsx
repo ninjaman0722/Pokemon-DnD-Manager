@@ -217,7 +217,7 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                                 ) : null}
 
                                 {isFaint ? (
-                                  <Typography component="span" className="bg-[var(--color-danger)] text-[var(--color-danger)] border border-[var(--color-danger)]/30 font-black rounded px-1.5 py-0.5 text-[10px] animate-pulse">
+                                  <Typography component="span" className="bg-[var(--color-danger)]/15 text-[var(--color-danger)] border border-[var(--color-danger)]/30 font-black rounded px-1.5 py-0.5 text-[10px] animate-pulse">
                                     FAINTED!
                                   </Typography>
                                 ) : (

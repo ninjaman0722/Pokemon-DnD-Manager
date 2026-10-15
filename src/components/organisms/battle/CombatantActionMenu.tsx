@@ -68,19 +68,19 @@ export function CombatantActionMenu({
 					<div className="flex gap-2 mb-3 border-b border-[var(--border-subtle)] pb-2 flex-wrap">
 						<button
 							onClick={() => { setActionTab('FIGHT'); setSelectedMove(null); }}
-							className={`text-[10px] uppercase font-extrabold tracking-widest px-4 py-2.5 min-h-[44px] flex items-center justify-center rounded cursor-pointer transition-colors ${actionTab === 'FIGHT' ? 'bg-[var(--color-danger)]/40 text-[var(--color-danger)] border border-[var(--color-danger)]/30' : 'opacity-50'}`}
+							className={`text-[10px] uppercase font-extrabold tracking-widest px-4 py-2.5 min-h-[44px] flex items-center justify-center rounded cursor-pointer transition-colors ${actionTab === 'FIGHT' ? 'bg-[var(--color-danger)]/20 text-[var(--text-core)] border border-[var(--color-danger)]' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
 						>
 							FIGHT
 						</button>
 						<button
 							onClick={() => setActionTab('SWITCH')}
-							className={`text-[10px] uppercase font-extrabold tracking-widest px-4 py-2.5 min-h-[44px] flex items-center justify-center rounded cursor-pointer transition-colors ${actionTab === 'SWITCH' ? 'bg-[var(--color-primary)]/40 text-[var(--color-primary)] border border-[var(--color-primary)]/30' : 'opacity-50'}`}
+							className={`text-[10px] uppercase font-extrabold tracking-widest px-4 py-2.5 min-h-[44px] flex items-center justify-center rounded cursor-pointer transition-colors ${actionTab === 'SWITCH' ? 'bg-[var(--color-primary)]/20 text-[var(--text-core)] border border-[var(--color-primary)]' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
 						>
 							SWITCH
 						</button>
 						<button
 							onClick={() => setActionTab('ITEM')}
-							className={`text-[10px] uppercase font-extrabold tracking-widest px-4 py-2.5 min-h-[44px] flex items-center justify-center rounded cursor-pointer transition-colors ${actionTab === 'ITEM' ? 'bg-[var(--color-success)]/40 text-[var(--color-success)] border border-[var(--color-success)]/30' : 'opacity-50'}`}
+							className={`text-[10px] uppercase font-extrabold tracking-widest px-4 py-2.5 min-h-[44px] flex items-center justify-center rounded cursor-pointer transition-colors ${actionTab === 'ITEM' ? 'bg-[var(--color-success)]/20 text-[var(--text-core)] border border-[var(--color-success)]' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
 						>
 							ITEM
 						</button>
@@ -105,7 +105,7 @@ export function CombatantActionMenu({
 										className="mb-2 border-b border-[var(--border-subtle)] pb-1 block text-xs font-bold text-[var(--text-subtle)] flex justify-between"
 									>
 										<strong>Select Move</strong>
-										<strong className="opacity-65 text-[9px] normal-case tracking-wider">Hover card for full Move Description</strong>
+										<strong className="text-[10px] normal-case tracking-wider">Hover card for full Move Description</strong>
 									</Typography>
 									<div className="grid grid-cols-1 gap-2 max-h-56 overflow-y-auto pr-1 custom-scrollbar">
 										{usableMoves(combatant).length > 0 ? (

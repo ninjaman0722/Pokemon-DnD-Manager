@@ -42,7 +42,7 @@ export const BattleActionLog: React.FC<BattleActionLogProps> = ({
 
   return (
     <ErrorBoundary>
-      <div className="w-80 bg-[var(--bg-panel)] shadow-[var(--shadow-card)] border-l border-[var(--border-subtle)] flex flex-col shrink-0 relative z-10">
+      <div className="w-full h-56 lg:w-80 lg:h-auto bg-[var(--bg-panel)] shadow-[var(--shadow-card)] border-t lg:border-t-0 lg:border-l border-[var(--border-subtle)] flex flex-col shrink-0 relative z-10">
         <div className="bg-[var(--bg-panel)] p-3 border-b border-[var(--border-subtle)] flex justify-between items-center shadow-md">
           <Typography variant="label" className="flex items-center gap-2 font-black uppercase tracking-widest text-[var(--color-hp-low)]">
             <Swords size={16} /> Combat Log
@@ -50,7 +50,7 @@ export const BattleActionLog: React.FC<BattleActionLogProps> = ({
           <div className="flex gap-2">
             <button
               onClick={handleExportLog}
-              className="text-[10px] [var(--text-core)] hover:text-white uppercase font-bold tracking-widest transition-colors cursor-pointer bg-[var(--bg-surface)]/50 hover:bg-[var(--bg-surface)] px-3 min-h-[44px] rounded border border-[var(--border-subtle)] font-semibold"
+              className="text-[10px] text-[var(--text-core)] hover:text-white uppercase font-bold tracking-widest transition-colors cursor-pointer bg-[var(--bg-surface)]/50 hover:bg-[var(--bg-surface)] px-3 min-h-[44px] rounded border border-[var(--border-subtle)] font-semibold"
               title="Export Combat Log as Markdown"
             >
               Export

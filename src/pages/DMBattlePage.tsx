@@ -491,10 +491,11 @@ export default function DMBattlePage() {
 
       </div>
 
-      <div className="flex flex-1 overflow-hidden relative">
+      {/* Below lg the combat log sits under the battlefield instead of squeezing it to a sliver. */}
+      <div className="flex flex-col lg:flex-row flex-1 overflow-hidden relative">
         
         {/* 2. THE ACTIVE BATTLEFIELD (CENTER STAGE) */}
-        <div className="flex-1 flex flex-col h-full bg-[var(--bg-surface)] p-6 overflow-y-auto custom-scrollbar">
+        <div className="flex-1 min-h-0 flex flex-col lg:h-full bg-[var(--bg-surface)] p-3 sm:p-6 overflow-y-auto custom-scrollbar">
           
           <MoveLoadError failed={failedMoves} onRetry={retryMoves} />
 
@@ -546,7 +547,7 @@ export default function DMBattlePage() {
                             .map(c => c.id);
                           setSelected(opponentIds);
                         }}
-                        className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-[var(--bg-surface)] text-white hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer rounded transition-all shadow-sm"
+                        className="!py-1 !px-2.5 min-h-11 text-[10px] font-black uppercase tracking-wider bg-[var(--bg-surface)] text-white hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer rounded transition-all shadow-sm"
                       >
                         All Opponents
                       </button>
@@ -565,20 +566,20 @@ export default function DMBattlePage() {
                             .map(c => c.id);
                           setSelected(allyIds);
                         }}
-                        className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-[var(--bg-surface)] text-white hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer rounded transition-all shadow-sm"
+                        className="!py-1 !px-2.5 min-h-11 text-[10px] font-black uppercase tracking-wider bg-[var(--bg-surface)] text-white hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer rounded transition-all shadow-sm"
                       >
                         All Allies
                       </button>
                     )}
                     <button 
                       onClick={() => setSelected([...targetingInfo.potentialIds])}
-                      className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-[var(--bg-surface)] text-white hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer rounded transition-all shadow-sm"
+                      className="!py-1 !px-2.5 min-h-11 text-[10px] font-black uppercase tracking-wider bg-[var(--bg-surface)] text-white hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer rounded transition-all shadow-sm"
                     >
                       Select All
                     </button>
                     <button 
                       onClick={() => setSelected([])}
-                      className="!py-1 !px-2.5 text-[9px] font-black uppercase tracking-wider bg-[var(--color-danger)]/80 hover:bg-[var(--color-danger)] text-[var(--color-danger)] border border-[var(--color-danger)]/40 cursor-pointer rounded transition-all shadow-sm"
+                      className="!py-1 !px-2.5 min-h-11 text-[10px] font-black uppercase tracking-wider bg-[var(--color-danger)]/80 hover:bg-[var(--color-danger)] text-white border border-[var(--color-danger)]/40 cursor-pointer rounded transition-all shadow-sm"
                     >
                       Clear
                     </button>

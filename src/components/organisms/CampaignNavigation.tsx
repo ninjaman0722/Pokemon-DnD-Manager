@@ -13,7 +13,7 @@ const NavTab: React.FC<{ to: string; active: boolean; icon: React.ElementType; l
     aria-label={label}
     title={label}
     className={`flex items-center justify-center gap-2 px-3 min-h-11 min-w-11 rounded-md text-sm font-medium whitespace-nowrap transition-colors relative border ${active
-      ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] shadow-inner border-[var(--color-primary)]/20'
+      ? 'bg-[var(--bg-raised)] text-[var(--text-core)] [&>svg]:text-[var(--color-primary)] shadow-inner border-[var(--color-primary)]/20'
       : 'text-[var(--text-subtle)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-core)] border-transparent'}`}
   >
     <Icon size={16} className="shrink-0" />
@@ -94,7 +94,7 @@ const CampaignNavigation: React.FC = () => {
 
           {/* Navigation tabs (hidden on the home page). Below lg only the icons show, so the header fits a phone. */}
           {!isHome && (
-            <nav className="flex gap-1 lg:gap-4 min-w-0">
+            <nav className="flex gap-1 lg:gap-4 min-w-0 overflow-x-auto scrollbar-none">
               {isDM ? (
                 <>
                   <NavTab to={`/dm/manager?campaignId=${currentCampaignId}`} active={path.startsWith('/dm/manager')} icon={Users} label="Trainers & Party" />

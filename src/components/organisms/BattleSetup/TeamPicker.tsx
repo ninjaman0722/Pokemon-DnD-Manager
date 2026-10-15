@@ -13,7 +13,7 @@ const ACCENTS = {
     heading: 'text-[var(--color-primary)]',
     selected: 'border-[var(--color-primary)] bg-[var(--color-primary)]/30',
     idle: 'hover:border-[var(--color-primary)]/50',
-    slot: 'bg-[var(--color-primary)]',
+    slot: 'bg-[var(--color-primary)] text-[var(--color-on-primary)]',
   },
   opponent: {
     box: 'bg-[var(--color-danger)]/40 border-[var(--color-danger)]/20',
@@ -21,7 +21,7 @@ const ACCENTS = {
     heading: 'text-[var(--color-status-brn)]',
     selected: 'border-[var(--color-status-brn)] bg-[var(--color-status-brn)]/20',
     idle: 'hover:border-[var(--color-status-brn)]/50',
-    slot: 'bg-[var(--color-status-brn)]',
+    slot: 'bg-[var(--color-status-brn)] text-white',
   },
 };
 
@@ -101,7 +101,7 @@ export const TeamPicker: React.FC<TeamPickerProps> = ({
                         ${isSelected ? accent.selected : `border-[var(--border-subtle)] bg-[var(--bg-panel)] ${accent.idle}`}`}
                     >
                       {isSelected && (
-                        <div className={`absolute top-1 left-1 text-white text-[10px] font-black px-1.5 rounded shadow ${accent.slot}`}>
+                        <div className={`absolute top-1 left-1 z-10 text-[10px] font-black px-1.5 rounded shadow ${accent.slot}`}>
                           Slot {teamIds.indexOf(p.id) + 1}
                         </div>
                       )}

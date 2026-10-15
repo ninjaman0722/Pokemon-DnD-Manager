@@ -221,7 +221,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 								</Typography>
 							)}
 							{queuedAction && (
-								<Typography component="span" className="bg-[var(--color-success)] text-[var(--color-success)] border border-[var(--color-success)]/40 text-[9px] font-black tracking-widest px-1.5 py-0.5 rounded uppercase">
+								<Typography component="span" className="bg-[var(--color-success)]/15 text-[var(--color-success)] border border-[var(--color-success)]/40 text-[9px] font-black tracking-widest px-1.5 py-0.5 rounded uppercase">
 									{queuedAction.type === 'FIGHT' ? `FIGHT (${queuedAction.moveName?.replace(/-/g, ' ')})` : queuedAction.type === 'SWITCH' ? `SWITCH` : queuedAction.type}
 								</Typography>
 							)}

@@ -154,7 +154,7 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 												<div>
 													<Typography
 														variant="h4"
-														className={`${selectedTrainerId === trainer.id ? 'text-[var(--color-primary)] font-bold' : 'text-[var(--text-core)]'}`}
+														className={`text-base leading-snug ${selectedTrainerId === trainer.id ? 'text-[var(--color-primary)] font-bold' : 'text-[var(--text-core)]'}`}
 													>
 														{trainer.name}
 													</Typography>

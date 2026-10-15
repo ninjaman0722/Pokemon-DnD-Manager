@@ -191,8 +191,8 @@ const BattleSetup: React.FC = () => {
     <div className="min-h-[100dvh] flex flex-col">
       
       {/* Header */}
-      <header className="bg-[var(--bg-panel)]/80 backdrop-blur-xl border-b border-[var(--border-subtle)] p-6 sticky top-0 z-40 shadow-xl shadow-black/40">
-        <div className="max-w-5xl mx-auto flex justify-between items-center">
+      <header className="bg-[var(--bg-panel)]/80 backdrop-blur-xl border-b border-[var(--border-subtle)] p-4 sm:p-6 md:sticky md:top-16 z-40 shadow-xl shadow-black/40">
+        <div className="max-w-5xl mx-auto flex flex-wrap gap-3 justify-between items-center">
           <div>
             <Typography variant="h1" className="text-2xl text-transparent bg-clip-text bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary)]/80 mb-1 flex items-center gap-2">
               <Swords className="text-[var(--color-primary)]" /> Encounter Setup
@@ -205,7 +205,7 @@ const BattleSetup: React.FC = () => {
             {STEPS.map((step, idx) => (
               <div 
                 key={idx} 
-                className={`flex flex-col items-center gap-2 ${idx <= currentStep ? 'opacity-100' : 'opacity-40'}`}
+                className="flex flex-col items-center gap-2"
               >
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all duration-300 ${idx === currentStep ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-[var(--shadow-card)]' : idx < currentStep ? 'bg-[var(--color-primary)]/85 text-[var(--color-on-primary)]' : 'bg-[var(--bg-surface)] text-[var(--text-core)] border border-[var(--border-subtle)]'}`}>
                   {idx + 1}
@@ -240,7 +240,7 @@ const BattleSetup: React.FC = () => {
             <Button 
               variant="danger"
               onClick={handleLaunch}
-              className="!bg-gradient-to-r !from-alert-600 !to-blush-600 hover:!from-alert-500 hover:!to-blush-500 !text-white px-8 py-3 !shadow-[var(--shadow-card)] !border-none uppercase tracking-widest text-lg"
+              className="!bg-gradient-to-r !from-alert-600 !to-blush-600 hover:!from-alert-500 hover:!to-blush-500 !text-white px-5 sm:px-8 py-3 !shadow-[var(--shadow-card)] !border-none uppercase tracking-wider sm:tracking-widest text-base sm:text-lg whitespace-nowrap"
             >
               Launch Battle <Swords size={20} />
             </Button>

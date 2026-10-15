@@ -233,11 +233,12 @@
     --shadow-slider-thumb: 0 0 10px rgba(0, 0, 0, 0.5);
   }
 
-  /* Text on a --color-primary fill: white on dark primaries, near-black on light ones
+  /* Text on a --color-primary (or --color-secondary) fill: white on dark primaries, near-black on light ones
      (OKLCH lightness 0.6 is about where the two contrasts cross). Declared on body so it
      sees the theme's --color-primary. White on the light dark-mode primaries was ~2:1. */
   body {
     --color-on-primary: oklch(from var(--color-primary) clamp(0.18, (0.6 - l) * 999, 1) 0 0);
+    --color-on-secondary: oklch(from var(--color-secondary) clamp(0.18, (0.6 - l) * 999, 1) 0 0);
   }
 
   /* =======================================================
