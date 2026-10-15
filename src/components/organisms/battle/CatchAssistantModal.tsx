@@ -74,6 +74,20 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
 
   const rollTarget = Math.max(1, results.baseDC - results.playerModifier);
   const isAuto = results.isAutoCatch;
+  const hpPct = activeCatch.max_hp ? Math.round((activeCatch.current_hp / activeCatch.max_hp) * 100) : 100;
+  const statusName = activeCatch.status_conditions?.[0]?.type || 'None';
+  const statusBonus = getStatusBonus();
+  const ballText = ball.autoCatch ? 'Auto-Catch' : `x${+ball.multiplier.toFixed(2)}${ball.rateModifier ? ` (rate ${ball.rateModifier > 0 ? '+' : ''}${ball.rateModifier})` : ''} (${ballLabel(selectedBall)})`;
+  // What goes into the DC (utils/catchFormula.ts): the base DC is the Pokémon's at full HP, no status, in a Poké Ball;
+  // HP, status, the ball and a shiny raise the catch rate, and the DC drop that gives is the thrower's modifier
+  const rows: [string, string, boolean?][] = [
+    ['Base DC (full HP, Poké Ball)', String(results.baseDC)],
+    ['HP', `${hpPct}% (x${+((3 - 2 * (activeCatch.current_hp / (activeCatch.max_hp || 1))) / 3).toFixed(2)} rate)`, hpPct < 100],
+    ['Status', statusBonus === 1 ? statusName : `${statusName} (x${statusBonus})`, statusBonus > 1],
+    ['Ball', ballText, ball.autoCatch || ball.multiplier > 1],
+    ...(activeCatchAny.is_shiny ? [['Shiny', 'x3', true] as [string, string, boolean]] : []),
+    ['Modifier on the roll', isAuto ? '—' : results.playerModifier >= 0 ? `+${results.playerModifier}` : String(results.playerModifier), results.playerModifier > 0],
+  ];
 
   return (
     <Modal
@@ -82,87 +96,87 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
       maxWidth="lg"
       title={
         <Typography variant="h3" as="h2">
-          🔴 Tabletop Catching Assistant: <strong className="text-[var(--color-danger)] font-bold">{activeCatch.name}</strong>
+          🔴 Catching Assistant: <strong className="text-[var(--text-core)] font-bold capitalize">{activeCatch.name}</strong>
         </Typography>
       }
     >
-      <div className="space-y-6">
-        <div className="flex gap-6 items-center bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)]">
+      <div className="space-y-5">
+        <div className="flex gap-4 items-center bg-[var(--bg-surface)] p-3 sm:p-4 rounded-xl border border-[var(--border-subtle)]">
           <Sprite url={activeCatch.sprite_url} name={activeCatch.name} isShiny={activeCatch.is_shiny} gender={activeCatch.gender as any} sprites={activeCatch.sprites} size="lg" />
-          <div className="flex-grow flex-1 space-y-1">
-            <Typography variant="h4" className="capitalize font-bold text-xl">{activeCatch.name} (Lv. {activeCatch.level})</Typography>
-            <div className="flex gap-4 text-xs font-mono opacity-80">
-              <Typography component="span">HP: {activeCatch.current_hp}/{activeCatch.max_hp} ({Math.round((activeCatch.current_hp/activeCatch.max_hp)*100)}%)</Typography>
-              <Typography component="span">Status: {activeCatch.status_conditions?.[0]?.type || 'None'}</Typography>
+          <div className="flex-1 min-w-0 space-y-1">
+            <Typography variant="h4" className="capitalize font-bold text-lg sm:text-xl">{activeCatch.name} (Lv. {activeCatch.level})</Typography>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-mono">
+              <Typography component="span">HP {activeCatch.current_hp}/{activeCatch.max_hp} ({hpPct}%)</Typography>
+              <Typography component="span">Status: {statusName}</Typography>
             </div>
           </div>
         </div>
 
-        {/* Calculations Panel */}
-        <div className="grid grid-cols-2 gap-4 bg-[var(--bg-panel)] rounded-xl border border-[var(--border-subtle)] p-4 relative text-center">
-          <div className="text-right border-r border-[var(--border-subtle)] pr-4 space-y-1 text-sm">
-            <Typography variant="caption" color="subtle">Base Catch DC</Typography>
-            <Typography variant="caption" color="subtle">HP Modifier</Typography>
-            <Typography variant="caption" color="subtle">Status Modifier</Typography>
-            <Typography variant="caption" color="subtle">Ball Modifier</Typography>
-          </div>
-          <div className="text-left pl-0 space-y-1 font-mono text-sm">
-            <Typography variant="body" className="font-bold">{activeCatch.tabletop_mechanics?.catch_dc_base ?? 15}</Typography>
-            <Typography variant="body" className={`font-bold ${((activeCatch.current_hp/activeCatch.max_hp)*100) <= 25 ? 'text-[var(--color-success)]' : 'text-[var(--text-core)]'}`}>
-              {((activeCatch.current_hp/activeCatch.max_hp)*100) <= 5 ? '-8 (Critical HP)' : ((activeCatch.current_hp/activeCatch.max_hp)*100) <= 25 ? '-5 (Low HP)' : ((activeCatch.current_hp/activeCatch.max_hp)*100) <= 50 ? '-2 (Half HP)' : '+0'}
-            </Typography>
-            <Typography variant="body" className={`font-bold ${activeCatch.status_conditions?.length ? 'text-[var(--color-success)]' : 'text-[var(--text-core)]'}`}>
-              {activeCatch.status_conditions?.length 
-                ? ['asleep', 'frozen'].includes(activeCatch.status_conditions[0].type.toLowerCase()) ? '-5 (Sleep/Freeze)' : '-2 (Status)'
-                : '+0'}
-            </Typography>
-            <Typography variant="body" className="font-bold text-[var(--color-success)]">
-              {ball.autoCatch ? 'Auto-Catch' : `x${+ball.multiplier.toFixed(2)}${ball.rateModifier ? ` (rate ${ball.rateModifier > 0 ? '+' : ''}${ball.rateModifier})` : ''} (${ballLabel(selectedBall)})`}
-            </Typography>
-          </div>
+        {/* The d20 target */}
+        <div className="rounded-xl border-2 border-[var(--color-primary)] bg-[var(--bg-panel)] p-4 text-center" aria-live="polite">
+          {isAuto ? (
+            <Typography variant="h2" className="text-[var(--text-core)] font-extrabold uppercase">Guaranteed catch 🌟</Typography>
+          ) : (
+            <>
+              <Typography variant="label" className="block text-sm font-bold">🎲 Roll a d20</Typography>
+              <Typography component="p" className="text-[3.5rem] font-[900] leading-none my-2 text-[var(--text-core)]" data-testid="catch-dc">{rollTarget}+</Typography>
+              <Typography variant="body" className="text-sm">to catch {activeCatch.name}</Typography>
+            </>
+          )}
         </div>
 
-        {/* Selector inputs */}
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <Typography variant="label" className="mb-1 block font-bold text-xs">Select Pokeball</Typography>
-            <Select
-              value={selectedBall}
-              onChange={(e) => setSelectedBall(e.target.value)}
-              className="font-bold text-sm w-full"
-            >
-              {catchBalls().map(id => {
-                const b = ballCatch(id, activeCatch, combatants, throwSituation);
-                return (
-                  <option key={id} value={id} className="bg-[var(--bg-panel)] font-sans">
-                    {ballLabel(id)} ({b.autoCatch ? 'Auto-Catch' : `x${+b.multiplier.toFixed(2)}`})
-                  </option>
-                );
-              })}
-            </Select>
-          </div>
-          <div>
-            <Typography variant="label" className="mb-1 block font-bold text-xs">Select Capturer</Typography>
-            <Select
-              value={selectedCapturer}
-              onChange={(e) => setSelectedCapturer(e.target.value)}
-              className="font-bold text-sm w-full"
-            >
-              <option value="" disabled className="bg-[var(--bg-panel)] font-sans text-[var(--text-core)]">Select Trainer...</option>
-              {Array.from(new Set(combatants.filter(c => c.side === 'player').map(c => c.owner_id))).map(ownerId => {
-                const cb = combatants.find(c => c.owner_id === ownerId);
-                return (
-                  <option key={ownerId} value={ownerId} className="bg-[var(--bg-panel)] font-sans">
-                    🧑 {cb?.original_trainer || 'Trainer'} ({cb?.name || 'Party'})
-                  </option>
-                );
-              })}
-            </Select>
+        {/* What the DC is made of */}
+        <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 bg-[var(--bg-panel)] rounded-xl border border-[var(--border-subtle)] p-4 text-sm">
+          {rows.map(([label, value, good]) => (
+            <React.Fragment key={label}>
+              <dt><Typography component="span" className="text-sm">{label}</Typography></dt>
+              <dd className="text-right font-mono font-bold">
+                <Typography component="span" className={`text-sm font-bold ${good ? 'text-[var(--color-success)]' : 'text-[var(--text-core)]'}`}>{value}</Typography>
+              </dd>
+            </React.Fragment>
+          ))}
+        </dl>
+
+        <div>
+          <Typography variant="label" className="mb-1 block font-bold text-sm">Capturer</Typography>
+          <Select
+            value={selectedCapturer}
+            onChange={(e) => setSelectedCapturer(e.target.value)}
+            className="font-bold text-sm w-full"
+            aria-label="Capturer"
+          >
+            <option value="" disabled className="bg-[var(--bg-panel)] font-sans text-[var(--text-core)]">Select Trainer...</option>
+            {Array.from(new Set(combatants.filter(c => c.side === 'player').map(c => c.owner_id))).map(ownerId => {
+              const cb = combatants.find(c => c.owner_id === ownerId);
+              return (
+                <option key={ownerId} value={ownerId} className="bg-[var(--bg-panel)] font-sans">
+                  🧑 {cb?.original_trainer || 'Trainer'} ({cb?.name || 'Party'})
+                </option>
+              );
+            })}
+          </Select>
+        </div>
+
+        {/* Every ball with its multiplier here (its on_catch_attempt rules); 44px rows */}
+        <div>
+          <Typography variant="label" className="mb-1 block font-bold text-sm" id="catch-ball-label">Poké Ball</Typography>
+          <div role="radiogroup" aria-labelledby="catch-ball-label" className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-64 overflow-y-auto pr-1 custom-scrollbar">
+            {catchBalls().map(id => {
+              const b = ballCatch(id, activeCatch, combatants, throwSituation);
+              const on = id === selectedBall;
+              return (
+                <button key={id} type="button" role="radio" aria-checked={on} onClick={() => setSelectedBall(id)}
+                  className={`min-h-11 flex items-center justify-between gap-2 px-3 rounded-lg border text-left text-sm cursor-pointer transition-colors ${on ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/20 font-bold' : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--color-primary)]'} text-[var(--text-core)]`}>
+                  <span className="truncate">{ballLabel(id)}</span>
+                  <span className="font-mono shrink-0">{b.autoCatch ? 'Auto' : `x${+b.multiplier.toFixed(2)}`}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {askSituations.length > 0 && (
-          <div className="flex flex-wrap gap-4" aria-label="Ball situations">
+          <div className="flex flex-wrap gap-x-4" aria-label="Ball situations">
             {askSituations.map(s => (
               <label key={s} className="flex items-center gap-1 min-h-[44px]">
                 <Checkbox checked={situations.includes(s)} inputProps={{ 'aria-label': s }}
@@ -173,31 +187,18 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
           </div>
         )}
 
-        {/* Target DC Display */}
-        <div className="border-t border-[var(--border-subtle)] pt-6 text-center">
-          {isAuto ? (
-            <Typography variant="h2" className="text-arcane-400 font-extrabold uppercase animate-pulse">Guaranteed Auto-Catch! 🌟</Typography>
-          ) : (
-            <Typography variant="h2" className="text-frost-400 font-black">
-              🎲 ROLL TARGET: Roll a {rollTarget}+ to catch!
-            </Typography>
-          )}
-        </div>
-
         {/* Actions */}
-        <div className="flex gap-4 pt-4 border-t border-[var(--border-subtle)]">
-          <Button variant="action" onClick={onClose} className="flex-1 py-4 text-lg">
+        <div className="flex gap-3 pt-4 border-t border-[var(--border-subtle)]">
+          <Button variant="action" onClick={onClose} className="flex-1 min-h-11 py-3 text-base">
             Cancel
           </Button>
           <Button 
             variant="primary" 
             disabled={!selectedCapturer}
             onClick={() => handleCaptureSuccess(activeCatch, selectedCapturer)} 
-            className="flex-1 py-4 text-lg font-bold bg-gradient-to-r from-alert-600 via-ember-500 to-alert-600 border-none relative overflow-hidden group shadow-lg shadow-[var(--shadow-card)]/20 disabled:opacity-50"
+            className="flex-1 min-h-11 py-3 text-base font-bold"
           >
-            <Typography component="span" className="relative z-10 flex items-center justify-center gap-2 text-white">
-              Capture Success
-            </Typography>
+            Caught it!
           </Button>
         </div>
       </div>
