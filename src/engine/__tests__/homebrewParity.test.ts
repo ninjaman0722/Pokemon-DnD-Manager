@@ -257,6 +257,20 @@ describe('homebrew parity for engine properties', () => {
       expect(again.species_id).toBe('scarecrow-torn');
     });
 
+    it('a form change during a hit (homebrew on_damage_taken) keeps the target\'s pre-hit name in that hit\'s damage log', () => {
+      // executeMoveAction takes the target's log name once per hit, before the damage (regression: the split into
+      // move phases re-read it after the on_damage_taken rules had changed species_id)
+      const attacker = mon('attacker', { moves_details: slash });
+      const scarecrow = mon('scarecrow', { side: 'opponent', name: undefined, ability_id: 'homebrew',
+        custom_ability: homebrew(formRule('on_damage_taken', [], { form_suffix: '-torn' })) });
+      const res = resolveTurn([attacker, scarecrow], [attacker, scarecrow], {
+        queued_actions: { attacker: { pokemonId: 'attacker', type: 'FIGHT' as const, moveName: 'Slash', targetIds: ['scarecrow'] } },
+        active_pokemon_ids: ['attacker', 'scarecrow']
+      }, {});
+      expect(res.updatedCombatants!.find((c: any) => c.id === 'scarecrow').species_id).toBe('scarecrow-torn');
+      expect(res.logs.some((l: string) => /^💥 scarecrow took \d+ damage\.$/.test(l))).toBe(true);
+    });
+
     // Official Battle Bond is the Gen 9 stat boost now (Wave5Finish.test.ts); the Gen 7 form change stays a homebrew option
     it('a homebrew on_foe_ko form change (Gen 7 Battle Bond style) transforms on a KO, reverts on faint, and only once', () => {
       const move = { name: 'Slash', category: 'physical', type: 'normal' };

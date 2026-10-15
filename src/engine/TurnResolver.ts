@@ -39,7 +39,8 @@ import {
 } from './turn/TurnShared';
 
 import { checkImmobilization } from './turn/TurnImmobilization';
-import { executeMoveAction, spendMovePP } from './turn/TurnMoveExecutor';
+import { executeMoveAction } from './turn/TurnMoveExecutor';
+import { spendMovePP } from './turn/movePreparation';
 import { recordRolls, type Roll } from './rolls';
 import { toPsId, withShowdownData } from './psMoves';
 import { applyTransformation, markTransformationUsed, transformationOption, type Transformation } from './transformations';
