@@ -37,8 +37,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
       }}
       slotProps={{
         input: {
-          className: `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl text-[var(--text-core)] transition-all font-medium focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm px-3.5 py-1 gap-2 w-full min-w-0 ${(slotProps?.input as any)?.className || ''}`,
-          ...slotProps?.input
+          ...slotProps?.input,
+          className: `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl text-[var(--text-core)] transition-all font-medium focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm px-3.5 py-2.5 min-h-11 gap-2 w-full min-w-0 ${(slotProps?.input as any)?.className || ''}`
         },
         htmlInput: {
           maxLength,
@@ -48,8 +48,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
           max,
           step,
           'aria-label': props['aria-label'] || (typeof props.label === 'string' ? props.label : undefined) || props.placeholder || 'Input field',
-          className: `p-0 font-medium placeholder:opacity-40 bg-transparent border-none outline-none focus:outline-none focus:ring-0 w-full min-w-0 ${(slotProps?.htmlInput as any)?.className || ''}`,
-          ...slotProps?.htmlInput
+          ...slotProps?.htmlInput,
+          className: `p-0 font-medium placeholder:opacity-40 bg-transparent border-none outline-none focus:outline-none focus:ring-0 w-full min-w-0 ${(slotProps?.htmlInput as any)?.className || ''}`
         }
       }}
       className={`border-none ${className}`}

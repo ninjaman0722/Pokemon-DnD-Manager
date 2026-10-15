@@ -101,7 +101,7 @@ const Home: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2">
-              <div className="p-4 bg-[var(--bg-panel)] rounded-xl border border-[var(--border-subtle)]/75 hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-card)] transition-all flex gap-3 group">
+              <div className="p-4 bg-[var(--bg-panel)] rounded-xl border border-[var(--border-subtle)]/75 hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-card)] transition-all flex items-start gap-3 group">
                 <div className="p-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--color-primary)] group-hover:scale-105 transition-transform duration-300">
                   <User size={20} />
                 </div>
@@ -111,7 +111,7 @@ const Home: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-4 bg-[var(--bg-panel)] rounded-xl border border-[var(--border-subtle)]/75 hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-card)] transition-all flex gap-3 group">
+              <div className="p-4 bg-[var(--bg-panel)] rounded-xl border border-[var(--border-subtle)]/75 hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-card)] transition-all flex items-start gap-3 group">
                 <div className="p-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--color-primary)] group-hover:scale-105 transition-transform duration-300">
                   <Swords size={20} />
                 </div>
@@ -121,7 +121,7 @@ const Home: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-4 bg-[var(--bg-panel)] rounded-xl border border-[var(--border-subtle)]/75 hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-card)] transition-all flex gap-3 group">
+              <div className="p-4 bg-[var(--bg-panel)] rounded-xl border border-[var(--border-subtle)]/75 hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-card)] transition-all flex items-start gap-3 group">
                 <div className="p-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--color-primary)] group-hover:scale-105 transition-transform duration-300">
                   <Database size={20} />
                 </div>
@@ -131,7 +131,7 @@ const Home: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-4 bg-[var(--bg-panel)] rounded-xl border border-[var(--border-subtle)]/75 hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-card)] transition-all flex gap-3 group">
+              <div className="p-4 bg-[var(--bg-panel)] rounded-xl border border-[var(--border-subtle)]/75 hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-card)] transition-all flex items-start gap-3 group">
                 <div className="p-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--color-primary)] group-hover:scale-105 transition-transform duration-300">
                   <Scroll size={20} />
                 </div>
