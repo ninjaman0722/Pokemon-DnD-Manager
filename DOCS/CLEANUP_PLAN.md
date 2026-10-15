@@ -177,9 +177,8 @@ rules change since). Not pushed, unsigned (`--no-gpg-sign`).
   session; the palette change is proven neutral by the CSS diff, the splits moved JSX verbatim). Files over 500
   lines outside data: DMBattlePage 789, TrainerBattlePanel 672, PCBoxGrid 651, CompendiumDetailDrawer 611,
   AddPokemonModal 583, PokemonEditor 570, DynamicRuleBuilder 557, plus engine TurnShared 801, conditions 643,
-  DamageCalculator 612. Known gaps from Wave 3: a homebrew *species* has no editor field for `tags`
-  (check_species_tag reads instance `tags`); the remaining official balls (Net, Dusk, Timer...) have no catch
-  rules yet (a DM can add them in Item Forge).
+  DamageCalculator 612. The Wave 3 known gaps are closed: homebrew species tags (68dcd6e) and every official
+  ball's catch rule (11fc1f6).
 - **Registry snapshot recipe:** a throwaway vitest file plus a config outside the repo, e.g.
   `{ root: <repo>, test: { environment: 'node', include: ['<tmp>/*.test.ts'] } }`. It imports the registries by
   absolute path and compares `JSON.stringify` with a saved copy (`SNAP_WRITE=1` rewrites the copy). The same setup
