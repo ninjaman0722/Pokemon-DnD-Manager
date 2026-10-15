@@ -37,12 +37,11 @@ const tabClass = (active: boolean) =>
 
 const SearchBox: React.FC<{ value: string; onChange: (v: string) => void; placeholder: string }> = ({ value, onChange, placeholder }) => (
   <div className="relative mb-3 w-full">
-    <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 opacity-50 z-10" size={14} />
     <Input
+      startIcon={<Search size={14} />}
       type="text"
       placeholder={placeholder}
       className="text-xs w-full"
-      slotProps={{ htmlInput: { className: 'pl-7' } }}
       value={value}
       onChange={(e) => onChange(e.target.value)}
     />

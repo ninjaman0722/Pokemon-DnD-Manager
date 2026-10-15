@@ -110,21 +110,21 @@ export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
       <div className="flex gap-2">
         <button 
           onClick={() => setRosterView('ROSTER')}
-          className={`px-6 py-2.5 rounded-t-xl font-bold flex items-center gap-2 border-t border-x transition-all ${rosterView === 'ROSTER' ? 'bg-[var(--bg-surface)] text-[var(--color-primary)] border-[var(--border-subtle)] shadow-inner' : 'text-[var(--text-core)] opacity-70 hover:opacity-100 hover:bg-[var(--bg-surface)]/50 border-transparent'}`}
+          className={`flex-1 sm:flex-none justify-center whitespace-nowrap px-2 sm:px-6 py-2.5 min-h-11 text-xs sm:text-base rounded-t-xl font-bold flex items-center gap-2 border-t border-x transition-all ${rosterView === 'ROSTER' ? 'bg-[var(--bg-surface)] text-[var(--color-primary)] border-[var(--border-subtle)] shadow-inner' : 'text-[var(--text-core)] opacity-70 hover:opacity-100 hover:bg-[var(--bg-surface)]/50 border-transparent'}`}
         >
-          <Star size={18} /> Active Roster
+          <Star size={18} className="hidden sm:block" /> Active Roster
         </button>
         <button 
           onClick={() => setRosterView('BOX')}
-          className={`px-6 py-2.5 rounded-t-xl font-bold flex items-center gap-2 border-t border-x transition-all ${rosterView === 'BOX' ? 'bg-[var(--bg-surface)] text-star-400 border-[var(--border-subtle)] shadow-inner' : 'text-[var(--text-core)] opacity-70 hover:opacity-100 hover:bg-[var(--bg-surface)]/50 border-transparent'}`}
+          className={`flex-1 sm:flex-none justify-center whitespace-nowrap px-2 sm:px-6 py-2.5 min-h-11 text-xs sm:text-base rounded-t-xl font-bold flex items-center gap-2 border-t border-x transition-all ${rosterView === 'BOX' ? 'bg-[var(--bg-surface)] text-star-400 border-[var(--border-subtle)] shadow-inner' : 'text-[var(--text-core)] opacity-70 hover:opacity-100 hover:bg-[var(--bg-surface)]/50 border-transparent'}`}
         >
-          <Box size={18} /> PC Boxes
+          <Box size={18} className="hidden sm:block" /> PC Boxes
         </button>
         <button 
           onClick={() => setRosterView('BAG')}
-          className={`px-6 py-2.5 rounded-t-xl font-bold flex items-center gap-2 border-t border-x transition-all ${rosterView === 'BAG' ? 'bg-[var(--bg-surface)] text-[var(--color-success)] border-[var(--border-subtle)] shadow-inner' : 'text-[var(--text-core)] opacity-70 hover:opacity-100 hover:bg-[var(--bg-surface)]/50 border-transparent'}`}
+          className={`flex-1 sm:flex-none justify-center whitespace-nowrap px-2 sm:px-6 py-2.5 min-h-11 text-xs sm:text-base rounded-t-xl font-bold flex items-center gap-2 border-t border-x transition-all ${rosterView === 'BAG' ? 'bg-[var(--bg-surface)] text-[var(--color-success)] border-[var(--border-subtle)] shadow-inner' : 'text-[var(--text-core)] opacity-70 hover:opacity-100 hover:bg-[var(--bg-surface)]/50 border-transparent'}`}
         >
-          <Backpack size={18} /> Inventory
+          <Backpack size={18} className="hidden sm:block" /> Inventory
         </button>
       </div>
     </div>

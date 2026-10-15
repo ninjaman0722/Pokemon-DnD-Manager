@@ -197,7 +197,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
               onSelect={onChangeCallback}
               placeholder={paramDef.placeholder || "Value or [variable]"}
               sourceList={VARIABLES.map(v => `[${v.id}]`)}
-              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded py-1 px-2 text-[var(--text-core)] text-xs"
+              className="w-full text-xs"
             />
           </div>
         );
@@ -212,7 +212,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
               onSelect={onChangeCallback}
               placeholder={`Search ${paramDef.list_source}...`}
               sourceList={listData}
-              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded py-1 px-2 text-[var(--text-core)] text-xs"
+              className="w-full text-xs"
             />
           </div>
         );

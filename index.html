@@ -5,6 +5,10 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>pokemon-dnd-app</title>
+    <!-- CSS layer order must be declared before MUI's emotion styles, which MUI inserts at this meta.
+         Otherwise `mui` is declared first, sinks below Tailwind's preflight (base), and every MUI padding is reset to 0. -->
+    <style>@layer theme, base, mui, components, utilities;</style>
+    <meta name="emotion-insertion-point" content="" />
   </head>
   <body>
     <div id="root"></div>

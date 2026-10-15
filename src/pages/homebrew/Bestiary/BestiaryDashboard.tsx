@@ -108,13 +108,13 @@ export default function BestiaryDashboard({ campaignId }: { campaignId: string }
         {/* Search / Filters */}
         <div className="flex gap-4 mb-6">
           <div className="flex-1 relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-subtle)]" size={18} />
             <Input
+              startIcon={<Search size={18} />}
               type="text"
               placeholder="Search custom species by name or type..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-11"
+              className="w-full"
             />
           </div>
         </div>

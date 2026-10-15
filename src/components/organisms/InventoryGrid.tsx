@@ -87,7 +87,9 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 								setActivePocket(pocket);
 								setTabSearchTerm('');
 							}}
-							className={`flex-shrink-0 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-bold transition-all duration-200 
+							aria-label={pocket === 'Search' ? 'Search all items' : String(pocket)}
+							aria-pressed={activePocket === pocket}
+							className={`flex-shrink-0 flex items-center justify-center gap-2 rounded-lg px-3 py-2 min-h-11 min-w-11 text-sm font-bold transition-all duration-200 
                 ${activePocket === pocket ? 'bg-[var(--color-primary)] text-[var(--bg-surface)] shadow-md' : 'text-[var(--text-core)] opacity-70 hover:opacity-100 hover:bg-[var(--bg-panel)]'}`}
 						>
 							{pocket !== 'Search' ? (
@@ -112,11 +114,8 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 			{/* Tab Filter & Sort Bar */}
 			<div className="p-3 bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] flex gap-2 items-center">
 				<div className="relative flex-grow">
-					<Search
-						size={16}
-						className="absolute right-3 top-1/2 transform -translate-y-1/2 opacity-50"
-					/>
 					<Input
+						startIcon={<Search size={16} />}
 						type="text"
 						value={tabSearchTerm}
 						onChange={(e) => setTabSearchTerm(e.target.value)}
@@ -125,13 +124,13 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 								? 'Search all items in bag...'
 								: `Filter ${activePocket}...`
 						}
-						className="pl-9 pr-3 py-1.5 text-sm h-auto"
+						className="text-sm"
 					/>
 				</div>
 				<Select
 					value={sortBy}
 					onChange={(e) => setSortBy(e.target.value as any)}
-					className="py-1.5 px-3 text-sm h-auto w-auto"
+					className="text-sm w-auto"
 				>
 					<option value="name-asc">A-Z</option>
 					<option value="name-desc">Z-A</option>

@@ -280,11 +280,11 @@ const TrainerManager: React.FC = () => {
           onSave={handleSavePokemonEdit}
         />
       )}
-      <header className="mb-8 flex justify-between items-end">
+      <header className="mb-8 flex flex-col sm:flex-row gap-4 sm:justify-between sm:items-end">
         <div>
           <button
             onClick={() => navigate('/')}
-            className="text-[var(--text-core)] opacity-50 hover:opacity-100 text-sm font-bold uppercase tracking-widest mb-4 flex items-center gap-1 transition-colors"
+            className="text-[var(--text-core)] opacity-50 hover:opacity-100 text-sm font-bold uppercase tracking-widest mb-2 min-h-11 flex items-center gap-1 transition-colors"
           >
             <ArrowLeft size={16} /> Back to Lobby
           </button>

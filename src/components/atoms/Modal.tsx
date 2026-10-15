@@ -54,7 +54,7 @@ export const Modal: React.FC<ModalProps> = ({
           className: "bg-black/60 backdrop-blur-sm transition-all duration-200"
         },
         paper: {
-          className: "bg-transparent shadow-none border-none overflow-hidden my-4 mx-auto max-h-[90dvh] flex flex-col w-[calc(100%-2rem)] sm:w-full animate-in zoom-in-95 duration-200",
+          className: "bg-transparent shadow-none border-none overflow-hidden my-4 mx-auto max-h-[90dvh] flex flex-col outline-none w-[calc(100%-2rem)] sm:w-full animate-in zoom-in-95 duration-200",
           style: {
             maxWidth: maxWidths[maxWidth]
           }

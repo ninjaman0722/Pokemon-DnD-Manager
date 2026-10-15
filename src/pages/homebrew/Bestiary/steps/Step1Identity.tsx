@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Search, Loader2, Plus, X } from 'lucide-react';
+import { Loader2, Plus, X } from 'lucide-react';
 import { Card } from '../../../../components/atoms/Card';
 import { Typography } from '../../../../components/atoms/Typography';
 import { Button } from '../../../../components/atoms/Button';
@@ -64,8 +64,8 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
           <Typography variant="h4" className="text-[var(--color-primary)] mb-1">Clone Official Blueprint</Typography>
           <Typography variant="caption" color="subtle" className="block">Instantly populate the entire 5-step pipeline by searching an official name.</Typography>
         </div>
-        <div className="relative w-full sm:w-64 flex">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 opacity-50 z-10" size={16} />
+        <div className="w-full sm:w-80 flex gap-2 items-center">
+          <div className="flex-1 min-w-0">
           <AutocompleteInput
             value={searchQuery}
             onChange={(val) => setSearchQuery(val)}
@@ -75,14 +75,15 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
             }}
             placeholder="e.g., Vulpix"
             sourceList={officialSpecies}
-            className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg pl-9 pr-16 py-2.5 h-11 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] capitalize"
+            className="w-full capitalize"
           />
+          </div>
           <Button 
             variant="primary"
             size="sm"
             onClick={() => onClone(searchQuery)}
             disabled={isCloning}
-            className="absolute right-1 top-1 bottom-1 px-3 py-1 text-xs z-10"
+            className="shrink-0"
           >
             {isCloning ? <Loader2 size={14} className="animate-spin" /> : 'Clone'}
           </Button>

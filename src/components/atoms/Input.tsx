@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import React, { forwardRef } from 'react';
 import { TextField } from '@mui/material';
 import type { TextFieldProps } from '@mui/material';
 
@@ -10,6 +10,8 @@ type InputProps = Omit<TextFieldProps, 'variant'> & {
   min?: number | string;
   max?: number | string;
   step?: number | string;
+  /** Icon drawn inside the box, before the text (e.g. a search glass). */
+  startIcon?: React.ReactNode;
 };
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(({
@@ -22,6 +24,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
   min,
   max,
   step,
+  startIcon,
   slotProps,
   ...props
 }, ref) => {
@@ -37,6 +40,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
       }}
       slotProps={{
         input: {
+          ...(startIcon ? { startAdornment: <span className="flex shrink-0 opacity-50" aria-hidden="true">{startIcon}</span> } : {}),
           ...slotProps?.input,
           className: `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl text-[var(--text-core)] transition-all font-medium focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm px-3.5 py-2.5 min-h-11 gap-2 w-full min-w-0 ${(slotProps?.input as any)?.className || ''}`
         },

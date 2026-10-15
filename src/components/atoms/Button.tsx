@@ -20,13 +20,23 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
   className = '',
   ...props
 }, ref) => {
-  const baseStyles = "font-display font-bold rounded-xl transition-all duration-300 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed normal-case tracking-normal";
+  const baseStyles = "max-sm:min-h-11 max-sm:min-w-11 font-display font-bold rounded-xl transition-all duration-300 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed normal-case tracking-normal";
   
+  // Padding, height and text size per size. A caller's className that sets one of these
+  // (p-1.5, h-8, text-xs, or a width for icon-only buttons) replaces that part, because
+  // Tailwind sorts px- after p- and the size class would otherwise win. min-h (not h) lets
+  // a long label wrap inside the button instead of spilling out. sm is 44px on phones.
   const sizes = {
-    sm: "px-3 py-1.5 text-sm h-[36px]",
-    md: "px-5 py-2.5 text-base h-[44px]", // Satisfies minimum 44px touch targets
-    lg: "px-8 py-3.5 text-lg h-[3.375rem]"
+    sm: { pad: "px-3 py-1.5", h: "min-h-11 sm:min-h-9", text: "text-sm" },
+    md: { pad: "px-5 py-2.5", h: "min-h-11", text: "text-base" },
+    lg: { pad: "px-8 py-3.5", h: "min-h-[3.375rem]", text: "text-lg" }
   };
+  const callerSets = (re: RegExp) => className.split(/\s+/).some(c => re.test(c.split(':').pop()!.replace(/^!/, '')));
+  const sizeStyles = [
+    callerSets(/^(p[xytrbl]?|w|size)-/) ? '' : sizes[size].pad,
+    callerSets(/^(min-)?(h|size)-/) ? '' : sizes[size].h,
+    callerSets(/^text-(xs|sm|base|lg|[2-9]?xl|\[\d)/) ? '' : sizes[size].text,
+  ].join(' ');
 
   const variants = {
     primary: "!bg-[var(--color-primary)] hover:!opacity-90 !text-white shadow-[var(--shadow-card)] border-2 !border-[var(--color-primary)] hover:shadow-[var(--shadow-card)] hover:-translate-y-0.5",
@@ -48,7 +58,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
       fullWidth={fullWidth}
       disableRipple={false}
       variant={muiVariant}
-      className={`${baseStyles} ${sizes[size]} ${selected ? selectedStyles : variants[variant]} ${className}`}
+      className={`${baseStyles} ${sizeStyles} ${selected ? selectedStyles : variants[variant]} ${className}`}
       {...props}
     >
       {children}

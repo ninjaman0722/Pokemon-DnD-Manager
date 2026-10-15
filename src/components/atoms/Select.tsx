@@ -38,14 +38,17 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(({
         '& .MuiOutlinedInput-notchedOutline': {
           border: 'none',
         },
-        '& .MuiSelect-select': {
-          padding: '8px 32px 8px 12px !important',
+        // Native selects use .MuiNativeSelect-select. The select fills the 44px root so the whole box opens it.
+        '& .MuiSelect-select, & .MuiNativeSelect-select': {
+          padding: '0 32px 0 12px !important',
           minHeight: 'auto',
+          height: 'auto',
+          alignSelf: 'stretch',
           display: 'flex',
           alignItems: 'center',
         }
       }}
-      className={`bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl text-[var(--text-core)] transition-all font-medium focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm min-w-0 ${className}`}
+      className={`bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl min-h-11 text-[var(--text-core)] transition-all font-medium focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm min-w-0 ${className}`}
       {...props}
     >
       {native ? children : processedChildren}

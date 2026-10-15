@@ -272,13 +272,12 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                   Search Species
                 </Typography>
                 <div className="relative">
-                  <Search size={18} className="absolute left-3 top-1/2 transform -translate-y-1/2 opacity-50" />
-                  <Input 
+                  <Input
+                    startIcon={<Search size={18} />} 
                     type="text" 
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     placeholder="e.g. Pikachu..."
-                    className="pl-10 pr-4"
                     disabled={isFetchingList || isAdding}
                   />
                   {isFetchingList && (
@@ -441,8 +440,10 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
             {/* Advanced Settings */}
             <div className="border border-[var(--border-subtle)] rounded-xl overflow-hidden mt-4">
               <Button 
+                variant="ghost"
                 onClick={() => setShowAdvanced(!showAdvanced)}
-                className="w-full p-3 flex items-center justify-between bg-[var(--bg-surface)] hover:bg-[var(--bg-panel)] border-none rounded-none font-normal text-[var(--text-core)]"
+                aria-expanded={showAdvanced}
+                className="w-full p-3 flex items-center justify-between border-none rounded-none font-normal"
               >
                 <Typography variant="label" className="text-xs tracking-widest uppercase">Advanced Settings</Typography>
                 <ChevronDown size={16} className={`transform transition-transform ${showAdvanced ? 'rotate-180' : ''}`} />
@@ -514,7 +515,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                         }}
                         placeholder="e.g. leftovers"
                         sourceList={allItemsList}
-                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] text-sm"
+                        className="w-full text-sm"
                       />
                     </div>
                   </div>
@@ -526,7 +527,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                       <Select 
                         value={movesetMode} 
                         onChange={(e) => setMovesetMode(e.target.value)}
-                        className="w-48 !py-1 !text-xs"
+                        className="w-48 !text-xs"
                       >
                         <option value="Random">🎲 Random (Level Up)</option>
                         <option value="Manual">Manual</option>

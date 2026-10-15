@@ -117,7 +117,7 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
             value={value} onChange={setValue}
             onSelect={(val) => handleAddCategoryMove(category, val, setValue)}
             placeholder={placeholder} sourceList={allOfficialMoves}
-            className="w-full bg-[var(--bg-surface)] shadow-inner border border-[var(--border-subtle)] rounded py-1.5 px-3 text-[var(--text-core)] text-xs focus:outline-none focus:border-[var(--color-primary)] capitalize"
+            className="w-full text-xs capitalize"
           />
         </div>
       </div>
@@ -171,7 +171,7 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
               onSelect={handleAddAbility}
               placeholder="Search or type ability..."
               sourceList={allOfficialAbilities}
-              className="w-full bg-[var(--bg-surface)] shadow-[var(--shadow-card)] border-2 border-[var(--border-subtle)] rounded-xl py-3 px-4 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/50 transition-all font-medium capitalize"
+              className="w-full font-medium capitalize"
             />
           </div>
           <Button variant="primary" onClick={() => handleAddAbility()} className="px-6 py-3">
@@ -224,7 +224,7 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
                 onSelect={handleAddLevelMove}
                 placeholder="Search move..."
                 sourceList={allOfficialMoves}
-                className="w-full bg-[var(--bg-surface)] shadow-[var(--shadow-card)] border-2 border-[var(--border-subtle)] rounded-xl py-3 px-4 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/50 transition-all font-medium capitalize"
+                className="w-full font-medium capitalize"
               />
             </div>
             <Button variant="action" onClick={() => handleAddLevelMove()} className="px-4 py-3">

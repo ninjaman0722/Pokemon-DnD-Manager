@@ -65,7 +65,7 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 				<Select
 					value={timeOfDay}
 					onChange={(e) => setTimeOfDay(e.target.value)}
-					className="text-xs py-2 px-2"
+					className="text-xs"
 				>
 					{timeOptions.map(opt => (
 						<option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -74,7 +74,7 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 				<Select
 					value={weather}
 					onChange={(e) => setWeather(e.target.value)}
-					className="text-xs py-2 px-2"
+					className="text-xs"
 				>
 					{weatherOptions.map(opt => (
 						<option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -83,14 +83,10 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 			</div>
 
 			<div className="relative mb-4 flex-shrink-0">
-				<Search
-					className="absolute left-3 top-1/2 transform -translate-y-1/2 opacity-50"
-					size={18}
-				/>
 				<Input
+					startIcon={<Search size={18} />}
 					type="text"
 					placeholder="Search trainers..."
-					className="pl-10 pr-4 py-2"
 				/>
 			</div>
 

@@ -71,7 +71,7 @@ export const NumberInput: React.FC<NumberInputProps> = ({
       // Outer wrapper styling
       className={compact
         ? `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-lg transition-all font-mono focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-[var(--text-core)] ${className}`
-        : `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl transition-all font-mono focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-[var(--text-core)] ${className}`
+        : `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl min-h-11 transition-all font-mono focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-[var(--text-core)] ${className}`
       }
       inputProps={{
         min,
@@ -81,7 +81,7 @@ export const NumberInput: React.FC<NumberInputProps> = ({
         // Inner raw <input> styling
         className: compact
           ? "!p-1 text-center font-mono font-black"
-          : "p-2 font-mono font-medium"
+          : "px-3 py-2 font-mono font-medium [text-align:inherit]"
       }}
     />
   );

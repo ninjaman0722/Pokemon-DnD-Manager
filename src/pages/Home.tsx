@@ -222,7 +222,7 @@ const Home: React.FC = () => {
                   {/* Campaign Settings Gear Button */}
                   <Button
                     variant="ghost"
-                    className="text-[var(--text-subtle)] hover:text-[var(--color-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] p-1.5 rounded-md border border-[var(--border-subtle)] min-w-0 w-8 h-8 flex items-center justify-center cursor-pointer shrink-0"
+                    className="text-[var(--text-subtle)] hover:text-[var(--color-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] p-1.5 rounded-md border border-[var(--border-subtle)] min-w-0 w-11 h-11 flex items-center justify-center cursor-pointer shrink-0"
                     onClick={(e) => {
                       e.stopPropagation();
                       setSelectedSettingsCampaign(campaign);
@@ -240,8 +240,9 @@ const Home: React.FC = () => {
                     <Typography component="span" className="truncate opacity-80" title={campaign.id}>ID: {campaign.id}</Typography>
                     <button
                       onClick={(e) => { e.stopPropagation(); handleCopyId(campaign.id); }}
-                      className="opacity-70 hover:opacity-100 hover:text-[var(--text-core)] transition-colors shrink-0 cursor-pointer"
+                      className="opacity-70 hover:opacity-100 hover:text-[var(--text-core)] transition-colors shrink-0 cursor-pointer w-11 h-11 -my-3 -mr-2 flex items-center justify-center"
                       title="Copy Campaign ID"
+                      aria-label="Copy Campaign ID"
                     >
                       {copiedId === campaign.id ? <Check size={13} className="text-[var(--color-hp-high)]" /> : <Copy size={13} />}
                     </button>

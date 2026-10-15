@@ -139,7 +139,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                 onSelect={(val) => setPokemon({ ...pokemon, pre_evolution: val })}
                 placeholder="Pre-Evolution Species Name (e.g., Charmander)"
                 sourceList={allSpeciesList}
-                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] font-bold capitalize"
+                className="w-full font-bold capitalize"
               />
             </div>
             {pokemon.pre_evolution && (
@@ -177,7 +177,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                     onSelect={(val) => updateEvolutionPath(idx, 'target_species', val)}
                     placeholder="Target Species Name (e.g., Charizard)"
                     sourceList={allSpeciesList}
-                    className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] font-bold capitalize"
+                    className="w-full font-bold capitalize"
                   />
                   <Button 
                     variant="ghost"
@@ -258,7 +258,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                               onSelect={(val) => updateCondition(idx, condIdx, 'value', val)}
                               placeholder={autocompleteFor(cond.type)!.placeholder}
                               sourceList={autocompleteFor(cond.type)!.list}
-                              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] capitalize"
+                              className="w-full capitalize"
                             />
                           )}
 
@@ -342,11 +342,11 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                 <Input value={t.label || ''} onChange={(e: any) => updateTransform(idx, { label: e.target.value })} placeholder="Action name (e.g., Ultra Burst)" />
               )}
               <AutocompleteInput value={t.into || ''} onChange={(val) => updateTransform(idx, { into: val })} onSelect={(val) => updateTransform(idx, { into: val })}
-                placeholder="Becomes species (e.g., Pyrofox-Mega)" sourceList={allSpeciesList} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] font-bold capitalize" />
+                placeholder="Becomes species (e.g., Pyrofox-Mega)" sourceList={allSpeciesList} className="w-full font-bold capitalize" />
               <AutocompleteInput value={t.item || ''} onChange={(val) => updateTransform(idx, { item: val })} onSelect={(val) => updateTransform(idx, { item: val })}
-                placeholder="Required held item (e.g., Pyrofoxite)" sourceList={allItemsList} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] font-bold capitalize" />
+                placeholder="Required held item (e.g., Pyrofoxite)" sourceList={allItemsList} className="w-full font-bold capitalize" />
               <AutocompleteInput value={t.move || ''} onChange={(val) => updateTransform(idx, { move: val })} onSelect={(val) => updateTransform(idx, { move: val })}
-                placeholder="Required move (optional)" sourceList={allMovesList} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] font-bold capitalize" />
+                placeholder="Required move (optional)" sourceList={allMovesList} className="w-full font-bold capitalize" />
             </Card>
           ))}
         </div>

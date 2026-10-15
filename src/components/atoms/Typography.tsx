@@ -1,5 +1,6 @@
 import { Typography as MUITypography } from '@mui/material';
 import type { TypographyProps as MUITypographyProps } from '@mui/material';
+import { withOverrides } from '../../utils/classOverrides';
 
 type TypographyVariant = 'h1' | 'h2' | 'h3' | 'h4' | 'body' | 'label' | 'caption';
 type TypographyColor = 'core' | 'subtle' | 'danger' | 'success' | 'warning' | 'brand';
@@ -52,7 +53,7 @@ export const Typography: React.FC<TypographyProps> = ({
   return (
     <MUITypography
       component={component}
-      className={`font-display ${variants[variant]} ${colors[color]} ${className}`}
+      className={withOverrides(`font-display ${variants[variant]} ${colors[color]}`, className)}
       {...props}
     >
       {children}

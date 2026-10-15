@@ -7,6 +7,21 @@ import { useThemeStore } from '../../store/zustand/useThemeStore';
 import type { ThemePreset } from '../../store/zustand/useThemeStore';
 import { useAuthStore } from '../../store/zustand/useAuthStore';
 
+const NavTab: React.FC<{ to: string; active: boolean; icon: React.ElementType; label: string }> = ({ to, active, icon: Icon, label }) => (
+  <Link
+    to={to}
+    aria-label={label}
+    title={label}
+    className={`flex items-center justify-center gap-2 px-3 min-h-11 min-w-11 rounded-md text-sm font-medium whitespace-nowrap transition-colors relative border ${active
+      ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] shadow-inner border-[var(--color-primary)]/20'
+      : 'text-[var(--text-subtle)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-core)] border-transparent'}`}
+  >
+    <Icon size={16} className="shrink-0" />
+    <span className="hidden lg:inline">{label}</span>
+    {active && <span className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full" />}
+  </Link>
+);
+
 const CampaignNavigation: React.FC = () => {
   const location = useLocation();
   const path = location.pathname;
@@ -71,142 +86,31 @@ const CampaignNavigation: React.FC = () => {
         <div className="flex justify-between items-center h-16">
           {/* Logo / Home */}
           <div className="flex-shrink-0 flex items-center">
-            <Link to="/" className="flex items-center text-[var(--text-core)] hover:text-[var(--color-primary)] transition-colors">
+            <Link to="/" className="flex items-center min-h-11 min-w-11 text-[var(--text-core)] hover:text-[var(--color-primary)] transition-colors">
               <Home size={20} className="mr-2" />
               <Typography component="span" className="font-bold text-lg hidden sm:block">PokeVTT</Typography>
             </Link>
           </div>
 
-          {/* DM Navigation Tabs (Hidden on Home Page) */}
+          {/* Navigation tabs (hidden on the home page). Below lg only the icons show, so the header fits a phone. */}
           {!isHome && (
-            isDM ? (
-              <div className="flex space-x-1 sm:space-x-4">
-                <Link
-                  to={`/dm/manager?campaignId=${currentCampaignId}`}
-                  className={`flex items-center px-3 py-2.5 min-h-[44px] rounded-md text-sm font-medium transition-colors relative ${path.startsWith('/dm/manager')
-                    ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] shadow-inner border border-[var(--color-primary)]/20'
-                    : 'text-[var(--text-subtle)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-core)] border border-transparent'
-                    }`}
-                >
-                  <Users size={16} className="mr-2" />
-                  Trainers & Party
-                  {path.startsWith('/dm/manager') && (
-                    <Typography component="span" className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[var(--shadow-card)]" />
-                  )}
-                </Link>
-
-                <Link
-                  to={`/dm/homebrew?campaignId=${currentCampaignId}`}
-                  className={`flex items-center px-3 py-2.5 min-h-[44px] rounded-md text-sm font-medium transition-colors relative ${path.startsWith('/dm/homebrew')
-                    ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] shadow-inner border border-[var(--color-primary)]/20'
-                    : 'text-[var(--text-subtle)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-core)] border border-transparent'
-                    }`}
-                >
-                  <Beaker size={16} className="mr-2" />
-                  Homebrew Engine
-                  {path.startsWith('/dm/homebrew') && (
-                    <Typography component="span" className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[var(--shadow-card)]" />
-                  )}
-                </Link>
-
-                {roomId && (
-                  <Link
-                    to={`/dm/setup/${roomId}`}
-                    className={`flex items-center px-3 py-2.5 min-h-[44px] rounded-md text-sm font-medium transition-colors relative ${path.includes('/setup/')
-                      ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] shadow-inner border border-[var(--color-primary)]/20'
-                      : 'text-[var(--text-subtle)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-core)] border border-transparent'
-                      }`}
-                  >
-                    <Swords size={16} className="mr-2" />
-                    Battle Setup
-                    {path.includes('/setup/') && (
-                      <Typography component="span" className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[var(--shadow-card)]" />
-                    )}
-                  </Link>
-                )}
-
-                {roomId && (
-                  <Link
-                    to={`/dm/battle/${roomId}`}
-                    className={`flex items-center px-3 py-2.5 min-h-[44px] rounded-md text-sm font-medium transition-colors relative ${path.includes('/battle/')
-                      ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] shadow-inner border border-[var(--color-primary)]/30'
-                      : 'text-[var(--text-subtle)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-core)] border border-transparent'
-                      }`}
-                  >
-                    <Swords size={16} className="mr-2" />
-                    Active Battle
-                    {path.includes('/battle/') && (
-                      <Typography component="span" className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[var(--shadow-card)]" />
-                    )}
-                  </Link>
-                )}
-
-                {currentCampaignId && (
-                  <Link
-                    to={`/compendium?campaignId=${currentCampaignId}`}
-                    className={`flex items-center px-3 py-2.5 min-h-[44px] rounded-md text-sm font-medium transition-colors relative ${path.startsWith('/compendium')
-                      ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] shadow-inner border border-[var(--color-primary)]/20'
-                      : 'text-[var(--text-subtle)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-core)] border border-transparent'
-                      }`}
-                  >
-                    <BookOpen size={16} className="mr-2" />
-                    Compendium
-                    {path.startsWith('/compendium') && (
-                      <Typography component="span" className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[var(--shadow-card)]" />
-                    )}
-                  </Link>
-                )}
-              </div>
-            ) : (
-              /* Trainer Navigation Tabs */
-              <div className="flex space-x-2 sm:space-x-4">
-                <Link
-                  to="/trainer/manager"
-                  className={`flex items-center px-3 py-2.5 min-h-[44px] rounded-md text-sm font-medium transition-colors relative ${path === '/trainer/manager'
-                    ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] shadow-inner border border-[var(--color-primary)]/20'
-                    : 'text-[var(--text-subtle)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-core)] border border-transparent'
-                    }`}
-                >
-                  <Users size={16} className="mr-2" />
-                  My Character
-                  {path === '/trainer/manager' && (
-                    <Typography component="span" className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[var(--shadow-card)]" />
-                  )}
-                </Link>
-
-                {roomId && (
-                  <>
-                    <Link
-                      to={`/trainer/${roomId}`}
-                      className={`flex items-center px-3 py-2.5 min-h-[44px] rounded-md text-sm font-medium transition-colors relative ${path === `/trainer/${roomId}`
-                        ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] shadow-inner border border-[var(--color-primary)]/20'
-                        : 'text-[var(--text-subtle)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-core)] border border-transparent'
-                        }`}
-                    >
-                      <Swords size={16} className="mr-2" />
-                      Battle Screen
-                      {path === `/trainer/${roomId}` && (
-                        <Typography component="span" className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[var(--shadow-card)]" />
-                      )}
-                    </Link>
-
-                    <Link
-                      to={`/compendium?campaignId=${roomId}`}
-                      className={`flex items-center px-3 py-2.5 min-h-[44px] rounded-md text-sm font-medium transition-colors relative ${path.startsWith('/compendium')
-                        ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] shadow-inner border border-[var(--color-primary)]/20'
-                        : 'text-[var(--text-subtle)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-core)] border border-transparent'
-                        }`}
-                    >
-                      <BookOpen size={16} className="mr-2" />
-                      Compendium
-                      {path.startsWith('/compendium') && (
-                        <Typography component="span" className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full shadow-[var(--shadow-card)]" />
-                      )}
-                    </Link>
-                  </>
-                )}
-              </div>
-            )
+            <nav className="flex gap-1 lg:gap-4 min-w-0">
+              {isDM ? (
+                <>
+                  <NavTab to={`/dm/manager?campaignId=${currentCampaignId}`} active={path.startsWith('/dm/manager')} icon={Users} label="Trainers & Party" />
+                  <NavTab to={`/dm/homebrew?campaignId=${currentCampaignId}`} active={path.startsWith('/dm/homebrew')} icon={Beaker} label="Homebrew Engine" />
+                  {roomId && <NavTab to={`/dm/setup/${roomId}`} active={path.includes('/setup/')} icon={Swords} label="Battle Setup" />}
+                  {roomId && <NavTab to={`/dm/battle/${roomId}`} active={path.includes('/battle/')} icon={Swords} label="Active Battle" />}
+                  {currentCampaignId && <NavTab to={`/compendium?campaignId=${currentCampaignId}`} active={path.startsWith('/compendium')} icon={BookOpen} label="Compendium" />}
+                </>
+              ) : (
+                <>
+                  <NavTab to="/trainer/manager" active={path === '/trainer/manager'} icon={Users} label="My Character" />
+                  {roomId && <NavTab to={`/trainer/${roomId}`} active={path === `/trainer/${roomId}`} icon={Swords} label="Battle Screen" />}
+                  {roomId && <NavTab to={`/compendium?campaignId=${roomId}`} active={path.startsWith('/compendium')} icon={BookOpen} label="Compendium" />}
+                </>
+              )}
+            </nav>
           )}
 
           {/* Right Section: Theme Selector Controls */}
@@ -218,8 +122,8 @@ const CampaignNavigation: React.FC = () => {
                 <IconButton
                   onClick={handleOpenMenu}
                   size="small"
-                  className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--color-primary)] transition-all w-10 h-10 flex items-center justify-center rounded-xl"
-                  aria-label="appearance-settings"
+                  className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--color-primary)] transition-all w-11 h-11 flex items-center justify-center rounded-xl"
+                  aria-label="Appearance settings"
                 >
                   <Palette size={18} className="text-[var(--color-primary)]" />
                 </IconButton>
@@ -305,11 +209,11 @@ const CampaignNavigation: React.FC = () => {
               <div className="relative flex items-center">
                 <button
                   onClick={handleOpenUserMenu}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-[var(--border-subtle)] hover:bg-[var(--bg-raised)] text-[var(--text-core)] transition-all cursor-pointer font-medium text-sm bg-[var(--bg-surface)] hover:border-[var(--color-primary)]/40"
+                  className="flex items-center justify-center gap-2 px-3 min-h-11 min-w-11 rounded-full border border-[var(--border-subtle)] hover:bg-[var(--bg-raised)] text-[var(--text-core)] transition-all cursor-pointer font-medium text-sm bg-[var(--bg-surface)] hover:border-[var(--color-primary)]/40"
                   aria-label="User menu"
                 >
                   <User size={16} className="text-[var(--color-primary)]" />
-                  <Typography component="span" className="max-w-[7.5rem] truncate">
+                  <Typography component="span" className="max-w-[7.5rem] truncate hidden sm:inline">
                     @{user.displayName || user.email?.split('@')[0]}
                   </Typography>
                 </button>
@@ -361,14 +265,12 @@ const CampaignNavigation: React.FC = () => {
               </div>
             ) : (
               <Tooltip title="Access Authenticator" arrow>
-                <Link to="/login">
-                  <IconButton
-                    size="small"
-                    className="text-[var(--text-subtle)] hover:text-[var(--color-primary)] hover:bg-[var(--bg-raised)] transition-all p-2 rounded-full border border-transparent hover:border-[var(--border-subtle)]"
-                    aria-label="log-in"
-                  >
-                    <LogIn size={20} className="transition-transform hover:scale-105 duration-300 text-[var(--color-primary)]" />
-                  </IconButton>
+                <Link
+                  to="/login"
+                  aria-label="Log in"
+                  className="w-11 h-11 flex items-center justify-center text-[var(--text-subtle)] hover:text-[var(--color-primary)] hover:bg-[var(--bg-raised)] transition-all rounded-full border border-transparent hover:border-[var(--border-subtle)]"
+                >
+                  <LogIn size={20} className="transition-transform hover:scale-105 duration-300 text-[var(--color-primary)]" />
                 </Link>
               </Tooltip>
             )}

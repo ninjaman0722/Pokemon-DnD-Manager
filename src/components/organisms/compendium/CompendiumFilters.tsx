@@ -43,13 +43,12 @@ export function CompendiumFilters({
             <div>
               <Typography variant="label" className="mb-1 block">Keywords</Typography>
               <div className="relative">
-                <Search size={16} className="absolute left-3 top-3 opacity-50" />
-                <Input 
+                <Input
+                  startIcon={<Search size={16} />} 
                   type="text"
                   placeholder="Type to filter..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9"
                 />
               </div>
             </div>

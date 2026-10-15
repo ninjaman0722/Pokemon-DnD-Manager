@@ -276,8 +276,9 @@ const Login: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
                         tabIndex={-1}
-                        className="text-[var(--text-core)] opacity-40 hover:opacity-75 transition-opacity focus:outline-none cursor-pointer flex items-center justify-center"
+                        className="text-[var(--text-core)] opacity-40 hover:opacity-75 transition-opacity focus:outline-none cursor-pointer flex items-center justify-center w-11 h-11 -mr-2"
                       >
                         {showPassword ? <EyeOff className="w-5 h-5 shrink-0" /> : <Eye className="w-5 h-5 shrink-0" />}
                       </button>
@@ -322,8 +323,9 @@ const Login: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                          aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                           tabIndex={-1}
-                          className="text-[var(--text-core)] opacity-40 hover:opacity-75 transition-opacity focus:outline-none cursor-pointer flex items-center justify-center"
+                          className="text-[var(--text-core)] opacity-40 hover:opacity-75 transition-opacity focus:outline-none cursor-pointer flex items-center justify-center w-11 h-11 -mr-2"
                         >
                           {showConfirmPassword ? <EyeOff className="w-5 h-5 shrink-0" /> : <Eye className="w-5 h-5 shrink-0" />}
                         </button>
@@ -394,7 +396,7 @@ const Login: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsSignUp(!isSignUp)}
-            className="text-xs font-semibold text-[var(--color-primary)] hover:opacity-85 hover:underline focus:outline-none transition-all cursor-pointer"
+            className="text-xs font-semibold text-[var(--color-primary)] hover:opacity-85 hover:underline focus:outline-none transition-all cursor-pointer min-h-11 px-2"
           >
             {isSignUp 
               ? "Already have a Trainer profile? Access Command" 

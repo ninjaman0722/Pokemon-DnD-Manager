@@ -407,7 +407,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
                   }}
                   placeholder="or type any item name (override)"
                   sourceList={allItemsList}
-                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] text-sm capitalize"
+                  className="w-full text-sm capitalize"
                 />
               </div>
             </div>

@@ -315,6 +315,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
         <Button
           variant="ghost"
           onClick={() => setCurrentBoxIndex(Math.max(0, currentBoxIndex - 1))}
+          aria-label="Previous box"
           disabled={currentBoxIndex === 0}
           className="min-w-0 p-2 h-10 w-10 flex items-center justify-center border border-[var(--border-subtle)] rounded-lg hover:bg-[var(--bg-raised)]"
         >
@@ -353,12 +354,13 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
           <Button
             variant="ghost"
             onClick={() => setCurrentBoxIndex(Math.min(boxes.length - 1, currentBoxIndex + 1))}
+            aria-label="Next box"
             disabled={currentBoxIndex === boxes.length - 1}
             className="min-w-0 p-2 h-10 w-10 flex items-center justify-center border border-[var(--border-subtle)] rounded-lg hover:bg-[var(--bg-raised)]"
           >
             <ChevronRight size={20} />
           </Button>
-          <Button variant="action" onClick={handleAddBox} title="Add New Box" className="min-w-0 p-2 h-10 w-10 flex items-center justify-center border border-[var(--border-subtle)] rounded-lg hover:bg-[var(--bg-raised)]">
+          <Button variant="action" onClick={handleAddBox} title="Add New Box" aria-label="Add new box" className="min-w-0 p-2 h-10 w-10 flex items-center justify-center border border-[var(--border-subtle)] rounded-lg hover:bg-[var(--bg-raised)]">
             <Plus size={20} />
           </Button>
           {boxes.length > 1 && currentBox.pokemon.every(id => id === null) && (
@@ -366,6 +368,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
               variant="ghost"
               onClick={handleDeleteBox}
               title="Delete Current Empty Box"
+              aria-label="Delete current empty box"
               className="min-w-0 p-2 h-10 w-10 flex items-center justify-center border border-[var(--color-danger)]/30 text-[var(--color-danger)] rounded-lg hover:bg-[var(--color-danger)]/30 hover:border-[var(--color-danger)]/60 transition-colors"
             >
               <Trash2 size={20} />
