@@ -9,9 +9,9 @@ The rules for this codebase. Each one is either true of the code today, or marke
 This app is a 1:1 Pokémon battle simulator played at a table. Every chance-based event (accuracy, crits, secondary effects, ability and item triggers, status checks, capture, random picks such as Trace or forced switches) is rolled by the players with real dice.
 
 - The program never rolls. It asks **"Roll for <event>"** and applies the answer the DM enters.
-- No `Math.random()` in battle code (`src/engine/`, battle pages). Every chance event goes through the shared roll prompt. **(target: roll refactor pending; 33 `Math.random()` calls in engine/battle code still roll silently)**
-- An unanswered roll blocks turn execution. It never defaults to a hidden roll. **(target)**
-- Deterministic maths (damage, stat scaling, stages, type effectiveness) uses the official formulas. No D&D dice notation (`1d6`) anywhere, homebrew included. **(target: the dice parser and the "D&D Dice" homebrew option are to be removed)**
+- No `Math.random()` in battle code (`src/engine/`, battle pages). Every chance event goes through the shared roll prompt (`rollFor` in `src/engine/rolls.ts`); there are 0 `Math.random()` calls in battle code, and `rolls.test.ts` checks a full turn never calls it.
+- An unanswered roll blocks turn execution. It never defaults to a hidden roll. (The turn preview is a dry run of the resolver, `previewTurn`, so it lists exactly the rolls the turn will ask for.)
+- Deterministic maths (damage, stat scaling, stages, type effectiveness) uses the official formulas. No D&D dice notation (`1d6`) anywhere, homebrew included: a saved formula containing it evaluates to 0 with a console warning.
 
 Randomness when *creating* a Pokémon (nature, gender, shiny, starting moves) is generation, not a battle roll, and is allowed.
 
@@ -51,7 +51,7 @@ Randomness when *creating* a Pokémon (nature, gender, shiny, starting moves) is
 - **Homebrew editors** that list, clone, save and delete one kind of entry use `useHomebrewWorkspace` + the `HomebrewWorkspace` organism and supply only their form.
 - **Touch targets** are at least 44×44px on mobile, especially HP +/−, status checkboxes, stage resets, and roll answers.
 - **Contrast** meets WCAG AA: 4.5:1 for normal text, 3:1 for large text and UI controls, in every theme and in both light and dark mode.
-- **Colours** come from theme variables (`var(--…)`, tokens in `src/index.css`), not raw hex, so themes keep working. This applies to new code.
+- **Colours** come from theme variables (`var(--…)`, tokens in `src/index.css`), not raw hex or Tailwind's own palette (`text-amber-400`), so themes keep working. For accent hues use the app palette in `index.css` `@theme` (`text-highlight-400`, `bg-ember-500/20`, `from-alert-600`: amber -> highlight, yellow -> star, orange -> ember, red -> alert, ...); add a shade there if you need one. Exceptions: the default colour a DM starts from in a colour picker (`ConditionClinic` `#ef4444`, `TypeForge` `#ffffff`) is data the DM edits and saves, not theme, and a hashed `hsl()` for a custom type with no saved colour.
 - **Sprites** use pixelated rendering and an `<img onError>` fallback.
 
 ## 7. State
@@ -63,7 +63,7 @@ Randomness when *creating* a Pokémon (nature, gender, shiny, starting moves) is
 
 ## 8. Types
 
-- Avoid `any` and `@ts-ignore` in new or touched code (about 800 `any`s exist today; don't add to them).
+- Avoid `any` and `@ts-ignore` in new or touched code (about 1,380 `any`s in type positions outside tests in Oct 2026; don't add to them).
 
 ## 9. Before you push
 
