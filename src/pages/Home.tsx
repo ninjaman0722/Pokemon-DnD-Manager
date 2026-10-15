@@ -307,11 +307,17 @@ const Home: React.FC = () => {
                 <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--color-primary)] to-frost-500 opacity-50 group-hover:opacity-100 transition-opacity"></div>
                 <Typography variant="h3" className="mb-3 font-display">{campaign.name}</Typography>
 
-                <div className="mb-6 flex">
-                  <Typography variant="caption" className="font-mono bg-[var(--bg-surface)] px-2.5 py-1 rounded-lg border border-[var(--border-subtle)]/50 truncate max-w-full" title={campaign.dm_id}>
-                    <strong className="opacity-60 mr-1.5 font-sans font-bold">DM:</strong>
-                    {campaign.dm_id}
-                  </Typography>
+                {/* The DM links a trainer to this ID (Trainer Manager > Edit Profile > Player Account). */}
+                <div className="mb-6 flex items-center gap-1.5 bg-[var(--bg-surface)] px-2 py-1 rounded-lg border border-[var(--border-subtle)]/50 font-mono text-xs max-w-full min-w-0 self-start">
+                  <Typography component="span" className="truncate" title={user?.uid}>Your player ID: {user?.uid}</Typography>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); if (user) handleCopyId(user.uid); }}
+                    className="opacity-70 hover:opacity-100 hover:text-[var(--text-core)] transition-colors shrink-0 cursor-pointer w-11 h-11 -my-3 -mr-2 flex items-center justify-center"
+                    title="Copy your player ID for the DM"
+                    aria-label="Copy your player ID"
+                  >
+                    {user && copiedId === user.uid ? <Check size={13} className="text-[var(--color-hp-high)]" /> : <Copy size={13} />}
+                  </button>
                 </div>
 
                 <div className="mt-auto space-y-2">

@@ -350,6 +350,7 @@ const TrainerManager: React.FC = () => {
                 handleSaveProfile={handleSaveProfile}
                 rosterView={rosterView}
                 setRosterView={setRosterView}
+                playerIds={campaign?.player_ids || []}
               />
 
               <div className="p-6 flex-grow bg-[var(--bg-surface)]/40 rounded-b-2xl border-t border-[var(--border-subtle)]/50">
