@@ -1,10 +1,12 @@
 // The tabs of a trainer's command modal (TrainerBattlePanel): Fight (move picker), Party (switch), Bag (items), Run.
+import { useState } from 'react';
 import { Button } from '../../atoms/Button';
 import { Sprite } from '../../atoms/PokemonSprite';
 import { ItemSprite } from '../../atoms/ItemSprite';
 import { Typography } from '../../atoms/Typography';
 import type { PokemonInstance, Trainer } from '../../../schema';
 import { transformationOption } from '../../../engine/transformations';
+import { isBagItem } from '../../../engine/bagItems';
 import { disabledMoveReason, usableMoves, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
 
 interface MovePickerProps {
@@ -165,54 +167,89 @@ export function SwitchPanel({ party, activePokemonIds, onSwitchIn, onSummary }: 
 
 interface BagPanelProps {
   inventory: Trainer['inventory'];
-  onUse: (itemId: string) => void;
+  /** The trainer's party (benched and fainted too): who an item can be used on */
+  party: { id: string; name?: string; species_id?: string; current_hp: number; max_hp: number }[];
+  onUse: (itemKey: string, targetId: string) => void;
+  /** Wording for the empty bag ("Your Bag is empty." for a player) */
+  emptyText?: string;
 }
 
-/** Bag: the trainer's items with a quantity left; Use starts picking the item's target. */
-export function BagPanel({ inventory, onUse }: BagPanelProps) {
+/**
+ * Bag: the trainer's items that do something in battle (an on_bag_use rule: engine/bagItems.ts) with a quantity
+ * left; Use, then pick the party member it is used on. Using an item takes the Pokémon's turn.
+ */
+export function BagPanel({ inventory, party, onUse, emptyText = 'No items usable in battle.' }: BagPanelProps) {
+  const [picked, setPicked] = useState<{ id: string; name: string } | null>(null);
+  const items = Object.entries(inventory || {})
+    .filter(([key, item]: [string, any]) => item && item.quantity > 0 && (isBagItem(item.id) || isBagItem(key) || isBagItem(item.name)))
+    .map(([key, item]: [string, any]) => ({ ...item, key: isBagItem(item.id) ? item.id : isBagItem(key) ? key : item.name }));
+
+  if (picked) {
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-1 mb-2">
+          <Typography variant="label" className="text-xs font-bold">
+            Use <strong className="capitalize">{picked.name}</strong> on:
+          </Typography>
+          <Button variant="ghost" size="sm" onClick={() => setPicked(null)} className="text-xs font-bold min-h-11 px-3">
+            Back
+          </Button>
+        </div>
+        <div className="space-y-2 max-h-[18.75rem] overflow-y-auto pr-1 custom-scrollbar">
+          {party.map(p => (
+            <Button key={p.id} variant="action" size="sm" onClick={() => onUse(picked.id, p.id)}
+              className="w-full min-h-11 flex justify-between items-center gap-3 px-3 text-left">
+              <Typography component="span" className="capitalize font-bold text-xs truncate">{p.name || p.species_id}</Typography>
+              <Typography component="span" className="text-xs font-mono shrink-0">
+                {p.current_hp > 0 ? `HP ${p.current_hp}/${p.max_hp}` : 'Fainted'}
+              </Typography>
+            </Button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3">
       <Typography variant="label" color="subtle" className="text-xs block font-bold border-b border-[var(--border-subtle)] pb-1 mb-2">
         Trainer Inventory:
       </Typography>
       <div className="space-y-2 max-h-[18.75rem] overflow-y-auto pr-1 custom-scrollbar">
-        {Object.values(inventory || {}).map((item: any) => {
-          if (item.quantity <= 0) return null;
-          return (
-            <div
-              key={item.id}
-              className="flex justify-between items-center p-3 bg-[var(--bg-panel)]/40 border border-[var(--border-subtle)] rounded-xl gap-4"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                {item.sprite_url ? (
-                  <img src={item.sprite_url} alt={item.name} className="w-8 h-8 object-contain shrink-0 rendering-pixelated" onError={(e) => { e.currentTarget.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }} />
-                ) : (
-                  <ItemSprite id={item.id} name={item.name} size="sm" />
-                )}
-                <div className="min-w-0">
-                  <Typography component="span" className="capitalize font-bold text-xs truncate block mb-0.5">
-                    {item.name} <strong className="text-[10px] text-highlight-500 font-mono">x{item.quantity}</strong>
-                  </Typography>
-                  <Typography component="span" className="text-[10px] text-[var(--text-core)] block leading-tight truncate">
-                    {item.effect_text || 'No effect text.'}
-                  </Typography>
-                </div>
+        {items.map((item: any) => (
+          <div
+            key={item.key}
+            className="flex justify-between items-center p-3 bg-[var(--bg-panel)]/40 border border-[var(--border-subtle)] rounded-xl gap-4"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              {item.sprite_url ? (
+                <img src={item.sprite_url} alt={item.name} className="w-8 h-8 object-contain shrink-0 rendering-pixelated" onError={(e) => { e.currentTarget.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }} />
+              ) : (
+                <ItemSprite id={item.id} name={item.name} size="sm" />
+              )}
+              <div className="min-w-0">
+                <Typography component="span" className="capitalize font-bold text-xs truncate block mb-0.5">
+                  {item.name} <strong className="text-xs text-[var(--text-core)] font-mono">x{item.quantity}</strong>
+                </Typography>
+                <Typography component="span" className="text-xs text-[var(--text-core)] block leading-tight line-clamp-2">
+                  {item.effect_text || 'No effect text.'}
+                </Typography>
               </div>
-              
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => onUse(item.id)}
-                className="text-xs font-bold px-3 uppercase tracking-wider shrink-0"
-              >
-                Use
-              </Button>
             </div>
-          );
-        })}
-        {Object.values(inventory || {}).filter((i: any) => i.quantity > 0).length === 0 && (
+
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setPicked({ id: item.key, name: item.name })}
+              className="text-xs font-bold px-3 uppercase tracking-wider shrink-0 min-h-11"
+            >
+              Use
+            </Button>
+          </div>
+        ))}
+        {items.length === 0 && (
           <Typography variant="body" color="subtle" className="italic py-4 text-center block text-xs">
-            Your Bag is empty.
+            {emptyText}
           </Typography>
         )}
       </div>

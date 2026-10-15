@@ -38,7 +38,16 @@ export const MOVES_ACTIONS: Record<string, ActionHandler> = {
     // `amount` (PS leppaberry.onEat): to one move, the first at 0 PP, else the first below its max
     const amount = optionalNumber(params.amount);
     const maxPP = (name: string, m: any) => Number(m?.max_pp ?? getPsMove({ ...m, name })?.pp ?? NaN);
-    for (const t of amount ? targets : []) {
+    // `all_moves` with an amount (Bag: Elixir +10 to every move)
+    for (const t of amount && isTrue(params.all_moves) ? targets : []) {
+      let restored = false;
+      for (const [name, m] of Object.entries<any>(t.moves_details || {})) {
+        const max = maxPP(name, m);
+        if (m && max > 0 && (m.pp ?? max) < max) { m.pp = Math.min(max, Number(m.pp ?? 0) + amount!); restored = true; }
+      }
+      if (restored) result.badges.push(fillLog(params.log_text || `✨ ${nameOf(t)}'s PP was restored!`, { '[name]': nameOf(t) }));
+    }
+    for (const t of amount && !isTrue(params.all_moves) ? targets : []) {
       const slots = Object.entries<any>(t.moves_details || {}).filter(([n, m]) => m && maxPP(n, m) > 0);
       const slot = slots.find(([, m]) => Number(m.pp) === 0) || slots.find(([n, m]) => (m.pp ?? maxPP(n, m)) < maxPP(n, m));
       if (!slot) continue;

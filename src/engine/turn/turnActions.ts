@@ -21,6 +21,7 @@ import { toPsId, withShowdownData } from '../psMoves';
 import { getEffectiveSpeed, getInitiativeScore, isSpeedReversed } from '../turnOrder';
 import { getModifiedMovePriority } from '../priorityCrit';
 import { engineContextOf } from '../rules/ruleHelpers';
+import { runBagItem } from '../bagItems';
 
 /**
  * Gen 8+ dynamic speed (PS sim/battle.ts runAction, end): when the next queued action is a move, every queued action's
@@ -73,7 +74,8 @@ export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
   if (/-berry$/i.test(startItem) && actor.ate_berry && (actor.held_item_id !== startItem || actor.held_item_consumed)) {
     preview.resolutionText = `🍓 Ate held ${startItem.toLowerCase().replace(/-/g, ' ')}!`;
   }
-  if (preview.type === 'ITEM') preview.resolutionText = '🎒 Using an item';
+  // A Bag item (engine/bagItems.ts): its own on_bag_use rules on its target; it takes the turn
+  if (preview.type === 'ITEM') { runBagItem(t, actor, preview); return; }
   if (preview.type === 'RUN') preview.resolutionText = '🏃 Attempting to flee!';
 
   // Encore (PS encore.condition onOverrideAction): the Pokémon uses the encored move instead

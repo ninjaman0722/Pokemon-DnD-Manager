@@ -70,6 +70,19 @@ export const DAMAGE_ACTIONS: Record<string, ActionHandler> = {
     }
   },
 
+  // Bag: Revive / Max Revive / Revival Herb bring a fainted Pokémon back with hp_percent of its max HP (rounded down,
+  // at least 1). A fainted Pokémon has no status left (the games clear it on fainting). PS has no bag items.
+  revive: ({ params, targets, result }) => {
+    const pct = Number(params.hp_percent ?? 50);
+    for (const t of targets) {
+      if (t.current_hp > 0 || !(t.max_hp > 0)) continue;
+      const hp = Math.max(1, Math.floor((t.max_hp * (Number.isFinite(pct) ? pct : 50)) / 100));
+      t.status_conditions = [];
+      result.healingApplied.push({ targetId: t.id, amount: hp });
+      result.badges.push(fillLog(params.log_text || '✨ [name] was revived with [amount] HP!', { '[name]': nameOf(t), '[amount]': String(Math.min(hp, t.max_hp)) }));
+    }
+  },
+
   restore_hp: ({ params, targets, user, context, result }) => {
     const formula = params.amount || '0';
     const isDmgPercent = params.heal_type === 'Percent of Damage Dealt' || params.heal_type === 'Percent Damage Dealt';

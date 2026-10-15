@@ -2,6 +2,7 @@
 
 import { type Roll } from '../rolls';
 import { type PlannedAction } from './turnPlan';
+import type { BagItemUse } from '../bagItems';
 import { TrainerSkillMechanics } from '../data/skills';
 import { abilityLabel, getMovePassiveParams } from '../CombatantProperties';
 import { isImmuneToStatus } from '../immunity';
@@ -39,10 +40,13 @@ export function createTurnState(previewActions: PlannedAction[], activeCombatant
   }
   const nextActiveIds = [...(session.active_pokemon_ids || [])];
   const switchedOutClones: any[] = [];
+  // Bag items used this turn (engine/bagItems.ts) and the benched Pokémon they were used on (copies, saved at the end)
+  const bagItemsUsed: BagItemUse[] = [];
+  const bagTargets: any[] = [];
   return {
     previewActions, combatantsAll, session, dmOverrides, engineContext, nextLogs, hpUpdates, statusUpdates, statStageUpdates,
     benchStatusBefore, pendingFaints, pendingPivots, redirectMap, activeStates, findActive, activeAtStart, nextActiveIds,
-    switchedOutClones, itemsAtStart
+    switchedOutClones, itemsAtStart, bagItemsUsed, bagTargets
   };
 }
 
@@ -59,6 +63,8 @@ export interface TurnResolutionResult {
   rolls: Roll[];
   /** The turn's actions in the order they ran, each with what happened (`ran`, outcomes): read by previewTurn */
   actions: PlannedAction[];
+  /** Items used from a trainer's Bag: the page takes each off the trainer's inventory */
+  bagItemsUsed?: BagItemUse[];
 }
 
 export type EntryResult = Pick<TurnResolutionResult, 'logs' | 'hpUpdates' | 'statusUpdates' | 'statStageUpdates'>;

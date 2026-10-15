@@ -55,6 +55,8 @@ interface PokemonCombatCardProps {
 	selectedLabel?: string;
 	/** Moves whose data failed to load (useMoveDetails): shown as failed rather than loading */
 	failedMoves?: string[];
+	/** The owning trainer's Bag and party, for the ITEM action (absent: a wild Pokémon has no Bag) */
+	bag?: { inventory: any; party: Combatant[] };
 }
 
 export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
@@ -79,6 +81,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 	onEnterTargetingMode,
 	selectedLabel,
 	failedMoves,
+	bag,
 }) => {
 	// Use React 19's useOptimistic to prevent UI stutter when the DM rapidly adjusts HP
 	const [optimisticHp, addOptimisticHp] = useOptimistic(
@@ -341,7 +344,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 						combatant={combatant} queuedAction={queuedAction} transformLabel={transformLabel} transformOn={transformOn}
 						onToggleTransform={onToggleTransform} onQueueAction={onQueueAction} onCancelAction={onCancelAction}
 						onEnterTargetingMode={onEnterTargetingMode} onActionTriggered={onActionTriggered} failedMoves={failedMoves}
-						potentialTargets={potentialTargets} switchOptions={switchOptions} onClose={() => setShowActionMenu(false)}
+						potentialTargets={potentialTargets} switchOptions={switchOptions} bag={bag} onClose={() => setShowActionMenu(false)}
 					/>
 				)}
 			</div>

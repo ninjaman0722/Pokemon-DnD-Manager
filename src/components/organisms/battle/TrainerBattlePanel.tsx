@@ -49,9 +49,6 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
   const withTransform = (id: string, action: any) => (transformOn[id] ? { ...action, transform: true } : action);
   const customAbilities = useCustomAbilities(session?.campaign_id || roomId);
 
-  // Item Targeting
-  const [selectedItemKey, setSelectedItemKey] = useState<string | null>(null);
-  const [isItemTargeting, setIsItemTargeting] = useState(false);
   const [showRoundLog, setShowRoundLog] = useState(false);
 
   // VTT Interactive Targeting State
@@ -82,7 +79,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
   const updateCardStyles = (container: HTMLDivElement) => {
     const containerCenter = container.scrollLeft + container.clientWidth / 2;
     const children = container.children;
-    const isTargetingActive = targetingInfo.isActive || isItemTargeting;
+    const isTargetingActive = targetingInfo.isActive;
 
     for (let i = 0; i < children.length; i++) {
       const child = children[i] as HTMLElement;
@@ -142,8 +139,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
   }, [
     activeCombatants.length,
     targetingInfo.isActive,
-    targetingInfo.selectedIds.length,
-    isItemTargeting
+    targetingInfo.selectedIds.length
   ]);
 
   // Determine if bench replacement is required for this player
@@ -185,20 +181,6 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
   };
 
   const handleCardClick = (cardId: string) => {
-    if (isItemTargeting && selectedItemKey && selectedActiveId) {
-      // Item targeting flow
-      onQueueAction(selectedActiveId, {
-        type: 'ITEM',
-        itemKey: selectedItemKey,
-        targetId: cardId
-      });
-      setIsItemTargeting(false);
-      setSelectedItemKey(null);
-      setSelectedActiveId(null);
-      setActiveTab(null);
-      return;
-    }
-
     pick(cardId);
   };
 
@@ -242,15 +224,12 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
     let targetStyle = '';
     const isTargetable = targetingInfo.isActive && targetingInfo.potentialIds.includes(combatant.id);
     const isTargeted = targetingInfo.isActive && targetingInfo.selectedIds.includes(combatant.id);
-    const isItemTargetable = isItemTargeting && (combatant.side === 'player');
 
     if (isTargeted) {
       targetStyle = 'border-highlight-400 ring-4 ring-highlight-400/60 shadow-[var(--shadow-card)] scale-[1.02] z-10';
     } else if (isTargetable) {
       targetStyle = 'border-dashed border-highlight-500/70 hover:border-highlight-400 cursor-pointer animate-pulse';
-    } else if (isItemTargetable) {
-      targetStyle = 'border-dashed border-[var(--color-success)]/70 hover:border-[var(--color-success)] cursor-pointer animate-pulse';
-    } else if (targetingInfo.isActive || isItemTargeting) {
+    } else if (targetingInfo.isActive) {
       targetStyle = 'opacity-40 pointer-events-none scale-95';
     } else if (isYours) {
       targetStyle = 'border-[var(--color-primary)] shadow-[var(--shadow-card)]';
@@ -263,11 +242,11 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
         padding="none"
         data-testid={`combatant-card-${combatant.id}`}
         data-targeted={isTargeted}
-        data-targetable={isTargetable || isItemTargetable}
+        data-targetable={isTargetable}
         onClick={() => {
-          if (isTargetable || isItemTargetable) {
+          if (isTargetable) {
             handleCardClick(combatant.id);
-          } else if (isYours && !isFainted && !targetingInfo.isActive && !isItemTargeting) {
+          } else if (isYours && !isFainted && !targetingInfo.isActive) {
             setSelectedActiveId(combatant.id);
             setActiveTab('FIGHT');
           }
@@ -551,34 +530,8 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
         </div>
       )}
 
-      {/* 7. ITEM TARGETING BANNER (Absolute Overlay) */}
-      {isItemTargeting && selectedItemKey && (
-        <div className="absolute bottom-2 left-2 right-2 max-w-md mx-auto p-3 bg-[var(--bg-panel)] border-2 border-[var(--color-success)] rounded-xl shadow-xl flex justify-between items-center gap-2 px-4 animate-in slide-in-from-bottom-2 duration-300 z-30">
-          <div className="min-w-0">
-            <Typography variant="h4" className="text-[var(--text-core)] font-black text-xs leading-tight uppercase tracking-wider">
-              🎒 Select Ally Target
-            </Typography>
-            <Typography variant="body" className="text-[var(--text-core)] text-xs leading-tight font-medium mt-0.5">
-              Choose target for <strong className="font-bold capitalize">{selectedItemKey.replace(/-/g, ' ')}</strong>
-            </Typography>
-          </div>
-          <Button
-            variant="action"
-            size="sm"
-            onClick={() => {
-              setIsItemTargeting(false);
-              setSelectedItemKey(null);
-              setSelectedActiveId(null);
-            }}
-            className="px-3 text-xs font-bold min-h-11"
-          >
-            Cancel
-          </Button>
-        </div>
-      )}
-
       {/* 7. ACTION DRAWER / POPOVER FOR SELECTED ACTIVE POKEMON */}
-      {selectedActiveId && !targetingInfo.isActive && !isItemTargeting && (() => {
+      {selectedActiveId && !targetingInfo.isActive && (() => {
         const pkmn = activeCombatants.find(c => c.id === selectedActiveId);
         if (!pkmn) return null;
         return (
@@ -671,10 +624,9 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
 
               {/* Tab Content: BAG */}
               {activeTab === 'BAG' && (
-                <BagPanel inventory={myTrainer.inventory} onUse={(itemId) => {
-                  setSelectedItemKey(itemId);
-                  setIsItemTargeting(true);
-                  setSelectedActiveId(pkmn.id);
+                <BagPanel inventory={myTrainer.inventory} party={myTrainerParty} emptyText="Your Bag has no items usable in battle." onUse={async (itemKey, targetId) => {
+                  await onQueueAction(pkmn.id, { type: 'ITEM', itemKey, targetId });
+                  setSelectedActiveId(null);
                   setActiveTab(null);
                 }} />
               )}

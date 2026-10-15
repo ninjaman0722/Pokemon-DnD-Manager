@@ -249,6 +249,16 @@ const deepSeaItem = (stat: string): Rule[] => [
   }
 ];
 
+// Bag items (used by a trainer from the Bag in battle; engine/bagItems.ts): on_bag_use rules, self = the Pokémon the item
+// is used on. The values are the Gen 7+ ones (Bulbapedia, each item's page); PS has no bag items. An item that changes
+// nothing (full HP, no status to cure, +6 already) "won't have any effect" and isn't used up.
+const bagUse = (...actions: Rule['actions']): Rule[] => [{ event: { id: "on_bag_use", parameters: {} }, conditions: [], actions }];
+const healHp = (amount: string | number, heal_type = "Flat HP") => ({ id: "restore_hp", parameters: { target: "self", heal_type, amount: String(amount) } });
+const cure = (status_name: string) => ({ id: "cure_status", parameters: { target: "self", status_name } });
+// Full Heal and the regional specialties: every major status and confusion (Gen 3+)
+const fullHeal = () => bagUse(cure("major"), cure("Confused"));
+const xItem = (stat: string) => bagUse({ id: "modify_stat", parameters: { target: "self", stat, stages: 2 } });
+
 export const ItemMechanics: Record<string, Rule[]> = {
   // --- Wave 6 held items (PS data/items.ts) ---
   "pixie-plate": typeBooster("fairy"),
@@ -829,6 +839,52 @@ export const ItemMechanics: Record<string, Rule[]> = {
   ],
   "oran-berry": hpBerry("Flat HP", "10"),
   "sitrus-berry": hpBerry("Percent Max HP", "25"),
+
+  // --- BAG ITEMS (used from the Bag in battle; see bagUse above) ---
+  "potion": bagUse(healHp(20)),
+  "super-potion": bagUse(healHp(60)),
+  "hyper-potion": bagUse(healHp(120)),
+  "max-potion": bagUse(healHp(100, "Percent Max HP")),
+  "full-restore": bagUse(healHp(100, "Percent Max HP"), cure("major"), cure("Confused")),
+  "fresh-water": bagUse(healHp(30)),
+  "soda-pop": bagUse(healHp(50)),
+  "lemonade": bagUse(healHp(70)),
+  "moomoo-milk": bagUse(healHp(100)),
+  "energy-powder": bagUse(healHp(60)),
+  "energy-root": bagUse(healHp(120)),
+  "antidote": bagUse(cure("poison")),
+  "burn-heal": bagUse(cure("burn")),
+  "ice-heal": bagUse(cure("freeze")),
+  "awakening": bagUse(cure("sleep")),
+  "paralyze-heal": bagUse(cure("paralysis")),
+  "full-heal": fullHeal(),
+  "heal-powder": fullHeal(),
+  "lava-cookie": fullHeal(),
+  "old-gateau": fullHeal(),
+  "casteliacone": fullHeal(),
+  "lumiose-galette": fullHeal(),
+  "shalour-sable": fullHeal(),
+  "big-malasada": fullHeal(),
+  "pewter-crunchies": fullHeal(),
+  "rage-candy-bar": fullHeal(),
+  "revive": bagUse({ id: "revive", parameters: { target: "self", hp_percent: 50 } }),
+  "max-revive": bagUse({ id: "revive", parameters: { target: "self", hp_percent: 100 } }),
+  "revival-herb": bagUse({ id: "revive", parameters: { target: "self", hp_percent: 100 } }),
+  "x-attack": xItem("Attack"),
+  "x-defense": xItem("Defense"),
+  "x-sp-atk": xItem("Sp. Atk"),
+  "x-sp-def": xItem("Sp. Def"),
+  "x-speed": xItem("Speed"),
+  "x-accuracy": xItem("Accuracy"),
+  // Gen 7+: crit stage +2, the same volatile as Focus Energy
+  "dire-hit": bagUse({ id: "apply_status", parameters: { target: "self", status_name: "Focus Energy" } }),
+  // Mist on the user's side for 5 turns
+  "guard-spec": bagUse({ id: "set_side_condition", parameters: { condition: "Mist", turns: 5, side: "User Side" } }),
+  // Ether / Max Ether: to one move (the first at 0 PP, else the first below its max: the trainer doesn't pick yet)
+  "ether": bagUse({ id: "restore_pp", parameters: { target: "self", amount: 10 } }),
+  "max-ether": bagUse({ id: "restore_pp", parameters: { target: "self", amount: 999 } }),
+  "elixir": bagUse({ id: "restore_pp", parameters: { target: "self", amount: 10, all_moves: true } }),
+  "max-elixir": bagUse({ id: "restore_pp", parameters: { target: "self" } }),
 
   // --- CATCH ITEMS (POKE BALLS) ---
   // A ball's catch data are on_catch_attempt rules (engine/catching.ts ballCatch): the last catch_multiplier whose

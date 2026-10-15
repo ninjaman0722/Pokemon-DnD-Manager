@@ -114,6 +114,7 @@ export function finishTurn(t: TurnState, { hpBefore, statusTouched, faintOrder }
     statusUpdates,
     statStageUpdates,
     sessionUpdates,
-    updatedCombatants: [...activeStates, ...switchedOutClones]
+    updatedCombatants: [...activeStates, ...switchedOutClones, ...t.bagTargets],
+    bagItemsUsed: t.bagItemsUsed
   };
 }

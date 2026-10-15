@@ -167,7 +167,7 @@ export default function DMBattlePage() {
 
   // Resolving the round: the modal, the DM's roll answers, the dry run and the save
   const { showResolutionModal, setShowResolutionModal, dmOverrides, setDmOverrides, isExecutingTurn, handleExecuteSimulatedTurn, turnPreview } =
-    useTurnExecution({ roomId, session, activeCombatants, combatants, allPokemon, customOpponents, queuedMovesUnloaded, setActionLog });
+    useTurnExecution({ roomId, session, activeCombatants, combatants, allPokemon, customOpponents, trainers, queuedMovesUnloaded, setActionLog });
 
   const turnOrderList = (session?.turn_order || [])
     .map((t: any) => combatants.find(c => c.id === t.id))
@@ -737,7 +737,10 @@ export default function DMBattlePage() {
                   isSelected: targetingInfo.isActive && targetingInfo.selectedIds.includes(c.id),
                   selectedLabel: hitLabel(c.id),
                   onCardClick: () => handleCardClick(c.id),
-                  failedMoves: Object.keys(failedMoves)
+                  failedMoves: Object.keys(failedMoves),
+                  bag: c.owner_id && c.owner_id !== 'wild' && trainers.some(t => t.id === c.owner_id)
+                    ? { inventory: trainers.find(t => t.id === c.owner_id)?.inventory, party: combatants.filter(p => p.owner_id === c.owner_id) }
+                    : undefined
                 })}
               />
             ))}

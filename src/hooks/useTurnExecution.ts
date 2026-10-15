@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
-import { updateSession, updatePokemon } from '../firebase/db';
-import type { PokemonInstance } from '../schema';
+import { updateSession, updatePokemon, updateTrainer } from '../firebase/db';
+import type { PokemonInstance, Trainer } from '../schema';
+import type { BagItemUse } from '../engine/bagItems';
 import type { Combatant } from '../components/organisms/PokemonCombatCard';
 import { turnUpdates } from '../engine/battleSetup';
 import { resolveTurn, previewTurn } from '../engine/TurnResolver';
@@ -14,6 +15,8 @@ interface TurnExecutionInput {
   /** The stored Pokémon (instances) and the session's custom opponents a result is written back to */
   allPokemon: PokemonInstance[];
   customOpponents: PokemonInstance[];
+  /** The campaign's trainers: a Bag item used this turn comes off its trainer's inventory */
+  trainers?: Trainer[];
   /** A queued move whose data hasn't loaded: the engine would have nothing to run */
   queuedMovesUnloaded: boolean;
   setActionLog: Dispatch<SetStateAction<{ time: string; text: string }[]>>;
@@ -24,7 +27,23 @@ interface TurnExecutionInput {
  * needs (a dry run on copies, re-run as the DM answers), and executing the turn. The program never rolls: a turn with
  * an unanswered roll is not saved.
  */
-export function useTurnExecution({ roomId, session, activeCombatants, combatants, allPokemon, customOpponents, queuedMovesUnloaded, setActionLog }: TurnExecutionInput) {
+/** Takes each Bag item used this turn off its trainer's inventory (the DM writes it: firestore.rules lets the campaign DM update its trainers). */
+export async function spendBagItems(used: BagItemUse[] = [], trainers: Trainer[] = []) {
+  const byTrainer = new Map<string, BagItemUse[]>();
+  for (const u of used) byTrainer.set(u.trainerId, [...(byTrainer.get(u.trainerId) || []), u]);
+  for (const [trainerId, uses] of byTrainer) {
+    const trainer = trainers.find(t => t.id === trainerId);
+    if (!trainer) continue;
+    const inventory = { ...(trainer.inventory || {}) };
+    for (const { itemKey } of uses) {
+      const key = Object.keys(inventory).find(k => k === itemKey || inventory[k]?.id === itemKey);
+      if (key) inventory[key] = { ...inventory[key], quantity: Math.max(0, (Number(inventory[key].quantity) || 0) - 1) };
+    }
+    await updateTrainer(trainerId, { inventory });
+  }
+}
+
+export function useTurnExecution({ roomId, session, activeCombatants, combatants, allPokemon, customOpponents, trainers, queuedMovesUnloaded, setActionLog }: TurnExecutionInput) {
   const [showResolutionModal, setShowResolutionModal] = useState(false);
   const [dmOverrides, setDmOverrides] = useState<Record<string, any>>({});
   const [isExecutingTurn, setIsExecutingTurn] = useState(false);
@@ -52,6 +71,8 @@ export function useTurnExecution({ roomId, session, activeCombatants, combatants
       if (Object.keys(updatesById).some(id => customIds.has(id))) {
         await updateSession(roomId!, { customOpponents: customOpponents.map(c => updatesById[c.id] ? { ...c, ...updatesById[c.id] } : c) });
       }
+
+      await spendBagItems(resolutionResult.bagItemsUsed, trainers);
 
       const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const formattedLogs = resolutionResult.logs.map(text => ({ time: timestamp, text }));

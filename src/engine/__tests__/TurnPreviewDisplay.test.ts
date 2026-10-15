@@ -25,7 +25,7 @@ const mon = (id: string, side: string, speed: number, extra: Record<string, any>
   base_stats: { ...stats, speed }, stat_stages: {}, status_conditions: [], turns_on_field: 1,
   moves_details: JSON.parse(JSON.stringify(moves)), ...extra
 });
-type Plan = Record<string, [string, string] | { type: 'SWITCH' | 'ITEM' | 'RUN'; newPokemonId?: string }>;
+type Plan = Record<string, [string, string] | { type: 'SWITCH' | 'ITEM' | 'RUN'; newPokemonId?: string; itemKey?: string }>;
 const queue = (plan: Plan) => Object.fromEntries(Object.entries(plan).map(([id, p]) => [id, Array.isArray(p)
   ? { pokemonId: id, type: 'FIGHT', moveName: p[0], targetIds: [p[1]] } : { pokemonId: id, ...p }]));
 
@@ -100,7 +100,8 @@ describe('turn preview displays (pinned)', () => {
   it('a switch, a bag item and running away', () => {
     const benched = mon('s', 'player', 10);
     expect(show(duo(), { a: { type: 'SWITCH', newPokemonId: 's' } }, {}, {}, [benched]).of('a').resolutionText).toBe('🏃 Switching in s');
-    expect(show(duo(), { a: { type: 'ITEM' } }).of('a').resolutionText).toBe('🎒 Using an item');
+    // the item's own rules run in the dry run (engine/bagItems.ts; BagItems.test.ts): a Potion at full HP does nothing
+    expect(show(duo(), { a: { type: 'ITEM', itemKey: 'potion' } }).of('a').resolutionText).toBe("🎒 potion on a: it won't have any effect");
     expect(show(duo(), { a: { type: 'RUN' } }).of('a').resolutionText).toBe('🏃 Attempting to flee!');
   });
 

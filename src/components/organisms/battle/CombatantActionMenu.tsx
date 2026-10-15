@@ -5,6 +5,7 @@ import { Card } from '../../atoms/Card';
 import { Typography } from '../../atoms/Typography';
 import { disabledMoveReason, usableMoves } from '../../../engine/battleSetup';
 import { TYPE_COLORS } from '../../../utils/constants';
+import { BagPanel } from './TrainerActionTabs';
 
 interface CombatantActionMenuProps {
 	combatant: Combatant;
@@ -21,13 +22,15 @@ interface CombatantActionMenuProps {
 	failedMoves?: string[];
 	potentialTargets: Combatant[];
 	switchOptions: Combatant[];
+	/** The owning trainer's Bag and party (ITEM: pick an item, then who it is used on) */
+	bag?: { inventory: any; party: Combatant[] };
 	onClose: () => void;
 }
 
 /** The combat card's action popover: the queued action (and Cancel), or FIGHT (moves, then a target) / SWITCH / ITEM. */
 export function CombatantActionMenu({
 	combatant, queuedAction, transformLabel, transformOn, onToggleTransform, onQueueAction, onCancelAction, onEnterTargetingMode,
-	onActionTriggered, failedMoves, potentialTargets, switchOptions, onClose
+	onActionTriggered, failedMoves, potentialTargets, switchOptions, bag, onClose
 }: CombatantActionMenuProps) {
 	const [selectedMove, setSelectedMove] = useState<string | null>(null);
 	const [actionTab, setActionTab] = useState<'FIGHT' | 'SWITCH' | 'ITEM'>('FIGHT');
@@ -45,7 +48,7 @@ export function CombatantActionMenu({
 				<div className="text-center py-2 space-y-3">
 					<Typography variant="body" className="text-xs font-bold">
 						Action Confirmed: <strong className="text-highlight-400 font-black tracking-wider capitalize">
-							{queuedAction.type === 'FIGHT' ? `FIGHT (${queuedAction.moveName?.replace(/-/g, ' ')})` : queuedAction.type === 'SWITCH' ? `SWITCH` : queuedAction.type}
+							{queuedAction.type === 'FIGHT' ? `FIGHT (${queuedAction.moveName?.replace(/-/g, ' ')})` : queuedAction.type === 'SWITCH' ? `SWITCH` : queuedAction.type === 'ITEM' && queuedAction.itemKey ? `ITEM (${String(queuedAction.itemKey).replace(/-/g, ' ')})` : queuedAction.type}
 							{queuedAction.transform && transformLabel ? ` + ${transformLabel}` : ''}
 						</strong>
 					</Typography>
@@ -301,26 +304,17 @@ export function CombatantActionMenu({
 					)}
 		
 					{actionTab === 'ITEM' && (
-						<div className="text-center py-4 space-y-3">
-							<Typography variant="body" color="subtle" className="text-xs italic">
-								Ready to use an item? Select to queue.
-							</Typography>
-							<Button
-								variant="primary"
-								size="sm"
-								onClick={async () => {
-									if (onQueueAction) {
-										await onQueueAction(combatant.id, {
-											type: 'ITEM'
-										});
-									}
+						bag ? (
+							<BagPanel inventory={bag.inventory} party={bag.party} emptyText="This trainer has no items usable in battle."
+								onUse={async (itemKey, targetId) => {
+									if (onQueueAction) await onQueueAction(combatant.id, { type: 'ITEM', itemKey, targetId });
 									onClose();
-								}}
-								className="w-full py-2 text-xs cursor-pointer"
-							>
-								Queue Item Use 🎒
-							</Button>
-						</div>
+								}} />
+						) : (
+							<Typography variant="body" color="subtle" className="text-xs italic py-4 text-center block">
+								A wild Pokémon has no Bag.
+							</Typography>
+						)
 					)}
 				</>
 			)}
