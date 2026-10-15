@@ -121,7 +121,9 @@ export const DAMAGE_ACTIONS: Record<string, ActionHandler> = {
         continue;
       }
       result.healingApplied.push({ targetId: t.id, amount: heal });
-      result.badges.push(params.log_text ? fillLog(params.log_text, { '[name]': nameOf(t), '[amount]': String(heal), '[ability]': abilityLabel(user) }) : `💚 ${nameOf(t)} restored ${heal} HP!`);
+      // the HP it actually gets back (not past its max)
+      const gained = Math.max(0, Math.min(heal, (t.max_hp || 0) - (t.current_hp || 0)));
+      result.badges.push(params.log_text ? fillLog(params.log_text, { '[name]': nameOf(t), '[amount]': String(gained), '[ability]': abilityLabel(user) }) : `💚 ${nameOf(t)} restored ${gained} HP!`);
     }
   },
 

@@ -188,7 +188,7 @@ export function BagPanel({ inventory, party, onUse, emptyText = 'No items usable
     return (
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-1 mb-2">
-          <Typography variant="label" className="text-xs font-bold">
+          <Typography variant="body" className="text-sm font-bold">
             Use <strong className="capitalize">{picked.name}</strong> on:
           </Typography>
           <Button variant="ghost" size="sm" onClick={() => setPicked(null)} className="text-xs font-bold min-h-11 px-3">
@@ -229,7 +229,7 @@ export function BagPanel({ inventory, party, onUse, emptyText = 'No items usable
               )}
               <div className="min-w-0">
                 <Typography component="span" className="capitalize font-bold text-xs truncate block mb-0.5">
-                  {item.name} <strong className="text-xs text-[var(--text-core)] font-mono">x{item.quantity}</strong>
+                  {item.name} <strong className="text-xs text-[var(--text-core)] font-mono normal-case">×{item.quantity}</strong>
                 </Typography>
                 <Typography component="span" className="text-xs text-[var(--text-core)] block leading-tight line-clamp-2">
                   {item.effect_text || 'No effect text.'}

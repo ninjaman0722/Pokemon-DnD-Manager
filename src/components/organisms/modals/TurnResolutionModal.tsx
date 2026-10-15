@@ -170,10 +170,19 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                           </div>
                         ) : action.type === 'SWITCH' ? (
                           <Typography component="span" className="text-[var(--color-primary)] font-bold text-sm">🏃 Switch Out Action</Typography>
+                        ) : action.type === 'ITEM' ? (
+                          <Typography variant="body" className="text-sm font-bold capitalize">
+                            🎒 Uses: <strong className="text-[var(--text-core)] font-black">{String(action.actionDetails.itemKey || 'an item').replace(/-/g, ' ')}</strong>
+                          </Typography>
                         ) : (
-                          <Typography component="span" className="text-[var(--color-success)] font-bold text-sm">🎒 Sandbox Action ({action.type})</Typography>
+                          <Typography component="span" className="text-[var(--color-success)] font-bold text-sm">🏃 Run</Typography>
                         )}
-                        {action.resolutionText && (
+                        {action.resolutionText && action.type === 'ITEM' && (
+                          <Typography component="span" className="text-[var(--text-core)] text-xs">
+                            {action.resolutionText}
+                          </Typography>
+                        )}
+                        {action.resolutionText && action.type !== 'ITEM' && (
                           <Typography component="span" className="text-[var(--color-danger)] italic text-xs animate-pulse">
                             {action.resolutionText}
                           </Typography>
