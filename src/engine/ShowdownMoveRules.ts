@@ -137,9 +137,3 @@ export function withInflictedTurns(rules: Rule[]): Rule[] {
     return { ...a, parameters };
   }) }));
 }
-
-/** The statuses a move's secondaries inflict on its target, with each one's roll index (the preview reads the same answers). */
-export function moveSecondaryStatuses(move: any): { status: string; index: number }[] {
-  const ps: PsMove | undefined = move?.ps || getPsMove(move);
-  return (ps?.secondaries || []).map((sec, index) => ({ status: statusOf(sec) || '', index })).filter(s => s.status);
-}

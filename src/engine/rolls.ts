@@ -13,7 +13,7 @@ export interface RollChoice {
   label: string;
 }
 
-export interface RollSpec {
+interface RollSpec {
   /** Yes/no roll: percent chance of "yes". */
   chance?: number;
   /** Pick one from a list. */
@@ -30,7 +30,7 @@ export interface Roll extends RollSpec {
   label: string;
 }
 
-export type RollAnswers = Record<string, any>;
+type RollAnswers = Record<string, any>;
 
 let recording: { answers: RollAnswers; rolls: Roll[] } | null = null;
 

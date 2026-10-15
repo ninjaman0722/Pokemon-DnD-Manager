@@ -6,7 +6,7 @@ import { evaluateAllConditions } from './rules/conditions';
 import { evaluateFormula } from './rules/formula';
 import type { Rule } from './rules/ruleBasics';
 
-export interface BallCatch {
+interface BallCatch {
   multiplier: number;
   autoCatch: boolean;
   /** Added to the species' catch rate before the multipliers (Heavy Ball), summed over the matching rules. */
@@ -14,7 +14,7 @@ export interface BallCatch {
 }
 
 /** What the table knows about the throw: the thrower's Pokémon in battle, the round, and the DM's situation boxes. */
-export interface CatchSituation {
+interface CatchSituation {
   thrower?: any;
   round?: number;
   /** The situations the DM ticked ('In or On Water', 'Night or Cave'...), read by check_catch_situation. */
@@ -25,7 +25,7 @@ const catchRules = (ballId: string): Rule[] =>
   (ItemMechanics[ballId] || ItemMechanics[String(ballId).toLowerCase()] || []).filter((r: Rule) => r.event?.id === 'on_catch_attempt');
 
 /** Whether an item (official id, or a campaign item's lowercased name) has catch rules. */
-export const isCatchBall = (ballId: string): boolean => catchRules(ballId).length > 0;
+const isCatchBall = (ballId: string): boolean => catchRules(ballId).length > 0;
 
 /** Every ball with catch data: the official ones first, then the campaign's (useHomebrewSync registers them). */
 export const catchBalls = (): string[] => [...new Set([...POKE_BALLS, ...Object.keys(ItemMechanics)])].filter(isCatchBall);

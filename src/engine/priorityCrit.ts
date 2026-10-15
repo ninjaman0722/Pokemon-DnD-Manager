@@ -37,7 +37,7 @@ export function getModifiedMovePriority(pokemon: any, move: any, state?: any): n
 const CRIT_MULT = [0, 24, 8, 2, 1];
 
 /** PS getDamage: critRatio is clamped to the table (stage 4+ always crits). */
-export const MAX_CRIT_STAGE = CRIT_MULT.length - 1;
+const MAX_CRIT_STAGE = CRIT_MULT.length - 1;
 
 /**
  * A hit's critical-hit chance in %, per PS getDamage: willCrit moves always crit; otherwise the stage is the

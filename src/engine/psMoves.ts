@@ -53,7 +53,7 @@ export interface PsEffect {
 const PS_MOVES = psMovesJson as unknown as Record<string, PsMove>;
 
 /** PS item data (src/engine/data/psItems.json): Fling's power and effect, isBerry. */
-export interface PsItem {
+interface PsItem {
   fling?: { basePower: number; status?: string; volatileStatus?: string; effect?: boolean };
   isBerry?: boolean;
   /** Mega Stone: base species -> Mega form (PS ids) */
@@ -91,7 +91,7 @@ export function getPsMove(move: any): PsMove | undefined {
 }
 
 /** The fields withShowdownData lays over an official move. */
-export interface ShowdownFields {
+interface ShowdownFields {
   priority?: number;
   flags?: string[];
   critRatio?: number;

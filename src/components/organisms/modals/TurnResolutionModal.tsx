@@ -21,7 +21,7 @@ function getCustomTypeColor(type: string): string {
 	return `hsl(${hue}, 70%, 40%)`;
 }
 
-export interface TurnResolutionModalProps {
+interface TurnResolutionModalProps {
   isOpen: boolean;
   onClose: () => void;
   /** The turn as the resolver's dry run played it (previewTurn), in the order the actions ran */

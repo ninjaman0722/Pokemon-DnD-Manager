@@ -6,7 +6,7 @@ import { slugify } from '../utils/slug';
 type CustomKind = Parameters<typeof saveCustom>[1];
 
 
-export interface HomebrewWorkspaceOptions<T> {
+interface HomebrewWorkspaceOptions<T> {
   campaignId: string;
   kind: CustomKind;
   /** Singular noun for messages, e.g. "item". */

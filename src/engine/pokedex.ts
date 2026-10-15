@@ -3,7 +3,7 @@
 import PS_POKEDEX from './data/psPokedex.json';
 import { toPsId } from './psMoves';
 
-export interface PsForm {
+interface PsForm {
   name: string;
   base: string;
   types: string[];

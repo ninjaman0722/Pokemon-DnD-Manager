@@ -11,7 +11,7 @@ interface DialogOptions {
   placeholder?: string;
 }
 
-export interface Dialog extends DialogOptions {
+interface Dialog extends DialogOptions {
   kind: 'alert' | 'confirm' | 'prompt';
   message: string;
   resolve: (value: boolean | string | null) => void;

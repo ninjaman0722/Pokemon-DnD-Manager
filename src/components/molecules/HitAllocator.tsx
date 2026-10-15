@@ -1,6 +1,6 @@
 import React from 'react';
 
-export interface HitAllocatorProps {
+interface HitAllocatorProps {
   /** Who the move could legally hit */
   targets: { id: string; name: string }[];
   /** Hits per target id */

@@ -57,7 +57,7 @@ function itemRules(c: any): Rule[] {
  * (suppress_own_item), or a Klutz-style ability unless the item says ignores_klutz (PS ignoreKlutz: Macho Brace, the
  * Power items) or the ability is switched off by a status (Gastro Acid). Magic Room is checked with the field state.
  */
-export function ownItemSuppressed(c: any): boolean {
+function ownItemSuppressed(c: any): boolean {
   if (!c) return false;
   const statuses = statusTriggers(c);
   if (hasPassive(statuses, 'suppress_own_item')) return true;

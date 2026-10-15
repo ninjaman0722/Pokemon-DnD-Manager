@@ -153,7 +153,7 @@ export function copyCritVolatiles(user: any, from: any) {
 }
 
 /** The roll key for a status's length on `t`. */
-export const statusTurnsKey = (type: string, id: string) => `statusTurns_${statusId(type).replace(/[^a-z0-9]/g, '')}_${id}`;
+const statusTurnsKey = (type: string, id: string) => `statusTurns_${statusId(type).replace(/[^a-z0-9]/g, '')}_${id}`;
 
 /**
  * A status's starting `turns_left`: the rule's `duration`, or a DM roll in `duration_min`-`duration_max`, else the

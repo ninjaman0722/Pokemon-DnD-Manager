@@ -229,7 +229,7 @@ export function checkDynamicProperty(
  * same gates as checkDynamicProperty (suppression, Mold Breaker, Magic Room): a property's numbers (thresholds,
  * statuses, multipliers) for homebrew and official data alike.
  */
-export function getPropertyParams(combatant: any, state: any, actionId: string, customContext?: Record<string, any>): Record<string, any>[] {
+function getPropertyParams(combatant: any, state: any, actionId: string, customContext?: Record<string, any>): Record<string, any>[] {
   return [...providedParams(combatant, state, actionId, customContext)];
 }
 

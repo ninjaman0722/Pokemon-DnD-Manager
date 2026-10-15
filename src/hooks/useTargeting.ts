@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { allocatedHits, getMultiHitRange, SINGLE_TARGET_TYPES } from '../engine/battleSetup';
 
 /** A move waiting for its targets on a battle page. */
-export interface TargetingState {
+interface TargetingState {
   isActive: boolean;
   attackerId: string;
   moveName: string;
