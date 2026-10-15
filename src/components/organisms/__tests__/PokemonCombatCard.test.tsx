@@ -87,4 +87,10 @@ describe('PokemonCombatCard', () => {
     expect(screen.getByTestId('move-flamethrower')).toBeDefined();
     expect(screen.queryByTestId('move-tackle')).toBeNull();
   });
+  it('shows a badge for each of its statuses (each badge used to repeat the first one)', () => {
+    const both = { ...dummyCombatant, status_conditions: [{ type: 'Burned', turns_active: 0 }, { type: 'Confused', turns_active: 0 }] } as unknown as Combatant;
+    render(<PokemonCombatCard combatant={both} allTargets={[]} onUpdate={onUpdateMock} onActionTriggered={onActionTriggeredMock} isBenched={false} />);
+    expect(screen.getByText('Burned')).toBeDefined();
+    expect(screen.getByText('Confused')).toBeDefined();
+  });
 });
