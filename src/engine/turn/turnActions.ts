@@ -18,7 +18,7 @@ import { getAbilityTriggers } from '../rules/triggers';
 import { spendMovePP } from './movePreparation';
 import { statusDuration, statusId, statusRules } from '../rules/ruleHelpers';
 import { toPsId, withShowdownData } from '../psMoves';
-import { getInitiativeScore, isSpeedReversed } from '../turnOrder';
+import { getEffectiveSpeed, getInitiativeScore, isSpeedReversed } from '../turnOrder';
 import { getModifiedMovePriority } from '../priorityCrit';
 import { engineContextOf } from '../rules/ruleHelpers';
 
@@ -47,6 +47,11 @@ export function resortQueue(t: TurnState, from: number) {
   previewActions.splice(from, remaining.length, ...remaining.map(r => r.a));
 }
 
+/** The turn preview's line for a Pokémon that lost its turn to a status (by PS id) */
+const IMMOBILE_TEXT: Record<string, string> = {
+  slp: '💤 Fast asleep!', par: '⚡ Fully paralyzed!', frz: '❄️ Frozen solid!', attract: '💖 Immobilized by love!', flinch: '😖 Flinched!'
+};
+
 /** One queued action (PS sim/battle.ts runAction): the Update event first, then a switch, an item, a transformation or a
  * move (immobilization, trapping, executeMoveAction). Was the body of runTurn's action loop; `return` = next action. */
 export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
@@ -60,6 +65,16 @@ export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
   actor.has_acted = true;
 
   const actorLogName = actor.name || actor.species_id;
+  // What the turn preview shows for this action (previewTurn): that it ran, the Speed it acted at, a Berry eaten since
+  // the turn started (PS eachEvent('Update'): a status Berry as soon as its status is there)
+  preview.ran = true;
+  preview.speed = getEffectiveSpeed(actor, engineContextOf(session, activeStates));
+  const startItem = t.itemsAtStart[actor.id] || '';
+  if (/-berry$/i.test(startItem) && actor.ate_berry && (actor.held_item_id !== startItem || actor.held_item_consumed)) {
+    preview.resolutionText = `🍓 Ate held ${startItem.toLowerCase().replace(/-/g, ' ')}!`;
+  }
+  if (preview.type === 'ITEM') preview.resolutionText = '🎒 Using an item';
+  if (preview.type === 'RUN') preview.resolutionText = '🏃 Attempting to flee!';
 
   // Encore (PS encore.condition onOverrideAction): the Pokémon uses the encored move instead
   const encore = actor.status_conditions?.find((s: any) => statusId(s.type) === 'encore' && s.move);
@@ -81,6 +96,9 @@ export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
 
   // 1. Resolve Pre-Move Volatile Checks from overrides
   let isImmobilized = false;
+  const immobile: { reason?: string } = {};
+  const logsBefore = nextLogs.length;
+  const hpBefore = actor.current_hp;
 
   // Only run volatile/immobilization checks if executing a FIGHT action
   if (preview.type === 'FIGHT') {
@@ -97,10 +115,13 @@ export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
 
     const moveName = preview.actionDetails?.moveName;
     const move = moveName ? withShowdownData({ name: moveName, ...(actor.moves_details?.[moveName] || {}) }) : undefined;
-    isImmobilized = checkImmobilization(actor, activeStates, session, dmOverrides, hpUpdates, statusUpdates, statStageUpdates, nextLogs, move);
+    isImmobilized = checkImmobilization(actor, activeStates, session, dmOverrides, hpUpdates, statusUpdates, statStageUpdates, nextLogs, move, immobile);
   }
 
   if (isImmobilized) {
+    // The preview's line: the status that stopped it, or the resolver's own log line (recharge, Truant, a homebrew rule)
+    if (immobile.reason === 'confusion') preview.selfHit = hpBefore - actor.current_hp;
+    else preview.resolutionText = IMMOBILE_TEXT[immobile.reason || ''] ?? nextLogs.slice(logsBefore).pop() ?? preview.resolutionText;
     // PS conditions.ts lockedmove: a lost turn (paralysis, flinch, confusion, sleep) doesn't restart the lock, so it
     // runs out at this turn's end; it confuses only if this was its last turn (onEnd: trueDuration <= 1), and never
     // a sleeping Pokémon (onResidual deletes it). Rollout / Ice Ball just end. Uproar's volatile keeps its duration.
@@ -148,11 +169,13 @@ export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
     }
 
     if (isTrapped) {
+      preview.resolutionText = nextLogs[nextLogs.length - 1];
       return;
     }
 
     const newPokemon = combatantsAll.find(c => c.id === preview.actionDetails.newPokemonId);
     const newName = newPokemon?.name || 'teammate';
+    preview.resolutionText = `🏃 Switching in ${newName}`;
     nextLogs.push(`🏃 ${actorLogName} switched out for ${newName}!`);
     redirectMap[actor.id] = preview.actionDetails.newPokemonId;
     
@@ -239,7 +262,7 @@ export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
       const ally = findActive(previewActions[partner].pokemonId);
       // the waiting Pledge has already run (PS runMove deducts PP before onPrepareHit)
       spendMovePP(actor, moveName, (preview.targetResolutions || []).map((r: any) => r.targetId), activeStates, engineContext, nextLogs);
-      nextLogs.push(`⏳ ${actorLogName} is waiting for ${ally.name || ally.species_id}'s move...`);
+      nextLogs.push(preview.resolutionText = `⏳ ${actorLogName} is waiting for ${ally.name || ally.species_id}'s move...`);
       ally.combo_source = toPsId(moveName); // check_combatant_field combo_source (PS move.sourceEffect)
       moveUp(partner);
       return;
@@ -247,6 +270,9 @@ export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
     // PS data/moves.ts round.onTry: the next Round in the queue moves up to go right after this one
     for (const p of getMovePassiveParams(actor, usedMove, engineContext, 'call_forward')) moveUp(laterUse(p.move, false));
     const sideBefore = JSON.stringify([sideConditionsOf(session, 'player'), sideConditionsOf(session, 'opponent')]);
+    preview.moveType = usedMove.type || 'normal';
+    preview.moveCategory = usedMove.category || 'physical';
+    const moveLogs = nextLogs.length;
     executeMoveAction(
       actor,
       preview.actionDetails.moveName,
@@ -267,6 +293,10 @@ export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
     );
     delete actor.combo_source;
     delete actor.destiny_bond_was_up;
+    // A move that reached no target (it failed, was blocked before its hits): the preview shows why
+    if (!preview.resolutionText && !preview.targetResolutions.some((r: any) => r.outcome)) {
+      preview.resolutionText = nextLogs.slice(moveLogs).filter(l => !l.startsWith('⚔️')).pop();
+    }
     // PS allyswitch.onHit / battle.swapPosition: the user trades slots with the ally at the far end of its side (fails
     // without one, or from the middle of three); the actions still to come that aim at either slot follow the slot
     // (PS targets by location), so a foe's move at the user now hits the ally. A passive swap_with_ally on the move.

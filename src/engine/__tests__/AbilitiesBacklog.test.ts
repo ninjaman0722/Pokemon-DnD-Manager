@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { calculateBaseRawDamage } from '../DamageCalculator';
 import { resolveTurn } from '../TurnResolver';
-import { calculateTurnPreview } from '../TurnPreviewCalculator';
+import { planTurnActions } from '../turn/turnPlan';
 import { isImmuneToStatus, evaluateStatStageReduction } from '../immunity';
 import { getPassiveActionParameters, checkDynamicProperty } from '../CombatantProperties';
 import { getPassiveStatMultiplier, getDamageModifiers } from '../damageModifiers';
@@ -1537,8 +1537,8 @@ describe('Abilities Backlog Integration Tests', () => {
         'Acrobatics': { name: 'Acrobatics', type: 'flying', category: 'physical', priority: 0 }
       };
       
-      const prioFlying = calculateTurnPreview([bird], { 'bird': { pokemonId: 'bird', type: 'FIGHT', moveName: 'Acrobatics' } }, false, {}, { field_effects: {} }, [bird]);
-      expect(prioFlying.previewActions[0].priority).toBe(1);
+      const prioFlying = planTurnActions([bird], { 'bird': { pokemonId: 'bird', type: 'FIGHT', moveName: 'Acrobatics' } }, false, {}, { field_effects: {} }, [bird]);
+      expect(prioFlying[0].priority).toBe(1);
     });
 
     it('should implement detailed priority blocking exceptions (Grassy Glide, Surf spread, Spikes hazard)', () => {

@@ -8,7 +8,7 @@ import { buildTurnOrder } from '../turnOrder';
 import { statusId } from '../rules/ruleHelpers';
 
 /** After the residuals: faints, Emergency Exit, pivots and Eject Pack, end-of-turn cleanup, and the turn's result. */
-export function finishTurn(t: TurnState, { hpBefore, statusTouched, faintOrder }: ResidualResult): Omit<TurnResolutionResult, 'rolls'> {
+export function finishTurn(t: TurnState, { hpBefore, statusTouched, faintOrder }: ResidualResult): Omit<TurnResolutionResult, 'rolls' | 'actions'> {
   const { activeAtStart, activeStates, benchStatusBefore, combatantsAll, hpUpdates, nextActiveIds, nextLogs, pendingFaints, pendingPivots, session, statStageUpdates, statusUpdates, switchedOutClones } = t;
   for (const c of activeStates) {
     if (!activeAtStart.has(c.id) && c.current_hp > 0) c.turns_on_field = (c.turns_on_field || 0) + 1;

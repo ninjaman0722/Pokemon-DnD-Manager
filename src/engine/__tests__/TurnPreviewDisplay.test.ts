@@ -4,9 +4,7 @@
 // L50, base 100 everywhere (stat 120), Water types: Tackle 40 BP, no STAB = floor(22 * 40 / 50) + 2 = 19 at roll 100,
 // floor(19 * 85 / 100) = 16 at roll 85 (PS sim/battle-actions.ts getDamage, sim/battle.ts randomizer).
 import { describe, it, expect } from 'vitest';
-import { calculateTurnPreview } from '../TurnPreviewCalculator';
-import { dryRunTurn, resolveQueuedTransformations } from '../TurnResolver';
-import { isSpeedReversed } from '../turnOrder';
+import { previewTurn } from '../TurnResolver';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100) => ({ name, type, category, power, accuracy, pp: 10 });
@@ -17,6 +15,9 @@ const moves: Record<string, any> = {
   Ember: mv('Ember', 'fire', 'special', 40),
   'Flame Wheel': mv('Flame Wheel', 'fire', 'physical', 60),
   'Follow Me': mv('Follow Me', 'normal', 'status', 0, null),
+  Outrage: mv('Outrage', 'dragon', 'physical', 120),
+  Protect: mv('Protect', 'normal', 'status', 0, null),
+  'Low Sweep': mv('Low Sweep', 'fighting', 'physical', 65),
   Splash: mv('Splash', 'normal', 'status', 0, null)
 };
 const mon = (id: string, side: string, speed: number, extra: Record<string, any> = {}): any => ({
@@ -31,13 +32,9 @@ const queue = (plan: Plan) => Object.fromEntries(Object.entries(plan).map(([id, 
 /** What the modal is given: the previewed actions and the rolls the turn needs. */
 function show(active: any[], plan: Plan, overrides: Record<string, any> = {}, field: Record<string, any> = {}, bench: any[] = []) {
   const session = { queued_actions: queue(plan), active_pokemon_ids: active.map(c => c.id), round: 1, field_effects: { weather: 'Clear', ...field } };
-  const all = [...active, ...bench];
-  const copy = JSON.parse(JSON.stringify(active));
-  resolveQueuedTransformations(copy, JSON.parse(JSON.stringify(session)));
-  const { previewActions } = calculateTurnPreview(copy, session.queued_actions as any, isSpeedReversed(session, copy), overrides, session, all);
-  const actions: any[] = previewActions;
-  const of = (id: string) => actions.find(a => a.pokemonId === id)!;
-  return { actions, of, rolls: dryRunTurn(active, all, session, overrides) };
+  const { actions, rolls } = previewTurn(active, [...active, ...bench], session, overrides);
+  const of = (id: string) => actions.find(a => a.pokemonId === id)! as any;
+  return { actions, of, rolls };
 }
 const hits = (a: any) => a.targetResolutions.map((r: any) => [r.targetId, r.minDamage, r.expectedDamage, r.resolutionText]);
 
@@ -105,5 +102,27 @@ describe('turn preview displays (pinned)', () => {
     expect(show(duo(), { a: { type: 'SWITCH', newPokemonId: 's' } }, {}, {}, [benched]).of('a').resolutionText).toBe('🏃 Switching in s');
     expect(show(duo(), { a: { type: 'ITEM' } }).of('a').resolutionText).toBe('🎒 Using an item');
     expect(show(duo(), { a: { type: 'RUN' } }).of('a').resolutionText).toBe('🏃 Attempting to flee!');
+  });
+
+  // Shown since the preview became a dry run of the resolver (it used to show the queued move and full damage)
+  it('a locked Pokémon shows the move it is locked into (PS lockedmove onLockMove)', () => {
+    const locked = { type: 'Locked Move', is_volatile: true, move: 'Outrage', uses_left: 2, target_id: 'f' };
+    const a = show(duo({ status_conditions: [locked] }), { a: ['Tackle', 'f'] }).of('a');
+    expect(a.actionDetails.moveName).toBe('Outrage');
+    expect(a.moveType).toBe('dragon');
+    // 120 BP, neutral, no STAB: floor(22 * 120 / 50) + 2 = 54; at 85: floor(54 * 85 / 100) = 45
+    expect(hits(a)).toEqual([['f', 45, 54, undefined]]);
+  });
+
+  it('a protected target takes nothing, and the preview says why', () => {
+    const a = show(duo(), { a: ['Tackle', 'f'], f: ['Protect', 'f'] }).of('a');
+    expect(a.targetResolutions[0].expectedDamage).toBe(0);
+    expect(a.targetResolutions[0].resolutionText).toMatch(/protect/i);
+  });
+
+  it('the order is the resolver\'s, re-sorted by Speed as the turn goes (gen 8+: Low Sweep slows the target)', () => {
+    const team = [mon('a', 'player', 150), mon('b', 'opponent', 110), mon('c', 'opponent', 100)];
+    // b 130 -> floor(130 * 2 / 3) = 86 < c 120
+    expect(show(team, { a: ['Low Sweep', 'b'], b: ['Tackle', 'a'], c: ['Tackle', 'a'] }).actions.map(x => x.pokemonId)).toEqual(['a', 'c', 'b']);
   });
 });

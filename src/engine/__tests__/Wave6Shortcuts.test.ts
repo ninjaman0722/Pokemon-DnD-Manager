@@ -2,8 +2,7 @@
 // Me redirection; a waiting Pledge spends PP; a turn lost to paralysis / flinch counts toward an Outrage lock.
 // L50, base 100 everywhere (120): neutral, no STAB, damage = floor(22 * BP / 50) + 2 (rolls default to max).
 import { describe, it, expect } from 'vitest';
-import { calculateTurnPreview } from '../TurnPreviewCalculator';
-import { resolveTurn } from '../TurnResolver';
+import { previewTurn, resolveTurn } from '../TurnResolver';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const special = (name: string, type: string, power: number) => ({ name, type, category: 'special', power, accuracy: 100, pp: 10 });
@@ -31,9 +30,9 @@ const queue = (plan: Record<string, [string, string]>) =>
   Object.fromEntries(Object.entries(plan).map(([id, [moveName, t]]) => [id, { pokemonId: id, type: 'FIGHT' as const, moveName, targetIds: [t] }]));
 const preview = (plan: Record<string, [string, string]>, opts: { extra?: Record<string, any>; session?: any } = {}) => {
   const active = team(opts.extra);
-  const res = calculateTurnPreview(active, queue(plan), false, {}, { active_pokemon_ids: ['a', 'b', 'f'], ...opts.session }, active);
-  const of = (id: string) => res.previewActions.find(p => p.pokemonId === id)!;
-  return { res, of, order: res.previewActions.map(p => p.pokemonId) };
+  const res = previewTurn(active, active, { active_pokemon_ids: ['a', 'b', 'f'], queued_actions: queue(plan), ...opts.session }, {});
+  const of = (id: string) => res.actions.find(p => p.pokemonId === id)!;
+  return { res, of, order: res.actions.map(p => p.pokemonId) };
 };
 const hb = (name: string, type: string, power: number, rules: any[], category = 'special') =>
   ({ name, type, category, power, accuracy: 100, pp: 10, id: name.toLowerCase(), custom: true, priority: 0, flags: ['protect'], triggers: rules });

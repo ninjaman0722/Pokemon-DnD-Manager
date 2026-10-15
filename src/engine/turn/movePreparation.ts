@@ -16,7 +16,7 @@ import {
   recordTurnMove,
   bumpFieldCounters
 } from './TurnShared';
-import type { MoveRun, MovePlan } from './moveRun';
+import { noDamageOutcome, type MoveRun, type MovePlan } from './moveRun';
 
 /**
  * PS sim/battle-actions.ts runMove deductPP: the move loses 1 PP, plus 1 per foe with Pressure it aims at
@@ -261,6 +261,7 @@ export function prepareMove(run: MoveRun): MovePlan | null {
   const weatherFailure = futureHit ? null : weatherBlocksMove(actor, { ...moveData, name: moveData.name || moveName }, engineContext);
   if (weatherFailure) {
     nextLogs.push(weatherFailure);
+    for (const r of preview.targetResolutions || []) noDamageOutcome(r, findActive(r.targetId)?.name || r.targetName, weatherFailure);
     return null;
   }
   // The move's own failure checks (PS onTry: Belch without a Berry eaten...): a passive move_fails whose conditions hold
@@ -288,6 +289,7 @@ export function prepareMove(run: MoveRun): MovePlan | null {
     actor.last_move_failed = false;
     turnMove.success = true;
     nextLogs.push(String(delay.log_text || '🔮 [name] foresaw an attack!').replace(/\[name\]/g, actorLogName));
+    for (const r of preview.targetResolutions || []) noDamageOutcome(r, findActive(r.targetId)?.name || r.targetName, `🔮 Hits this slot in ${Number(delay.turns) || 2} turns`);
     return null;
   }
   // PS data/moves.ts revivalblessing: onTryHit fails unless a party member has fainted; its trainer picks which (PS

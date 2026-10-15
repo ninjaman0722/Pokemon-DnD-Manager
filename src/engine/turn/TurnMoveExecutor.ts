@@ -5,7 +5,7 @@ import { getMultiHitRange, parentalBondModifier, rollHitTargets } from '../battl
 import { moveHasFlag, getStatStageValue, setStatStageValue } from '../rules/ruleHelpers';
 import { getPsMove } from '../psMoves';
 import { getMoveAction } from './TurnShared';
-import { createMoveRun, getMoveTypeMultiplier, withoutAbility, type HitLoop } from './moveRun';
+import { createMoveRun, getMoveTypeMultiplier, noDamageOutcome, withoutAbility, type HitLoop } from './moveRun';
 import { moveIsBlocked, runCallingMove, prepareMove } from './movePreparation';
 import { runMoveSetup } from './moveSetup';
 import { resolveHitTarget, tryHitSteps } from './hitSteps';
@@ -154,12 +154,21 @@ export function executeMoveAction(
   }
 
   if (!loop.skipResolutions) {
+    // What each hit did, for the turn preview (previewTurn reads res.outcome)
+    const isStab = !!moveData.type && (actor.types || []).some((t: string) => t.toLowerCase() === String(moveData.type).toLowerCase());
     for (const res of preview.targetResolutions) {
       const target = resolveHitTarget(run, plan, loop, res);
       if (!target) continue;
+      const logsBefore = nextLogs.length;
       const hit = tryHitSteps(run, plan, loop, res, target);
-      if (!hit) continue;
+      if (!hit) {
+        const missed = hitsTarget[target.id] === false || stoppedTargets.has(target.id);
+        noDamageOutcome(res, target.name || target.species_id, missed ? '❌ Missed!' : nextLogs.slice(logsBefore).pop());
+        continue;
+      }
       const damage = applyHitDamage(run, plan, loop, res, target, hit);
+      res.outcome = { targetName: hit.targetLogName, damage: damage.rawDamage, isCrit: damage.isCrit, isStab,
+        text: target.current_hp === 0 ? '💥 FAINTED!' : damage.isCrit ? '✨ Critical Hit!' : res.drawnBy ? `🎯 Drawn by ${res.drawnBy}` : undefined };
       runAfterHit(run, plan, loop, res, target, hit, damage);
       if (loop.skipResolutions) break;
     }

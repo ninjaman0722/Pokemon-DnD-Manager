@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildTurnOrder, getEffectiveSpeed, isSpeedReversed } from '../turnOrder';
-import { calculateTurnPreview } from '../TurnPreviewCalculator';
+import { previewTurn } from '../TurnResolver';
 
 const mon = (id: string, speed: number, extra: any = {}): any => ({
   id,
@@ -53,8 +53,8 @@ describe('turn order', () => {
       tail: { pokemonId: 'tail', type: 'FIGHT', moveName: 'Tackle', targetIds: ['slow'] },
       slow: { pokemonId: 'slow', type: 'FIGHT', moveName: 'Tackle', targetIds: ['tail'] }
     };
-    const { previewActions } = calculateTurnPreview([tail, slow], actions, false, {}, session());
-    expect(previewActions.map(a => a.pokemonId)).toEqual(['slow', 'tail']);
+    const { actions: previewed } = previewTurn([tail, slow], [tail, slow], { ...session(), queued_actions: actions }, {});
+    expect(previewed.map(a => a.pokemonId)).toEqual(['slow', 'tail']);
   });
 
   // L50 base 100 Speed (IV 31) = floor((200 + 31) * 50 / 100) + 5 = 120. Quick Feet: 120 * 1.5 = 180; paralysis is

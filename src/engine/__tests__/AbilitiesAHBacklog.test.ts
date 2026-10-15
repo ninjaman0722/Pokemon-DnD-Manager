@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveTurn } from '../TurnResolver';
-import { calculateTurnPreview } from '../TurnPreviewCalculator';
+import { resolveTurn, previewTurn } from '../TurnResolver';
 import { AbilityMechanics } from '../data/abilities';
 import { isImmuneToStatus } from '../immunity';
 import { broadcastBattleEvent } from '../rules/RuleEvaluator';
@@ -99,15 +98,9 @@ describe('Abilities A-H Backlog - Generalized Rules Engine Tests', () => {
       }
     ];
 
-    let preview = calculateTurnPreview(
-      [actor, opponent],
-      { 'actor': { pokemonId: 'actor', type: 'FIGHT', moveName: 'Slash' } },
-      false,
-      {},
-      { field_effects: {} },
-      [actor, opponent]
-    );
-    expect(preview.previewActions[0].resolutionText).toBe('💤 Fast asleep!'); // Berry curing is blocked
+    let preview = previewTurn([actor, opponent], [actor, opponent],
+      { queued_actions: { 'actor': { pokemonId: 'actor', type: 'FIGHT', moveName: 'Slash' } }, field_effects: {} }, {});
+    expect(preview.actions[0].resolutionText).toBe('💤 Fast asleep!'); // Berry curing is blocked
 
     // Test Specific Item ID Block
     opponent.ability_id = 'custom-item-block';
@@ -126,15 +119,9 @@ describe('Abilities A-H Backlog - Generalized Rules Engine Tests', () => {
       }
     ];
 
-    preview = calculateTurnPreview(
-      [actor, opponent],
-      { 'actor': { pokemonId: 'actor', type: 'FIGHT', moveName: 'Slash' } },
-      false,
-      {},
-      { field_effects: {} },
-      [actor, opponent]
-    );
-    expect(preview.previewActions[0].resolutionText).toBe('💤 Fast asleep!'); // Berry curing is blocked
+    preview = previewTurn([actor, opponent], [actor, opponent],
+      { queued_actions: { 'actor': { pokemonId: 'actor', type: 'FIGHT', moveName: 'Slash' } }, field_effects: {} }, {});
+    expect(preview.actions[0].resolutionText).toBe('💤 Fast asleep!'); // Berry curing is blocked
   });
 
   it('bypass_status_immunity bypasses Steel/Poison type immunity to Poison status', () => {

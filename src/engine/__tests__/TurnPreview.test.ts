@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { calculateTurnPreview } from '../TurnPreviewCalculator';
-import { resolveTurn } from '../TurnResolver';
+import { previewTurn, resolveTurn } from '../TurnResolver';
+
+/** The turn preview (a dry run of the resolver) for these Pokémon and queued actions */
+const previewOf = (active: any[], queued_actions: any, _trickRoom: boolean, overrides: Record<string, any>) =>
+  ({ previewActions: previewTurn(active, active, { queued_actions, active_pokemon_ids: active.map(c => c.id) }, overrides).actions as any[] });
 import { ItemMechanics } from '../data/items';
 
-describe('TurnPreviewCalculator Engine', () => {
+describe('turn preview (previewTurn: a dry run of the resolver)', () => {
   const pika = {
     id: 'pika',
     name: 'Pikachu',
@@ -67,7 +70,7 @@ describe('TurnPreviewCalculator Engine', () => {
 
     // Case 1: a sleep set by hand has no counter yet: the resolver asks for its length (PS slp startTime), and the
     // preview assumes it stays asleep
-    const { previewActions } = calculateTurnPreview([pika, asleepEevee], actions, false, {});
+    const { previewActions } = previewOf([pika, asleepEevee], actions, false, {});
     const { rolls } = resolveTurn([pika, asleepEevee], [pika, asleepEevee], { queued_actions: actions, active_pokemon_ids: ['pika', 'eevee'] }, {});
     expect(rolls.some(e => e.key === 'statusTurns_slp_eevee')).toBe(true);
     
@@ -76,7 +79,7 @@ describe('TurnPreviewCalculator Engine', () => {
 
     // Case 2: the counter runs out on this move (PS time 1 -> 0) -> wakes, moves and hits!
     const wakingEevee = { ...asleepEevee, status_conditions: [{ type: 'Asleep', turns_active: 0, turns_left: 1 }] };
-    const { previewActions: preview2 } = calculateTurnPreview([pika, wakingEevee], actions, false, {});
+    const { previewActions: preview2 } = previewOf([pika, wakingEevee], actions, false, {});
     const eeveePreview2 = preview2.find(p => p.pokemonId === 'eevee');
     expect(eeveePreview2?.resolutionText).toBeUndefined(); // Acts successfully
   });
@@ -112,7 +115,7 @@ describe('TurnPreviewCalculator Engine', () => {
       }
     };
 
-    const { previewActions } = calculateTurnPreview([pika, asleepEevee], actions, false, {});
+    const { previewActions } = previewOf([pika, asleepEevee], actions, false, {});
     // Chesto berry cures sleep instantly at start of turn, so no wake-up roll is asked
     const { rolls } = resolveTurn([pika, asleepEevee], [pika, asleepEevee], { queued_actions: actions, active_pokemon_ids: ['pika', 'eevee'] }, {});
     expect(rolls.some(e => e.key === 'statusTurns_slp_eevee')).toBe(false);
@@ -126,7 +129,7 @@ describe('TurnPreviewCalculator Engine', () => {
   const fightPika = { eevee: { pokemonId: 'eevee', type: 'FIGHT' as const, moveName: 'tackle', targetIds: ['pika'] } };
   it('official: Persim Berry cures confusion before the move (PS persimberry.onUpdate), so no self-hit is shown', () => {
     const confused = { ...eevee, held_item_id: 'persim-berry', status_conditions: [{ type: 'Confused', turns_left: 3 }] };
-    const { previewActions } = calculateTurnPreview([pika, confused], fightPika, false, { willHurtSelfInConfusion_eevee: true });
+    const { previewActions } = previewOf([pika, confused], fightPika, false, { willHurtSelfInConfusion_eevee: true });
     const preview = previewActions.find(p => p.pokemonId === 'eevee')!;
     expect(preview.resolutionText).toBe('🍓 Ate held persim berry!');
     expect(preview.targetResolutions).toHaveLength(1);
@@ -134,9 +137,9 @@ describe('TurnPreviewCalculator Engine', () => {
 
   it('official: Lum Berry cures a major status (PS lumberry.onUpdate); under a foe\'s Unnerve it is not eaten', () => {
     const paralyzed = { ...eevee, side: 'opponent', held_item_id: 'lum-berry', status_conditions: [{ type: 'Paralyzed', turns_active: 0 }] };
-    const ate = calculateTurnPreview([{ ...pika, side: 'player' }, paralyzed], fightPika, false, { isFullyParalyzed_eevee: true }).previewActions.find(p => p.pokemonId === 'eevee')!;
+    const ate = previewOf([{ ...pika, side: 'player' }, paralyzed], fightPika, false, { isFullyParalyzed_eevee: true }).previewActions.find(p => p.pokemonId === 'eevee')!;
     expect(ate.resolutionText).toBe('🍓 Ate held lum berry!');
-    const unnerved = calculateTurnPreview([{ ...pika, side: 'player', ability_id: 'unnerve' }, paralyzed], fightPika, false, { isFullyParalyzed_eevee: true })
+    const unnerved = previewOf([{ ...pika, side: 'player', ability_id: 'unnerve' }, paralyzed], fightPika, false, { isFullyParalyzed_eevee: true })
       .previewActions.find(p => p.pokemonId === 'eevee')!;
     expect(unnerved.resolutionText).toBe('⚡ Fully paralyzed!');
   });
@@ -147,7 +150,7 @@ describe('TurnPreviewCalculator Engine', () => {
       actions: [{ id: 'cure_status', parameters: { target: 'self', status_name: 'sleep' } }, { id: 'consume_held_item', parameters: { target: 'self' } }] }] as any;
     try {
       const asleep = { ...eevee, held_item_id: 'dream-berry', status_conditions: [{ type: 'Asleep', turns_left: 3 }] };
-      const preview = calculateTurnPreview([pika, asleep], fightPika, false, {}).previewActions.find(p => p.pokemonId === 'eevee')!;
+      const preview = previewOf([pika, asleep], fightPika, false, {}).previewActions.find(p => p.pokemonId === 'eevee')!;
       expect(preview.resolutionText).toBe('🍓 Ate held dream berry!');
       expect(preview.targetResolutions).toHaveLength(1);
     } finally {
@@ -165,7 +168,7 @@ describe('TurnPreviewCalculator Engine', () => {
     const attacker = { ...eevee, side: 'opponent', types: ['water'], base_stats: { ...eevee.base_stats, speed: 200 } };
     const ghost = { ...pika, id: 'ghost', name: 'Ghost', side: 'player', ability_id: 'none', base_stats: { ...pika.base_stats, speed: 10 }, moves_details: { hex } };
     const actions = { ...fightPika, ghost: { pokemonId: 'ghost', type: 'FIGHT' as const, moveName: 'hex', targetIds: ['eevee'] } };
-    const hexDamage = (answers: Record<string, any>) => calculateTurnPreview([holder, attacker, ghost], actions, false, answers)
+    const hexDamage = (answers: Record<string, any>) => previewOf([holder, attacker, ghost], actions, false, answers)
       .previewActions.find(p => p.pokemonId === 'ghost')!.targetResolutions[0].expectedDamage;
     const plain = hexDamage({});
     expect(hexDamage({ willTriggerAbilityStatus_homebrew_burned_pika_on_eevee: true })).toBeGreaterThan(plain * 1.8);
@@ -198,7 +201,7 @@ describe('TurnPreviewCalculator Engine', () => {
       }
     };
 
-    const { previewActions } = calculateTurnPreview([attacker, targetA, targetB], actions, false, {});
+    const { previewActions } = previewOf([attacker, targetA, targetB], actions, false, {});
     const surfPreview = previewActions.find(p => p.pokemonId === 'attacker');
     expect(surfPreview).toBeDefined();
     expect(surfPreview?.targetResolutions.length).toBe(2);
@@ -235,7 +238,7 @@ describe('TurnPreviewCalculator Engine', () => {
       }
     };
 
-    const { previewActions } = calculateTurnPreview([attacker, ally], actions, false, {});
+    const { previewActions } = previewOf([attacker, ally], actions, false, {});
     const tacklePreview = previewActions.find(p => p.pokemonId === 'attacker');
     expect(tacklePreview).toBeDefined();
     expect(tacklePreview?.targetResolutions.length).toBe(1);
@@ -260,17 +263,17 @@ describe('TurnPreviewCalculator Engine', () => {
 
     // Case 1: its counter runs out on this move (PS confusion time 1 -> 0): snaps out -> acts normally
     const snappingEevee = { ...confusedEevee, status_conditions: [{ type: 'Confused', turns_active: 0, turns_left: 1, is_volatile: true }] };
-    const { previewActions: snapPreview } = calculateTurnPreview([pika, snappingEevee], actions, false, {});
+    const { previewActions: snapPreview } = previewOf([pika, snappingEevee], actions, false, {});
     const eeveeSnapPreview = snapPreview.find(p => p.pokemonId === 'eevee');
     expect(eeveeSnapPreview?.resolutionText).toBeUndefined();
 
     // Case 2: hurts itself in confusion. PS sim/battle-actions.ts getConfusionDamage(pokemon, 40):
     // Eevee Lv 50, Atk int(141 * 50 / 100) + 5 = 75, Def int(131 * 50 / 100) + 5 = 70
     // int(int(22 * 40 * 75 / 70) / 50) + 2 = int(942 / 50) + 2 = 20; roll 85: int(20 * 85 / 100) = 17
-    const { previewActions: hurtPreview } = calculateTurnPreview([pika, confusedEevee], actions, false, { willHurtSelfInConfusion_eevee: true });
+    const { previewActions: hurtPreview } = previewOf([pika, confusedEevee], actions, false, { willHurtSelfInConfusion_eevee: true });
     const eeveeHurtPreview = hurtPreview.find(p => p.pokemonId === 'eevee');
     expect(eeveeHurtPreview?.resolutionText).toBe('💫 Hurt itself in confusion! (-17–20 HP)');
-    const { previewActions: rolled } = calculateTurnPreview([pika, confusedEevee], actions, false, { willHurtSelfInConfusion_eevee: true, confusionDamageRoll_eevee: 85 });
+    const { previewActions: rolled } = previewOf([pika, confusedEevee], actions, false, { willHurtSelfInConfusion_eevee: true, confusionDamageRoll_eevee: 85 });
     expect(rolled.find(p => p.pokemonId === 'eevee')?.resolutionText).toBe('💫 Hurt itself in confusion! (-17 HP)');
   });
 });

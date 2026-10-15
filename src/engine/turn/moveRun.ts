@@ -34,6 +34,11 @@ export function recordFoeHit(target: any, actor: any, move: any, damage: number)
   target.hit_this_turn = { category: String(move?.category || '').toLowerCase(), damage, source_id: actor.id };
 }
 
+/** A planned hit that did no damage, for the turn preview (previewTurn): why, if it says. */
+export function noDamageOutcome(res: any, targetName: string, text?: string) {
+  res.outcome = { targetName, damage: 0, isCrit: false, isStab: false, text };
+}
+
 /** The combatant as its item alone sees it (Mold Breaker ignores abilities, not items) and as its ability alone does. */
 export const withoutAbility = (c: any) => ({ ...c, ability_id: 'none', ability: null, custom_ability: null });
 export const withoutItem = (c: any) => ({ ...c, held_item_consumed: true });
@@ -227,6 +232,8 @@ export interface HitInfo {
 /** What one hit did: the target's HP before it, the damage, the HP it (or its Substitute) lost, a crit, a damage shield. */
 export interface HitDamage {
   previousHp: number;
+  /** The hit's damage from the formula (or the DM's typed damage), before shields, Sturdy or a Substitute */
+  rawDamage: number;
   dmg: number;
   hpLost: number;
   isCrit: boolean;

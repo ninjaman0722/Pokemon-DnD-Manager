@@ -1,6 +1,7 @@
 // One turn (runTurn, PS sim/battle.ts): the state its phases share, the start of the turn, and the Update event.
 
 import { type Roll } from '../rolls';
+import { type PlannedAction } from './turnPlan';
 import { TrainerSkillMechanics } from '../data/skills';
 import { abilityLabel, getMovePassiveParams } from '../CombatantProperties';
 import { isImmuneToStatus } from '../immunity';
@@ -14,7 +15,7 @@ import { withShowdownData } from '../psMoves';
 
 /** The state one turn shares across its phases (runTurn): the tables it fills, the active Pokémon (copies), the
  * replacements and pivots it queues. Weather-driven form shifts apply here, as the turn starts. */
-export function createTurnState(previewActions: any[], activeCombatants: any[], combatantsAll: any[], session: any, dmOverrides: Record<string, any>, entry: EntryResult) {
+export function createTurnState(previewActions: PlannedAction[], activeCombatants: any[], combatantsAll: any[], session: any, dmOverrides: Record<string, any>, entry: EntryResult) {
   const engineContext = engineContextOf(session, activeCombatants);
 
   const nextLogs: string[] = [...entry.logs];
@@ -31,6 +32,8 @@ export function createTurnState(previewActions: any[], activeCombatants: any[], 
   const findActive = (id: string) => activeStates.find((c: any) => c.id === id);
   // PS pokemon.activeTurns counts turns started on the field: one that comes in mid-turn has 0 at this turn's residual
   const activeAtStart = new Set<string>(activeStates.map((c: any) => c.id));
+  // The items held as the turn starts (the preview shows a Berry eaten before its holder moves)
+  const itemsAtStart: Record<string, string> = Object.fromEntries(activeStates.map((c: any) => [c.id, String(c.held_item_id || '')]));
   for (const c of activeStates) {
     applyActiveFormShifts(c, session.field_effects?.weather || 'Clear', nextLogs, hpUpdates);
   }
@@ -39,7 +42,7 @@ export function createTurnState(previewActions: any[], activeCombatants: any[], 
   return {
     previewActions, combatantsAll, session, dmOverrides, engineContext, nextLogs, hpUpdates, statusUpdates, statStageUpdates,
     benchStatusBefore, pendingFaints, pendingPivots, redirectMap, activeStates, findActive, activeAtStart, nextActiveIds,
-    switchedOutClones
+    switchedOutClones, itemsAtStart
   };
 }
 
@@ -54,6 +57,8 @@ export interface TurnResolutionResult {
   updatedCombatants?: any[];
   /** Every roll this turn asked the table for. If any is unanswered (see unansweredRolls), don't save the result. */
   rolls: Roll[];
+  /** The turn's actions in the order they ran, each with what happened (`ran`, outcomes): read by previewTurn */
+  actions: PlannedAction[];
 }
 
 export type EntryResult = Pick<TurnResolutionResult, 'logs' | 'hpUpdates' | 'statusUpdates' | 'statStageUpdates'>;
@@ -105,7 +110,7 @@ export function runTurnStart(t: TurnState) {
     // PS beakblast.priorityChargeCallback: before any move the user gets the move's charge status (a passive
     // charge_status on the move)
     if (c && preview.type === 'FIGHT') {
-      const moveName = preview.actionDetails?.moveName;
+      const moveName = preview.actionDetails?.moveName || '';
       const move = withShowdownData({ name: moveName, ...(c.moves_details?.[moveName] || {}) });
       for (const p of getMovePassiveParams(c, move, engineContext, 'charge_status')) {
         if (!p.status_name || hasStatus(c, p.status_name)) continue;

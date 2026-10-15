@@ -7,6 +7,7 @@ import { Button } from '../../atoms/Button';
 import { TYPE_COLORS } from '../../../utils/constants';
 import { getCustomList } from '../../../firebase/db';
 import { isAnswered, type Roll } from '../../../engine/rolls';
+import type { PreviewAction } from '../../../engine/TurnResolver';
 import { allocatedHits } from '../../../engine/battleSetup';
 import { HitAllocator } from '../../molecules/HitAllocator';
 
@@ -23,8 +24,9 @@ function getCustomTypeColor(type: string): string {
 export interface TurnResolutionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  previewActions: any[];
-  /** Rolls the turn needs (from dryRunTurn), in the order the resolver asks for them */
+  /** The turn as the resolver's dry run played it (previewTurn), in the order the actions ran */
+  previewActions: PreviewAction[];
+  /** Rolls the turn needs (from the same dry run), in the order the resolver asks for them */
   rolls: Roll[];
   dmOverrides: Record<string, any>;
   onOverrideChange: (key: string, value: any) => void;
@@ -181,7 +183,7 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
 
                     {/* Right Column: Targets & Estimated Damages */}
                     <div className="space-y-2 shrink-0 w-full md:w-[30rem]">
-                      {action.targetResolutions?.map((res: any, rIdx: number) => {
+                      {action.targetResolutions?.map((res, rIdx) => {
                         const damageText = res.minDamage !== undefined && res.minDamage !== res.expectedDamage
                           ? `${res.minDamage}–${res.expectedDamage} HP`
                           : `${res.expectedDamage} HP`;
@@ -225,7 +227,9 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                                 )}
                               </div>
                             </div>
-
+                            {res.resolutionText && !isFaint && (
+                              <Typography component="span" className="text-[var(--text-subtle)] italic text-xs">{res.resolutionText}</Typography>
+                            )}
                           </div>
                         );
                       })}

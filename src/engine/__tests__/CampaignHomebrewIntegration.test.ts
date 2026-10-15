@@ -7,7 +7,7 @@ import { TypeEffectiveness, getTypeMultiplier } from '../TypeDictionary';
 import { TrainerSkillMechanics } from '../data/skills';
 import { checkDynamicProperty } from '../CombatantProperties';
 import { calculateBaseRawDamage, getEffectiveStat } from '../DamageCalculator';
-import { calculateTurnPreview } from '../TurnPreviewCalculator';
+import { planTurnActions } from '../turn/turnPlan';
 
 describe('VTT Dynamic Campaign Homebrew Integration Tests', () => {
 
@@ -330,16 +330,16 @@ describe('VTT Dynamic Campaign Homebrew Integration Tests', () => {
       'slow': { pokemonId: 'slow', type: 'FIGHT' as const, moveName: 'Slash', targetIds: ['fast'] }
     };
 
-    const clearPreview = calculateTurnPreview([fastPika, slowEevee], queuedActions, false);
-    const trickPreview = calculateTurnPreview([fastPika, slowEevee], queuedActions, true);
+    const clearPreview = planTurnActions([fastPika, slowEevee], queuedActions, false, {}, {});
+    const trickPreview = planTurnActions([fastPika, slowEevee], queuedActions, true, {}, {});
 
     // Under clear room: fastPika goes first, then slowEevee
-    expect(clearPreview.previewActions[0].pokemonId).toBe('fast');
-    expect(clearPreview.previewActions[1].pokemonId).toBe('slow');
+    expect(clearPreview[0].pokemonId).toBe('fast');
+    expect(clearPreview[1].pokemonId).toBe('slow');
 
     // Under Trick Room: slowEevee goes first, then fastPika
-    expect(trickPreview.previewActions[0].pokemonId).toBe('slow');
-    expect(trickPreview.previewActions[1].pokemonId).toBe('fast');
+    expect(trickPreview[0].pokemonId).toBe('slow');
+    expect(trickPreview[1].pokemonId).toBe('fast');
   });
 
   it('should suppress held items under Magic Room', () => {

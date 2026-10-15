@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { calculateConfusionDamage } from '../DamageCalculator';
-import { resolveTurn } from '../TurnResolver';
-import { calculateTurnPreview } from '../TurnPreviewCalculator';
+import { resolveTurn, previewTurn } from '../TurnResolver';
 
 // PS sim/battle-actions.ts getConfusionDamage(pokemon, 40) + data/conditions.ts confusion onBeforeMove:
 // a 40 BP typeless physical hit with the user's own Atk and Def (stages only: pokemon.calculateStat, no Modify*
@@ -46,7 +45,7 @@ describe('Confusion self-hit damage (PS sim/battle-actions.ts getConfusionDamage
     expect(200 - res.hpUpdates['a']).toBe(31);
     expect(res.hpUpdates['t']).toBeUndefined();
 
-    const { previewActions } = calculateTurnPreview([a, t], session.queued_actions, false, hurt, session);
-    expect(previewActions[0].resolutionText).toContain('31–37 HP');
+    const { actions } = previewTurn([a, t], [a, t], session, hurt);
+    expect(actions[0].resolutionText).toContain('31–37 HP');
   });
 });

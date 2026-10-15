@@ -3,7 +3,7 @@ import { updateSession, updatePokemon } from '../firebase/db';
 import type { PokemonInstance } from '../schema';
 import type { Combatant } from '../components/organisms/PokemonCombatCard';
 import { turnUpdates } from '../engine/battleSetup';
-import { resolveTurn, dryRunTurn } from '../engine/TurnResolver';
+import { resolveTurn, previewTurn } from '../engine/TurnResolver';
 import { unansweredRolls } from '../engine/rolls';
 
 interface TurnExecutionInput {
@@ -68,10 +68,10 @@ export function useTurnExecution({ roomId, session, activeCombatants, combatants
     }
   };
 
-  // The rolls the turn needs come from the resolver itself (a dry run on copies), re-run as the DM answers
-  const turnRolls = showResolutionModal && session ? dryRunTurn(activeCombatants, combatants, session, dmOverrides) : [];
+  // The preview and the rolls the turn needs come from the resolver itself (dry runs on copies), re-run as the DM answers
+  const turnPreview = showResolutionModal && session ? previewTurn(activeCombatants, combatants, session, dmOverrides) : { actions: [], rolls: [] };
 
   return {
-    showResolutionModal, setShowResolutionModal, dmOverrides, setDmOverrides, isExecutingTurn, handleExecuteSimulatedTurn, turnRolls
+    showResolutionModal, setShowResolutionModal, dmOverrides, setDmOverrides, isExecutingTurn, handleExecuteSimulatedTurn, turnPreview
   };
 }

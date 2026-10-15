@@ -31,12 +31,10 @@ import { fetchMoveData } from '../utils/pokeApi/moves';
 import { fetchPokemonData } from '../utils/pokeApi/pokemon';
 import { transformationOption, transformationsOf } from '../engine/transformations';
 import { getPsForm } from '../engine/pokedex';
-import { buildTurnOrder, isSpeedReversed } from '../engine/turnOrder';
+import { buildTurnOrder } from '../engine/turnOrder';
 import { allocatedHits, benchCanReplace, buildCombatants, getTargetOptions, hitCountChoices, movesToLoad, passedState, resolveReplacement, SINGLE_TARGET_TYPES } from '../engine/battleSetup';
 import { HitAllocator } from '../components/molecules/HitAllocator';
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
-import { calculateTurnPreview } from '../engine/TurnPreviewCalculator';
-import { resolveQueuedTransformations } from '../engine/TurnResolver';
 import { getAbilityTriggers } from '../engine/rules/triggers';
 // removed MUI imports
 
@@ -167,7 +165,7 @@ export default function DMBattlePage() {
   });
 
   // Resolving the round: the modal, the DM's roll answers, the dry run and the save
-  const { showResolutionModal, setShowResolutionModal, dmOverrides, setDmOverrides, isExecutingTurn, handleExecuteSimulatedTurn, turnRolls } =
+  const { showResolutionModal, setShowResolutionModal, dmOverrides, setDmOverrides, isExecutingTurn, handleExecuteSimulatedTurn, turnPreview } =
     useTurnExecution({ roomId, session, activeCombatants, combatants, allPokemon, customOpponents, queuedMovesUnloaded, setActionLog });
 
   const turnOrderList = (session?.turn_order || [])
@@ -461,19 +459,6 @@ export default function DMBattlePage() {
       text: `🚀 ${combatants.find(c => c.id === newPokemonId)?.name || 'Teammate'} was sent out to replace ${currentFaint.name}!`
     }, ...prev]);
   };
-
-  // Get preview data for resolution modal
-  // Toggled Mega Evolutions / transformations happen before moves, so the order uses the new forms' Speed
-  const previewCombatants = JSON.parse(JSON.stringify(activeCombatants));
-  resolveQueuedTransformations(previewCombatants, JSON.parse(JSON.stringify(session)));
-  const previewData = calculateTurnPreview(
-    previewCombatants,
-    session.queued_actions || {},
-    isSpeedReversed(session, previewCombatants),
-    dmOverrides,
-    session,
-    combatants
-  );
 
   const activeTimelineList = turnOrderList;
 
@@ -777,8 +762,8 @@ export default function DMBattlePage() {
       <TurnResolutionModal
         isOpen={showResolutionModal}
         onClose={() => setShowResolutionModal(false)}
-        previewActions={previewData.previewActions}
-        rolls={turnRolls}
+        previewActions={turnPreview.actions}
+        rolls={turnPreview.rolls}
         dmOverrides={dmOverrides}
         onOverrideChange={(key, val) => setDmOverrides(prev => ({ ...prev, [key]: val }))}
         onExecute={handleExecuteSimulatedTurn}

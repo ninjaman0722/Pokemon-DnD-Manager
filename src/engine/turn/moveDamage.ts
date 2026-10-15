@@ -62,6 +62,7 @@ export function applyHitDamage(run: MoveRun, plan: MovePlan, loop: HitLoop, res:
       dmg = damageAt(roll);
     }
   }
+  const rawDamage = dmg;
 
   // Damage shields (Disguise, Ice Face): the first blocked hit does no damage. The form change, if any, is an on_hit_taken rule.
   let shieldBlocked = false;
@@ -220,5 +221,5 @@ export function applyHitDamage(run: MoveRun, plan: MovePlan, loop: HitLoop, res:
     }
 
   }
-  return { previousHp, dmg, hpLost, isCrit, shieldBlocked };
+  return { previousHp, rawDamage, dmg, hpLost, isCrit, shieldBlocked };
 }

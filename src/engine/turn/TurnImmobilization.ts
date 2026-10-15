@@ -14,7 +14,9 @@ export function checkImmobilization(
   statusUpdates: Record<string, any[]>,
   statStageUpdates: Record<string, Record<string, number>>,
   nextLogs: string[],
-  move?: any
+  move?: any,
+  /** Filled with the PS id of the status that stopped it (the turn preview names it) */
+  report: { reason?: string } = {}
 ): boolean {
   const actorLogName = actor.name || actor.species_id;
   let isImmobilized = false;
@@ -116,6 +118,7 @@ export function checkImmobilization(
         const res = runRules('on_before_move', rules, ctx);
         if (res.skipTurn) {
           isImmobilized = true;
+          report.reason = statusId(type);
         }
         applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
         // PS flinch.onBeforeMove: this.runEvent('Flinch', pokemon) (Steadfast: +1 Speed)

@@ -4,8 +4,7 @@
 // Each hit has its own crit and damage roll; once-per-move effects (Life Orb, PS onAfterMoveSecondarySelf) run once.
 // L50, base 100 everywhere: Atk = Def = 120, 200 max HP. Normal-type user, Normal-type targets: no STAB, neutral.
 import { describe, it, expect } from 'vitest';
-import { resolveTurn } from '../TurnResolver';
-import { calculateTurnPreview } from '../TurnPreviewCalculator';
+import { resolveTurn, previewTurn } from '../TurnResolver';
 import { fitHitAllocation, hitAllocationKey } from '../battleSetup';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
@@ -97,8 +96,8 @@ describe('Multi-hit moves split their hits like Magic Missile (deliberate differ
 
   it('the turn preview shows each hit\'s damage range per target and the split', () => {
     const active = [mon('a', 'player'), ...foes('x', 'y')];
-    const preview = calculateTurnPreview(active, fight('Triple Dive', ['x', 'y'], { x: 2, y: 1 }) as any, false, {}, { active_pokemon_ids: ['a', 'x', 'y'] }, active);
-    const act: any = preview.previewActions.find((p: any) => p.pokemonId === 'a');
+    const preview = previewTurn(active, active, { active_pokemon_ids: ['a', 'x', 'y'], queued_actions: fight('Triple Dive', ['x', 'y'], { x: 2, y: 1 }) }, {});
+    const act: any = preview.actions.find((p: any) => p.pokemonId === 'a');
     expect(act.targetResolutions.map((r: any) => [r.targetId, r.minDamage, r.expectedDamage])).toEqual([['x', 12, 15], ['x', 12, 15], ['y', 12, 15]]);
     expect(act.multiHit).toMatchObject({ hits: 3, allocation: { x: 2, y: 1 }, candidates: [{ id: 'x', name: 'x' }, { id: 'y', name: 'y' }] });
   });

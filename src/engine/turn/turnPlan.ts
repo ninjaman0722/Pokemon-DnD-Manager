@@ -1,0 +1,115 @@
+// One turn's queue before it runs (PS sim/battle-queue.ts resolveAction): each queued action's priority, fractional
+// priority and Speed, sorted, and the targets each move starts with. Everything that happens after that (immobilisation,
+// damage, Berries, re-sorting by Speed) is the resolver's (TurnResolver); the DM's preview is a dry run of it.
+import { getEffectiveSpeed, getInitiativeScore, getFractionalPriority } from '../turnOrder';
+import { withShowdownData } from '../psMoves';
+import { moveHasFlag, engineContextOf } from '../rules/ruleHelpers';
+import { getMovePassiveParams, getModifiedMoveType } from '../CombatantProperties';
+import { getModifiedMovePriority } from '../priorityCrit';
+import { typeMultiplierIgnoringImmunity } from '../damageModifiers';
+import { getMultiHitRange, getTargetOptions, hitAllocationKey, parentalBondModifier, partyStrikers, rollHitTargets, type HitAllocation } from '../battleSetup';
+
+export interface QueuedAction {
+  pokemonId: string;
+  type: 'FIGHT' | 'SWITCH' | 'ITEM' | 'RUN';
+  moveName?: string;
+  targetIds?: string[];
+  /** Hits per target of a multi-hit move (Magic Missile rule); absent = all on targetIds[0] */
+  hitAllocation?: HitAllocation;
+  newPokemonId?: string;
+  transform?: boolean;
+}
+
+/** One target (one hit, for a multi-hit move) of a planned move; the resolver redirects it and writes its `outcome`. */
+export interface PlannedTarget {
+  targetId: string;
+  targetName: string;
+  multiplier: number;
+  /** What happened, written by the resolver (shown by the turn preview) */
+  outcome?: { targetName: string; damage: number; isCrit: boolean; isStab: boolean; text?: string };
+  [k: string]: any;
+}
+
+export interface PlannedAction {
+  pokemonId: string;
+  pokemonName: string;
+  type: QueuedAction['type'];
+  priority: number;
+  /** PS fractional priority (Quick Claw +0.1, Lagging Tail -0.1), kept when the resolver reads the priority again */
+  fractionalPriority: number;
+  /** Quick Claw / Quick Draw / Custap Berry moved it first in its bracket (PS fractional priority) */
+  movesFirstBy?: string;
+  consumesItem?: boolean;
+  /** Speed when the turn starts; the resolver sets the Speed it acts at */
+  speed: number;
+  initiative: number;
+  /** PS action.order when moved: 3 = prioritized (Round, After You, Pledges), 201 = Quash */
+  order?: number;
+  actionDetails: QueuedAction;
+  targetResolutions: PlannedTarget[];
+  /** A multi-hit move: its hit count, the split over targets, who it could hit, and the dmOverrides key to re-split */
+  multiHit?: { hits: number; allocation: HitAllocation; candidates: { id: string; name: string }[]; key: string };
+  [k: string]: any;
+}
+
+/** The targets a move starts with: a modify_target retarget, the multi-hit split (Beat Up's strikers), Parental Bond. */
+function plannedTargets(actor: any, action: QueuedAction, combatants: any[], party: any[], dmOverrides: Record<string, any>, session: any) {
+  const moveName = action.moveName || '';
+  const move = withShowdownData({ name: moveName, ...(actor.moves_details?.[moveName] || {}) }) as any;
+  const state = { session, battleEngine: { combatants: party } };
+  // PS terastarstorm.onModifyMove: a passive modify_target whose conditions hold aims it at those targets instead
+  const retarget = getMovePassiveParams(actor, move, state, 'modify_target')[0];
+  const aimed = retarget ? getTargetOptions(String(retarget.target || 'all-opponents'), actor, party).initialSelected : action.targetIds || [];
+  let targetIds = rollHitTargets({ ...actor, party_strikers: partyStrikers(actor, combatants, party) }, moveName, aimed, action.hitAllocation, dmOverrides);
+  // Parental Bond: a single-target hit becomes two, the second at 0.25 (PS parentalbond.onPrepareHit)
+  if (targetIds.length === 1 && parentalBondModifier(actor, moveName, move, state)) targetIds = [targetIds[0], targetIds[0]];
+  const find = (id: string) => party.find((c: any) => c.id === id);
+  let multiHit: PlannedAction['multiHit'];
+  if ((getMultiHitRange(moveName, actor).isMultiHit || moveHasFlag(move, 'multihit')) && targetIds.length > 0) {
+    const allocation: HitAllocation = {};
+    for (const t of targetIds) allocation[t] = (allocation[t] || 0) + 1;
+    const candidates = getTargetOptions(move.target || 'selected-pokemon', actor, party).potentialIds
+      .map((c: string) => ({ id: c, name: find(c)?.name || find(c)?.species_id || c }));
+    multiHit = { hits: targetIds.length, allocation, candidates, key: hitAllocationKey(actor.id, moveName) };
+  }
+  const moveType = getModifiedMoveType(actor, move.type, state, move);
+  const targetResolutions: PlannedTarget[] = targetIds.flatMap((id: string) => {
+    const target = find(id);
+    return target ? [{ targetId: id, targetName: target.name || target.species_id,
+      multiplier: typeMultiplierIgnoringImmunity(actor, moveType, target.types || [], { ...state, move }, {}, target) }] : [];
+  });
+  return { targetResolutions, multiHit };
+}
+
+/**
+ * The turn's queue (PS resolveAction + sort): priority bracket (switches, items and running first), then initiative
+ * (Speed, reversed under Trick Room), with each move's starting targets. `party` is everyone a move could reach.
+ */
+export function planTurnActions(
+  combatants: any[],
+  queuedActions: Record<string, QueuedAction>,
+  isTrickRoom: boolean,
+  dmOverrides: Record<string, any>,
+  session: any,
+  party: any[] = combatants
+): PlannedAction[] {
+  const ctx = engineContextOf(session, combatants);
+  const planned = combatants.filter(c => queuedActions[c.id]).map((c): PlannedAction => {
+    const raw: any = queuedActions[c.id];
+    const action: QueuedAction = raw.actionDetails ? { ...raw, ...raw.actionDetails } : raw;
+    let priority = 10;
+    let fractional: ReturnType<typeof getFractionalPriority> = { value: 0 };
+    if (action.type === 'FIGHT') {
+      const move = withShowdownData({ name: action.moveName || 'Tackle', ...(c.moves_details?.[action.moveName || 'Tackle'] || {}) });
+      fractional = getFractionalPriority(c, move, ctx, dmOverrides);
+      priority = getModifiedMovePriority(c, move, ctx) + fractional.value;
+    }
+    return {
+      pokemonId: c.id, pokemonName: c.name || c.species_id, type: action.type, priority, fractionalPriority: fractional.value,
+      movesFirstBy: fractional.by, consumesItem: fractional.consumesItem, speed: getEffectiveSpeed(c, ctx),
+      initiative: getInitiativeScore(c, isTrickRoom, ctx), actionDetails: action,
+      ...(action.type === 'FIGHT' && action.moveName ? plannedTargets(c, action, combatants, party, dmOverrides, session) : { targetResolutions: [] })
+    };
+  });
+  return planned.sort((a, b) => b.priority - a.priority || b.initiative - a.initiative);
+}

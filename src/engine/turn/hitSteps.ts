@@ -12,6 +12,7 @@ import { toPsId } from '../psMoves';
 import { getMoveAction, applyRuleUpdates } from './TurnShared';
 import {
   getMoveTypeMultiplier,
+  noDamageOutcome,
   withoutAbility,
   type MoveRun,
   type MovePlan,
@@ -41,6 +42,7 @@ export function resolveHitTarget(run: MoveRun, plan: MovePlan, loop: HitLoop, re
   if (drawer) {
     nextLogs.push(`🎯 ${drawer.name || drawer.species_id} drew the attack!`);
     res.targetId = drawer.id;
+    res.drawnBy = drawer.name || drawer.species_id;
   }
   // Lightning Rod / Storm Drain draw a single-target move of their type (PS onAnyRedirectTarget)
   if (preview.targetResolutions.length === 1 && res.targetId !== actor.id && !redirectMap[res.targetId] && !tracksTarget && !drawer) {
@@ -57,6 +59,7 @@ export function resolveHitTarget(run: MoveRun, plan: MovePlan, loop: HitLoop, re
   // fainted target, fizzles (PS hitStepMoveHitLoop ends the hits when the target faints)
   if (isMultiHit && target && target.current_hp === 0 && ((targetInitialHp[target.id] ?? 0) > 0 || splitHits)) {
     nextLogs.push(`💨 ${moveLabel}'s hit on ${target.name || target.species_id} fizzled: it has already fainted.`);
+    noDamageOutcome(res, target.name || target.species_id, '💨 Fizzles (fainted)');
     return null;
   }
   if (target && target.current_hp === 0) {

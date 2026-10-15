@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveTurn } from '../TurnResolver';
-import { calculateTurnPreview } from '../TurnPreviewCalculator';
+import { resolveTurn, previewTurn } from '../TurnResolver';
 
 describe('Turn Resolver - full round resolution', () => {
   const pika = {
@@ -291,21 +290,14 @@ describe('Turn Resolver - full round resolution', () => {
       moves_details: {}
     };
 
-    const preview = calculateTurnPreview(
-      [pika, geodude],
-      session.queued_actions as any,
-      false,
-      {},
-      session,
-      [pika, geodude, bulbasaur]
-    );
+    const preview = previewTurn([pika, geodude], [pika, geodude, bulbasaur], session, {});
 
-    expect(preview.previewActions.length).toBe(2);
+    expect(preview.actions.length).toBe(2);
     
-    const switchAction = preview.previewActions.find(a => a.pokemonId === 'geo');
+    const switchAction = preview.actions.find(a => a.pokemonId === 'geo');
     expect(switchAction!.resolutionText).toContain('Switching in Bulbasaur');
 
-    const fightAction = preview.previewActions.find(a => a.pokemonId === 'pika');
+    const fightAction = preview.actions.find(a => a.pokemonId === 'pika');
     expect(fightAction!.targetResolutions.length).toBe(1);
     expect(fightAction!.targetResolutions[0].targetId).toBe('bulbasaur');
     expect(fightAction!.targetResolutions[0].targetName).toBe('Bulbasaur');
@@ -485,16 +477,9 @@ describe('Turn Resolver - full round resolution', () => {
       field_effects: { weather: 'Clear' }
     };
 
-    const preview = calculateTurnPreview(
-      [pika, geodude, bulbasaur, charmander],
-      session.queued_actions as any,
-      false,
-      {},
-      session,
-      [pika, geodude, bulbasaur, charmander, squirtle]
-    );
+    const preview = previewTurn([pika, geodude, bulbasaur, charmander], [pika, geodude, bulbasaur, charmander, squirtle], session, {});
 
-    const fightAction = preview.previewActions.find(a => a.pokemonId === 'pika');
+    const fightAction = preview.actions.find(a => a.pokemonId === 'pika');
     expect(fightAction).toBeDefined();
     expect(fightAction!.targetResolutions.length).toBe(1);
     expect(fightAction!.targetResolutions[0].targetId).toBe('squirtle');

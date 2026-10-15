@@ -8,7 +8,7 @@ describe('TurnResolutionModal', () => {
   let onOverrideChangeMock: any;
   let onExecuteMock: any;
 
-  const samplePreviewActions = [
+  const samplePreviewActions: any[] = [
     {
       pokemonId: 'p1',
       pokemonName: 'Pikachu',
@@ -116,6 +116,12 @@ describe('TurnResolutionModal', () => {
     renderModal(allAnswered);
     fireEvent.click(screen.getByText(/Execute Round Actions/i));
     expect(onExecuteMock).toHaveBeenCalled();
+  });
+
+  it('shows what happened to each target (a delayed attack, a miss)', () => {
+    const delayed = [{ ...samplePreviewActions[0], targetResolutions: [{ ...samplePreviewActions[0].targetResolutions[0], expectedDamage: 0, minDamage: 0, resolutionText: '🔮 Hits this slot in 2 turns' }] }];
+    renderModal({}, { previewActions: delayed });
+    expect(screen.getByText('🔮 Hits this slot in 2 turns')).toBeDefined();
   });
 
   it('lets the DM re-split a multi-hit move once its count is known; Execute waits until every hit is assigned (Magic Missile rule)', () => {

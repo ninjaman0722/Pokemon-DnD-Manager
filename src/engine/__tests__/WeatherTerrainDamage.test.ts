@@ -1,7 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { calculateAttackDamage, calculateBaseRawDamage } from '../DamageCalculator';
-import { resolveTurn } from '../TurnResolver';
-import { calculateTurnPreview } from '../TurnPreviewCalculator';
+import { resolveTurn, previewTurn } from '../TurnResolver';
 import { WeatherMechanics, TerrainMechanics } from '../data/fields';
 
 // Every Pokémon here: level 50, base 100 everywhere -> each stat is int((2 * 100 + 31) * 50 / 100) + 5 = 120,
@@ -159,8 +158,8 @@ describe('Weather and terrain in move damage (PS sim/battle-actions.ts getDamage
 
     it('the preview shows the 85-100 range with the weather applied', () => {
       const { a, t, session } = setup('Rain');
-      const { previewActions } = calculateTurnPreview([a, t], session.queued_actions, false, {}, session);
-      const res = previewActions[0].targetResolutions[0];
+      const { actions } = previewTurn([a, t], [a, t], session, {});
+      const res = actions[0].targetResolutions[0];
       expect(res.minDamage).toBe(51);
       expect(res.expectedDamage).toBe(61);
     });

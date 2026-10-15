@@ -1,4 +1,4 @@
-import { calculateTurnPreview } from './TurnPreviewCalculator';
+import { planTurnActions, type PlannedAction } from './turn/turnPlan';
 import { getEffectiveSpeed, isSpeedReversed } from './turnOrder';
 
 import { runRules } from './rules/RuleEvaluator';
@@ -9,7 +9,7 @@ import { engineContextOf } from './rules/ruleHelpers';
 // Shared and sub-module imports
 import { applyRuleUpdates, handleEntryFieldResolution, maintainStrongWeather } from './turn/TurnShared';
 
-import { recordRolls, type Roll } from './rolls';
+import { recordRolls, unansweredRolls, DAMAGE_ROLL_MIN, type Roll } from './rolls';
 import { applyTransformation, markTransformationUsed, transformationOption, type Transformation } from './transformations';
 import { createTurnState, runTurnStart, createRunUpdate, type EntryResult, type TurnResolutionResult } from './turn/turnState';
 import { runAction, resortQueue } from './turn/turnActions';
@@ -33,8 +33,8 @@ export function resolveTurn(
   // and the turn order uses the new form's Speed (PS sim/battle-queue.ts megaEvo order 104, terastallize 106; gen 8+
   // sim/battle.ts runAction re-sorts the queue by updated speeds)
   resolveQueuedTransformations(entered, session, entry.result);
-  // The preview orders actions and picks targets; its only rolls are the order's (Quick Claw, Quick Draw).
-  const order = recordRolls(dmOverrides, () => calculateTurnPreview(
+  // The queue as the turn starts: order and starting targets; its only rolls are the order's (Quick Claw, Quick Draw).
+  const order = recordRolls(dmOverrides, () => planTurnActions(
     entered,
     session.queued_actions || {},
     isSpeedReversed(session, entered),
@@ -42,10 +42,10 @@ export function resolveTurn(
     session,
     combatantsAll
   ));
-  const { previewActions } = order.result;
+  const previewActions = order.result;
   const { result, rolls } = recordRolls(dmOverrides, () => runTurn(previewActions, entered, combatantsAll, session, dmOverrides, entry.result));
   const all = [...entry.rolls, ...order.rolls, ...rolls];
-  return { ...result, rolls: all.filter((r, i) => all.findIndex(o => o.key === r.key) === i) };
+  return { ...result, actions: previewActions, rolls: all.filter((r, i) => all.findIndex(o => o.key === r.key) === i) };
 }
 
 /**
@@ -74,9 +74,9 @@ function resolvePendingEntries(activeStates: any[], session: any, roster: any[] 
  * Runs the transformations toggled on this turn's FIGHT actions (`transform: true`), Mega Evolution and Ultra Burst
  * first, then Terastallization, each group fastest first (PS sim/battle-queue.ts orders megaEvo 104 < terastallize
  * 106, then speed). The new ability starts at once (PS formeChange isPermanent -> setAbility -> Start: Mega
- * Charizard Y's Drought, Embody Aspect). Exported for the DM page's turn-order preview.
+ * Charizard Y's Drought, Embody Aspect).
  */
-export function resolveQueuedTransformations(actives: any[], session: any, out: EntryResult = { logs: [], hpUpdates: {}, statusUpdates: {}, statStageUpdates: {} }): EntryResult {
+function resolveQueuedTransformations(actives: any[], session: any, out: EntryResult = { logs: [], hpUpdates: {}, statusUpdates: {}, statStageUpdates: {} }): EntryResult {
   const queued = session.queued_actions || {};
   const ctx = engineContextOf(session, actives);
   const chosen = actives
@@ -96,22 +96,80 @@ export function resolveQueuedTransformations(actives: any[], session: any, out: 
   return out;
 }
 
+const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v ?? null));
+
 /** resolveTurn on copies, so nothing on the page changes: use its `rolls` to ask the DM before executing. */
 export function dryRunTurn(activeCombatants: any[], combatantsAll: any[], session: any, dmOverrides: Record<string, any>): Roll[] {
-  const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v ?? null));
   return resolveTurn(copy(activeCombatants), copy(combatantsAll), copy(session), dmOverrides).rolls;
+}
+
+/** One previewed hit: what the dry run did, with the damage range over the damage roll. */
+export interface PreviewTarget {
+  targetId: string;
+  targetName: string;
+  multiplier: number;
+  isStab: boolean;
+  isCrit: boolean;
+  /** Damage at the DM's damage roll, or at the top of the range (100) until it is answered */
+  expectedDamage: number;
+  /** Damage at the bottom of the range (85), or the answered damage */
+  minDamage: number;
+  resolutionText?: string;
+}
+
+/** One previewed action, in the order the dry run ran it. */
+export interface PreviewAction extends Omit<PlannedAction, 'targetResolutions'> {
+  moveType?: string;
+  moveCategory?: string;
+  resolutionText?: string;
+  targetResolutions: PreviewTarget[];
+}
+
+/**
+ * The DM's turn preview: the resolver itself, dry run on copies (so the preview and the turn can't disagree). Each
+ * action as it ran (immobilised, Berries, per hit: target, damage, crit, miss, fizzle, delayed, weather failure, Follow
+ * Me) and the rolls the turn needs. Unanswered damage rolls are assumed 100; a second dry run with them at 85 gives
+ * the low end of each damage range.
+ */
+export function previewTurn(activeCombatants: any[], combatantsAll: any[], session: any, dmOverrides: Record<string, any>): { actions: PreviewAction[]; rolls: Roll[] } {
+  const run = (answers: Record<string, any>) => resolveTurn(copy(activeCombatants), copy(combatantsAll), copy(session), answers);
+  const high = run(dmOverrides);
+  const lowAnswers = { ...dmOverrides };
+  for (const r of unansweredRolls(high.rolls, dmOverrides)) {
+    if (/^(damageRoll|confusionDamageRoll)_/.test(r.key)) lowAnswers[r.key] = DAMAGE_ROLL_MIN;
+  }
+  const low = run(lowAnswers);
+  const ran = (actions: PlannedAction[]) => actions.filter(a => a.ran);
+  const lowActions = ran(low.actions);
+  const actions = ran(high.actions).map((a): PreviewAction => {
+    const lowAction = lowActions.find(l => l.pokemonId === a.pokemonId);
+    const { selfHit, ran: _ran, ...shown } = a;
+    const lowHit = lowAction?.selfHit ?? selfHit;
+    const resolutionText = selfHit !== undefined
+      ? `💫 Hurt itself in confusion! (-${lowHit === selfHit ? selfHit : `${Math.min(lowHit, selfHit)}–${selfHit}`} HP)`
+      : a.resolutionText;
+    const targetResolutions = a.targetResolutions.flatMap((r, i): PreviewTarget[] => {
+      if (!r.outcome) return [];
+      const lowOutcome = lowAction?.targetResolutions[i]?.targetId === r.targetId ? lowAction.targetResolutions[i].outcome : undefined;
+      const { damage, targetName, isStab, isCrit, text } = r.outcome;
+      return [{ targetId: r.targetId, targetName, multiplier: r.multiplier, isStab, isCrit, expectedDamage: damage,
+        minDamage: Math.min(damage, lowOutcome?.damage ?? damage), resolutionText: text }];
+    });
+    return { ...shown, resolutionText, targetResolutions };
+  });
+  return { actions, rolls: high.rolls };
 }
 
 /** One round in PS order: the start of the turn and its state (turn/turnState), each action (turn/turnActions), the
  * residuals (turn/residuals), then faints, switch-outs and the result (turn/turnEnd). */
 function runTurn(
-  previewActions: any[],
+  previewActions: PlannedAction[],
   activeCombatants: any[],
   combatantsAll: any[],
   session: any,
   dmOverrides: Record<string, any>,
   entry: EntryResult
-): Omit<TurnResolutionResult, 'rolls'> {
+): Omit<TurnResolutionResult, 'rolls' | 'actions'> {
   const t = createTurnState(previewActions, activeCombatants, combatantsAll, session, dmOverrides, entry);
   runTurnStart(t);
   // PS eachEvent('Update') between actions: created after the start of the turn, which may change the weather
