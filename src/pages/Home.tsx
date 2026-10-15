@@ -24,7 +24,7 @@ const Home: React.FC = () => {
   // New state variables for Campaign Settings
   const [selectedSettingsCampaign, setSelectedSettingsCampaign] = useState<Campaign | null>(null);
   const [settingsCampaignName, setSettingsCampaignName] = useState('');
-  const [settingsPermissions, setSettingsPermissions] = useState({ canOrganizeBox: false });
+  const [settingsPermissions, setSettingsPermissions] = useState({ canOrganizeBox: true });
 
   // Fetch all campaigns
   const { data: allCampaigns, loading } = useFirebaseCollection<Campaign>('campaigns');
@@ -227,7 +227,8 @@ const Home: React.FC = () => {
                       e.stopPropagation();
                       setSelectedSettingsCampaign(campaign);
                       setSettingsCampaignName(campaign.name);
-                      setSettingsPermissions(campaign.permissions || { canOrganizeBox: false });
+                      // unset = allowed (schema default, firestore.rules canOrganizeBox != false): showing it unticked made a rename save false
+                      setSettingsPermissions({ canOrganizeBox: campaign.permissions?.canOrganizeBox !== false });
                     }}
                     title="Campaign Settings"
                   >

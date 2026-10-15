@@ -314,21 +314,25 @@ const TrainerBattlePage: React.FC = () => {
         {activeTab === 'PC' && (
           <ErrorBoundary>
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-300 h-[calc(100vh-160px)]">
-              {campaign?.permissions?.canOrganizeBox !== false ? (
-                <PCBoxGrid
-                  trainer={myTrainer}
-                  allPokemon={pokemonInstances}
-                  onTrainerUpdate={async (updates) => {
-                    await updateTrainer(myTrainer.id, updates);
-                  }}
-                />
-              ) : (
-                <Card variant="ghost" className="flex flex-col items-center justify-center h-full text-center" elevation={1}>
-                  <Box size={48} className="opacity-50 mb-4" />
-                  <Typography variant="h3" className="mb-2">PC Access Restricted</Typography>
-                  <Typography variant="body" color="subtle">The DM has disabled box organization for this session.</Typography>
+              {/* Players may always see their PC (trainers are readable); firestore.rules lets them write pc_boxes only
+                  while the campaign's canOrganizeBox isn't false, so then the boxes are view-only */}
+              {campaign?.permissions?.canOrganizeBox === false && (
+                <Card variant="ghost" className="flex items-center gap-3 mb-3 p-3" elevation={1}>
+                  <Box size={20} className="shrink-0" aria-hidden />
+                  <Typography variant="body" className="text-sm">View only: the DM has turned off box organisation for this campaign.</Typography>
                 </Card>
               )}
+              <PCBoxGrid
+                trainer={myTrainer}
+                allPokemon={pokemonInstances}
+                onTrainerUpdate={async (updates) => {
+                  if (campaign?.permissions?.canOrganizeBox === false) {
+                    await showAlert('The DM has turned off box organisation for this campaign, so your PC is view-only.', 'PC is view-only');
+                    return;
+                  }
+                  await updateTrainer(myTrainer.id, updates);
+                }}
+              />
             </div>
           </ErrorBoundary>
         )}

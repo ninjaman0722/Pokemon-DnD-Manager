@@ -122,7 +122,9 @@ vi.mock('../../firebase/db', () => ({
 
 // Mock sub-components where needed or rely on DOM rendering
 vi.mock('../../components/organisms/PCBoxGrid', () => ({
-  PCBoxGrid: () => <div data-testid="pc-box-grid">PC Box Grid Component</div>
+  PCBoxGrid: ({ onTrainerUpdate }: any) => (
+    <div data-testid="pc-box-grid">PC Box Grid Component<button onClick={() => onTrainerUpdate({ pc_boxes: [] })}>Move in box</button></div>
+  )
 }));
 
 describe('TrainerBattlePage Integration', () => {
@@ -214,6 +216,22 @@ describe('TrainerBattlePage Integration', () => {
     fireEvent.click(screen.getByRole('button', { name: /Trainer/i }));
     expect(screen.getByText('Ash Ketchum')).toBeDefined();
     expect(screen.getByText('₽ 1,500')).toBeDefined();
+  });
+
+  it('a player still sees their PC when the DM turned box organisation off, view-only (firestore.rules: no pc_boxes write then)', async () => {
+    const { useFirebaseSync } = await import('../../hooks/useFirebaseSync');
+    const { updateTrainer } = await import('../../firebase/db');
+    const { useDialogStore } = await import('../../store/zustand/useDialogStore');
+    (useFirebaseSync as any).mockReturnValue({ data: { id: 'camp123', name: 'Indigo Plateau', permissions: { canOrganizeBox: false } }, loading: false });
+    render(<TrainerBattlePage />);
+    fireEvent.click(screen.getByRole('button', { name: /PC Box/i }));
+    expect(screen.getByTestId('pc-box-grid')).toBeDefined();
+    expect(screen.getByText(/View only/)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Move in box' }));
+    await vi.waitFor(() => expect(useDialogStore.getState().dialog).toBeTruthy());
+    expect(updateTrainer).not.toHaveBeenCalled();
+    useDialogStore.getState().close(undefined as any);
+    (useFirebaseSync as any).mockReturnValue({ data: { id: 'camp123', name: 'Indigo Plateau', permissions: { canOrganizeBox: true } }, loading: false });
   });
 
   it('synchronizes the Run action across all active Pokémon of a player', () => {
