@@ -98,7 +98,7 @@ export const PCBoxSortWizard: React.FC<PCBoxSortWizardProps> = ({ boxes, current
           variant="primary"
           size="sm"
           onClick={() => onSort(boxes.filter(b => selection[b.boxID]).map(b => b.boxID), sortKey)}
-          className="h-8 px-4 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white font-bold text-xs shadow-md border-0 cursor-pointer"
+          className="h-8 px-4 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-on-primary)] font-bold text-xs shadow-md border-0 cursor-pointer"
         >
           Execute Sort
         </Button>

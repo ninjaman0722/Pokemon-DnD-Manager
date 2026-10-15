@@ -145,7 +145,7 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
 
               {/* Special speeds controls */}
               <div className="border-t border-[var(--border-subtle)] pt-4 space-y-4">
-                <Typography variant="label" className="block mb-2 text-xs uppercase tracking-wider opacity-60">Special Speeds</Typography>
+                <Typography variant="label" className="block mb-2 text-xs uppercase tracking-wider">Special Speeds</Typography>
 
                 {/* Fly Speed */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-black/10 p-3 rounded-lg border border-[var(--border-subtle)]">
@@ -375,7 +375,7 @@ export default function Step2Biology({ pokemon, setPokemon }: any) {
               ) : (
                 <div className="bg-black/20 shadow-inner border border-[var(--border-subtle)] p-3.5 rounded-xl flex items-center justify-between">
                   <div>
-                    <Typography variant="label" className="block text-xs uppercase tracking-wider opacity-60">Catch Roll Modifier</Typography>
+                    <Typography variant="label" className="block text-xs uppercase tracking-wider">Catch Roll Modifier</Typography>
                     <Typography variant="caption" color="subtle" className="text-[10px] leading-tight mt-0.5 block">Applied to player's d20 Catch Roll vs Base DC {results.baseDC}.</Typography>
                   </div>
                   <div className="text-3xl font-black font-mono text-[var(--color-hp-med)] drop-shadow-[var(--shadow-card)]">

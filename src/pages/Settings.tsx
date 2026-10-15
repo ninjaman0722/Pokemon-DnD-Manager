@@ -102,9 +102,9 @@ const Settings: React.FC = () => {
         {/* Header Block */}
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
           <div className="flex items-center gap-3">
-            <button
+            <button aria-label="Back to lobby"
               onClick={() => navigate('/')}
-              className="p-2 rounded-full border border-[var(--border-subtle)] hover:bg-[var(--bg-raised)] text-[var(--text-subtle)] hover:text-[var(--text-core)] transition-all cursor-pointer"
+              className="p-2 min-w-11 min-h-11 inline-flex items-center justify-center rounded-full border border-[var(--border-subtle)] hover:bg-[var(--bg-raised)] text-[var(--text-subtle)] hover:text-[var(--text-core)] transition-all cursor-pointer"
             >
               <ArrowLeft size={18} />
             </button>

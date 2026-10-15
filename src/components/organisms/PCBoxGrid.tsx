@@ -579,7 +579,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
 
                 {/* Selection Checkbox Overlay */}
                 {group.active && p && (
-                  <div className={`absolute top-1 left-1 w-4 h-4 rounded border flex items-center justify-center transition-all z-20 ${isSelected ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white shadow-md scale-105' : 'bg-black/40 border-white/20'}`}>
+                  <div className={`absolute top-1 left-1 w-4 h-4 rounded border flex items-center justify-center transition-all z-20 ${isSelected ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)] shadow-md scale-105' : 'bg-black/40 border-white/20'}`}>
                     {isSelected && <Check size={10} className="stroke-[4px]" />}
                   </div>
                 )}

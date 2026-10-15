@@ -32,7 +32,7 @@ const rowClass = (active: boolean) =>
 
 const tabClass = (active: boolean) =>
   `flex-1 py-1.5 min-h-[44px] text-xs font-bold rounded-md transition-all ${active
-    ? 'bg-[var(--color-primary)] text-white shadow-sm'
+    ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-sm'
     : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`;
 
 const SearchBox: React.FC<{ value: string; onChange: (v: string) => void; placeholder: string }> = ({ value, onChange, placeholder }) => (

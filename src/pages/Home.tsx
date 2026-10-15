@@ -107,7 +107,7 @@ const Home: React.FC = () => {
                 </div>
                 <div>
                   <Typography variant="body" className="font-bold text-sm leading-normal">Trainer Sheets</Typography>
-                  <Typography variant="caption" color="subtle" className="text-xs leading-normal mt-0.5">Manage progressions, level logs, inventory arrays, and custom roles.</Typography>
+                  <Typography variant="caption" color="subtle" className="block text-xs leading-normal mt-0.5">Manage progressions, level logs, inventory arrays, and custom roles.</Typography>
                 </div>
               </div>
 
@@ -117,7 +117,7 @@ const Home: React.FC = () => {
                 </div>
                 <div>
                   <Typography variant="body" className="font-bold text-sm leading-normal">Encounter Manager</Typography>
-                  <Typography variant="caption" color="subtle" className="text-xs leading-normal mt-0.5">Live turn order, status trackers, combat stages, and calculated damage logs.</Typography>
+                  <Typography variant="caption" color="subtle" className="block text-xs leading-normal mt-0.5">Live turn order, status trackers, combat stages, and calculated damage logs.</Typography>
                 </div>
               </div>
 
@@ -127,7 +127,7 @@ const Home: React.FC = () => {
                 </div>
                 <div>
                   <Typography variant="body" className="font-bold text-sm leading-normal">PC Box Logistics</Typography>
-                  <Typography variant="caption" color="subtle" className="text-xs leading-normal mt-0.5">Mass storage grids, fast box drag-drops, and player sharing toggles.</Typography>
+                  <Typography variant="caption" color="subtle" className="block text-xs leading-normal mt-0.5">Mass storage grids, fast box drag-drops, and player sharing toggles.</Typography>
                 </div>
               </div>
 
@@ -137,7 +137,7 @@ const Home: React.FC = () => {
                 </div>
                 <div>
                   <Typography variant="body" className="font-bold text-sm leading-normal">Homebrew Sandbox</Typography>
-                  <Typography variant="caption" color="subtle" className="text-xs leading-normal mt-0.5">Custom element type forges, moveset creators, and custom math handlers.</Typography>
+                  <Typography variant="caption" color="subtle" className="block text-xs leading-normal mt-0.5">Custom element type forges, moveset creators, and custom math handlers.</Typography>
                 </div>
               </div>
             </div>
@@ -249,7 +249,7 @@ const Home: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-1 bg-[var(--bg-surface)] px-2.5 py-1 rounded-lg border border-[var(--border-subtle)]/50 shrink-0">
                     <Typography variant="body" as="span" className="font-black text-xs text-[var(--color-primary)]">{campaign.player_ids?.length || 0}</Typography>
-                    <Typography variant="caption" className="text-[10px] font-bold tracking-wider uppercase opacity-55">Players</Typography>
+                    <Typography variant="caption" className="text-[10px] font-bold tracking-wider uppercase">Players</Typography>
                   </div>
                 </div>
 

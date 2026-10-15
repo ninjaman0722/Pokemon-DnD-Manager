@@ -196,7 +196,9 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
   const spriteUrl = selectedEntity.sprite_url || selectedEntity.sprites?.front_default || `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${rawId}.png`;
 
   return (
-    <div className="flex flex-col h-full relative w-full overflow-hidden bg-[var(--bg-panel)]">
+    <div className="fixed inset-0 z-50 overflow-hidden flex justify-end" role="dialog" aria-modal="true" aria-label={selectedEntity.name || 'Details'}>
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+    <div className="flex flex-col h-full relative w-full max-w-lg overflow-hidden bg-[var(--bg-panel)] shadow-2xl border-l border-[var(--border-subtle)] animate-in slide-in-from-right duration-300">
       
       {/* Mobile Back Button */}
       <button onClick={onClose} aria-label="Close Viewer" className="absolute top-4 left-4 z-50 w-11 h-11 flex items-center justify-center bg-black/20 hover:bg-black/40 rounded-full text-white backdrop-blur-sm transition-colors border border-white/10">
@@ -212,12 +214,13 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
             <div className="flex justify-between items-start text-white relative z-20">
               <div className="max-w-[70%]">
                 <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <Typography variant="h2" className="text-2xl sm:text-3xl font-black text-white tracking-tight drop-shadow-md">
+                  <Typography variant="h2" className="text-2xl sm:text-3xl font-black text-white tracking-tight drop-shadow-md capitalize">
                     {selectedEntity.name}
                   </Typography>
                   <button 
                     onClick={(e) => playAudioCry(e, rawId)} 
-                    className="p-1.5 bg-black/30 hover:bg-black/50 rounded-full backdrop-blur-md transition-colors border border-white/20 shadow-md"
+                    className="relative p-1.5 bg-black/30 hover:bg-black/50 rounded-full backdrop-blur-md transition-colors border border-white/20 shadow-md after:absolute after:-inset-2 after:content-['']"
+                    aria-label="Play Cry"
                     title="Play Cry"
                   >
                     <Volume2 size={16} className="text-white" />
@@ -259,7 +262,7 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
               <button 
                 key={tab} 
                 onClick={() => setActiveTab(tab)} 
-                className={`pb-3 text-xs font-bold uppercase tracking-wider transition-colors relative ${activeTab === tab ? 'text-[var(--color-primary)]' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
+                className={`min-h-11 pt-3 pb-3 text-xs font-bold uppercase tracking-wider transition-colors relative ${activeTab === tab ? 'text-[var(--color-primary)]' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
               >
                 {tab}
                 {activeTab === tab && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--color-primary)] rounded-t-full shadow-[0_0_8px_var(--color-primary)]"></div>}
@@ -601,6 +604,7 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
           )}
         </div>
       )}
+    </div>
     </div>
   );
 };

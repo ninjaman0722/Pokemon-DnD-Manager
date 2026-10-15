@@ -449,7 +449,7 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
                             : 'hover:bg-[var(--bg-surface)] opacity-40 grayscale'
                       }`}
                     >
-                      <div className={`mt-0.5 p-1.5 rounded-md ${isActive ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--bg-surface)] text-[var(--text-core)] opacity-50'}`}>
+                      <div className={`mt-0.5 p-1.5 rounded-md ${isActive ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)]' : 'bg-[var(--bg-surface)] text-[var(--text-core)] opacity-50'}`}>
                         <Icon size={16} />
                       </div>
                       <div>

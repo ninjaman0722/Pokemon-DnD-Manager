@@ -73,7 +73,7 @@ export const CompendiumPokemonTab: React.FC<CompendiumPokemonTabProps> = ({
                   onOpenCompareTab();
                 }
               }} 
-              className="absolute top-3 right-3 p-2 rounded-full border transition-colors cursor-pointer z-10 bg-[var(--bg-surface)] text-[var(--text-subtle)] border-[var(--border-subtle)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-core)]" 
+              className="absolute top-3 right-3 p-2 rounded-full after:absolute after:-inset-1.5 after:content-[''] border transition-colors cursor-pointer z-10 bg-[var(--bg-surface)] text-[var(--text-subtle)] border-[var(--border-subtle)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-core)]" 
               title="Compare"
             >
                <ArrowLeftRight size={14} />

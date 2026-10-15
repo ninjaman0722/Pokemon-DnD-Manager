@@ -207,7 +207,7 @@ const BattleSetup: React.FC = () => {
                 key={idx} 
                 className={`flex flex-col items-center gap-2 ${idx <= currentStep ? 'opacity-100' : 'opacity-40'}`}
               >
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all duration-300 ${idx === currentStep ? 'bg-[var(--color-primary)] text-white shadow-[var(--shadow-card)]' : idx < currentStep ? 'bg-[var(--color-primary)]/85 text-white' : 'bg-[var(--bg-surface)] text-[var(--text-core)] border border-[var(--border-subtle)]'}`}>
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all duration-300 ${idx === currentStep ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-[var(--shadow-card)]' : idx < currentStep ? 'bg-[var(--color-primary)]/85 text-[var(--color-on-primary)]' : 'bg-[var(--bg-surface)] text-[var(--text-core)] border border-[var(--border-subtle)]'}`}>
                   {idx + 1}
                 </div>
                 <Typography variant="label" className="hidden md:block w-20 text-center text-[10px]">

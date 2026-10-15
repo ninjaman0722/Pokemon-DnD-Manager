@@ -14,6 +14,8 @@ interface TypographyProps extends Omit<MUITypographyProps, 'color' | 'variant'> 
 /**
  * With no variant and no color, the text inherits its parent's size, weight, font and colour
  * (a plain wrapper inside a styled badge or button). Pass a variant for a typographic role.
+ * Captions and labels default to --text-subtle at full opacity: the old 50-60% opacity
+ * dropped them below WCAG AA (about 3:1) on the panel backgrounds.
  */
 export const Typography: React.FC<TypographyProps> = ({
   variant,
@@ -29,8 +31,8 @@ export const Typography: React.FC<TypographyProps> = ({
     h3: 'text-[clamp(1.25rem,2vw+0.5rem,1.75rem)] font-bold tracking-tight leading-snug',
     h4: 'text-[clamp(1.1rem,1.5vw+0.4rem,1.35rem)] font-bold leading-normal',
     body: 'text-base',
-    label: 'text-xs font-bold uppercase tracking-widest opacity-60',
-    caption: 'text-xs opacity-50 font-medium'
+    label: 'text-xs font-bold uppercase tracking-widest',
+    caption: 'text-xs font-medium'
   };
 
   const colors = {
@@ -54,7 +56,7 @@ export const Typography: React.FC<TypographyProps> = ({
 
   const component = as || (variant ? componentMap[variant] : 'p');
   const base = variant
-    ? `font-display ${variants[variant]} ${colors[color ?? 'core']}`
+    ? `font-display ${variants[variant]} ${colors[color ?? (variant === 'caption' || variant === 'label' ? 'subtle' : 'core')]}`
     : (color ? colors[color] : '');
 
   return (

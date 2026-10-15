@@ -283,7 +283,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
               </Typography>
             </div>
             <div className="flex flex-col items-end gap-0.5">
-              <Typography variant="caption" className="font-mono text-[10px] opacity-60">
+              <Typography variant="caption" className="font-mono text-[10px]">
                 Lv.{combatant.level}
               </Typography>
               {combatant.side === 'player' && (
@@ -309,7 +309,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
             {/* Visual Tags */}
             <div className="absolute top-1 left-1 flex flex-col gap-0.5 z-15">
               {isYours ? (
-                <Typography component="span" className="bg-[var(--color-primary)] text-white text-[7px] font-black px-1 py-0.5 rounded uppercase tracking-wider shadow">
+                <Typography component="span" className="bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[7px] font-black px-1 py-0.5 rounded uppercase tracking-wider shadow">
                   YOURS
                 </Typography>
               ) : isAlly ? (
@@ -400,13 +400,13 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
       {/* 1. FIELD STATUS HUD (3-Column Top Header) */}
       <div className="grid grid-cols-3 gap-2 flex-shrink-0 px-4 max-w-lg mx-auto w-full">
         <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center bg-[var(--bg-panel)]/70 border-[var(--border-subtle)] py-1.5 h-14 relative overflow-hidden rounded-xl shadow-md" elevation={1}>
-          <Typography variant="caption" className="text-[8px] uppercase font-black opacity-60 leading-none mb-1.5 tracking-wider">Weather</Typography>
+          <Typography variant="caption" className="text-[8px] uppercase font-black leading-none mb-1.5 tracking-wider">Weather</Typography>
           <Typography component="span" className="text-[10px] font-black text-[var(--color-primary)] truncate w-full px-2 leading-none">
             🌤️ {session?.field_effects?.weather || 'Clear'}
           </Typography>
         </Card>
         <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center bg-[var(--bg-panel)]/70 border-[var(--border-subtle)] py-1.5 h-14 relative overflow-hidden rounded-xl border-t-2 border-t-amber-500 shadow-md" elevation={1}>
-          <Typography variant="caption" className="text-[8px] uppercase font-black opacity-60 leading-none mb-1 tracking-wider">
+          <Typography variant="caption" className="text-[8px] uppercase font-black leading-none mb-1 tracking-wider">
             Round {session?.round || 1}
           </Typography>
           <Typography component="span" className="text-[8px] font-bold text-highlight-500 px-1.5 py-0.5 rounded truncate max-w-[95%] font-mono uppercase tracking-wide leading-none">
@@ -414,7 +414,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
           </Typography>
         </Card>
         <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center bg-[var(--bg-panel)]/70 border-[var(--border-subtle)] py-1.5 h-14 relative overflow-hidden rounded-xl shadow-md" elevation={1}>
-          <Typography variant="caption" className="text-[8px] uppercase font-black opacity-60 leading-none mb-1.5 tracking-wider">Field</Typography>
+          <Typography variant="caption" className="text-[8px] uppercase font-black leading-none mb-1.5 tracking-wider">Field</Typography>
           <Typography component="span" className="text-[10px] font-black text-[var(--color-success)] truncate w-full px-2 leading-none">
             {session?.field_effects?.trickRoom ? '🌀 Trick Room' : `🌱 ${session?.field_effects?.terrain || 'None'}`}
           </Typography>

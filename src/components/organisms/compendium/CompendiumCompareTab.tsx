@@ -191,7 +191,7 @@ export const CompendiumCompareTab: React.FC<CompendiumCompareTabProps> = ({
             const currentSlug = compareList[idx]?.slug || '';
             return (
               <div key={idx} className="space-y-1">
-                <Typography variant="label" className="text-xs font-black uppercase opacity-60">Slot {idx + 1}</Typography>
+                <Typography variant="label" className="text-xs font-black uppercase">Slot {idx + 1}</Typography>
                 <Select 
                   native 
                   value={currentSlug} 

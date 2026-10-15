@@ -106,7 +106,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
           {draft.sprite_url ? (
             <ItemSprite url={draft.sprite_url} id={draft.id} name={draft.name} size="lg" className="scale-150 object-contain animate-pulse" />
           ) : (
-            <Typography variant="caption" className="opacity-50 text-xs text-center px-1 block">Item Sprite (Drop URL)</Typography>
+            <Typography variant="caption" className="text-xs text-center px-1 block">Item Sprite (Drop URL)</Typography>
           )}
         </div>
 

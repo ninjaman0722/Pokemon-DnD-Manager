@@ -218,7 +218,7 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
                     </button>
                     <button
                       onClick={() => setTargetResolutions(prev => ({ ...prev, [targetId]: 'hit' }))}
-                      className={`min-h-[44px] px-3 py-1.5 rounded text-xs font-bold border cursor-pointer transition-all ${activeRes === 'hit' ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white font-extrabold' : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-subtle)] hover:opacity-80'}`}
+                      className={`min-h-[44px] px-3 py-1.5 rounded text-xs font-bold border cursor-pointer transition-all ${activeRes === 'hit' ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)] font-extrabold' : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-subtle)] hover:opacity-80'}`}
                     >
                       Hit
                     </button>

@@ -367,7 +367,7 @@ const Login: React.FC = () => {
           variant="outline"
           fullWidth
           disabled={isSubmitting}
-          className="flex items-center justify-center gap-2.5 h-[44px] hover:!bg-[var(--color-primary)] hover:!text-white hover:!border-[var(--color-primary)] group transition-all duration-300 mb-6"
+          className="flex items-center justify-center gap-2.5 h-[44px] hover:!bg-[var(--color-primary)] hover:!text-[var(--color-on-primary)] hover:!border-[var(--color-primary)] group transition-all duration-300 mb-6"
         >
           {/* Custom high-fidelity Google G-logo */}
           <svg className="w-5 h-5 transition-transform duration-300 group-hover:scale-110" viewBox="0 0 24 24">

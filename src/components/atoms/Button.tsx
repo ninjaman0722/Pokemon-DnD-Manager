@@ -39,7 +39,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
   ].join(' ');
 
   const variants = {
-    primary: "!bg-[var(--color-primary)] hover:!opacity-90 !text-white shadow-[var(--shadow-card)] border-2 !border-[var(--color-primary)] hover:shadow-[var(--shadow-card)] hover:-translate-y-0.5",
+    primary: "!bg-[var(--color-primary)] hover:!opacity-90 !text-[var(--color-on-primary)] shadow-[var(--shadow-card)] border-2 !border-[var(--color-primary)] hover:shadow-[var(--shadow-card)] hover:-translate-y-0.5",
     secondary: "!bg-[var(--color-secondary)] hover:!opacity-90 !text-white shadow-[var(--shadow-card)] border-2 !border-[var(--color-secondary)] hover:shadow-[var(--shadow-card)] hover:-translate-y-0.5",
     success: "!bg-[var(--color-hp-high)] hover:!opacity-90 !text-[var(--color-success)] shadow-[var(--shadow-card)] border-2 !border-[var(--color-hp-high)] hover:-translate-y-0.5",
     danger: "!bg-[var(--color-hp-low)]/20 hover:!bg-[var(--color-hp-low)]/40 border-2 !border-[var(--color-hp-low)]/50 !text-[var(--color-hp-low)] hover:shadow-[var(--shadow-card)]",

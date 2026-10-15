@@ -202,7 +202,7 @@ export const PCBoxPaintbrushToolbar: React.FC<PCBoxPaintbrushToolbarProps> = ({
           variant="primary"
           size="sm"
           onClick={handleApplyWallpaperDesign}
-          className="h-8 px-4 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white font-bold text-xs shadow-md border-0 cursor-pointer"
+          className="h-8 px-4 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-on-primary)] font-bold text-xs shadow-md border-0 cursor-pointer"
         >
           Apply Design
         </Button>

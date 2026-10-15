@@ -108,7 +108,7 @@ export default function Step3Stats({ pokemon, setPokemon }: any) {
                 Simulate Level
               </Typography>
               <div className="flex items-center bg-black/40 border border-[var(--border-subtle)] shadow-inner rounded px-3 py-1">
-                <Typography variant="caption" className="opacity-50 font-mono text-sm mr-2 font-bold !text-[var(--text-core)]">Lv.</Typography>
+                <Typography variant="caption" className="font-mono text-sm mr-2 font-bold">Lv.</Typography>
                 <Typography variant="body" className="text-xl font-bold font-mono !text-[var(--text-core)]">{simLevel}</Typography>
               </div>
             </div>

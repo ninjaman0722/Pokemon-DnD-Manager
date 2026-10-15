@@ -208,7 +208,7 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
 
           <div className="flex gap-2 mb-4">
             <div className="w-24 relative flex items-center bg-[var(--bg-surface)] shadow-inner border-2 border-[var(--border-subtle)] rounded-xl px-2 focus-within:border-[var(--color-primary)]">
-              <Typography variant="caption" className="opacity-50 text-xs font-bold mr-1 !text-[var(--text-core)]">Lv.</Typography>
+              <Typography variant="caption" className="text-xs font-bold mr-1">Lv.</Typography>
               <NumberInput
                 min={1} max={100}
                 value={newLevelLevel}

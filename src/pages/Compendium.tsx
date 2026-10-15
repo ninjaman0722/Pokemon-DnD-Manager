@@ -109,13 +109,13 @@ export default function Compendium() {
   const [isDetailDrawerOpen, setIsDetailDrawerOpen] = useState(false);
   const [isModPanelOpen, setIsModPanelOpen] = useState(false);
 
-  // Escape closes the moderation drawer.
+  // Escape closes the moderation and detail drawers.
   useEffect(() => {
-    if (!isModPanelOpen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsModPanelOpen(false); };
+    if (!isModPanelOpen && !isDetailDrawerOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setIsModPanelOpen(false); setIsDetailDrawerOpen(false); } };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isModPanelOpen]);
+  }, [isModPanelOpen, isDetailDrawerOpen]);
 
   // Type Matchup Calculator State
   const [selectedAttackType, setSelectedAttackType] = useState('Fire');
@@ -495,7 +495,7 @@ export default function Compendium() {
                 setSelectedEntity(null);
                 setSearchQuery('');
               }}
-              className={`flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl font-bold uppercase text-xs tracking-wider border transition-all duration-300 ${activeTab === t.id ? 'bg-[var(--color-primary)] text-white border-[var(--color-primary)] shadow-[var(--shadow-card)]' : 'bg-[var(--bg-surface)] text-[var(--text-core)] opacity-70 border-[var(--border-subtle)] hover:opacity-100'}`}
+              className={`flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl font-bold uppercase text-xs tracking-wider border transition-all duration-300 ${activeTab === t.id ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] border-[var(--color-primary)] shadow-[var(--shadow-card)]' : 'bg-[var(--bg-surface)] text-[var(--text-core)] opacity-70 border-[var(--border-subtle)] hover:opacity-100'}`}
             >
               <t.icon size={14} />
               {t.label}

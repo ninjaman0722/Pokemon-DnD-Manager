@@ -57,7 +57,7 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 bg-[var(--bg-surface)] p-4 rounded-2xl border border-[var(--border-subtle)]">
           <div>
-            <Typography variant="label" className="mb-1 block text-xs font-black uppercase opacity-60">Move Category</Typography>
+            <Typography variant="label" className="mb-1 block text-xs font-black uppercase">Move Category</Typography>
             <Select native className="min-h-[44px]">
               <option value="all">All Categories</option>
               <option value="physical">Physical</option>
@@ -65,13 +65,13 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
             </Select>
           </div>
           <div>
-            <Typography variant="label" className="mb-1 block text-xs font-black uppercase opacity-60">Primary Type</Typography>
+            <Typography variant="label" className="mb-1 block text-xs font-black uppercase">Primary Type</Typography>
             <Select value={type1} onChange={(e) => setType1(e.target.value)} native className="min-h-[44px]">
               {typeList.map(t => <option key={t} value={t}>{t}</option>)}
             </Select>
           </div>
           <div>
-            <Typography variant="label" className="mb-1 block text-xs font-black uppercase opacity-60">Secondary Type</Typography>
+            <Typography variant="label" className="mb-1 block text-xs font-black uppercase">Secondary Type</Typography>
             <Select value={type2} onChange={(e) => setType2(e.target.value)} native className="min-h-[44px]">
               <option value="None">None</option>
               {typeList.map(t => <option key={t} value={t}>{t}</option>)}
@@ -90,7 +90,7 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
             <div className="space-y-3">
               {MATCHUP_ROWS.map(([label, key]) => (
                 <div key={key}>
-                  <Typography variant="label" className="mb-1 text-[10px] block font-black uppercase opacity-60">{label}</Typography>
+                  <Typography variant="label" className="mb-1 text-[10px] block font-black uppercase">{label}</Typography>
                   <div className="flex flex-wrap gap-2">
                     {selectedTypeMatchups[key].length > 0 ? (
                       selectedTypeMatchups[key].map(t => (
@@ -99,7 +99,7 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
                         </Typography>
                       ))
                     ) : (
-                      <Typography variant="caption" className="italic opacity-50">None</Typography>
+                      <Typography variant="caption" className="italic">None</Typography>
                     )}
                   </div>
                 </div>
@@ -116,7 +116,7 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
 
             <div className="space-y-4">
               <div>
-                <Typography variant="label" className="mb-1.5 text-[10px] block font-black uppercase opacity-60">Damage Multipliers from incoming attacks</Typography>
+                <Typography variant="label" className="mb-1.5 text-[10px] block font-black uppercase">Damage Multipliers from incoming attacks</Typography>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {Object.entries(defenderMatchups).map(([t, mult]) => (
                     <div key={t} className="flex justify-between items-center bg-black/20 p-2.5 rounded-xl border border-[var(--border-subtle)]">

@@ -26,7 +26,7 @@ export function MovePicker({ pkmn, session, transformOn, onToggleTransform, isLo
           type="button"
           aria-pressed={transformOn}
           onClick={onToggleTransform}
-          className={`w-full min-h-[44px] rounded-xl border-2 text-xs font-black uppercase tracking-widest cursor-pointer transition-colors ${transformOn ? 'bg-[var(--color-primary)] text-white border-[var(--color-primary)]' : 'border-[var(--color-primary)]/50 text-[var(--color-primary)]'}`}
+          className={`w-full min-h-[44px] rounded-xl border-2 text-xs font-black uppercase tracking-widest cursor-pointer transition-colors ${transformOn ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] border-[var(--color-primary)]' : 'border-[var(--color-primary)]/50 text-[var(--color-primary)]'}`}
         >
           {transformOn ? `✓ ${transformationOption(pkmn, session)!.label} this turn` : transformationOption(pkmn, session)!.label}
         </button>

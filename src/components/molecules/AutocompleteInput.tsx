@@ -143,7 +143,7 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
                             }}
                             className={`px-3 py-2 cursor-pointer capitalize text-sm transition-colors ${
                                 index === activeSuggestionIndex 
-                                    ? 'bg-[var(--color-primary)]/80 text-white font-bold' 
+                                    ? 'bg-[var(--color-primary)]/80 text-[var(--color-on-primary)] font-bold' 
                                     : 'text-[var(--text-core)] hover:bg-[var(--bg-surface)]'
                             }`}
                         >

@@ -238,7 +238,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                           )}
 
                           {['needs_overworld_rain'].includes(cond.type) && (
-                             <Typography variant="caption" className="opacity-50 text-sm italic px-2 !text-[var(--text-core)]">True</Typography>
+                             <Typography variant="caption" className="text-sm italic px-2">True</Typography>
                           )}
 
                           {['known_move_type', 'party_type'].includes(cond.type) && (
