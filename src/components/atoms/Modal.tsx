@@ -73,7 +73,7 @@ export const Modal: React.FC<ModalProps> = ({
               <IconButton 
                 onClick={onClose} 
                 aria-label="Close modal"
-                className="text-[var(--text-core)] opacity-50 hover:opacity-100 hover:text-[var(--color-hp-low)] transition-colors duration-150 p-2 rounded-full hover:bg-[var(--bg-surface)] w-11 h-11" // Exactly 44x44px
+                className="text-[var(--text-subtle)] hover:text-[var(--text-core)] hover:text-[var(--color-hp-low)] transition-colors duration-150 p-2 rounded-full hover:bg-[var(--bg-surface)] w-11 h-11" // Exactly 44x44px
               >
                 <X size={20} />
               </IconButton>

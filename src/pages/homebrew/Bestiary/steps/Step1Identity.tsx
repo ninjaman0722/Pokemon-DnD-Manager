@@ -153,7 +153,7 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
                 <Button aria-label={`Remove ${type} type`} 
                   variant="ghost"
                   onClick={() => handleRemoveType(type)}
-                  className="opacity-50 hover:opacity-100 hover:text-[var(--color-hp-low)] focus:outline-none ml-1 !p-0 !min-w-0 !h-auto !bg-transparent"
+                  className="text-[var(--text-subtle)] hover:text-[var(--color-hp-low)] focus:outline-none ml-1 !p-0 !min-w-0 !h-auto !bg-transparent"
                 >
                   <X size={14} />
                 </Button>

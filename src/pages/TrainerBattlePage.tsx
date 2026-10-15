@@ -235,13 +235,13 @@ const TrainerBattlePage: React.FC = () => {
           <button 
             onClick={() => navigate(`/compendium?campaignId=${campaignId}`)}
             title="Open Compendium"
-            className="text-[var(--text-core)] opacity-50 hover:opacity-100 hover:text-[var(--color-primary)] transition-all cursor-pointer p-1"
+            className="text-[var(--text-subtle)] hover:text-[var(--text-core)] hover:text-[var(--color-primary)] transition-all cursor-pointer p-1"
           >
             <BookOpen size={20} />
           </button>
           <button aria-label="Leave battle" 
             onClick={() => navigate('/')} 
-            className="text-[var(--text-core)] opacity-50 hover:opacity-100 hover:text-[var(--color-hp-low)] transition-all cursor-pointer p-1"
+            className="text-[var(--text-subtle)] hover:text-[var(--text-core)] hover:text-[var(--color-hp-low)] transition-all cursor-pointer p-1"
           >
             <LogOut size={20} />
           </button>
@@ -380,7 +380,7 @@ const TrainerBattlePage: React.FC = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`relative flex-1 py-3 flex flex-col items-center gap-1 transition-colors ${isActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-core)] opacity-50 hover:opacity-100'}`}
+                className={`relative flex-1 py-3 flex flex-col items-center gap-1 transition-colors ${isActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
               >
                 <Icon size={24} className={isActive ? 'drop-shadow-[var(--shadow-card)]' : ''} />
                 <Typography variant="label" className="!opacity-100">{tab.label}</Typography>

@@ -128,7 +128,7 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
             <Button aria-label="Remove move"
               variant="ghost"
               onClick={() => handleRemoveLearnsetMove(category, idx)}
-              className="opacity-50 hover:opacity-100 hover:text-[var(--color-hp-low)] !p-0 !min-w-0 !h-auto !bg-transparent"
+              className="text-[var(--text-subtle)] hover:text-[var(--color-hp-low)] !p-0 !min-w-0 !h-auto !bg-transparent"
             >
               <X size={12} />
             </Button>

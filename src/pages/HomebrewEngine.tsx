@@ -22,7 +22,7 @@ const HomebrewEngine: React.FC = () => {
           <button 
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2.5 min-h-[44px] flex items-center justify-center font-bold tracking-widest uppercase text-sm whitespace-nowrap transition-colors ${activeTab === tab ? 'text-[var(--color-primary)] border-b-2 border-[var(--color-primary)]' : 'text-[var(--text-core)] opacity-50 hover:opacity-100'}`}
+            className={`px-4 py-2.5 min-h-[44px] flex items-center justify-center font-bold tracking-widest uppercase text-sm whitespace-nowrap transition-colors ${activeTab === tab ? 'text-[var(--color-primary)] border-b-2 border-[var(--color-primary)]' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
           >
             {tab}
           </button>

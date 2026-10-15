@@ -276,7 +276,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                         <Button aria-label="Remove condition" 
                           variant="ghost"
                           onClick={() => removeCondition(idx, condIdx)}
-                          className="opacity-50 hover:opacity-100 hover:text-[var(--color-hp-low)] !p-1 bg-[var(--bg-surface)] rounded border border-[var(--border-subtle)] !min-w-0 !h-auto"
+                          className="text-[var(--text-subtle)] hover:text-[var(--color-hp-low)] !p-1 bg-[var(--bg-surface)] rounded border border-[var(--border-subtle)] !min-w-0 !h-auto"
                         >
                           <Trash2 size={16} />
                         </Button>

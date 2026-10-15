@@ -95,10 +95,10 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
               <div className="flex justify-between items-center">
                 <Typography variant="label" color="subtle">SLOT {index + 1}</Typography>
                 <div className="flex gap-1">
-                  <Button variant="ghost" onClick={(e) => { e.stopPropagation(); moveMove(index, 'up'); }} aria-label={`Move slot ${index + 1} up`} disabled={index === 0} className="relative text-[var(--text-core)] opacity-50 hover:opacity-100 disabled:opacity-20 min-w-0 p-0 w-11 h-11 flex items-center justify-center bg-transparent border-none">
+                  <Button variant="ghost" onClick={(e) => { e.stopPropagation(); moveMove(index, 'up'); }} aria-label={`Move slot ${index + 1} up`} disabled={index === 0} className="relative text-[var(--text-subtle)] hover:text-[var(--text-core)] disabled:opacity-20 min-w-0 p-0 w-11 h-11 flex items-center justify-center bg-transparent border-none">
                     <ArrowUp size={18}/>
                   </Button>
-                  <Button variant="ghost" onClick={(e) => { e.stopPropagation(); moveMove(index, 'down'); }} aria-label={`Move slot ${index + 1} down`} disabled={index === 3} className="relative text-[var(--text-core)] opacity-50 hover:opacity-100 disabled:opacity-20 min-w-0 p-0 w-11 h-11 flex items-center justify-center bg-transparent border-none">
+                  <Button variant="ghost" onClick={(e) => { e.stopPropagation(); moveMove(index, 'down'); }} aria-label={`Move slot ${index + 1} down`} disabled={index === 3} className="relative text-[var(--text-subtle)] hover:text-[var(--text-core)] disabled:opacity-20 min-w-0 p-0 w-11 h-11 flex items-center justify-center bg-transparent border-none">
                     <ArrowDown size={18}/>
                   </Button>
                   <Button variant="ghost" onClick={(e) => { e.stopPropagation(); const nm = [...moveset]; nm[index] = ''; setMoveset(nm); }} aria-label={`Clear slot ${index + 1}`} className="relative text-[var(--text-core)] opacity-50 hover:text-[var(--color-hp-low)] ml-2 min-w-0 p-0 w-11 h-11 flex items-center justify-center bg-transparent border-none">
@@ -159,7 +159,7 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
             <Typography variant="h3" className="flex items-center gap-2 text-sm font-black uppercase tracking-wider text-[var(--text-core)]">
               <Sparkles size={16} className="text-star-400" /> Learn Move (Slot {selectingMoveSlot + 1})
             </Typography>
-            <Button variant="ghost" onClick={() => setSelectingMoveSlot(null)} aria-label="Close move picker" className="relative text-[var(--text-core)] opacity-50 hover:opacity-100 min-w-0 p-0 w-11 h-11 flex items-center justify-center bg-transparent border-none">
+            <Button variant="ghost" onClick={() => setSelectingMoveSlot(null)} aria-label="Close move picker" className="relative text-[var(--text-subtle)] hover:text-[var(--text-core)] min-w-0 p-0 w-11 h-11 flex items-center justify-center bg-transparent border-none">
               <X size={18}/>
             </Button>
           </div>

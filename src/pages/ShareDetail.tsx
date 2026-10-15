@@ -30,7 +30,7 @@ const ShareDetail: React.FC = () => {
         </div>
 
         {/* Back Link */}
-        <Link to="/" className="inline-flex items-center gap-2 text-sm font-bold text-[var(--text-core)] opacity-60 hover:opacity-100 hover:text-[var(--color-primary)] transition-all mb-6">
+        <Link to="/" className="inline-flex items-center gap-2 text-sm font-bold text-[var(--text-subtle)] hover:text-[var(--text-core)] hover:text-[var(--color-primary)] transition-all mb-6">
           <ArrowLeft className="w-4 h-4" />
           <Typography component="span" >Back to Headquarters</Typography>
         </Link>

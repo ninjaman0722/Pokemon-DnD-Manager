@@ -85,7 +85,7 @@ export function CompendiumFilters({
                   <button
                     key={src}
                     onClick={() => setSourceFilter(src as any)}
-                    className={`text-xs font-bold py-1.5 min-h-11 rounded-lg capitalize transition-colors ${sourceFilter === src ? 'bg-[var(--bg-panel)] text-[var(--color-primary)] shadow-sm' : 'opacity-60 hover:opacity-100'}`}
+                    className={`text-xs font-bold py-1.5 min-h-11 rounded-lg capitalize transition-colors ${sourceFilter === src ? 'bg-[var(--bg-panel)] text-[var(--color-primary)] shadow-sm' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
                   >
                     {src}
                   </button>
