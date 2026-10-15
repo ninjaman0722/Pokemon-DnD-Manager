@@ -60,6 +60,8 @@ interface PreviewAction {
   pokemonName: string;
   type: 'FIGHT' | 'SWITCH' | 'ITEM' | 'RUN';
   priority: number;
+  /** PS fractional priority (Quick Claw +0.1, Lagging Tail -0.1), kept when the resolver re-reads the priority */
+  fractionalPriority?: number;
   /** Quick Claw / Quick Draw / Custap Berry moved it first in its bracket (PS fractional priority) */
   movesFirstBy?: string;
   consumesItem?: boolean;
@@ -178,6 +180,7 @@ export function calculateTurnPreview(
       pokemonName: actor.name || actor.species_id,
       type: action.type,
       priority: item.priority,
+      fractionalPriority: item.fractional.value,
       movesFirstBy: item.fractional.by,
       consumesItem: item.fractional.consumesItem,
       speed: actorSpeed,

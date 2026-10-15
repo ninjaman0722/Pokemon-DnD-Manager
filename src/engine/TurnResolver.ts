@@ -12,7 +12,7 @@ import { applyRuleUpdates, handleEntryFieldResolution, maintainStrongWeather } f
 import { recordRolls, type Roll } from './rolls';
 import { applyTransformation, markTransformationUsed, transformationOption, type Transformation } from './transformations';
 import { createTurnState, runTurnStart, createRunUpdate, type EntryResult, type TurnResolutionResult } from './turn/turnState';
-import { runAction } from './turn/turnActions';
+import { runAction, resortQueue } from './turn/turnActions';
 import { runResiduals } from './turn/residuals';
 import { finishTurn } from './turn/turnEnd';
 
@@ -116,7 +116,10 @@ function runTurn(
   runTurnStart(t);
   // PS eachEvent('Update') between actions: created after the start of the turn, which may change the weather
   const runUpdate = createRunUpdate(t);
-  for (const preview of previewActions) runAction(t, preview, runUpdate);
+  for (let i = 0; i < previewActions.length; i++) {
+    runAction(t, previewActions[i], runUpdate);
+    resortQueue(t, i + 1);
+  }
   runUpdate();
   return finishTurn(t, runResiduals(t, runUpdate));
 }

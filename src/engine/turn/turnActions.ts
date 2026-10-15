@@ -18,6 +18,34 @@ import { getAbilityTriggers } from '../rules/triggers';
 import { spendMovePP } from './movePreparation';
 import { statusDuration, statusId, statusRules } from '../rules/ruleHelpers';
 import { toPsId, withShowdownData } from '../psMoves';
+import { getInitiativeScore, isSpeedReversed } from '../turnOrder';
+import { getModifiedMovePriority } from '../priorityCrit';
+import { engineContextOf } from '../rules/ruleHelpers';
+
+/**
+ * Gen 8+ dynamic speed (PS sim/battle.ts runAction, end): when the next queued action is a move, every queued action's
+ * priority and speed are read again (sim/battle.ts getActionSpeed: the move's priority through ModifyPriority plus
+ * its fractional priority; pokemon.getActionSpeed with Trick Room read live) and the rest of the queue is sorted by
+ * order (3 = prioritized: Round, After You, Pledges; 201 = Quash; default 200), priority, then speed. Ties keep
+ * their place (PS breaks them at random).
+ */
+export function resortQueue(t: TurnState, from: number) {
+  const { previewActions, findActive, session, activeStates } = t;
+  if (previewActions[from]?.type !== 'FIGHT') return;
+  const ctx = engineContextOf(session, activeStates);
+  const reversed = isSpeedReversed(session, activeStates);
+  const remaining = previewActions.slice(from).map((a: any) => {
+    const c = findActive(a.pokemonId);
+    if (c && a.type === 'FIGHT') {
+      const moveName = a.actionDetails?.moveName;
+      const move = withShowdownData({ name: moveName, ...(c.moves_details?.[moveName] || {}) });
+      a.priority = getModifiedMovePriority(c, move, ctx) + (a.fractionalPriority || 0);
+    }
+    return { a, initiative: c ? getInitiativeScore(c, reversed, ctx) : (a.initiative ?? 0) };
+  });
+  remaining.sort((x, y) => (x.a.order ?? 200) - (y.a.order ?? 200) || y.a.priority - x.a.priority || y.initiative - x.initiative);
+  previewActions.splice(from, remaining.length, ...remaining.map(r => r.a));
+}
 
 /** One queued action (PS sim/battle.ts runAction): the Update event first, then a switch, an item, a transformation or a
  * move (immobilization, trapping, executeMoveAction). Was the body of runTurn's action loop; `return` = next action. */
@@ -197,7 +225,12 @@ export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
       return previewActions.findIndex((o: any, k: number) => k > here && o.type === 'FIGHT' && wanted.includes(toPsId(o.actionDetails?.moveName)) &&
         (findActive(o.pokemonId)?.current_hp ?? 0) > 0 && (!allyOnly || (findActive(o.pokemonId)?.side === actor.side && o.pokemonId !== actor.id)));
     };
-    const moveUp = (k: number) => { if (k > here + 1) previewActions.splice(here + 1, 0, previewActions.splice(k, 1)[0]); };
+    // PS queue.prioritizeAction: the action goes next, with order 3 so the speed re-sort keeps it there
+    const moveUp = (k: number) => {
+      if (k < 0) return;
+      previewActions[k].order = 3;
+      if (k > here + 1) previewActions.splice(here + 1, 0, previewActions.splice(k, 1)[0]);
+    };
     // PS data/moves.ts firepledge / grasspledge / waterpledge onPrepareHit: an ally still to use a partner Pledge
     // makes this one wait, and moves right after it (queue.prioritizeAction) as the combination (sourceEffect)
     const combo = getMovePassiveParams(actor, usedMove, engineContext, 'combo_move')[0];
@@ -262,7 +295,9 @@ export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
       const at = previewActions.indexOf(preview);
       const k = previewActions.findIndex((o: any, j: number) => j > at && o.pokemonId === targetId);
       if (k < 0) continue;
-      if (String(p.position || '').toLowerCase() === 'last') previewActions.push(previewActions.splice(k, 1)[0]);
+      // (order 201 / 3: the speed re-sort keeps them there)
+      previewActions[k].order = String(p.position || '').toLowerCase() === 'last' ? 201 : 3;
+      if (previewActions[k].order === 201) previewActions.push(previewActions.splice(k, 1)[0]);
       else if (k > at + 1) previewActions.splice(at + 1, 0, previewActions.splice(k, 1)[0]);
     }
     // PS onSideConditionStart (Wind Rider: +1 Atk when Tailwind starts on its side)
