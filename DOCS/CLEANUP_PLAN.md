@@ -13,11 +13,11 @@ Nothing below repeats a finding from it that has been fixed.
 
 Behaviour must not change unless an item says it is a bug fix.
 
-## Progress (Oct 14, 2026: Waves 1-3 done, Wave 4 4.1-4.7 done and 4.8 partly; see the Wave 4 bullet)
+## Progress (Oct 14, 2026: Waves 1-4 done, Wave 5 done except visual checks; see the Wave 4 and Wave 5 bullets)
 
-Full suite at 84dc7c0: 1,786 passed; the only failures are the 38 baseline ones (useThemeStore,
-storybook-runner). tsc 0 errors, `npm run build` passes, `npm run test:rules` 8/8. Not pushed, unsigned
-(`--no-gpg-sign`).
+Full suite at 4503951: 1,823 passed; the only failures are the 38 baseline ones (useThemeStore,
+storybook-runner). tsc 0 errors, `npm run build` passes, `npm run test:rules` 8/8 (last run at 84dc7c0; no
+rules change since). Not pushed, unsigned (`--no-gpg-sign`).
 
 - **Wave 1: done.** 1.1 dcba726, 1.2 6584e2d, 1.3 498c36a, 1.4 0ea5d81, 1.5 cbf27cd, 1.6-1.8 4c27e1a.
   - 1.1: the `defiant_trigger` block was reachable only through a hand-written passive `defiant_trigger` action (one
@@ -130,22 +130,56 @@ storybook-runner). tsc 0 errors, `npm run build` passes, `npm run test:rules` 8/
   - Functions over 400 lines: 0 in `src/engine` (executeMoveAction, evaluateRuleBlock, evaluateCondition and runTurn
     were 1,667 / 1,092 / 506 / 754). Left: UI components (DMBattlePage 751, Compendium 724, PokemonCombatCard 691,
     TrainerBattlePanel 641, PCBoxGrid 625, ...), mostly JSX.
-- **Next: 4.8 part 3, the rest of the preview shrink (Kendon answer 2).** Traced, not done: the preview does more
-  than display. resolveTurn takes its *order* from calculateTurnPreview, and that order is re-sorted after each
-  simulated action using the preview's own simulation (Berries eaten, statuses from hits, Unburden), so the
-  simulation cannot simply be deleted. Plan:
-  1. Move the gen 8+ re-sort into the resolver (turn/turnActions: re-sort the remaining actions by the real
-     getInitiativeScore after each action, keeping call_forward / Round), and let the preview return only the
-     initial order and targets.
-  2. Give resolveTurn a per-action result (immobilised / ate a Berry / per hit: target, damage, crit, miss, fizzle,
-     delayed, weather failure, drawn by) and show it from dryRunTurn; get the damage range by a second dry run with
-     the unanswered damage rolls at 85.
-  3. Then delete the preview's pre-move checks (sleep, paralysis, freeze, confusion, love) and damage code. Pin the
-     current displays first: TurnPreviewCalculator.test, ConfusionDamage, WeatherTerrainDamage, MultiHitAllocation,
-     Wave6Shortcuts, TurnPlayback and the TurnResolutionModal tests cover most of them.
-  Then Wave 5. 3.13 stays opportunistic. Known gaps from Wave 3: a homebrew *species* has no editor field for `tags`
-  (check_species_tag reads instance `tags`); the remaining official balls (Net, Dusk, Timer...) have no catch rules
-  yet (a DM can add them in Item Forge).
+- **4.8 part 3: done (Kendon answer 2).** c466528, cdc5348, 44501e5, 4fb5caa.
+  - c466528 (step 1, PS parity): the resolver re-sorts the queue after each action, gen 8+ (PS sim/battle.ts
+    runAction end: when the next queued action is a move, updateSpeed + getActionSpeed for each queued action,
+    i.e. the move's priority again through ModifyPriority plus its fractional priority, Speed with Trick Room
+    read live, then queue.sort by order / priority / speed; sim/battle-queue.ts prioritizeAction = order 3,
+    Quash 201). `turn/turnActions.resortQueue`; Round / After You / Pledge move-ups carry order 3, Quash 201.
+    **Behaviour change:** a Speed drop, Unburden, a weather Speed ability or Grassy Glide's priority now change
+    who moves next in the same turn (DynamicSpeed.test.ts, hand-derived orders). Ties keep their order (PS:
+    random), noted in SHOWDOWN_REFERENCE.
+  - cdc5348: the preview's displays pinned first (TurnPreviewDisplay.test.ts), green on the old preview.
+  - 44501e5: `turn/turnPlan.ts planTurnActions` is all that is left of the preview: the queue as the turn starts
+    (priority, fractional priority, Speed, starting targets: modify_target, the Magic Missile split, Parental
+    Bond, the type multiplier). TurnPreviewCalculator.ts is deleted. The resolver writes what each action did on
+    its queue entry (ran, Speed, a Berry eaten, the status that stopped it, a confusion self-hit, switch / item /
+    run / failure; per hit `res.outcome`: target, formula damage, crit, STAB, miss or block reason, fizzle, Follow
+    Me, FAINTED, heavy-rain failure, 'Hits this slot in N turns'). `TurnResolver.previewTurn` = resolveTurn on
+    copies (unanswered damage rolls at 100) plus a second run with them at 85 for the low end; the DM page's
+    modal reads it (useTurnExecution.turnPreview). The pins passed unchanged on the new path. **Display fixes:**
+    a locked Pokémon shows its locked move; Protect / immunities / absorbs show 0 with the reason; a failed move
+    says why; the order shown is the real one; a target the old max-roll guess "knocked out" no longer sends
+    later moves to its ally in the real turn; each target's line (miss, fizzle, delayed, drawn by) is shown in
+    the modal (it was computed but never rendered).
+- **Wave 5: done** (4fb5caa, 22748ba, 4b69a47, 1810d85, 4503951).
+  - 5.1 22748ba: 244 Tailwind palette classes (197 at the audit) -> 0. index.css `@theme` holds an app accent
+    palette with Tailwind v4's own values (amber -> highlight, yellow -> star, orange -> ember, red -> alert,
+    purple -> arcane, cyan -> frost, indigo -> dusk, fuchsia -> orchid, blue -> ocean, ...; 70 shades), so the
+    look is unchanged: the built CSS was diffed, all 157 generated rules are identical apart from the variable
+    name. `bg-slate-850` (not a Tailwind colour, it generated nothing) dropped. The 6 `rgba()` literals in TSX
+    are index.css variables (`--texture-*`, `--shadow-menu`, `--bg-error-tint`). Not done: a per-theme visual
+    pass (light themes) of the accent shades, which predates this change; `text-white` / `bg-black/..` are not
+    in the metric and stay.
+  - 5.2 / 5.6 4b69a47: the two colour-picker defaults are data (PROJECT_STANDARDS §6 exception); §1 (0
+    Math.random, unanswered rolls block, no dice) and §8 (about 1,380 `any` in type positions) are true now.
+  - 5.3: already done by 2.11-2.13 (BattleSideColumn, SessionLoadError, useTargeting, useMoveDetails,
+    useCustomAbilities shared by both pages). jscpd finds only two 7-9 line clones between the pages (queue
+    cancel, which differs on purpose for RUN; the HitAllocator name map); left.
+  - Large components: Compendium 793 -> 614 (CompendiumFilters, CompendiumModerationPanel), PokemonCombatCard
+    762 -> 353 (battle/CombatantManagePanel, battle/CombatantActionMenu). **Fixes:** every status badge on a
+    combat card showed the first status; the moderation drawer's icon button had no label and a 32px target.
+  - knip 4fb5caa: 0 unused exports and 0 unused exported types (getPropertyParams, MAX_CRIT_STAGE, isCatchBall,
+    ownItemSuppressed, statusTurnsKey made private; moveSecondaryStatuses removed with the preview; 12 types).
+    knip still lists `vitest.shims.d.ts` (unused file) and the `playwright` devDependency: the storybook vitest
+    project has no browser provider configured, so both look like leftovers; left for Kendon (deps).
+- **Left:** 3.13 (opportunistic). Visual check of the UI in every theme on desktop and a phone (needs a logged-in
+  session; the palette change is proven neutral by the CSS diff, the splits moved JSX verbatim). Files over 500
+  lines outside data: DMBattlePage 789, TrainerBattlePanel 672, PCBoxGrid 651, CompendiumDetailDrawer 611,
+  AddPokemonModal 583, PokemonEditor 570, DynamicRuleBuilder 557, plus engine TurnShared 801, conditions 643,
+  DamageCalculator 612. Known gaps from Wave 3: a homebrew *species* has no editor field for `tags`
+  (check_species_tag reads instance `tags`); the remaining official balls (Net, Dusk, Timer...) have no catch
+  rules yet (a DM can add them in Item Forge).
 - **Registry snapshot recipe:** a throwaway vitest file plus a config outside the repo, e.g.
   `{ root: <repo>, test: { environment: 'node', include: ['<tmp>/*.test.ts'] } }`. It imports the registries by
   absolute path and compares `JSON.stringify` with a saved copy (`SNAP_WRITE=1` rewrites the copy). The same setup
@@ -183,8 +217,8 @@ storybook-runner). tsc 0 errors, `npm run build` passes, `npm run test:rules` 8/
 | Stat formula copies | 7 | 1 | grep `2 \* base` / `STAT_*_FORMULA` | 1 (`calcHp` / `calcStat` in pokemonUtils) |
 | Functions over 400 lines | 6 (`executeMoveAction` 1,667, `evaluateRuleBlock` 1,063, `runTurn` 793, `evaluateCondition` 483, DMBattlePage 1,155, TrainerBattlePanel 903) | 0 over 400 | `$TMPDIR/cl/funcs.py` (top-level declaration sizes) | not measured |
 | Source files over 500 lines (excluding tests) | 23 | ≤ 15 (data files excepted) | `wc -l` | not measured |
-| Tailwind palette classes (`text-yellow-400` …) outside the theme | 197 | 0 | grep `(text\|bg\|border\|from\|to\|ring)-(red\|blue\|…)-[0-9]{3}` | not measured |
-| Raw hex outside `index.css` | 2 (DM colour-picker defaults) | 0 or justified | grep `#[0-9a-f]{3,8}` | not measured |
+| Tailwind palette classes (`text-yellow-400` …) outside the theme | 197 | 0 | grep `(text\|bg\|border\|from\|to\|ring)-(red\|blue\|…)-[0-9]{3}` | 244 -> 0 at 22748ba |
+| Raw hex outside `index.css` | 2 (DM colour-picker defaults) | 0 or justified | grep `#[0-9a-f]{3,8}` | 2, justified in PROJECT_STANDARDS §6; rgba() in TSX 6 -> 0 |
 | `any` (excluding tests) | 1,218 (PROJECT_STANDARDS says "about 800") | don't grow it; fix the number in §8 | grep | not measured |
 
 The scanner (`names.py`) normalises every string literal in `src/engine` (excluding `data/`), `src/pages` and
