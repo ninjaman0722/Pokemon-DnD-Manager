@@ -60,7 +60,7 @@ export function MovePicker({ pkmn, session, transformOn, onToggleTransform, isLo
                   {detail?.name || m.replace(/-/g, ' ')} {isLocked && <strong className="text-[var(--color-danger)] text-xs font-normal">🔒 {blockedBy}</strong>}
                 </Typography>
                 {detail && (
-                  <Typography component="span" className="text-[9px] font-black uppercase px-2 py-0.5 rounded border tracking-widest bg-[var(--bg-surface)]/20 text-[var(--text-core)] border-[var(--border-subtle)]/30">
+                  <Typography component="span" className="text-[10px] font-black uppercase px-2 py-0.5 rounded border tracking-widest bg-[var(--bg-surface)]/20 text-[var(--text-core)] border-[var(--border-subtle)]/30">
                     {detail.type}
                   </Typography>
                 )}
@@ -118,7 +118,7 @@ export function SwitchPanel({ party, activePokemonIds, onSwitchIn, onSummary }: 
                   <Typography component="span" className="capitalize font-bold text-xs leading-none truncate block mb-1">
                     {p.name}
                   </Typography>
-                  <Typography component="span" className="text-[10px] font-mono opacity-50 block leading-none">
+                  <Typography component="span" color="subtle" className="text-[10px] font-mono block leading-none">
                     HP: {p.current_hp}/{p.max_hp}
                   </Typography>
                 </div>
@@ -126,11 +126,11 @@ export function SwitchPanel({ party, activePokemonIds, onSwitchIn, onSummary }: 
               
               <div className="flex items-center gap-2">
                 {isActiveOnField ? (
-                  <Typography component="span" className="text-[9px] font-black text-[var(--color-success)] bg-[var(--color-success)]/40 border border-[var(--color-success)]/20 px-2 py-1 rounded uppercase tracking-wider">
+                  <Typography component="span" className="text-[10px] font-black text-[var(--text-core)] bg-[var(--color-success)]/20 border border-[var(--color-success)] px-2 py-1 rounded uppercase tracking-wider">
                     ON FIELD
                   </Typography>
                 ) : isFaint ? (
-                  <Typography component="span" className="text-[9px] font-black text-[var(--color-danger)] bg-[var(--color-danger)]/40 border border-[var(--color-danger)]/20 px-2 py-1 rounded uppercase tracking-wider">
+                  <Typography component="span" className="text-[10px] font-black text-[var(--text-core)] bg-[var(--color-danger)]/20 border border-[var(--color-danger)] px-2 py-1 rounded uppercase tracking-wider">
                     FAINTED
                   </Typography>
                 ) : (
@@ -138,7 +138,7 @@ export function SwitchPanel({ party, activePokemonIds, onSwitchIn, onSummary }: 
                     variant="primary"
                     size="sm"
                     onClick={() => onSwitchIn(p.id)}
-                    className="text-[10px] font-bold py-1.5 px-3 uppercase tracking-wider"
+                    className="text-xs font-bold px-3 uppercase tracking-wider"
                   >
                     Switch In
                   </Button>
@@ -149,7 +149,7 @@ export function SwitchPanel({ party, activePokemonIds, onSwitchIn, onSummary }: 
                     variant="ghost"
                     size="sm"
                     onClick={() => onSummary(p.id)}
-                    className="text-[10px] font-bold py-1.5 px-2 bg-transparent text-[var(--color-primary)] hover:underline border-none"
+                    className="text-xs font-bold px-2 text-[var(--color-primary)] hover:underline"
                   >
                     Summary
                   </Button>
@@ -203,7 +203,7 @@ export function BagPanel({ inventory, onUse }: BagPanelProps) {
                 variant="primary"
                 size="sm"
                 onClick={() => onUse(item.id)}
-                className="text-[10px] font-bold py-1.5 px-3 uppercase tracking-wider shrink-0"
+                className="text-xs font-bold px-3 uppercase tracking-wider shrink-0"
               >
                 Use
               </Button>
@@ -227,7 +227,7 @@ export function RunPanel({ onCancel, onConfirm }: { onCancel: () => void; onConf
       <Typography variant="body" className="text-sm">
         Are you sure you want to attempt to flee from this battle?
       </Typography>
-      <Typography variant="caption" color="subtle" className="text-[10px] leading-normal block max-w-xs mx-auto">
+      <Typography variant="caption" color="subtle" className="leading-normal block max-w-xs mx-auto">
         Note: Running will notify the DM, who will decide if you escape successfully based on abilities, held items, and speed.
       </Typography>
       <div className="flex justify-center gap-3 pt-2">

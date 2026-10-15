@@ -146,10 +146,9 @@ export const HoverSummarySidebar: React.FC<HoverSummarySidebarProps> = ({ hovere
           /* ==========================================
              ORIGINAL EMPTY STATE (TWEAKED TEXT)
              ========================================== */
-          <div className="flex flex-col items-center justify-center h-full text-[var(--text-subtle)] opacity-50 space-y-4 pt-10">
-            <Search size={48} className="opacity-50" />
-            {/* Tweak: Changed "Hover Pokémon" to "Hover an entity" since it now handles both items and pokemon */}
-            <Typography variant="body" className="text-sm font-bold uppercase tracking-widest text-center">Hover an entity<br />to view details</Typography>
+          <div className="flex flex-col items-center justify-center h-full text-[var(--text-subtle)] space-y-4 pt-10">
+            <Search size={48} className="opacity-50" aria-hidden="true" />
+            <Typography variant="body" color="subtle" className="text-sm font-bold uppercase tracking-widest text-center">Hover an entity<br />to view details</Typography>
           </div>
         )}
       </div>

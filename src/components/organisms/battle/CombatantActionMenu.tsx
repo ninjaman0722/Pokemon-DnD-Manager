@@ -57,7 +57,7 @@ export function CombatantActionMenu({
 								await onCancelAction(combatant.id);
 								onClose();
 							}}
-							className="w-full text-xs py-2 bg-[var(--color-danger)]/40 hover:bg-[var(--color-danger)]/60 border-[var(--color-danger)]/50 cursor-pointer text-[var(--color-danger)]"
+							className="w-full text-xs py-2 bg-[var(--color-danger)]/20 hover:bg-[var(--color-danger)]/40 border-[var(--color-danger)] cursor-pointer text-[var(--text-core)]"
 						>
 							Cancel Action
 						</Button>

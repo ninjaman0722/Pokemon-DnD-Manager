@@ -79,7 +79,7 @@ export const BattleActionLog: React.FC<BattleActionLogProps> = ({
             </div>
           ))}
           {actionLog.length === 0 && (
-            <div className="text-center opacity-40 italic mt-10"><Typography>No actions logged yet...</Typography></div>
+            <div className="text-center italic mt-10"><Typography color="subtle">No actions logged yet...</Typography></div>
           )}
         </div>
       </div>
