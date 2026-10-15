@@ -189,7 +189,7 @@ describe('TrainerBattlePage Integration', () => {
     expect(screen.getByText('Indigo Plateau')).toBeDefined();
     
     // Check LIVE BATTLE tag
-    expect(screen.getByText('● LIVE BATTLE')).toBeDefined();
+    expect(screen.getByText(/LIVE BATTLE/)).toBeDefined();
     
     // Click Party Tab to view active party
     fireEvent.click(screen.getByRole('button', { name: /Party/i }));

@@ -57,7 +57,8 @@ export function useTurnExecution({ roomId, session, activeCombatants, combatants
       const formattedLogs = resolutionResult.logs.map(text => ({ time: timestamp, text }));
       setActionLog(prev => [...formattedLogs, ...prev]);
 
-      await updateSession(roomId!, resolutionResult.sessionUpdates);
+      // last_round_log: the players' battle screen shows what happened (the DM's log is local state).
+      await updateSession(roomId!, { ...resolutionResult.sessionUpdates, last_round_log: resolutionResult.logs });
 
       setDmOverrides({});
       setShowResolutionModal(false);

@@ -86,6 +86,7 @@ vi.mock('../../hooks/useFirebaseCollection', () => ({
 
 // Mock Firebase db
 vi.mock('../../firebase/db', () => ({
+  getCustomList: vi.fn(() => Promise.resolve([])),
   subscribeToDocument: vi.fn((...args: any[]) => {
     const callback = args[2];
     // Call the callback immediately with a mock session

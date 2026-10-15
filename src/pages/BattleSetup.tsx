@@ -45,8 +45,11 @@ const BattleSetup: React.FC = () => {
   const activeSlotsCount = Math.max(1, playerTrainerIds.length, opponentTrainerIds.length);
 
   // Fetch Data
-  const { data: trainers } = useFirebaseCollection<Trainer>('trainers');
-  const { data: pokemonInstances } = useFirebaseCollection<PokemonInstance>('pokemon_instances');
+  // Only this campaign's trainers and Pokémon (the room id is the campaign id); unfiltered, the setup
+  // offered every campaign's trainers, and a foe from another campaign is invisible to the players.
+  const campaignFilter = { field: 'campaign_id', operator: '==', value: roomId || '___none___' };
+  const { data: trainers } = useFirebaseCollection<Trainer>('trainers', undefined, campaignFilter);
+  const { data: pokemonInstances } = useFirebaseCollection<PokemonInstance>('pokemon_instances', undefined, campaignFilter);
 
   // Helper function to distribute starting active slots round-robin across selected trainers in party order
   const autoSelectRosters = () => {
@@ -118,6 +121,7 @@ const BattleSetup: React.FC = () => {
       
       // 2. Inject the selected combatants into the session state
       await updateSession(roomId, {
+        campaign_id: roomId,
         playerTeamIds,
         opponentTeamIds,
         playerTrainerIds,

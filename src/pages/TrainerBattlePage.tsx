@@ -33,7 +33,8 @@ const TrainerBattlePage: React.FC = () => {
   const [sessionLoading, setSessionLoading] = useState(isLive);
   const [sessionError, setSessionError] = useState<any>(null);
 
-  const campaignId = isLive ? (session?.campaign_id || '') : (searchParams.get('campaignId') || '');
+  // A battle session's id is its campaign's id (BattleSetup launches /dm/setup/<campaignId>).
+  const campaignId = isLive ? (session?.campaign_id || roomId || '') : (searchParams.get('campaignId') || '');
 
 
   const [activeTab, setActiveTab] = useState<'BATTLE' | 'PARTY' | 'BAG' | 'PC' | 'PROFILE'>(isLive ? 'BATTLE' : 'PARTY');
@@ -62,6 +63,8 @@ const TrainerBattlePage: React.FC = () => {
   }, [roomId]);
 
   const { data: campaign, loading: campLoading, error: campError } = useFirebaseSync<Campaign>('campaigns', campaignId || '');
+  // A campaign's battle session id is the campaign id; offline, it tells the player a battle is live.
+  const { data: liveSession } = useFirebaseSync<{ combat_active?: boolean }>('sessions', isLive ? '' : campaignId);
 
   const { data: trainers, loading: trainersLoading, error: trainersError } = useFirebaseCollection<Trainer>(
     'trainers', undefined, campaignId ? { field: 'campaign_id', operator: '==', value: campaignId } : { field: 'campaign_id', operator: '==', value: '___loading___' }
@@ -227,21 +230,27 @@ const TrainerBattlePage: React.FC = () => {
           <Typography variant="h2" className="text-lg text-transparent bg-clip-text bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary)]">
             {campaign?.name || "Campaign"}
           </Typography>
-          <Typography variant="caption" className="font-medium mt-0.5 block text-[10px]">
-            {isLive ? <strong className="text-[var(--color-hp-high)] font-bold animate-pulse">● LIVE BATTLE</strong> : "Offline Prep"}
+          <Typography variant="caption" className="font-medium mt-0.5 block">
+            {isLive ? <strong className="text-[var(--color-hp-high)] font-bold"><span className="animate-pulse" aria-hidden="true">●</span> LIVE BATTLE</strong> : "Offline Prep"}
           </Typography>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-1">
+          {!isLive && liveSession?.combat_active && (
+            <Button variant="primary" size="sm" className="mr-1" onClick={() => navigate(`/trainer/${campaignId}`)}>
+              <Swords size={16} /> Join Battle
+            </Button>
+          )}
           <button 
             onClick={() => navigate(`/compendium?campaignId=${campaignId}`)}
             title="Open Compendium"
-            className="text-[var(--text-subtle)] hover:text-[var(--text-core)] hover:text-[var(--color-primary)] transition-all cursor-pointer p-1"
+            aria-label="Open Compendium"
+            className="text-[var(--text-subtle)] hover:text-[var(--color-primary)] transition-all cursor-pointer w-11 h-11 flex items-center justify-center"
           >
             <BookOpen size={20} />
           </button>
           <button aria-label="Leave battle" 
             onClick={() => navigate('/')} 
-            className="text-[var(--text-subtle)] hover:text-[var(--text-core)] hover:text-[var(--color-hp-low)] transition-all cursor-pointer p-1"
+            className="text-[var(--text-subtle)] hover:text-[var(--color-hp-low)] transition-all cursor-pointer w-11 h-11 flex items-center justify-center"
           >
             <LogOut size={20} />
           </button>
@@ -249,11 +258,11 @@ const TrainerBattlePage: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className={`flex-grow p-4 w-full flex flex-col ${isBattleTabActive ? 'max-w-none px-0 pb-0 overflow-hidden' : 'max-w-lg mx-auto pb-0'}`}>
+      <main className={`flex-grow p-4 w-full flex flex-col ${isBattleTabActive ? 'max-w-none px-0 pb-0 overflow-y-auto' : 'max-w-lg mx-auto pb-0'}`}>
 
         {activeTab === 'BATTLE' && isLive && (
           <ErrorBoundary>
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-300 flex-1 flex flex-col overflow-hidden">
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-300 flex-1 flex flex-col">
               <TrainerBattlePanel
                 roomId={roomId}
                 myTrainer={myTrainer}

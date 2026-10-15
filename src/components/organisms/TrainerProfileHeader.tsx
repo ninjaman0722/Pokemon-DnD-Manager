@@ -2,6 +2,7 @@ import React from 'react';
 import { Crown, Shield, Edit3, Star, Box, Backpack } from 'lucide-react';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
+import { Select } from '../atoms/Select';
 import { NumberInput } from '../atoms/NumberInput';
 import { Typography } from '../atoms/Typography';
 import type { Trainer } from '../../schema';
@@ -15,6 +16,8 @@ interface TrainerProfileHeaderProps {
   handleSaveProfile: () => void;
   rosterView: 'ROSTER' | 'BOX' | 'BAG';
   setRosterView: (view: 'ROSTER' | 'BOX' | 'BAG') => void;
+  /** uids of the players who joined the campaign. */
+  playerIds?: string[];
 }
 
 export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
@@ -25,7 +28,8 @@ export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
   setEditForm,
   handleSaveProfile,
   rosterView,
-  setRosterView
+  setRosterView,
+  playerIds = []
 }) => {
   return (
     <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-panel)]/50 p-6 relative">
@@ -75,13 +79,20 @@ export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
               />
             </div>
             <div>
-              <Typography variant="label" className="mb-1 block" title="To link this trainer to a player's account.">Player Username</Typography>
-              <Input 
-                type="text" 
+              <Typography variant="label" className="mb-1 block">Player Account</Typography>
+              {/* firestore.rules only let a player edit a trainer whose user_id is their uid, so link by
+                  the uid of a player who joined the campaign (they see their ID in the lobby). */}
+              <Select
+                aria-label="Player account"
                 value={editForm.user_id}
                 onChange={(e) => setEditForm(prev => ({ ...prev, user_id: e.target.value }))}
-                placeholder="Leave blank for NPCs"
-              />
+              >
+                <option value="">None (NPC)</option>
+                {playerIds.map(id => <option key={id} value={id}>Player ID {id}</option>)}
+                {editForm.user_id && !playerIds.includes(editForm.user_id) && (
+                  <option value={editForm.user_id}>{editForm.user_id} (read-only link)</option>
+                )}
+              </Select>
             </div>
           </div>
         </div>

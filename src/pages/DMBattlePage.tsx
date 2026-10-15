@@ -68,7 +68,8 @@ export default function DMBattlePage() {
   const { data: allPokemon, error: pokemonError } = useFirebaseCollection<PokemonInstance>('pokemon_instances');
   const { data: trainers = [], error: trainersError } = useFirebaseCollection<Trainer>('trainers');
 
-  const customAbilities = useCustomAbilities(session?.campaign_id);
+  // The session id is the campaign id (older sessions carry no campaign_id).
+  const customAbilities = useCustomAbilities(session?.campaign_id || roomId);
 
   const [actionLog, setActionLog] = useState<{time: string, text: string}[]>([]);
   const [activeIntercept, setActiveIntercept] = useState<InterceptAction | null>(null);
@@ -695,7 +696,7 @@ export default function DMBattlePage() {
                     );
                   })}
                 </div>
-                <div className="text-[10px] opacity-50 font-mono tracking-wider uppercase pr-2 shrink-0">
+                <div className="text-xs text-[var(--text-subtle)] font-mono tracking-wider uppercase pr-2 shrink-0">
                   Round {session.round || 1}
                 </div>
               </div>
