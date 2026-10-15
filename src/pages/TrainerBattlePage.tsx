@@ -345,7 +345,7 @@ const TrainerBattlePage: React.FC = () => {
 
                 <div className="flex items-center gap-4 mb-6 pt-2">
                   <div className="w-16 h-16 bg-[var(--bg-surface)] shadow-inner rounded-full flex items-center justify-center border-2 border-[var(--border-subtle)]">
-                    <User size={32} className="opacity-50" />
+                    <User size={32} className="text-[var(--text-subtle)]" aria-hidden />
                   </div>
                   <div>
                     <Typography variant="h2">{myTrainer.name}</Typography>
@@ -364,8 +364,8 @@ const TrainerBattlePage: React.FC = () => {
                   <Typography variant="label" className="mb-3 border-b border-[var(--border-subtle)] pb-2 block">Gym Badges</Typography>
                   <div className="grid grid-cols-4 gap-4">
                     {Array.from({ length: 8 }).map((_, i) => (
-                      <div key={i} className="aspect-square bg-[var(--bg-surface)] shadow-inner rounded-full border-2 border-dashed border-[var(--border-subtle)] flex items-center justify-center opacity-30">
-                        ?
+                      <div key={i} role="img" aria-label={`Badge ${i + 1}: not earned yet`} className="aspect-square bg-[var(--bg-surface)] shadow-inner rounded-full border-2 border-dashed border-[var(--text-subtle)] flex items-center justify-center">
+                        <Typography component="span" className="text-lg font-bold text-[var(--text-subtle)]" aria-hidden>?</Typography>
                       </div>
                     ))}
                   </div>
