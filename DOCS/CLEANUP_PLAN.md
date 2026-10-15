@@ -13,7 +13,7 @@ Nothing below repeats a finding from it that has been fixed.
 
 Behaviour must not change unless an item says it is a bug fix.
 
-## Progress (Oct 14, 2026: Waves 1 and 2 done, Wave 3 3.1-3.12 done; commits 4c27e1a..84dc7c0 on top of 3c20498)
+## Progress (Oct 14, 2026: Waves 1-3 done, Wave 4 4.1-4.7 done and 4.8 partly; see the Wave 4 bullet)
 
 Full suite at 84dc7c0: 1,786 passed; the only failures are the 38 baseline ones (useThemeStore,
 storybook-runner). tsc 0 errors, `npm run build` passes, `npm run test:rules` 8/8. Not pushed, unsigned
@@ -103,10 +103,49 @@ storybook-runner). tsc 0 errors, `npm run build` passes, `npm run test:rules` 8/
       while the campaign is open; removing it puts the official one back (it used to delete it for the session).
       Environment Forge's unused "Lair Action" category is gone.
     - 3.12 (homebrew only): a saved aura of 1.33 is exactly 1.33 now (was silently 5448/4096).
-- **Next:** Wave 4 (file splits; 4.2 executeMoveAction first), then 4.8 (shrink the preview, Kendon answer 2,
-  which also removes its berry-cure table from 3.8). 3.13 stays opportunistic. Known gaps from Wave 3: a homebrew
-  *species* has no editor field for `tags` (check_species_tag reads instance `tags`); the remaining official balls
-  (Net, Dusk, Timer...) have no catch rules yet (a DM can add them in Item Forge).
+- **Wave 4: 4.1-4.7 done (pure moves), 4.8 parts 1-2 done; commits c9bd869..(this doc commit) on top of 11fc1f6.**
+  Full suite: 1,805 passed, the 38 baseline failures only; tsc 0; `npm run build` passes. The splits were generated
+  from the TypeScript AST (statement bodies moved verbatim, only control flow rewritten), callers import the new
+  modules (no re-exports), and madge still shows one cycle group (CombatantProperties / DamageCalculator / the rule
+  engine; the data files, ruleHelpers and triggers left it).
+  - 4.2 c9bd869: executeMoveAction -> turn/{moveRun, movePreparation, moveSetup, hitSteps, moveDamage, afterHit,
+    afterMove}.ts (the cut-off agent's branch, reviewed: every early exit maps to a returned signal, the shared lets
+    live on the HitLoop object). One divergence fixed: the target's log name is taken before the hit again
+    (HitInfo.targetLogName; a form change during the hit renamed an unnamed target in that hit's logs).
+  - 4.1 67d6fb8 + b939c47: RuleEvaluator -> ruleBasics, formula, conditions (CONDITION_CHECKS map), actions/<kind>.ts
+    (ACTION_HANDLERS, one handler per action id); ENGINE_EVENTS / ENGINE_CONDITIONS in RuleDictionary. Both maps look
+    ids up with Object.hasOwn, so a stored id like 'constructor' fails closed as the switch did. ActionReaders.test:
+    every handler id must be a RuleDictionary action.
+  - 4.3 eda4401: runTurn -> turn/{turnState, turnActions, residuals, turnEnd}.ts (9-line orchestrator).
+  - 4.4 6313563: CombatantProperties -> rules/propertyActions, damageModifiers, immunity, priorityCrit.
+  - 4.5 efc7ac6: DMBattlePage -> hooks/useTurnExecution + organisms/battle/FieldControls.
+  - 4.6 1a73503: TrainerBattlePanel's command tabs -> organisms/battle/TrainerActionTabs (MovePicker, SwitchPanel,
+    BagPanel, RunPanel).
+  - 4.7 0e3c17f: utils/pokeApi.ts -> utils/pokeApi/{cache, moves, pokemon, items, evolution}.ts (9 tests' vi.mock
+    paths follow).
+  - 4.8 06c1e1c: the preview's Berry -> cure table is gone; it runs the held Berry's on_update rules (as the
+    resolver's Update event does). aa05f62: its contact-ability table is gone; it reads the target's on_attack_hit
+    apply_status rules. **Behaviour changes (Kendon answer 2, parity):** Persim Berry cures confusion in the preview,
+    Cute Charm infatuates (the table said 'Confused'), homebrew status Berries and contact abilities count.
+  - Functions over 400 lines: 0 in `src/engine` (executeMoveAction, evaluateRuleBlock, evaluateCondition and runTurn
+    were 1,667 / 1,092 / 506 / 754). Left: UI components (DMBattlePage 751, Compendium 724, PokemonCombatCard 691,
+    TrainerBattlePanel 641, PCBoxGrid 625, ...), mostly JSX.
+- **Next: 4.8 part 3, the rest of the preview shrink (Kendon answer 2).** Traced, not done: the preview does more
+  than display. resolveTurn takes its *order* from calculateTurnPreview, and that order is re-sorted after each
+  simulated action using the preview's own simulation (Berries eaten, statuses from hits, Unburden), so the
+  simulation cannot simply be deleted. Plan:
+  1. Move the gen 8+ re-sort into the resolver (turn/turnActions: re-sort the remaining actions by the real
+     getInitiativeScore after each action, keeping call_forward / Round), and let the preview return only the
+     initial order and targets.
+  2. Give resolveTurn a per-action result (immobilised / ate a Berry / per hit: target, damage, crit, miss, fizzle,
+     delayed, weather failure, drawn by) and show it from dryRunTurn; get the damage range by a second dry run with
+     the unanswered damage rolls at 85.
+  3. Then delete the preview's pre-move checks (sleep, paralysis, freeze, confusion, love) and damage code. Pin the
+     current displays first: TurnPreviewCalculator.test, ConfusionDamage, WeatherTerrainDamage, MultiHitAllocation,
+     Wave6Shortcuts, TurnPlayback and the TurnResolutionModal tests cover most of them.
+  Then Wave 5. 3.13 stays opportunistic. Known gaps from Wave 3: a homebrew *species* has no editor field for `tags`
+  (check_species_tag reads instance `tags`); the remaining official balls (Net, Dusk, Timer...) have no catch rules
+  yet (a DM can add them in Item Forge).
 - **Registry snapshot recipe:** a throwaway vitest file plus a config outside the repo, e.g.
   `{ root: <repo>, test: { environment: 'node', include: ['<tmp>/*.test.ts'] } }`. It imports the registries by
   absolute path and compares `JSON.stringify` with a saved copy (`SNAP_WRITE=1` rewrites the copy). The same setup
@@ -608,7 +647,7 @@ balls is not.)
 ## Wave 4: file splits and structure
 
 Each item is a pure move or extract: no logic edits in the same commit. Test with `tsc -b`, the full suite and a
-circular-import check (`npx madge --circular src/engine`).
+circular-import check (`npx madge --circular --extensions ts src/engine`).
 
 **4.1 `rules/RuleEvaluator.ts` (2,767 lines, 173 KB).**
 - `evaluateRuleBlock` is one 1,063-line `switch` with 116 cases (`:1207`).

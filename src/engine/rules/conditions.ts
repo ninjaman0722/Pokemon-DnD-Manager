@@ -99,7 +99,7 @@ interface ConditionArgs {
 }
 
 /** Every condition id the engine understands, by id (RuleDictionary CONDITIONS offers them to the builder). */
-export const CONDITION_CHECKS: Record<string, (c: ConditionArgs) => boolean> = {
+const CONDITION_CHECKS: Record<string, (c: ConditionArgs) => boolean> = {
   check_type: ({ params, op, subject }) => {
   const resolved = subject();
   if (!resolved) return false;

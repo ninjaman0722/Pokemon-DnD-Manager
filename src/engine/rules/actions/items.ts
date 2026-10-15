@@ -25,7 +25,7 @@ import { rollFor } from '../../rolls';
  * `eater` eats `item` now (PS pokemon.eatItem(true) / Fling / Teatime): the Berry's own rules run for it without
  * their HP threshold, and without using up the eater's own item; PS ateBerry is set.
  */
-export function eatBerry(evaluateRuleBlock: BlockEvaluator, item: string, eater: any, context: EvaluationContext, result: RuleExecutionResult) {
+function eatBerry(evaluateRuleBlock: BlockEvaluator, item: string, eater: any, context: EvaluationContext, result: RuleExecutionResult) {
   eater.ate_berry = true;
   const rules = getItemTriggers({ held_item_id: item }).filter((r: any) => ['on_hp_drops_below', 'on_update'].includes(r.event?.id))
     .map((r: any) => ({ ...r, conditions: (r.conditions || []).filter((c: any) => c.id !== 'check_hp_percent'), actions: (r.actions || []).filter((a: any) => a.id !== 'consume_held_item') }));
