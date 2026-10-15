@@ -1,6 +1,6 @@
 import { calculateBaseRawDamage, calculateConfusionDamage, weatherBlocksMove } from './DamageCalculator';
 import { berryBlocked, getEffectiveSpeed, getInitiativeScore, getFractionalPriority } from './turnOrder';
-import { getItemTriggers } from './rules/triggers';
+import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
 import { runRules } from './rules/RuleEvaluator';
 import { moveSecondaryStatuses } from './ShowdownMoveRules';
 import { toPsId, withShowdownData } from './psMoves';
@@ -83,13 +83,14 @@ function simulateHitStatuses(actor: any, target: any, move: any, moveName: strin
     if (dmOverrides[secondaryRollKey(actor.id, move.name || moveName, target.id, index)] === true) addStatus(target, status);
   }
 
-  const targetAbility = (target.ability_id || '').toLowerCase().replace(/[^a-z]/g, '');
+  // A contact ability's status on the attacker (Static, Flame Body, Effect Spore...: the target's own on_attack_hit
+  // apply_status rules, official or homebrew), when the DM answered its roll (the resolver's key, rules/actions/status)
+  const targetAbility = target.ability_id || target.custom_ability?.name || target.ability?.name || '';
   if (!moveHasFlag(move, 'contact') || !targetAbility) return;
-  const contactStatuses: Record<string, string[]> = {
-    static: ['Paralyzed'], flamebody: ['Burned'], poisonpoint: ['Poisoned'], cutecharm: ['Confused'],
-    effectspore: ['Poisoned', 'Paralyzed', 'Asleep']
-  };
-  for (const status of contactStatuses[targetAbility] || []) {
+  const contactStatuses = getAbilityTriggers(target).filter((r: any) => r.event?.id === 'on_attack_hit')
+    .flatMap((r: any) => r.actions || []).filter((a: any) => a.id === 'apply_status' && a.parameters?.target === 'attacker')
+    .flatMap((a: any) => (a.parameters?.status_name ? [String(a.parameters.status_name)] : []));
+  for (const status of contactStatuses) {
     if (dmOverrides[getAbilityStatusOverrideKey(targetAbility, status, target.id, actor.id)] === true) addStatus(actor, status);
   }
 }

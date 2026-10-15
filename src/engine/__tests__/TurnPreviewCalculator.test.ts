@@ -155,6 +155,22 @@ describe('TurnPreviewCalculator Engine', () => {
     }
   });
 
+  it('homebrew: a contact ability built from rules (on_attack_hit apply_status on the attacker) shows in later hits (Hex doubles)', () => {
+    // CLEANUP_PLAN 4.8: the preview reads the target's own contact-status rules, not a table of official names
+    const hex = { name: 'hex', power: 65, accuracy: 100, type: 'ghost', category: 'special' };
+    const burnOnContact = { name: 'Ember Hide', triggers: [{ event: { id: 'on_attack_hit', parameters: { owner: 'Target' } },
+      conditions: [{ id: 'check_move_flag', parameters: { operator: 'Equal To', flag_value: 'contact' } }],
+      actions: [{ id: 'apply_status', parameters: { target: 'attacker', status_name: 'burned', chance: 30, is_secondary: false } }] }] };
+    const holder = { ...pika, side: 'player', ability_id: 'homebrew', custom_ability: burnOnContact };
+    const attacker = { ...eevee, side: 'opponent', types: ['water'], base_stats: { ...eevee.base_stats, speed: 200 } };
+    const ghost = { ...pika, id: 'ghost', name: 'Ghost', side: 'player', ability_id: 'none', base_stats: { ...pika.base_stats, speed: 10 }, moves_details: { hex } };
+    const actions = { ...fightPika, ghost: { pokemonId: 'ghost', type: 'FIGHT' as const, moveName: 'hex', targetIds: ['eevee'] } };
+    const hexDamage = (answers: Record<string, any>) => calculateTurnPreview([holder, attacker, ghost], actions, false, answers)
+      .previewActions.find(p => p.pokemonId === 'ghost')!.targetResolutions[0].expectedDamage;
+    const plain = hexDamage({});
+    expect(hexDamage({ willTriggerAbilityStatus_homebrew_burned_pika_on_eevee: true })).toBeGreaterThan(plain * 1.8);
+  });
+
   it('should generate previews for multi-target / AoE moves hitting multiple targets', () => {
     const targetA = { ...pika, id: 'targetA', name: 'Pikachu A' };
     const targetB = { ...eevee, id: 'targetB', name: 'Eevee B' };
