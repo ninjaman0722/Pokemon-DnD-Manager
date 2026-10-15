@@ -127,4 +127,15 @@ describe('EvolutionWizardModal', () => {
       expect(screen.getByText('No available evolutions.')).toBeDefined();
     });
   });
+
+  it('passes the new species\' weight, height and stats on, and keeps the ability slot (hidden stays hidden)', async () => {
+    (fetchPokemonData as any).mockResolvedValue({ species_id: 'raichu', name: 'raichu', sprite_url: '', sprites: {}, types: ['Electric'],
+      base_stats: { hp: 60 }, ability_id: 'static', height: 8, weight: 30, max_hp: 100,
+      available_abilities: [{ name: 'static', is_hidden: false }, { name: 'lightning-rod', is_hidden: true }] });
+    const hidden = { ...dummyPokemon, ability_id: 'lightning-rod', available_abilities: [{ name: 'static' }, { name: 'lightning-rod' }] };
+    render(<EvolutionWizardModal isOpen={true} onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={hidden} timeOfDay="day" weather="clear" gender="Male" isShiny={false} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Evolve into/i }));
+    await waitFor(() => expect(onEvolveMock).toHaveBeenCalled());
+    expect(onEvolveMock.mock.calls[0][0]).toMatchObject({ weight: 30, height: 8, max_hp: 100, current_hp: 100, ability_id: 'lightning-rod' });
+  });
 });

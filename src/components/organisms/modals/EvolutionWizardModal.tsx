@@ -8,6 +8,7 @@ import { Modal } from '../../atoms/Modal';
 import { Typography } from '../../atoms/Typography';
 import { Button } from '../../atoms/Button';
 import { Card } from '../../atoms/Card';
+import { showAlert } from '../../../store/zustand/useDialogStore';
 
 interface EvolutionWizardModalProps {
   pokemon: PokemonInstance;
@@ -18,6 +19,12 @@ interface EvolutionWizardModalProps {
   onEvolve: (evolvedData: Partial<PokemonInstance>) => void;
   gender: 'Male' | 'Female' | 'Genderless';
   isShiny: boolean;
+}
+
+/** The evolved species' ability in the same slot as the current one (slot = index in available_abilities). */
+export function sameAbilitySlot(pokemon: Partial<PokemonInstance>, evolved: { ability_id?: string; available_abilities?: { name: string }[] }): string {
+  const slot = (pokemon.available_abilities || []).findIndex((a: any) => a?.name === pokemon.ability_id);
+  return (slot >= 0 && evolved.available_abilities?.[slot]?.name) || evolved.ability_id || '';
 }
 
 const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, timeOfDay, weather, isOpen, onClose, onEvolve, gender, isShiny }) => {
@@ -53,7 +60,8 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
         types: newData.types,
         base_stats: newData.base_stats,
         available_abilities: newData.available_abilities,
-        ability_id: newData.ability_id,
+        // The ability keeps its slot (first / second / hidden), as in the games; a species without that slot gets its default
+        ability_id: sameAbilitySlot(pokemon, newData),
         height: newData.height,
         weight: newData.weight,
         // A homebrew species' own special transformations (Mega / signature) follow the species
@@ -67,6 +75,7 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
       onClose();
     } catch (err) {
       console.error("Failed to evolve", err);
+      await showAlert(`Couldn't load the data for ${newSpeciesName.replace(/-/g, ' ')}, so ${pokemon.nickname || pokemon.name} didn't evolve. ${err instanceof Error ? err.message : ''}`.trim(), 'Evolution failed');
     } finally {
       setEvolvingTo(null);
     }
@@ -85,7 +94,7 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
         Evolution Ready!
       </Typography>
       <Typography variant="body" color="subtle" className="mt-2 font-medium">
-        Select a valid evolution path for {pokemon.nickname || pokemon.name}.
+        Select a valid evolution path for <strong className="capitalize">{pokemon.nickname || pokemon.name}</strong>.
       </Typography>
     </div>
   );
@@ -233,7 +242,7 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
                       variant="primary"
                       onClick={() => handleEvolve(opt.species)}
                       disabled={evolvingTo !== null}
-                      className="py-3"
+                      className="py-3 capitalize"
                     >
                       {evolvingTo === opt.species ? (
                         <><Loader2 size={18} className="animate-spin" /> Evolving...</>
