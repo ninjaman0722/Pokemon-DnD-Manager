@@ -93,7 +93,9 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
 
     // Every action id is a handler in rules/actions/<kind>.ts; anything else is a passive property read by
     // CombatantProperties, not an effect to run here.
-    ACTION_HANDLERS[action.id]?.({ action, params, targets, user, userName, context, result, evaluateRuleBlock });
+    if (Object.hasOwn(ACTION_HANDLERS, action.id)) {
+      ACTION_HANDLERS[action.id]({ action, params, targets, user, userName, context, result, evaluateRuleBlock });
+    }
   }
 
   return result;

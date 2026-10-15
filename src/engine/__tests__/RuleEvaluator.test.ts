@@ -84,6 +84,19 @@ describe('RuleEvaluator - Phase 5.4 Rule Engine', () => {
       expect(res.damageDealt[0].isFlat).toBe(true);
     });
 
+    it('stored ids naming Object.prototype members fail closed: no condition passes, no action runs', () => {
+      // The condition checks and action handlers are maps keyed by id; a homebrew id like 'constructor' must not
+      // reach an inherited member (an unknown condition id fails closed, an unknown action does nothing)
+      const deal = { id: 'deal_damage', parameters: { target: 'target', damage_type: 'Flat HP', amount: '10' } };
+      for (const id of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+        const gated = evaluateRuleBlock({ event: { id: 'on_turn_start' }, conditions: [{ id, parameters: {} }], actions: [deal] } as any,
+          mockUser, { battleEngine: null, target: mockTarget } as any);
+        expect(gated.damageDealt).toEqual([]);
+        expect(() => evaluateRuleBlock({ event: { id: 'on_turn_start' }, conditions: [], actions: [{ id, parameters: {} }] } as any,
+          mockUser, { battleEngine: null, target: mockTarget } as any)).not.toThrow();
+      }
+    });
+
     it('should block actions if conditions are not met', () => {
       const ruleBlock = {
         event: { id: 'on_turn_start' },
