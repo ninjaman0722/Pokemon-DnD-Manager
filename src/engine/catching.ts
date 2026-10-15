@@ -2,7 +2,9 @@
 // a deliberate difference from PS, which has no catching); a ball only supplies its multiplier, a catch-rate modifier
 // (Heavy Ball) or an auto-catch.
 import { ItemMechanics, POKE_BALLS } from './data/items';
-import { evaluateAllConditions, evaluateFormula, type Rule } from './rules/RuleEvaluator';
+import { evaluateAllConditions } from './rules/conditions';
+import { evaluateFormula } from './rules/formula';
+import type { Rule } from './rules/ruleBasics';
 
 export interface BallCatch {
   multiplier: number;

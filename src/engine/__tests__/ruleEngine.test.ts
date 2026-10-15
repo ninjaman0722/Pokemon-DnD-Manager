@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { runRules, broadcastBattleEvent, evaluateAllConditions, type Rule } from '../rules/RuleEvaluator';
+import { runRules, broadcastBattleEvent } from '../rules/RuleEvaluator';
+import { evaluateAllConditions } from '../rules/conditions';
+import type { Rule } from '../rules/ruleBasics';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
 import { ItemMechanics } from '../data/items';
 import { StatusMechanics } from '../data/statuses';

@@ -2,7 +2,7 @@
 // set, 200 max HP, so damage = floor(22 * BP / 50) + 2 at the max roll with no STAB (Normal user, neutral target).
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
-import { evaluateFormula } from '../rules/RuleEvaluator';
+import { evaluateFormula } from '../rules/formula';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const atk = (name: string, type: string, category: string, power: number) => ({ name, type, category, power, accuracy: 100 });

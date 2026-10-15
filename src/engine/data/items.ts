@@ -1,4 +1,4 @@
-import type { Rule } from '../rules/RuleEvaluator';
+import type { Rule } from '../rules/ruleBasics';
 
 // Type-boosting plates, gems-free boosters and incenses: PS data/items.ts charcoal onBasePower chainModify([4915, 4096])
 const typeBooster = (type: string, multiplier: number | string = "4915/4096"): Rule[] => [

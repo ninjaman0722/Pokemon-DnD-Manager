@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { runRules } from '../rules/RuleEvaluator';
-import type { Rule } from '../rules/RuleEvaluator';
+import type { Rule } from '../rules/ruleBasics';
 import * as CombatantProperties from '../CombatantProperties';
 
 // Mock CombatantProperties to control dynamic check outcomes

@@ -1,4 +1,6 @@
-import { evaluateAllConditions, evaluateFormula, broadcastBattleEvent } from './rules/RuleEvaluator';
+import { evaluateAllConditions } from './rules/conditions';
+import { evaluateFormula } from './rules/formula';
+import { broadcastBattleEvent } from './rules/RuleEvaluator';
 import { TrainerSkillMechanics } from './data/skills';
 import { WeatherMechanics, TerrainMechanics, RoomMechanics, sideConditionRules } from './data/fields';
 import { MoveMechanics } from './data/MoveMechanics';
@@ -10,7 +12,7 @@ import psAbilities from './data/psAbilities.json';
 
 const PS_BREAKABLE = new Set<string>(psAbilities.breakable);
 import { getAbilityTriggers, getItemTriggers, abilityHas, statusTriggers } from './rules/triggers';
-import type { Rule } from './rules/RuleEvaluator';
+import type { Rule } from './rules/ruleBasics';
 import { getEffectiveStat, effectiveWeather, parseMultiplier } from './DamageCalculator';
 
 interface TypeInterceptionResult {

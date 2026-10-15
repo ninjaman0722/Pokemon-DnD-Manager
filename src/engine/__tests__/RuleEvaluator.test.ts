@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { evaluateFormula, evaluateRuleBlock, broadcastBattleEvent } from '../rules/RuleEvaluator';
+import { evaluateFormula } from '../rules/formula';
+import { evaluateRuleBlock, broadcastBattleEvent } from '../rules/RuleEvaluator';
 
 describe('RuleEvaluator - Phase 5.4 Rule Engine', () => {
   const mockUser = {

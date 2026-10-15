@@ -1,4 +1,6 @@
-import { broadcastBattleEvent, evaluateAllConditions, itemUsedUp, runRules, suppressingSecondaries } from '../rules/RuleEvaluator';
+import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
+import { evaluateAllConditions, suppressingSecondaries } from '../rules/conditions';
+import { itemUsedUp } from '../rules/actions/shared';
 import {
   abilityLabel,
   checkDynamicProperty,

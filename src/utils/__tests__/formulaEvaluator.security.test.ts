@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { evaluateMathExpression } from '../formulaEvaluator';
-import { evaluateFormula } from '../../engine/rules/RuleEvaluator';
+import { evaluateFormula } from '../../engine/rules/formula';
 
 // Regression for security audit finding formulaEvaluator/non-numeric-env-to-new-Function
 // and lead rule-engine/dice-notation-uncapped-count.

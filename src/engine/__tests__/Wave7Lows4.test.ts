@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { getEffectiveSpeed } from '../turnOrder';
-import { evaluateAllConditions } from '../rules/RuleEvaluator';
+import { evaluateAllConditions } from '../rules/conditions';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100) => ({ name, type, category, power, accuracy, pp: 10 });

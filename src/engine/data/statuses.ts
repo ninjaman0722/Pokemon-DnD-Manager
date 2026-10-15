@@ -1,4 +1,4 @@
-import type { Rule } from '../rules/RuleEvaluator';
+import type { Rule } from '../rules/ruleBasics';
 
 /** How long an official condition lasts (see StatusDurations). */
 export interface StatusDuration {

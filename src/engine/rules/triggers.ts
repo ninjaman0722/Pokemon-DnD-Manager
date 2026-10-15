@@ -1,7 +1,7 @@
 import { AbilityMechanics } from '../data/abilities';
 import { ItemMechanics } from '../data/items';
 import { statusRules } from './ruleHelpers';
-import type { Rule } from './RuleEvaluator';
+import type { Rule } from './ruleBasics';
 
 /**
  * Ability flags older homebrew abilities were saved with whose behaviour is now the official ability's rules

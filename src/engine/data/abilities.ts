@@ -1,4 +1,4 @@
-import type { Rule } from '../rules/RuleEvaluator';
+import type { Rule } from '../rules/ruleBasics';
 
 // PS data/abilities.ts aerilate / galvanize / pixilate / refrigerate: Normal moves become `type` (not the
 // variable-type moves) with a 4915/4096 base-power boost

@@ -1,4 +1,4 @@
-import type { Rule } from '../rules/RuleEvaluator';
+import type { Rule } from '../rules/ruleBasics';
 
 const screenBreak: Rule[] = [
   { event: { id: 'on_try_hit', parameters: {} }, conditions: [], actions: [

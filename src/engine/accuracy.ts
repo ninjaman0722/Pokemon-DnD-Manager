@@ -4,7 +4,8 @@ import { cannotMiss, checkDynamicProperty, getDamageModifiers, getHolderPassives
 import { psModify, chainModifiers } from './DamageCalculator';
 import { getMoveAction } from './turn/TurnShared';
 import { getPsMove } from './psMoves';
-import { evaluateAllConditions, MAX_STAGE } from './rules/RuleEvaluator';
+import { evaluateAllConditions } from './rules/conditions';
+import { MAX_STAGE } from './rules/ruleBasics';
 import { isLockedOn } from './rules/ruleHelpers';
 import { MoveMechanics } from './data/MoveMechanics';
 

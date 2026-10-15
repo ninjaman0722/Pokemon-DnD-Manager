@@ -1,6 +1,7 @@
 import { getPassiveStatModifiers, getDamageModifiers, checkDynamicProperty, getDynamicStabMultiplier, getModifiedMoveType, getMovePassiveParams } from './CombatantProperties';
 import { NATURE_MODIFIERS } from '../utils/constants';
-import { evaluateAllConditions, evaluateFormula, rolledPower } from './rules/RuleEvaluator';
+import { evaluateAllConditions } from './rules/conditions';
+import { evaluateFormula, rolledPower } from './rules/formula';
 import { WeatherMechanics, TerrainMechanics, RoomMechanics, sideConditionRules } from './data/fields';
 import { MoveMechanics } from './data/MoveMechanics';
 import { getTypeMultiplier } from './TypeDictionary';

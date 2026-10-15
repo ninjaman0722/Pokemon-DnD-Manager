@@ -1,4 +1,4 @@
-import type { Rule } from '../rules/RuleEvaluator';
+import type { Rule } from '../rules/ruleBasics';
 
 // PS data/conditions.ts sunnyday / raindance onWeatherModifyDamage: `type` moves deal x`multiplier`
 const weatherTypeDamage = (type: string, multiplier: number): Rule => ({

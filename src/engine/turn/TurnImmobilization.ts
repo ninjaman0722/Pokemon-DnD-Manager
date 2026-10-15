@@ -1,6 +1,7 @@
 import { applyRuleUpdates } from './TurnShared';
 import { abilityLabel, checkDynamicProperty, resolveCustomAbilityLog, statusCountdownStep } from '../CombatantProperties';
-import { runRules, statusTurns } from '../rules/RuleEvaluator';
+import { runRules } from '../rules/RuleEvaluator';
+import { statusTurns } from '../rules/actions/shared';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
 import { engineContextOf, statusId, statusRules, statusDuration } from '../rules/ruleHelpers';
 

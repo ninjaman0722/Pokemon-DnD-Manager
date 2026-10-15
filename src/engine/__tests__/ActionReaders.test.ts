@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ACTIONS } from '../rules/RuleDictionary';
 import { ENGINE_PROPERTY_ACTIONS } from '../CombatantProperties';
+import { ACTION_HANDLERS } from '../rules/RuleEvaluator';
 
 // Every action the homebrew builder offers must be read somewhere (CLEANUP_PLAN 1.2): an id that only appears in its
 // own dictionary entry or in an identity map does nothing for the DM who picks it.
@@ -35,7 +36,13 @@ describe('RuleDictionary actions all have a reader', () => {
       return text;
     });
     const ids = [...new Set([...ACTIONS, ...ENGINE_PROPERTY_ACTIONS].map((a: any) => a.id))];
-    const unread = ids.filter(id => !texts.some(t => new RegExp(`['"\`]${id}['"\`]`).test(t)));
+    // An action handler (rules/actions/<kind>.ts, keyed by id) reads its action
+    const unread = ids.filter(id => !(id in ACTION_HANDLERS) && !texts.some(t => new RegExp(`['"\`]${id}['"\`]`).test(t)));
     expect(unread).toEqual([]);
+  });
+
+  it('every action handler is offered by the homebrew builder (RuleDictionary ACTIONS)', () => {
+    const offered = new Set(ACTIONS.map((a: any) => a.id));
+    expect(Object.keys(ACTION_HANDLERS).filter(id => !offered.has(id))).toEqual([]);
   });
 });

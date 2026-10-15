@@ -1,4 +1,4 @@
-import type { Rule } from './rules/RuleEvaluator';
+import type { Rule } from './rules/ruleBasics';
 import { getPsMove, type PsEffect, type PsMove } from './psMoves';
 import { normalizeStatKey, statusMatches } from './rules/ruleHelpers';
 

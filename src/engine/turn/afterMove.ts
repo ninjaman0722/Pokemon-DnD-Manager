@@ -1,11 +1,7 @@
 // executeMoveAction: what happens once per move after its hits (PS sim/battle-actions.ts useMoveInner).
-import {
-  broadcastBattleEvent,
-  runRules,
-  blocksIndirectDamage,
-  evaluateFormula,
-  itemUsedUp
-} from '../rules/RuleEvaluator';
+import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
+import { blocksIndirectDamage, itemUsedUp } from '../rules/actions/shared';
+import { evaluateFormula } from '../rules/formula';
 import { rollFor } from '../rolls';
 import { getMovePassiveParams, getPassiveActionParameters } from '../CombatantProperties';
 import { statusDuration } from '../rules/ruleHelpers';

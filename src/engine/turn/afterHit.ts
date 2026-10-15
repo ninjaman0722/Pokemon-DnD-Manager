@@ -1,11 +1,8 @@
 // executeMoveAction: reactions to a hit that landed (PS spreadMoveHit after the damage, onDamagingHit, onAfterHit).
-import {
-  addHazardLayer,
-  broadcastBattleEvent,
-  runRules,
-  blocksIndirectDamage,
-  evaluateFormula
-} from '../rules/RuleEvaluator';
+import { addHazardLayer } from '../rules/actions/field';
+import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
+import { blocksIndirectDamage } from '../rules/actions/shared';
+import { evaluateFormula } from '../rules/formula';
 import { getEffectiveStat } from '../DamageCalculator';
 import {
   abilityLabel,

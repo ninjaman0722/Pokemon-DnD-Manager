@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
-import type { Rule } from '../rules/RuleEvaluator';
+import type { Rule } from '../rules/ruleBasics';
 
 // Whose on-hit rules run, the way PS picks handlers (sim/battle.ts runEvent): onDamagingHit is the target's
 // handler (data/abilities.ts static, roughskin, ironbarbs, cursedbody, cottondown; data/items.ts jabocaberry),

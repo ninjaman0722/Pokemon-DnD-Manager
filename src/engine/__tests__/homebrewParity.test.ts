@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { runRules, type Rule } from '../rules/RuleEvaluator';
+import { runRules } from '../rules/RuleEvaluator';
+import type { Rule } from '../rules/ruleBasics';
 import { getDamageModifiers, checkDynamicProperty, getCritChance, getModifiedMovePriority, isImmuneToStatus, evaluateStatStageReduction, getPassiveStatModifiers, isTargetImmuneToPriority } from '../CombatantProperties';
 import { mergeMoveRules, showdownMoveRules, withInflictedTurns } from '../ShowdownMoveRules';
 import { MoveMechanics } from '../data/MoveMechanics';

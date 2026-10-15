@@ -13,7 +13,9 @@ import {
   resolveCustomAbilityLog
 } from './CombatantProperties';
 
-import { evaluateAllConditions, broadcastBattleEvent, runRules, hasWhileStatus, itemUsedUp } from './rules/RuleEvaluator';
+import { evaluateAllConditions } from './rules/conditions';
+import { broadcastBattleEvent, runRules, hasWhileStatus } from './rules/RuleEvaluator';
+import { itemUsedUp } from './rules/actions/shared';
 
 import { getAbilityTriggers, getItemTriggers } from './rules/triggers';
 import { statusId, statusRules, hasStatus, engineContextOf, statusDuration } from './rules/ruleHelpers';

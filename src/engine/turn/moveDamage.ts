@@ -1,5 +1,6 @@
 // executeMoveAction: one hit's damage and what it does to the target (PS getDamage, spreadMoveHit).
-import { broadcastBattleEvent, itemUsedUp } from '../rules/RuleEvaluator';
+import { broadcastBattleEvent } from '../rules/RuleEvaluator';
+import { itemUsedUp } from '../rules/actions/shared';
 import { calculateBaseRawDamage, isFixedDamageMove } from '../DamageCalculator';
 import { rollFor, moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 import {

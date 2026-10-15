@@ -1,7 +1,7 @@
 // One source for the weather / terrain / room dropdowns: the engine's own names, then a campaign's
 // custom environments of that kind. Values are what the engine looks up (lower-cased) in data/fields.ts.
 import { WeatherMechanics, TerrainMechanics, RoomMechanics } from './data/fields';
-import type { Rule } from './rules/RuleEvaluator';
+import type { Rule } from './rules/ruleBasics';
 
 type FieldKind = 'weather' | 'terrain' | 'room';
 

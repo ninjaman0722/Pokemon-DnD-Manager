@@ -1,5 +1,5 @@
 // executeMoveAction: charge turns, self-destruct, recoil and Substitute before the hits (PS useMove).
-import { blocksIndirectDamage, itemUsedUp } from '../rules/RuleEvaluator';
+import { blocksIndirectDamage, itemUsedUp } from '../rules/actions/shared';
 import { effectiveWeather } from '../DamageCalculator';
 import { isAbilitySuppressed, getPassiveActionParameters } from '../CombatantProperties';
 import { weatherMatches, getStatStageValue, setStatStageValue, pivotPasses } from '../rules/ruleHelpers';

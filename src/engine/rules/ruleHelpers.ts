@@ -1,7 +1,7 @@
 // Small shared helpers for the rule engine and the turn pipeline. They import only data, so anything can use them.
 import { WeatherMechanics } from '../data/fields';
 import { StatusMechanics, StatusDurations, CustomStatusDurations, type StatusDuration } from '../data/statuses';
-import type { Rule } from './RuleEvaluator';
+import type { Rule } from './ruleBasics';
 import moveGroups from '../data/moveGroups.json';
 import { getPsMove, type PsMove } from '../psMoves';
 
