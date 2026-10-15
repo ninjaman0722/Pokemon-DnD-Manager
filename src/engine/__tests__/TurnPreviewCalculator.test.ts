@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { calculateTurnPreview } from '../TurnPreviewCalculator';
 import { resolveTurn } from '../TurnResolver';
+import { ItemMechanics } from '../data/items';
 
 describe('TurnPreviewCalculator Engine', () => {
   const pika = {
@@ -118,6 +119,40 @@ describe('TurnPreviewCalculator Engine', () => {
     
     const eeveePreview = previewActions.find(p => p.pokemonId === 'eevee');
     expect(eeveePreview?.resolutionText).toBe('🍓 Ate held chesto berry!');
+  });
+
+  // CLEANUP_PLAN 4.8: the preview runs the held Berry's own on_update rules (data/items.ts statusCuringBerry), as the
+  // resolver's Update event does, instead of its own table of Berry names (which had no Persim Berry)
+  const fightPika = { eevee: { pokemonId: 'eevee', type: 'FIGHT' as const, moveName: 'tackle', targetIds: ['pika'] } };
+  it('official: Persim Berry cures confusion before the move (PS persimberry.onUpdate), so no self-hit is shown', () => {
+    const confused = { ...eevee, held_item_id: 'persim-berry', status_conditions: [{ type: 'Confused', turns_left: 3 }] };
+    const { previewActions } = calculateTurnPreview([pika, confused], fightPika, false, { willHurtSelfInConfusion_eevee: true });
+    const preview = previewActions.find(p => p.pokemonId === 'eevee')!;
+    expect(preview.resolutionText).toBe('🍓 Ate held persim berry!');
+    expect(preview.targetResolutions).toHaveLength(1);
+  });
+
+  it('official: Lum Berry cures a major status (PS lumberry.onUpdate); under a foe\'s Unnerve it is not eaten', () => {
+    const paralyzed = { ...eevee, side: 'opponent', held_item_id: 'lum-berry', status_conditions: [{ type: 'Paralyzed', turns_active: 0 }] };
+    const ate = calculateTurnPreview([{ ...pika, side: 'player' }, paralyzed], fightPika, false, { isFullyParalyzed_eevee: true }).previewActions.find(p => p.pokemonId === 'eevee')!;
+    expect(ate.resolutionText).toBe('🍓 Ate held lum berry!');
+    const unnerved = calculateTurnPreview([{ ...pika, side: 'player', ability_id: 'unnerve' }, paralyzed], fightPika, false, { isFullyParalyzed_eevee: true })
+      .previewActions.find(p => p.pokemonId === 'eevee')!;
+    expect(unnerved.resolutionText).toBe('⚡ Fully paralyzed!');
+  });
+
+  it('homebrew: a custom Berry built from rules (on_update cure_status + consume_held_item) is eaten in the preview', () => {
+    ItemMechanics['dream-berry'] = [{ event: { id: 'on_update', parameters: {} },
+      conditions: [{ id: 'check_status', parameters: { target: 'self', operator: 'Specific Status', status_value: 'sleep' } }],
+      actions: [{ id: 'cure_status', parameters: { target: 'self', status_name: 'sleep' } }, { id: 'consume_held_item', parameters: { target: 'self' } }] }] as any;
+    try {
+      const asleep = { ...eevee, held_item_id: 'dream-berry', status_conditions: [{ type: 'Asleep', turns_left: 3 }] };
+      const preview = calculateTurnPreview([pika, asleep], fightPika, false, {}).previewActions.find(p => p.pokemonId === 'eevee')!;
+      expect(preview.resolutionText).toBe('🍓 Ate held dream berry!');
+      expect(preview.targetResolutions).toHaveLength(1);
+    } finally {
+      delete ItemMechanics['dream-berry'];
+    }
   });
 
   it('should generate previews for multi-target / AoE moves hitting multiple targets', () => {

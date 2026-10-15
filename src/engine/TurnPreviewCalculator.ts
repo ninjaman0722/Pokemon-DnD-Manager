@@ -1,14 +1,16 @@
 import { calculateBaseRawDamage, calculateConfusionDamage, weatherBlocksMove } from './DamageCalculator';
-import { getEffectiveSpeed, getInitiativeScore, getFractionalPriority } from './turnOrder';
+import { berryBlocked, getEffectiveSpeed, getInitiativeScore, getFractionalPriority } from './turnOrder';
+import { getItemTriggers } from './rules/triggers';
+import { runRules } from './rules/RuleEvaluator';
 import { moveSecondaryStatuses } from './ShowdownMoveRules';
 import { toPsId, withShowdownData } from './psMoves';
 import { bumpFieldCounters, recordTurnMove } from './turn/TurnShared';
 import { mergeMoveRules, showdownMoveRules, withInflictedTurns } from './ShowdownMoveRules';
 import { MoveMechanics } from './data/MoveMechanics';
 import { StatusMechanics } from './data/statuses';
-import { moveHasFlag, statusMatches, isMajorStatus, engineContextOf } from './rules/ruleHelpers';
+import { moveHasFlag, statusMatches, engineContextOf } from './rules/ruleHelpers';
 import { statusTurnsKey } from './rules/actions/shared';
-import { checkDynamicProperty, statusCountdownStep, getMovePassiveParams, getAbilityStatusOverrideKey, getModifiedMoveType } from './CombatantProperties';
+import { statusCountdownStep, getMovePassiveParams, getAbilityStatusOverrideKey, getModifiedMoveType } from './CombatantProperties';
 import { followMeDrawer } from './immunity';
 import { getModifiedMovePriority, getCritChance } from './priorityCrit';
 import { typeMultiplierIgnoringImmunity } from './damageModifiers';
@@ -182,42 +184,18 @@ export function calculateTurnPreview(
       targetResolutions: []
     };
 
-        // A. GUARANTEED HELD BERRY INSTANT CURES
-        if (actor.held_item_id && actor.status_conditions?.length > 0) {
-          const heldItem = actor.held_item_id.toLowerCase();
-
-                const opponent = combatants.find((c: any) => c.side !== actor.side && c.current_hp > 0);
-                const hasWeatherSuppression = combatants.some(
-                  (c: any) => c.current_hp > 0 && checkDynamicProperty(c, { session, battleEngine: { weather: session?.field_effects?.weather || 'clear', combatants } }, 'suppress_weather')
-                );
-                const effectiveWeather = hasWeatherSuppression ? 'clear' : (session?.field_effects?.weather || 'clear').toLowerCase();
-                const isBerryBlocked = opponent && (
-                  checkDynamicProperty(opponent, { session, battleEngine: { weather: effectiveWeather, combatants } }, 'block_berry_consumption') ||
-                  checkDynamicProperty(opponent, { session, battleEngine: { weather: effectiveWeather, combatants } }, 'block_item_effect', { item_tag: 'berry' }) ||
-                  checkDynamicProperty(opponent, { session, battleEngine: { weather: effectiveWeather, combatants } }, 'block_item_effect', { item: heldItem })
-                );
-
-          if (!isBerryBlocked) {
-            let cured = false;
-            const conditions = actor.status_conditions || [];
-
-            // The status berries' cures (data/items.ts statusCuringBerry), any spelling (ruleHelpers statusMatches)
-            const berryCures: Record<string, string> = { 'chesto-berry': 'sleep', 'cheri-berry': 'paralysis', 'pecha-berry': 'poison', 'rawst-berry': 'burn', 'aspear-berry': 'freeze' };
-            const cure = berryCures[heldItem];
-            if (cure && conditions.some((s: any) => statusMatches(s.type, cure))) {
-              actor.status_conditions = conditions.filter((s: any) => !statusMatches(s.type, cure));
-              cured = true;
-            } else if (heldItem === 'lum-berry') {
-              actor.status_conditions = conditions.filter((s: any) => !isMajorStatus(s.type) && !statusMatches(s.type, 'confusion'));
-              cured = true;
-            }
-
-            if (cured) {
-              actor.held_item_id = null; // Berry is consumed!
-              actionPreview.resolutionText = `🍓 Ate held ${heldItem.replace(/-/g, ' ')}!`;
-            }
-          }
-        }
+    // A. A status Berry is eaten as soon as its status is there: the held Berry's own on_update rules, as the
+    // resolver's Update event runs them (turn/turnState createRunUpdate; not under a foe's Unnerve), so a homebrew
+    // Berry cures like an official one
+    const heldItem = String(actor.held_item_id || '');
+    if (heldItem.toLowerCase().endsWith('-berry') && actor.status_conditions?.length > 0 &&
+        !berryBlocked(actor, { battleEngine: { combatants: simulatedCombatants } })) {
+      const berryRules = getItemTriggers(actor).filter((r: any) => r.event?.id === 'on_update');
+      if (berryRules.length > 0) {
+        runRules('on_update', berryRules, { attacker: actor, activeCombatants: simulatedCombatants, session, dmOverrides });
+        if (actor.held_item_id !== heldItem) actionPreview.resolutionText = `🍓 Ate held ${heldItem.toLowerCase().replace(/-/g, ' ')}!`;
+      }
+    }
 
     // B. PRE-MOVE STATUS CHECKS (Sleep, Paralysis, Confusion, Freeze, Infatuation), using the DM's answers
     // to the resolver's rolls (same keys); unanswered means the likely outcome (still asleep, acts normally)
