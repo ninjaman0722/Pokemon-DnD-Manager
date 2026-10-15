@@ -17,25 +17,25 @@ import { Typography } from '../components/atoms/Typography';
 import { useHomebrewSync } from '../hooks/useHomebrewSync';
 import { CatchAssistantModal } from '../components/organisms/battle/CatchAssistantModal';
 import { BattleActionLog } from '../components/organisms/battle/BattleActionLog';
+import { FieldControls } from '../components/organisms/battle/FieldControls';
 import { Button } from '../components/atoms/Button';
 import { SessionLoadError } from '../components/molecules/SessionLoadError';
 import { MoveLoadError } from '../components/molecules/MoveLoadError';
 import { useMoveDetails } from '../hooks/useMoveDetails';
+import { useTurnExecution } from '../hooks/useTurnExecution';
 import { useTargeting } from '../hooks/useTargeting';
 import { useCustomAbilities } from '../hooks/useCustomAbilities';
 import { showAlert } from '../store/zustand/useDialogStore';
 import { Sprite } from '../components/atoms/PokemonSprite';
-import { Select } from '../components/atoms/Select';
 import { fetchMoveData, fetchPokemonData } from '../utils/pokeApi';
 import { transformationOption, transformationsOf } from '../engine/transformations';
 import { getPsForm } from '../engine/pokedex';
 import { buildTurnOrder, isSpeedReversed } from '../engine/turnOrder';
-import { allocatedHits, benchCanReplace, buildCombatants, getTargetOptions, hitCountChoices, movesToLoad, passedState, resolveReplacement, SINGLE_TARGET_TYPES, turnUpdates } from '../engine/battleSetup';
+import { allocatedHits, benchCanReplace, buildCombatants, getTargetOptions, hitCountChoices, movesToLoad, passedState, resolveReplacement, SINGLE_TARGET_TYPES } from '../engine/battleSetup';
 import { HitAllocator } from '../components/molecules/HitAllocator';
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
 import { calculateTurnPreview } from '../engine/TurnPreviewCalculator';
-import { resolveTurn, dryRunTurn, resolveQueuedTransformations } from '../engine/TurnResolver';
-import { unansweredRolls } from '../engine/rolls';
+import { resolveQueuedTransformations } from '../engine/TurnResolver';
 import { getAbilityTriggers } from '../engine/rules/triggers';
 // removed MUI imports
 
@@ -116,11 +116,6 @@ export default function DMBattlePage() {
     handleCancelTargeting();
   };
 
-  // VTT Simulator Queuing & Execution state variables
-  const [showResolutionModal, setShowResolutionModal] = useState(false);
-  const [dmOverrides, setDmOverrides] = useState<Record<string, any>>({});
-  const [isExecutingTurn, setIsExecutingTurn] = useState(false);
-
   // Move data for the Pokémon on the field; a move that fails to load is shown, never faked (CLEANUP_PLAN answer 4)
   const activeStored = [...allPokemon, ...(session?.customOpponents || [])].filter(p => (session?.active_pokemon_ids || []).includes(p.id));
   const { details: movesDetailsCache, failed: failedMoves, retry: retryMoves } = useMoveDetails(movesToLoad(activeStored), roomId);
@@ -169,6 +164,10 @@ export default function DMBattlePage() {
     const action = session?.queued_actions?.[c.id];
     return action?.type === 'FIGHT' && action.moveName && !c.moves_details?.[action.moveName];
   });
+
+  // Resolving the round: the modal, the DM's roll answers, the dry run and the save
+  const { showResolutionModal, setShowResolutionModal, dmOverrides, setDmOverrides, isExecutingTurn, handleExecuteSimulatedTurn, turnRolls } =
+    useTurnExecution({ roomId, session, activeCombatants, combatants, allPokemon, customOpponents, queuedMovesUnloaded, setActionLog });
 
   const turnOrderList = (session?.turn_order || [])
     .map((t: any) => combatants.find(c => c.id === t.id))
@@ -462,45 +461,6 @@ export default function DMBattlePage() {
     }, ...prev]);
   };
 
-  const handleExecuteSimulatedTurn = async () => {
-    if (queuedMovesUnloaded) return;
-    setIsExecutingTurn(true);
-    try {
-      const resolutionResult = resolveTurn(
-        activeCombatants,
-        combatants,
-        session,
-        dmOverrides
-      );
-      // The program never rolls: a turn with an unanswered roll is not saved
-      if (unansweredRolls(resolutionResult.rolls, dmOverrides).length > 0) return;
-
-      // One write per Pokémon: HP / statuses / stages, the fields saved on the instance, and the rest of the
-      // engine's per-Pokémon state as battle_state (copied back by buildCombatants, cleared at battle launch)
-      const updatesById = turnUpdates(resolutionResult, [...allPokemon, ...customOpponents]);
-      const customIds = new Set(customOpponents.map(c => c.id));
-      for (const [id, updates] of Object.entries(updatesById)) {
-        if (!customIds.has(id)) await updatePokemon(id, updates as Partial<PokemonInstance>);
-      }
-      if (Object.keys(updatesById).some(id => customIds.has(id))) {
-        await updateSession(roomId!, { customOpponents: customOpponents.map(c => updatesById[c.id] ? { ...c, ...updatesById[c.id] } : c) });
-      }
-
-      const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const formattedLogs = resolutionResult.logs.map(text => ({ time: timestamp, text }));
-      setActionLog(prev => [...formattedLogs, ...prev]);
-
-      await updateSession(roomId!, resolutionResult.sessionUpdates);
-
-      setDmOverrides({});
-      setShowResolutionModal(false);
-    } catch (e) {
-      console.error("Failed to execute turn:", e);
-    } finally {
-      setIsExecutingTurn(false);
-    }
-  };
-
   // Get preview data for resolution modal
   // Toggled Mega Evolutions / transformations happen before moves, so the order uses the new forms' Speed
   const previewCombatants = JSON.parse(JSON.stringify(activeCombatants));
@@ -513,8 +473,6 @@ export default function DMBattlePage() {
     session,
     combatants
   );
-  // The rolls the turn needs come from the resolver itself (a dry run on copies), re-run as the DM answers
-  const turnRolls = showResolutionModal ? dryRunTurn(activeCombatants, combatants, session, dmOverrides) : [];
 
   const activeTimelineList = turnOrderList;
 
@@ -524,59 +482,7 @@ export default function DMBattlePage() {
       {/* 1. GLOBAL FIELD DASHBOARD (TOP BAR) */}
       <div className="h-16 bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] flex justify-between items-center px-4 shrink-0 shadow-md relative z-20">
         
-        {/* Left: Weather & Terrain & Combat Mode */}
-        <div className="flex items-center gap-4">
-          <Select
-            value={session.field_effects?.weather || 'Clear'}
-            onChange={(e) => handleGlobalStateChange('weather', e.target.value)}
-            fullWidth={false}
-            className="min-w-[7.5rem] font-bold text-sm h-10"
-          >
-            {allWeather.map(w => (
-              <option key={w} value={w} className="bg-[var(--bg-panel)] font-sans">{w}</option>
-            ))}
-          </Select>
-
-          <Select
-            value={session.field_effects?.terrain || 'None'}
-            onChange={(e) => handleGlobalStateChange('terrain', e.target.value)}
-            fullWidth={false}
-            className="min-w-[7.5rem] font-bold text-sm h-10"
-          >
-            {allTerrain.map(t => (
-              <option key={t} value={t} className="bg-[var(--bg-panel)] font-sans">{t === 'None' ? 'No Terrain' : `${t} Terrain`}</option>
-            ))}
-          </Select>
-
-          <Select
-            value={session.field_effects?.room || (session.field_effects?.trickRoom ? 'Trick Room' : 'None')}
-            onChange={(e) => handleGlobalStateChange('room', e.target.value)}
-            fullWidth={false}
-            className="min-w-[7.5rem] font-bold text-sm h-10"
-          >
-            {allRooms.map(r => (
-              <option key={r} value={r} className="bg-[var(--bg-panel)] font-sans">{r === 'None' ? 'No Room' : r}</option>
-            ))}
-          </Select>
-        </div>
-
-        {/* Center: Round Tracker */}
-        <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 flex items-center gap-4">
-          <button 
-            onClick={() => handleGlobalStateChange('round', Math.max(1, (session.round || 1) - 1))} 
-            className="w-11 h-11 flex items-center justify-center bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] border border-[var(--border-subtle)] text-[var(--text-core)] rounded-full transition-colors font-black text-xl cursor-pointer"
-            aria-label="Decrease Round"
-          >-</button>
-          <div className="flex flex-col items-center select-none" title="Round Tracker">
-            <Typography variant="label" className="leading-none mb-1">Round</Typography>
-            <Typography variant="h1" className="leading-none">{session.round || 1}</Typography>
-          </div>
-          <button 
-            onClick={() => handleGlobalStateChange('round', (session.round || 1) + 1)} 
-            className="w-11 h-11 flex items-center justify-center bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] border border-[var(--border-subtle)] text-[var(--text-core)] rounded-full transition-colors font-black text-xl cursor-pointer"
-            aria-label="Increase Round"
-          >+</button>
-        </div>
+        <FieldControls session={session} allWeather={allWeather} allTerrain={allTerrain} allRooms={allRooms} onChange={handleGlobalStateChange} />
 
         {/* Right: Actions Resolvers */}
         <div className="flex items-center gap-4 animate-in fade-in duration-300">

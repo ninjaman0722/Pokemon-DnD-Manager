@@ -1,0 +1,77 @@
+import { useState, type Dispatch, type SetStateAction } from 'react';
+import { updateSession, updatePokemon } from '../firebase/db';
+import type { PokemonInstance } from '../schema';
+import type { Combatant } from '../components/organisms/PokemonCombatCard';
+import { turnUpdates } from '../engine/battleSetup';
+import { resolveTurn, dryRunTurn } from '../engine/TurnResolver';
+import { unansweredRolls } from '../engine/rolls';
+
+interface TurnExecutionInput {
+  roomId?: string;
+  session: any;
+  activeCombatants: Combatant[];
+  combatants: Combatant[];
+  /** The stored Pokémon (instances) and the session's custom opponents a result is written back to */
+  allPokemon: PokemonInstance[];
+  customOpponents: PokemonInstance[];
+  /** A queued move whose data hasn't loaded: the engine would have nothing to run */
+  queuedMovesUnloaded: boolean;
+  setActionLog: Dispatch<SetStateAction<{ time: string; text: string }[]>>;
+}
+
+/**
+ * The DM's turn resolution: the modal's open state, the roll answers the DM enters (dmOverrides), the rolls the turn
+ * needs (a dry run on copies, re-run as the DM answers), and executing the turn. The program never rolls: a turn with
+ * an unanswered roll is not saved.
+ */
+export function useTurnExecution({ roomId, session, activeCombatants, combatants, allPokemon, customOpponents, queuedMovesUnloaded, setActionLog }: TurnExecutionInput) {
+  const [showResolutionModal, setShowResolutionModal] = useState(false);
+  const [dmOverrides, setDmOverrides] = useState<Record<string, any>>({});
+  const [isExecutingTurn, setIsExecutingTurn] = useState(false);
+
+  const handleExecuteSimulatedTurn = async () => {
+    if (queuedMovesUnloaded) return;
+    setIsExecutingTurn(true);
+    try {
+      const resolutionResult = resolveTurn(
+        activeCombatants,
+        combatants,
+        session,
+        dmOverrides
+      );
+      // The program never rolls: a turn with an unanswered roll is not saved
+      if (unansweredRolls(resolutionResult.rolls, dmOverrides).length > 0) return;
+
+      // One write per Pokémon: HP / statuses / stages, the fields saved on the instance, and the rest of the
+      // engine's per-Pokémon state as battle_state (copied back by buildCombatants, cleared at battle launch)
+      const updatesById = turnUpdates(resolutionResult, [...allPokemon, ...customOpponents]);
+      const customIds = new Set(customOpponents.map(c => c.id));
+      for (const [id, updates] of Object.entries(updatesById)) {
+        if (!customIds.has(id)) await updatePokemon(id, updates as Partial<PokemonInstance>);
+      }
+      if (Object.keys(updatesById).some(id => customIds.has(id))) {
+        await updateSession(roomId!, { customOpponents: customOpponents.map(c => updatesById[c.id] ? { ...c, ...updatesById[c.id] } : c) });
+      }
+
+      const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const formattedLogs = resolutionResult.logs.map(text => ({ time: timestamp, text }));
+      setActionLog(prev => [...formattedLogs, ...prev]);
+
+      await updateSession(roomId!, resolutionResult.sessionUpdates);
+
+      setDmOverrides({});
+      setShowResolutionModal(false);
+    } catch (e) {
+      console.error("Failed to execute turn:", e);
+    } finally {
+      setIsExecutingTurn(false);
+    }
+  };
+
+  // The rolls the turn needs come from the resolver itself (a dry run on copies), re-run as the DM answers
+  const turnRolls = showResolutionModal && session ? dryRunTurn(activeCombatants, combatants, session, dmOverrides) : [];
+
+  return {
+    showResolutionModal, setShowResolutionModal, dmOverrides, setDmOverrides, isExecutingTurn, handleExecuteSimulatedTurn, turnRolls
+  };
+}
