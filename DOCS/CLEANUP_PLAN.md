@@ -173,8 +173,40 @@ rules change since). Not pushed, unsigned (`--no-gpg-sign`).
     ownItemSuppressed, statusTurnsKey made private; moveSecondaryStatuses removed with the preview; 12 types).
     knip still lists `vitest.shims.d.ts` (unused file) and the `playwright` devDependency: the storybook vitest
     project has no browser provider configured, so both look like leftovers; left for Kendon (deps).
-- **Left:** 3.13 (opportunistic). Visual check of the UI in every theme on desktop and a phone (needs a logged-in
-  session; the palette change is proven neutral by the CSS diff, the splits moved JSX verbatim). Files over 500
+- **Visual sweep: done** (Oct 15, 2026; 5951179..97f8079, desktop and a 390px phone, DM and player sessions, an
+  in-browser contrast audit: oklch resolved through a 1px canvas, opacity multiplied up the ancestors, disabled
+  controls skipped). Fixes by area:
+  - Atoms: callers' classes win (`withOverrides`), 44px phone targets, search icons inside inputs (5951179);
+    variantless Typography inherits its parent's size and colour, icon buttons labelled, hover-only controls visible
+    on touch (b477309); captions/labels use --text-subtle at full opacity (50-60% opacity was ~3:1),
+    --color-on-primary keeps text on primary fills readable (white on light primaries was ~2:1) (51a59d5); ghost
+    buttons, dimmed tabs and controls use --text-subtle instead of opacity (dceae12, f831795); Button danger and
+    the action-menu cancel use core text (f1b149f).
+  - Compendium: the detail drawer is an overlay again (it had lost its fixed wrapper and rendered under the grid),
+    44px source toggle, drawer tabs and close (b477309, 51a59d5); searches rank exact, prefix, then partial matches
+    (7722baa).
+  - Edit Pokémon: sprite and field layout, readable tabs (b477309, f831795).
+  - DM battle page: the combat log stacks under the field below lg (it squeezed the field to a sliver on phones),
+    invisible same-colour pills (queued action, Clear), readable action-menu tabs, the nav scrolls instead of
+    overlapping, battle setup header no longer sticky over content, slot badges above sprites (dceae12); timeline
+    and hover sidebar contrast (f1b149f).
+  - Player battle panel: tabs, header and panel readable and 44px, queued overlay, the hit allocator wraps on
+    phones (f1b149f); Bag picker wording and ×N quantity (d99b95f).
+  - Turn preview: names the bag item and shows its effect in plain text (d99b95f).
+  - Catch screen: a big "Roll a d20: N+" target, an honest DC breakdown (base DC from the catch rate; HP, status,
+    ball, shiny factors; the modifier) instead of hardcoded -2/-5 labels that ran together, and the 27 balls as a
+    44px list showing each multiplier; stacks on phones (1998060).
+  - Evolution wizard: capitalised names, a dialog when the new species fails to load (9bd530c).
+  - Player PC tab: always shown, view-only with a note when the DM turned box organisation off (687570a).
+  - Trainer tab: badge placeholders 2.5:1 -> 8.9:1 (97f8079).
+- **Functional fixes found by the sweep:** trainers link to players by account uid (`user_id`), not a typed username,
+  which left players with permission-denied on every inventory/party/PC write (816ef22); players can reach and follow
+  a live battle (campaign_id written at setup, room-id fallback, Join Battle, 'Round N results') (a625bf8); search
+  ranking (7722baa); bag items in battle did nothing (729255c: each item's `on_bag_use` rules, inventory spent at
+  Execute); the evolution wizard reset a hidden ability to the first slot (9bd530c); the campaign settings dialog
+  showed an unset PC permission as off, so renaming a campaign locked players out of their PC (687570a).
+- **Left:** 3.13 (opportunistic). Light themes were not swept page by page (spot checks only); Ether / Max Ether
+  restore the first move that needs PP (the trainer doesn't pick the move yet). Files over 500
   lines outside data: DMBattlePage 789, TrainerBattlePanel 672, PCBoxGrid 651, CompendiumDetailDrawer 611,
   AddPokemonModal 583, PokemonEditor 570, DynamicRuleBuilder 557, plus engine TurnShared 801, conditions 643,
   DamageCalculator 612. The Wave 3 known gaps are closed: homebrew species tags (68dcd6e) and every official
