@@ -1,4 +1,4 @@
-import { ENGINE_PROPERTY_ACTIONS } from '../CombatantProperties';
+import { ENGINE_PROPERTY_ACTIONS } from './propertyActions';
 import { numberOps } from './ruleBasics';
 
 interface OptionDef {

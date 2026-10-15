@@ -3,13 +3,7 @@
 import { SideConditionMechanics, TerrainMechanics, WeatherMechanics, sideConditionsOf } from '../data/fields';
 import { TrainerSkillMechanics } from '../data/skills';
 import { type TurnState } from './turnState';
-import {
-  abilityLabel,
-  doesCombatantSuppressWeather,
-  formatAbilityName,
-  isAbilitySuppressed,
-  resolveCustomAbilityLog
-} from '../CombatantProperties';
+import { abilityLabel, doesCombatantSuppressWeather, formatAbilityName, isAbilitySuppressed, resolveCustomAbilityLog } from '../CombatantProperties';
 import { applyRuleUpdates, maintainStrongWeather, runEatBerryRules, tickFieldEffect } from './TurnShared';
 import { engineContextOf, statusDuration, statusId, statusRules } from '../rules/ruleHelpers';
 import { evaluateAllConditions } from '../rules/conditions';

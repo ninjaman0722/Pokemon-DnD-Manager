@@ -1,6 +1,8 @@
 // The hit chance of a move on one target, step by step as PS sim/battle-actions.ts hitStepAccuracy.
 import { sideConditionRules } from './data/fields';
-import { cannotMiss, checkDynamicProperty, getDamageModifiers, getHolderPassives, getPassiveStatMultiplier, isAbilityBypassedFor, isCombatantSemiInvulnerable } from './CombatantProperties';
+import { cannotMiss, checkDynamicProperty, getHolderPassives, isAbilityBypassedFor } from './CombatantProperties';
+import { getDamageModifiers, getPassiveStatMultiplier } from './damageModifiers';
+import { isCombatantSemiInvulnerable } from './immunity';
 import { psModify, chainModifiers } from './DamageCalculator';
 import { getMoveAction } from './turn/TurnShared';
 import { getPsMove } from './psMoves';

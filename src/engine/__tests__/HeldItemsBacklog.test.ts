@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
-import { getPassiveStatMultiplier, getDamageModifiers, checkDynamicProperty } from '../CombatantProperties';
+import { getPassiveStatMultiplier, getDamageModifiers } from '../damageModifiers';
+import { checkDynamicProperty } from '../CombatantProperties';
 import { ItemMechanics } from '../data/items';
 
 // Every damage-step multiplier of one hit multiplied together (getDamageModifiers per PS step)

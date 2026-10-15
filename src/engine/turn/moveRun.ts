@@ -1,13 +1,8 @@
 // One use of a move (executeMoveAction, PS sim/battle-actions.ts runMove / useMove): the shared state and helpers its
 // phases use. The phases: movePreparation, moveSetup, hitSteps, moveDamage, afterHit, afterMove.
 import { rollFor } from '../rolls';
-import {
-  abilityLabel,
-  isCombatantLevitating,
-  checkDynamicProperty,
-  resolveCustomAbilityLog,
-  typeMultiplierIgnoringImmunity
-} from '../CombatantProperties';
+import { abilityLabel, isCombatantLevitating, checkDynamicProperty, resolveCustomAbilityLog } from '../CombatantProperties';
+import { typeMultiplierIgnoringImmunity } from '../damageModifiers';
 import { pivotPasses } from '../rules/ruleHelpers';
 import { toPsId } from '../psMoves';
 import { getTypeMultiplier } from '../TypeDictionary';

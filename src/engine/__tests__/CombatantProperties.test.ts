@@ -1,10 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import {
-  checkDynamicProperty,
-  isImmuneToStatus,
-  evaluateTypeInterception,
-  evaluateStatStageReduction,
-} from '../CombatantProperties';
+import { checkDynamicProperty } from '../CombatantProperties';
+import { isImmuneToStatus, evaluateTypeInterception, evaluateStatStageReduction } from '../immunity';
 import { getEffectiveStat } from '../DamageCalculator';
 import { getInitiativeScore, getFractionalPriority } from '../turnOrder';
 

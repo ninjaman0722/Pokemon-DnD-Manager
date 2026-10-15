@@ -2,18 +2,7 @@
 import { runRules } from '../rules/RuleEvaluator';
 import { weatherBlocksMove } from '../DamageCalculator';
 import { rollFor } from '../rolls';
-import {
-  abilityLabel,
-  getMovePassiveParams,
-  lockingStatus,
-  doesCombatantBlockExplosions,
-  formatAbilityName,
-  checkDynamicProperty,
-  resolveCustomAbilityLog,
-  getPassiveActionParameters,
-  getHolderPassives,
-  getModifiedMoveType
-} from '../CombatantProperties';
+import { abilityLabel, getMovePassiveParams, lockingStatus, doesCombatantBlockExplosions, formatAbilityName, checkDynamicProperty, resolveCustomAbilityLog, getPassiveActionParameters, getHolderPassives, getModifiedMoveType } from '../CombatantProperties';
 import { partyStrikers } from '../battleSetup';
 import { getAbilityTriggers } from '../rules/triggers';
 import { moveHasFlag, statusId, hasStatus, statusMatches, moveSlug } from '../rules/ruleHelpers';

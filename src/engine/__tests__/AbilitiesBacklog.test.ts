@@ -2,7 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { calculateBaseRawDamage } from '../DamageCalculator';
 import { resolveTurn } from '../TurnResolver';
 import { calculateTurnPreview } from '../TurnPreviewCalculator';
-import { isImmuneToStatus, getPassiveActionParameters, getPassiveStatMultiplier, evaluateStatStageReduction, isTargetImmuneToPriority, getModifiedMovePriority, getDamageModifiers, checkDynamicProperty } from '../CombatantProperties';
+import { isImmuneToStatus, evaluateStatStageReduction } from '../immunity';
+import { getPassiveActionParameters, checkDynamicProperty } from '../CombatantProperties';
+import { getPassiveStatMultiplier, getDamageModifiers } from '../damageModifiers';
+import { isTargetImmuneToPriority, getModifiedMovePriority } from '../priorityCrit';
 import { handleFaintAbilities } from '../turn/TurnShared';
 import { getHitAccuracy } from '../accuracy';
 

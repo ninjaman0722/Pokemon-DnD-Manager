@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { isImmuneToStatus, getPassiveStatMultiplier, getDamageModifiers } from '../CombatantProperties';
+import { isImmuneToStatus } from '../immunity';
+import { getPassiveStatMultiplier, getDamageModifiers } from '../damageModifiers';
 import { resolveTurn } from '../TurnResolver';
 import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
 import * as TurnShared from '../turn/TurnShared';

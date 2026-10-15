@@ -1,14 +1,6 @@
 import { rollFor } from '../rolls';
-import {
-  abilityLabel,
-  doesAttackerBypassAbilities,
-  getMovePassiveParams,
-  isCombatantSemiInvulnerable,
-  isBreakableAbility,
-  checkDynamicProperty,
-  getPassiveActionParameters,
-  getModifiedMoveType
-} from '../CombatantProperties';
+import { abilityLabel, doesAttackerBypassAbilities, getMovePassiveParams, isBreakableAbility, checkDynamicProperty, getPassiveActionParameters, getModifiedMoveType } from '../CombatantProperties';
+import { isCombatantSemiInvulnerable } from '../immunity';
 import { getMultiHitRange, parentalBondModifier, rollHitTargets } from '../battleSetup';
 import { moveHasFlag, getStatStageValue, setStatStageValue } from '../rules/ruleHelpers';
 import { getPsMove } from '../psMoves';

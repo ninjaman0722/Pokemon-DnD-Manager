@@ -2,7 +2,8 @@
 
 import { type Roll } from '../rolls';
 import { TrainerSkillMechanics } from '../data/skills';
-import { abilityLabel, getMovePassiveParams, isImmuneToStatus } from '../CombatantProperties';
+import { abilityLabel, getMovePassiveParams } from '../CombatantProperties';
+import { isImmuneToStatus } from '../immunity';
 import { applyActiveFormShifts, applyMimicry, applyRuleUpdates } from './TurnShared';
 import { berryBlocked } from '../turnOrder';
 import { engineContextOf, hasStatus } from '../rules/ruleHelpers';

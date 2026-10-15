@@ -4,7 +4,9 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { calculateBaseRawDamage } from '../DamageCalculator';
-import { isBreakableAbility, isImmuneToStatus, isTargetImmuneToPriority } from '../CombatantProperties';
+import { isBreakableAbility } from '../CombatantProperties';
+import { isImmuneToStatus } from '../immunity';
+import { isTargetImmuneToPriority } from '../priorityCrit';
 import { withShowdownData } from '../psMoves';
 
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({

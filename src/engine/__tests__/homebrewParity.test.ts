@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { runRules } from '../rules/RuleEvaluator';
 import type { Rule } from '../rules/ruleBasics';
-import { getDamageModifiers, checkDynamicProperty, getCritChance, getModifiedMovePriority, isImmuneToStatus, evaluateStatStageReduction, getPassiveStatModifiers, isTargetImmuneToPriority } from '../CombatantProperties';
+import { getDamageModifiers, getPassiveStatModifiers } from '../damageModifiers';
+import { checkDynamicProperty } from '../CombatantProperties';
+import { getCritChance, getModifiedMovePriority, isTargetImmuneToPriority } from '../priorityCrit';
+import { isImmuneToStatus, evaluateStatStageReduction } from '../immunity';
 import { mergeMoveRules, showdownMoveRules, withInflictedTurns } from '../ShowdownMoveRules';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { ItemMechanics } from '../data/items';

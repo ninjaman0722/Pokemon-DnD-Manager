@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { calculateTurnPreview } from '../TurnPreviewCalculator';
 import { AbilityMechanics } from '../data/abilities';
-import { isImmuneToStatus } from '../CombatantProperties';
+import { isImmuneToStatus } from '../immunity';
 import { broadcastBattleEvent } from '../rules/RuleEvaluator';
 
 describe('Abilities A-H Backlog - Generalized Rules Engine Tests', () => {

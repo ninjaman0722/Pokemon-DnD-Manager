@@ -2,12 +2,7 @@
 
 import { type ActionHandler, engineState, fillLog, isTrue, nameOf, norm } from '../ruleBasics';
 import { DAMAGE_ROLL_MAX, DAMAGE_ROLL_MIN, rollFor } from '../../rolls';
-import {
-  abilityLabel,
-  checkDynamicProperty,
-  getPassiveActionParameters,
-  resolveCustomAbilityLog
-} from '../../CombatantProperties';
+import { abilityLabel, checkDynamicProperty, getPassiveActionParameters, resolveCustomAbilityLog } from '../../CombatantProperties';
 import { blocksIndirectDamage, indirectDamageMultiplier, statusDamageModifier } from './shared';
 import { calculateConfusionDamage, psModify } from '../../DamageCalculator';
 import { evaluateFormula, hpAmount } from '../formula';

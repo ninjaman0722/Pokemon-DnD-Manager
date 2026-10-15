@@ -32,20 +32,8 @@ import { MOVES_ACTIONS } from './actions/moves';
 import { STATS_ACTIONS } from './actions/stats';
 import { STATUS_ACTIONS } from './actions/status';
 import { TrainerSkillMechanics } from '../data/skills';
-import {
-  abilityLabel,
-  berryScaledParams,
-  checkDynamicProperty,
-  doesAttackerBypassAbilities,
-  evaluateStatStageReduction,
-  formatAbilityName,
-  getHolderPassives,
-  getPassiveActionParameters,
-  isAbilityBypassedFor,
-  isBreakableAbility,
-  isCombatantLevitating,
-  isImmuneToStatus
-} from '../CombatantProperties';
+import { abilityLabel, berryScaledParams, checkDynamicProperty, doesAttackerBypassAbilities, formatAbilityName, getHolderPassives, getPassiveActionParameters, isAbilityBypassedFor, isBreakableAbility, isCombatantLevitating } from '../CombatantProperties';
+import { evaluateStatStageReduction, isImmuneToStatus } from '../immunity';
 import { adjustedThreshold, evaluateAllConditions } from './conditions';
 import { applyFormChange } from '../formChange';
 import { getAbilityTriggers, getItemTriggers } from './triggers';

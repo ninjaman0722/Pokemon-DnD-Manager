@@ -2,24 +2,9 @@
 import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
 import { sideGuardBlocks } from '../DamageCalculator';
 import { rollFor, moveRollKey } from '../rolls';
-import {
-  abilityLabel,
-  cannotMiss,
-  doesAttackerBypassAbilities,
-  getMovePassiveParams,
-  isCombatantSemiInvulnerable,
-  isRaidBoss,
-  evaluateTypeInterception,
-  findMoveRedirector,
-  followMeDrawer,
-  isBreakableAbility,
-  formatAbilityName,
-  checkDynamicProperty,
-  resolveCustomAbilityLog,
-  getModifiedMoveType,
-  isTargetImmuneToPriority,
-  terrainBlocksPriority
-} from '../CombatantProperties';
+import { abilityLabel, cannotMiss, doesAttackerBypassAbilities, getMovePassiveParams, isRaidBoss, isBreakableAbility, formatAbilityName, checkDynamicProperty, resolveCustomAbilityLog, getModifiedMoveType } from '../CombatantProperties';
+import { isCombatantSemiInvulnerable, evaluateTypeInterception, findMoveRedirector, followMeDrawer } from '../immunity';
+import { isTargetImmuneToPriority, terrainBlocksPriority } from '../priorityCrit';
 import { getHitAccuracy } from '../accuracy';
 import { abilityHas } from '../rules/triggers';
 import { moveHasFlag, statusRules, isLockedOn } from '../rules/ruleHelpers';

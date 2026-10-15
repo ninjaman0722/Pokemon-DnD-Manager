@@ -10,7 +10,8 @@ import {
   nameOf,
   optionalNumber
 } from '../ruleBasics';
-import { abilityLabel, isImmuneToStatus } from '../../CombatantProperties';
+import { abilityLabel } from '../../CombatantProperties';
+import { isImmuneToStatus } from '../../immunity';
 import { getPsMove, toPsId } from '../../psMoves';
 import { hasStatus, moveHasFlag, statusId } from '../ruleHelpers';
 import { statusTurns } from './shared';

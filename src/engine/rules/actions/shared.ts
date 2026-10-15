@@ -11,13 +11,7 @@ import {
   optionalNumber,
   slug
 } from '../ruleBasics';
-import {
-  abilityLabel,
-  checkDynamicProperty,
-  formatAbilityName,
-  getHolderPassives,
-  getPassiveActionParameters
-} from '../../CombatantProperties';
+import { abilityLabel, checkDynamicProperty, formatAbilityName, getHolderPassives, getPassiveActionParameters } from '../../CombatantProperties';
 import { evaluateAllConditions } from '../conditions';
 import { evaluateFormula } from '../formula';
 import { getAbilityTriggers } from '../triggers';

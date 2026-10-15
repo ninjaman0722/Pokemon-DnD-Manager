@@ -2,13 +2,7 @@
 
 import { SideConditionMechanics, sideConditionsOf } from '../data/fields';
 import { type TurnState } from './turnState';
-import {
-  abilityLabel,
-  checkDynamicProperty,
-  doesCombatantTrapOpponents,
-  getMovePassiveParams,
-  lockingStatus
-} from '../CombatantProperties';
+import { abilityLabel, checkDynamicProperty, doesCombatantTrapOpponents, getMovePassiveParams, lockingStatus } from '../CombatantProperties';
 import {
   applyRuleUpdates,
   handleEntryFieldResolution,

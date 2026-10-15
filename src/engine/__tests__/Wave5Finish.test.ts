@@ -1,7 +1,7 @@
 // Wave 5 closing MED findings (PS data/*.ts, cited per test). L50, base 100, 200 max HP everywhere.
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
-import { getPassiveStatMultiplier, getDamageModifiers, typeMultiplierIgnoringImmunity } from '../CombatantProperties';
+import { getPassiveStatMultiplier, getDamageModifiers, typeMultiplierIgnoringImmunity } from '../damageModifiers';
 import { calculateBaseRawDamage } from '../DamageCalculator';
 import { handleFaintAbilities } from '../turn/TurnShared';
 import { rollHitTargets } from '../battleSetup';

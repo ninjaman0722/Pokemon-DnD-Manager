@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isImmuneToStatus } from '../CombatantProperties';
+import { isImmuneToStatus } from '../immunity';
 import { resolveTurn } from '../TurnResolver';
 import { broadcastBattleEvent } from '../rules/RuleEvaluator';
 

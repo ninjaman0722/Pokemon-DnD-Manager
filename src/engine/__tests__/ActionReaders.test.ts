@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ACTIONS } from '../rules/RuleDictionary';
-import { ENGINE_PROPERTY_ACTIONS } from '../CombatantProperties';
+import { ENGINE_PROPERTY_ACTIONS } from '../rules/propertyActions';
 import { ACTION_HANDLERS } from '../rules/RuleEvaluator';
 
 // Every action the homebrew builder offers must be read somewhere (CLEANUP_PLAN 1.2): an id that only appears in its
@@ -28,9 +28,8 @@ describe('RuleDictionary actions all have a reader', () => {
     const texts = sourceFiles(SRC).map(path => {
       let text = readFileSync(path, 'utf8');
       if (path.endsWith('RuleDictionary.ts')) text = withoutBlock(text, 'export const ACTIONS');
-      if (path.endsWith('CombatantProperties.ts')) {
-        text = withoutBlock(withoutBlock(text, 'export const ENGINE_PROPERTY_ACTIONS'), 'ACTION_TO_PROPERTY_MAP');
-      }
+      // The property definitions themselves are not readers
+      if (/rules[\\/]propertyActions\.ts$/.test(path)) return '';
       // Identity maps and labels that mirror the dictionary
       if (/(utils[\\/]abilityProperties|DynamicRuleBuilder|schema[\\/]index)\.tsx?$/.test(path)) return '';
       return text;

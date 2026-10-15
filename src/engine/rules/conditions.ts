@@ -28,15 +28,8 @@ import {
   statusMatches,
   weatherMatches
 } from './ruleHelpers';
-import {
-  checkDynamicProperty,
-  getModifiedMovePriority,
-  getModifiedMoveType,
-  getMovePassiveParams,
-  getPassiveActionParameters,
-  isCombatantLevitating,
-  makesContact
-} from '../CombatantProperties';
+import { checkDynamicProperty, getModifiedMoveType, getMovePassiveParams, getPassiveActionParameters, isCombatantLevitating, makesContact } from '../CombatantProperties';
+import { getModifiedMovePriority } from '../priorityCrit';
 import { evaluateFormula, rolledPower } from './formula';
 import { getPsMove, isBerryItem, toPsId, withShowdownData } from '../psMoves';
 import { hasSpeciesTag, isNfe } from '../pokedex';

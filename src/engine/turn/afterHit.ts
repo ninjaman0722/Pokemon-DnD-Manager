@@ -4,16 +4,7 @@ import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
 import { blocksIndirectDamage } from '../rules/actions/shared';
 import { evaluateFormula } from '../rules/formula';
 import { getEffectiveStat } from '../DamageCalculator';
-import {
-  abilityLabel,
-  makesContact,
-  checkDynamicProperty,
-  hasColorChange,
-  getContactRecoilPercent,
-  resolveCustomAbilityLog,
-  getPassiveActionParameters,
-  getModifiedMoveType
-} from '../CombatantProperties';
+import { abilityLabel, makesContact, checkDynamicProperty, hasColorChange, getContactRecoilPercent, resolveCustomAbilityLog, getPassiveActionParameters, getModifiedMoveType } from '../CombatantProperties';
 import { getAbilityTriggers } from '../rules/triggers';
 import {
   moveHasFlag,

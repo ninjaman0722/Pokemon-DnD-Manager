@@ -4,7 +4,8 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { calculateBaseRawDamage } from '../DamageCalculator';
-import { getCritChance, isImmuneToStatus } from '../CombatantProperties';
+import { getCritChance } from '../priorityCrit';
+import { isImmuneToStatus } from '../immunity';
 import { statusMatches, hasStatus, statusRules } from '../rules/ruleHelpers';
 import { StatusMechanics } from '../data/statuses';
 

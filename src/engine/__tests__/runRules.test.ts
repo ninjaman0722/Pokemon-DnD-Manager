@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { runRules } from '../rules/RuleEvaluator';
 import type { Rule } from '../rules/ruleBasics';
 import * as CombatantProperties from '../CombatantProperties';
+import * as Immunity from '../immunity';
 
 // Mock CombatantProperties to control dynamic check outcomes
 vi.mock('../CombatantProperties', async (importOriginal) => {
@@ -10,10 +11,16 @@ vi.mock('../CombatantProperties', async (importOriginal) => {
     ...original,
     checkDynamicProperty: vi.fn(original.checkDynamicProperty),
     isCombatantLevitating: vi.fn(original.isCombatantLevitating),
-    isImmuneToStatus: vi.fn(original.isImmuneToStatus),
     doesAttackerBypassAbilities: vi.fn(original.doesAttackerBypassAbilities),
-    evaluateStatStageReduction: vi.fn(original.evaluateStatStageReduction),
     getPassiveActionParameters: vi.fn(original.getPassiveActionParameters),
+  };
+});
+vi.mock('../immunity', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../immunity')>();
+  return {
+    ...original,
+    isImmuneToStatus: vi.fn(original.isImmuneToStatus),
+    evaluateStatStageReduction: vi.fn(original.evaluateStatStageReduction)
   };
 });
 
@@ -254,7 +261,7 @@ describe('runRules', () => {
         }
         return [];
       });
-      vi.mocked(CombatantProperties.evaluateStatStageReduction).mockReturnValue({ isBlocked: false });
+      vi.mocked(Immunity.evaluateStatStageReduction).mockReturnValue({ isBlocked: false });
 
       const rule: Rule = {
         event: { id: 'on_attack_hit', parameters: {} },
@@ -279,7 +286,7 @@ describe('runRules', () => {
         }
         return [];
       });
-      vi.mocked(CombatantProperties.evaluateStatStageReduction).mockReturnValue({ isBlocked: false });
+      vi.mocked(Immunity.evaluateStatStageReduction).mockReturnValue({ isBlocked: false });
 
       const rule: Rule = {
         event: { id: 'on_attack_hit', parameters: {} },
@@ -298,7 +305,7 @@ describe('runRules', () => {
     });
 
     it('executes apply_status when target is not immune', () => {
-      vi.mocked(CombatantProperties.isImmuneToStatus).mockReturnValue(false);
+      vi.mocked(Immunity.isImmuneToStatus).mockReturnValue(false);
 
       const rule: Rule = {
         event: { id: 'on_attack_hit', parameters: {} },
@@ -317,7 +324,7 @@ describe('runRules', () => {
     });
 
     it('blocks apply_status when target is immune', () => {
-      vi.mocked(CombatantProperties.isImmuneToStatus).mockReturnValue(true);
+      vi.mocked(Immunity.isImmuneToStatus).mockReturnValue(true);
 
       const rule: Rule = {
         event: { id: 'on_attack_hit', parameters: {} },

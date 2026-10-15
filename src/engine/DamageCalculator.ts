@@ -1,4 +1,5 @@
-import { getPassiveStatModifiers, getDamageModifiers, checkDynamicProperty, getDynamicStabMultiplier, getModifiedMoveType, getMovePassiveParams } from './CombatantProperties';
+import { getPassiveStatModifiers, getDamageModifiers, getDynamicStabMultiplier } from './damageModifiers';
+import { checkDynamicProperty, getModifiedMoveType, getMovePassiveParams } from './CombatantProperties';
 import { NATURE_MODIFIERS } from '../utils/constants';
 import { evaluateAllConditions } from './rules/conditions';
 import { evaluateFormula, rolledPower } from './rules/formula';
@@ -10,7 +11,7 @@ import { rollFor } from './rolls';
 import { getPsMove } from './psMoves';
 import { weatherMatches, weatherRuleChain, statusRules } from './rules/ruleHelpers';
 import { getPassiveActionParameters } from './CombatantProperties';
-import type { DamageStep } from './CombatantProperties';
+import type { DamageStep } from './damageModifiers';
 
 /** Same-type attack bonus (PS getDamage: modify(baseDamage, 1.5) unless an ability changes it). */
 const STAB = 1.5;

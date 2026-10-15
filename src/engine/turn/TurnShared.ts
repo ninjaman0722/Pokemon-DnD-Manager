@@ -1,15 +1,7 @@
 import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
 import { evaluateAllConditions, suppressingSecondaries } from '../rules/conditions';
 import { itemUsedUp } from '../rules/actions/shared';
-import {
-  abilityLabel,
-  checkDynamicProperty,
-  isAbilitySuppressed,
-  getPassiveActionParameters,
-  getMovePassiveParams,
-  resolveCustomAbilityLog,
-  switchOutThreshold
-} from '../CombatantProperties';
+import { abilityLabel, checkDynamicProperty, isAbilitySuppressed, getPassiveActionParameters, getMovePassiveParams, resolveCustomAbilityLog, switchOutThreshold } from '../CombatantProperties';
 
 import { MoveMechanics } from '../data/MoveMechanics';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';

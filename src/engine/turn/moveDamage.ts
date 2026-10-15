@@ -3,15 +3,8 @@ import { broadcastBattleEvent } from '../rules/RuleEvaluator';
 import { itemUsedUp } from '../rules/actions/shared';
 import { calculateBaseRawDamage, isFixedDamageMove } from '../DamageCalculator';
 import { rollFor, moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
-import {
-  abilityLabel,
-  getMovePassiveParams,
-  formatAbilityName,
-  checkDynamicProperty,
-  getCritChance,
-  resolveCustomAbilityLog,
-  getPassiveActionParameters
-} from '../CombatantProperties';
+import { abilityLabel, getMovePassiveParams, formatAbilityName, checkDynamicProperty, resolveCustomAbilityLog, getPassiveActionParameters } from '../CombatantProperties';
+import { getCritChance } from '../priorityCrit';
 import { moveHasFlag } from '../rules/ruleHelpers';
 import { SideConditionMechanics } from '../data/fields';
 import { getPsMove } from '../psMoves';

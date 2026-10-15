@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
-import { getPassiveStatMultiplier } from '../CombatantProperties';
+import { getPassiveStatMultiplier } from '../damageModifiers';
 
 describe('VTT Held Items Integration Tests', () => {
 

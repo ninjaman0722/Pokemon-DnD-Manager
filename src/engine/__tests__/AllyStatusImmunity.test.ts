@@ -2,7 +2,7 @@
 // effects that say protects_allies: Aroma Veil (onAllyTryAddVolatile), Sweet Veil and Pastel Veil (onAllySetStatus).
 // Flower Veil keeps its own Grass-ally check.
 import { describe, it, expect } from 'vitest';
-import { isImmuneToStatus } from '../CombatantProperties';
+import { isImmuneToStatus } from '../immunity';
 import { resolveTurn } from '../TurnResolver';
 import { runRules } from '../rules/RuleEvaluator';
 

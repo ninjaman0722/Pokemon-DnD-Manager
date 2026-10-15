@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { getDamageModifiers, getModifiedMovePriority, isTargetImmuneToPriority, evaluateTypeInterception } from '../CombatantProperties';
+import { getDamageModifiers } from '../damageModifiers';
+import { getModifiedMovePriority, isTargetImmuneToPriority } from '../priorityCrit';
+import { evaluateTypeInterception } from '../immunity';
 import { resolveTurn } from '../TurnResolver';
 import { withShowdownData } from '../psMoves';
 

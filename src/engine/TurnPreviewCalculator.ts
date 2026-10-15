@@ -8,7 +8,10 @@ import { MoveMechanics } from './data/MoveMechanics';
 import { StatusMechanics } from './data/statuses';
 import { moveHasFlag, statusMatches, isMajorStatus, engineContextOf } from './rules/ruleHelpers';
 import { statusTurnsKey } from './rules/actions/shared';
-import { checkDynamicProperty, statusCountdownStep, followMeDrawer, getMovePassiveParams, getModifiedMovePriority, getAbilityStatusOverrideKey, getCritChance, typeMultiplierIgnoringImmunity, getModifiedMoveType } from './CombatantProperties';
+import { checkDynamicProperty, statusCountdownStep, getMovePassiveParams, getAbilityStatusOverrideKey, getModifiedMoveType } from './CombatantProperties';
+import { followMeDrawer } from './immunity';
+import { getModifiedMovePriority, getCritChance } from './priorityCrit';
+import { typeMultiplierIgnoringImmunity } from './damageModifiers';
 import { moveRollKey, secondaryRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from './rolls';
 import { getMultiHitRange, getTargetOptions, hitAllocationKey, parentalBondModifier, partyStrikers, rollHitTargets, type HitAllocation } from './battleSetup';
 
