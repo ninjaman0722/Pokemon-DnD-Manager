@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Input } from '../atoms/Input';
+import { rankedMatches } from '../../utils/search';
 
 interface AutocompleteInputProps {
     value: string; // The current display value
@@ -37,8 +38,7 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
             setSuggestions(sourceList);
         } else {
             const strVal = String(inputValue ?? '').toLowerCase();
-            const filtered = sourceList
-                .filter(p => typeof p === 'string' && p.toLowerCase().replace(/-/g, ' ').includes(strVal));
+            const filtered = rankedMatches(sourceList.filter(p => typeof p === 'string'), strVal, p => p.toLowerCase().replace(/-/g, ' '));
             setSuggestions(filtered);
         }
     }, [inputValue, sourceList, isFiltering]);

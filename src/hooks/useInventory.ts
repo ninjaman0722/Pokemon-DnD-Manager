@@ -4,6 +4,7 @@ import { fetchMoveData } from '../utils/pokeApi/moves';
 import { fetchPokemonLearnset } from '../utils/pokeApi/pokemon';
 import { TM_DICTIONARY } from '../constants/tms';
 import type { InventoryItem, PokemonInstance, Trainer } from '../schema';
+import { rankedMatches } from '../utils/search';
 
 export const useInventory = (
   trainer: Trainer,
@@ -185,11 +186,7 @@ export const useInventory = (
     onUpdateInventory(newInventory);
   };
 
-  const filteredSearchList = itemList
-    .filter((name) =>
-      name.includes(searchTerm.toLowerCase().replace(/\s/g, '-'))
-    )
-    .slice(0, 10);
+  const filteredSearchList = rankedMatches(itemList, searchTerm.toLowerCase().replace(/\s/g, '-'), name => name).slice(0, 10);
 
   const resetAction = () => {
     setUsingItemKey(null);

@@ -15,6 +15,7 @@ import { Button } from '../../atoms/Button';
 import { Select } from '../../atoms/Select';
 import { PokeballSelect } from '../../molecules/PokeballSelect';
 import { Sprite } from '../../atoms/PokemonSprite';
+import { rankedMatches } from '../../../utils/search';
 import { calculateMaxHp } from '../../../utils/pokemonUtils';
 
 interface AddPokemonModalProps {
@@ -126,13 +127,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
     return str.toLowerCase().replace(/[-\s]+/g, ' ').trim();
   };
 
-  const filteredList = pokemonList
-    .filter(name => {
-      const normalizedName = normalizeString(name);
-      const normalizedSearch = normalizeString(searchTerm);
-      return normalizedName.includes(normalizedSearch);
-    })
-    .slice(0, 10);
+  const filteredList = rankedMatches(pokemonList, normalizeString(searchTerm), normalizeString).slice(0, 10);
 
   const handleSelectSpecies = async (pokemonName: string) => {
     if (availableSlots <= 0) {

@@ -176,16 +176,12 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 					<div className="relative">
 						<div className="flex gap-2">
 							<div className="relative flex-grow">
-								<Search
-									size={18}
-									className="absolute left-3 top-1/2 transform -translate-y-1/2 opacity-50"
-								/>
 								<Input
 									type="text"
 									value={searchTerm}
 									onChange={(e) => setSearchTerm(e.target.value)}
 									placeholder="Search database to add item..."
-									className="pl-10 pr-4"
+									startIcon={<Search size={18} />}
 									disabled={isFetchingList || isAdding}
 								/>
 								{isFetchingList && (

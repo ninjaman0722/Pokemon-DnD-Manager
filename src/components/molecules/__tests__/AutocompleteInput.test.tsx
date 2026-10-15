@@ -80,7 +80,7 @@ describe('AutocompleteInput Molecule Component', () => {
     );
 
     const input = screen.getByPlaceholderText('Search Pokemon');
-    await userEvent.type(input, 'ch'); // Pikachu, Charmander
+    await userEvent.type(input, 'ch'); // Charmander (starts with 'ch') ranks before Pikachu
 
     // Press ArrowDown to select first suggestion (Pikachu is 0, ArrowDown highlights it or moves to next)
     // Looking at ArrowDown logic:
@@ -88,9 +88,9 @@ describe('AutocompleteInput Molecule Component', () => {
     // else index = Math.min(prev + 1, length - 1)
     // So first ArrowDown shows/highlights first suggestion.
     fireEvent.keyDown(input, { key: 'ArrowDown' });
-    fireEvent.keyDown(input, { key: 'ArrowDown' }); // index 1: Charmander
+    fireEvent.keyDown(input, { key: 'ArrowDown' }); // index 1: Pikachu
     fireEvent.keyDown(input, { key: 'Enter' });
 
-    expect(onSelect).toHaveBeenCalledWith('Charmander');
+    expect(onSelect).toHaveBeenCalledWith('Pikachu');
   });
 });
