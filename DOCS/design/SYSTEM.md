@@ -146,9 +146,11 @@ All sprites come from PokeAPI's GitHub mirror. Measured: Bulbasaur fills 35×33 
 | Slot | Rendered | Source | Notes |
 |---|---|---|---|
 | `icon` (list rows, turn-order chips, PC box cells under 48px, bag) | 40×30 at 1× or 2× | `sprites/pokemon/versions/generation-vii/icons/<id>.png` | Made for this size; tight crop |
-| `tile` (party tiles, battle cards, PC box at 64px or more) | box 96–128px | `sprites/pokemon/other/showdown/<id>.gif` (tight crop, animated; Bulbasaur is 45×49, Venusaur 106×77), shown at 2× with `max-height` | Keeps relative size (Venusaur is bigger) without dead space. Use the static `front_default` under `prefers-reduced-motion` or when the GIF 404s |
-| `hero` (summary panel, editor, compendium detail) | 160–240px | `front_default` at an integer scale (2×), clipped by the well, **or** `other/official-artwork/<id>.png` (475px) | Pick one art style for the whole app; pixel art matches today's look |
+| `tile` (party tiles, battle cards, PC box at 64px or more) | box 96–128px | `front_default` (classic pixel art), **auto-trimmed** to its opaque bounding box, then scaled by a whole number (2×, 3×) with `image-rendering: pixelated` to fit the box | Trimming removes the dead space that made sprites look tiny (Bulbasaur fills 35×33 of 96×96). Whole-number scaling keeps pixels crisp. Relative size between species is kept as far as the box allows |
+| `hero` (summary panel, editor, compendium detail) | 160–240px | `front_default`, auto-trimmed, at a whole-number scale | Same pixel style as the tiles |
 | `item` | 24 or 32px | `sprites/items/<id>.png` (30×30) | Poké Ball and held-item overlays use the `ItemSprite` atom, not raw `<img>` |
+
+**Kendon's rule: classic pixel sprites only.** Never use the modern 3D-model sprites: Showdown `ani/` or `other/showdown/` GIFs, Pokémon HOME renders, or `other/official-artwork`. The Gen VII menu icons are allowed only at `icon` size. Trimming happens once per URL: draw to an offscreen canvas, find the opaque bounding box, cache it, and render with `object-position`/`object-view-box` or a CSS crop. Fallback: the untrimmed sprite.
 
 The `Sprite` atom takes `slot="icon|tile|hero"`, picks the source and handles fallbacks (the existing `onError` chain plus the Poké Ball). Its callers never set a size class. `pixelated` stays for `icon`, `tile` and pixel `hero`; artwork uses smooth scaling.
 
