@@ -9,7 +9,7 @@ This folder holds a read-only design audit of pokemon-dnd-app, produced in Octob
 | `raw/*.json` | Per-capture computed-style dumps: surfaces, controls, badges, images, decorations, text |
 | `screens/<route>_<1280\|390>.png` | Screenshots of the live app (DM and player accounts) |
 | `SYSTEM.md` | The design system proposal: tokens, components and the lint ratchet |
-| `proposed/check-design-tokens.mjs` | A ready-to-wire lint ratchet. It reports 861 ad-hoc hits in 81 files today |
+| `../../scripts/check-design-tokens.mjs` | The lint ratchet (moved out of `proposed/` and wired into `npm run lint`). It reported 861 ad-hoc hits in 81 files at f493af4 |
 | `mock-a-conservative.html` | Trainer Manager, direction A |
 | `mock-b-strong-fit.html` | Trainer Manager, direction B |
 | `mock-c-divergent.html` | Trainer Manager, direction C |

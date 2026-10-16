@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Design-token ratchet (proposal, not wired in). Copy to scripts/check-design-tokens.mjs and add to `npm run lint`.
+// Design-token ratchet, run by `npm run lint` (see DOCS/PROJECT_STANDARDS.md §6 and DOCS/design/SYSTEM.md §11).
 // Fails when a .tsx file outside src/components/atoms gains ad-hoc shadow / radius / accent-border / gradient /
 // arbitrary text size / tracking / blur classes beyond its baseline count. `--update` rewrites the baseline.
 import fs from 'node:fs';

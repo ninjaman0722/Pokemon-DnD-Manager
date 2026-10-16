@@ -53,6 +53,8 @@ Randomness when *creating* a Pokémon (nature, gender, shiny, starting moves) is
 - **Contrast** meets WCAG AA: 4.5:1 for normal text, 3:1 for large text and UI controls, in every theme and in both light and dark mode.
 - **Colours** come from theme variables (`var(--…)`, tokens in `src/index.css`), not raw hex or Tailwind's own palette (`text-amber-400`), so themes keep working. For accent hues use the app palette in `index.css` `@theme` (`text-highlight-400`, `bg-ember-500/20`, `from-alert-600`: amber -> highlight, yellow -> star, orange -> ember, red -> alert, ...); add a shade there if you need one. Exceptions: the default colour a DM starts from in a colour picker (`ConditionClinic` `#ef4444`, `TypeForge` `#ffffff`) is data the DM edits and saves, not theme, and a hashed `hsl()` for a custom type with no saved colour.
 - **Sprites** use pixelated rendering and an `<img onError>` fallback.
+- **Geometry** (shadow, radius, spacing, type size, control height) comes from the tokens in `src/index.css` and the atoms that use them (`DOCS/design/SYSTEM.md`): cards are flat (no shadow), only overlays use `shadow-pop` / `shadow-overlay`, radii are `rounded-chip|control|card|overlay`. No decorative accent bars, coloured left/top edges or gradient text. Type pills are only the `TypeBadge` atom.
+- **Design-token ratchet:** `npm run lint` runs `scripts/check-design-tokens.mjs`, which counts ad-hoc `shadow-*`, `rounded-*`, `border-[tblr]-[2-8]`, `bg-gradient-to-`, `text-[Npx]`, `tracking-wide*` and `backdrop-blur` classes in `src/**/*.tsx` outside `components/atoms` and tests. It fails when any file goes above its count in `scripts/design-tokens-baseline.json` (a new file is allowed 0). After a cleanup, run `node scripts/check-design-tokens.mjs --update` and commit the lower baseline, so the count only goes down.
 
 ## 7. State
 
@@ -74,5 +76,5 @@ npm run test:rules                 # Firestore rules (needs Java: `mise exec jav
 ```
 
 - Known baseline: `useThemeStore` and `storybook-runner` tests fail on Node 26 / without a browser. Anything else failing is new.
-- `npm run lint` runs ESLint (warnings exist; don't add new ones) and `validate-standards`. The latter only checks files you name (`node scripts/validate_standards.cjs src/path/File.tsx`, or `--all`). Don't use `--fix` on files you haven't read: it rewrites source and leaves `.bak` files.
+- `npm run lint` runs ESLint (warnings exist; don't add new ones), `validate-standards` and the design-token ratchet. The latter only checks files you name (`node scripts/validate_standards.cjs src/path/File.tsx`, or `--all`). Don't use `--fix` on files you haven't read: it rewrites source and leaves `.bak` files.
 - The `.git/hooks/pre-push` hook runs build + lint.

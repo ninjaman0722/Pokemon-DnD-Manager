@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint . && npm run validate-standards",
+    "lint": "eslint . && npm run validate-standards && npm run -s check:design-tokens",
+    "check:design-tokens": "node scripts/check-design-tokens.mjs",
     "validate-standards": "node scripts/validate_standards.cjs",
     "build:ps-data": "node --no-warnings scripts/build-ps-data.mjs",
     "check:ps-data": "node --no-warnings scripts/check-ps-data.mjs",

@@ -200,7 +200,7 @@ The `Sprite` atom takes `slot="icon|tile|hero"`, picks the source and handles fa
 
 The check is a ratchet. It fails when a file gains new ad-hoc shadow, radius, accent-border, gradient, arbitrary-text-size or tracking classes, so it can land today with the existing hits (861 in 81 files, measured on this commit) and drive them down.
 
-A ready-to-copy version is in `proposed/check-design-tokens.mjs`. It is not wired in, because this audit was read-only on `src`.
+It lives in `scripts/check-design-tokens.mjs` and runs as part of `npm run lint` (`npm run check:design-tokens` on its own).
 
 ```jsonc
 // package.json
