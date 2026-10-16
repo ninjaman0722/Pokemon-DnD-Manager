@@ -1,0 +1,44 @@
+# Data sources (audit, Oct 2026)
+
+Kendon's rule (DOCS/SHOWDOWN_REFERENCE.md "Data source rule"): **PokéAPI is the foundation** for all Pokémon, move, ability and item data. Showdown (the generated `src/engine/data/ps*.json`) **fills only what PokéAPI lacks**. In code: `pokeApiValue ?? psValue`. When both have a value and disagree, PokéAPI wins. Showdown stays the reference for how mechanics *behave*.
+
+The engine resolves turns synchronously, so PokéAPI data it needs is loaded before the battle: moves through `fetchMoveData` (useMoveDetails -> `moves_details`), forms through `fetchFormData` (utils/pokeApi/forms.ts, prefetched by DMBattlePage into `form_stats`).
+
+`npm run check:ps-data` cross-checks moves, battle-only forms and the type chart against PokéAPI and lists every disagreement (current list: SHOWDOWN_REFERENCE "PS vs PokéAPI disagreements").
+
+## Audit
+
+| Field | Where it is read | Source before | PokéAPI has it | Action / source now |
+|---|---|---|---|---|
+| Species base stats, types, abilities, weight, height, sprites, learnset | utils/pokeApi/pokemon.ts `fetchPokemonData` (creation, AddPokemonModal, evolution, BattleSetup opponents) | PokéAPI | y | none (already PokéAPI) |
+| Move type, power, accuracy, damage class, effect text, target | `fetchMoveData` -> `moves_details` | PokéAPI | y | none |
+| Move PP (current) | `fetchMoveData` `pp` | PokéAPI | y | none |
+| Move max PP (Mimic copy, Leppa / Ether / Elixir / Lunar Dance restores, Bag PP list) | rules/actions/moves.ts `restore_pp` / `copy_last_move`, bagItems.ts `movePPList` | PS `pp` (no max was kept; Mimic read PS **before** `max_pp`) | y | **changed**: `fetchMoveData` keeps PokéAPI's PP as `max_pp`; every reader is `max_pp ?? PS pp`. Take Heart copies at 10 (PokéAPI), not 15 (PS) |
+| Move priority | `withShowdownData` (psMoves.ts; turn order, executor, preview); DamageCalculator Tera 60-BP floor | PS laid **over** PokéAPI's | y | **changed**: `move.priority ?? ps.priority`. No official move disagrees today, so nothing visible changes |
+| Move crit ratio / always-crit | `withShowdownData`, priorityCrit.ts | PS laid over | partly (`meta.crit_rate`, missing for Gen 9 moves) | kept PS (Kendon's list), but a move's own value now wins (`move.critRatio ?? ps`) |
+| Move flags (contact, sound, punch, protect...) | `withShowdownData`, `moveHasFlag` | PS | n | kept PS |
+| Drain, recoil, hit count, crash damage | ShowdownMoveRules.ts, battleSetup `getMultiHitRange`, afterMove.ts | PS | partly (`meta.drain`, `min_hits/max_hits`; missing for Gen 9 moves) | kept PS (Kendon's list); check:ps-data shows they agree wherever PokéAPI has a value, except Beat Up (PS sets hits in a handler) |
+| Secondaries, self / selfBoost, boosts, status, volatileStatus, heal, ohko, ignoreImmunity, breaksProtect, stallingMove, sleepUsable, thawsTarget, weather / terrain / sideCondition | ShowdownMoveRules.ts and engine readers | PS | partly (`meta.ailment`, `stat_changes`, chances; no handlers) | kept PS (behaviour) |
+| Move target for picking targets | battleSetup `getTargetOptions` (move.target) | PokéAPI | y | none |
+| Move target for behaviour (hits the user's side, foe side, called move aims at self) | TurnMoveExecutor, immunity.ts, priorityCrit.ts, conditions `check_move_target` | PS target first, PokéAPI mapped as fallback | coarser (`user-and-allies` = PS allyTeam / allies / allySide; `selected-pokemon` = PS normal / any) | kept PS: it is the detail PokéAPI lacks |
+| Called move the Pokémon doesn't know (Metronome, Copycat, Assist from a foe) | movePreparation.ts `psMoveDetails` | known / teammate's PokéAPI details, else PS | y, but any of ~900 moves, can't be prefetched | kept: PokéAPI when the Pokémon or a teammate has it loaded, PS otherwise |
+| Mega / Primal / Crowned / Ultra Burst / Terapagos form: stats, types, ability, weight, sprite | transformations.ts `applyTransformation` | PS (`psPokedex.json` forms) **first**; prefetched PokéAPI data only for the sprite | y (97 of 106 forms) | **changed**: PokéAPI from `form_stats` (prefetched with `fetchFormData`) per field, PS only when PokéAPI has none: the Ogerpon Tera forms, and the ability of Heatran / Darkrai / Zygarde / Magearna / Zeraora-Mega (PokéAPI lists none) |
+| Moves a form swaps in (Crowned Iron Head -> Behemoth Blade / Bash) | transformations.ts | PS | y | **changed**: prefetched PokéAPI move data in `form_stats[form].moves`, PS fallback (PS name kept for the key style) |
+| Rule-driven form changes (Tera Shift, Disguise, Zero to Hero, homebrew) | formChange.ts `applyFormChange` | prefetched form (PokéAPI) else PS form, all-or-nothing | y | per-field `form_stats ?? PS` (same result today) |
+| Weight of a species with no prefetched form | formChange.ts `speciesWeight` | PS `weights` | y | kept as last fallback (instances carry PokéAPI weight from creation) |
+| Which forms exist / transformation table (Mega Stone -> form, Primal Orbs, Rayquaza's Dragon Ascent, Ultra Burst, Tera) | transformations.ts `OFFICIAL` | PS | n (no item -> form mapping) | kept PS (Kendon's list: megaStone mapping) |
+| Item can't be removed (Mega Stones, orbs, masks) | transformations.ts `itemLockedTo` | PS `takeLocked` | n | kept PS |
+| Fling power and effect | formula.ts `[user.fling_power]`, actions/items.ts `fling_item` | homebrew item, else PS | y (`fling_power`, `fling_effect`) | kept PS (Kendon's list: Fling) |
+| Berry check | psMoves.ts `isBerryItem` | PS `isBerry`, else name ends in 'berry' | y (item category) | kept PS (sync, no item data loaded in battle) |
+| Item name, sprite, category, effect text | utils/pokeApi/items.ts | PokéAPI | y | none |
+| Breakable abilities (Mold Breaker) | CombatantProperties `isBreakableAbility` | PS `psAbilities.json` | n | kept PS |
+| Ability name and text | utils/pokeApi/pokemon.ts `fetchAbilityData` | PokéAPI | y | none |
+| Ultra Beast / Paradox tags | pokedex.ts `hasSpeciesTag` | PS tags, instance `tags` first | n (PokéAPI has only is_legendary / is_mythical) | kept PS |
+| Not fully evolved (Eviolite) | pokedex.ts `isNfe` | instance `nfe` (homebrew), else PS `nfe` | no field (derivable from evolution-chain) | kept PS; open question for Kendon below |
+| Type chart | TypeDictionary.ts (hardcoded) | hardcoded | y (`damage_relations`) | kept (static and needed synchronously); check:ps-data now compares it with PokéAPI: 0 differences |
+| Move Forge defaults for a homebrew copy of an official move | MoveForge.tsx (flags, critRatio, willCrit, stallingMove, breaksProtect) | PS | n (flags), partly (crit) | kept PS |
+
+## Open questions for Kendon
+
+- **PokéAPI targets that are wrong for the games** (picking follows PokéAPI by the rule): Take Heart (all-allies: in doubles the user gets +2 / +2 instead of +1) and Matcha Gotcha (selected-pokemon: one foe instead of both). Details in SHOWDOWN_REFERENCE "PS vs PokéAPI disagreements". A per-move target override in data, or PS's target for these, needs his decision.
+- **Eviolite / nfe**: PokéAPI has no "not fully evolved" field; it can be derived by walking the species' evolution chain at creation (an extra fetch per new Pokémon, and regional-form edge cases PS's `nfe` already handles). Kept PS until he wants that.
