@@ -203,7 +203,7 @@ export function BagPanel({ inventory, party, onUse, emptyText = 'No items usable
         <div className="space-y-2 max-h-[18.75rem] overflow-y-auto pr-1 custom-scrollbar">
           {movePPList(forMon).map(m => (
             <Button key={m.name} variant="action" size="sm" onClick={() => onUse(picked.id, forMon.id, m.name)}
-              className="w-full min-h-11 flex justify-between items-center gap-3 px-3 text-left">
+              className="w-full min-h-11 flex !justify-between items-center gap-3 px-3 text-left">
               <Typography component="span" className="capitalize font-bold text-xs truncate">{m.name.replace(/-/g, ' ')}</Typography>
               <Typography component="span" className="text-xs font-mono shrink-0">PP {m.pp ?? '—'}/{m.max ?? '—'}</Typography>
             </Button>
@@ -223,7 +223,7 @@ export function BagPanel({ inventory, party, onUse, emptyText = 'No items usable
         <div className="space-y-2 max-h-[18.75rem] overflow-y-auto pr-1 custom-scrollbar">
           {party.map(p => (
             <Button key={p.id} variant="action" size="sm" onClick={() => (bagItemPicksMove(picked.id) ? setForMon(p) : onUse(picked.id, p.id))}
-              className="w-full min-h-11 flex justify-between items-center gap-3 px-3 text-left">
+              className="w-full min-h-11 flex !justify-between items-center gap-3 px-3 text-left">
               <Typography component="span" className="capitalize font-bold text-xs truncate">{p.name || p.species_id}</Typography>
               <Typography component="span" className="text-xs font-mono shrink-0">
                 {p.current_hp > 0 ? `HP ${p.current_hp}/${p.max_hp}` : 'Fainted'}
