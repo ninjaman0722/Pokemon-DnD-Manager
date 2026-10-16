@@ -13,6 +13,21 @@ git clone --depth 1 https://github.com/smogon/pokemon-showdown.git ~/Projects/re
 git -C ~/Projects/reference/pokemon-showdown pull --depth 1
 ```
 
+## Data source rule (Kendon, Oct 2026)
+
+- **PokéAPI is the foundation for all Pokémon information.** That covers species, forms (Megas, regional and battle forms), base stats, types, abilities, weight, height, sprites, moves (type, power, accuracy, PP, priority, damage class), items and learnsets.
+- **Showdown fills only what PokéAPI is missing.** That covers:
+  - move flags (contact, sound, punch...);
+  - crit stages, drain, recoil and hit counts where PokéAPI's meta lacks them;
+  - secondary effects and handlers;
+  - breakable abilities;
+  - Fling data;
+  - Mega Stone mapping;
+  - species tags PokéAPI has no field for (Ultra Beast, Paradox);
+  - behaviour (how a mechanic works).
+- **In code,** read the PokéAPI value first and fall back to PS: `pokeApiValue ?? psValue`, never the reverse. When both have a value and they disagree, PokéAPI wins. `npm run check:ps-data` lists the disagreements so they can be checked.
+- **Showdown is still the reference for how a mechanic behaves.** It is not the source of data PokéAPI already has.
+
 ## Generated move data (`src/engine/data/psMoves.json`)
 
 Official move mechanics come from PS, not from memory or PokéAPI. `npm run build:ps-data` (optionally `-- <path to the PS clone>`) imports PS `data/moves.ts` with Node's built-in TypeScript stripping (Node 22.6+, no dependency) and writes `src/engine/data/psMoves.json`: per PS id, only the mechanics fields (priority, flags, critRatio, willCrit, multihit, recoil, drain, heal, target, status, volatileStatus, boosts, self, selfBoost, secondaries, ignoreImmunity, breaksProtect, ohko...). Handler functions are dropped. CAP/LGPE/Custom/Future/Unobtainable/Gigantamax and Z/Max moves are skipped; Past moves are kept. The JSON is committed, so the app never needs the clone. Re-run it after `git pull` in the clone and commit the diff.
