@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trainer Manager — B · Strong-fit (roster workbench)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Surface archetype: OPERATE. The DM picks a trainer, scans the whole party at once and acts on one Pokémon.
+   Composition follows from that: a list → table → inspector workbench.
+   - The trainer list is a narrow rail.
+   - The party is a 6-row table, one row per slot, so a party of 2 never leaves 4 giant empty cards and every row
+     has the same height.
+   - The right column is an inspector bound to the SELECTED Pokémon. It replaces "hover an entity", which never
+     fills on touch.
+   - Time and weather are campaign-level state, so they move into the page header as labelled fields.
+   - On a phone the table rows become compact cards, and the inspector is a bottom sheet (shown inline here).
+
+   Slop diagnostic (10 tells), first draft: 2/10. It had an accent rail on the selected row (4) and a big-number HP
+   readout in the inspector (6, monument stat). Both are removed: selection = raised background + primary outline,
+   and HP is a bar with a plain number. Inter was swapped for Figtree (9).
+   Re-score: 0/10. */
+:root, body[data-mode="dim"] {
+  --bg-surface: hsl(220,16%,22%); --bg-panel: hsl(220,16%,28%); --bg-raised: hsl(220,16%,34%);
+  --border-subtle: hsl(220,17%,35%); --text-core: #eceff4; --text-subtle: #d8dee9;
+  --color-primary: hsl(193,43%,67%); --color-secondary: hsl(311,20%,63%);
+  --color-danger: oklch(0.60 0.18 25); --color-hp-high: oklch(0.70 0.22 140); --color-hp-med: oklch(0.80 0.20 85); --color-hp-low: oklch(0.65 0.25 25);
+  --shadow-overlay: 0 24px 64px -12px rgb(0 0 0/.6); --gm: #60a5fa; --gf: #f472b6;
+}
+body[data-mode="light"] {
+  --bg-surface: hsl(220,15%,97%); --bg-panel: #fff; --bg-raised: hsl(220,10%,93%);
+  --border-subtle: hsl(220,10%,88%); --text-core: #2e3440; --text-subtle: #4c566a;
+  --color-primary: hsl(213,32%,52%); --color-secondary: hsl(311,30%,46%);
+  --shadow-overlay: 0 24px 64px -16px rgb(0 0 0/.28); --gm: #0a4fcd; --gf: #c21bc2;
+}
+:root {
+  --color-type-grass: oklch(0.74 0.16 135); --color-type-poison: oklch(0.55 0.16 325); --color-type-normal: oklch(0.71 0.04 100);
+  --color-hp: oklch(0.65 0.2 140); --color-attack: oklch(0.60 0.2 25); --color-defense: oklch(0.65 0.2 65);
+  --color-special-attack: oklch(0.60 0.2 250); --color-special-defense: oklch(0.60 0.2 300); --color-speed: oklch(0.65 0.2 340);
+  --color-on-primary: oklch(from var(--color-primary) clamp(0.18, (0.6 - l) * 999, 1) 0 0);
+  --radius-chip: 6px; --radius-control: 10px; --radius-card: 14px; --radius-overlay: 20px; --control-h: 44px;
+  --font: "Figtree", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg-surface); color: var(--text-core); font: 400 14px/20px var(--font); -webkit-font-smoothing: antialiased; }
+button, select, input { font: inherit; color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+svg { flex: none; }
+.label { font-size: 11px; line-height: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-subtle); }
+.meta { font-size: 13px; line-height: 18px; color: var(--text-subtle); font-weight: 500; }
+.g { font-weight: 700; } .g.m { color: var(--gm); } .g.f { color: var(--gf); }
+.btn { min-height: var(--control-h); padding: 0 16px; border-radius: var(--radius-control); border: 1px solid var(--border-subtle); background: var(--bg-raised); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; white-space: nowrap; }
+.btn:hover { border-color: var(--color-primary); }
+.btn.primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--text-subtle); }
+.btn.ghost:hover { background: var(--bg-raised); color: var(--text-core); }
+.btn.danger { background: transparent; border-color: color-mix(in oklab, var(--color-danger) 60%, transparent); color: var(--text-core); }
+.btn.sm { min-height: 32px; padding: 0 12px; font-size: 13px; }
+@media (pointer: coarse) { .btn.sm { min-height: 44px; } }
+.iconbtn { width: 44px; height: 44px; display: inline-grid; place-items: center; border-radius: var(--radius-control); border: 1px solid transparent; background: transparent; color: var(--text-subtle); cursor: pointer; }
+.iconbtn:hover { background: var(--bg-raised); color: var(--text-core); }
+:is(.btn,.iconbtn,.trow,.prow,select,input):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.tag { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: var(--radius-chip); background: var(--bg-raised); color: var(--text-subtle); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.type { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--radius-chip); font-size: 11px; font-weight: 700; background: var(--c); color: oklch(from var(--c) clamp(0.18, (0.62 - l) * 999, 1) 0 0); }
+.grass { --c: var(--color-type-grass); } .poison { --c: var(--color-type-poison); } .normal { --c: var(--color-type-normal); }
+.bar { height: 6px; border-radius: 999px; background: var(--bg-raised); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: inherit; background: var(--color-hp-high); }
+.bar i.med { background: var(--color-hp-med); }
+
+/* App bar */
+.nav { height: 56px; display: flex; align-items: center; gap: 4px; padding: 0 16px; border-bottom: 1px solid var(--border-subtle); background: var(--bg-panel); position: sticky; top: 0; z-index: 4; }
+.brand { font-weight: 800; font-size: 16px; margin-right: 16px; }
+.nav a { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: var(--radius-control); color: var(--text-subtle); text-decoration: none; font-weight: 600; }
+.nav a:hover { background: var(--bg-raised); color: var(--text-core); }
+.nav a[aria-current] { background: var(--bg-raised); color: var(--text-core); }
+.nav .sp { flex: 1; }
+
+/* Page header with field state */
+.page { max-width: 1440px; margin: 0 auto; padding: 20px 24px 32px; }
+.ph { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-bottom: 20px; }
+.ph h1 { margin: 0; font-size: 26px; line-height: 32px; font-weight: 800; letter-spacing: -0.01em; }
+.ph .camp { color: var(--text-subtle); font-weight: 500; }
+.field-state { display: flex; gap: 8px; margin-left: auto; align-items: center; flex-wrap: wrap; }
+.fsel { position: relative; display: inline-flex; align-items: center; height: var(--control-h); border: 1px solid var(--border-subtle); border-radius: var(--radius-control); background: var(--bg-panel); padding-left: 12px; }
+.fsel .label { margin-right: 6px; }
+.fsel select { appearance: none; border: 0; background: transparent; height: 100%; padding: 0 30px 0 0; font-weight: 600; cursor: pointer; }
+.fsel::after { content: ""; position: absolute; right: 12px; top: 19px; border: 5px solid transparent; border-top-color: var(--text-subtle); pointer-events: none; }
+.vr { width: 1px; height: 28px; background: var(--border-subtle); margin: 0 4px; }
+
+/* Workbench */
+.wb { display: grid; grid-template-columns: 248px minmax(0,1fr) 340px; gap: 16px; align-items: start; }
+.panel { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-card); overflow: hidden; }
+.panel-h { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--border-subtle); }
+.panel-h h2 { margin: 0; font-size: 15px; font-weight: 700; flex: 1; }
+
+/* Trainer rail */
+.rail .search { margin: 12px; position: relative; }
+.rail .search input { width: 100%; height: var(--control-h); border-radius: var(--radius-control); border: 1px solid var(--border-subtle); background: var(--bg-surface); padding: 0 12px 0 36px; }
+.rail .search svg { position: absolute; left: 12px; top: 14px; color: var(--text-subtle); }
+.grp { padding: 4px 8px 8px; }
+.grp > .label { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 4px; }
+.trow { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 8px; border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; text-align: left; cursor: pointer; }
+.trow:hover { background: var(--bg-raised); }
+.trow[aria-selected="true"] { background: var(--bg-raised); border-color: color-mix(in oklab, var(--color-primary) 70%, transparent); }
+.trow .nm { flex: 1; font-weight: 600; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dots { display: flex; gap: 3px; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--border-subtle); }
+.dots i.on { background: var(--color-hp-high); }
+.dots i.hurt { background: var(--color-hp-med); }
+.rail-foot { border-top: 1px solid var(--border-subtle); padding: 8px; display: grid; }
+
+/* Trainer header + tabs */
+.th { display: flex; align-items: center; gap: 14px; padding: 16px 16px 12px; }
+.avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--bg-raised); display: grid; place-items: center; font-weight: 800; font-size: 18px; color: var(--text-subtle); flex: none; }
+.th h2 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 800; }
+.th .tags { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.th .grow { flex: 1; min-width: 0; }
+.tabs { display: flex; gap: 20px; padding: 0 16px; border-bottom: 1px solid var(--border-subtle); }
+.tab { height: 44px; border: 0; background: none; padding: 0 2px; border-bottom: 2px solid transparent; color: var(--text-subtle); font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.tab[aria-selected="true"] { color: var(--text-core); border-color: var(--color-primary); }
+.tab .count { font-size: 12px; font-weight: 600; color: var(--text-subtle); }
+
+/* Party table */
+.sec { padding: 16px; container-type: inline-size; }
+.hpc, .bar, .who, .who .nm, .who .sub, .hpc .line { display: block; }
+.who .nm { display: flex; }
+.hpc .line { display: flex; }
+.sh { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sh h3 { margin: 0; font-size: 17px; font-weight: 700; }
+.sh .grow { flex: 1; }
+.ptable { display: grid; gap: 6px; }
+.phead, .prow { display: grid; grid-template-columns: 28px 72px minmax(140px,1.4fr) 116px minmax(140px,1fr) 44px; align-items: center; gap: 12px; }
+.phead { padding: 0 12px; height: 28px; }
+.prow { min-height: 72px; padding: 6px 12px; border-radius: var(--radius-control); border: 1px solid var(--border-subtle); background: var(--bg-surface); cursor: pointer; text-align: left; width: 100%; }
+.prow:hover { border-color: color-mix(in oklab, var(--color-primary) 50%, var(--border-subtle)); }
+.prow[aria-selected="true"] { background: var(--bg-raised); border-color: var(--color-primary); }
+.slot { color: var(--text-subtle); font-weight: 700; font-size: 13px; text-align: center; }
+.mini { position: relative; height: 60px; display: grid; place-items: center; }
+.mini picture { display: contents; }
+.mini img.mon { image-rendering: pixelated; max-width: 72px; max-height: 60px; }
+.mini .ball { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; image-rendering: pixelated; }
+.who { min-width: 0; }
+.who .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who .nm { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+.who .sub { margin-top: 2px; }
+.types { display: flex; gap: 4px; flex-wrap: wrap; }
+.hpc .line { justify-content: space-between; margin-bottom: 4px; font-size: 13px; }
+.item { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-subtle); min-width: 0; }
+.item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item img { width: 24px; height: 24px; image-rendering: pixelated; }
+.addrow { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border: 1px dashed var(--border-subtle); border-radius: var(--radius-control); background: transparent; color: var(--text-subtle); font-weight: 600; cursor: pointer; width: 100%; }
+.addrow:hover { background: var(--bg-raised); color: var(--text-core); }
+
+/* Inspector */
+.insp .hero { position: relative; height: 176px; margin: 12px; border-radius: var(--radius-control); background: var(--bg-surface); border: 1px solid var(--border-subtle); display: grid; place-items: center; }
+.insp .hero img.mon { image-rendering: pixelated; width: 90px; }
+.insp .hero .ball { position: absolute; left: 10px; top: 10px; width: 22px; height: 22px; image-rendering: pixelated; }
+.insp .id { padding: 0 16px; }
+.insp .id .nm { font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.insp .id .row2 { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; align-items: center; }
+.insp .hp { padding: 14px 16px 4px; }
+.insp .hp .line { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.kv { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin: 12px 16px; border-radius: var(--radius-control); overflow: hidden; border: 1px solid var(--border-subtle); background: var(--border-subtle); }
+.kv div { background: var(--bg-panel); padding: 8px 10px; }
+.kv .label { display: block; }
+.kv b { font-weight: 600; }
+.stats { margin: 0 16px; display: grid; gap: 6px; }
+.stat { display: grid; grid-template-columns: 34px 32px 1fr; gap: 8px; align-items: center; font-size: 13px; }
+.stat .k { color: var(--text-subtle); font-weight: 700; font-size: 11px; letter-spacing: .06em; }
+.stat .v { text-align: right; font-weight: 600; }
+.stat .bar { height: 6px; }
+.stat .bar i { background: var(--sc); }
+.moves { margin: 14px 16px 0; display: grid; gap: 6px; }
+.move { display: grid; grid-template-columns: 1fr auto 52px; gap: 8px; align-items: center; min-height: 40px; padding: 0 10px; border-radius: var(--radius-control); background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+.move .pp { text-align: right; color: var(--text-subtle); font-size: 13px; }
+.insp .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 16px; }
+.insp .acts .wide { grid-column: 1 / -1; }
+.sheet-grip { display: none; }
+
+.tweaks { position: fixed; right: 12px; bottom: 12px; display: flex; gap: 6px; padding: 6px; border-radius: var(--radius-control); background: var(--bg-panel); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-overlay); font-size: 12px; z-index: 5; }
+.tweaks button { min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-subtle); background: transparent; cursor: pointer; }
+.tweaks button[aria-pressed="true"] { background: var(--bg-raised); border-color: var(--color-primary); }
+.note { margin-top: 20px; color: var(--text-subtle); font-size: 12px; padding-right: 220px; }
+
+@container (max-width: 640px) {
+  .phead, .prow { grid-template-columns: 20px 64px minmax(110px,1.4fr) 104px minmax(110px,1fr) 44px; gap: 10px; }
+}
+.held { width: 20px; height: 20px; image-rendering: pixelated; vertical-align: -5px; margin-right: 2px; }
+@media (max-width: 1180px) {
+  .wb { grid-template-columns: 220px minmax(0,1fr); }
+  .insp { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) {
+  .nav a span, .brand { display: none; } .nav { padding: 0 8px; }
+  .page { padding: 12px 12px 96px; }
+  .ph { gap: 8px; } .ph h1 { font-size: 22px; line-height: 28px; }
+  .field-state { margin-left: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .field-state .vr { display: none; } .field-state .btn { grid-column: span 1; }
+  .fsel select { width: 100%; }
+  .wb { grid-template-columns: 1fr; gap: 12px; }
+  .rail .panel-h, .rail-foot, .rail .search { display: none; }
+  .rail .body { display: flex; overflow-x: auto; gap: 4px; padding: 8px; scrollbar-width: none; }
+  .grp { display: contents; } .grp > .label { display: none; }
+  .trow { flex: none; width: auto; min-width: 132px; }
+  .phead { display: none; }
+  .prow { grid-template-columns: 64px 1fr auto; grid-template-areas: "spr who more" "spr hp hp" "spr ty ty"; row-gap: 6px; column-gap: 12px; padding: 10px 8px 10px 4px; }
+  .prow .slot { display: none; } .prow .mini { grid-area: spr; height: 64px; } .prow .who { grid-area: who; } .prow .types { grid-area: ty; } .prow .hpc { grid-area: hp; } .prow .more { grid-area: more; }
+  .insp { border-radius: var(--radius-overlay) var(--radius-overlay) 0 0; box-shadow: var(--shadow-overlay); margin: 0 -12px; border-bottom: 0; }
+  .insp .panel-h { justify-content: center; } .sheet-grip { display: block; width: 40px; height: 4px; border-radius: 4px; background: var(--border-subtle); margin: 8px auto 0; }
+  .note { padding-right: 0; }
+}
+</style>
+</head>
+<body data-mode="dim">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 3h15"/><path d="M6 3v16a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V3"/><path d="M6 14h12"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+  <symbol id="i-swords" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+</svg>
+
+<nav class="nav" aria-label="Main">
+  <span class="brand">PokeVTT</span>
+  <a href="#" aria-current="page"><svg width="18" height="18"><use href="#i-users"/></svg><span>Trainers</span></a>
+  <a href="#"><svg width="18" height="18"><use href="#i-flask"/></svg><span>Homebrew</span></a>
+  <a href="#"><svg width="18" height="18"><use href="#i-book"/></svg><span>Compendium</span></a>
+  <span class="sp"></span>
+  <button class="iconbtn" aria-label="Appearance settings"><svg width="18" height="18"><use href="#i-palette"/></svg></button>
+</nav>
+
+<main class="page">
+  <header class="ph">
+    <div>
+      <h1>Trainers</h1>
+      <div class="camp">QA Kanto Run</div>
+    </div>
+    <div class="field-state">
+      <label class="fsel"><span class="label">Time</span><select><option>Day</option><option>Night</option><option>Dusk</option></select></label>
+      <label class="fsel"><span class="label">Weather</span><select><option>Clear</option><option>Rain</option><option>Sun</option><option>Sandstorm</option></select></label>
+      <span class="vr"></span>
+      <button class="btn"><svg width="16" height="16"><use href="#i-wrench"/></svg>DM tools</button>
+      <button class="btn primary"><svg width="16" height="16"><use href="#i-swords"/></svg>Start encounter</button>
+    </div>
+  </header>
+
+  <div class="wb">
+    <nav class="panel rail" aria-label="Trainers">
+      <div class="panel-h"><h2>Roster</h2><button class="iconbtn" aria-label="Add trainer"><svg width="18" height="18"><use href="#i-plus"/></svg></button></div>
+      <div class="search"><svg width="16" height="16"><use href="#i-search"/></svg><input type="search" placeholder="Search trainers" aria-label="Search trainers"></div>
+      <div class="body" role="listbox" aria-label="Trainers">
+        <div class="grp"><div class="label">Players <span class="num">3</span></div>
+          <button class="trow" role="option" aria-selected="true"><span class="nm">dddd</span><span class="dots" aria-label="2 of 6, one hurt"><i class="on"></i><i class="hurt"></i><i></i><i></i><i></i><i></i></span></button>
+          <button class="trow" role="option"><span class="nm">Misty</span><span class="dots" aria-label="1 of 6"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span></button>
+          <button class="trow" role="option"><span class="nm">Ash</span><span class="dots" aria-label="1 of 6"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span></button>
+        </div>
+        <div class="grp"><div class="label">Rivals <span class="num">2</span></div>
+          <button class="trow" role="option"><span class="nm">Gary</span><span class="dots" aria-label="1 of 6"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span></button>
+          <button class="trow" role="option"><span class="nm">Erika</span><span class="dots" aria-label="1 of 6"><i class="hurt"></i><i></i><i></i><i></i><i></i><i></i></span></button>
+        </div>
+      </div>
+      <div class="rail-foot"><button class="btn ghost sm">New group</button></div>
+    </nav>
+
+    <section class="panel" aria-labelledby="tname">
+      <div class="th">
+        <div class="avatar" aria-hidden="true">D</div>
+        <div class="grow">
+          <h2 id="tname">dddd</h2>
+          <div class="tags"><span class="tag">Player</span><span class="tag num">₽ 0</span><span class="tag num">0 badges</span></div>
+        </div>
+        <button class="btn sm">Edit profile</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="true">Party <span class="count num">2/6</span></button>
+        <button class="tab" role="tab">PC boxes <span class="count num">0</span></button>
+        <button class="tab" role="tab">Bag <span class="count num">7</span></button>
+      </div>
+      <div class="sec">
+        <div class="sh"><h3>Party</h3><span class="grow"></span><button class="btn sm"><svg width="14" height="14"><use href="#i-plus"/></svg>Add Pokémon</button></div>
+        <div class="ptable" role="listbox" aria-label="Party">
+          <div class="phead label" aria-hidden="true"><span>#</span><span></span><span>Pokémon</span><span>Type</span><span>HP</span><span></span></div>
+          <div class="prow" role="option" aria-selected="true" tabindex="0">
+            <span class="slot num">1</span>
+            <span class="mini"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-vii/icons/1.png"><img class="mon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/1.gif" alt="Bulbasaur"></picture><img class="ball" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" alt="Poké Ball"></span>
+            <span class="who"><span class="nm">Bulbasaur <span class="g m" aria-label="male">♂</span></span><span class="sub meta num">Lv 5 · Modest</span></span>
+            <span class="types"><span class="type grass">Grass</span><span class="type poison">Poison</span></span>
+            <span class="hpc"><span class="line num"><span class="label">HP</span><span>20 / 20</span></span><span class="bar"><i style="width:100%"></i></span></span>
+            <button class="iconbtn more" aria-label="Actions for Bulbasaur"><svg width="18" height="18"><use href="#i-more"/></svg></button>
+          </div>
+          <div class="prow" role="option" tabindex="0">
+            <span class="slot num">2</span>
+            <span class="mini"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-vii/icons/3.png"><img class="mon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/3.gif" alt="Venusaur"></picture><img class="ball" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/great-ball.png" alt="Great Ball"></span>
+            <span class="who"><span class="nm">Venusaur <span class="g f" aria-label="female">♀</span></span><span class="sub meta num">Lv 36 · Calm · <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/miracle-seed.png" alt="" class="held">Miracle Seed</span></span>
+            <span class="types"><span class="type grass">Grass</span><span class="type poison">Poison</span></span>
+            <span class="hpc"><span class="line num"><span class="label">HP</span><span>74 / 112</span></span><span class="bar"><i class="med" style="width:66%"></i></span></span>
+            <button class="iconbtn more" aria-label="Actions for Venusaur"><svg width="18" height="18"><use href="#i-more"/></svg></button>
+          </div>
+          <button class="addrow"><svg width="16" height="16"><use href="#i-plus"/></svg>Add Pokémon <span class="meta num">· 4 slots free</span></button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel insp" aria-label="Selected Pokémon">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <div class="panel-h"><h2>Bulbasaur</h2><button class="iconbtn" aria-label="More"><svg width="18" height="18"><use href="#i-more"/></svg></button></div>
+      <div class="hero"><img class="ball" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" alt="Caught in a Poké Ball"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png"><img class="mon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/1.gif" alt="Bulbasaur"></picture></div>
+      <div class="id">
+        <div class="nm">Bulbasaur <span class="g m" aria-label="male">♂</span></div>
+        <div class="row2"><span class="tag num">Lv 5</span><span class="type grass">Grass</span><span class="type poison">Poison</span></div>
+      </div>
+      <div class="hp"><div class="line num"><span class="label">HP</span><span class="meta">20 / 20</span></div><div class="bar"><i style="width:100%"></i></div></div>
+      <div class="kv"><div><span class="label">Nature</span><b>Modest</b></div><div><span class="label">Ability</span><b>Overgrow</b></div><div><span class="label">Item</span><b>None</b></div><div><span class="label">Status</span><b>Healthy</b></div></div>
+      <div class="stats num">
+        <div class="stat" style="--sc:var(--color-hp)"><span class="k">HP</span><span class="v">20</span><span class="bar"><i style="width:40%"></i></span></div>
+        <div class="stat" style="--sc:var(--color-attack)"><span class="k">ATK</span><span class="v">10</span><span class="bar"><i style="width:20%"></i></span></div>
+        <div class="stat" style="--sc:var(--color-defense)"><span class="k">DEF</span><span class="v">10</span><span class="bar"><i style="width:20%"></i></span></div>
+        <div class="stat" style="--sc:var(--color-special-attack)"><span class="k">SPA</span><span class="v">13</span><span class="bar"><i style="width:26%"></i></span></div>
+        <div class="stat" style="--sc:var(--color-special-defense)"><span class="k">SPD</span><span class="v">12</span><span class="bar"><i style="width:24%"></i></span></div>
+        <div class="stat" style="--sc:var(--color-speed)"><span class="k">SPE</span><span class="v">9</span><span class="bar"><i style="width:18%"></i></span></div>
+      </div>
+      <div class="moves num">
+        <div class="label">Moves</div>
+        <div class="move"><span>Tackle</span><span class="type normal">Normal</span><span class="pp">35/35</span></div>
+        <div class="move"><span>Growl</span><span class="type normal">Normal</span><span class="pp">40/40</span></div>
+        <div class="move"><span>Vine Whip</span><span class="type grass">Grass</span><span class="pp">25/25</span></div>
+      </div>
+      <div class="acts"><button class="btn primary wide">Edit Bulbasaur</button><button class="btn">Move to PC</button><button class="btn danger">Release</button></div>
+    </aside>
+  </div>
+  <p class="note">Mock B · strong-fit. Sample data: stats, natures and moves are illustrative. Sprites are live from PokeAPI (Showdown GIFs; static front sprite / Gen VII icon under reduced motion).</p>
+</main>
+
+<div class="tweaks" role="group" aria-label="Theme">
+  <button aria-pressed="true" data-m="dim">Nord · dim</button><button aria-pressed="false" data-m="light">Nord · light</button>
+</div>
+<script>
+const qs = new URLSearchParams(location.search);
+const setMode = m => { document.body.dataset.mode = m; document.querySelectorAll('.tweaks button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); };
+document.querySelectorAll('.tweaks button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+if (qs.get('mode')) setMode(qs.get('mode'));
+const sel = (q) => document.querySelectorAll(q).forEach(el => el.addEventListener('click', e => { if (e.target.closest('.more')) return; document.querySelectorAll(q).forEach(x => x.setAttribute('aria-selected', x === el)); }));
+sel('.prow'); sel('.trow');
+</script>
+</body>
+</html>

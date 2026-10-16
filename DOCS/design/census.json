@@ -1,0 +1,2633 @@
+{
+ "method": "68\u219261 captures (DM + player, 1280 and 390, nord theme, dim mode unless the filename says light/deep). Elements deduplicated by class signature (tag + first 8 classes) so repeated list rows count once. Raw per-capture data in raw/.",
+ "headline": {
+  "cards/panels": {
+   "signatures": 81,
+   "shadow": {
+    "distinct": 11,
+    "top": [
+     [
+      "none",
+      25
+     ],
+     [
+      "rgba(0, 0, 0, 0.05) 0px 2px 4px 0px inset",
+      18
+     ],
+     [
+      "rgba(0, 0, 0, 0.4) 0px 10px 30px -10px, rgba(0, 0, 0, 0.4) 0px 8px 12px -8px",
+      17
+     ],
+     [
+      "rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0, 0, 0, 0.1) 0px 2px 4px -2px",
+      6
+     ],
+     [
+      "rgba(0, 0, 0, 0.1) 0px 10px 15px -3px, rgba(0, 0, 0, 0.1) 0px 4px 6px -4px",
+      4
+     ],
+     [
+      "rgba(0, 0, 0, 0.5) 0px 20px 40px -12px",
+      3
+     ],
+     [
+      "rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px",
+      3
+     ],
+     [
+      "<colour> 0px 20px 25px -5px, <colour> 0px 8px 10px -6px",
+      2
+     ],
+     [
+      "rgba(0, 0, 0, 0.1) 0px 20px 25px -5px, rgba(0, 0, 0, 0.1) 0px 8px 10px -6px",
+      1
+     ],
+     [
+      "rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "rgba(0, 0, 0, 0.1) 0px 20px 25px -5px, rgba(0, 0, 0, 0.1) 0px 8px 10px -6px",
+      [
+       [
+        "dm-manager-edit-profile_1280",
+        "div.bg-[var(--bg-panel)]/80.backdrop-blur-md.border.border-[var(--border-subtle)].rounded-2xl.shadow",
+        "Summary HOVER AN ENTITY "
+       ]
+      ]
+     ],
+     [
+      "rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+      [
+       [
+        "modal-add-pokemon_1280",
+        "div.MuiPaper-root.MuiPaper-elevation.MuiPaper-rounded.MuiPaper-elevation24.MuiDialog-paper.MuiDialog",
+        "Add Pok\u00e9mon SEARCH SPECI"
+       ]
+      ]
+     ],
+     [
+      "rgba(0, 0, 0, 0.25) 0px 25px 50px -12px",
+      [
+       [
+        "modal-player-summary_1280",
+        "div.w-full.md:w-1/3.bg-[var(--bg-panel)].md:border-r.border-[var(--border-subtle)].flex.flex-col.rel",
+        "FIRE HP 49 /49 Use Item."
+       ]
+      ]
+     ]
+    ]
+   },
+   "radius": {
+    "distinct": 8,
+    "top": [
+     [
+      "16px",
+      39
+     ],
+     [
+      "0px",
+      20
+     ],
+     [
+      "12px",
+      11
+     ],
+     [
+      "8px",
+      5
+     ],
+     [
+      "24px",
+      3
+     ],
+     [
+      "0px 0px 12px 12px",
+      1
+     ],
+     [
+      "0px 0px 16px 16px",
+      1
+     ],
+     [
+      "4px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "0px 0px 12px 12px",
+      [
+       [
+        "dm-battle_1280",
+        "div.bg-[var(--bg-surface)].p-2.flex.gap-2.border-t.border-[var(--border-subtle)].flex-wrap.relative",
+        "\u270f\ufe0f MANAGE \u2694\ufe0f ACTION"
+       ]
+      ]
+     ],
+     [
+      "0px 0px 16px 16px",
+      [
+       [
+        "dm-manager-edit-profile_1280",
+        "div.p-6.flex-grow.bg-[var(--bg-surface)]/40.rounded-b-2xl.border-t.border-[var(--border-subtle)]/50",
+        "Party (6 Max) + Add Pok\u00e9"
+       ]
+      ]
+     ],
+     [
+      "4px",
+      [
+       [
+        "modal-add-pokemon_1280",
+        "div.MuiPaper-root.MuiPaper-elevation.MuiPaper-rounded.MuiPaper-elevation24.MuiDialog-paper.MuiDialog",
+        "Add Pok\u00e9mon SEARCH SPECI"
+       ]
+      ]
+     ]
+    ]
+   },
+   "padding": {
+    "distinct": 17,
+    "top": [
+     [
+      "16px",
+      25
+     ],
+     [
+      "0px",
+      16
+     ],
+     [
+      "24px",
+      9
+     ],
+     [
+      "8px",
+      8
+     ],
+     [
+      "12px",
+      7
+     ],
+     [
+      "4px",
+      4
+     ],
+     [
+      "10px 16px",
+      2
+     ],
+     [
+      "80px 0px",
+      1
+     ],
+     [
+      "0px 24px",
+      1
+     ],
+     [
+      "0px 16px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "80px 0px",
+      [
+       [
+        "compendium-compare_1280",
+        "div.text-center.py-20.bg-black/10.rounded-3xl.border.border-[var(--border-subtle)]",
+        "No Pok\u00e9mon selected for "
+       ]
+      ]
+     ],
+     [
+      "0px 24px",
+      [
+       [
+        "compendium-conditions_1280",
+        "div.h-16.flex.items-center.justify-between.px-6.shadow-inner.relative",
+        "Burn"
+       ]
+      ]
+     ],
+     [
+      "0px 16px",
+      [
+       [
+        "dm-battle_1280",
+        "div.h-16.bg-[var(--bg-panel)].border-b.border-[var(--border-subtle)].flex.justify-between.items-cent",
+        "Clear Sandstorm Hail Sno"
+       ]
+      ]
+     ],
+     [
+      "10px",
+      [
+       [
+        "dm-manager-edit-profile_1280",
+        "div.absolute.inset-x-0.bottom-0.bg-[var(--bg-panel)]/95.backdrop-blur-md.border-t.border-[var(--bord",
+        "Edit Remove"
+       ]
+      ]
+     ],
+     [
+      "40px",
+      [
+       [
+        "dm-manager-empty_1280",
+        "div.rounded-2xl.p-4.bg-transparent.border.border-dashed.border-[var(--border-subtle)]/75.hover:bg-[v",
+        "No Trainer Selected Sele"
+       ]
+      ]
+     ],
+     [
+      "64px 24px",
+      [
+       [
+        "homebrew-bestiary_1280",
+        "div.rounded-2xl.p-6.bg-[var(--bg-panel)].border.border-[var(--border-subtle)]/75.shadow-[var(--shado",
+        "No Homebrew Species Regi"
+       ]
+      ]
+     ],
+     [
+      "24px 0px",
+      [
+       [
+        "homebrew-rulebook_1280",
+        "div.flex.justify-center.items-center.gap-3.py-6.bg-black/40.rounded-lg.border-2",
+        "CST New Custom Condition"
+       ]
+      ]
+     ],
+     [
+      "10px 14px",
+      [
+       [
+        "login_1280",
+        "div.MuiInputBase-root.MuiOutlinedInput-root.MuiInputBase-colorPrimary.MuiInputBase-fullWidth.MuiInpu",
+        "\u200b \u200b"
+       ]
+      ]
+     ]
+    ]
+   },
+   "borderW": {
+    "distinct": 9,
+    "top": [
+     [
+      "1px 1px 1px 1px",
+      49
+     ],
+     [
+      "0px 0px 1px 0px",
+      12
+     ],
+     [
+      "1px 0px 0px 0px",
+      7
+     ],
+     [
+      "2px 2px 2px 2px",
+      5
+     ],
+     [
+      "1px 1px 1px 4px",
+      3
+     ],
+     [
+      "0px 0px 0px 0px",
+      2
+     ],
+     [
+      "0px 0px 0px 1px",
+      1
+     ],
+     [
+      "4px 1px 1px 1px",
+      1
+     ],
+     [
+      "0px 1px 0px 0px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "0px 0px 0px 1px",
+      [
+       [
+        "dm-battle_1280",
+        "div.w-full.h-56.lg:w-80.lg:h-auto.bg-[var(--bg-panel)].shadow-[var(--shadow-card)].border-t.lg:borde",
+        "COMBAT LOG EXPORT CLEAR "
+       ]
+      ]
+     ],
+     [
+      "4px 1px 1px 1px",
+      [
+       [
+        "dm-manager-pcboxes_1280",
+        "div.rounded-2xl.p-2.bg-[var(--bg-surface)].border.border-[var(--border-subtle)]/75.shadow-inner.shri",
+        "ACTIVE ROSTER"
+       ]
+      ]
+     ],
+     [
+      "0px 1px 0px 0px",
+      [
+       [
+        "modal-player-summary_1280",
+        "div.w-full.md:w-1/3.bg-[var(--bg-panel)].md:border-r.border-[var(--border-subtle)].flex.flex-col.rel",
+        "FIRE HP 49 /49 Use Item."
+       ]
+      ]
+     ]
+    ]
+   },
+   "bg": {
+    "distinct": 16,
+    "top": [
+     [
+      "rgb(47, 53, 65)",
+      28
+     ],
+     [
+      "rgb(60, 68, 83)",
+      27
+     ],
+     [
+      "oklab(0.384336 -0.00281954 -0.0277674 / 0.8)",
+      7
+     ],
+     [
+      "oklab(0.328713 -0.00229312 -0.0226802 / 0.5)",
+      4
+     ],
+     [
+      "rgba(0, 0, 0, 0)",
+      3
+     ],
+     [
+      "oklab(0 0 0 / 0.2)",
+      2
+     ],
+     [
+      "oklab(0 0 0 / 0.1)",
+      1
+     ],
+     [
+      "rgb(249, 115, 22)",
+      1
+     ],
+     [
+      "oklab(0.772111 -0.0501205 -0.0375978 / 0.1)",
+      1
+     ],
+     [
+      "oklab(0.384336 -0.00281954 -0.0277674 / 0.5)",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "oklab(0 0 0 / 0.1)",
+      [
+       [
+        "compendium-compare_1280",
+        "div.text-center.py-20.bg-black/10.rounded-3xl.border.border-[var(--border-subtle)]",
+        "No Pok\u00e9mon selected for "
+       ]
+      ]
+     ],
+     [
+      "rgb(249, 115, 22)",
+      [
+       [
+        "compendium-conditions_1280",
+        "div.h-16.flex.items-center.justify-between.px-6.shadow-inner.relative",
+        "Burn"
+       ]
+      ]
+     ],
+     [
+      "oklab(0.772111 -0.0501205 -0.0375978 / 0.1)",
+      [
+       [
+        "dm-manager-edit-profile_1280",
+        "div.w-full.p-3.rounded-xl.cursor-pointer.transition-all.border.text-left.flex",
+        "Brock Trainer 2/6"
+       ]
+      ]
+     ],
+     [
+      "oklab(0.384336 -0.00281954 -0.0277674 / 0.5)",
+      [
+       [
+        "dm-manager-edit-profile_1280",
+        "div.border-b.border-[var(--border-subtle)].bg-[var(--bg-panel)]/50.p-6.relative",
+        "Edit Character Profile C"
+       ]
+      ]
+     ],
+     [
+      "oklab(0.328713 -0.00229312 -0.0226802 / 0.4)",
+      [
+       [
+        "dm-manager-edit-profile_1280",
+        "div.p-6.flex-grow.bg-[var(--bg-surface)]/40.rounded-b-2xl.border-t.border-[var(--border-subtle)]/50",
+        "Party (6 Max) + Add Pok\u00e9"
+       ]
+      ]
+     ],
+     [
+      "oklab(0.384336 -0.00281954 -0.0277674 / 0.95)",
+      [
+       [
+        "dm-manager-edit-profile_1280",
+        "div.absolute.inset-x-0.bottom-0.bg-[var(--bg-panel)]/95.backdrop-blur-md.border-t.border-[var(--bord",
+        "Edit Remove"
+       ]
+      ]
+     ],
+     [
+      "oklab(0 0 0 / 0.4)",
+      [
+       [
+        "homebrew-rulebook_1280",
+        "div.flex.justify-center.items-center.gap-3.py-6.bg-black/40.rounded-lg.border-2",
+        "CST New Custom Condition"
+       ]
+      ]
+     ],
+     [
+      "oklab(0.384336 -0.00281954 -0.0277674 / 0.7)",
+      [
+       [
+        "player-battle_1280",
+        "div.rounded-2xl.bg-[var(--bg-panel)].border.border-[var(--border-subtle)]/75.shadow-[var(--shadow-ca",
+        "WEATHER \ud83c\udf24\ufe0f Clear"
+       ]
+      ]
+     ]
+    ]
+   },
+   "backdrop": {
+    "distinct": 3,
+    "top": [
+     [
+      "none",
+      72
+     ],
+     [
+      "blur(24px)",
+      6
+     ],
+     [
+      "blur(12px)",
+      3
+     ]
+    ],
+    "outliers": []
+   }
+  },
+  "buttons": {
+   "signatures": 28,
+   "h": {
+    "distinct": 8,
+    "top": [
+     [
+      "44",
+      16
+     ],
+     [
+      "48",
+      6
+     ],
+     [
+      "52",
+      1
+     ],
+     [
+      "54",
+      1
+     ],
+     [
+      "34",
+      1
+     ],
+     [
+      "30",
+      1
+     ],
+     [
+      "36",
+      1
+     ],
+     [
+      "46",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "52",
+      [
+       [
+        "battle-setup_1280",
+        "button.MuiButtonBase-root.Mui-disabled.MuiButton-root.MuiButton-contained.MuiButton-sizeMedium.MuiBu",
+        "Next Step"
+       ]
+      ]
+     ],
+     [
+      "54",
+      [
+       [
+        "compendium-abilities_1280",
+        "button.w-full.flex.items-center.justify-between.p-4.rounded-2xl.bg-[var(--bg-panel)].border",
+        "Adaptability T W"
+       ]
+      ]
+     ],
+     [
+      "34",
+      [
+       [
+        "compendium-types_1280",
+        "button.px-3.py-2.rounded-xl.text-center.text-xs.font-bold.border.tracking-wider",
+        "NORMAL"
+       ]
+      ]
+     ],
+     [
+      "30",
+      [
+       [
+        "compendium-types_1280",
+        "button.px-3.py-1.5.rounded-xl.text-xs.font-bold.bg-[var(--bg-surface)].border.border-[var(--border-s",
+        "Reset Calculator"
+       ]
+      ]
+     ],
+     [
+      "36",
+      [
+       [
+        "dm-manager-edit-profile_1280",
+        "button.MuiButtonBase-root.MuiButton-root.MuiButton-text.MuiButton-sizeMedium.MuiButton-colorPrimary.",
+        "Add Trainer"
+       ]
+      ]
+     ],
+     [
+      "46",
+      [
+       [
+        "settings_1280",
+        "button.MuiButtonBase-root.Mui-disabled.MuiButton-root.MuiButton-outlined.MuiButton-sizeMedium.MuiBut",
+        "Save Username"
+       ]
+      ]
+     ]
+    ]
+   },
+   "radius": {
+    "distinct": 7,
+    "top": [
+     [
+      "12px",
+      13
+     ],
+     [
+      "0px",
+      6
+     ],
+     [
+      "pill",
+      4
+     ],
+     [
+      "4px",
+      2
+     ],
+     [
+      "16px",
+      1
+     ],
+     [
+      "8px",
+      1
+     ],
+     [
+      "6px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "16px",
+      [
+       [
+        "compendium-abilities_1280",
+        "button.w-full.flex.items-center.justify-between.p-4.rounded-2xl.bg-[var(--bg-panel)].border",
+        "Adaptability T W"
+       ]
+      ]
+     ],
+     [
+      "8px",
+      [
+       [
+        "dm-manager-inventory_1280",
+        "button.flex-shrink-0.flex.items-center.justify-center.gap-2.rounded-lg.px-3.py-2",
+        "Search"
+       ]
+      ]
+     ],
+     [
+      "6px",
+      [
+       [
+        "homebrew-armory_1280",
+        "button.flex-1.py-1.5.min-h-[44px].text-xs.font-bold.rounded-md.transition-all.text-[var(--text-subtl",
+        "Official Base (277)"
+       ]
+      ]
+     ]
+    ]
+   },
+   "size": {
+    "distinct": 7,
+    "top": [
+     [
+      "16px",
+      13
+     ],
+     [
+      "12px",
+      6
+     ],
+     [
+      "14px",
+      4
+     ],
+     [
+      "10px",
+      2
+     ],
+     [
+      "18px",
+      1
+     ],
+     [
+      "20px",
+      1
+     ],
+     [
+      "24px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "18px",
+      [
+       [
+        "battle-setup_1280",
+        "button.MuiButtonBase-root.MuiIconButton-root.MuiIconButton-sizeSmall.bg-[var(--bg-surface)].border.b",
+        "Appearance settings"
+       ]
+      ]
+     ],
+     [
+      "20px",
+      [
+       [
+        "dm-battle_1280",
+        "button.w-11.h-11.flex.items-center.justify-center.bg-[var(--bg-surface)].hover:bg-[var(--bg-raised)]",
+        "-"
+       ]
+      ]
+     ],
+     [
+      "24px",
+      [
+       [
+        "modal-add-pokemon_1280",
+        "button.MuiButtonBase-root.MuiIconButton-root.MuiIconButton-sizeMedium.text-[var(--text-subtle)].hove",
+        "Close modal"
+       ]
+      ]
+     ]
+    ]
+   },
+   "weight": {
+    "distinct": 5,
+    "top": [
+     [
+      "700",
+      15
+     ],
+     [
+      "400",
+      7
+     ],
+     [
+      "600",
+      3
+     ],
+     [
+      "500",
+      2
+     ],
+     [
+      "900",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "900",
+      [
+       [
+        "dm-battle_1280",
+        "button.w-11.h-11.flex.items-center.justify-center.bg-[var(--bg-surface)].hover:bg-[var(--bg-raised)]",
+        "-"
+       ]
+      ]
+     ]
+    ]
+   },
+   "transform": {
+    "distinct": 2,
+    "top": [
+     [
+      "none",
+      23
+     ],
+     [
+      "uppercase",
+      5
+     ]
+    ],
+    "outliers": []
+   },
+   "spacing": {
+    "distinct": 4,
+    "top": [
+     [
+      "normal",
+      23
+     ],
+     [
+      "0.6px",
+      2
+     ],
+     [
+      "1px",
+      2
+     ],
+     [
+      "1.4px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "1.4px",
+      [
+       [
+        "dm-manager-edit-profile_1280",
+        "button.text-[var(--text-subtle)].hover:text-[var(--text-core)].text-sm.font-bold.uppercase.tracking-",
+        "BACK TO LOBBY"
+       ]
+      ]
+     ]
+    ]
+   },
+   "family": {
+    "distinct": 3,
+    "top": [
+     [
+      "ui-sans-serif (Tailwind default, html)",
+      16
+     ],
+     [
+      "Inter (--font-display)",
+      11
+     ],
+     [
+      "Fira Code (--font-mono)",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "Fira Code (--font-mono)",
+      [
+       [
+        "home_1280",
+        "button.opacity-70.hover:opacity-100.hover:text-[var(--text-core)].transition-colors.shrink-0.cursor-",
+        "Copy Campaign ID"
+       ]
+      ]
+     ]
+    ]
+   },
+   "shadow": {
+    "distinct": 3,
+    "top": [
+     [
+      "none",
+      20
+     ],
+     [
+      "rgba(0, 0, 0, 0.4) 0px 10px 30px -10px, rgba(0, 0, 0, 0.4) 0px 8px 12px -8px",
+      5
+     ],
+     [
+      "rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0, 0, 0, 0.1) 0px 2px 4px -2px",
+      3
+     ]
+    ],
+    "outliers": []
+   },
+   "borderW": {
+    "distinct": 3,
+    "top": [
+     [
+      "1px 1px 1px 1px",
+      11
+     ],
+     [
+      "0px 0px 0px 0px",
+      10
+     ],
+     [
+      "2px 2px 2px 2px",
+      7
+     ]
+    ],
+    "outliers": []
+   },
+   "padding": {
+    "distinct": 14,
+    "top": [
+     [
+      "0px",
+      6
+     ],
+     [
+      "10px 20px",
+      5
+     ],
+     [
+      "0px 12px",
+      3
+     ],
+     [
+      "8px 12px",
+      2
+     ],
+     [
+      "6px 12px",
+      2
+     ],
+     [
+      "8px",
+      2
+     ],
+     [
+      "5px",
+      1
+     ],
+     [
+      "12px 24px",
+      1
+     ],
+     [
+      "12px 32px",
+      1
+     ],
+     [
+      "10px 16px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "5px",
+      [
+       [
+        "battle-setup_1280",
+        "button.MuiButtonBase-root.MuiIconButton-root.MuiIconButton-sizeSmall.bg-[var(--bg-surface)].border.b",
+        "Appearance settings"
+       ]
+      ]
+     ],
+     [
+      "12px 24px",
+      [
+       [
+        "battle-setup_1280",
+        "button.MuiButtonBase-root.Mui-disabled.MuiButton-root.MuiButton-text.MuiButton-sizeMedium.MuiButton-",
+        "Back"
+       ]
+      ]
+     ],
+     [
+      "12px 32px",
+      [
+       [
+        "battle-setup_1280",
+        "button.MuiButtonBase-root.Mui-disabled.MuiButton-root.MuiButton-contained.MuiButton-sizeMedium.MuiBu",
+        "Next Step"
+       ]
+      ]
+     ],
+     [
+      "10px 16px",
+      [
+       [
+        "compendium-abilities_1280",
+        "button.flex.items-center.gap-2.px-4.py-2.5.min-h-[44px].rounded-xl.font-bold",
+        "POK\u00c9MON"
+       ]
+      ]
+     ],
+     [
+      "16px",
+      [
+       [
+        "compendium-abilities_1280",
+        "button.w-full.flex.items-center.justify-between.p-4.rounded-2xl.bg-[var(--bg-panel)].border",
+        "Adaptability T W"
+       ]
+      ]
+     ],
+     [
+      "6px 0px",
+      [
+       [
+        "homebrew-armory_1280",
+        "button.flex-1.py-1.5.min-h-[44px].text-xs.font-bold.rounded-md.transition-all.text-[var(--text-subtl",
+        "Official Base (277)"
+       ]
+      ]
+     ],
+     [
+      "0px 8px",
+      [
+       [
+        "login_1280",
+        "button.text-xs.font-semibold.text-[var(--color-primary)].hover:opacity-85.hover:underline.focus:outl",
+        "Don't have an account? R"
+       ]
+      ]
+     ],
+     [
+      "5px 15px",
+      [
+       [
+        "settings_1280",
+        "button.MuiButtonBase-root.Mui-disabled.MuiButton-root.MuiButton-outlined.MuiButton-sizeMedium.MuiBut",
+        "Save Username"
+       ]
+      ]
+     ]
+    ]
+   }
+  },
+  "tabs/segmented": {
+   "signatures": 10,
+   "h": {
+    "distinct": 4,
+    "top": [
+     [
+      "44",
+      6
+     ],
+     [
+      "48",
+      2
+     ],
+     [
+      "32",
+      1
+     ],
+     [
+      "45",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "32",
+      [
+       [
+        "compendium-pokemon_1280",
+        "button.absolute.top-3.right-3.p-2.rounded-full.after:absolute.after:-inset-1.5.after:content-['']",
+        "Compare"
+       ]
+      ]
+     ],
+     [
+      "45",
+      [
+       [
+        "dm-manager-edit-profile_1280",
+        "button.flex-1.sm:flex-none.justify-center.whitespace-nowrap.px-2.sm:px-6.py-2.5.min-h-11",
+        "Active Roster"
+       ]
+      ]
+     ]
+    ]
+   },
+   "radius": {
+    "distinct": 6,
+    "top": [
+     [
+      "12px",
+      3
+     ],
+     [
+      "8px",
+      2
+     ],
+     [
+      "6px",
+      2
+     ],
+     [
+      "pill",
+      1
+     ],
+     [
+      "12px 12px 0px 0px",
+      1
+     ],
+     [
+      "0px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "pill",
+      [
+       [
+        "compendium-pokemon_1280",
+        "button.absolute.top-3.right-3.p-2.rounded-full.after:absolute.after:-inset-1.5.after:content-['']",
+        "Compare"
+       ]
+      ]
+     ],
+     [
+      "12px 12px 0px 0px",
+      [
+       [
+        "dm-manager-edit-profile_1280",
+        "button.flex-1.sm:flex-none.justify-center.whitespace-nowrap.px-2.sm:px-6.py-2.5.min-h-11",
+        "Active Roster"
+       ]
+      ]
+     ],
+     [
+      "0px",
+      [
+       [
+        "homebrew-armory_1280",
+        "button.px-4.py-2.5.min-h-[44px].flex.items-center.justify-center.font-bold.tracking-widest",
+        "BESTIARY"
+       ]
+      ]
+     ]
+    ]
+   },
+   "size": {
+    "distinct": 3,
+    "top": [
+     [
+      "12px",
+      5
+     ],
+     [
+      "16px",
+      4
+     ],
+     [
+      "14px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "14px",
+      [
+       [
+        "homebrew-armory_1280",
+        "button.px-4.py-2.5.min-h-[44px].flex.items-center.justify-center.font-bold.tracking-widest",
+        "BESTIARY"
+       ]
+      ]
+     ]
+    ]
+   },
+   "weight": {
+    "distinct": 2,
+    "top": [
+     [
+      "700",
+      9
+     ],
+     [
+      "400",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "400",
+      [
+       [
+        "compendium-pokemon_1280",
+        "button.absolute.top-3.right-3.p-2.rounded-full.after:absolute.after:-inset-1.5.after:content-['']",
+        "Compare"
+       ]
+      ]
+     ]
+    ]
+   },
+   "transform": {
+    "distinct": 3,
+    "top": [
+     [
+      "none",
+      6
+     ],
+     [
+      "uppercase",
+      2
+     ],
+     [
+      "capitalize",
+      2
+     ]
+    ],
+    "outliers": []
+   },
+   "spacing": {
+    "distinct": 3,
+    "top": [
+     [
+      "normal",
+      8
+     ],
+     [
+      "0.6px",
+      1
+     ],
+     [
+      "1.4px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "0.6px",
+      [
+       [
+        "compendium-abilities_1280",
+        "button.flex.items-center.gap-2.px-4.py-2.5.min-h-[44px].rounded-xl.font-bold",
+        "MOVES"
+       ]
+      ]
+     ],
+     [
+      "1.4px",
+      [
+       [
+        "homebrew-armory_1280",
+        "button.px-4.py-2.5.min-h-[44px].flex.items-center.justify-center.font-bold.tracking-widest",
+        "BESTIARY"
+       ]
+      ]
+     ]
+    ]
+   },
+   "padding": {
+    "distinct": 4,
+    "top": [
+     [
+      "6px 0px",
+      4
+     ],
+     [
+      "10px 24px",
+      3
+     ],
+     [
+      "10px 16px",
+      2
+     ],
+     [
+      "8px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "8px",
+      [
+       [
+        "compendium-pokemon_1280",
+        "button.absolute.top-3.right-3.p-2.rounded-full.after:absolute.after:-inset-1.5.after:content-['']",
+        "Compare"
+       ]
+      ]
+     ]
+    ]
+   }
+  },
+  "clickable cards": {
+   "signatures": 4,
+   "radius": {
+    "distinct": 4,
+    "top": [
+     [
+      "16px",
+      1
+     ],
+     [
+      "24px",
+      1
+     ],
+     [
+      "12px",
+      1
+     ],
+     [
+      "0px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "16px",
+      [
+       [
+        "compendium-abilities_1280",
+        "button.w-full.flex.items-center.justify-between.p-4.rounded-2xl.bg-[var(--bg-panel)].border",
+        "As One Glastrier T W"
+       ]
+      ]
+     ],
+     [
+      "24px",
+      [
+       [
+        "compendium-pokemon_1280",
+        "button.group.flex.flex-col.items-center.p-4.rounded-3xl.bg-[var(--bg-panel)].border",
+        "#001 Bulbasaur GRASS POI"
+       ]
+      ]
+     ],
+     [
+      "12px",
+      [
+       [
+        "dm-manager-hover-summary_1280",
+        "button.MuiButtonBase-root.MuiButton-root.MuiButton-outlined.MuiButton-sizeMedium.MuiButton-colorPrim",
+        "DRAGON RAGE DRAGON PP 10"
+       ]
+      ]
+     ],
+     [
+      "0px",
+      [
+       [
+        "modal-player-summary_1280",
+        "button.relative.flex-1.py-3.flex.flex-col.items-center.gap-1.transition-colors",
+        "PARTY"
+       ]
+      ]
+     ]
+    ]
+   },
+   "shadow": {
+    "distinct": 2,
+    "top": [
+     [
+      "none",
+      3
+     ],
+     [
+      "color(srgb 0.353864 0.187953 0.726238 / 0.06) 0px 2px 8px 0px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "color(srgb 0.353864 0.187953 0.726238 / 0.06) 0px 2px 8px 0px",
+      [
+       [
+        "dm-manager-hover-summary_1280",
+        "button.MuiButtonBase-root.MuiButton-root.MuiButton-outlined.MuiButton-sizeMedium.MuiButton-colorPrim",
+        "DRAGON RAGE DRAGON PP 10"
+       ]
+      ]
+     ]
+    ]
+   },
+   "padding": {
+    "distinct": 3,
+    "top": [
+     [
+      "16px",
+      2
+     ],
+     [
+      "12px 8px",
+      1
+     ],
+     [
+      "12px 0px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "12px 8px",
+      [
+       [
+        "dm-manager-hover-summary_1280",
+        "button.MuiButtonBase-root.MuiButton-root.MuiButton-outlined.MuiButton-sizeMedium.MuiButton-colorPrim",
+        "DRAGON RAGE DRAGON PP 10"
+       ]
+      ]
+     ],
+     [
+      "12px 0px",
+      [
+       [
+        "modal-player-summary_1280",
+        "button.relative.flex-1.py-3.flex.flex-col.items-center.gap-1.transition-colors",
+        "PARTY"
+       ]
+      ]
+     ]
+    ]
+   }
+  },
+  "badges/pills": {
+   "signatures": 21,
+   "h": {
+    "distinct": 10,
+    "top": [
+     [
+      "20",
+      4
+     ],
+     [
+      "24",
+      4
+     ],
+     [
+      "21",
+      3
+     ],
+     [
+      "19",
+      2
+     ],
+     [
+      "22",
+      2
+     ],
+     [
+      "26",
+      2
+     ],
+     [
+      "17",
+      1
+     ],
+     [
+      "30",
+      1
+     ],
+     [
+      "16",
+      1
+     ],
+     [
+      "25",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "17",
+      [
+       [
+        "dm-battle_1280",
+        "span.MuiTypography-root.MuiTypography-inherit.text-[10px].bg-[var(--bg-surface)]/40.px-1.5.py-0.5.ro",
+        "0/4"
+       ]
+      ]
+     ],
+     [
+      "30",
+      [
+       [
+        "dm-manager-hover-summary_1280",
+        "p.MuiTypography-root.MuiTypography-body1.font-display.text-[var(--text-subtle)].flex.items-center.ga",
+        "Trainer"
+       ]
+      ]
+     ],
+     [
+      "16",
+      [
+       [
+        "login_1280",
+        "span.MuiTypography-root.MuiTypography-inherit.relative.px-3.bg-[var(--bg-panel)].text-xs.uppercase.t",
+        "OR CONTINUE WITH"
+       ]
+      ]
+     ],
+     [
+      "25",
+      [
+       [
+        "modal-player-summary_1280",
+        "h2.MuiTypography-root.MuiTypography-body1.font-display.font-extrabold.tracking-tight.leading-snug.te",
+        "QA Kanto Run"
+       ]
+      ]
+     ]
+    ]
+   },
+   "radius": {
+    "distinct": 5,
+    "top": [
+     [
+      "4px",
+      12
+     ],
+     [
+      "pill",
+      5
+     ],
+     [
+      "0px",
+      2
+     ],
+     [
+      "12px",
+      1
+     ],
+     [
+      "8px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "12px",
+      [
+       [
+        "compendium-types_1280",
+        "span.MuiTypography-root.MuiTypography-inherit.px-3.py-1.rounded-xl.text-white.font-bold.text-xs",
+        "GRASS"
+       ]
+      ]
+     ],
+     [
+      "8px",
+      [
+       [
+        "home_1280",
+        "div.flex.items-center.gap-1.bg-[var(--bg-surface)].px-2.5.py-1.rounded-lg.border",
+        "1 PLAYERS"
+       ]
+      ]
+     ]
+    ]
+   },
+   "size": {
+    "distinct": 6,
+    "top": [
+     [
+      "12px",
+      8
+     ],
+     [
+      "10px",
+      7
+     ],
+     [
+      "9px",
+      2
+     ],
+     [
+      "14px",
+      2
+     ],
+     [
+      "16px",
+      1
+     ],
+     [
+      "18px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "16px",
+      [
+       [
+        "home_1280",
+        "div.flex.items-center.gap-1.bg-[var(--bg-surface)].px-2.5.py-1.rounded-lg.border",
+        "1 PLAYERS"
+       ]
+      ]
+     ],
+     [
+      "18px",
+      [
+       [
+        "modal-player-summary_1280",
+        "h2.MuiTypography-root.MuiTypography-body1.font-display.font-extrabold.tracking-tight.leading-snug.te",
+        "QA Kanto Run"
+       ]
+      ]
+     ]
+    ]
+   },
+   "weight": {
+    "distinct": 5,
+    "top": [
+     [
+      "700",
+      8
+     ],
+     [
+      "900",
+      8
+     ],
+     [
+      "400",
+      3
+     ],
+     [
+      "500",
+      1
+     ],
+     [
+      "800",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "500",
+      [
+       [
+        "dm-manager-edit-profile_1280",
+        "span.MuiTypography-root.MuiTypography-inherit.text-xs.px-2.py-0.5.rounded-full.bg-[var(--bg-surface)",
+        "Trainer"
+       ]
+      ]
+     ],
+     [
+      "800",
+      [
+       [
+        "modal-player-summary_1280",
+        "h2.MuiTypography-root.MuiTypography-body1.font-display.font-extrabold.tracking-tight.leading-snug.te",
+        "QA Kanto Run"
+       ]
+      ]
+     ]
+    ]
+   },
+   "transform": {
+    "distinct": 2,
+    "top": [
+     [
+      "uppercase",
+      13
+     ],
+     [
+      "none",
+      8
+     ]
+    ],
+    "outliers": []
+   },
+   "spacing": {
+    "distinct": 7,
+    "top": [
+     [
+      "normal",
+      9
+     ],
+     [
+      "0.6px",
+      4
+     ],
+     [
+      "1.2px",
+      3
+     ],
+     [
+      "0.5px",
+      2
+     ],
+     [
+      "0.25px",
+      1
+     ],
+     [
+      "0.9px",
+      1
+     ],
+     [
+      "-0.45px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "0.25px",
+      [
+       [
+        "dm-battle_1280",
+        "span.MuiTypography-root.MuiTypography-inherit.text-[10px].font-black.text-[var(--color-primary)].upp",
+        "OWNER: BROCK"
+       ]
+      ]
+     ],
+     [
+      "0.9px",
+      [
+       [
+        "dm-manager-hover-summary_1280",
+        "span.uppercase.font-black.tracking-widest.px-3.h-[22px].rounded-full.shadow-sm.border",
+        "FIRE"
+       ]
+      ]
+     ],
+     [
+      "-0.45px",
+      [
+       [
+        "modal-player-summary_1280",
+        "h2.MuiTypography-root.MuiTypography-body1.font-display.font-extrabold.tracking-tight.leading-snug.te",
+        "QA Kanto Run"
+       ]
+      ]
+     ]
+    ]
+   },
+   "padding": {
+    "distinct": 9,
+    "top": [
+     [
+      "2px 8px",
+      6
+     ],
+     [
+      "0px",
+      3
+     ],
+     [
+      "4px 12px",
+      3
+     ],
+     [
+      "2px 6px",
+      3
+     ],
+     [
+      "0px 12px",
+      2
+     ],
+     [
+      "2px 10px",
+      1
+     ],
+     [
+      "4px 8px",
+      1
+     ],
+     [
+      "4px 10px",
+      1
+     ],
+     [
+      "2px 4px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "2px 10px",
+      [
+       [
+        "compendium-moves_1280",
+        "span.px-2.5.py-0.5.rounded-full.text-[10px].sm:text-xs.font-bold.uppercase.tracking-wider",
+        "NORMAL"
+       ]
+      ]
+     ],
+     [
+      "4px 8px",
+      [
+       [
+        "dm-battle_1280",
+        "span.MuiTypography-root.MuiTypography-body1.font-display.text-xs.font-bold.uppercase.tracking-widest",
+        "HAZARDS: NONE"
+       ]
+      ]
+     ],
+     [
+      "4px 10px",
+      [
+       [
+        "home_1280",
+        "div.flex.items-center.gap-1.bg-[var(--bg-surface)].px-2.5.py-1.rounded-lg.border",
+        "1 PLAYERS"
+       ]
+      ]
+     ],
+     [
+      "2px 4px",
+      [
+       [
+        "player-battle_1280",
+        "span.MuiTypography-root.MuiTypography-inherit.bg-[var(--color-primary)].text-[var(--color-on-primary",
+        "YOURS"
+       ]
+      ]
+     ]
+    ]
+   },
+   "shadow": {
+    "distinct": 5,
+    "top": [
+     [
+      "none",
+      12
+     ],
+     [
+      "rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px",
+      5
+     ],
+     [
+      "<colour> 0px 1px 3px 0px, <colour> 0px 1px 2px -1px",
+      2
+     ],
+     [
+      "rgba(0, 0, 0, 0.05) 0px 2px 4px 0px inset",
+      1
+     ],
+     [
+      "rgba(0, 0, 0, 0.4) 0px 10px 30px -10px, rgba(0, 0, 0, 0.4) 0px 8px 12px -8px",
+      1
+     ]
+    ],
+    "outliers": [
+     [
+      "rgba(0, 0, 0, 0.05) 0px 2px 4px 0px inset",
+      [
+       [
+        "dm-battle_1280",
+        "span.MuiTypography-root.MuiTypography-body1.font-display.text-xs.font-bold.uppercase.tracking-widest",
+        "HAZARDS: NONE"
+       ]
+      ]
+     ],
+     [
+      "rgba(0, 0, 0, 0.4) 0px 10px 30px -10px, rgba(0, 0, 0, 0.4) 0px 8px 12px -8px",
+      [
+       [
+        "modal-pokemon-editor-moves_1280",
+        "span.MuiTypography-root.MuiTypography-inherit.inline-flex.items-center.gap-1.rounded.px-1.5.py-0.5",
+        "SPECIAL"
+       ]
+      ]
+     ]
+    ]
+   },
+   "borderW": {
+    "distinct": 2,
+    "top": [
+     [
+      "0px 0px 0px 0px",
+      11
+     ],
+     [
+      "1px 1px 1px 1px",
+      10
+     ]
+    ],
+    "outliers": []
+   },
+   "family": {
+    "distinct": 3,
+    "top": [
+     [
+      "ui-sans-serif (Tailwind default, html)",
+      12
+     ],
+     [
+      "Inter (--font-display)",
+      7
+     ],
+     [
+      "Fira Code (--font-mono)",
+      2
+     ]
+    ],
+    "outliers": []
+   }
+  },
+  "text": {
+   "signatures": 172,
+   "family": {
+    "distinct": 3,
+    "top": [
+     [
+      "Inter (--font-display)",
+      116
+     ],
+     [
+      "ui-sans-serif (Tailwind default, html)",
+      36
+     ],
+     [
+      "Fira Code (--font-mono)",
+      20
+     ]
+    ],
+    "outliers": []
+   },
+   "size": {
+    "distinct": 13,
+    "top": [
+     [
+      "12px",
+      61
+     ],
+     [
+      "10px",
+      26
+     ],
+     [
+      "16px",
+      23
+     ],
+     [
+      "14px",
+      22
+     ],
+     [
+      "21.6px",
+      13
+     ],
+     [
+      "28px",
+      7
+     ],
+     [
+      "18px",
+      4
+     ],
+     [
+      "24px",
+      4
+     ],
+     [
+      "36px",
+      4
+     ],
+     [
+      "20px",
+      3
+     ]
+    ],
+    "outliers": [
+     [
+      "9px",
+      [
+       [
+        "dm-manager-hover-summary_1280",
+        "span.uppercase.font-black.tracking-widest.px-3.h-[22px].rounded-full.shadow-sm.border",
+        "fire"
+       ]
+      ]
+     ]
+    ]
+   },
+   "weight": {
+    "distinct": 6,
+    "top": [
+     [
+      "700",
+      88
+     ],
+     [
+      "900",
+      26
+     ],
+     [
+      "500",
+      24
+     ],
+     [
+      "400",
+      24
+     ],
+     [
+      "800",
+      6
+     ],
+     [
+      "600",
+      4
+     ]
+    ],
+    "outliers": []
+   },
+   "transform": {
+    "distinct": 3,
+    "top": [
+     [
+      "none",
+      110
+     ],
+     [
+      "uppercase",
+      45
+     ],
+     [
+      "capitalize",
+      17
+     ]
+    ],
+    "outliers": []
+   },
+   "spacing": {
+    "distinct": 17,
+    "top": [
+     [
+      "normal",
+      109
+     ],
+     [
+      "0.6px",
+      10
+     ],
+     [
+      "1px",
+      9
+     ],
+     [
+      "1.2px",
+      7
+     ],
+     [
+      "1.4px",
+      6
+     ],
+     [
+      "-0.7px",
+      6
+     ],
+     [
+      "0.5px",
+      5
+     ],
+     [
+      "-0.6px",
+      3
+     ],
+     [
+      "-0.45px",
+      3
+     ],
+     [
+      "-1.2px",
+      2
+     ]
+    ],
+    "outliers": [
+     [
+      "0.9px",
+      [
+       [
+        "dm-manager-hover-summary_1280",
+        "span.uppercase.font-black.tracking-widest.px-3.h-[22px].rounded-full.shadow-sm.border",
+        "fire"
+       ]
+      ]
+     ],
+     [
+      "0.7px",
+      [
+       [
+        "dm-manager-pcboxes_1280",
+        "h3.MuiTypography-root.MuiTypography-body1.font-display.text-[clamp(1.25rem,2vw+0.5rem,1.75rem)].lead",
+        "Box 1"
+       ]
+      ]
+     ]
+    ]
+   },
+   "lh": {
+    "distinct": 26,
+    "top": [
+     [
+      "16px",
+      56
+     ],
+     [
+      "24px",
+      22
+     ],
+     [
+      "15px",
+      21
+     ],
+     [
+      "20px",
+      15
+     ],
+     [
+      "32.4px",
+      11
+     ],
+     [
+      "38.5px",
+      7
+     ],
+     [
+      "21px",
+      5
+     ],
+     [
+      "49.5px",
+      3
+     ],
+     [
+      "24.75px",
+      3
+     ],
+     [
+      "30px",
+      3
+     ]
+    ],
+    "outliers": [
+     [
+      "28px",
+      [
+       [
+        "battle-setup_1280",
+        "span.MuiTypography-root.MuiTypography-inherit.font-bold.text-lg.hidden.sm:block.css-q71463-MuiTypogr",
+        "PokeVTT"
+       ]
+      ]
+     ],
+     [
+      "19.5px",
+      [
+       [
+        "compendium-abilities_1280",
+        "span.MuiTypography-root.MuiTypography-body1.font-display.text-xs.font-medium.text-[var(--text-subtle",
+        "Use the direct Team / Wi"
+       ]
+      ]
+     ],
+     [
+      "21.6px",
+      [
+       [
+        "dm-battle_1280",
+        "h4.MuiTypography-root.MuiTypography-body1.font-display.text-[clamp(1.1rem,1.5vw+0.4rem,1.35rem)].fon",
+        "charmeleon"
+       ]
+      ]
+     ],
+     [
+      "36px",
+      [
+       [
+        "dm-manager-edit-profile_1280",
+        "h1.MuiTypography-root.MuiTypography-body1.font-display.font-black.tracking-tight.leading-none.text-4",
+        "Trainer Manager"
+       ]
+      ]
+     ],
+     [
+      "13.5px",
+      [
+       [
+        "dm-manager-hover-summary_1280",
+        "span.uppercase.font-black.tracking-widest.px-3.h-[22px].rounded-full.shadow-sm.border",
+        "fire"
+       ]
+      ]
+     ],
+     [
+      "32px",
+      [
+       [
+        "modal-player-summary_1280",
+        "span.MuiTypography-root.MuiTypography-body1.font-display.text-xl.sm:text-2xl.font-black.text-[var(--",
+        "49"
+       ]
+      ]
+     ],
+     [
+      "27px",
+      [
+       [
+        "modal-pokemon-editor-moves_1280",
+        "h4.MuiTypography-root.MuiTypography-body1.font-display.text-[clamp(1.1rem,1.5vw+0.4rem,1.35rem)].fon",
+        "dragon rage"
+       ]
+      ]
+     ],
+     [
+      "12.5px",
+      [
+       [
+        "player-battle_1280",
+        "span.MuiTypography-root.MuiTypography-inherit.text-[10px].font-bold.text-highlight-500.px-1.5.py-0.5",
+        "ACTION SELECTION"
+       ]
+      ]
+     ]
+    ]
+   }
+  },
+  "pokemon_sprite_rendered_sizes": {
+   "32": [
+    "dm-battle"
+   ],
+   "51": [
+    "dm-manager-pcboxes"
+   ],
+   "58": [
+    "player-pcbox"
+   ],
+   "64": [
+    "dm-manager-edit-profile",
+    "dm-manager-hover-summary",
+    "dm-manager-roster",
+    "dm-manager-roster-deep",
+    "dm-manager-roster-light",
+    "modal-add-pokemon",
+    "modal-dm-tools",
+    "modal-player-summary",
+    "modal-pokemon-editor",
+    "modal-pokemon-editor-moves",
+    "modal-pokemon-editor-stats",
+    "player-party"
+   ],
+   "67": [
+    "player-pcbox"
+   ],
+   "71": [
+    "dm-manager-pcboxes"
+   ],
+   "80": [
+    "compendium-pokemon"
+   ],
+   "96": [
+    "compendium-pokemon"
+   ],
+   "113": [
+    "player-battle"
+   ],
+   "128": [
+    "player-battle"
+   ],
+   "192": [
+    "dm-manager-hover-summary"
+   ],
+   "288": [
+    "modal-player-summary",
+    "modal-pokemon-editor",
+    "modal-pokemon-editor-moves",
+    "modal-pokemon-editor-stats"
+   ]
+  },
+  "decorations": [
+   {
+    "kind": "bar",
+    "sel": "span.absolute.bottom-0.left-1/4.right-1/4.h-[2px].bg-[var(--color-secondary)].rounded-full",
+    "w": 74,
+    "h": 2,
+    "bg": "rgb(180, 142, 173)",
+    "bgImage": "",
+    "routes": [
+     "battle-setup_1280",
+     "compendium-abilities_1280",
+     "compendium-compare_1280",
+     "compendium-conditions_1280",
+     "compendium-environments_1280",
+     "compendium-items_1280",
+     "compendium-moves_1280",
+     "compendium-pokemon_1280",
+     "compendium-types_1280",
+     "dm-battle_1280",
+     "dm-manager-empty_1280",
+     "dm-manager-hover-summary_1280",
+     "dm-manager-inventory_1280",
+     "dm-manager-pcboxes_1280",
+     "dm-manager-roster-deep_1280",
+     "dm-manager-roster-light_1280",
+     "dm-manager-roster_1280",
+     "homebrew-armory_1280",
+     "homebrew-bestiary_1280",
+     "homebrew-rulebook_1280",
+     "homebrew-spellbook_1280",
+     "homebrew-world_1280",
+     "homebrew_1280",
+     "modal-add-pokemon_1280",
+     "modal-dm-tools_1280",
+     "modal-edit-profile_1280",
+     "modal-pokemon-editor-moves_1280",
+     "modal-pokemon-editor-stats_1280",
+     "modal-pokemon-editor_1280"
+    ]
+   },
+   {
+    "kind": "gradient",
+    "sel": "h1.MuiTypography-root.MuiTypography-body1.font-display.font-black.tracking-tight.leading-none.text-2xl.text-transparent",
+    "w": 358,
+    "h": 24,
+    "bg": "rgba(0, 0, 0, 0)",
+    "bgImage": "linear-gradient(to right, rgb(135, 191, 207) 0%, oklab(0.772111 -0.0501205 -0.0375978 / 0.8) 100%)",
+    "routes": [
+     "battle-setup_1280",
+     "battle-setup_390"
+    ]
+   },
+   {
+    "kind": "left-rail",
+    "sel": "div.rounded-2xl.p-4.bg-[var(--bg-surface)].border.border-[var(--border-subtle)]/75.shadow-inner.text-sm.border-l-4",
+    "w": 358,
+    "h": 123,
+    "bg": "rgb(47, 53, 65)",
+    "bgImage": "",
+    "routes": [
+     "compendium-abilities_1280",
+     "compendium-compare_1280",
+     "compendium-conditions_1280",
+     "compendium-environments_1280",
+     "compendium-items_1280",
+     "compendium-moves_1280",
+     "compendium-moves_390",
+     "compendium-pokemon_1280",
+     "compendium-pokemon_390",
+     "compendium-types_1280",
+     "compendium-types_390"
+    ]
+   },
+   {
+    "kind": "gradient",
+    "sel": "div.flex-1.p-4.overflow-y-auto.custom-scrollbar.font-mono.text-xs.space-y-3.bg-gradient-to-b",
+    "w": 390,
+    "h": 154,
+    "bg": "rgba(0, 0, 0, 0)",
+    "bgImage": "linear-gradient(in oklab, rgb(60, 68, 83) 0%, rgb(47, 53, 65) 100%)",
+    "routes": [
+     "dm-battle_1280",
+     "dm-battle_390"
+    ]
+   },
+   {
+    "kind": "gradient",
+    "sel": "h1.MuiTypography-root.MuiTypography-body1.font-display.font-black.tracking-tight.leading-none.text-4xl.text-transparent",
+    "w": 342,
+    "h": 36,
+    "bg": "rgba(0, 0, 0, 0)",
+    "bgImage": "linear-gradient(to right, rgb(135, 191, 207) 0%, oklab(0.772111 -0.0501205 -0.0375978 / 0.8) 100%)",
+    "routes": [
+     "dm-manager-empty_1280",
+     "dm-manager-hover-summary_1280",
+     "dm-manager-inventory_1280",
+     "dm-manager-inventory_390",
+     "dm-manager-pcboxes_1280",
+     "dm-manager-pcboxes_390",
+     "dm-manager-roster-deep_1280",
+     "dm-manager-roster-light_1280",
+     "dm-manager-roster_1280",
+     "dm-manager-roster_390",
+     "dm-manager_390",
+     "modal-add-pokemon_1280",
+     "modal-add-pokemon_390",
+     "modal-dm-tools_1280",
+     "modal-dm-tools_390",
+     "modal-edit-profile_1280",
+     "modal-pokemon-editor-moves_1280",
+     "modal-pokemon-editor-stats_1280",
+     "modal-pokemon-editor_1280",
+     "modal-pokemon-editor_390"
+    ]
+   },
+   {
+    "kind": "bar",
+    "sel": "div.absolute.top-0.left-0.w-full.h-1.bg-[var(--color-primary)]",
+    "w": 340,
+    "h": 4,
+    "bg": "rgb(135, 191, 207)",
+    "bgImage": "",
+    "routes": [
+     "dm-manager-empty_1280",
+     "dm-manager-hover-summary_1280",
+     "dm-manager-inventory_1280",
+     "dm-manager-inventory_390",
+     "dm-manager-pcboxes_1280",
+     "dm-manager-pcboxes_390",
+     "dm-manager-roster-deep_1280",
+     "dm-manager-roster-light_1280",
+     "dm-manager-roster_1280",
+     "dm-manager-roster_390",
+     "dm-manager_390",
+     "modal-add-pokemon_1280",
+     "modal-add-pokemon_390",
+     "modal-dm-tools_1280",
+     "modal-dm-tools_390",
+     "modal-edit-profile_1280",
+     "modal-pokemon-editor-moves_1280",
+     "modal-pokemon-editor-stats_1280",
+     "modal-pokemon-editor_1280",
+     "modal-pokemon-editor_390"
+    ]
+   },
+   {
+    "kind": "bar",
+    "sel": "span.MuiLinearProgress-bar.MuiLinearProgress-bar1.css-184k4oh-MuiLinearProgress-bar1",
+    "w": 322,
+    "h": 6,
+    "bg": "oklch(0.7 0.22 140)",
+    "bgImage": "",
+    "routes": [
+     "dm-manager-hover-summary_1280",
+     "dm-manager-roster-deep_1280",
+     "dm-manager-roster-light_1280",
+     "dm-manager-roster_1280",
+     "dm-manager-roster_390",
+     "modal-add-pokemon_1280",
+     "modal-add-pokemon_390",
+     "modal-dm-tools_1280",
+     "modal-dm-tools_390",
+     "modal-edit-profile_1280",
+     "modal-player-summary_1280",
+     "modal-player-summary_390",
+     "modal-pokemon-editor-moves_1280",
+     "modal-pokemon-editor-stats_1280",
+     "modal-pokemon-editor_1280",
+     "modal-pokemon-editor_390",
+     "player-party_1280",
+     "player-party_390"
+    ]
+   },
+   {
+    "kind": "top-border",
+    "sel": "div.rounded-2xl.p-2.bg-[var(--bg-surface)].border.border-[var(--border-subtle)]/75.shadow-inner.shrink-0.mt-2",
+    "w": 358,
+    "h": 210,
+    "bg": "rgb(47, 53, 65)",
+    "bgImage": "",
+    "routes": [
+     "dm-manager-pcboxes_1280",
+     "dm-manager-pcboxes_390",
+     "player-pcbox_1280",
+     "player-pcbox_390"
+    ]
+   },
+   {
+    "kind": "bar",
+    "sel": "div.absolute.top-0.left-0.w-full.h-1.bg-gradient-to-r.from-[var(--color-hp-low)].to-ember-500",
+    "w": 338,
+    "h": 4,
+    "bg": "rgba(0, 0, 0, 0)",
+    "bgImage": "linear-gradient(to right, oklch(0.65 0.25 25) 0%, oklch(0.705 0.213 47.604) 100%)",
+    "routes": [
+     "home_1280",
+     "home_390"
+    ]
+   },
+   {
+    "kind": "left-rail",
+    "sel": "div.rounded-2xl.p-4.bg-[var(--bg-surface)].border.border-[var(--border-subtle)]/75.shadow-inner.border-l-4.border-l-[var",
+    "w": 320,
+    "h": 154,
+    "bg": "rgb(47, 53, 65)",
+    "bgImage": "",
+    "routes": [
+     "homebrew-rulebook_1280",
+     "homebrew-world_1280"
+    ]
+   },
+   {
+    "kind": "bar",
+    "sel": "div.absolute.top-0.w-8.h-1.rounded-b-full.transition-colors.bg-[var(--color-primary)].shadow-[var(--shadow-card)]",
+    "w": 32,
+    "h": 4,
+    "bg": "rgb(135, 191, 207)",
+    "bgImage": "",
+    "routes": [
+     "modal-player-summary_1280",
+     "modal-player-summary_390",
+     "player-bag_1280",
+     "player-bag_390",
+     "player-battle_1280",
+     "player-battle_390",
+     "player-party_1280",
+     "player-party_390"
+    ]
+   },
+   {
+    "kind": "bar",
+    "sel": "span.MuiSlider-rail.css-1k3ghzm-MuiSlider-rail",
+    "w": 242,
+    "h": 6,
+    "bg": "rgba(0, 0, 0, 0.4)",
+    "bgImage": "",
+    "routes": [
+     "modal-player-summary_1280",
+     "modal-player-summary_390",
+     "modal-pokemon-editor-moves_1280",
+     "modal-pokemon-editor-stats_1280",
+     "modal-pokemon-editor_1280",
+     "modal-pokemon-editor_390"
+    ]
+   },
+   {
+    "kind": "bar",
+    "sel": "span.MuiSlider-track.css-jl5w07-MuiSlider-track",
+    "w": 242,
+    "h": 6,
+    "bg": "oklch(0.7 0.22 140)",
+    "bgImage": "",
+    "routes": [
+     "modal-player-summary_1280",
+     "modal-player-summary_390",
+     "modal-pokemon-editor-moves_1280",
+     "modal-pokemon-editor-stats_1280",
+     "modal-pokemon-editor_1280",
+     "modal-pokemon-editor_390"
+    ]
+   },
+   {
+    "kind": "gradient",
+    "sel": "div.rounded-2xl.p-4.bg-[var(--bg-surface)].border.border-[var(--border-subtle)]/75.shadow-inner.flex.flex-col",
+    "w": 293,
+    "h": 180,
+    "bg": "rgba(0, 0, 0, 0)",
+    "bgImage": "linear-gradient(135deg, rgb(47, 53, 65) 60%, color(srgb 0.654634 0.637409 0.526102 / 0.09) 100%)",
+    "routes": [
+     "modal-pokemon-editor-moves_1280"
+    ]
+   },
+   {
+    "kind": "top-border",
+    "sel": "div.rounded-2xl.bg-[var(--bg-panel)].border.border-[var(--border-subtle)]/75.shadow-[var(--shadow-card)].flex.flex-col.i",
+    "w": 114,
+    "h": 64,
+    "bg": "oklab(0.384336 -0.00281954 -0.0277674 / 0.7)",
+    "bgImage": "",
+    "routes": [
+     "player-battle_1280",
+     "player-battle_390"
+    ]
+   },
+   {
+    "kind": "bar",
+    "sel": "div.h-full.rounded-full.bg-[var(--color-hp-high)].transition-all.duration-300",
+    "w": 132,
+    "h": 5,
+    "bg": "oklch(0.7 0.22 140)",
+    "bgImage": "",
+    "routes": [
+     "player-battle_1280",
+     "player-battle_390"
+    ]
+   },
+   {
+    "kind": "bar",
+    "sel": "div.absolute.top-0.left-0.w-full.h-1.bg-gradient-to-r.from-[var(--color-primary)].to-frost-500",
+    "w": 343,
+    "h": 4,
+    "bg": "rgba(0, 0, 0, 0)",
+    "bgImage": "linear-gradient(to right, rgb(135, 191, 207) 0%, oklch(0.715 0.143 215.221) 100%)",
+    "routes": [
+     "player-home_1280"
+    ]
+   },
+   {
+    "kind": "bar",
+    "sel": "div.absolute.top-0.w-8.h-1.rounded-b-full.transition-colors.bg-transparent",
+    "w": 32,
+    "h": 4,
+    "bg": "rgb(135, 191, 207)",
+    "bgImage": "",
+    "routes": [
+     "player-pcbox_1280",
+     "player-pcbox_390",
+     "player-trainer_1280",
+     "player-trainer_390"
+    ]
+   },
+   {
+    "kind": "gradient",
+    "sel": "div.absolute.top-0.left-0.w-full.h-2.bg-gradient-to-r.from-[var(--color-primary)].to-[var(--color-primary)]",
+    "w": 356,
+    "h": 8,
+    "bg": "rgba(0, 0, 0, 0)",
+    "bgImage": "linear-gradient(to right in oklab, rgb(135, 191, 207) 0%, rgb(135, 191, 207) 100%)",
+    "routes": [
+     "player-trainer_1280",
+     "player-trainer_390"
+    ]
+   }
+  ]
+ },
+ "captures": [
+  "battle-setup_1280",
+  "battle-setup_390",
+  "compendium-abilities_1280",
+  "compendium-compare_1280",
+  "compendium-conditions_1280",
+  "compendium-environments_1280",
+  "compendium-items_1280",
+  "compendium-moves_1280",
+  "compendium-moves_390",
+  "compendium-pokemon_1280",
+  "compendium-pokemon_390",
+  "compendium-types_1280",
+  "compendium-types_390",
+  "dm-battle_1280",
+  "dm-battle_390",
+  "dm-manager-edit-profile_1280",
+  "dm-manager-empty_1280",
+  "dm-manager-hover-summary_1280",
+  "dm-manager-inventory_1280",
+  "dm-manager-inventory_390",
+  "dm-manager-pcboxes_1280",
+  "dm-manager-pcboxes_390",
+  "dm-manager-roster-deep_1280",
+  "dm-manager-roster-light_1280",
+  "dm-manager-roster_1280",
+  "dm-manager-roster_390",
+  "dm-manager_390",
+  "home_1280",
+  "home_390",
+  "homebrew-armory_1280",
+  "homebrew-bestiary_1280",
+  "homebrew-rulebook_1280",
+  "homebrew-spellbook_1280",
+  "homebrew-world_1280",
+  "homebrew_1280",
+  "homebrew_390",
+  "login_1280",
+  "login_390",
+  "modal-add-pokemon_1280",
+  "modal-add-pokemon_390",
+  "modal-dm-tools_1280",
+  "modal-dm-tools_390",
+  "modal-player-summary_1280",
+  "modal-player-summary_390",
+  "modal-pokemon-editor-moves_1280",
+  "modal-pokemon-editor-stats_1280",
+  "modal-pokemon-editor_1280",
+  "modal-pokemon-editor_390",
+  "player-bag_1280",
+  "player-bag_390",
+  "player-battle_1280",
+  "player-battle_390",
+  "player-home_1280",
+  "player-party_1280",
+  "player-party_390",
+  "player-pcbox_1280",
+  "player-pcbox_390",
+  "player-trainer_1280",
+  "player-trainer_390",
+  "settings_1280",
+  "settings_390"
+ ]
+}

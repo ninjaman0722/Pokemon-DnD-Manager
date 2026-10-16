@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trainer Manager — A · Conservative (today's look, made consistent)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Slop diagnostic (claude-design, 10 tells): before fixes 3/10 (accent rail on panels carried over, 4 equal empty tiles = filler grid, emoji nav icons).
+   After: 1/10. Only 'default type' remains: Inter is the app's chosen --font-display, kept on purpose for the conservative option.
+   Surface archetype: OPERATE (the DM picks a trainer and acts on their party). Secondary: Inspect (the Summary column).
+   Direction A keeps today's three columns and colours and applies SYSTEM.md: flat panels, one radius scale,
+   one tag style, one type-pill style, labelled controls, fixed-height party tiles, sprites that fill their wells. */
+:root, body[data-mode="dim"] {
+  /* index.css, nord theme, dim mode (the app default) */
+  --bg-surface: hsl(220,16%,22%); --bg-panel: hsl(220,16%,28%); --bg-raised: hsl(220,16%,34%);
+  --border-subtle: hsl(220,17%,35%); --text-core: #eceff4; --text-subtle: #d8dee9;
+  --color-primary: hsl(193,43%,67%); --color-secondary: hsl(311,20%,63%);
+  --color-danger: oklch(0.60 0.18 25); --color-hp-high: oklch(0.70 0.22 140); --color-hp-med: oklch(0.80 0.20 85);
+  --shadow-pop: 0 8px 24px -6px rgb(0 0 0/.45), 0 2px 6px -2px rgb(0 0 0/.3);
+}
+body[data-mode="light"] {
+  --bg-surface: hsl(220,15%,97%); --bg-panel: #fff; --bg-raised: hsl(220,10%,93%);
+  --border-subtle: hsl(220,10%,88%); --text-core: #2e3440; --text-subtle: #4c566a;
+  --color-primary: hsl(213,32%,52%); --color-secondary: hsl(311,30%,46%);
+  --shadow-pop: 0 8px 24px -8px rgb(0 0 0/.18), 0 1px 3px rgb(0 0 0/.08);
+}
+:root {
+  --color-type-grass: oklch(0.74 0.16 135); --color-type-poison: oklch(0.55 0.16 325);
+  --color-on-primary: oklch(from var(--color-primary) clamp(0.18, (0.6 - l) * 999, 1) 0 0);
+  --radius-chip: 6px; --radius-control: 10px; --radius-card: 14px; --radius-overlay: 20px;
+  --control-h: 44px; --font: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg-surface); color: var(--text-core); font: 400 14px/20px var(--font); -webkit-font-smoothing: antialiased; }
+button, select, input { font: inherit; color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Top nav (unchanged structure, flattened) */
+.nav { height: 56px; display: flex; align-items: center; gap: 24px; padding: 0 24px; border-bottom: 1px solid var(--border-subtle); background: var(--bg-panel); }
+.brand { font-weight: 700; font-size: 16px; }
+.nav a { display: inline-flex; align-items: center; gap: 8px; color: var(--text-subtle); text-decoration: none; font-weight: 500; padding: 8px 2px; border-bottom: 2px solid transparent; }
+.nav a[aria-current] { color: var(--text-core); border-color: var(--color-primary); }
+.nav .sp { flex: 1; }
+.iconbtn { width: 44px; height: 44px; display: inline-grid; place-items: center; border-radius: var(--radius-control); border: 1px solid var(--border-subtle); background: transparent; color: var(--text-subtle); cursor: pointer; }
+.iconbtn:hover { background: var(--bg-raised); color: var(--text-core); }
+
+.page { max-width: 1440px; margin: 0 auto; padding: 24px; }
+/* PageHeader */
+.ph { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+.ph .back { align-self: center; }
+.ph h1 { font-size: 28px; line-height: 34px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+.ph p { margin: 2px 0 0; color: var(--text-subtle); }
+.ph .grow { flex: 1; min-width: 240px; }
+.ph .actions { display: flex; gap: 8px; }
+.btn { min-height: var(--control-h); padding: 0 16px; border-radius: var(--radius-control); border: 1px solid var(--border-subtle); background: var(--bg-raised); font-weight: 600; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.btn:hover { border-color: var(--color-primary); }
+.btn.primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--text-subtle); }
+.btn.ghost:hover { background: var(--bg-raised); color: var(--text-core); }
+.btn.sm { min-height: 32px; padding: 0 12px; font-size: 13px; }
+@media (pointer: coarse) { .btn.sm { min-height: 44px; } }
+.btn:focus-visible, .iconbtn:focus-visible, .row:focus-visible, .tile:focus-visible, select:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* Three columns, identical panel anatomy */
+.cols { display: grid; grid-template-columns: 280px minmax(0,1fr) 300px; gap: 16px; align-items: start; }
+.panel { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-card); overflow: hidden; }
+.panel-h { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 20px; border-bottom: 1px solid var(--border-subtle); }
+.panel-h h2 { font-size: 16px; line-height: 22px; font-weight: 650; margin: 0; flex: 1; }
+.panel-b { padding: 16px 20px 20px; }
+.label { font-size: 11px; line-height: 16px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-subtle); }
+.meta { font-size: 13px; line-height: 18px; color: var(--text-subtle); font-weight: 500; }
+
+/* Field (labelled select) */
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.field { display: grid; gap: 4px; }
+.select { position: relative; }
+.select select { width: 100%; height: var(--control-h); appearance: none; border-radius: var(--radius-control); border: 1px solid var(--border-subtle); background: var(--bg-surface); padding: 0 32px 0 12px; }
+.select::after { content: ""; position: absolute; right: 14px; top: 19px; border: 5px solid transparent; border-top-color: var(--text-subtle); pointer-events: none; }
+.search { width: 100%; height: var(--control-h); border-radius: var(--radius-control); border: 1px solid var(--border-subtle); background: var(--bg-surface); padding: 0 12px 0 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23999' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m14 14-3.5-3.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 12px 50%; }
+.group { margin-top: 16px; }
+.group .label { display: block; padding: 0 4px 6px; }
+.row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 10px; border-radius: var(--radius-control); border: 1px solid transparent; cursor: pointer; }
+.row:hover { background: var(--bg-raised); }
+.row[aria-selected="true"] { background: var(--bg-raised); border-color: var(--color-primary); }
+.row .who { flex: 1; min-width: 0; }
+.row .name { font-weight: 600; }
+.row img { width: 40px; height: 30px; image-rendering: pixelated; }
+.add-row { width: 100%; justify-content: center; margin-top: 4px; border-style: dashed; background: transparent; color: var(--text-subtle); }
+
+/* Tags and type pills: one shape each */
+.tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--radius-chip); background: var(--bg-raised); color: var(--text-subtle); font-size: 12px; font-weight: 500; }
+.panel .row[aria-selected="true"] .tag, .well .tag { background: var(--bg-panel); }
+.type { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--radius-chip); font-size: 11px; font-weight: 600; background: var(--c); color: oklch(from var(--c) clamp(0.18, (0.62 - l) * 999, 1) 0 0); }
+.grass { --c: var(--color-type-grass); } .poison { --c: var(--color-type-poison); }
+
+/* Trainer header */
+.th { display: flex; gap: 16px; align-items: center; padding: 20px; }
+.th h2 { font-size: 22px; line-height: 28px; margin: 0; font-weight: 700; }
+.th .tags { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.th .grow { flex: 1; min-width: 0; }
+.tabs { display: flex; gap: 24px; padding: 0 20px; border-bottom: 1px solid var(--border-subtle); overflow-x: auto; }
+.tab { height: 44px; display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; border-bottom: 2px solid transparent; color: var(--text-subtle); font-weight: 600; cursor: pointer; white-space: nowrap; padding: 0 2px; }
+.tab[aria-selected="true"] { color: var(--text-core); border-color: var(--color-primary); }
+
+/* Section header */
+.sh { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; }
+.sh h3 { font-size: 18px; line-height: 24px; font-weight: 650; margin: 0; }
+.sh .grow { flex: 1; }
+
+/* Party tiles — fixed height, actions always visible */
+.party { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.tile { height: 236px; display: grid; grid-template-rows: auto 1fr auto; gap: 10px; padding: 12px; border-radius: var(--radius-card); border: 1px solid var(--border-subtle); background: var(--bg-surface); cursor: pointer; }
+.tile:hover { border-color: color-mix(in oklab, var(--color-primary) 60%, var(--border-subtle)); }
+.tile[aria-selected="true"] { border-color: var(--color-primary); }
+.tile-top { display: flex; align-items: center; gap: 8px; }
+.tile-top .nm { font-size: 16px; font-weight: 650; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g { font-weight: 700; } .g.m { color: #60a5fa; } .g.f { color: #f472b6; }
+body[data-mode="light"] .g.m { color: #0a4fcd; } body[data-mode="light"] .g.f { color: #c21bc2; }
+.tile-mid { display: grid; grid-template-columns: 124px 1fr; gap: 12px; align-items: center; min-height: 0; }
+.well { position: relative; height: 104px; border-radius: var(--radius-control); background: var(--bg-panel); border: 1px solid var(--border-subtle); display: grid; place-items: center; overflow: hidden; }
+.well picture { display: contents; }
+.well img.mon { image-rendering: pixelated; max-width: calc(100% - 8px); max-height: calc(100% - 8px); object-fit: contain; }
+.ball { position: absolute; right: 4px; bottom: 4px; width: 20px; height: 20px; image-rendering: pixelated; }
+.facts { display: grid; gap: 6px; align-content: center; min-width: 0; }
+.facts .types { display: flex; gap: 4px; }
+.item { display: flex; align-items: center; gap: 4px; color: var(--text-subtle); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item img { width: 24px; height: 24px; image-rendering: pixelated; flex: none; }
+.hp .line { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.bar { height: 6px; border-radius: 999px; background: var(--bg-raised); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--color-hp-high); border-radius: inherit; }
+.tile-actions { display: flex; gap: 4px; margin: 0 -4px -4px; }
+.empty { height: 236px; text-align: center; line-height: 22px; border: 1px dashed var(--border-subtle); border-radius: var(--radius-card); display: grid; place-items: center; color: var(--text-subtle); background: transparent; cursor: pointer; font-weight: 500; }
+.empty:hover { background: var(--bg-raised); color: var(--text-core); }
+
+/* Summary column = selected Pokémon, not "hover an entity" */
+.sum-well { height: 168px; margin-bottom: 12px; }
+.sum-name { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 650; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; margin: 12px 0 16px; }
+.kv dt { color: var(--text-subtle); } .kv dd { margin: 0; text-align: right; font-weight: 500; }
+.moves { display: grid; gap: 6px; }
+.move { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; min-height: 40px; padding: 0 10px; border-radius: var(--radius-control); background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+.move .pw { color: var(--text-subtle); font-size: 13px; min-width: 52px; text-align: right; }
+
+.tweaks { position: fixed; right: 12px; bottom: 12px; display: flex; gap: 6px; padding: 6px; border-radius: var(--radius-control); background: var(--bg-panel); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-pop); font-size: 12px; z-index: 5; }
+.tweaks button { min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-subtle); background: transparent; cursor: pointer; }
+.tweaks button[aria-pressed="true"] { background: var(--bg-raised); border-color: var(--color-primary); }
+.note { margin-top: 24px; color: var(--text-subtle); font-size: 12px; padding-right: 220px; }
+@media (max-width:720px){ .note { padding-right: 0; } }
+
+/* Tablet: summary drops under */
+@media (max-width: 1180px) { .cols { grid-template-columns: 260px minmax(0,1fr); } .cols > .summary { grid-column: 1 / -1; } }
+/* Phone */
+@media (max-width: 720px) {
+  .nav { padding: 0 12px; gap: 4px; } .nav a span { display: none; } .nav a { padding: 8px 10px; }
+  .page { padding: 16px 12px 88px; }
+  .ph h1 { font-size: 24px; line-height: 30px; } .ph .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; } .ph .actions .btn { justify-content: center; }
+  .cols { grid-template-columns: 1fr; gap: 12px; }
+  .trainers .panel-b { padding: 12px 16px 16px; }
+  .trainers .list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .trainers .group { margin-top: 12px; } .trainers .group .rows { display: flex; gap: 8px; overflow-x: auto; }
+  .trainers .row { flex: none; min-width: 168px; border-color: var(--border-subtle); }
+  .trainers .row[aria-selected="true"] { border-color: var(--color-primary); }
+  .trainers .add-row { width: auto; flex: none; margin: 0; }
+  .th { padding: 16px; } .tabs { padding: 0 16px; gap: 20px; } .panel-b { padding: 16px; }
+  .party { grid-template-columns: 1fr; }
+  .tile { height: auto; grid-template-rows: auto auto auto; }
+  .empty { height: 72px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body data-mode="dim">
+<nav class="nav" aria-label="Main">
+  <span class="brand">PokeVTT</span>
+  <a href="#" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span> Trainers &amp; Party</span></a>
+  <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 3h15"/><path d="M6 3v16a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V3"/><path d="M6 14h12"/></svg><span> Homebrew Engine</span></a>
+  <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span> Compendium</span></a>
+  <span class="sp"></span>
+  <button class="iconbtn" aria-label="Appearance settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/></svg></button>
+</nav>
+
+<main class="page">
+  <header class="ph">
+    <button class="iconbtn back" aria-label="Back to lobby"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+    <div class="grow">
+      <h1>Trainer Manager</h1>
+      <p>Players, rivals and NPCs: their parties, PC boxes and bags.</p>
+    </div>
+    <div class="actions">
+      <button class="btn">DM tools</button>
+      <button class="btn primary">Start encounter</button>
+    </div>
+  </header>
+
+  <div class="cols">
+    <!-- Column 1: trainers -->
+    <section class="panel trainers" aria-label="Trainers">
+      <div class="panel-h"><h2>Trainers</h2><span class="meta num">5</span></div>
+      <div class="panel-b">
+        <div class="fields">
+          <label class="field"><span class="label">Time</span><span class="select"><select><option>Day</option><option>Night</option><option>Dusk</option></select></span></label>
+          <label class="field"><span class="label">Weather</span><span class="select"><select><option>Clear</option><option>Rain</option><option>Sun</option></select></span></label>
+        </div>
+        <input class="search" type="search" placeholder="Search trainers" aria-label="Search trainers">
+        <div class="group"><span class="label">Players</span>
+          <div class="rows" role="listbox" aria-label="Players">
+            <div class="row" role="option" aria-selected="true" tabindex="0"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-vii/icons/1.png" alt=""><div class="who"><div class="name">dddd</div><div class="meta num">Trainer · 2 of 6</div></div></div>
+            <div class="row" role="option" tabindex="0"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-vii/icons/120.png" alt=""><div class="who"><div class="name">Misty</div><div class="meta num">Trainer · 1 of 6</div></div></div>
+            <div class="row" role="option" tabindex="0"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-vii/icons/25.png" alt=""><div class="who"><div class="name">Ash</div><div class="meta num">Trainer · 1 of 6</div></div></div>
+            <button class="btn sm add-row">+ Add trainer</button>
+          </div>
+        </div>
+        <div class="group"><span class="label">Rivals</span>
+          <div class="rows" role="listbox" aria-label="Rivals">
+            <div class="row" role="option" tabindex="0"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-vii/icons/133.png" alt=""><div class="who"><div class="name">Gary</div><div class="meta num">Rival · 1 of 6</div></div></div>
+            <button class="btn sm add-row">+ Add trainer</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Column 2: selected trainer -->
+    <section class="panel" aria-label="dddd">
+      <div class="th">
+        <div class="grow">
+          <h2>dddd</h2>
+          <div class="tags"><span class="tag">Trainer</span><span class="tag num">₽ 0</span><span class="tag num">2 of 6 in party</span></div>
+        </div>
+        <button class="btn sm">Edit profile</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="true">Party</button>
+        <button class="tab" role="tab">PC boxes</button>
+        <button class="tab" role="tab">Bag</button>
+      </div>
+      <div class="panel-b">
+        <div class="sh"><h3>Party</h3><span class="meta num">2 of 6</span><span class="grow"></span><button class="btn sm">+ Add Pokémon</button></div>
+        <div class="party">
+          <article class="tile" aria-selected="true" tabindex="0">
+            <div class="tile-top"><span class="nm">Bulbasaur</span><span class="g m" aria-label="male">♂</span><span class="tag num">Lv 5</span></div>
+            <div class="tile-mid">
+              <div class="well"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png"><img class="mon" style="width:56px" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/1.gif" alt="Bulbasaur"></picture><img class="ball" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" alt="Poké Ball"></div>
+              <div class="facts"><div class="types"><span class="type grass">Grass</span><span class="type poison">Poison</span></div><div class="meta">Modest</div><div class="item">No held item</div></div>
+            </div>
+            <div class="hp"><div class="line"><span class="label">HP</span><span class="num meta">20 / 20</span></div><div class="bar"><i style="width:100%"></i></div>
+              <div class="tile-actions" style="margin-top:8px"><button class="btn ghost sm">Edit</button><button class="btn ghost sm">Move to PC</button><span style="flex:1"></span><button class="btn ghost sm" aria-label="More actions for Bulbasaur">⋯</button></div></div>
+          </article>
+          <article class="tile" tabindex="0">
+            <div class="tile-top"><span class="nm">Venusaur</span><span class="g f" aria-label="female">♀</span><span class="tag num">Lv 36</span></div>
+            <div class="tile-mid">
+              <div class="well"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/3.png"><img class="mon" style="width:132px" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/3.gif" alt="Venusaur"></picture><img class="ball" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/great-ball.png" alt="Great Ball"></div>
+              <div class="facts"><div class="types"><span class="type grass">Grass</span><span class="type poison">Poison</span></div><div class="meta">Calm</div><div class="item"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/miracle-seed.png" alt="">Miracle Seed</div></div>
+            </div>
+            <div class="hp"><div class="line"><span class="label">HP</span><span class="num meta">74 / 112</span></div><div class="bar"><i style="width:66%"></i></div>
+              <div class="tile-actions" style="margin-top:8px"><button class="btn ghost sm">Edit</button><button class="btn ghost sm">Move to PC</button><span style="flex:1"></span><button class="btn ghost sm" aria-label="More actions for Venusaur">⋯</button></div></div>
+          </article>
+          <button class="empty"><span>+ Add Pokémon<br><span class="meta num">4 slots free</span></span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Column 3: summary of the selected Pokémon -->
+    <aside class="panel summary" aria-label="Summary">
+      <div class="panel-h"><h2>Summary</h2><span class="meta">Bulbasaur</span></div>
+      <div class="panel-b">
+        <div class="well sum-well"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png"><img class="mon" style="width:90px" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/1.gif" alt="Bulbasaur"></picture></div>
+        <div class="sum-name">Bulbasaur <span class="g m">♂</span><span style="flex:1"></span><span class="tag num">Lv 5</span></div>
+        <div style="display:flex;gap:4px;margin-top:8px"><span class="type grass">Grass</span><span class="type poison">Poison</span></div>
+        <dl class="kv num"><dt>HP</dt><dd>20 / 20</dd><dt>Nature</dt><dd>Modest</dd><dt>Ability</dt><dd>Overgrow</dd><dt>Item</dt><dd>None</dd></dl>
+        <div class="label" style="margin-bottom:6px">Moves</div>
+        <div class="moves num">
+          <div class="move"><span>Tackle</span><span class="type" style="--c: oklch(0.71 0.04 100)">Normal</span><span class="pw">40 pow</span></div>
+          <div class="move"><span>Growl</span><span class="type" style="--c: oklch(0.71 0.04 100)">Normal</span><span class="pw">Status</span></div>
+          <div class="move"><span>Vine Whip</span><span class="type grass">Grass</span><span class="pw">45 pow</span></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <p class="note">Mock A · conservative. Sample data: levels, HP, natures and moves are illustrative. Sprites are live from PokeAPI: Showdown GIFs in tiles and the summary, Gen VII icons in the list.</p>
+</main>
+
+<div class="tweaks" role="group" aria-label="Theme">
+  <button aria-pressed="true" data-m="dim">Nord · dim</button><button aria-pressed="false" data-m="light">Nord · light</button>
+</div>
+<script>
+const qs = new URLSearchParams(location.search);
+const setMode = m => { document.body.dataset.mode = m; document.querySelectorAll('.tweaks button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); };
+document.querySelectorAll('.tweaks button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+if (qs.get('mode')) setMode(qs.get('mode'));
+document.querySelectorAll('.tile').forEach(t => t.onclick = e => { if (e.target.closest('button')) return; document.querySelectorAll('.tile').forEach(x => x.setAttribute('aria-selected', x === t)); });
+document.querySelectorAll('.row[role=option]').forEach(r => r.onclick = () => document.querySelectorAll('.row[role=option]').forEach(x => x.setAttribute('aria-selected', x === r)));
+</script>
+</body>
+</html>

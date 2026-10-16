@@ -1,0 +1,42 @@
+# DOCS/design: index
+
+This folder holds a read-only design audit of pokemon-dnd-app, produced in October 2026. Nothing in `src/` was changed.
+
+| File | What it is |
+|---|---|
+| `AUDIT.md` | The style census across every route and modal, a list of issues per page, and the top 15 issues |
+| `census.json` | Clustered values per category (distinct counts, top values, one-off outliers with route and selector), plus the decoration list and sprite sizes |
+| `raw/*.json` | Per-capture computed-style dumps: surfaces, controls, badges, images, decorations, text |
+| `screens/<route>_<1280\|390>.png` | Screenshots of the live app (DM and player accounts) |
+| `SYSTEM.md` | The design system proposal: tokens, components and the lint ratchet |
+| `proposed/check-design-tokens.mjs` | A ready-to-wire lint ratchet. It reports 861 ad-hoc hits in 81 files today |
+| `mock-a-conservative.html` | Trainer Manager, direction A |
+| `mock-b-strong-fit.html` | Trainer Manager, direction B |
+| `mock-c-divergent.html` | Trainer Manager, direction C |
+| `screens/mocks/` | Each mock in dim and light mode, at 1280 px and 390 px |
+
+Open a mock straight from disk. Toggle *Nord · dim* / *Nord · light* in the corner, or add `?mode=light` to the URL. The mocks use the app's real nord theme values from `src/index.css` and live PokeAPI sprites. They show the *dddd* trainer with Bulbasaur and Venusaur; levels, stats and moves are sample data.
+
+## The three directions
+
+**Surface archetype for the page:** *Operate*. The DM picks a trainer and acts on their party. *Inspect* (one Pokémon's details) is the secondary surface.
+
+| | A · Conservative | B · Strong-fit | C · Divergent |
+|---|---|---|---|
+| Idea | Today's three columns, made consistent | A list → table → inspector workbench | A trainer switcher, a 6-pod party belt, details in place |
+| Party | Fixed-height tiles; one "+ Add Pokémon · 4 slots free" tile instead of 4 empties | One row per Pokémon, all the same height; a single "Add" row | Six pods like the games' party screen; empty pods are quiet dashed outlines |
+| Summary | The right column shows the **selected** Pokémon (no hover) | An inspector with stats, moves and actions; a bottom sheet on phone | Stats and moves open under the belt |
+| Time / weather | Labelled selects in the trainer column | Labelled field chips in the page header | Labelled field chips in the trainer hero |
+| Sprites | Showdown GIF in a 104 px well | Showdown GIF in a 60 px row; large in the inspector | The largest: pods 190 px tall on desktop |
+| Phone | Columns stack; trainers become a horizontal strip | Rows become compact cards; the inspector becomes a sheet | A 3×2 belt; the switcher scrolls |
+| Effort | Small: Card, Tag, TypeBadge and the tile only | Medium: a new PokemonRow and Inspector | Larger: new navigation and in-place detail |
+
+### Slop diagnostic (claude-design, 10 tells)
+
+| Mock | First draft | What fired | Repair | Final |
+|---|---|---|---|---|
+| A | 3/10 | Accent rail carried over from today (4); 4 identical empty tiles as filler (3); emoji nav icons | Removed the bar; collapsed the empties into one "4 slots free" tile; lucide-style icons | 1/10 (Inter kept on purpose as the app's chosen font) |
+| B | 2/10 | Accent rail on the selected row (4); big HP number in the inspector (6) | Selection is a raised background plus a primary outline; HP is a bar plus plain text; Figtree instead of Inter | 0/10 |
+| C | 3/10 | Centred hero (8); huge ₽ number (6); frosted switcher (5) | Left-aligned hero with field state on the right; wallet as a tag; flat switcher | 0/10 |
+
+All three share the same tokens (`SYSTEM.md` §1–7): flat panels, 4 radii, one tag style, one type-pill style with on-colour contrast, 44 px controls, labelled selects, tabular numbers instead of mono, and fixed-height party items.
