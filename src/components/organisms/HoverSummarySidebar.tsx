@@ -12,6 +12,7 @@ import { STATUS_COLORS } from '../../utils/constants';
 import { ItemSprite } from '../atoms/ItemSprite';
 import type { PokemonInstance, InventoryItem } from '../../schema';
 import { TypeBadge } from '../atoms/TypeBadge';
+import { displayName } from '../../utils/slug';
 
 // --- ADDITION 2: Update Interface ---
 interface HoverSummarySidebarProps {
@@ -79,10 +80,10 @@ export const HoverSummarySidebar: React.FC<HoverSummarySidebarProps> = ({ hovere
               {hoveredPokemon.gender === 'Male' && <strong className="text-[var(--color-gender-male)] text-sm">♂</strong>}
               {hoveredPokemon.gender === 'Female' && <strong className="text-[var(--color-gender-female)] text-sm">♀</strong>}
             </Typography>
-            <Typography variant="body" className="text-[var(--text-subtle)] font-mono text-center text-sm mb-3">Lv. {hoveredPokemon.level}</Typography>
+            <Typography variant="body" className="text-[var(--text-subtle)] tabular-nums text-center text-sm mb-3">Lv. {hoveredPokemon.level}</Typography>
 
             <div className="mb-4">
-              <div className="flex justify-between text-xs text-[var(--text-subtle)] mb-1 font-mono">
+              <div className="flex justify-between text-xs text-[var(--text-subtle)] mb-1 tabular-nums">
                 <Typography component="span">HP</Typography>
                 <Typography component="span" className={hoveredPokemon.current_hp < hoveredPokemon.max_hp / 2 ? "text-[var(--color-hp-med)]" : "text-[var(--color-hp-high)]"}>
                   {hoveredPokemon.current_hp} / {hoveredPokemon.max_hp}
@@ -97,9 +98,9 @@ export const HoverSummarySidebar: React.FC<HoverSummarySidebarProps> = ({ hovere
             </div>
 
             <div className="bg-[var(--bg-surface)]/50 rounded-xl border border-[var(--border-subtle)] p-3 space-y-2 text-xs mb-4">
-              <div className="flex justify-between"><Typography component="span" className="text-[var(--text-subtle)]">Nature</Typography><Typography component="span" className="text-[var(--text-core)] font-bold">{hoveredPokemon.nature || 'Hardy'}</Typography></div>
-              <div className="flex justify-between"><Typography component="span" className="text-[var(--text-subtle)]">Ability</Typography><Typography component="span" className="text-[var(--text-core)] font-bold capitalize truncate max-w-[7.5rem]" title={hoveredPokemon.ability_id.replace('-', ' ')}>{hoveredPokemon.ability_id.replace('-', ' ')}</Typography></div>
-              <div className="flex justify-between"><Typography component="span" className="text-[var(--text-subtle)]">Item</Typography><Typography component="span" className="text-[var(--text-core)] font-bold capitalize truncate max-w-[7.5rem]" title={hoveredPokemon.held_item_id ? hoveredPokemon.held_item_id.replace('-', ' ') : 'None'}>{hoveredPokemon.held_item_id ? hoveredPokemon.held_item_id.replace('-', ' ') : 'None'}</Typography></div>
+              <div className="flex justify-between"><Typography component="span" className="text-[var(--text-subtle)]">Nature</Typography><Typography component="span" className="text-[var(--text-core)] font-bold">{displayName(hoveredPokemon.nature || 'Hardy')}</Typography></div>
+              <div className="flex justify-between"><Typography component="span" className="text-[var(--text-subtle)]">Ability</Typography><Typography component="span" className="text-[var(--text-core)] font-bold truncate max-w-[7.5rem]" title={displayName(hoveredPokemon.ability_id)}>{displayName(hoveredPokemon.ability_id)}</Typography></div>
+              <div className="flex justify-between"><Typography component="span" className="text-[var(--text-subtle)]">Item</Typography><Typography component="span" className="text-[var(--text-core)] font-bold truncate max-w-[7.5rem]" title={hoveredPokemon.held_item_id ? displayName(hoveredPokemon.held_item_id) : 'None'}>{hoveredPokemon.held_item_id ? displayName(hoveredPokemon.held_item_id) : 'None'}</Typography></div>
             </div>
 
             <div>

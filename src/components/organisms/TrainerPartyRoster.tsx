@@ -136,7 +136,7 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 								{/* Row under Name Header: Left features, Right Sprite */}
 								<div className="flex justify-between items-center mb-3 gap-2">
 									<div className="flex-1 min-w-0">
-										<Typography variant="caption" className="font-mono block">
+										<Typography variant="caption" className="tabular-nums block">
 											Lv. {pokemon.level}
 										</Typography>
 										{pokemon.held_item_id && (
@@ -180,7 +180,7 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 								</div>
 
 								<div className="space-y-1">
-									<div className="flex justify-between text-xs font-mono">
+									<div className="flex justify-between text-xs tabular-nums">
 										<Typography variant="caption" color="subtle">
 											HP
 										</Typography>

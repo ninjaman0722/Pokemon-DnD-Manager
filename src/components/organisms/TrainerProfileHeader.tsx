@@ -74,7 +74,7 @@ export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
                 min={0}
                 value={editForm.money}
                 onChange={(val) => setEditForm(prev => ({ ...prev, money: val || 0 }))}
-                className="font-mono"
+                className="tabular-nums"
               />
             </div>
             <div>
@@ -106,7 +106,7 @@ export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
               <Typography variant="body" color="subtle" className="flex items-center gap-1 bg-[var(--bg-surface)] px-3 py-1 rounded-full text-sm border border-[var(--border-subtle)]">
                 <Shield size={14} className="text-[var(--color-primary)]" /> {selectedTrainer.role || 'No Role'}
               </Typography>
-              <Typography variant="body" color="subtle" className="flex items-center gap-1 bg-[var(--bg-surface)] px-3 py-1 rounded-full text-sm border border-[var(--border-subtle)] font-mono">
+              <Typography variant="body" color="subtle" className="flex items-center gap-1 bg-[var(--bg-surface)] px-3 py-1 rounded-full text-sm border border-[var(--border-subtle)] tabular-nums">
                 <strong className="text-star-400 font-bold">₽</strong> {selectedTrainer.money?.toLocaleString() || 0}
               </Typography>
             </div>

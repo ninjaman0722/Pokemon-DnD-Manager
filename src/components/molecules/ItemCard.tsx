@@ -52,7 +52,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({
             </Typography>
 
             <div className="flex items-center shrink-0 gap-2" onClick={(e) => e.stopPropagation()}>
-              <Typography component="span" className="text-[10px] font-mono text-[var(--text-subtle)]">x</Typography>
+              <Typography component="span" className="text-[10px] tabular-nums text-[var(--text-subtle)]">x</Typography>
               <div className="w-14">
                 <NumberInput
                   value={item.quantity}

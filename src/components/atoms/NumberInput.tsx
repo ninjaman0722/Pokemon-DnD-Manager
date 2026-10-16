@@ -70,8 +70,8 @@ export const NumberInput: React.FC<NumberInputProps> = ({
       fullWidth
       // Outer wrapper styling
       className={compact
-        ? `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-lg min-h-11 transition-all font-mono focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-[var(--text-core)] ${className}`
-        : `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl min-h-11 transition-all font-mono focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-[var(--text-core)] ${className}`
+        ? `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-lg min-h-11 transition-all tabular-nums focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-[var(--text-core)] ${className}`
+        : `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl min-h-11 transition-all tabular-nums focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-[var(--text-core)] ${className}`
       }
       inputProps={{
         min,
@@ -80,8 +80,8 @@ export const NumberInput: React.FC<NumberInputProps> = ({
         'aria-label': (props as any)['aria-label'] || 'Numeric input',
         // Inner raw <input> styling
         className: compact
-          ? "!p-1 text-center font-mono font-black"
-          : "px-3 py-2 font-mono font-medium [text-align:inherit]"
+          ? "!p-1 text-center tabular-nums font-black"
+          : "px-3 py-2 tabular-nums font-medium [text-align:inherit]"
       }}
     />
   );

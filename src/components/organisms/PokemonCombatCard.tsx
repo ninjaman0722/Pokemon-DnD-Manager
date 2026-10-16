@@ -229,7 +229,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 								</Typography>
 							)}
 						</div>
-						<Typography variant="caption" className="font-mono">
+						<Typography variant="caption" className="tabular-nums">
 							Lv. {combatant.level}
 						</Typography>
 					</div>
@@ -239,7 +239,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 							<Typography variant="label" color="subtle" className="text-[10px]">
 								HP
 							</Typography>
-							<Typography variant="body" className="font-mono text-sm font-bold text-[var(--text-core)] inline-block">
+							<Typography variant="body" className="tabular-nums text-sm font-bold text-[var(--text-core)] inline-block">
 								{optimisticHp} / {combatant.max_hp}
 							</Typography>
 						</div>

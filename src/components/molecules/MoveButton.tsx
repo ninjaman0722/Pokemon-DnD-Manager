@@ -33,7 +33,7 @@ export const MoveButton: React.FC<MoveButtonProps> = ({ moveId, moveData, onClic
         <Typography variant="label" className="truncate max-w-full block">
           {moveId.replace(/-/g, ' ')}
         </Typography>
-        <Typography variant="caption" className="font-mono mt-0.5">Loading...</Typography>
+        <Typography variant="caption" className="mt-0.5">Loading...</Typography>
       </Button>
     );
   }
@@ -62,9 +62,9 @@ export const MoveButton: React.FC<MoveButtonProps> = ({ moveId, moveData, onClic
         </Typography>
         <TypeBadge type={moveData.type} />
       </div>
-      <div className="flex justify-between items-center w-full text-[10px] font-mono opacity-70">
-        <Typography variant="caption" as="span" className="font-mono">PP {moveData.pp}</Typography>
-        <Typography variant="caption" as="span" className="font-mono">{moveData.category === 'status' ? '— PWR' : `${moveData.power || 0} PWR`}</Typography>
+      <div className="flex justify-between items-center w-full text-[10px] tabular-nums opacity-70">
+        <Typography variant="caption" as="span" className="tabular-nums">PP {moveData.pp}</Typography>
+        <Typography variant="caption" as="span" className="tabular-nums">{moveData.category === 'status' ? '— PWR' : `${moveData.power || 0} PWR`}</Typography>
       </div>
     </Button>
   );

@@ -19,7 +19,7 @@ export const StatAdjustmentRow: React.FC<StatAdjustmentRowProps> = ({ label, val
         <Typography variant="label" color="subtle">{label}</Typography>
       </div>
       <div className="flex items-center gap-2">
-        <Typography variant="h4" className="font-mono">{value}</Typography>
+        <Typography variant="h4" className="tabular-nums">{value}</Typography>
         {isUp && <ArrowUp size={14} className="text-[var(--color-hp-high)]" />}
         {isDown && <ArrowDown size={14} className="text-[var(--color-status-brn)]" />}
         {!isUp && !isDown && <Typography component="span" className="w-[14px]"></Typography>}

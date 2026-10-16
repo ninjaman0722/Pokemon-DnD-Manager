@@ -34,7 +34,7 @@ export const HitAllocator: React.FC<HitAllocatorProps> = ({ targets, allocation,
             <li key={t.id} className="flex items-center gap-2">
               <span className="flex-1 min-w-[4rem] capitalize text-sm text-[var(--text-core)] truncate">{t.name}</span>
               <button type="button" className={btn} aria-label={`One hit fewer on ${t.name}`} disabled={n === 0} onClick={() => set(t.id, n - 1)}>−</button>
-              <span className="w-8 text-center font-mono font-bold text-[var(--text-core)]" aria-label={`Hits on ${t.name}`}>{n}</span>
+              <span className="w-8 text-center tabular-nums font-bold text-[var(--text-core)]" aria-label={`Hits on ${t.name}`}>{n}</span>
               <button type="button" className={btn} aria-label={`One more hit on ${t.name}`} disabled={assigned >= total} onClick={() => set(t.id, n + 1)}>+</button>
             </li>
           );
