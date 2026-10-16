@@ -6,6 +6,9 @@ import { CssBaseline } from "@mui/material";
 import { useThemeStore } from "../src/store/zustand/useThemeStore";
 import { getDynamicTheme } from "../src/theme";
 import { mswHandlers } from "./msw-handlers";
+import "@fontsource-variable/inter";
+import "@fontsource/fira-code/400.css";
+import "@fontsource/fira-code/700.css";
 // @ts-ignore - TypeScript doesn't natively understand CSS file imports
 import "../src/index.css";
 

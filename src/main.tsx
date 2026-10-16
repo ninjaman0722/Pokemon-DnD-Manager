@@ -5,6 +5,10 @@ import { ThemeProvider, StyledEngineProvider } from '@mui/material/styles';
 import { CssBaseline } from '@mui/material';
 import { getDynamicTheme } from './theme.ts';
 import { useThemeStore } from './store/zustand/useThemeStore.ts';
+// Self-hosted fonts (no external requests): Inter as one variable file, Fira Code only in the two weights mono uses.
+import '@fontsource-variable/inter';
+import '@fontsource/fira-code/400.css';
+import '@fontsource/fira-code/700.css';
 import './index.css';
 import App from './App.tsx';
 

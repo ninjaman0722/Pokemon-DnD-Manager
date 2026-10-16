@@ -4,9 +4,12 @@
 @import "tailwindcss";
 
 @theme {
-  /* Typography Scale */
-  --font-display: "Inter", system-ui, sans-serif;
-  --font-mono: "Fira Code", monospace;
+  /* Fonts: ONE sans stack (Inter, self-hosted via @fontsource-variable/inter in main.tsx) and Fira Code for the
+     mono rule (IDs and code only; numbers use tabular-nums in the sans). --font-sans replaces Tailwind's
+     ui-sans-serif default, so <html>, buttons and `font-sans` all resolve to the same stack. */
+  --font-display: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Brand Colors (Nord Palette - Polar Night & Frost) */
   --color-nord0: #2e3440;
@@ -449,10 +452,14 @@
   /* =======================================================
      Global Logic Overrides
      ======================================================= */
+  html,
+  body {
+    font-family: var(--font-display);
+  }
+
   body {
     background-color: var(--bg-surface);
     color: var(--text-core);
-    font-family: var(--font-display);
   }
 
   /* Global Soft Theme Transitions */
