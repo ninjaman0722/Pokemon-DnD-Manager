@@ -6,7 +6,7 @@
  * class string, so an atom's default can silently beat what the caller asked for.
  * Only unprefixed caller classes count: `sm:text-lg` leaves the base `text-base` alone.
  */
-const SIZE = /^text-(xs|sm|base|lg|\d?xl|\[(clamp|calc|\d))/;
+const SIZE = /^text-(xs|sm|base|lg|\d?xl|(title|section|card|body|meta|label)$|\[(clamp|calc|\d))/;
 const NOT_COLOUR = /^text-(left|center|right|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip)$/;
 const WEIGHT = /^font-(thin|extralight|light|normal|medium|semibold|bold|extrabold|black)$/;
 

@@ -177,6 +177,65 @@
   --spacing-1: 0.25rem;
   --spacing-base: 1rem;
   --spacing-fluid: clamp(1rem, 2vw, 2rem);
+
+  /* ---- Design-system geometry (DOCS/design/SYSTEM.md). Colour-free, so every theme and mode keeps working;
+     only atoms should use these directly. ---- */
+
+  /* Radius (§2): rounded-chip | rounded-control | rounded-card | rounded-overlay */
+  --radius-chip: 6px;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-overlay: 20px;
+
+  /* Elevation (§1): cards never cast shadows; only things above the page do. shadow-pop (menus, popovers,
+     toasts, drag), shadow-overlay (modals, drawers, sheets), shadow-focus (focus ring). Values come from
+     --elevation-* (light mode overrides them on body), so they are `@theme inline` below. */
+
+  /* Spacing steps (§3, on Tailwind's 4px base: 4 8 12 16 24 32 48). Paddings: p-card-sm (12, dense),
+     p-card (16), p-panel (20); rows are py-row-y px-row-x (10 x 12, lands on 44px); gap-stack (8, inside a card),
+     gap-cards (12 phone / 16 desktop via sm:gap-cards-lg), gap-section (24). */
+  --spacing-card-sm: 12px;
+  --spacing-card: 16px;
+  --spacing-panel: 20px;
+  --spacing-row-y: 10px;
+  --spacing-row-x: 12px;
+  --spacing-stack: 8px;
+  --spacing-cards: 12px;
+  --spacing-cards-lg: 16px;
+  --spacing-section: 24px;
+
+  /* Control heights (§5): h-control / min-h-control (44px, the touch target) and h-control-sm (32px, dense
+     desktop toolbars only; grow back to 44px under pointer: coarse). */
+  --spacing-control: 44px;
+  --spacing-control-sm: 32px;
+
+  /* Type scale (§4): text-title | text-section | text-card | text-body | text-meta | text-label.
+     The label role is the only uppercase one (add `uppercase`); its tracking is part of the token. */
+  --text-title: 1.75rem;
+  --text-title--line-height: 2.125rem;
+  --text-title--font-weight: 700;
+  --text-section: 1.125rem;
+  --text-section--line-height: 1.5rem;
+  --text-section--font-weight: 650;
+  --text-card: 1rem;
+  --text-card--line-height: 1.375rem;
+  --text-card--font-weight: 650;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.125rem;
+  --text-meta--font-weight: 500;
+  --text-label: 0.6875rem;
+  --text-label--line-height: 1rem;
+  --text-label--font-weight: 600;
+  --text-label--letter-spacing: 0.06em;
+}
+
+/* Inlined into the utilities so the var resolves on the element and sees body's light/dark override. */
+@theme inline {
+  --shadow-pop: var(--elevation-pop);
+  --shadow-overlay: var(--elevation-overlay);
+  --shadow-focus: var(--focus-ring);
 }
 
 /* Multi-Theme CSS Variable Mapping */
@@ -201,6 +260,9 @@
 
     --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.4), 0 8px 12px -8px rgba(0, 0, 0, 0.4);
     --shadow-glass: 0 20px 40px -12px rgba(0, 0, 0, 0.5);
+    /* Elevation tokens (SYSTEM.md §1), read by shadow-pop / shadow-overlay; light mode softens them below. */
+    --elevation-pop: 0 8px 24px -6px rgb(0 0 0 / 0.45), 0 2px 6px -2px rgb(0 0 0 / 0.3);
+    --elevation-overlay: 0 24px 64px -12px rgb(0 0 0 / 0.6);
     --pocket-icon-filter: none;
     --color-gender-male: #60a5fa;
     --color-gender-female: #f472b6;
@@ -242,6 +304,8 @@
   body {
     --color-on-primary: oklch(from var(--color-primary) clamp(0.18, (0.6 - l) * 999, 1) 0 0);
     --color-on-secondary: oklch(from var(--color-secondary) clamp(0.18, (0.6 - l) * 999, 1) 0 0);
+    /* Focus ring (SYSTEM.md §1): a panel-coloured gap, then the theme primary. On body so it sees the theme. */
+    --focus-ring: 0 0 0 2px var(--bg-panel), 0 0 0 4px var(--color-primary);
   }
 
   /* =======================================================
@@ -571,6 +635,8 @@
   }
 
   body[data-mode="light"] {
+    --elevation-pop: 0 8px 24px -8px rgb(0 0 0 / 0.18), 0 1px 3px rgb(0 0 0 / 0.08);
+    --elevation-overlay: 0 24px 64px -16px rgb(0 0 0 / 0.28);
     --pocket-icon-filter: brightness(0.15);
     --color-gender-male: #0a4fcd;
     --color-gender-female: #e91ee9;

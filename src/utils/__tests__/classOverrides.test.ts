@@ -18,6 +18,12 @@ describe('withOverrides', () => {
       .toBe('text-base sm:text-lg text-center font-black');
   });
 
+  it('treats the design-system type tokens as sizes, not colours', () => {
+    expect(withOverrides('text-body text-[var(--text-core)]', 'text-label'))
+      .toBe('text-[var(--text-core)] text-label');
+    expect(withOverrides('text-meta', 'text-[var(--text-subtle)]')).toBe('text-meta text-[var(--text-subtle)]');
+  });
+
   it('treats !important caller classes as overrides', () => {
     expect(withOverrides('text-xs text-[var(--text-core)]', '!text-white')).toBe('text-xs !text-white');
   });
