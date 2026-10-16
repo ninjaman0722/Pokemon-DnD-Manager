@@ -203,7 +203,7 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 						</div>
 
 						{searchTerm.length > 0 && (
-							<div className="absolute bottom-full mb-2 left-0 w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-xl overflow-hidden shadow-2xl z-50 max-h-60 overflow-y-auto custom-scrollbar">
+							<div className="absolute bottom-full mb-2 left-0 w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-card overflow-hidden shadow-pop z-50 max-h-60 overflow-y-auto custom-scrollbar">
 								{filteredSearchList.length === 0 ? (
 									<div className="p-4 text-center opacity-50 text-sm"><Typography>No items found.</Typography></div>
 								) : (

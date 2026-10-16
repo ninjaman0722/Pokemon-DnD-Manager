@@ -117,7 +117,7 @@ export function CompendiumFilters({
         </Card>
       )}
 
-      <Card variant="surface" padding="md" className="text-sm border-l-4 border-l-[var(--color-primary)]" elevation={1}>
+      <Card variant="surface" padding="md" className="text-sm" elevation={1}>
          <Typography variant="h4" className="text-[var(--color-primary)] mb-1 flex items-center gap-2">
             <Info size={16} />
             DM Rules Override

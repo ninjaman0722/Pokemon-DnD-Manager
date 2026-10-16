@@ -21,7 +21,7 @@ export const Toast: React.FC<ToastProps> = ({ open, message, onClose, duration =
         onClose={handleClose}
         severity="success"
         variant="filled"
-        className="rounded-xl shadow-lg font-display font-medium"
+        className="rounded-card shadow-pop font-display font-medium"
         sx={{
           bgcolor: 'var(--color-hp-high)',
           color: 'var(--color-on-success)',

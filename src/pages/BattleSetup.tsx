@@ -198,7 +198,7 @@ const BattleSetup: React.FC = () => {
       <header className="bg-[var(--bg-panel)]/80 backdrop-blur-xl border-b border-[var(--border-subtle)] p-4 sm:p-6 md:sticky md:top-16 z-40 shadow-xl shadow-black/40">
         <div className="max-w-5xl mx-auto flex flex-wrap gap-3 justify-between items-center">
           <div>
-            <Typography variant="h1" className="text-2xl text-transparent bg-clip-text bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary)]/80 mb-1 flex items-center gap-2">
+            <Typography variant="h1" className="text-2xl mb-1 flex items-center gap-2">
               <Swords className="text-[var(--color-primary)]" /> Encounter Setup
             </Typography>
             <Typography variant="h4" color="subtle" className="text-sm">Configure rules and stage combatants for Room: <strong className="text-[var(--text-core)] font-mono tracking-widest">{roomId}</strong></Typography>

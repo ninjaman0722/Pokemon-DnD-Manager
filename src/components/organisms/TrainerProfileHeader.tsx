@@ -32,8 +32,7 @@ export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
   playerIds = []
 }) => {
   return (
-    <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-panel)]/50 p-6 relative">
-      <div className="absolute top-0 left-0 w-full h-1 bg-[var(--color-primary)]"></div>
+    <div className="border-b border-[var(--border-subtle)] p-6 relative">
       
       {isEditingProfile ? (
         <div className="mb-6 space-y-4">

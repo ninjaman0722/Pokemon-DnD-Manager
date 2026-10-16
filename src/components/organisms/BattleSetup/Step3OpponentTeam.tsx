@@ -102,7 +102,7 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
               Selected Opponents ({displayOpponents.length})
             </Typography>
             {displayOpponents.map(p => (
-              <Card key={p.id} variant="surface" padding="sm" className={`flex items-center gap-4 ${battleType === 'BOSS' ? 'border-[var(--color-status-brn)] shadow-[var(--shadow-card)]' : ''}`} elevation={1}>
+              <Card key={p.id} variant="surface" padding="sm" className={`flex items-center gap-4 ${battleType === 'BOSS' ? 'border-[var(--color-status-brn)]' : ''}`} elevation={1}>
                 <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} sprites={p.sprites} size="md" />
                 <div className="flex-grow">
                   <Typography variant="h4" className="capitalize flex items-center gap-2">
@@ -144,7 +144,7 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
               setTeamIds={setOpponentTeamIds}
             />
           ) : (
-            <Card variant="panel" padding="lg" className="text-center py-12 italic border-2 border-dashed border-[var(--border-subtle)] rounded-xl" elevation={1}>
+            <Card variant="dashed" padding="lg" className="text-center py-12 italic">
               <Typography variant="body" color="subtle">No opponent trainers selected in Step 1.</Typography>
             </Card>
           )}

@@ -81,7 +81,7 @@ export default function TypeForge({ campaignId }: { campaignId: string }) {
               </Typography>
             </Card>
             
-            <Card variant="surface" padding="md" className="border-l-4 border-l-[var(--color-hp-med)]" elevation={1}>
+            <Card variant="surface" padding="md">
                <Typography variant="h4" className="text-[var(--color-hp-med)] flex items-center gap-2 mb-2">
                   <AlertTriangle size={16} />
                   Campaign Scoped

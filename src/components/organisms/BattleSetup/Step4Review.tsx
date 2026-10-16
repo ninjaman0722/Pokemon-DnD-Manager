@@ -84,7 +84,7 @@ const Step4Review: React.FC<Step4ReviewProps> = ({ battleType, playerTeamIds, op
           </Typography>
           <div className="space-y-2">
             {opponents.map(p => (
-              <Card key={p.id} variant="surface" padding="sm" className={`flex items-center gap-4 ${battleType === 'BOSS' ? 'border-[var(--color-status-brn)] shadow-[var(--shadow-card)]' : ''}`} elevation={1}>
+              <Card key={p.id} variant="surface" padding="sm" className={`flex items-center gap-4 ${battleType === 'BOSS' ? 'border-[var(--color-status-brn)]' : ''}`} elevation={1}>
                 <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} sprites={p.sprites} size="sm" />
                 <div>
                   <Typography variant="h4" className="capitalize flex items-center gap-2">

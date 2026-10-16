@@ -21,9 +21,9 @@ interface CombatantManagePanelProps {
 /** The combat card's Manage popover: HP, the major statuses and confusion, and stat stages, set by hand. */
 export function CombatantManagePanel({ combatant, hp, onHpChange, onToggleStatus, onModifyStage }: CombatantManagePanelProps) {
 	return (
-		<Card variant="glass"
+		<Card variant="pop"
 			padding="md"
-			className="absolute top-full left-0 mt-2 w-full z-50 grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in slide-in-from-top-2 duration-150 shadow-2xl border border-[var(--border-subtle)]" elevation={1}>
+			className="absolute top-full left-0 mt-2 w-full z-50 grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in slide-in-from-top-2 duration-150">
 			{/* Column 1: HP & Vitality Adjustment */}
 			<div className="space-y-4 border-b md:border-b-0 md:border-r border-[var(--border-subtle)]/40 pb-4 md:pb-0 md:pr-2">
 				<Typography

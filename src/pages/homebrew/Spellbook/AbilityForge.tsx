@@ -114,7 +114,7 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
       baseIds={BASE_IDS}
       customSubtitle={(ab) => ab.description || 'No description.'}
       sidebarExtra={
-        <Card variant="surface" padding="md" className="border-l-4 border-l-[var(--color-primary)]" elevation={1}>
+        <Card variant="surface" padding="md">
           <Typography variant="h4" className="text-[var(--color-primary)] flex items-center gap-2 mb-2">
             <ShieldAlert size={16} />
             Rule Breaking

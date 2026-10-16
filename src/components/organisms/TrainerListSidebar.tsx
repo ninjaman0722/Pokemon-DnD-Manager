@@ -60,8 +60,7 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 	return (
 		<Card variant="glass"
 			className="flex flex-col h-full max-h-[calc(100dvh-3rem)] relative overflow-hidden" elevation={1}>
-			<div className="absolute top-0 left-0 w-full h-1 bg-[var(--color-primary)]"></div>
-			<div className="grid grid-cols-2 gap-2 mb-4 shrink-0 pt-2">
+			<div className="grid grid-cols-2 gap-2 mb-4 shrink-0">
 				<Select
 					value={timeOfDay}
 					onChange={(e) => setTimeOfDay(e.target.value)}
@@ -145,10 +144,10 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 											<div
 												key={trainer.id}
 												onClick={() => setSelectedTrainerId(trainer.id)}
-												className={`w-full p-3 rounded-xl cursor-pointer transition-all border text-left flex justify-between items-center group
+												className={`w-full p-3 rounded-control cursor-pointer transition-colors border text-left flex justify-between items-center group
                           ${selectedTrainerId === trainer.id
-														? 'bg-[var(--color-primary)]/10 border-[var(--color-primary)]/40 shadow-[var(--shadow-card)]/15'
-														: 'bg-[var(--bg-panel)] border-transparent hover:border-[var(--border-subtle)] hover:bg-[var(--bg-surface)]'
+														? 'bg-[var(--color-primary)]/10 border-[var(--color-primary)]/40'
+														: 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:bg-[var(--bg-raised)]'
 													}`}
 											>
 												<div>

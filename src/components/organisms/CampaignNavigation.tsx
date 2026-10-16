@@ -227,7 +227,7 @@ const CampaignNavigation: React.FC = () => {
                         backgroundColor: 'var(--bg-panel)',
                         border: '1px solid var(--border-subtle)',
                         borderRadius: '0.75rem',
-                        boxShadow: 'var(--shadow-menu)',
+                        boxShadow: 'var(--elevation-pop)',
                         minWidth: '160px',
                         marginTop: '0.5rem',
                       }

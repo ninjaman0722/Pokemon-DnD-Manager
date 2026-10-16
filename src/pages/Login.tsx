@@ -142,7 +142,7 @@ const Login: React.FC = () => {
 
       <Card variant="glass" 
         padding="lg" 
-        className="w-full max-w-md z-10 shadow-2xl relative border-[var(--border-subtle)]/50 transition-all duration-300 hover:shadow-[var(--shadow-card)]" elevation={1}>
+        className="w-full max-w-md z-10 relative">
         <div className="flex flex-col items-center mb-8">
           <div className="w-16 h-16 rounded-2xl bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 flex items-center justify-center mb-4 shadow-[var(--shadow-card)] transition-all duration-300 hover:scale-105">
             <Lock className="w-8 h-8 text-[var(--color-primary)]" />

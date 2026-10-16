@@ -179,15 +179,15 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 	return (
 		<Card data-testid={`combatant-card-${combatant.name}`}
 			padding="none"
-			className={`overflow-visible transition-all relative ${isMenuOpen ? 'z-40 shadow-2xl scale-[1.005]' : ''} ${isFainted
+			className={`overflow-visible transition-all relative ${isMenuOpen ? 'z-40' : ''} ${isFainted
 				? 'opacity-60 grayscale'
 				: isSelected
-					? 'border-highlight-400 ring-4 ring-highlight-400/60 shadow-[var(--shadow-card)] scale-[1.02] z-10'
+					? 'border-highlight-400 ring-4 ring-highlight-400/60 scale-[1.02] z-10'
 					: isSelectable
-						? 'border-dashed border-frost-400/80 shadow-[var(--shadow-card)] animate-pulse cursor-pointer'
+						? 'border-dashed border-frost-400/80 animate-pulse cursor-pointer'
 						: combatant.side === 'player'
-							? 'border-[var(--color-primary)] shadow-[var(--shadow-card)]'
-							: 'border-[var(--color-hp-low)] shadow-[var(--shadow-card)]'
+							? 'border-[var(--color-primary)]'
+							: 'border-[var(--color-hp-low)]'
 				} `}
 			onClick={isSelectable && onCardClick ? onCardClick : undefined} elevation={1}>
 			<div className="p-3 flex items-center gap-4 relative">

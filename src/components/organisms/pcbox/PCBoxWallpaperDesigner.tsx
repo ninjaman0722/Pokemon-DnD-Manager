@@ -27,7 +27,7 @@ export const PCBoxWallpaperDesigner: React.FC<PCBoxWallpaperDesignerProps> = ({
   return (
     <Card variant="panel"
       padding="sm"
-      className="bg-[var(--bg-panel)] border-2 border-[var(--bg-panel)]/30 shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 rounded-xl animate-in slide-in-from-top-4 duration-200 z-30 relative" elevation={1}>
+      className="flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 animate-in slide-in-from-top-4 duration-200 z-30 relative">
       <div className="flex items-center gap-2">
         <Paintbrush size={16} className="text-[var(--text-core)] animate-pulse" />
         <Typography variant="body" className="font-bold text-[var(--text-core)] text-sm">Box Wallpaper Designer</Typography>
@@ -103,7 +103,7 @@ export const PCBoxWallpaperDesigner: React.FC<PCBoxWallpaperDesignerProps> = ({
           </Button>
 
           {showResetDropdown && (
-            <div className="absolute top-9 right-0 w-44 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] shadow-2xl p-2 z-50 space-y-1 animate-in fade-in zoom-in-95 duration-100">
+            <div className="absolute top-9 right-0 w-44 rounded-card border border-[var(--border-subtle)] bg-[var(--bg-panel)] shadow-pop p-2 z-50 space-y-1 animate-in fade-in zoom-in-95 duration-100">
               <button
                 type="button"
                 onClick={() => {

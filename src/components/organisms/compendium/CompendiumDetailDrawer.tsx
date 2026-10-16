@@ -198,7 +198,7 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
   return (
     <div className="fixed inset-0 z-50 overflow-hidden flex justify-end" role="dialog" aria-modal="true" aria-label={selectedEntity.name || 'Details'}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-    <div className="flex flex-col h-full relative w-full max-w-lg overflow-hidden bg-[var(--bg-panel)] shadow-2xl border-l border-[var(--border-subtle)] animate-in slide-in-from-right duration-300">
+    <div className="flex flex-col h-full relative w-full max-w-lg overflow-hidden bg-[var(--bg-panel)] shadow-overlay border-l border-[var(--border-subtle)] animate-in slide-in-from-right duration-300">
       
       {/* Mobile Back Button */}
       <button onClick={onClose} aria-label="Close Viewer" className="absolute top-4 left-4 z-50 w-11 h-11 flex items-center justify-center bg-black/20 hover:bg-black/40 rounded-full text-white backdrop-blur-sm transition-colors border border-white/10">

@@ -381,13 +381,13 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
       )}
       {/* 1. FIELD STATUS HUD (3-Column Top Header) */}
       <div className="grid grid-cols-3 gap-2 flex-shrink-0 px-4 max-w-lg mx-auto w-full">
-        <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center bg-[var(--bg-panel)]/70 border-[var(--border-subtle)] py-1.5 h-16 relative overflow-hidden rounded-xl shadow-md" elevation={1}>
+        <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center py-1.5 h-16 relative overflow-hidden">
           <Typography variant="caption" className="text-[10px] uppercase font-black leading-none mb-1.5 tracking-wider">Weather</Typography>
           <Typography component="span" className="text-xs font-black text-[var(--color-primary)] truncate w-full px-2 leading-none">
             🌤️ {session?.field_effects?.weather || 'Clear'}
           </Typography>
         </Card>
-        <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center bg-[var(--bg-panel)]/70 border-[var(--border-subtle)] py-1.5 h-16 relative overflow-hidden rounded-xl border-t-2 border-t-highlight-500 shadow-md" elevation={1}>
+        <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center py-1.5 h-16 relative overflow-hidden">
           <Typography variant="caption" className="text-[10px] uppercase font-black leading-none mb-1 tracking-wider">
             Round {session?.round || 1}
           </Typography>
@@ -395,7 +395,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
             {session?.phase?.replace(/_/g, ' ') || 'PLANNING'}
           </Typography>
         </Card>
-        <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center bg-[var(--bg-panel)]/70 border-[var(--border-subtle)] py-1.5 h-16 relative overflow-hidden rounded-xl shadow-md" elevation={1}>
+        <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center py-1.5 h-16 relative overflow-hidden">
           <Typography variant="caption" className="text-[10px] uppercase font-black leading-none mb-1.5 tracking-wider">Field</Typography>
           <Typography component="span" className="text-xs font-black text-[var(--color-success)] truncate w-full px-2 leading-none">
             {session?.field_effects?.trickRoom ? '🌀 Trick Room' : `🌱 ${session?.field_effects?.terrain || 'None'}`}
@@ -488,7 +488,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
 
       {/* 6. TARGETING FLOATING BANNER (Absolute Overlay) */}
       {targetingInfo.isActive && (
-        <div className="absolute bottom-2 left-2 right-2 max-w-md mx-auto p-3 bg-[var(--bg-panel)] border-2 border-highlight-400 rounded-xl shadow-xl flex flex-wrap justify-between items-center gap-2 px-4 animate-in slide-in-from-bottom-2 duration-300 z-30">
+        <div className="absolute bottom-2 left-2 right-2 max-w-md mx-auto p-3 bg-[var(--bg-panel)] border-2 border-highlight-400 rounded-card shadow-pop flex flex-wrap justify-between items-center gap-2 px-4 animate-in slide-in-from-bottom-2 duration-300 z-30">
           {/* min-w keeps the hit allocator's target names readable; the buttons wrap below it on phones */}
           <div className="min-w-[14rem] flex-1">
             <Typography variant="h4" className="text-[var(--text-core)] font-black text-xs leading-tight uppercase tracking-wider">

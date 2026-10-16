@@ -41,7 +41,7 @@ export function CombatantActionMenu({
 		setSelectedMove(null);
 	};
 	return (
-		<Card variant="glass"
+		<Card variant="pop"
 			padding="md"
 			className="absolute top-full left-0 mt-2 w-full z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150" elevation={1}>
 			{queuedAction ? (

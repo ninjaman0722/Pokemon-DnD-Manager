@@ -19,7 +19,7 @@ export function CompendiumModerationPanel({ bannedList, campaignId, onClose }: C
     <div className="fixed inset-0 z-50 overflow-hidden flex justify-end" role="dialog" aria-modal="true" aria-label="Moderation Summary">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" onClick={() => onClose()} />
       
-      <div className="relative w-full max-w-lg bg-[var(--bg-panel)] h-full shadow-2xl flex flex-col justify-between border-l border-[var(--border-subtle)] animate-in slide-in-from-right duration-300">
+      <div className="relative w-full max-w-lg bg-[var(--bg-panel)] h-full shadow-overlay flex flex-col justify-between border-l border-[var(--border-subtle)] animate-in slide-in-from-right duration-300">
         
         <div className="p-6 border-b border-[var(--border-subtle)] flex justify-between items-center">
           <div>

@@ -22,7 +22,7 @@ interface HoverSummarySidebarProps {
 export const HoverSummarySidebar: React.FC<HoverSummarySidebarProps> = ({ hoveredPokemon, hoveredItem }) => {
   const moveData = useMoveData(hoveredPokemon?.moveset);
   return (
-    <div className="bg-[var(--bg-panel)]/80 backdrop-blur-md border border-[var(--border-subtle)] rounded-2xl shadow-xl overflow-hidden flex flex-col h-full max-h-[calc(100dvh-3rem)] sticky top-6">
+    <div className="bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-card overflow-hidden flex flex-col h-full max-h-[calc(100dvh-3rem)] sticky top-6">
       {/* Title */}
       <div className="bg-[var(--bg-surface)]/50 border-b border-[var(--border-subtle)] p-4 relative shrink-0">
         <div className="absolute inset-0 bg-[var(--color-primary)]/5 pattern-grid opacity-20"></div>

@@ -27,7 +27,7 @@ export const PCBoxSortWizard: React.FC<PCBoxSortWizardProps> = ({ boxes, current
   return (
     <Card variant="panel"
       padding="sm"
-      className="bg-[var(--bg-panel)] border-2 border-[var(--bg-panel)]/30 shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 rounded-xl animate-in slide-in-from-top-4 duration-200 z-30 relative" elevation={1}>
+      className="flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 animate-in slide-in-from-top-4 duration-200 z-30 relative">
       <div className="flex items-center gap-2">
         <ArrowUpDown size={16} className="text-[var(--color-primary)] animate-pulse" />
         <Typography variant="body" className="font-bold text-[var(--text-core)] text-sm">Sort Wizard</Typography>

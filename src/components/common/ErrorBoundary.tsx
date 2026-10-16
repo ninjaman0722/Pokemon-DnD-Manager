@@ -36,7 +36,7 @@ class ErrorBoundary extends React.Component<Props, State> {
 
       return (
         <div className="min-h-[50dvh] flex items-center justify-center p-6 bg-transparent">
-          <Card variant="glass" className="max-w-md w-full text-center border border-[var(--color-danger)]/30 p-8 shadow-2xl relative overflow-hidden flex flex-col items-center gap-4" elevation={1}>
+          <Card variant="glass" className="max-w-md w-full text-center border border-[var(--color-danger)]/30 p-8 relative overflow-hidden flex flex-col items-center gap-4" elevation={1}>
             <div className="w-14 h-14 rounded-full bg-[var(--color-danger)]/30 border border-[var(--color-danger)]/50 flex items-center justify-center text-[var(--color-hp-low)] animate-pulse">
               <AlertTriangle size={28} />
             </div>

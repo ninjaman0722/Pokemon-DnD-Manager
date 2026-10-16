@@ -93,7 +93,7 @@ const Home: React.FC = () => {
 
             <div className="flex flex-col gap-3">
               <Typography variant="h1" className="text-4xl md:text-6xl font-display font-black tracking-tight leading-none">
-                Poke<strong className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-secondary)]">VTT</strong> Portal
+                Poke<strong className="text-[var(--color-primary)]">VTT</strong> Portal
               </Typography>
               <Typography variant="h4" color="subtle" className="text-sm md:text-base font-medium tracking-normal leading-relaxed opacity-90">
                 The ultimate sandbox campaign companion for Pokémon D&D. Streamline battle maps, automate homebrew rule systems, and sync campaign live-states instantly.
@@ -145,10 +145,8 @@ const Home: React.FC = () => {
 
           {/* Right Column: Sleek Glassmorphic Portal Entry Card */}
           <div className="lg:col-span-5 flex justify-center">
-            <Card variant="glass" padding="lg" className="w-full max-w-md border border-[var(--border-subtle)]/80 relative overflow-hidden shadow-2xl flex flex-col gap-6 text-center" elevation={1}>
-              <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[var(--color-primary)] via-[var(--color-secondary)] to-[var(--color-primary)]" />
-
-              <div className="inline-flex items-center justify-center p-5 bg-[var(--bg-panel)] rounded-2xl border border-[var(--border-subtle)] shadow-xl w-fit mx-auto relative overflow-hidden group">
+            <Card variant="glass" padding="lg" className="w-full max-w-md relative overflow-hidden flex flex-col gap-6 text-center">
+              <div className="inline-flex items-center justify-center p-5 bg-[var(--bg-panel)] rounded-2xl border border-[var(--border-subtle)] w-fit mx-auto relative overflow-hidden group">
                 <div className="absolute inset-0 bg-gradient-to-tr from-[var(--color-primary)]/10 to-[var(--color-secondary)]/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
                 <Gamepad2 size={48} className="text-[var(--color-primary)] drop-shadow-[var(--shadow-card)] transition-transform duration-500 group-hover:rotate-6 group-hover:scale-105" />
               </div>
@@ -213,8 +211,7 @@ const Home: React.FC = () => {
             {loading ? (
               <Typography variant="body" color="subtle" className="italic">Loading campaigns...</Typography>
             ) : dmCampaigns.map(campaign => (
-              <Card key={campaign.id} variant="panel" interactive className="flex flex-col relative group overflow-hidden border-2 border-[var(--border-subtle)] hover:border-[var(--color-hp-low)]/50" elevation={1}>
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--color-hp-low)] to-ember-500 opacity-50 group-hover:opacity-100 transition-opacity"></div>
+              <Card key={campaign.id} variant="panel" interactive accent="none" className="flex flex-col relative group overflow-hidden">
 
                 <div className="flex justify-between items-start mb-3 gap-2">
                   <Typography variant="h3" className="font-display truncate flex-1">{campaign.name}</Typography>
@@ -304,8 +301,7 @@ const Home: React.FC = () => {
             {loading ? (
               <Typography variant="body" color="subtle" className="italic">Loading campaigns...</Typography>
             ) : playerCampaigns.map(campaign => (
-              <Card key={campaign.id} variant="panel" interactive className="flex flex-col relative group overflow-hidden border-2 border-[var(--border-subtle)] hover:border-[var(--color-primary)]/50" elevation={1}>
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--color-primary)] to-frost-500 opacity-50 group-hover:opacity-100 transition-opacity"></div>
+              <Card key={campaign.id} variant="panel" interactive className="flex flex-col relative group overflow-hidden">
                 <Typography variant="h3" className="mb-3 font-display">{campaign.name}</Typography>
 
                 {/* The DM links a trainer to this ID (Trainer Manager > Edit Profile > Player Account). */}

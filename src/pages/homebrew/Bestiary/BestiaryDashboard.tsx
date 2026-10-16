@@ -132,7 +132,7 @@ export default function BestiaryDashboard({ campaignId }: { campaignId: string }
                 <Card key={pkm.id} 
                   variant="panel" 
                   padding="none" 
-                  className="overflow-hidden hover:border-[var(--color-primary)]/50 transition-all duration-300 hover:shadow-lg group flex flex-col justify-between" elevation={1}>
+                  className="overflow-hidden hover:border-[var(--color-primary)]/50 transition-colors duration-150 group flex flex-col justify-between" elevation={1}>
                   <div>
                     {/* Visual Banner */}
                     <div className="h-28 bg-[var(--bg-surface)] relative border-b border-[var(--border-subtle)] flex justify-center pt-4">

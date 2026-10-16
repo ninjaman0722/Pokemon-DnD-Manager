@@ -144,7 +144,8 @@ export const getDynamicTheme = (mode: ThemeMode) => {
           paper: {
             backgroundColor: 'var(--bg-panel)',
             border: '1px solid var(--border-subtle)',
-            borderRadius: '0.75rem',
+            borderRadius: 'var(--radius-card)',
+            boxShadow: 'var(--elevation-pop)', // SYSTEM.md §1: menus are the Pop level
           },
         },
       },

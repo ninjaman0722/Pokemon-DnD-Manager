@@ -73,7 +73,7 @@ export default function ConditionClinic({ campaignId }: { campaignId: string }) 
             <Typography variant="h4" className="capitalize">{condition.name || 'Status Name'}</Typography>
           </div>
         </Card>
-        <Card variant="surface" padding="md" className="border-l-4 border-l-[var(--color-hp-med)]" elevation={1}>
+        <Card variant="surface" padding="md">
           <Typography variant="h4" className="text-[var(--color-hp-med)] flex items-center gap-2 mb-2">
             <AlertTriangle size={16} />
             Engine Injection

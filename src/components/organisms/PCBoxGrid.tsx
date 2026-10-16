@@ -311,7 +311,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
     <div className="flex flex-col h-full gap-4">
 
       {/* 1. Box Navigation Header */}
-      <Card variant="surface" padding="md" className="flex justify-between items-center shrink-0 shadow-lg relative z-10" elevation={1}>
+      <Card variant="surface" padding="md" className="flex justify-between items-center shrink-0 relative z-10">
         <Button
           variant="ghost"
           onClick={() => setCurrentBoxIndex(Math.max(0, currentBoxIndex - 1))}
@@ -421,7 +421,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
           onSort={handleExecuteSortWizard}
         />
       ) : (
-        <Card variant="surface" padding="sm" className="flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4 shadow-sm border border-[var(--border-subtle)]" elevation={1}>
+        <Card variant="surface" padding="sm" className="flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4">
           {/* Sort and Wallpaper Designer launchers */}
           <div className="flex items-center gap-2 flex-wrap">
             {/* Sorting Wizard Trigger */}
@@ -609,7 +609,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
       )}
 
       {/* 5. Active Party Row */}
-      <Card variant="surface" padding="sm" className="shrink-0 mt-2 border-t-4 border-t-[var(--color-primary)] shadow-md" elevation={1}>
+      <Card variant="surface" padding="sm" className="shrink-0 mt-2">
         <Typography variant="label" className="mb-2 block text-center uppercase tracking-widest text-[10px] font-bold text-[var(--text-subtle)]">Active Roster</Typography>
         <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2">
           {Array.from({ length: 6 }).map((_, index) => {

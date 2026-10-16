@@ -613,7 +613,7 @@ export default function DMBattlePage() {
             const fainted = combatants.find(c => c.id === currentFaint.pokemonId);
             const replacements = benchedCombatants.filter(b => b.side === currentFaint.side && b.current_hp > 0 && (!fainted || benchCanReplace(fainted, b)));
             return (
-              <div className="mb-6 p-6 bg-[var(--bg-surface)]/90 border-2 border-[var(--color-danger)]/50 backdrop-blur-md rounded-2xl shadow-2xl text-center max-w-7xl mx-auto w-full space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
+              <div className="mb-6 p-6 bg-[var(--bg-surface)]/90 border-2 border-[var(--color-danger)]/50 backdrop-blur-md rounded-2xl text-center max-w-7xl mx-auto w-full space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
                 <Typography variant="h3" className="text-[var(--color-danger)] font-extrabold flex items-center justify-center gap-2">
                   💀 Bench Switch-in Required!
                 </Typography>

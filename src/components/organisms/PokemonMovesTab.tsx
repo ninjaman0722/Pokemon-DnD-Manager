@@ -84,9 +84,9 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
               variant="surface"
               padding="md"
               style={cardStyle}
-              className={`flex flex-col gap-2 relative transition-all duration-300 cursor-pointer hover:-translate-y-0.5 hover:shadow-md ${
+              className={`flex flex-col gap-2 relative transition-all duration-300 cursor-pointer ${
                 isSelecting && !hasTypeColor 
-                  ? 'border-[var(--color-primary)] shadow-[var(--shadow-card)]' 
+                  ? 'border-[var(--color-primary)]' 
                   : !hasTypeColor 
                     ? 'hover:border-[var(--border-subtle)]/80' 
                     : ''
@@ -154,7 +154,7 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
       </div>
 
       {selectingMoveSlot !== null && (
-        <Card padding="none" className="mt-6 border-[var(--color-primary)]/50 shadow-2xl animate-in fade-in slide-in-from-top-4 overflow-hidden" elevation={1}>
+        <Card padding="none" className="mt-6 border-[var(--color-primary)]/50 animate-in fade-in slide-in-from-top-4 overflow-hidden" elevation={1}>
           <div className="bg-[var(--color-primary)]/20 border-b border-[var(--color-primary)]/50 p-3 flex justify-between items-center">
             <Typography variant="h3" className="flex items-center gap-2 text-sm font-black uppercase tracking-wider text-[var(--text-core)]">
               <Sparkles size={16} className="text-star-400" /> Learn Move (Slot {selectingMoveSlot + 1})

@@ -20,7 +20,7 @@ const ShareDetail: React.FC = () => {
 
       <Card variant="glass" 
         padding="lg" 
-        className="w-full max-w-2xl z-10 border-[var(--border-subtle)]/50 transition-all duration-300 shadow-2xl hover:shadow-[var(--shadow-card)]" elevation={1}>
+        className="w-full max-w-2xl z-10">
         {/* Magic Redirect Celebration Alert */}
         <div className="mb-6 p-4 rounded-xl bg-[var(--color-hp-high)]/10 border border-[var(--color-hp-high)]/20 flex items-center gap-3">
           <Sparkles className="w-5 h-5 text-[var(--color-hp-high)] flex-shrink-0 animate-bounce" />

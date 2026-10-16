@@ -61,7 +61,7 @@ export const Modal: React.FC<ModalProps> = ({
         }
       }}
     >
-      <Card variant="glass" padding="none" className="flex flex-col h-full overflow-hidden border border-[var(--border-subtle)] shadow-2xl shadow-black/60" elevation={1}>
+      <Card variant="overlay" padding="none" className="flex flex-col h-full overflow-hidden">
         {title && (
           <div className="p-5 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[var(--bg-surface)]/50">
             {typeof title === 'string' ? (

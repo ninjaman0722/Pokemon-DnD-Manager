@@ -17,12 +17,12 @@ interface PCBoxGroupBarProps {
 
 /** Action bar shown while a group of Pokémon is selected in the PC box. */
 export const PCBoxGroupBar: React.FC<PCBoxGroupBarProps> = ({ count, boxes, currentBoxIndex, onMoveToBox, onRelease, onClear }) => (
-  <Card variant="panel" padding="sm" className="bg-gradient-to-r from-ocean-950 to-dusk-950 border-[var(--color-primary)] shadow-[var(--shadow-card)] flex items-center justify-between gap-4 shrink-0 px-4 py-3 border-2 animate-in slide-in-from-bottom-6 duration-200" elevation={1}>
+  <Card variant="panel" padding="sm" className="border-[var(--color-primary)] flex items-center justify-between gap-4 shrink-0 px-4 py-3 animate-in slide-in-from-bottom-6 duration-200" elevation={1}>
     <div className="flex items-center gap-2">
       <div className="bg-[var(--color-primary)]/20 text-[var(--color-primary)] px-2.5 py-1 rounded-lg border border-[var(--color-primary)]/40 font-mono font-bold text-xs">
         {count} SELECTED
       </div>
-      <Typography variant="caption" className="text-white/60 hidden sm:block">Click an empty slot to place them starting there!</Typography>
+      <Typography variant="caption" className="text-[var(--text-subtle)] hidden sm:block">Click an empty slot to place them starting there!</Typography>
     </div>
 
     <div className="flex items-center gap-2.5">

@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
+import type { ReactElement } from 'react';
 import { Card } from '../Card';
+
+const cls = (ui: ReactElement) => (render(ui).container.firstChild as HTMLElement).className;
 
 describe('Card Atom Component', () => {
   it('renders children correctly', () => {
@@ -14,110 +17,77 @@ describe('Card Atom Component', () => {
     expect(screen.getByText('Card Content')).toBeInTheDocument();
   });
 
-  describe('Padding Styles', () => {
-    it('applies default padding (md)', () => {
-      const { container } = render(<Card>Content</Card>);
-      const cardDiv = container.firstChild as HTMLElement;
-      expect(cardDiv.className).toContain('p-4');
+  describe('Padding (SYSTEM.md §10: none / 12 / 16 / 20)', () => {
+    it('applies default padding (md = 16px)', () => {
+      expect(cls(<Card>Content</Card>)).toContain('p-card');
     });
 
     it('applies none padding', () => {
-      const { container } = render(<Card padding="none">Content</Card>);
-      const cardDiv = container.firstChild as HTMLElement;
-      expect(cardDiv.className).not.toContain('p-2');
-      expect(cardDiv.className).not.toContain('p-4');
-      expect(cardDiv.className).not.toContain('p-6');
+      expect(cls(<Card padding="none">Content</Card>)).not.toMatch(/\bp-(card|panel)/);
     });
 
-    it('applies sm padding', () => {
-      const { container } = render(<Card padding="sm">Content</Card>);
-      const cardDiv = container.firstChild as HTMLElement;
-      expect(cardDiv.className).toContain('p-2');
+    it('applies sm padding (12px)', () => {
+      expect(cls(<Card padding="sm">Content</Card>)).toContain('p-card-sm');
     });
 
-    it('applies lg padding', () => {
-      const { container } = render(<Card padding="lg">Content</Card>);
-      const cardDiv = container.firstChild as HTMLElement;
-      expect(cardDiv.className).toContain('p-6');
+    it('applies lg padding (20px)', () => {
+      expect(cls(<Card padding="lg">Content</Card>)).toContain('p-panel');
     });
   });
 
-  describe('Variants and Accents', () => {
-    it('applies default panel style', () => {
-      const { container } = render(<Card>Content</Card>);
-      const cardDiv = container.firstChild as HTMLElement;
-      expect(cardDiv.className).toContain('bg-[var(--bg-panel)]');
-      expect(cardDiv.className).toContain('shadow-[var(--shadow-card)]');
+  describe('Surfaces are flat (SYSTEM.md §1)', () => {
+    it('panel: panel background, subtle border, card radius, no shadow', () => {
+      const c = cls(<Card>Content</Card>);
+      expect(c).toContain('bg-[var(--bg-panel)]');
+      expect(c).toContain('border-[var(--border-subtle)]');
+      expect(c).toContain('rounded-card');
+      expect(c).not.toMatch(/shadow/);
     });
 
-    it('applies surface style', () => {
-      const { container } = render(<Card variant="surface">Content</Card>);
-      const cardDiv = container.firstChild as HTMLElement;
-      expect(cardDiv.className).toContain('bg-[var(--bg-surface)]');
-      expect(cardDiv.className).toContain('shadow-inner');
+    it('surface / well: surface background, no inset shadow', () => {
+      for (const variant of ['surface', 'well'] as const) {
+        const c = cls(<Card variant={variant}>Content</Card>);
+        expect(c).toContain('bg-[var(--bg-surface)]');
+        expect(c).not.toMatch(/shadow/);
+      }
     });
 
-    it('applies ghost style', () => {
-      const { container } = render(<Card variant="ghost">Content</Card>);
-      const cardDiv = container.firstChild as HTMLElement;
-      expect(cardDiv.className).toContain('bg-transparent');
-      expect(cardDiv.className).toContain('border-dashed');
+    it('ghost / dashed: transparent with a dashed border', () => {
+      for (const variant of ['ghost', 'dashed'] as const) {
+        const c = cls(<Card variant={variant}>Content</Card>);
+        expect(c).toContain('bg-transparent');
+        expect(c).toContain('border-dashed');
+      }
     });
 
-    describe('glass variant', () => {
-      it('applies default/primary brand glass style', () => {
-        const { container } = render(<Card variant="glass" accent="primary">Content</Card>);
-        const cardDiv = container.firstChild as HTMLElement;
-        expect(cardDiv.className).toContain('backdrop-blur-xl');
-        expect(cardDiv.className).toContain('border-[var(--color-primary)]/30');
-      });
+    it('glass is a plain panel: no blur, no translucency, no shadow, whatever the accent', () => {
+      for (const accent of ['primary', 'secondary', 'none'] as const) {
+        const c = cls(<Card variant="glass" accent={accent}>Content</Card>);
+        expect(c).toContain('bg-[var(--bg-panel)]');
+        expect(c).not.toMatch(/backdrop-blur|shadow|\/80/);
+      }
+    });
 
-      it('applies secondary glass style', () => {
-        const { container } = render(<Card variant="glass" accent="secondary">Content</Card>);
-        const cardDiv = container.firstChild as HTMLElement;
-        expect(cardDiv.className).toContain('backdrop-blur-xl');
-        expect(cardDiv.className).toContain('border-[var(--color-secondary)]/30');
-      });
-
-      it('applies none glass style', () => {
-        const { container } = render(<Card variant="glass" accent="none">Content</Card>);
-        const cardDiv = container.firstChild as HTMLElement;
-        expect(cardDiv.className).toContain('backdrop-blur-xl');
-        expect(cardDiv.className).toContain('border-[var(--border-subtle)]/75');
-      });
+    it('overlay is the only variant with an elevation token', () => {
+      const c = cls(<Card variant="overlay">Content</Card>);
+      expect(c).toContain('shadow-overlay');
+      expect(c).toContain('rounded-overlay');
     });
   });
 
   describe('Interactive Styles', () => {
     it('applies no interactive styles by default', () => {
-      const { container } = render(<Card>Content</Card>);
-      const cardDiv = container.firstChild as HTMLElement;
-      expect(cardDiv.className).not.toContain('cursor-pointer');
-      expect(cardDiv.className).not.toContain('hover:-translate-y-1');
+      expect(cls(<Card>Content</Card>)).not.toContain('cursor-pointer');
     });
 
-    it('applies primary interactive style', () => {
-      const { container } = render(<Card interactive accent="primary">Content</Card>);
-      const cardDiv = container.firstChild as HTMLElement;
-      expect(cardDiv.className).toContain('cursor-pointer');
-      expect(cardDiv.className).toContain('hover:-translate-y-1');
-      expect(cardDiv.className).toContain('var(--color-primary)');
-    });
-
-    it('applies secondary interactive style', () => {
-      const { container } = render(<Card interactive accent="secondary">Content</Card>);
-      const cardDiv = container.firstChild as HTMLElement;
-      expect(cardDiv.className).toContain('cursor-pointer');
-      expect(cardDiv.className).toContain('hover:-translate-y-1');
-      expect(cardDiv.className).toContain('var(--color-secondary)');
-    });
-
-    it('applies none accent interactive style', () => {
-      const { container } = render(<Card interactive accent="none">Content</Card>);
-      const cardDiv = container.firstChild as HTMLElement;
-      expect(cardDiv.className).toContain('cursor-pointer');
-      expect(cardDiv.className).toContain('hover:-translate-y-1');
-      expect(cardDiv.className).toContain('shadow-[var(--shadow-card)]');
+    it('hovers by background and accent border, never by lifting or casting a shadow', () => {
+      const cases = { primary: 'var(--color-primary)', secondary: 'var(--color-secondary)', none: 'var(--text-subtle)' } as const;
+      for (const [accent, colour] of Object.entries(cases)) {
+        const c = cls(<Card interactive accent={accent as keyof typeof cases}>Content</Card>);
+        expect(c).toContain('cursor-pointer');
+        expect(c).toContain(`hover:border-[${colour}]`);
+        expect(c).not.toMatch(/translate|shadow/);
+      }
     });
   });
 
@@ -133,11 +103,10 @@ describe('Card Atom Component', () => {
     });
 
     it('merges custom className correctly', () => {
-      const { container } = render(<Card className="custom-class-1 custom-class-2">Content</Card>);
-      const cardDiv = container.firstChild as HTMLElement;
-      expect(cardDiv.className).toContain('custom-class-1');
-      expect(cardDiv.className).toContain('custom-class-2');
-      expect(cardDiv.className).toContain('p-4'); // keeps default classes too
+      const c = cls(<Card className="custom-class-1 custom-class-2">Content</Card>);
+      expect(c).toContain('custom-class-1');
+      expect(c).toContain('custom-class-2');
+      expect(c).toContain('p-card'); // keeps default classes too
     });
 
     it('passes down other HTML attributes', () => {

@@ -288,7 +288,7 @@ const TrainerManager: React.FC = () => {
           >
             <ArrowLeft size={16} /> Back to Lobby
           </button>
-          <Typography variant="h1" className="text-4xl text-transparent bg-clip-text bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary)]/80 mb-2 flex items-center gap-3">
+          <Typography variant="h1" className="text-4xl mb-2 flex items-center gap-3">
             <Users size={36} className="text-[var(--color-primary)]" />
             Trainer Manager
           </Typography>

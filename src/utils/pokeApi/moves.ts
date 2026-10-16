@@ -41,6 +41,7 @@ export const fetchMoveData = async (name: string, campaignId?: string) => {
           power: customMove.power ?? customMove.base_power,
           accuracy: customMove.accuracy,
           pp: customMove.pp,
+          max_pp: customMove.pp,
           priority: customMove.priority || 0,
           flags: customMove.flags ?? legacyFlags,
           effect_text: customMove.effect_text ?? customMove.description,
@@ -63,8 +64,8 @@ export const fetchMoveData = async (name: string, campaignId?: string) => {
       effectText = effectText.replace(/\$effect_chance%?/g, `${data.effect_chance}%`);
     }
 
-    // PokéAPI gives names, text, type, power, accuracy and PP; Showdown gives the mechanics (priority, flags,
-    // crit ratio, self/secondary effects, recoil, drain): see src/engine/psMoves.ts
+    // PokéAPI gives names, text, type, power, accuracy, PP (max_pp keeps it once pp counts down) and priority;
+    // Showdown fills what PokéAPI lacks (flags, crit ratio, self/secondary effects, recoil, drain): src/engine/psMoves.ts
     return withShowdownData({
       id: data.name,
       name: data.name.replace(/-/g, ' '),
@@ -73,6 +74,7 @@ export const fetchMoveData = async (name: string, campaignId?: string) => {
       power: data.power,
       accuracy: data.accuracy,
       pp: data.pp,
+      max_pp: data.pp,
       priority: data.priority || 0,
       effect_text: effectText,
       target: data.target?.name || 'selected-pokemon'

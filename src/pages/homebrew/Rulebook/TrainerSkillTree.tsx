@@ -61,7 +61,7 @@ export default function TrainerSkillTree({ campaignId }: { campaignId: string })
             })}
           </div>
         </Card>
-        <Card variant="surface" padding="md" className="border-l-4 border-l-[var(--color-primary)]" elevation={1}>
+        <Card variant="surface" padding="md">
           <Typography variant="h4" className="text-[var(--color-primary)] flex items-center gap-2 mb-2">
             <Users size={16} />
             Party Synergies

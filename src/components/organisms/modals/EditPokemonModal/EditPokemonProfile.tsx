@@ -106,7 +106,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
   const hpBg = currentHp < currentStats.hp * 0.2 ? 'var(--color-hp-low)' : currentHp < currentStats.hp * 0.5 ? 'var(--color-hp-med)' : 'var(--color-hp-high)';
 
   return (
-    <div className="w-full md:w-1/3 bg-[var(--bg-panel)] md:border-r border-[var(--border-subtle)] flex flex-col relative shrink-0 z-20 shadow-2xl max-w-full overflow-hidden">
+    <div className="w-full md:w-1/3 bg-[var(--bg-panel)] md:border-r border-[var(--border-subtle)] flex flex-col relative shrink-0 z-20 max-w-full overflow-hidden">
 
       {/* Header Action / Shiny Indicator */}
       <div className="absolute top-4 right-4 z-20 flex gap-2">

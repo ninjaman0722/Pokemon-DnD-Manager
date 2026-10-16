@@ -131,7 +131,7 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
                 </div>
             </div>
             {showSuggestions && suggestions.length > 0 && (
-                <ul role="listbox" className="absolute z-[100] w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-md mt-1 max-h-48 overflow-y-auto shadow-2xl">
+                <ul role="listbox" className="absolute z-[100] w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-control mt-1 max-h-48 overflow-y-auto shadow-pop">
                     {suggestions.map((itemName, index) => (
                         <li
                             key={itemName}

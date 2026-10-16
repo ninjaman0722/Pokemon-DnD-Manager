@@ -227,7 +227,7 @@ const TrainerBattlePage: React.FC = () => {
       {/* Top Header */}
       <header className="bg-[var(--bg-panel)]/80 backdrop-blur-xl border-b border-[var(--border-subtle)] py-2.5 px-4 sticky top-0 z-40 flex justify-between items-center shadow-xl shadow-black/40">
         <div>
-          <Typography variant="h2" className="text-lg text-transparent bg-clip-text bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary)]">
+          <Typography variant="h2" className="text-lg text-[var(--color-primary)]">
             {campaign?.name || "Campaign"}
           </Typography>
           <Typography variant="caption" className="font-medium mt-0.5 block">
@@ -341,9 +341,7 @@ const TrainerBattlePage: React.FC = () => {
           <ErrorBoundary>
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
               <Card variant="panel" padding="lg" className="relative overflow-hidden" elevation={1}>
-                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary)]"></div>
-
-                <div className="flex items-center gap-4 mb-6 pt-2">
+                <div className="flex items-center gap-4 mb-6">
                   <div className="w-16 h-16 bg-[var(--bg-surface)] shadow-inner rounded-full flex items-center justify-center border-2 border-[var(--border-subtle)]">
                     <User size={32} className="text-[var(--text-subtle)]" aria-hidden />
                   </div>

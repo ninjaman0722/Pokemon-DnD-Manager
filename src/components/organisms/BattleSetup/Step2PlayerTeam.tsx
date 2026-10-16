@@ -42,7 +42,7 @@ const Step2PlayerTeam: React.FC<Step2PlayerTeamProps> = ({
           setTeamIds={setPlayerTeamIds}
         />
       ) : (
-        <Card variant="panel" padding="lg" className="text-center py-12 italic border-2 border-dashed border-[var(--border-subtle)] rounded-xl" elevation={1}>
+        <Card variant="dashed" padding="lg" className="text-center py-12 italic">
           <Typography variant="body" color="subtle">No player trainers selected in Step 1.</Typography>
         </Card>
       )}
