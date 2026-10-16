@@ -880,9 +880,9 @@ export const ItemMechanics: Record<string, Rule[]> = {
   "dire-hit": bagUse({ id: "apply_status", parameters: { target: "self", status_name: "Focus Energy" } }),
   // Mist on the user's side for 5 turns
   "guard-spec": bagUse({ id: "set_side_condition", parameters: { condition: "Mist", turns: 5, side: "User Side" } }),
-  // Ether / Max Ether: to one move (the first at 0 PP, else the first below its max: the trainer doesn't pick yet)
-  "ether": bagUse({ id: "restore_pp", parameters: { target: "self", amount: 10 } }),
-  "max-ether": bagUse({ id: "restore_pp", parameters: { target: "self", amount: 999 } }),
+  // Ether / Max Ether: to one move the trainer picks in the Bag (the queued action's itemMove)
+  "ether": bagUse({ id: "restore_pp", parameters: { target: "self", amount: 10, chosen_move: true } }),
+  "max-ether": bagUse({ id: "restore_pp", parameters: { target: "self", amount: 999, chosen_move: true } }),
   "elixir": bagUse({ id: "restore_pp", parameters: { target: "self", amount: 10, all_moves: true } }),
   "max-elixir": bagUse({ id: "restore_pp", parameters: { target: "self" } }),
 

@@ -3,7 +3,8 @@
 // by useHomebrewSync), run with self = the Pokémon it is used on. Using an item takes the user's turn and happens in
 // the switch / item bracket, before moves (planTurnActions). PS has no bag items; the games' rules are the reference.
 import { ItemMechanics } from './data/items';
-import type { Rule } from './rules/ruleBasics';
+import { isTrue, type Rule } from './rules/ruleBasics';
+import { getPsMove } from './psMoves';
 import { runRules } from './rules/RuleEvaluator';
 import { applyRuleUpdates } from './turn/TurnShared';
 import type { TurnState } from './turn/turnState';
@@ -23,6 +24,24 @@ export function bagItemRules(itemKey: unknown): Rule[] {
 /** Whether an item does anything when used from the Bag (the pickers only offer these for battle use). */
 export const isBagItem = (itemKey: unknown) => bagItemRules(itemKey).length > 0;
 
+/**
+ * Whether the trainer picks a move for the item (Ether, Max Ether, a homebrew item like them): one of its on_bag_use
+ * rules restores PP to `chosen_move` rather than to every move.
+ */
+export const bagItemPicksMove = (itemKey: unknown) => bagItemRules(itemKey).some(r => (r.actions || []).some(a =>
+  a.id === 'restore_pp' && isTrue(a.parameters?.chosen_move) && !isTrue(a.parameters?.all_moves)));
+
+/** A Pokémon's moves with current / max PP, for the Bag's move picker (untracked PP counts as full). */
+export function movePPList(p: { moves_details?: Record<string, any>; moveset?: (string | null)[] }): { name: string; pp: number | null; max: number | null }[] {
+  const details = p.moves_details || {};
+  const names = Object.keys(details).length ? Object.keys(details) : (p.moveset || []).filter((n): n is string => !!n);
+  return names.map(name => {
+    const m = details[name];
+    const max = Number(m?.max_pp ?? getPsMove({ ...m, name })?.pp ?? NaN);
+    return { name, max: max > 0 ? max : null, pp: m?.pp ?? (max > 0 ? max : null) };
+  });
+}
+
 const revives = (r: Rule) => (r.actions || []).some(a => a.id === 'revive');
 
 /**
@@ -34,6 +53,7 @@ export function runBagItem(t: TurnState, actor: any, preview: any): void {
   const { activeStates, combatantsAll, dmOverrides, hpUpdates, nextLogs, session, statStageUpdates, statusUpdates } = t;
   const itemKey = preview.actionDetails?.itemKey;
   const itemName = slug(itemKey).replace(/-/g, ' ') || 'an item';
+  const itemMove = preview.actionDetails?.itemMove ? String(preview.actionDetails.itemMove).replace(/-/g, ' ') : '';
   const actorName = actor.name || actor.species_id;
   const targetId = preview.actionDetails?.targetId || actor.id;
   let target = activeStates.find((c: any) => c.id === targetId);
@@ -55,14 +75,15 @@ export function runBagItem(t: TurnState, actor: any, preview: any): void {
     target.moves_details ?? {}, session.field_effects ?? {}]);
   const before = snapshot();
   const stagesBefore = target.stat_stages;
-  const res = runRules('on_bag_use', rules, { attacker: target, target, user: actor, activeCombatants: activeStates, session, dmOverrides, item: itemKey });
+  const res = runRules('on_bag_use', rules, { attacker: target, target, user: actor, activeCombatants: activeStates, session, dmOverrides, item: itemKey,
+    chosen_move: preview.actionDetails?.itemMove });
   // X items only work on a Pokémon in battle (stat stages reset on switching in)
   if (benched) { target.stat_stages = stagesBefore; delete res.statStageUpdates[target.id]; }
   const logsFrom = nextLogs.length;
   nextLogs.push(`🎒 ${actor.original_trainer || actorName} used ${itemName} on ${targetName}!`);
   if (snapshot() === before) {
     nextLogs.push(`🚫 It won't have any effect.`);
-    preview.resolutionText = `🎒 ${itemName} on ${targetName}: it won't have any effect`;
+    preview.resolutionText = `🎒 ${itemName} on ${targetName}${itemMove ? `'s ${itemMove}` : ''}: it won't have any effect`;
     return;
   }
   applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);

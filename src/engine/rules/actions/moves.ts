@@ -32,7 +32,7 @@ export const MOVES_ACTIONS: Record<string, ActionHandler> = {
     result.skipTurn = true;
   },
 
-  restore_pp: ({ params, targets, result }) => {
+  restore_pp: ({ params, targets, context, result }) => {
     // PS lunardance slot condition: `for (const moveSlot of target.moveSlots) moveSlot.pp = moveSlot.maxpp` (max PP:
     // the move's max_pp, else its PS base PP; PP Ups aren't tracked)
     // `amount` (PS leppaberry.onEat): to one move, the first at 0 PP, else the first below its max
@@ -49,8 +49,11 @@ export const MOVES_ACTIONS: Record<string, ActionHandler> = {
     }
     for (const t of amount && !isTrue(params.all_moves) ? targets : []) {
       const slots = Object.entries<any>(t.moves_details || {}).filter(([n, m]) => m && maxPP(n, m) > 0);
-      const slot = slots.find(([, m]) => Number(m.pp) === 0) || slots.find(([n, m]) => (m.pp ?? maxPP(n, m)) < maxPP(n, m));
-      if (!slot) continue;
+      // `chosen_move` (Bag: Ether): the move the trainer picked (context.chosen_move, the queued action's itemMove)
+      const chosen = isTrue(params.chosen_move) && context.chosen_move ? toPsId(context.chosen_move) : null;
+      const slot = chosen ? slots.find(([n]) => toPsId(n) === chosen)
+        : slots.find(([, m]) => Number(m.pp) === 0) || slots.find(([n, m]) => (m.pp ?? maxPP(n, m)) < maxPP(n, m));
+      if (!slot || (slot[1].pp ?? maxPP(slot[0], slot[1])) >= maxPP(slot[0], slot[1])) continue;
       slot[1].pp = Math.min(maxPP(slot[0], slot[1]), Number(slot[1].pp ?? 0) + amount!);
       result.badges.push(fillLog(params.log_text || `✨ ${nameOf(t)} restored PP to ${slot[0].replace(/-/g, ' ')}!`, { '[name]': nameOf(t) }));
     }

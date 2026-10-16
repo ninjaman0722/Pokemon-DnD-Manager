@@ -18,6 +18,10 @@ export interface QueuedAction {
   hitAllocation?: HitAllocation;
   newPokemonId?: string;
   transform?: boolean;
+  /** ITEM: the Bag item, the party member it is used on, and the move it restores PP to (Ether: bagItemPicksMove) */
+  itemKey?: string;
+  targetId?: string;
+  itemMove?: string;
 }
 
 /** One target (one hit, for a multi-hit move) of a planned move; the resolver redirects it and writes its `outcome`. */

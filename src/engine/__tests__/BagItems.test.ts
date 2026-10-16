@@ -4,7 +4,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { resolveTurn, previewTurn } from '../TurnResolver';
 import { ItemMechanics } from '../data/items';
-import { bagItemRules } from '../bagItems';
+import { bagItemPicksMove, bagItemRules } from '../bagItems';
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100) => ({ name, type, category, power, accuracy, pp: 10 });
 const moves: Record<string, any> = { Splash: mv('Splash', 'normal', 'status', 0, null), Tackle: mv('Tackle', 'normal', 'physical', 40) };
@@ -14,14 +14,14 @@ const mon = (id: string, side: string, extra: Record<string, any> = {}): any => 
   moves_details: structuredClone(moves), ...extra
 });
 
-const run = (item: string, user: Record<string, any> = {}, opts: { targetId?: string; bench?: any[]; foeMove?: string } = {}) => {
+const run = (item: string, user: Record<string, any> = {}, opts: { targetId?: string; bench?: any[]; foeMove?: string; itemMove?: string } = {}) => {
   const a = mon('a', 'player', { owner_id: 'brock', original_trainer: 'Brock', ...user });
   const f = mon('f', 'opponent');
   const all = [a, f, ...(opts.bench || [])];
   const session = {
     active_pokemon_ids: ['a', 'f'],
     queued_actions: {
-      a: { pokemonId: 'a', type: 'ITEM', itemKey: item, ...(opts.targetId ? { targetId: opts.targetId } : {}) },
+      a: { pokemonId: 'a', type: 'ITEM', itemKey: item, ...(opts.targetId ? { targetId: opts.targetId } : {}), ...(opts.itemMove ? { itemMove: opts.itemMove } : {}) },
       f: { pokemonId: 'f', type: 'FIGHT', moveName: opts.foeMove || 'Splash', targetIds: [opts.foeMove ? 'a' : 'f'] }
     }
   };
@@ -86,6 +86,30 @@ describe('Bag items in battle (queued ITEM action; the item data decides the eff
     expect([elixir.get('a').moves_details.Tackle.pp, elixir.get('a').moves_details.Splash.pp]).toEqual([10, 40]);
   });
 
+  it('official: Ether / Max Ether restore the move the trainer picked, not the first one that needs PP', () => {
+    const moves = { Tackle: { name: 'Tackle', type: 'normal', category: 'physical', power: 40, accuracy: 100, pp: 0, max_pp: 35 },
+      Splash: { name: 'Splash', type: 'normal', category: 'status', power: 0, accuracy: null, pp: 25, max_pp: 40 } };
+    const ether = run('ether', { moves_details: structuredClone(moves) }, { itemMove: 'Splash' });
+    expect([ether.get('a').moves_details.Tackle.pp, ether.get('a').moves_details.Splash.pp]).toEqual([0, 35]);
+    expect(ether.logs.join('\n')).toMatch(/restored PP to Splash/);
+    const max = run('max-ether', { moves_details: structuredClone(moves) }, { itemMove: 'splash' });
+    expect([max.get('a').moves_details.Tackle.pp, max.get('a').moves_details.Splash.pp]).toEqual([0, 40]);
+    // the picked move already has full PP: no effect, the item is kept
+    const full = run('ether', { moves_details: { ...structuredClone(moves), Splash: { ...moves.Splash, pp: 40 } } }, { itemMove: 'Splash' });
+    expect(full.res.bagItemsUsed).toEqual([]);
+    expect(full.get('a').moves_details.Tackle.pp).toBe(0);
+    expect([bagItemPicksMove('ether'), bagItemPicksMove('max-ether'), bagItemPicksMove('elixir'), bagItemPicksMove('potion')]).toEqual([true, true, false, false]);
+  });
+
+  it('the turn preview shows the picked move', () => {
+    const a = mon('a', 'player', { owner_id: 'brock', moves_details: { Tackle: { name: 'Tackle', pp: 0, max_pp: 35 }, Splash: { name: 'Splash', pp: 5, max_pp: 40 } } });
+    const f = mon('f', 'opponent');
+    const session = { active_pokemon_ids: ['a', 'f'], queued_actions: { a: { pokemonId: 'a', type: 'ITEM', itemKey: 'ether', targetId: 'a', itemMove: 'Splash' } } };
+    const preview = previewTurn([a, f], [a, f], session, {});
+    expect(preview.actions[0].resolutionText).toMatch(/ether on a: .*Splash/);
+    expect(preview.actions[0].actionDetails.itemMove).toBe('Splash');
+  });
+
   it('official: the item is used before moves, even by a slower Pokémon (switch / item bracket), and takes the turn', () => {
     // the foe is slower (speed 100 vs 150), so move the item user below it: the potion still comes first
     const r = run('potion', { current_hp: 50, base_stats: { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 1 } }, { foeMove: 'Tackle' });
@@ -106,7 +130,17 @@ describe('Bag items in battle (queued ITEM action; the item data decides the eff
   });
 
   describe('homebrew', () => {
-    afterEach(() => { delete ItemMechanics['berry tonic']; });
+    afterEach(() => { delete ItemMechanics['berry tonic']; delete ItemMechanics['pp drop']; });
+    it('a campaign item whose Restore PP rule is "one move the trainer picks" gets the picker and restores the picked move', () => {
+      ItemMechanics['pp drop'] = [{ event: { id: 'on_bag_use', parameters: {} }, conditions: [], actions: [
+        { id: 'restore_pp', parameters: { target: 'self', amount: 3, chosen_move: true } }
+      ] }];
+      expect(bagItemPicksMove('pp-drop')).toBe(true);
+      const moves = { Tackle: { name: 'Tackle', pp: 0, max_pp: 35 }, Splash: { name: 'Splash', pp: 10, max_pp: 40 } };
+      const r = run('pp-drop', { moves_details: structuredClone(moves) }, { itemMove: 'Splash' });
+      expect([r.get('a').moves_details.Tackle.pp, r.get('a').moves_details.Splash.pp]).toEqual([0, 13]);
+      expect(r.res.bagItemsUsed).toEqual([{ trainerId: 'brock', itemKey: 'pp-drop' }]);
+    });
     it('a campaign item with on_bag_use heal / cure rules works the same way (synced into ItemMechanics by name)', () => {
       ItemMechanics['berry tonic'] = [{ event: { id: 'on_bag_use', parameters: {} }, conditions: [], actions: [
         { id: 'restore_hp', parameters: { target: 'self', heal_type: 'Percent Max HP', amount: '50' } },
