@@ -6,10 +6,9 @@ import { clearCustomPokemonCache } from '../../../utils/pokeApi/cache';
 import { Card } from '../../../components/atoms/Card';
 import { Typography } from '../../../components/atoms/Typography';
 import { Button } from '../../../components/atoms/Button';
-import { Badge } from '../../../components/atoms/Badge';
 import { showConfirm } from '../../../store/zustand/useDialogStore';
 import { Input } from '../../../components/atoms/Input';
-import { TYPE_COLORS } from '../../../utils/constants';
+import { TypeBadge } from '../../../components/atoms/TypeBadge';
 
 export default function BestiaryDashboard({ campaignId }: { campaignId: string }) {
   const [view, setView] = useState<'list' | 'editor'>('list');
@@ -156,13 +155,7 @@ export default function BestiaryDashboard({ campaignId }: { campaignId: string }
                       {/* Types */}
                       <div className="flex justify-center gap-1.5 mt-2 mb-4 flex-wrap">
                         {pkm.types?.map((t: string) => (
-                          <Badge 
-                            key={t} 
-                            variant="type" 
-                            color={TYPE_COLORS[t.toLowerCase()]}
-                          >
-                            {t}
-                          </Badge>
+                          <TypeBadge key={t} type={t} />
                         ))}
                         {(!pkm.types || pkm.types.length === 0) && (
                           <Typography variant="caption" color="subtle" className="italic">No Types</Typography>

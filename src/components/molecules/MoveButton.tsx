@@ -1,9 +1,9 @@
 import React from 'react';
-import { Badge } from '../atoms/Badge';
 import { Button } from '../atoms/Button';
 import { Typography } from '../atoms/Typography';
 import { Card } from '../atoms/Card';
 import { TYPE_COLORS, typeColor } from '../../utils/constants';
+import { TypeBadge } from '../atoms/TypeBadge';
 
 interface MoveButtonProps {
   moveId: string | null;
@@ -60,9 +60,7 @@ export const MoveButton: React.FC<MoveButtonProps> = ({ moveId, moveData, onClic
         <Typography variant="label" className="truncate mr-2 capitalize">
           {moveData.name}
         </Typography>
-        <Badge variant="type" color={TYPE_COLORS[typeKey] || 'bg-[var(--bg-surface)] text-white'}>
-          {moveData.type}
-        </Badge>
+        <TypeBadge type={moveData.type} />
       </div>
       <div className="flex justify-between items-center w-full text-[10px] font-mono opacity-70">
         <Typography variant="caption" as="span" className="font-mono">PP {moveData.pp}</Typography>

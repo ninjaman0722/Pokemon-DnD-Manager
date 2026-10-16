@@ -6,6 +6,7 @@ import { Select } from '../../atoms/Select';
 import { getMatchups, getTypeList } from '../../../constants/compendium';
 import { getTypeMultiplier } from '../../../engine/TypeDictionary';
 import { typeColor } from '../../../utils/constants';
+import { TypeBadge } from '../../atoms/TypeBadge';
 
 /** The offensive matchup rows: label and getMatchups field */
 const MATCHUP_ROWS = [
@@ -94,9 +95,7 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
                   <div className="flex flex-wrap gap-2">
                     {selectedTypeMatchups[key].length > 0 ? (
                       selectedTypeMatchups[key].map(t => (
-                        <Typography component="span" key={t} style={{ backgroundColor: typeColor(t) }} className="px-3 py-1 rounded-xl text-white font-bold text-xs tracking-wider uppercase shadow-sm">
-                          {t}
-                        </Typography>
+                        <TypeBadge key={t} type={t} />
                       ))
                     ) : (
                       <Typography variant="caption" className="italic">None</Typography>

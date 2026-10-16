@@ -79,7 +79,7 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 								onClick={() => onSlotClick(destination)}
 								onMouseEnter={() => onHoverPokemon(pokemon.id)}
 								onMouseLeave={() => onHoverPokemon(null)}
-								className={`relative group hover:border-[var(--color-primary)]/50 transition-colors cursor-pointer shadow-lg overflow-hidden
+								className={`relative group hover:border-[var(--color-primary)]/50 transition-colors cursor-pointer overflow-hidden
                   ${isHeld ? 'opacity-30 ring-4 ring-star-400 border-star-400 scale-95' : ''}
                 `} elevation={1}>
 								{/* Sleek Sliding Action Bar (DM View Only) */}

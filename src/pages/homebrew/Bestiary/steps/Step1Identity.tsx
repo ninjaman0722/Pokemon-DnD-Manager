@@ -5,10 +5,10 @@ import { Typography } from '../../../../components/atoms/Typography';
 import { Button } from '../../../../components/atoms/Button';
 import { Input } from '../../../../components/atoms/Input';
 import { Modal } from '../../../../components/atoms/Modal';
-import { Badge } from '../../../../components/atoms/Badge';
 import { Checkbox } from '../../../../components/atoms/Checkbox';
 import { fetchPokemonList } from '../../../../utils/pokeApi/pokemon';
 import AutocompleteInput from '../../../../components/molecules/AutocompleteInput';
+import { TypeBadge } from '../../../../components/atoms/TypeBadge';
 
 const POKEMON_TYPES = [
   'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 
@@ -148,8 +148,7 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
           <Typography variant="label" className="mb-2 block">Typing</Typography>
           <div className="flex gap-2 flex-wrap">
             {pokemon.types.map((type: string) => (
-              <Badge key={type} variant="type" className="px-3 py-1.5 text-sm flex items-center gap-2 shadow-sm">
-                {type}
+              <TypeBadge key={type} type={type}>
                 <Button aria-label={`Remove ${type} type`} 
                   variant="ghost"
                   onClick={() => handleRemoveType(type)}
@@ -157,7 +156,7 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
                 >
                   <X size={14} />
                 </Button>
-              </Badge>
+              </TypeBadge>
             ))}
             {pokemon.types.length < 3 && (
               <Button 

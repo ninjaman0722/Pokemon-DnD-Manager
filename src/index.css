@@ -675,6 +675,15 @@
   }
 }
 
+/* TypeBadge (SYSTEM.md §6): fill from --type-c, text white on dark fills and near-black on light ones (the same
+   OKLCH-lightness trick as --color-on-primary), so every type pill meets WCAG AA. */
+@layer components {
+  .type-badge {
+    background-color: var(--type-c);
+    color: oklch(from var(--type-c) clamp(0.18, (0.6 - l) * 999, 1) 0 0);
+  }
+}
+
 @layer utilities {
   .rendering-pixelated {
     image-rendering: pixelated;

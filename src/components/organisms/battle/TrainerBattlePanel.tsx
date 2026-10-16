@@ -226,13 +226,13 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
     const isTargeted = targetingInfo.isActive && targetingInfo.selectedIds.includes(combatant.id);
 
     if (isTargeted) {
-      targetStyle = 'border-highlight-400 ring-4 ring-highlight-400/60 shadow-[var(--shadow-card)] scale-[1.02] z-10';
+      targetStyle = 'border-highlight-400 ring-4 ring-highlight-400/60 scale-[1.02] z-10';
     } else if (isTargetable) {
       targetStyle = 'border-dashed border-highlight-500/70 hover:border-highlight-400 cursor-pointer animate-pulse';
     } else if (targetingInfo.isActive) {
       targetStyle = 'opacity-40 pointer-events-none scale-95';
     } else if (isYours) {
-      targetStyle = 'border-[var(--color-primary)] shadow-[var(--shadow-card)]';
+      targetStyle = 'border-[var(--color-primary)]';
     } else {
       targetStyle = 'border-[var(--border-subtle)]';
     }
@@ -251,7 +251,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
             setActiveTab('FIGHT');
           }
         }}
-        className={`w-[11.25rem] shrink-0 transition-[border-color,box-shadow,background-color] duration-200 select-none snap-center relative overflow-hidden rounded-2xl border-2 bg-[var(--bg-panel)]/90 backdrop-blur-xl ${targetStyle}`} elevation={1}>
+        className={`w-[11.25rem] shrink-0 transition-[border-color,box-shadow,background-color] duration-200 select-none snap-center relative overflow-hidden border-2 ${targetStyle}`}>
         <div className="pt-3 px-3 pb-4 space-y-2 relative">
           {/* Header */}
           <div className="flex justify-between items-start">

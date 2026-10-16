@@ -24,16 +24,3 @@ export const Primary: Story = {
 export const Status: Story = {
   args: { children: 'Burned', variant: 'status' },
 };
-
-export const Type: Story = {
-  args: { children: 'Fire', variant: 'type' },
-};
-
-export const CssCheck: Story = {
-  args: { children: 'Fire', variant: 'type' },
-  play: async ({ canvasElement }) => {
-    const chip = canvasElement.querySelector('[data-testid="badge"]');
-    await expect(chip).toBeTruthy();
-    await expect(getComputedStyle(chip!).borderRadius).toBe('9999px');
-  },
-};

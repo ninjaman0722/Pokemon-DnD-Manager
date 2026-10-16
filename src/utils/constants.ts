@@ -26,25 +26,27 @@ export const NATURE_MODIFIERS: Record<string, { up: string, down: string }> = {
   Quirky: { up: 'none', down: 'none' }
 };
 
+// The 18 official types (each has a --color-type-* variable in index.css). Type pills are the TypeBadge atom,
+// which computes a readable text colour; use this map only to ask "is this an official type?".
 export const TYPE_COLORS: Record<string, string> = {
-  normal: '!bg-type-normal !text-white !border-type-normal/30 shadow-sm shadow-type-normal/25',
-  fire: '!bg-type-fire !text-white !border-type-fire/30 shadow-sm shadow-type-fire/25',
-  water: '!bg-type-water !text-white !border-type-water/30 shadow-sm shadow-type-water/25',
-  grass: '!bg-type-grass !text-white !border-type-grass/30 shadow-sm shadow-type-grass/25',
-  electric: '!bg-type-electric !text-white !border-type-electric/30 shadow-sm shadow-type-electric/25',
-  ice: '!bg-type-ice !text-white !border-type-ice/30 shadow-sm shadow-type-ice/25',
-  fighting: '!bg-type-fighting !text-white !border-type-fighting/30 shadow-sm shadow-type-fighting/25',
-  poison: '!bg-type-poison !text-white !border-type-poison/30 shadow-sm shadow-type-poison/25',
-  ground: '!bg-type-ground !text-white !border-type-ground/30 shadow-sm shadow-type-ground/25',
-  flying: '!bg-type-flying !text-white !border-type-flying/30 shadow-sm shadow-type-flying/25',
-  psychic: '!bg-type-psychic !text-white !border-type-psychic/30 shadow-sm shadow-type-psychic/25',
-  bug: '!bg-type-bug !text-white !border-type-bug/30 shadow-sm shadow-type-bug/25',
-  rock: '!bg-type-rock !text-white !border-type-rock/30 shadow-sm shadow-type-rock/25',
-  ghost: '!bg-type-ghost !text-white !border-type-ghost/30 shadow-sm shadow-type-ghost/25',
-  dragon: '!bg-type-dragon !text-white !border-type-dragon/30 shadow-sm shadow-type-dragon/25',
-  dark: '!bg-type-dark !text-white !border-type-dark/30 shadow-sm shadow-type-dark/25',
-  steel: '!bg-type-steel !text-white !border-type-steel/30 shadow-sm shadow-type-steel/25',
-  fairy: '!bg-type-fairy !text-white !border-type-fairy/30 shadow-sm shadow-type-fairy/25',
+  normal: 'bg-type-normal',
+  fire: 'bg-type-fire',
+  water: 'bg-type-water',
+  grass: 'bg-type-grass',
+  electric: 'bg-type-electric',
+  ice: 'bg-type-ice',
+  fighting: 'bg-type-fighting',
+  poison: 'bg-type-poison',
+  ground: 'bg-type-ground',
+  flying: 'bg-type-flying',
+  psychic: 'bg-type-psychic',
+  bug: 'bg-type-bug',
+  rock: 'bg-type-rock',
+  ghost: 'bg-type-ghost',
+  dragon: 'bg-type-dragon',
+  dark: 'bg-type-dark',
+  steel: 'bg-type-steel',
+  fairy: 'bg-type-fairy',
 };
 
 // CSS colour for a type, from the --color-type-* variables in index.css. Pass a percentage for a

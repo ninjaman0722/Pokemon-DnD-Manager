@@ -8,23 +8,15 @@ describe('Badge Atom Component', () => {
     expect(screen.getByText('Test Badge')).toBeInTheDocument();
   });
 
-  it('applies type variant styles correctly', () => {
-    render(<Badge variant="type">Fire</Badge>);
-    const chip = screen.getByTestId('badge');
-    expect(chip).toHaveClass('uppercase');
-    expect(chip).toHaveClass('font-black');
+  it('uses the neutral tag style by default (type pills are the TypeBadge atom)', () => {
+    render(<Badge>Trainer</Badge>);
+    expect(screen.getByTestId('badge')).toHaveClass('bg-[var(--bg-raised)]');
   });
 
-  it('applies custom type color styles correctly', () => {
-    const customColor = 'bg-red-500 text-white';
-    render(
-      <Badge variant="type" color={customColor}>
-        Fire
-      </Badge>
-    );
+  it('applies custom colour classes', () => {
+    render(<Badge color="bg-[var(--color-type-fire)] text-[var(--text-core)]">Hot</Badge>);
     const chip = screen.getByTestId('badge');
-    expect(chip).toHaveClass('bg-red-500');
-    expect(chip).toHaveClass('text-white');
+    expect(chip).toHaveClass('bg-[var(--color-type-fire)]');
   });
 
   it('applies status variant classes correctly', () => {

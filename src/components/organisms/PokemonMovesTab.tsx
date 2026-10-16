@@ -4,8 +4,8 @@ import { TYPE_COLORS, typeColor } from '../../utils/constants';
 import type { InventoryItem } from '../../schema';
 import { Card } from '../atoms/Card';
 import { Typography } from '../atoms/Typography';
-import { Badge } from '../atoms/Badge';
 import { Button } from '../atoms/Button';
+import { TypeBadge } from '../atoms/TypeBadge';
 
 interface PokemonMovesTabProps {
   moveset: string[];
@@ -111,7 +111,7 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
                 <div className="flex flex-col gap-1.5">
                   <Typography variant="h4" className="capitalize leading-tight">{mName.replace(/-/g, ' ')}</Typography>
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <Badge variant="type" color={TYPE_COLORS[mData.type.toLowerCase()]}>{mData.type}</Badge>
+                    <TypeBadge type={mData.type} />
                     {mData.category === 'physical' && (
                       <Typography component="span" className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase bg-gradient-to-r from-alert-500 to-ember-600 text-white border border-[var(--color-danger)]/30 shadow-[var(--shadow-card)] tracking-wider">
                         <Sword size={10} className="text-white" /> Physical

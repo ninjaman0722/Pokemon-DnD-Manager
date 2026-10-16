@@ -6,11 +6,12 @@ import { Badge } from '../atoms/Badge';
 import { ProgressBar } from '../atoms/ProgressBar';
 import { MoveButton } from '../molecules/MoveButton';
 import { useMoveData } from '../../hooks/useMoveData';
-import { STATUS_COLORS, TYPE_COLORS } from '../../utils/constants';
+import { STATUS_COLORS } from '../../utils/constants';
 
 // --- ADDITION 1: Import ItemSprite and InventoryItem ---
 import { ItemSprite } from '../atoms/ItemSprite';
 import type { PokemonInstance, InventoryItem } from '../../schema';
+import { TypeBadge } from '../atoms/TypeBadge';
 
 // --- ADDITION 2: Update Interface ---
 interface HoverSummarySidebarProps {
@@ -91,9 +92,7 @@ export const HoverSummarySidebar: React.FC<HoverSummarySidebarProps> = ({ hovere
             </div>
             <div className="flex justify-center gap-1 flex-wrap mb-4">
               {hoveredPokemon.types.map(t => (
-                <Badge key={t} variant="type" color={TYPE_COLORS[t.toLowerCase()]}>
-                  {t}
-                </Badge>
+                <TypeBadge key={t} type={t} />
               ))}
             </div>
 

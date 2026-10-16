@@ -4,8 +4,8 @@ import { Button } from '../../atoms/Button';
 import { Card } from '../../atoms/Card';
 import { Typography } from '../../atoms/Typography';
 import { disabledMoveReason, usableMoves } from '../../../engine/battleSetup';
-import { TYPE_COLORS } from '../../../utils/constants';
 import { BagPanel } from './TrainerActionTabs';
+import { TypeBadge } from '../../atoms/TypeBadge';
 
 interface CombatantActionMenuProps {
 	combatant: Combatant;
@@ -129,7 +129,6 @@ export function CombatantActionMenu({
 													);
 												}
 		
-												const typeColor = TYPE_COLORS[detail.type.toLowerCase()] || TYPE_COLORS.normal;
 												const categoryIcon = detail.category === 'physical' ? '💥 Physical' : detail.category === 'special' ? '🔮 Special' : '🛡️ Status';
 												// PS onDisableMove: choice lock, Disable, Taunt, Throat Chop, Heal Block, Assault Vest
 												const blockedBy = disabledMoveReason(combatant, m, detail);
@@ -162,9 +161,7 @@ export function CombatantActionMenu({
 																	{blockedBy && <strong className="text-[var(--color-danger)] text-xs font-normal"> 🔒 {blockedBy}</strong>}
 																</Typography>
 																<div className="flex gap-1.5 items-center shrink-0">
-																	<Typography component="span" className={`text-[9px] font-black uppercase px-2 py-0.5 rounded border tracking-widest ${typeColor}`}>
-																		{detail.type}
-																	</Typography>
+																	<TypeBadge type={detail.type} size="sm" />
 																	<Typography component="span" className="text-[9px] font-bold opacity-75 shrink-0">
 																		{categoryIcon}
 																	</Typography>

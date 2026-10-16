@@ -1339,10 +1339,10 @@ describe('Compendium E2E Suite', () => {
       fireEvent.change(comboboxes[0], { target: { value: 'pikachu' } });
 
       await waitFor(() => {
-        expect(screen.getByText('electric')).toBeDefined();
+        expect(screen.getByText('Electric')).toBeDefined();
       });
 
-      const typeBadge = screen.getByText('electric');
+      const typeBadge = screen.getByText('Electric');
       fireEvent.click(typeBadge);
 
       await waitFor(() => {
@@ -1490,10 +1490,10 @@ describe('Compendium E2E Suite', () => {
       fireEvent.change(comboboxes[0], { target: { value: 'garchomp' } });
 
       await waitFor(() => {
-        expect(screen.getByText('ground')).toBeDefined();
+        expect(screen.getByText('Ground')).toBeDefined();
       });
 
-      const groundBadge = screen.getByText('ground');
+      const groundBadge = screen.getByText('Ground');
       fireEvent.click(groundBadge);
 
       await waitFor(() => {

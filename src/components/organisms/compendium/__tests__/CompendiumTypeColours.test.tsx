@@ -15,7 +15,8 @@ describe('Compendium type colours', () => {
         handleToggleBlacklist={vi.fn()}
       />
     );
-    expect(screen.getByText('fire').className).toContain('!bg-type-fire');
+    // TypeBadge: Title case label, fill from the type variable (text colour is computed in CSS).
+    expect(screen.getByText('Fire').style.getPropertyValue('--type-c')).toBe('var(--color-type-fire)');
   });
 
   it('colours move type badges', () => {
@@ -27,7 +28,7 @@ describe('Compendium type colours', () => {
         handleToggleBlacklist={vi.fn()}
       />
     );
-    expect(screen.getByText('water').className).toContain('!bg-type-water');
+    expect(screen.getByText('Water').style.getPropertyValue('--type-c')).toBe('var(--color-type-water)');
   });
 
   it('uses --color-type-ice for Ice in the matchup chart', () => {

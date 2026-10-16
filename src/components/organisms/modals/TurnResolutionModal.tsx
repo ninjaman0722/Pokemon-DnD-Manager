@@ -10,6 +10,7 @@ import { isAnswered, type Roll } from '../../../engine/rolls';
 import type { PreviewAction } from '../../../engine/TurnResolver';
 import { allocatedHits } from '../../../engine/battleSetup';
 import { HitAllocator } from '../../molecules/HitAllocator';
+import { TypeBadge } from '../../atoms/TypeBadge';
 
 // Helper to generate a consistent color for unknown types
 function getCustomTypeColor(type: string): string {
@@ -146,14 +147,8 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                                 ⚔️ FIGHT
                               </Typography>
                               {action.moveType && (() => {
-                                const knownColorClasses = TYPE_COLORS[action.moveType.toLowerCase()];
-                                const fallbackColor = !knownColorClasses ? (customTypeColors[action.moveType.toLowerCase()] || getCustomTypeColor(action.moveType)) : null;
-                                return (
-                                  <Typography component="span" className={`text-[9px] font-black uppercase px-2 py-0.5 rounded border tracking-widest ${knownColorClasses || 'text-white shadow-inner'}`}
-                                    style={fallbackColor ? { backgroundColor: fallbackColor, borderColor: fallbackColor } : undefined}>
-                                    {action.moveType}
-                                  </Typography>
-                                );
+                                const fallbackColor = !TYPE_COLORS[action.moveType.toLowerCase()] ? (customTypeColors[action.moveType.toLowerCase()] || getCustomTypeColor(action.moveType)) : undefined;
+                                return <TypeBadge type={action.moveType} size="sm" color={fallbackColor} />;
                               })()}
                             </div>
                             <Typography variant="body" className="text-sm font-bold capitalize">

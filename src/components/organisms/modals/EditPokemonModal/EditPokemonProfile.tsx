@@ -2,18 +2,17 @@ import React from 'react';
 import { X, Heart } from 'lucide-react';
 import type { PokemonInstance } from '../../../../schema';
 import { Sprite } from '../../../atoms/PokemonSprite';
-import { Badge } from '../../../atoms/Badge';
 import { Typography } from '../../../atoms/Typography';
 import { Input } from '../../../atoms/Input';
 import { Select } from '../../../atoms/Select';
 import { NumberInput } from '../../../atoms/NumberInput';
 import { Card } from '../../../atoms/Card';
-import { TYPE_COLORS } from '../../../../utils/constants';
 import { Button } from '../../../atoms/Button';
 import { showAlert } from '../../../../store/zustand/useDialogStore';
 import { Slider } from '../../../atoms/Slider';
 import AutocompleteInput from '../../../molecules/AutocompleteInput';
 import { PokeballSelect } from '../../../molecules/PokeballSelect';
+import { TypeBadge } from '../../../atoms/TypeBadge';
 
 interface EditPokemonProfileProps {
   pokemon: PokemonInstance;
@@ -146,9 +145,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
           </div>
           <div className="absolute bottom-2 left-2 flex gap-1 z-20">
             {pokemon.types.map(t => (
-              <Badge key={t} variant="type" color={TYPE_COLORS[t.toLowerCase()]}>
-                {t}
-              </Badge>
+              <TypeBadge key={t} type={t} />
             ))}
           </div>
         </div>

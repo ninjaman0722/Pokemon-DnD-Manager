@@ -3,10 +3,9 @@ import { Card } from '../../atoms/Card';
 import { Typography } from '../../atoms/Typography';
 import { Button } from '../../atoms/Button';
 import { Select } from '../../atoms/Select';
-import { Badge } from '../../atoms/Badge';
 import { fetchPokemonData } from '../../../utils/pokeApi/pokemon';
-import { TYPE_COLORS } from '../../../utils/constants';
 import { Trash2 } from 'lucide-react';
+import { TypeBadge } from '../../atoms/TypeBadge';
 
 interface CompendiumCompareTabProps {
   pokemonList: string[];
@@ -248,20 +247,11 @@ export const CompendiumCompareTab: React.FC<CompendiumCompareTabProps> = ({
                           </div>
                           <Typography variant="h3" className="font-extrabold text-sm capitalize truncate max-w-[11.25rem]">{p.name}</Typography>
                           <div className="flex gap-1 justify-center">
-                            {p.types?.map((t: string) => {
-                              const colorClass = TYPE_COLORS[t.toLowerCase()] || TYPE_COLORS.normal;
-                              return (
-                                <Badge 
-                                  key={t} 
-                                  variant="type" 
-                                  color={colorClass} 
-                                  className="text-[8px] py-0 px-1.5 h-4.5 cursor-pointer"
-                                  onClick={() => onSelectType(t)}
-                                >
-                                  {t}
-                                </Badge>
-                              );
-                            })}
+                            {p.types?.map((t: string) => (
+                              <button key={t} type="button" onClick={() => onSelectType(t)} className="cursor-pointer" aria-label={`Show ${t} type`}>
+                                <TypeBadge type={t} size="sm" />
+                              </button>
+                            ))}
                           </div>
                         </div>
                       </th>

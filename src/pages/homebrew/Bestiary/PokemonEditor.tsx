@@ -8,11 +8,10 @@ import Step5Evolution from './steps/Step5Evolution';
 import { Card } from '../../../components/atoms/Card';
 import { Typography } from '../../../components/atoms/Typography';
 import { Button } from '../../../components/atoms/Button';
-import { Badge } from '../../../components/atoms/Badge';
-import { TYPE_COLORS } from '../../../utils/constants';
 import { saveCustom } from '../../../firebase/db';
 import { clearCustomPokemonCache } from '../../../utils/pokeApi/cache';
 import { showAlert } from '../../../store/zustand/useDialogStore';
+import { TypeBadge } from '../../../components/atoms/TypeBadge';
 
 const VERSION_PRIORITY = [
   'scarlet-violet', 'sword-shield', 'ultra-sun-ultra-moon', 'sun-moon', 
@@ -483,7 +482,7 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
                 
                 <div className="flex justify-center gap-1 mt-2 mb-4 flex-wrap">
                   {pokemon.types.map(t => (
-                    <Badge key={t} variant="type" color={TYPE_COLORS[t.toLowerCase()]}>{t}</Badge>
+                    <TypeBadge key={t} type={t} />
                   ))}
                   {pokemon.types.length === 0 && <Typography variant="caption" color="subtle" className="italic">No Types</Typography>}
                 </div>
