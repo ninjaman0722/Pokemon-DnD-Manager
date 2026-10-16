@@ -229,6 +229,15 @@ describe('Rusted Sword / Shield (PS pokedex.ts zaciancrowned / zamazentacrowned 
     expect(reset.species_id).toBe('zacian');
     expect(Object.keys(reset.moves_details)).toEqual(['Iron Head', 'Splash']);
   });
+  it("data source rule: PokéAPI's prefetched Crowned form and Behemoth Blade (form_stats) win over PS's; PS fills what it lacks", () => {
+    const z = lead({ species_id: 'zacian', name: 'Zacian', held_item_id: 'rusted-sword', form_stats: { 'zacian-crowned': {
+      base_stats: { ...stats, attack: 151 }, types: ['fairy', 'steel'], ability_id: '', weight: 355.5, sprite_url: 'crowned.png',
+      moves: { behemothblade: { name: 'behemoth blade', type: 'steel', category: 'physical', power: 101, accuracy: 100, pp: 6, max_pp: 6, priority: 0 } } } } });
+    expect([z.base_stats.attack, z.weight, z.sprite_url]).toEqual([151, 355.5, 'crowned.png']);
+    expect(z.moves_details['Behemoth Blade']).toMatchObject({ power: 101, pp: 6, max_pp: 6 });
+    // no PokéAPI ability for the form: PS's (Intrepid Sword stays Zacian-Crowned's ability)
+    expect(z.ability_id).toBe('intrepid-sword');
+  });
   it('homebrew: a homebrew species with its own item transformation (kind item) and a prefetched form', () => {
     const z = lead({ species_id: 'homebrew-knight', held_item_id: 'homebrew-blade',
       transformations: [{ kind: 'item', label: 'Armed', item: 'homebrew-blade', into: 'homebrew-knight-armed', moves: { ironhead: 'behemothblade' } }],

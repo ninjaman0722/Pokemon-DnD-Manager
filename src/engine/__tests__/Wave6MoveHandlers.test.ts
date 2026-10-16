@@ -454,6 +454,11 @@ describe('Move copying and Last Resort (PS data/moves.ts mimic / sketch onHit, l
     const reset = launchResetUpdates({ moves_details: { Tackle: moves.Tackle, Splash: moves.Splash }, battle_state: { mimicked: { move: 'Tackle', slot: 'Mimic', details: { name: 'Mimic' } } } });
     expect(Object.keys(reset!.moves_details)).toEqual(['Mimic', 'Splash']);
   });
+  it("data source rule: Mimic copies Take Heart at PokéAPI's 10 PP (max_pp) over PS's 15; PS's 15 fills a move without max_pp", () => {
+    const copied = (foeMoves: Record<string, any>) => turn('Mimic', { ...kit(['Mimic', 'Splash']), ...slow }, { moves_details: { ...JSON.parse(JSON.stringify(moves)), ...foeMoves } }, { foeMove: 'Take Heart' }).a.moves_details['Take Heart'];
+    expect(copied({ 'Take Heart': { ...moves['Take Heart'], pp: 3, max_pp: 10 } })).toMatchObject({ pp: 10, max_pp: 10 });
+    expect(copied({ 'Take Heart': { ...moves['Take Heart'], pp: 3 } })).toMatchObject({ pp: 15, max_pp: 15 });
+  });
   it('official: Last Resort (floor(22 * 140 / 50) + 2 = 63) only after every other move was used since entry', () => {
     expect(turn('Last Resort', kit(['Last Resort', 'Tackle'])).dealt).toBe(0);
     expect(turn('Last Resort', { ...kit(['Last Resort', 'Tackle']), moves_used: ['Tackle'] }).dealt).toBe(63);

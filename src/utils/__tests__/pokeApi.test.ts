@@ -3,6 +3,7 @@ import { fetchCached } from '../pokeApi/cache';
 import { fetchEvolutionTree } from '../pokeApi/evolution';
 import { fetchMoveData } from '../pokeApi/moves';
 import { fetchPokemonData } from '../pokeApi/pokemon';
+import { fetchFormData } from '../pokeApi/forms';
 import { getCustomList } from '../../firebase/db';
 
 vi.mock('../../firebase/db', () => ({
@@ -136,6 +137,41 @@ describe('pokeApi cache and evolution tree construction', () => {
     vi.mocked(getCustomList).mockResolvedValueOnce([{ id: 'thorn-shield', name: 'Thorn Shield', category: 'status', critRatio: 2, willCrit: false, stallingMove: true, breaksProtect: true }] as any);
     const m: any = await fetchMoveData('thorn-shield', 'camp');
     expect(m).toMatchObject({ custom: true, critRatio: 2, willCrit: false, stallingMove: true, breaksProtect: true });
+  });
+
+  // Data source rule (DOCS/DATA_SOURCES.md): PokéAPI's values come first, Showdown's only fill gaps
+  const routeFetch = (routes: Record<string, any>) => {
+    global.fetch = vi.fn(async (url: string) => {
+      const key = Object.keys(routes).find(k => String(url).endsWith(k));
+      return key ? { ok: true, json: async () => routes[key] } : { ok: false, status: 404 };
+    }) as any;
+  };
+  const apiMove = (name: string, pp: number, priority = 0) => ({ name, type: { name: 'psychic' }, damage_class: { name: 'status' }, power: null, accuracy: null, pp, priority,
+    effect_entries: [], flavor_text_entries: [], target: { name: 'user' } });
+
+  it("an official move keeps PokéAPI's PP as max_pp and PokéAPI's priority (Take Heart: 10 PP, PS says 15)", async () => {
+    routeFetch({ '/move/take-heart': apiMove('take-heart', 10), '/move/quick-attack': apiMove('quick-attack', 30, 1) });
+    const th: any = await fetchMoveData('take-heart');
+    expect([th.pp, th.max_pp, th.priority]).toEqual([10, 10, 0]);
+    // PS still fills the flags PokéAPI has no field for
+    expect((await fetchMoveData('quick-attack') as any)).toMatchObject({ priority: 1, flags: expect.arrayContaining(['contact']) });
+  });
+
+  it("fetchFormData: a battle-only form's PokéAPI stats, types, ability, weight, sprite, and its swapped-in moves' PokéAPI data", async () => {
+    const stat = (name: string, base_stat: number) => ({ stat: { name }, base_stat });
+    routeFetch({
+      '/pokemon/zacian-crowned': { id: 10188, name: 'zacian-crowned', species: { url: 'https://pokeapi.co/api/v2/pokemon-species/888/' }, moves: [], height: 28, weight: 3550,
+        stats: [stat('hp', 92), stat('attack', 150), stat('defense', 115), stat('special-attack', 80), stat('special-defense', 115), stat('speed', 148)],
+        types: [{ type: { name: 'fairy' } }, { type: { name: 'steel' } }], abilities: [{ ability: { name: 'intrepid-sword' }, is_hidden: false }], sprites: { front_default: 'z.png' } },
+      '/pokemon-species/888/': { gender_rate: -1 },
+      '/nature?limit=100': { results: [{ name: 'hardy' }] },
+      '/move/behemoth-blade': { ...apiMove('behemoth-blade', 5), type: { name: 'steel' }, damage_class: { name: 'physical' }, power: 100, accuracy: 100 }
+    });
+    const f = await fetchFormData('zacian-crowned', 50, undefined, ['Behemoth Blade']);
+    expect(f).toMatchObject({ base_stats: { attack: 150, speed: 148 }, types: ['fairy', 'steel'], ability_id: 'intrepid-sword', weight: 355 });
+    expect(f.moves.behemothblade).toEqual({ name: 'behemoth blade', type: 'steel', category: 'physical', power: 100, accuracy: 100, pp: 5, max_pp: 5, priority: 0, target: 'user', effect_text: '' });
+    // no `ps` / undefined fields: the entry is saved to Firestore
+    expect(Object.values(f.moves.behemothblade).includes(undefined)).toBe(false);
   });
 
   it('a homebrew species\' Bestiary tags reach the new Pokémon (check_species_tag)', async () => {

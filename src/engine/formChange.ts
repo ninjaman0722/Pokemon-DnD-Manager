@@ -49,15 +49,19 @@ export function applyFormChange(c: any, fc: FormChange): boolean {
 
   if (speciesId) {
     c.species_id = speciesId;
-    // The prefetched form, else PS's data for the battle-only forms (Terapagos-Terastal...)
-    const data = c.form_stats?.[speciesId] || getPsForm(speciesId);
-    if (data) {
-      c.base_stats = { ...data.base_stats };
-      c.types = [...(data.types || [])];
-      if (data.sprite_url) c.sprite_url = data.sprite_url;
+    // The prefetched form (PokéAPI, or a homebrew species), each field falling back to PS's data for the battle-only
+    // forms (Terapagos-Terastal...) when PokéAPI has none
+    const api = c.form_stats?.[speciesId];
+    const ps = getPsForm(speciesId);
+    const baseStats = api?.base_stats ?? ps?.base_stats;
+    const types = api?.types?.length ? api.types : ps?.types;
+    if (baseStats || types) {
+      if (baseStats) c.base_stats = { ...baseStats };
+      c.types = [...(types || [])];
+      if (api?.sprite_url) c.sprite_url = api.sprite_url;
       if (c.stats) c.stats = { ...c.base_stats };
     }
-    const weight = fc.weight ?? data?.weight ?? speciesWeight(speciesId);
+    const weight = fc.weight ?? (api?.weight || ps?.weight) ?? speciesWeight(speciesId);
     if (weight) c.weight = weight;
   } else if (fc.weight) {
     c.weight = fc.weight;

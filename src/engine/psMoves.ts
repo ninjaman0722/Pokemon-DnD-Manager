@@ -76,7 +76,8 @@ export const toPsId = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a
 /** Every PS move name we have (Metronome's pool, filtered by flags). */
 export const allPsMoveNames = (): string[] => Object.values(PS_MOVES).filter(m => !m.isNonstandard && m.name).map(m => m.name!);
 
-/** A move the Pokémon doesn't know, as moves_details would hold it, from PS data (Metronome / Copycat calls). */
+/** A move the Pokémon doesn't know, as moves_details would hold it, from PS data (Metronome / Copycat calls: any move,
+ *  so PokéAPI's can't be prefetched and the engine resolves synchronously; a known move's PokéAPI details win). */
 export function psMoveDetails(name: string): Record<string, any> {
   const ps = PS_MOVES[toPsId(name)];
   if (!ps) return { name, type: 'normal', category: 'status', power: 0, accuracy: null };
@@ -100,20 +101,20 @@ interface ShowdownFields {
 }
 
 /**
- * An official move with Showdown's mechanics laid over it: PS is the source of truth for priority, flags,
- * crit ratio / always-crit and (under `ps`) the effect fields the translator turns into rules. Names, text,
- * type, power, accuracy and PP stay as loaded (PokéAPI; `npm run check:ps-data` cross-checks them against PS).
- * Homebrew moves (`custom: true`) keep their own fields. Safe to call twice.
+ * An official move with Showdown's data filling what PokéAPI lacks (DOCS/SHOWDOWN_REFERENCE.md "Data source rule"):
+ * flags, crit ratio / always-crit and (under `ps`) the effect fields the translator turns into rules. Names, text,
+ * type, power, accuracy, PP and priority stay as loaded (PokéAPI; `npm run check:ps-data` cross-checks them against
+ * PS); PS priority only fills a move that has none. Homebrew moves (`custom: true`) keep their own fields. Safe to call twice.
  */
 export function withShowdownData<T extends Record<string, any>>(move: T): T & ShowdownFields {
   const ps = getPsMove(move);
   if (!ps) return move;
   return {
     ...move,
-    priority: ps.priority || 0,
+    priority: move.priority ?? ps.priority ?? 0,
     flags: ps.flags,
-    critRatio: ps.critRatio,
-    willCrit: ps.willCrit,
+    critRatio: move.critRatio ?? ps.critRatio,
+    willCrit: move.willCrit ?? ps.willCrit,
     ps
   };
 }

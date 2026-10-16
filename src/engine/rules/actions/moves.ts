@@ -34,7 +34,7 @@ export const MOVES_ACTIONS: Record<string, ActionHandler> = {
 
   restore_pp: ({ params, targets, context, result }) => {
     // PS lunardance slot condition: `for (const moveSlot of target.moveSlots) moveSlot.pp = moveSlot.maxpp` (max PP:
-    // the move's max_pp, else its PS base PP; PP Ups aren't tracked)
+    // the move's max_pp (PokéAPI's PP, set by fetchMoveData), else its PS base PP; PP Ups aren't tracked)
     // `amount` (PS leppaberry.onEat): to one move, the first at 0 PP, else the first below its max
     const amount = optionalNumber(params.amount);
     const maxPP = (name: string, m: any) => Number(m?.max_pp ?? getPsMove({ ...m, name })?.pp ?? NaN);
@@ -86,7 +86,8 @@ export const MOVES_ACTIONS: Record<string, ActionHandler> = {
       return;
     }
     const details = JSON.parse(JSON.stringify(from?.moves_details?.[last] || { name: last }));
-    const pp = Number(getPsMove({ ...details, name: last })?.pp ?? details.max_pp ?? details.pp ?? 5);
+    // PS mimic: the copy has the move's base PP (PokéAPI's max_pp, else PS's; the target's current pp last)
+    const pp = Number(details.max_pp ?? getPsMove({ ...details, name: last })?.pp ?? details.pp ?? 5);
     const old = user.moves_details[slot];
     user.moves_details = Object.fromEntries(Object.entries(user.moves_details).map(([k, v]) => (k === slot ? [last, { ...details, name: last, pp, max_pp: pp }] : [k, v])));
     if (!isTrue(params.permanent)) user.mimicked = { move: last, slot, details: old };

@@ -81,22 +81,33 @@ export function transformationOption(c: any, session: any): Transformation | und
 
 /**
  * Moves `c` into the transformation's form (PS sim/pokemon.ts formeChange(speciesId, item, isPermanent = true)):
- * stats, types, ability and weight from PS pokedex data (a homebrew form: its prefetched form_stats), the HP change
- * kept as damage (PS updateMaxHp, in applyFormChange). Lasts the battle; BattleSetup's launchResetUpdates restores the base form.
- * Returns the log line.
+ * stats, types, ability, weight and sprite from PokéAPI (prefetched into `form_stats` before the battle: DMBattlePage,
+ * utils/pokeApi/forms.ts; a homebrew form's own data the same way), each field falling back to PS pokedex data when
+ * PokéAPI has none (Ogerpon's Tera forms; the new Megas' ability). The HP change is kept as damage (PS updateMaxHp,
+ * in applyFormChange). Lasts the battle; BattleSetup's launchResetUpdates restores the base form. Returns the log line.
  */
 export function applyTransformation(c: any, t: Transformation): string {
   const ps = getPsForm(t.into);
-  const prefetched = c.form_stats?.[t.into] || (ps && c.form_stats?.[ps.name.toLowerCase()]);
-  const data = ps || prefetched;
+  const api = c.form_stats?.[t.into] || (ps && c.form_stats?.[ps.name.toLowerCase()]);
+  const stats = api?.base_stats ?? ps?.base_stats;
+  const types = api?.types?.length ? api.types : ps?.types;
+  const ability = api?.ability_id || (ps ? abilityIdOf(ps.ability) : undefined);
+  const weight = api?.weight || ps?.weight;
   const name = c.name || c.species_id;
+  // A swapped-in move: PokéAPI's (prefetched) data, else PS's; PS's name keeps the key style ('Behemoth Blade')
+  const swapped = (to: string) => {
+    const psData: Record<string, any> = { ...psMoveDetails(to), pp: getPsMove({ id: to })?.pp };
+    const apiMove = api?.moves?.[toPsId(to)];
+    return apiMove ? { ...psData, ...apiMove, name: psData.name } : psData;
+  };
   applyFormChange(c, {
     speciesId: ps ? ps.name.toLowerCase() : t.into,
-    ...(data ? { stats: { ...data.base_stats }, types: [...(data.types || [])] } : {}),
-    ...(ps ? { ability: abilityIdOf(ps.ability), weight: ps.weight } : prefetched?.ability_id ? { ability: prefetched.ability_id } : {}),
-    ...(prefetched?.sprite_url ? { spriteUrl: prefetched.sprite_url } : {}),
-    ...(!ps && prefetched?.weight ? { weight: prefetched.weight } : {}),
-    ...(t.moves ? { moves: Object.fromEntries(Object.entries(t.moves).map(([from, to]) => [toPsId(from), { ...psMoveDetails(to), pp: getPsMove({ id: to })?.pp }])) } : {})
+    ...(stats ? { stats: { ...stats } } : {}),
+    ...(types ? { types: [...types] } : {}),
+    ...(ability ? { ability } : {}),
+    ...(api?.sprite_url ? { spriteUrl: api.sprite_url } : {}),
+    ...(weight ? { weight } : {}),
+    ...(t.moves ? { moves: Object.fromEntries(Object.entries(t.moves).map(([from, to]) => [toPsId(from), swapped(to)])) } : {})
   });
   c.special_form = t.kind === 'mega' ? 'mega' : toPsId(t.label);
   // PS terastallize: `pokemon.terastallized = type`; getTypes() is then just the Tera type (Stellar keeps its types);

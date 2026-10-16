@@ -27,6 +27,12 @@ describe('ShowdownMoveRules (PS data/moves.ts -> rules)', () => {
     expect(withShowdownData(homebrew)).toBe(homebrew);
   });
 
+  it("data source rule: an official move's loaded (PokéAPI) priority wins over PS's; PS's fills a move without one", () => {
+    expect(withShowdownData({ id: 'quick-attack', name: 'quick attack', priority: 2 }).priority).toBe(2);
+    expect(withShowdownData({ id: 'quick-attack', name: 'quick attack', priority: 0 }).priority).toBe(0);
+    expect(withShowdownData({ id: 'quick-attack', name: 'quick attack' }).priority).toBe(1);
+  });
+
   it('no PS data (homebrew or unknown move): no rules', () => {
     expect(showdownMoveRules({})).toEqual([]);
     expect(showdownMoveRules({ id: 'not-a-move' })).toEqual([]);

@@ -260,7 +260,7 @@ export function calculateBaseRawDamage(
   // under 60 BP is raised to 60, unless the move has priority, hits several times, or its power is a callback's
   // (basePower 0 / 150: Dragon Energy, Eruption)
   const psData = getPsMove(move);
-  if (tera && (tera === 'stellar' || attackerTypes.includes(moveTypeId)) && basePower < 60 && (psData?.priority ?? move.priority ?? 0) <= 0 &&
+  if (tera && (tera === 'stellar' || attackerTypes.includes(moveTypeId)) && basePower < 60 && (move.priority ?? psData?.priority ?? 0) <= 0 &&
       !psData?.multihit && !((dataPower === 0 || dataPower === 150) && overridden > 0)) basePower = 60;
 
   // int(int(int(2 * L / 5 + 2) * BP * A) / D) / 50) + 2

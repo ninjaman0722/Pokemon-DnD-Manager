@@ -28,7 +28,8 @@ import { useCustomAbilities } from '../hooks/useCustomAbilities';
 import { showAlert } from '../store/zustand/useDialogStore';
 import { Sprite } from '../components/atoms/PokemonSprite';
 import { fetchMoveData } from '../utils/pokeApi/moves';
-import { fetchPokemonData } from '../utils/pokeApi/pokemon';
+import { fetchFormData } from '../utils/pokeApi/forms';
+import { psMoveDetails } from '../engine/psMoves';
 import { transformationOption, transformationsOf } from '../engine/transformations';
 import { getPsForm } from '../engine/pokedex';
 import { buildTurnOrder } from '../engine/turnOrder';
@@ -187,23 +188,26 @@ export default function DMBattlePage() {
           .filter((a: any) => a.id === 'change_form')
           .map((a: any) => String(a.parameters?.species_id || (a.parameters?.form_suffix ? `${base}${a.parameters.form_suffix}` : '')).toLowerCase().trim())
           .filter((form: string) => form && form !== base.toLowerCase().trim());
-        // Special transformation targets: a homebrew form's data, an official form's sprite (Ogerpon's Tera forms have no PokéAPI entry)
+        // Special transformation targets: PokéAPI's data for official forms (stats, types, ability, weight, sprite and
+        // swapped-in moves win over PS's; Ogerpon's Tera forms have no PokéAPI entry), a homebrew form's own data
         const transformTargets = transformationsOf(combatant).map(t => getPsForm(t.into)?.name.toLowerCase() || t.into).filter(f => !f.endsWith('-tera'));
         return [...new Set([...forms, ...transformTargets])];
       };
+      // The moves a transformation swaps in (Crowned Zacian's Behemoth Blade), by form
+      const formMoves = (combatant: any, form: string): string[] => transformationsOf(combatant)
+        .filter(t => (getPsForm(t.into)?.name.toLowerCase() || t.into) === form)
+        .flatMap(t => Object.values(t.moves || {}).map(to => psMoveDetails(to).name));
 
       for (const cbt of combatants) {
         if (!active) break;
         const combatant = cbt as any;
-        const missing = getFormChangeTargets(combatant).filter(form => !combatant.form_stats?.[form]);
+        const missing = getFormChangeTargets(combatant).filter(form => !combatant.form_stats?.[form] ||
+          (formMoves(combatant, form).length > 0 && !combatant.form_stats[form].moves));
         if (missing.length === 0) continue;
         const formStatsObj = { ...(combatant.form_stats || {}) };
         for (const targetForm of missing) {
           try {
-            const data = await fetchPokemonData(targetForm, combatant.level || 5, roomId);
-            if (data) {
-              formStatsObj[targetForm] = { base_stats: data.base_stats, types: data.types || [], sprite_url: data.sprite_url || '', weight: data.weight, ability_id: data.ability_id };
-            }
+            formStatsObj[targetForm] = await fetchFormData(targetForm, combatant.level || 5, roomId, formMoves(combatant, targetForm));
           } catch (e) {
             console.error("Failed to prefetch form stats for", targetForm, e);
           }

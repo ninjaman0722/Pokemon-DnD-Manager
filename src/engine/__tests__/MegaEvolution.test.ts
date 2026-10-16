@@ -77,6 +77,14 @@ describe('Mega Evolution (PS sim/battle-actions.ts canMegaEvo / runMegaEvo; sim/
     expect(reset.weight).toBe(29.5);
     expect(reset.base_stats.speed).toBe(75);
   });
+  it("data source rule: PokéAPI's prefetched Mega form (form_stats) wins over PS's stats, types, ability, weight; PS fills a missing ability", () => {
+    const api = { base_stats: { ...base(146), attack: 151 }, types: ['bug', 'flying'], ability_id: 'sniper', weight: 41, sprite_url: 'beedrill-mega.png' };
+    const b = turn([beedrill({ form_stats: { 'beedrill-mega': api } }), mon('f', 'opponent')], { b: act('Splash', 'b', { transform: true }), f: act('Splash', 'f') })('b');
+    expect([b.base_stats.attack, b.base_stats.speed, b.types, b.ability_id, b.weight, b.sprite_url]).toEqual([151, 146, ['bug', 'flying'], 'sniper', 41, 'beedrill-mega.png']);
+    // PokéAPI has no ability for some new Megas (Heatran-Mega...): PS's fills it
+    const noAbility = turn([beedrill({ form_stats: { 'beedrill-mega': { ...api, ability_id: '' } } }), mon('f', 'opponent')], { b: act('Splash', 'b', { transform: true }), f: act('Splash', 'f') })('b');
+    expect([noAbility.ability_id, noAbility.base_stats.attack]).toEqual(['adaptability', 151]);
+  });
   it('homebrew: a homebrew species with its own Mega form and stone (form data prefetched into form_stats)', () => {
     const pyro = mon('p', 'player', {
       name: 'Pyrofox', species_id: 'pyrofox', types: ['fire'], ability_id: 'blaze', weight: 12, held_item_id: 'pyrofoxite', has_key_stone: true,
