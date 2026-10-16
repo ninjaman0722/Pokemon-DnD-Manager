@@ -40,3 +40,11 @@ Open a mock straight from disk. Toggle *Nord · dim* / *Nord · light* in the co
 | C | 3/10 | Centred hero (8); huge ₽ number (6); frosted switcher (5) | Left-aligned hero with field state on the right; wallet as a tag; flat switcher | 0/10 |
 
 All three share the same tokens (`SYSTEM.md` §1–7): flat panels, 4 radii, one tag style, one type-pill style with on-colour contrast, 44 px controls, labelled selects, tabular numbers instead of mono, and fixed-height party items.
+
+## Decision (Kendon, 2026-10-16)
+The Trainer Manager layout mixes the three mocks:
+- **From B (the base):** the roster list on the left, labelled Time/Weather controls in the page header, and the detail panel on the right. On phones the detail panel becomes a bottom sheet.
+- **From C, the party:** big party slots with HP bars and drag to reorder, in place of B's party table.
+- **From C, the move rows:** each row shows category, power and accuracy, plus PP.
+- **From A:** Edit and Move to PC are always visible, never only on hover.
+- **Sprites:** classic pixel art only (SYSTEM.md section 7). Never the modern 3D sprites the mocks used in their tiles.
