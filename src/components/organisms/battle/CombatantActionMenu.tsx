@@ -48,7 +48,7 @@ export function CombatantActionMenu({
 				<div className="text-center py-2 space-y-3">
 					<Typography variant="body" className="text-xs font-bold">
 						Action Confirmed: <strong className="text-highlight-400 font-black tracking-wider capitalize">
-							{queuedAction.type === 'FIGHT' ? `FIGHT (${queuedAction.moveName?.replace(/-/g, ' ')})` : queuedAction.type === 'SWITCH' ? `SWITCH` : queuedAction.type === 'ITEM' && queuedAction.itemKey ? `ITEM (${String(queuedAction.itemKey).replace(/-/g, ' ')})` : queuedAction.type}
+							{queuedAction.type === 'FIGHT' ? `FIGHT (${queuedAction.moveName?.replace(/-/g, ' ')})` : queuedAction.type === 'SWITCH' ? `SWITCH` : queuedAction.type === 'ITEM' && queuedAction.itemKey ? `ITEM (${String(queuedAction.itemKey).replace(/-/g, ' ')}${queuedAction.itemMove ? `: ${String(queuedAction.itemMove).replace(/-/g, ' ')}` : ''})` : queuedAction.type}
 							{queuedAction.transform && transformLabel ? ` + ${transformLabel}` : ''}
 						</strong>
 					</Typography>
@@ -306,8 +306,8 @@ export function CombatantActionMenu({
 					{actionTab === 'ITEM' && (
 						bag ? (
 							<BagPanel inventory={bag.inventory} party={bag.party} emptyText="This trainer has no items usable in battle."
-								onUse={async (itemKey, targetId) => {
-									if (onQueueAction) await onQueueAction(combatant.id, { type: 'ITEM', itemKey, targetId });
+								onUse={async (itemKey, targetId, itemMove) => {
+									if (onQueueAction) await onQueueAction(combatant.id, { type: 'ITEM', itemKey, targetId, ...(itemMove ? { itemMove } : {}) });
 									onClose();
 								}} />
 						) : (

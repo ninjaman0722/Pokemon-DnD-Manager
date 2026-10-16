@@ -1,12 +1,12 @@
 // The tabs of a trainer's command modal (TrainerBattlePanel): Fight (move picker), Party (switch), Bag (items), Run.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '../../atoms/Button';
 import { Sprite } from '../../atoms/PokemonSprite';
 import { ItemSprite } from '../../atoms/ItemSprite';
 import { Typography } from '../../atoms/Typography';
 import type { PokemonInstance, Trainer } from '../../../schema';
 import { transformationOption } from '../../../engine/transformations';
-import { isBagItem } from '../../../engine/bagItems';
+import { bagItemPicksMove, isBagItem, movePPList } from '../../../engine/bagItems';
 import { disabledMoveReason, usableMoves, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
 
 interface MovePickerProps {
@@ -168,36 +168,61 @@ export function SwitchPanel({ party, activePokemonIds, onSwitchIn, onSummary }: 
 interface BagPanelProps {
   inventory: Trainer['inventory'];
   /** The trainer's party (benched and fainted too): who an item can be used on */
-  party: { id: string; name?: string; species_id?: string; current_hp: number; max_hp: number }[];
-  onUse: (itemKey: string, targetId: string) => void;
+  party: { id: string; name?: string; species_id?: string; current_hp: number; max_hp: number; moves_details?: Record<string, any>; moveset?: (string | null)[] }[];
+  /** itemMove: the move it restores PP to, for an item that asks (Ether: engine/bagItems.ts bagItemPicksMove) */
+  onUse: (itemKey: string, targetId: string, itemMove?: string) => void;
   /** Wording for the empty bag ("Your Bag is empty." for a player) */
   emptyText?: string;
 }
 
 /**
  * Bag: the trainer's items that do something in battle (an on_bag_use rule: engine/bagItems.ts) with a quantity
- * left; Use, then pick the party member it is used on. Using an item takes the Pokémon's turn.
+ * left; Use, then pick the party member it is used on, then (Ether and items like it) the move it restores. Using an
+ * item takes the Pokémon's turn.
  */
 export function BagPanel({ inventory, party, onUse, emptyText = 'No items usable in battle.' }: BagPanelProps) {
   const [picked, setPicked] = useState<{ id: string; name: string } | null>(null);
+  const [forMon, setForMon] = useState<BagPanelProps['party'][number] | null>(null);
   const items = Object.entries(inventory || {})
     .filter(([key, item]: [string, any]) => item && item.quantity > 0 && (isBagItem(item.id) || isBagItem(key) || isBagItem(item.name)))
     .map(([key, item]: [string, any]) => ({ ...item, key: isBagItem(item.id) ? item.id : isBagItem(key) ? key : item.name }));
 
+  const header = (text: ReactNode, onBack: () => void) => (
+    <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-1 mb-2">
+      <Typography variant="body" className="text-sm font-bold">{text}</Typography>
+      <Button variant="ghost" size="sm" onClick={onBack} className="text-xs font-bold min-h-11 px-3">
+        Back
+      </Button>
+    </div>
+  );
+
+  if (picked && forMon) {
+    return (
+      <div className="space-y-3" data-testid="bag-move-picker">
+        {header(<>Restore PP to which of <strong className="capitalize">{forMon.name || forMon.species_id}</strong>'s moves?</>, () => setForMon(null))}
+        <div className="space-y-2 max-h-[18.75rem] overflow-y-auto pr-1 custom-scrollbar">
+          {movePPList(forMon).map(m => (
+            <Button key={m.name} variant="action" size="sm" onClick={() => onUse(picked.id, forMon.id, m.name)}
+              className="w-full min-h-11 flex justify-between items-center gap-3 px-3 text-left">
+              <Typography component="span" className="capitalize font-bold text-xs truncate">{m.name.replace(/-/g, ' ')}</Typography>
+              <Typography component="span" className="text-xs font-mono shrink-0">PP {m.pp ?? '—'}/{m.max ?? '—'}</Typography>
+            </Button>
+          ))}
+          {movePPList(forMon).length === 0 && (
+            <Typography variant="body" color="subtle" className="italic py-4 text-center block text-xs">No moves known.</Typography>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   if (picked) {
     return (
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-1 mb-2">
-          <Typography variant="body" className="text-sm font-bold">
-            Use <strong className="capitalize">{picked.name}</strong> on:
-          </Typography>
-          <Button variant="ghost" size="sm" onClick={() => setPicked(null)} className="text-xs font-bold min-h-11 px-3">
-            Back
-          </Button>
-        </div>
+        {header(<>Use <strong className="capitalize">{picked.name}</strong> on:</>, () => setPicked(null))}
         <div className="space-y-2 max-h-[18.75rem] overflow-y-auto pr-1 custom-scrollbar">
           {party.map(p => (
-            <Button key={p.id} variant="action" size="sm" onClick={() => onUse(picked.id, p.id)}
+            <Button key={p.id} variant="action" size="sm" onClick={() => (bagItemPicksMove(picked.id) ? setForMon(p) : onUse(picked.id, p.id))}
               className="w-full min-h-11 flex justify-between items-center gap-3 px-3 text-left">
               <Typography component="span" className="capitalize font-bold text-xs truncate">{p.name || p.species_id}</Typography>
               <Typography component="span" className="text-xs font-mono shrink-0">

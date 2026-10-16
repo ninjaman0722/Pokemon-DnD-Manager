@@ -320,7 +320,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                 <Typography component="span" className="sr-only">Queued:</Typography>
                 <Check size={14} className="text-[var(--color-success)] shrink-0" aria-hidden="true" />
                 <Typography component="span" className="capitalize truncate min-w-0 flex-1 text-left">
-                  {queuedAction.type === 'FIGHT' ? queuedAction.moveName?.replace(/-/g, ' ') : queuedAction.type === 'ITEM' ? queuedAction.itemKey?.replace(/-/g, ' ') : queuedAction.type.toLowerCase()}
+                  {queuedAction.type === 'FIGHT' ? queuedAction.moveName?.replace(/-/g, ' ') : queuedAction.type === 'ITEM' ? `${queuedAction.itemKey?.replace(/-/g, ' ')}${queuedAction.itemMove ? ` (${queuedAction.itemMove.replace(/-/g, ' ')})` : ''}` : queuedAction.type.toLowerCase()}
                 </Typography>
                 {isYours && (
                   <button
@@ -560,7 +560,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                           : queuedAction.type === 'SWITCH' 
                           ? `🎒 Switch to ${combatants.find(c => c.id === queuedAction.newPokemonId)?.name || 'teammate'}` 
                           : queuedAction.type === 'ITEM' 
-                          ? `💼 Use Item: ${queuedAction.itemKey?.replace(/-/g, ' ')}` 
+                          ? `💼 Use Item: ${queuedAction.itemKey?.replace(/-/g, ' ')}${queuedAction.itemMove ? ` (${queuedAction.itemMove.replace(/-/g, ' ')})` : ''}` 
                           : `🏃 Run`}
                       </Typography>
                     </div>
@@ -624,8 +624,9 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
 
               {/* Tab Content: BAG */}
               {activeTab === 'BAG' && (
-                <BagPanel inventory={myTrainer.inventory} party={myTrainerParty} emptyText="Your Bag has no items usable in battle." onUse={async (itemKey, targetId) => {
-                  await onQueueAction(pkmn.id, { type: 'ITEM', itemKey, targetId });
+                <BagPanel inventory={myTrainer.inventory} party={myTrainerParty.map(p => combatants.find(c => c.id === p.id) || p)}
+                  emptyText="Your Bag has no items usable in battle." onUse={async (itemKey, targetId, itemMove) => {
+                  await onQueueAction(pkmn.id, { type: 'ITEM', itemKey, targetId, ...(itemMove ? { itemMove } : {}) });
                   setSelectedActiveId(null);
                   setActiveTab(null);
                 }} />
