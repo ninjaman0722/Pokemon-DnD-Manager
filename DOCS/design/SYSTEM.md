@@ -154,6 +154,8 @@ All sprites come from PokeAPI's GitHub mirror. Measured: Bulbasaur fills 35×33 
 
 The `Sprite` atom takes `slot="icon|tile|hero"`, picks the source and handles fallbacks (the existing `onError` chain plus the Poké Ball). Its callers never set a size class. `pixelated` stays for `icon`, `tile` and pixel `hero`; artwork uses smooth scaling.
 
+**Built (Oct 2026):** `atoms/PokemonSprite.tsx` (`Sprite`, slots icon 40×30 / tile up to 128px / hero up to 192px; the box shrinks with its container and the scale follows). `tile` caps the scale at 2× so a 35px Bulbasaur doesn't dwarf an 80px Venusaur next to it; `hero` scales as far as it fits. Trim boxes are cached per URL in `utils/spriteTrim.ts`; a canvas that can't be read falls back to the untrimmed sprite. Party tiles are `molecules/PokemonTile.tsx`, move rows `molecules/MoveRow.tsx`, status pills `atoms/StatusTag.tsx`.
+
 ## 8. Page and section headers
 
 **PageHeader**, one per route:

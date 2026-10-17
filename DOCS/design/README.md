@@ -48,3 +48,11 @@ The Trainer Manager layout mixes the three mocks:
 - **From C, the move rows:** each row shows category, power and accuracy, plus PP.
 - **From A:** Edit and Move to PC are always visible, never only on hover.
 - **Sprites:** classic pixel art only (SYSTEM.md section 7). Never the modern 3D sprites the mocks used in their tiles.
+
+## Built (2026-10-16)
+The mixed layout is live on `/dm/manager`. Screenshots before and after (1280 / 390, nord dim and forest light, plus the phone bottom sheet) are in `screens/layout/`.
+- **Header:** title and campaign name; labelled Time and Weather selects (the label sits inside the control); DM Tools; Start Encounter.
+- **Roster (B):** search, categories, one row per trainer with six party-health dots (filled by HP colour, hollow when empty). On phones it is a chip strip plus a button that opens the full list.
+- **Party (C):** `PokemonTile` slots with ball, held item, Lv tag, trimmed pixel sprite, types, status, HP bar. Drag a tile onto another to swap (it goes through `usePokemonSlotMove`, the same as click-to-move and the PC box). Edit and PC are always visible on each tile (A). Free slots collapse into one "Add Pokémon · N slots free" tile.
+- **Detail panel (B, with C's move rows):** `PokemonDetailPanel` shows the selected Pokémon, defaulting to the first party member: hero sprite, tags, HP, nature/ability/item/status, stats, `MoveRow`s (name, category · power · accuracy, type, PP), and Edit / Reorder / Move to PC / Release. On phones tapping a tile opens it as a bottom sheet; Reorder picks the Pokémon up so a tap places it (touch reorder).
+- **Sprites:** the `Sprite` atom takes `slot="icon|tile|hero"`, trims `front_default` to its opaque box once per URL (`utils/spriteTrim.ts`) and scales by whole numbers with `pixelated` (tiles cap at 2× so species keep their relative size). The icon slot uses the Gen VII menu icon. Used everywhere a Pokémon is drawn.
