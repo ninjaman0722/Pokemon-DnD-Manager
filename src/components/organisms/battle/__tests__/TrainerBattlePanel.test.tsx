@@ -179,8 +179,8 @@ describe('TrainerBattlePanel', () => {
     });
 
     // Verify HUD
-    expect(screen.getByText('🌤️ Clear')).toBeDefined();
-    expect(screen.getByText('🌱 None')).toBeDefined();
+    expect(screen.getByText('Clear')).toBeDefined();
+    expect(screen.getByText('None')).toBeDefined();
 
     // Verify Battlefield Carousels
     expect(screen.getByTestId('combatant-card-p1')).toBeDefined();
@@ -188,8 +188,8 @@ describe('TrainerBattlePanel', () => {
     expect(screen.getByTestId('combatant-card-p4')).toBeDefined();
 
     // Verify ours vs ally tags
-    expect(screen.getByText('YOURS')).toBeDefined();
-    expect(screen.getByText('ALLY')).toBeDefined();
+    expect(screen.getByText('Yours')).toBeDefined();
+    expect(screen.getByText('Ally')).toBeDefined();
   });
 
   it('opens command popover when player taps their own active Pokémon', async () => {
@@ -217,10 +217,10 @@ describe('TrainerBattlePanel', () => {
 
     // Popover should be open
     expect(screen.getByText('Command: Pikachu')).toBeDefined();
-    expect(screen.getByText('⚔️ Fight')).toBeDefined();
-    expect(screen.getByText('🎒 Party')).toBeDefined();
-    expect(screen.getByText('💼 Bag')).toBeDefined();
-    expect(screen.getByText('🏃 Run')).toBeDefined();
+    expect(screen.getByRole('tab', { name: 'Fight' })).toBeDefined();
+    expect(screen.getByRole('tab', { name: 'Party' })).toBeDefined();
+    expect(screen.getByRole('tab', { name: 'Bag' })).toBeDefined();
+    expect(screen.getByRole('tab', { name: 'Run' })).toBeDefined();
   });
 
   it('initiates targeting when move is clicked inside Fight tab', async () => {
@@ -245,7 +245,7 @@ describe('TrainerBattlePanel', () => {
     });
 
     // Tap Fight tab move
-    const moveBtn = screen.getByText('tackle').closest('button');
+    const moveBtn = screen.getByText('Tackle').closest('button');
     expect(moveBtn).not.toBeNull();
     
     await act(async () => {
@@ -280,7 +280,7 @@ describe('TrainerBattlePanel', () => {
 
     // Tap Run tab
     await act(async () => {
-      fireEvent.click(screen.getByText('🏃 Run'));
+      fireEvent.click(screen.getByRole('tab', { name: 'Run' }));
     });
 
     // Confirm fleeing
@@ -331,7 +331,7 @@ describe('TrainerBattlePanel', () => {
         trainers={[]} onQueueAction={onQueue} onCancelAction={onCancelActionMock} onResolveReplacement={onResolveReplacementMock} />);
     });
     await act(async () => { fireEvent.click(screen.getByTestId('combatant-card-p1')); });
-    await act(async () => { fireEvent.click(screen.getByText('triple-dive').closest('button')!); });
+    await act(async () => { fireEvent.click(screen.getByText('Triple Dive').closest('button')!); });
     expect(await screen.findByText('0 of 3 hits assigned')).toBeDefined();
     const confirm = screen.getByText(/Confirm \(/).closest('button')!;
     expect(confirm.disabled).toBe(true);
@@ -364,8 +364,8 @@ describe('TrainerBattlePanel', () => {
     cleanup();
     await renderWith(mega, withStone);
     await act(async () => { fireEvent.click(screen.getByText('Mega Evolve')); });
-    expect(screen.getByText('✓ Mega Evolve this turn')).toBeDefined();
-    await act(async () => { fireEvent.click(screen.getByText('tackle').closest('button')!); });
+    expect(screen.getByText('Mega Evolve this turn')).toBeDefined();
+    await act(async () => { fireEvent.click(screen.getByText('Tackle').closest('button')!); });
     await act(async () => { fireEvent.click(await screen.findByTestId('combatant-card-p4')); });
     await act(async () => { fireEvent.click(screen.getByText(/Confirm/).closest('button')!); });
     expect(onQueue).toHaveBeenCalledWith('p1', expect.objectContaining({ type: 'FIGHT', moveName: 'tackle', transform: true }));

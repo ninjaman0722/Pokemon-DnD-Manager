@@ -3,7 +3,11 @@ import { Card } from '../../atoms/Card';
 import { Button } from '../../atoms/Button';
 import { Sprite } from '../../atoms/PokemonSprite';
 import { Typography } from '../../atoms/Typography';
-import { Badge } from '../../atoms/Badge';
+import { Tag } from '../../atoms/Tag';
+import { StatusTag } from '../../atoms/StatusTag';
+import { TypeBadge } from '../../atoms/TypeBadge';
+import { ProgressBar } from '../../atoms/ProgressBar';
+import { Tabs } from '../../molecules/Tabs';
 import { Modal } from '../../atoms/Modal';
 import { fetchMoveData } from '../../../utils/pokeApi/moves';
 import { useMoveDetails } from '../../../hooks/useMoveDetails';
@@ -11,11 +15,11 @@ import { useTargeting } from '../../../hooks/useTargeting';
 import { useCustomAbilities } from '../../../hooks/useCustomAbilities';
 import { MoveLoadError } from '../../molecules/MoveLoadError';
 import { showAlert } from '../../../store/zustand/useDialogStore';
-import { AlertCircle, Check, X } from 'lucide-react';
+import { AlertCircle, Check, ScrollText, X } from 'lucide-react';
 import type { PokemonInstance, Trainer } from '../../../schema';
 import { buildCombatants, getTargetOptions, movesToLoad, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
 import { HitAllocator } from '../../molecules/HitAllocator';
-import { titleCase } from '../../../utils/slug';
+import { displayName, pokemonName, titleCase } from '../../../utils/slug';
 import { MovePicker, SwitchPanel, BagPanel, RunPanel } from './TrainerActionTabs';
 
 interface TrainerBattlePanelProps {
@@ -216,7 +220,6 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
   // Helper Card Component
   const renderBattlefieldCard = (combatant: Combatant, isYours: boolean, isAlly: boolean) => {
     const isFainted = combatant.current_hp === 0;
-    const hpPercent = (combatant.current_hp / combatant.max_hp) * 100;
 
     const queuedAction = session?.queued_actions?.[combatant.id];
 
@@ -226,11 +229,11 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
     const isTargeted = targetingInfo.isActive && targetingInfo.selectedIds.includes(combatant.id);
 
     if (isTargeted) {
-      targetStyle = 'border-highlight-400 ring-4 ring-highlight-400/60 scale-[1.02] z-10';
+      targetStyle = 'border-[var(--color-primary)] ring-2 ring-[var(--color-primary)] z-10';
     } else if (isTargetable) {
-      targetStyle = 'border-dashed border-highlight-500/70 hover:border-highlight-400 cursor-pointer animate-pulse';
+      targetStyle = 'border-dashed border-[var(--color-primary)] hover:bg-[var(--bg-raised)] cursor-pointer';
     } else if (targetingInfo.isActive) {
-      targetStyle = 'opacity-40 pointer-events-none scale-95';
+      targetStyle = 'opacity-40 pointer-events-none';
     } else if (isYours) {
       targetStyle = 'border-[var(--color-primary)]';
     } else {
@@ -251,24 +254,24 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
             setActiveTab('FIGHT');
           }
         }}
-        className={`w-[11.25rem] shrink-0 transition-[border-color,box-shadow,background-color] duration-200 select-none snap-center relative overflow-hidden border-2 ${targetStyle}`}>
-        <div className="pt-3 px-3 pb-4 space-y-2 relative">
+        className={`w-[11.25rem] shrink-0 transition-[border-color,box-shadow,background-color] duration-200 select-none snap-center relative overflow-hidden ${targetStyle}`}>
+        <div className="p-card-sm space-y-2 relative">
           {/* Header */}
           <div className="flex justify-between items-start">
             <div className="min-w-0">
-              <Typography variant="h4" className="capitalize truncate leading-none mb-0.5 font-bold text-xs">
-                {combatant.name || combatant.species_id}
+              <Typography component="h3" className="text-card truncate text-[var(--text-core)]">
+                {pokemonName({ name: combatant.name || combatant.species_id })}
               </Typography>
-              <Typography variant="caption" color="subtle" className="text-[10px] leading-none block">
+              <Typography component="span" className="text-meta block truncate text-[var(--text-subtle)]">
                 {combatant.original_trainer}
               </Typography>
             </div>
             <div className="flex flex-col items-end gap-0.5">
-              <Typography variant="caption" className="font-mono text-[10px]">
-                Lv.{combatant.level}
+              <Typography component="span" className="text-meta tabular-nums text-[var(--text-subtle)]">
+                Lv {combatant.level}
               </Typography>
               {combatant.side === 'player' && (
-                <Typography component="span" className="text-[10px] font-mono font-bold text-[var(--text-core)] leading-none">
+                <Typography component="span" className="text-meta tabular-nums text-[var(--text-core)]">
                   {combatant.current_hp}/{combatant.max_hp}
                 </Typography>
               )}
@@ -276,7 +279,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
           </div>
 
           {/* Sprite Panel */}
-          <div className="h-[9.375rem] bg-[var(--bg-surface)]/60 rounded-lg flex items-center justify-center border border-[var(--border-subtle)]/50 relative overflow-hidden">
+          <div className="h-32 bg-[var(--bg-surface)] rounded-control flex items-center justify-center border border-[var(--border-subtle)] relative overflow-hidden">
             <Sprite
               url={combatant.sprite_url}
               name={combatant.name}
@@ -284,39 +287,31 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
               gender={combatant.gender}
               isFainted={isFainted}
               sprites={combatant.sprites}
-              slot="hero"
+              slot="tile"
             />
-            
+
             {/* Visual Tags */}
             <div className="absolute top-1 left-1 flex flex-col gap-0.5 z-15">
               {isYours ? (
-                <Typography component="span" className="bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[10px] font-black px-1 py-0.5 rounded uppercase tracking-wider shadow">
-                  YOURS
-                </Typography>
+                <Tag className="bg-[var(--color-primary)] text-[var(--color-on-primary)]">Yours</Tag>
               ) : isAlly ? (
-                <Typography component="span" className="bg-[var(--bg-surface)] text-[var(--text-core)] text-[10px] font-black px-1 py-0.5 rounded uppercase tracking-wider shadow">
-                  ALLY
-                </Typography>
+                <Tag className="bg-[var(--bg-raised)]">Ally</Tag>
               ) : null}
 
               {queuedAction && (
-                <Typography component="span" className="bg-[var(--color-success)] text-[var(--color-on-success)] text-[10px] font-black px-1 py-0.5 rounded uppercase tracking-wider shadow">
-                  Ready
-                </Typography>
+                <Tag className="bg-[var(--color-success)] text-[var(--color-on-success)]">Ready</Tag>
               )}
             </div>
 
             {isTargeted && (
               // Tint the panel and pin the label to its bottom edge, clear of the sprite.
-              <div className="absolute inset-0 bg-highlight-500/20 flex items-end justify-center pb-1.5">
-                <Typography component="span" className="text-[10px] font-black bg-highlight-400 text-[var(--color-on-condition)] px-2 py-0.5 rounded-full tracking-widest leading-none shadow">
-                  🎯 TARGETED
-                </Typography>
+              <div className="absolute inset-x-0 bottom-0 bg-[var(--color-primary)] text-[var(--color-on-primary)] text-center">
+                <Typography component="span" className="text-label uppercase">Targeted</Typography>
               </div>
             )}
             {/* Action Status Indicator: a bar along the sprite panel's bottom edge, so the card keeps its height */}
             {queuedAction && (
-              <div className="absolute inset-x-0 bottom-0 bg-[var(--bg-panel)]/90 border-t border-[var(--color-success)] pl-2 min-h-11 text-center text-xs font-bold text-[var(--text-core)] flex items-center justify-center gap-1">
+              <div className="absolute inset-x-0 bottom-0 bg-[var(--bg-panel)] border-t border-[var(--color-success)] pl-2 min-h-11 text-meta text-[var(--text-core)] flex items-center justify-center gap-1">
                 <Typography component="span" className="sr-only">Queued:</Typography>
                 <Check size={14} className="text-[var(--color-success)] shrink-0" aria-hidden="true" />
                 <Typography component="span" className="capitalize truncate min-w-0 flex-1 text-left">
@@ -328,7 +323,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                       e.stopPropagation();
                       onCancelAction(combatant.id);
                     }}
-                    className="ml-auto w-12 h-12 shrink-0 flex items-center justify-center hover:bg-[var(--color-danger)]/30 transition-colors cursor-pointer text-[var(--text-core)] border-none"
+                    className="ml-auto w-11 h-11 shrink-0 flex items-center justify-center hover:bg-[var(--color-danger)]/30 transition-colors cursor-pointer text-[var(--text-core)] border-none"
                     title="Cancel Action"
                     aria-label="Cancel queued action"
                   >
@@ -340,33 +335,22 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
           </div>
 
           {/* Status Conditions & Stat Stages */}
-          <div className="flex flex-wrap gap-1 min-h-[16px]">
-            {(combatant.status_conditions || []).map((status) => (
-              <Badge key={status.type} variant="status" className="text-[10px] py-0.5 font-bold uppercase">
-                {status.type.slice(0, 3)}
-              </Badge>
-            ))}
+          <div className="flex flex-wrap gap-1 min-h-5">
+            {(combatant.types || []).map((t) => <TypeBadge key={t} type={t} size="sm" />)}
+            {(combatant.status_conditions || []).map((status) => <StatusTag key={status.type} status={status.type} />)}
             {Object.entries(combatant.stat_stages || {}).map(([stat, stage]) => {
               if (stage === 0) return null;
               const isPos = stage > 0;
               return (
-                <Typography component="span" key={stat}
-                  className={`text-[10px] font-black uppercase px-1 py-0.5 rounded border ${isPos ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/20' : 'bg-ember-600/10 text-ember-400 border-ember-500/20'}`}>
+                <Tag key={stat} className={`tabular-nums ${isPos ? 'text-[var(--color-hp-high)]' : 'text-[var(--color-danger)]'}`}>
                   {stat.substring(0, 3)} {isPos ? `+${stage}` : stage}
-                </Typography>
+                </Tag>
               );
             })}
           </div>
 
           {/* HP Bar */}
-          <div className="space-y-1 pt-0.5">
-            <div className="h-2 w-full bg-[var(--bg-surface)]/60 rounded-full overflow-hidden border border-[var(--border-subtle)]/40 relative shadow-inner">
-              <div
-                className={`h-full rounded-full ${hpPercent > 50 ? 'bg-[var(--color-hp-high)]' : hpPercent > 20 ? 'bg-[var(--color-hp-med)]' : 'bg-[var(--color-hp-low)]'} transition-all duration-300`}
-                style={{ width: `${hpPercent}%` }}
-              />
-            </div>
-          </div>
+          <ProgressBar current={combatant.current_hp} max={combatant.max_hp} />
         </div>
       </Card>
     );
@@ -379,42 +363,32 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
           <MoveLoadError failed={failedMoves} onRetry={retryMoves} />
         </div>
       )}
-      {/* 1. FIELD STATUS HUD (3-Column Top Header) */}
+      {/* 1. FIELD STATUS: label above value, the same three cells as the DM's labelled selects */}
       <div className="grid grid-cols-3 gap-2 flex-shrink-0 px-4 max-w-lg mx-auto w-full">
-        <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center py-1.5 h-16 relative overflow-hidden">
-          <Typography variant="caption" className="text-[10px] uppercase font-black leading-none mb-1.5 tracking-wider">Weather</Typography>
-          <Typography component="span" className="text-xs font-black text-[var(--color-primary)] truncate w-full px-2 leading-none">
-            🌤️ {session?.field_effects?.weather || 'Clear'}
-          </Typography>
-        </Card>
-        <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center py-1.5 h-16 relative overflow-hidden">
-          <Typography variant="caption" className="text-[10px] uppercase font-black leading-none mb-1 tracking-wider">
-            Round {session?.round || 1}
-          </Typography>
-          <Typography component="span" className="text-[10px] font-bold text-highlight-500 px-1.5 py-0.5 rounded max-w-[95%] font-mono uppercase tracking-wide leading-tight">
-            {session?.phase?.replace(/_/g, ' ') || 'PLANNING'}
-          </Typography>
-        </Card>
-        <Card variant="panel" padding="none" className="flex flex-col items-center justify-center text-center py-1.5 h-16 relative overflow-hidden">
-          <Typography variant="caption" className="text-[10px] uppercase font-black leading-none mb-1.5 tracking-wider">Field</Typography>
-          <Typography component="span" className="text-xs font-black text-[var(--color-success)] truncate w-full px-2 leading-none">
-            {session?.field_effects?.trickRoom ? '🌀 Trick Room' : `🌱 ${session?.field_effects?.terrain || 'None'}`}
-          </Typography>
-        </Card>
+        {[
+          { label: 'Weather', value: session?.field_effects?.weather || 'Clear' },
+          { label: `Round ${session?.round || 1}`, value: displayName(String(session?.phase || 'planning').toLowerCase()) },
+          { label: 'Field', value: session?.field_effects?.trickRoom ? 'Trick Room' : (session?.field_effects?.terrain || 'None') },
+        ].map(({ label, value }) => (
+          <Card key={label} variant="panel" padding="sm" className="min-w-0">
+            <Typography component="span" className="block text-label uppercase text-[var(--text-subtle)]">{label}</Typography>
+            <Typography component="span" className="block text-body font-semibold text-[var(--text-core)] break-words">{value}</Typography>
+          </Card>
+        ))}
       </div>
 
       {/* What happened last round (the DM's turn writes last_round_log) */}
       {(session?.last_round_log?.length ?? 0) > 0 && (
         <div className="px-4 max-w-lg mx-auto w-full flex-shrink-0">
-          <Button variant="action" size="sm" fullWidth className="min-h-11 text-xs font-bold" onClick={() => setShowRoundLog(true)}>
-            📜 Round {Math.max(1, (session?.round || 1) - 1)} results
+          <Button variant="action" size="sm" fullWidth onClick={() => setShowRoundLog(true)}>
+            <ScrollText size={16} /> Round {Math.max(1, (session?.round || 1) - 1)} results
           </Button>
         </div>
       )}
       <Modal isOpen={showRoundLog} onClose={() => setShowRoundLog(false)} title={`Round ${Math.max(1, (session?.round || 1) - 1)} results`}>
-        <ol className="space-y-2 font-mono text-xs">
+        <ol className="space-y-2">
           {(session?.last_round_log || []).map((line: string, i: number) => (
-            <li key={i}><Typography component="span" className="text-xs">{line}</Typography></li>
+            <li key={i}><Typography component="span" className="text-body">{line}</Typography></li>
           ))}
         </ol>
       </Modal>
@@ -430,7 +404,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
             .filter(c => c.side === 'opponent')
             .map(c => renderBattlefieldCard(c, false, false))}
           {activeCombatants.filter(c => c.side === 'opponent').length === 0 && (
-            <div className="w-[11.25rem] shrink-0 snap-center text-center py-6 border border-dashed border-[var(--border-subtle)] rounded-2xl opacity-40 italic text-xs flex items-center justify-center bg-[var(--bg-panel)]/40 h-[8.75rem]"><Typography>No active opponents</Typography></div>
+            <Card variant="dashed" padding="md" className="w-[11.25rem] shrink-0 snap-center flex items-center justify-center h-[8.75rem] text-body text-[var(--text-subtle)]"><Typography component="span">No active opponents</Typography></Card>
           )}
         </div>
       </div>
@@ -453,15 +427,15 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
 
       {/* 5. BENCH REPLACEMENT GATED OVERLAY */}
       {isMyPokemonFainted && (
-        <div className="absolute inset-0 bg-[var(--bg-surface)]/90 backdrop-blur-md z-45 flex flex-col items-center justify-center p-6 text-center space-y-4 animate-in fade-in duration-300 rounded-2xl border border-[var(--color-danger)]/30">
+        <div className="absolute inset-0 bg-[var(--bg-surface)] z-45 flex flex-col items-center justify-center p-6 text-center space-y-4 rounded-card border border-[var(--color-danger)]">
           <div className="flex items-center justify-center gap-2 text-[var(--color-danger)]">
             <AlertCircle size={22} />
-            <Typography variant="h3" className="font-extrabold uppercase tracking-wider text-sm">
-              💀 Switch-in Required!
+            <Typography component="h2" className="text-card">
+              Switch-in Required!
             </Typography>
           </div>
-          <Typography variant="body" className="text-xs max-w-xs leading-normal">
-            Your active Pokémon <strong className="text-[var(--color-danger)] font-bold capitalize">{currentFaint.name}</strong> has fainted. Select a benched teammate to deploy:
+          <Typography component="p" className="text-body max-w-xs text-[var(--text-core)]">
+            Your active Pokémon <strong className="font-semibold">{pokemonName({ name: currentFaint.name })}</strong> has fainted. Select a benched teammate to deploy:
           </Typography>
           <div className="flex flex-wrap justify-center gap-3 pt-2 max-h-[50%] overflow-y-auto w-full">
             {myBenchedPokemon.map((b) => (
@@ -470,16 +444,16 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                 variant="action"
                 disabled={b.current_hp <= 0}
                 onClick={() => onResolveReplacement(b.id)}
-                className="p-2.5 bg-[var(--bg-panel)] hover:bg-[var(--bg-surface)] rounded-xl flex flex-col items-center gap-1.5 border border-[var(--border-subtle)] min-w-[6.25rem] cursor-pointer"
+                className="h-auto py-2 flex-col min-w-[6.25rem]"
               >
                 <Sprite url={b.sprite_url} name={b.name} sprites={b.sprites} slot="icon" />
-                <Typography component="span" className="capitalize text-[10px] font-bold">{b.name}</Typography>
-                <Typography component="span" color="subtle" className="text-[10px] font-mono">HP: {b.current_hp}/{b.max_hp}</Typography>
+                <Typography component="span" className="text-body font-semibold">{pokemonName({ name: b.name })}</Typography>
+                <Typography component="span" className="text-meta tabular-nums text-[var(--text-subtle)]">HP {b.current_hp}/{b.max_hp}</Typography>
               </Button>
             ))}
             {myBenchedPokemon.length === 0 && (
-              <Typography variant="body" color="subtle" className="italic text-[var(--text-core)] text-xs">
-                No benched teammates left with HP!
+              <Typography component="p" className="text-body text-[var(--text-subtle)]">
+                No benched teammates have HP left.
               </Typography>
             )}
           </div>
@@ -488,17 +462,15 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
 
       {/* 6. TARGETING FLOATING BANNER (Absolute Overlay) */}
       {targetingInfo.isActive && (
-        <div className="absolute bottom-2 left-2 right-2 max-w-md mx-auto p-3 bg-[var(--bg-panel)] border-2 border-highlight-400 rounded-card shadow-pop flex flex-wrap justify-between items-center gap-2 px-4 animate-in slide-in-from-bottom-2 duration-300 z-30">
+        <div className="absolute bottom-2 left-2 right-2 max-w-md mx-auto p-3 bg-[var(--bg-panel)] border border-[var(--color-primary)] rounded-card shadow-pop flex flex-wrap justify-between items-center gap-2 px-4 z-30">
           {/* min-w keeps the hit allocator's target names readable; the buttons wrap below it on phones */}
           <div className="min-w-[14rem] flex-1">
-            <Typography variant="h4" className="text-[var(--text-core)] font-black text-xs leading-tight uppercase tracking-wider">
-              🎯 Select Target
-            </Typography>
-            <Typography variant="body" className="text-[var(--text-core)] text-xs leading-tight font-medium mt-0.5">
-              Choose targets for <strong className="font-bold capitalize">{targetingInfo.moveName.replace(/-/g, ' ')}</strong>
+            <Typography component="h2" className="text-card text-[var(--text-core)]">Select target</Typography>
+            <Typography component="p" className="text-meta text-[var(--text-subtle)]">
+              Choose targets for <strong className="font-semibold text-[var(--text-core)]">{displayName(targetingInfo.moveName)}</strong>
             </Typography>
             {targetingInfo.hits > 0 && targetingInfo.potentialIds.length > 1 && (
-              <div className="mt-2 bg-[var(--bg-surface)]/80 px-2 py-1.5 rounded-lg">
+              <div className="mt-2">
                 <HitAllocator
                   targets={targetingInfo.potentialIds.map(id => { const c = activeCombatants.find(x => x.id === id); return { id, name: c?.name || c?.species_id || id }; })}
                   allocation={targetingInfo.allocation}
@@ -513,7 +485,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
               variant="action"
               size="sm"
               onClick={handleCancelTargeting}
-              className="px-3 text-xs font-bold min-h-11"
+              
             >
               Cancel
             </Button>
@@ -522,7 +494,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
               size="sm"
               onClick={handleConfirmTargets}
               disabled={!targetsReady}
-              className="px-3 text-xs font-black uppercase tracking-wider min-h-11"
+              
             >
               Confirm ({targetingInfo.selectedIds.length})
             </Button>
@@ -549,19 +521,19 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                 const queuedAction = session?.queued_actions?.[pkmn.id];
                 if (!queuedAction) return null;
                 return (
-                  <div className="p-3 bg-[var(--bg-surface)]/60 border border-[var(--color-success)]/20 rounded-xl flex items-center justify-between gap-4">
+                  <div className="px-3 py-2 bg-[var(--bg-surface)] border border-[var(--color-success)] rounded-control flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <Typography component="span" className="text-[10px] font-black uppercase tracking-wider text-[var(--color-success)] block mb-0.5">
-                        Action Ready
+                      <Typography component="span" className="text-label uppercase text-[var(--text-subtle)] block">
+                        Queued
                       </Typography>
-                      <Typography component="span" className="capitalize font-bold text-xs truncate block text-[var(--text-core)]">
+                      <Typography component="span" className="capitalize text-body font-semibold truncate block text-[var(--text-core)]">
                         {queuedAction.type === 'FIGHT' 
-                          ? `⚔️ Fight: ${queuedAction.moveName?.replace(/-/g, ' ')}` 
+                          ? `Fight: ${queuedAction.moveName?.replace(/-/g, ' ')}` 
                           : queuedAction.type === 'SWITCH' 
-                          ? `🎒 Switch to ${combatants.find(c => c.id === queuedAction.newPokemonId)?.name || 'teammate'}` 
+                          ? `Switch to ${combatants.find(c => c.id === queuedAction.newPokemonId)?.name || 'teammate'}` 
                           : queuedAction.type === 'ITEM' 
-                          ? `💼 Use Item: ${queuedAction.itemKey?.replace(/-/g, ' ')}${queuedAction.itemMove ? ` (${queuedAction.itemMove.replace(/-/g, ' ')})` : ''}` 
-                          : `🏃 Run`}
+                          ? `Use Item: ${queuedAction.itemKey?.replace(/-/g, ' ')}${queuedAction.itemMove ? ` (${queuedAction.itemMove.replace(/-/g, ' ')})` : ''}` 
+                          : `Run`}
                       </Typography>
                     </div>
                     <Button
@@ -570,7 +542,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                       onClick={async () => {
                         await onCancelAction(pkmn.id);
                       }}
-                      className="py-1 px-3 text-xs font-bold uppercase tracking-wider min-h-11"
+                      
                     >
                       Cancel
                     </Button>
@@ -578,32 +550,14 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                 );
               })()}
               {/* Menu Tabs */}
-              <div className="flex gap-1 border-b border-[var(--border-subtle)] pb-2 flex-nowrap overflow-x-auto scrollbar-none">
-                <button
-                  onClick={() => setActiveTab('FIGHT')}
-                  className={`flex-1 min-w-[3.75rem] min-h-11 py-1.5 px-2 text-xs font-bold uppercase rounded-lg transition-colors cursor-pointer border ${activeTab === 'FIGHT' ? 'bg-[var(--color-danger)]/20 text-[var(--text-core)] border-[var(--color-danger)]' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-core)]'}`}
-                >
-                  ⚔️ Fight
-                </button>
-                <button
-                  onClick={() => setActiveTab('POKEMON')}
-                  className={`flex-1 min-w-[4.0625rem] min-h-11 py-1.5 px-2 text-xs font-bold uppercase rounded-lg transition-colors cursor-pointer border ${activeTab === 'POKEMON' ? 'bg-[var(--color-primary)]/20 text-[var(--text-core)] border-[var(--color-primary)]' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-core)]'}`}
-                >
-                  🎒 Party
-                </button>
-                <button
-                  onClick={() => setActiveTab('BAG')}
-                  className={`flex-1 min-w-[3.4375rem] min-h-11 py-1.5 px-2 text-xs font-bold uppercase rounded-lg transition-colors cursor-pointer border ${activeTab === 'BAG' ? 'bg-[var(--color-success)]/20 text-[var(--text-core)] border-[var(--color-success)]' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-core)]'}`}
-                >
-                  💼 Bag
-                </button>
-                <button
-                  onClick={() => setActiveTab('RUN')}
-                  className={`flex-1 min-w-[3.4375rem] min-h-11 py-1.5 px-2 text-xs font-bold uppercase rounded-lg transition-colors cursor-pointer border ${activeTab === 'RUN' ? 'bg-highlight-500/20 text-[var(--text-core)] border-highlight-500' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-core)]'}`}
-                >
-                  🏃 Run
-                </button>
-              </div>
+              <Tabs
+                variant="segmented"
+                aria-label="Command"
+                className="w-full [&>button]:flex-1"
+                value={activeTab || 'FIGHT'}
+                onChange={(t) => setActiveTab(t)}
+                items={[{ value: 'FIGHT', label: 'Fight' }, { value: 'POKEMON', label: 'Party' }, { value: 'BAG', label: 'Bag' }, { value: 'RUN', label: 'Run' }]}
+              />
 
               {/* Tab Content: FIGHT */}
               {activeTab === 'FIGHT' && (

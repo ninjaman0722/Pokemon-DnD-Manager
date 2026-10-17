@@ -12,6 +12,8 @@ import { PCBoxGrid } from '../components/organisms/PCBoxGrid';
 import { TrainerPartyRoster } from '../components/organisms/TrainerPartyRoster';
 import { Card } from '../components/atoms/Card';
 import { Typography } from '../components/atoms/Typography';
+import { Tag } from '../components/atoms/Tag';
+import { SectionHeader } from '../components/molecules/PageHeader';
 import { Button } from '../components/atoms/Button';
 import { SessionLoadError } from '../components/molecules/SessionLoadError';
 import { showAlert } from '../store/zustand/useDialogStore';
@@ -225,13 +227,13 @@ const TrainerBattlePage: React.FC = () => {
       )}
 
       {/* Top Header */}
-      <header className="bg-[var(--bg-panel)]/80 backdrop-blur-xl border-b border-[var(--border-subtle)] py-2.5 px-4 sticky top-0 z-40 flex justify-between items-center shadow-xl shadow-black/40">
+      <header className="bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] py-2 px-4 sticky top-0 z-40 flex justify-between items-center">
         <div>
-          <Typography variant="h2" className="text-lg text-[var(--color-primary)]">
+          <Typography component="h1" className="text-section text-[var(--text-core)]">
             {campaign?.name || "Campaign"}
           </Typography>
-          <Typography variant="caption" className="font-medium mt-0.5 block">
-            {isLive ? <strong className="text-[var(--color-hp-high)] font-bold"><span className="animate-pulse" aria-hidden="true">●</span> LIVE BATTLE</strong> : "Offline Prep"}
+          <Typography component="span" className="text-meta block text-[var(--text-subtle)]">
+            {isLive ? <strong className="font-medium text-[var(--text-core)]"><strong className="text-[var(--color-success)]" aria-hidden="true">●</strong> Live battle</strong> : "Offline prep"}
           </Typography>
         </div>
         <div className="flex items-center gap-1">
@@ -244,13 +246,13 @@ const TrainerBattlePage: React.FC = () => {
             onClick={() => navigate(`/compendium?campaignId=${campaignId}`)}
             title="Open Compendium"
             aria-label="Open Compendium"
-            className="text-[var(--text-subtle)] hover:text-[var(--color-primary)] transition-all cursor-pointer w-11 h-11 flex items-center justify-center"
+            className="text-[var(--text-subtle)] hover:text-[var(--text-core)] hover:bg-[var(--bg-raised)] rounded-control transition-colors cursor-pointer w-11 h-11 flex items-center justify-center"
           >
             <BookOpen size={20} />
           </button>
           <button aria-label="Leave battle" 
             onClick={() => navigate('/')} 
-            className="text-[var(--text-subtle)] hover:text-[var(--color-hp-low)] transition-all cursor-pointer w-11 h-11 flex items-center justify-center"
+            className="text-[var(--text-subtle)] hover:text-[var(--text-core)] hover:bg-[var(--bg-raised)] rounded-control transition-colors cursor-pointer w-11 h-11 flex items-center justify-center"
           >
             <LogOut size={20} />
           </button>
@@ -281,9 +283,7 @@ const TrainerBattlePage: React.FC = () => {
         {activeTab === 'PARTY' && (
           <ErrorBoundary>
             <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
-              <Typography variant="h3" className="flex items-center gap-2 mb-2">
-                <Swords className="text-[var(--color-primary)]" /> Active Party
-              </Typography>
+              <SectionHeader title="Party" count={`${trainerParty.length} of 6`} />
               <TrainerPartyRoster
                 trainer={myTrainer}
                 trainerParty={trainerParty}
@@ -317,9 +317,9 @@ const TrainerBattlePage: React.FC = () => {
               {/* Players may always see their PC (trainers are readable); firestore.rules lets them write pc_boxes only
                   while the campaign's canOrganizeBox isn't false, so then the boxes are view-only */}
               {campaign?.permissions?.canOrganizeBox === false && (
-                <Card variant="ghost" className="flex items-center gap-3 mb-3 p-3" elevation={1}>
-                  <Box size={20} className="shrink-0" aria-hidden />
-                  <Typography variant="body" className="text-sm">View only: the DM has turned off box organisation for this campaign.</Typography>
+                <Card variant="well" padding="sm" className="flex items-center gap-3 mb-3">
+                  <Box size={20} className="shrink-0 text-[var(--text-subtle)]" aria-hidden />
+                  <Typography component="p" className="text-body text-[var(--text-core)]">View only: the DM has turned off box organisation for this campaign.</Typography>
                 </Card>
               )}
               <PCBoxGrid
@@ -340,33 +340,25 @@ const TrainerBattlePage: React.FC = () => {
         {activeTab === 'PROFILE' && (
           <ErrorBoundary>
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
-              <Card variant="panel" padding="lg" className="relative overflow-hidden" elevation={1}>
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="w-16 h-16 bg-[var(--bg-surface)] shadow-inner rounded-full flex items-center justify-center border-2 border-[var(--border-subtle)]">
-                    <User size={32} className="text-[var(--text-subtle)]" aria-hidden />
-                  </div>
-                  <div>
-                    <Typography variant="h2">{myTrainer.name}</Typography>
-                    <Typography variant="label" className="bg-[var(--color-primary)]/20 text-[var(--color-primary)] border border-[var(--color-primary)]/50 px-2 py-0.5 rounded mt-1 inline-block">
-                      {myTrainer.role}
-                    </Typography>
+              <Card variant="panel" padding="lg">
+                <div className="flex items-center gap-3 mb-6">
+                  <Typography component="span" aria-hidden="true" className="flex items-center justify-center size-12 shrink-0 rounded-full bg-[var(--bg-raised)] text-section text-[var(--text-core)]">
+                    {myTrainer.name.charAt(0).toUpperCase()}
+                  </Typography>
+                  <div className="min-w-0">
+                    <Typography component="h2" className="text-title max-sm:text-2xl text-[var(--text-core)] break-words">{myTrainer.name}</Typography>
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      <Tag>{myTrainer.role || 'Trainer'}</Tag>
+                      <Tag className="tabular-nums">₽ {myTrainer.money.toLocaleString()}</Tag>
+                    </div>
                   </div>
                 </div>
 
-                <Card variant="surface" padding="md" className="flex justify-between items-center mb-6" elevation={1}>
-                  <Typography variant="label">Wallet</Typography>
-                  <Typography variant="h3" className="font-mono text-[var(--color-hp-med)]">₽ {myTrainer.money.toLocaleString()}</Typography>
-                </Card>
-
-                <div>
-                  <Typography variant="label" className="mb-3 border-b border-[var(--border-subtle)] pb-2 block">Gym Badges</Typography>
-                  <div className="grid grid-cols-4 gap-4">
-                    {Array.from({ length: 8 }).map((_, i) => (
-                      <div key={i} role="img" aria-label={`Badge ${i + 1}: not earned yet`} className="aspect-square bg-[var(--bg-surface)] shadow-inner rounded-full border-2 border-dashed border-[var(--text-subtle)] flex items-center justify-center">
-                        <Typography component="span" className="text-lg font-bold text-[var(--text-subtle)]" aria-hidden>?</Typography>
-                      </div>
-                    ))}
-                  </div>
+                <SectionHeader title="Gym badges" count="0 of 8" as="h3" />
+                <div className="grid grid-cols-4 gap-3">
+                  {Array.from({ length: 8 }).map((_, i) => (
+                    <div key={i} role="img" aria-label={`Badge ${i + 1}: not earned yet`} className="aspect-square rounded-card border border-dashed border-[var(--border-subtle)]" />
+                  ))}
                 </div>
               </Card>
             </div>
@@ -376,7 +368,7 @@ const TrainerBattlePage: React.FC = () => {
       </main>
 
       {/* Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 left-0 w-full bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] pb-safe z-50">
+      <nav className="fixed bottom-0 left-0 w-full bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] pb-safe z-50">
         <div className="max-w-lg mx-auto flex">
           {[
             ...(isLive ? [{ id: 'BATTLE' as const, icon: Swords, label: 'Battle' }] : []),
@@ -391,12 +383,11 @@ const TrainerBattlePage: React.FC = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`relative flex-1 py-3 flex flex-col items-center gap-1 transition-colors ${isActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex-1 min-h-14 py-2 flex flex-col items-center justify-center gap-0.5 transition-colors ${isActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
               >
-                <Icon size={24} className={isActive ? 'drop-shadow-[var(--shadow-card)]' : ''} />
-                <Typography variant="label" className="!opacity-100">{tab.label}</Typography>
-                {/* Active Indicator Bar */}
-                <div className={`absolute top-0 w-8 h-1 rounded-b-full transition-colors ${isActive ? 'bg-[var(--color-primary)] shadow-[var(--shadow-card)]' : 'bg-transparent'}`} />
+                <Icon size={22} />
+                <Typography component="span" className={`text-meta ${isActive ? 'font-semibold' : ''}`}>{tab.label}</Typography>
               </button>
             );
           })}

@@ -191,7 +191,7 @@ describe('TrainerBattlePage Integration', () => {
     expect(screen.getByText('Indigo Plateau')).toBeDefined();
     
     // Check LIVE BATTLE tag
-    expect(screen.getByText(/LIVE BATTLE/)).toBeDefined();
+    expect(screen.getByText(/Live battle/)).toBeDefined();
     
     // Click Party Tab to view active party
     fireEvent.click(screen.getByRole('button', { name: /Party/i }));
@@ -265,7 +265,7 @@ describe('TrainerBattlePage Integration', () => {
     fireEvent.click(screen.getByTestId('combatant-card-p1'));
 
     // Open Run tab
-    fireEvent.click(screen.getByRole('button', { name: /Run/i }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Run' }));
 
     // Click Flee
     fireEvent.click(screen.getByRole('button', { name: /Confirm Flee/i }));
@@ -314,7 +314,7 @@ describe('TrainerBattlePage Integration', () => {
     fireEvent.click(screen.getByTestId('combatant-card-p1'));
 
     // We should see "Action Ready" banner in the modal
-    expect(screen.getByText('Action Ready')).toBeDefined();
+    expect(screen.getByText('Queued')).toBeDefined();
 
     // Click Cancel button in the modal
     fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));

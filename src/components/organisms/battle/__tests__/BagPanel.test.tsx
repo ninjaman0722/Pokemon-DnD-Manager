@@ -30,7 +30,7 @@ describe('BagPanel move picker', () => {
     expect(onUse).not.toHaveBeenCalled();
     expect(screen.getByTestId('bag-move-picker')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Thunderbolt.*PP 3\/15/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /quick attack.*PP 30\/30/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /quick attack.*PP 30\/30/i })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Thunderbolt/ }));
     expect(onUse).toHaveBeenCalledWith('ether', 'p1', 'Thunderbolt');
   });
