@@ -1,9 +1,7 @@
 import { useState, useEffect } from 'react';
 import ErrorBoundary from '../components/common/ErrorBoundary';
 import { useParams, useNavigate } from 'react-router-dom';
-import { 
-  Activity, Loader2
-} from 'lucide-react';
+import { ChevronRight, Loader2 } from 'lucide-react';
 import { subscribeToDocument, updateSession, updatePokemon } from '../firebase/db';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
 import type { PokemonInstance, Trainer } from '../schema';
@@ -19,6 +17,8 @@ import { CatchAssistantModal } from '../components/organisms/battle/CatchAssista
 import { BattleActionLog } from '../components/organisms/battle/BattleActionLog';
 import { FieldControls } from '../components/organisms/battle/FieldControls';
 import { Button } from '../components/atoms/Button';
+import { Card } from '../components/atoms/Card';
+import { displayName, pokemonName } from '../utils/slug';
 import { SessionLoadError } from '../components/molecules/SessionLoadError';
 import { MoveLoadError } from '../components/molecules/MoveLoadError';
 import { useMoveDetails } from '../hooks/useMoveDetails';
@@ -467,146 +467,101 @@ export default function DMBattlePage() {
 
   const activeTimelineList = turnOrderList;
 
+  // The page fills the window under the 65px campaign nav, so only the battlefield and log scroll (the whole page used to scroll too).
   return (
-    <div className="flex flex-col h-[100dvh] bg-[var(--bg-surface)] text-[var(--text-core)] font-sans overflow-hidden">
+    <div className="flex flex-col h-[calc(100dvh-4.0625rem)] bg-[var(--bg-surface)] text-[var(--text-core)] overflow-hidden">
       
-      {/* 1. GLOBAL FIELD DASHBOARD (TOP BAR) */}
-      <div className="h-16 bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] flex justify-between items-center px-4 shrink-0 shadow-md relative z-20">
-        
+      {/* 1. FIELD DASHBOARD (TOP BAR): it wraps on phones instead of overlapping (selects, then round + resolve). */}
+      <div className="bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] flex flex-wrap items-center gap-2 px-3 sm:px-4 py-2 shrink-0 relative z-20">
         <FieldControls session={session} allWeather={allWeather} allTerrain={allTerrain} allRooms={allRooms} onChange={handleGlobalStateChange} />
 
-        {/* Right: Actions Resolvers */}
-        <div className="flex items-center gap-4 animate-in fade-in duration-300">
-          <Button 
-            variant="primary"
-            onClick={() => setShowResolutionModal(true)}
-            disabled={activeCombatants.length === 0 || Object.keys(session?.queued_actions || {}).length === 0 || queuedMovesUnloaded}
-            className={`px-5 py-2.5 text-xs font-bold bg-gradient-to-r from-alert-600 via-ember-500 to-alert-600 border-none hover:from-alert-500 hover:to-ember-500 text-white shadow-md relative overflow-hidden group uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-all duration-300 ${
-              allActionsQueued 
-                ? 'animate-pulse ring-2 ring-[var(--color-danger)] shadow-[var(--shadow-card)] border-[var(--color-danger)] scale-[1.02]' 
-                : 'opacity-85 hover:opacity-100'
-            }`}
-          >
-            <Typography component="span" >Resolve Round Actions ⚔️</Typography>
-            <Typography component="span" className="text-[10px] bg-[var(--bg-surface)]/40 px-1.5 py-0.5 rounded font-mono font-normal">
-              {Object.keys(session?.queued_actions || {}).length}/{activeCombatants.length}
-            </Typography>
-          </Button>
-        </div>
-
+        <Button
+          variant={allActionsQueued ? 'primary' : 'action'}
+          onClick={() => setShowResolutionModal(true)}
+          disabled={activeCombatants.length === 0 || Object.keys(session?.queued_actions || {}).length === 0 || queuedMovesUnloaded}
+          className="ml-auto"
+        >
+          Resolve round
+          <Typography component="span" className="text-meta tabular-nums" aria-label={`${Object.keys(session?.queued_actions || {}).length} of ${activeCombatants.length} actions queued`}>
+            {Object.keys(session?.queued_actions || {}).length}/{activeCombatants.length}
+          </Typography>
+        </Button>
       </div>
 
       {/* Below lg the combat log sits under the battlefield instead of squeezing it to a sliver. */}
       <div className="flex flex-col lg:flex-row flex-1 overflow-hidden relative">
-        
+
         {/* 2. THE ACTIVE BATTLEFIELD (CENTER STAGE) */}
         <div className="flex-1 min-h-0 flex flex-col lg:h-full bg-[var(--bg-surface)] p-3 sm:p-6 overflow-y-auto custom-scrollbar">
-          
+
           <MoveLoadError failed={failedMoves} onRetry={retryMoves} />
 
-          {/* VTT Interactive Targeting Banner */}
+          {/* Targeting: pick the move's target(s) on the cards below */}
           {targetingInfo.isActive && (
-            <div className="mb-6 p-4 bg-gradient-to-r from-highlight-600/90 via-star-500/90 to-highlight-600/90 border-2 border-highlight-400 backdrop-blur-md rounded-2xl shadow-[var(--shadow-card)] flex justify-between items-center px-6 max-w-7xl mx-auto w-full animate-in fade-in slide-in-from-top-4 duration-300 relative z-30 flex-wrap gap-4">
-              <div className="flex items-center gap-3 flex-wrap">
-                <Typography component="span" className="flex h-3 w-3 relative">
-                  <strong className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--color-danger)] opacity-75"></strong>
-                  <strong className="relative inline-flex rounded-full h-3 w-3 bg-[var(--color-danger)]"></strong>
+            <Card variant="panel" padding="md" className="mb-6 border-[var(--color-primary)] max-w-7xl mx-auto w-full relative z-30 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <Typography component="h2" className="text-card text-[var(--text-core)]">
+                  Targeting Mode: pick target(s) for <strong className="font-semibold text-[var(--color-primary)]">{displayName(targetingInfo.moveName)}</strong>
                 </Typography>
-                <Typography variant="h3" className="text-[var(--text-core)] font-extrabold tracking-wide uppercase text-sm md:text-base flex items-center gap-2">
-                  🎯 Targeting Mode: Select Target(s) for <strong className="underline decoration-2 decoration-alert-600 capitalize font-black">{targetingInfo.moveName.replace(/-/g, ' ')}</strong>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant="ghost" onClick={handleCancelTargeting}>Cancel</Button>
+                  <Button variant="primary" onClick={handleConfirmTargets} disabled={!targetsReady}>
+                    Confirm Targets ({targetingInfo.hits > 0 ? `${allocatedHits(targetingInfo.allocation)}/${targetingInfo.hits}` : targetingInfo.selectedIds.length})
+                  </Button>
+                </div>
+              </div>
+              {targetingInfo.hits > 0 && (
+                <Typography component="p" className="text-body text-[var(--text-subtle)]">
+                  {targetingInfo.minHits === targetingInfo.maxHits
+                    ? `Hits: ${targetingInfo.hits}`
+                    : `Hits rolled at execution: ${hitCountChoices(targetingInfo.minHits, targetingInfo.maxHits).map(c => c.label).join(' · ')}. Split all ${targetingInfo.maxHits}: if fewer land, the last target loses hits first (re-split in the turn preview).`}
                 </Typography>
-                {targetingInfo.hits > 0 && (
-                  <div className="flex items-center gap-2 bg-[var(--bg-surface)]/40 px-3 py-1.5 rounded-xl border border-white/10 shrink-0">
-                    <Typography component="span" className="text-[11px] font-bold text-[var(--text-core)] uppercase tracking-wider">{targetingInfo.minHits === targetingInfo.maxHits
-                      ? `Hits: ${targetingInfo.hits}`
-                      : `Hits rolled at execution: ${hitCountChoices(targetingInfo.minHits, targetingInfo.maxHits).map(c => c.label).join(' · ')}. Split all ${targetingInfo.maxHits}: if fewer land, the last target loses hits first (re-split in the turn preview).`}</Typography>
-                  </div>
-                )}
-                {targetingInfo.hits > 0 && targetingInfo.potentialIds.length > 1 && (
-                  <div className="bg-[var(--bg-surface)]/80 px-3 py-2 rounded-xl w-full sm:w-80">
-                    <HitAllocator
-                      targets={targetingInfo.potentialIds.map(id => { const c = combatants.find(x => x.id === id); return { id, name: c?.name || c?.species_id || id }; })}
-                      allocation={targetingInfo.allocation}
-                      total={targetingInfo.hits}
-                      onChange={setAllocation}
-                    />
-                  </div>
-                )}
-              </div>
-              <div className="flex gap-3 items-center flex-wrap">
-                {/* Quick Selection Helpers for Multi-Target Moves */}
-                {!SINGLE_TARGET_TYPES.includes(targetingInfo.targetType) && targetingInfo.hits === 0 && (
-                  <div className="flex gap-1.5 bg-[var(--bg-surface)]/45 px-2.5 py-1 rounded-xl border border-white/5 shrink-0 items-center">
-                    <Typography component="span" className="text-[10px] font-extrabold text-[var(--text-core)] uppercase tracking-wider mr-1">Quick Select:</Typography>
-                    {targetingInfo.potentialIds.some(id => {
-                      const c = combatants.find(x => x.id === id);
+              )}
+              {targetingInfo.hits > 0 && targetingInfo.potentialIds.length > 1 && (
+                <div className="w-full sm:w-80">
+                  <HitAllocator
+                    targets={targetingInfo.potentialIds.map(id => { const c = combatants.find(x => x.id === id); return { id, name: c?.name || c?.species_id || id }; })}
+                    allocation={targetingInfo.allocation}
+                    total={targetingInfo.hits}
+                    onChange={setAllocation}
+                  />
+                </div>
+              )}
+              {/* Quick selection for multi-target moves */}
+              {!SINGLE_TARGET_TYPES.includes(targetingInfo.targetType) && targetingInfo.hits === 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Typography component="span" className="text-label uppercase text-[var(--text-subtle)] mr-1">Quick select</Typography>
+                  {targetingInfo.potentialIds.some(id => {
+                    const c = combatants.find(x => x.id === id);
+                    const attacker = combatants.find(x => x.id === targetingInfo.attackerId);
+                    return c && attacker && c.side !== attacker.side;
+                  }) && (
+                    <Button variant="action" size="sm" onClick={() => {
                       const attacker = combatants.find(x => x.id === targetingInfo.attackerId);
-                      return c && attacker && c.side !== attacker.side;
-                    }) && (
-                      <button 
-                        onClick={() => {
-                          const attacker = combatants.find(x => x.id === targetingInfo.attackerId);
-                          if (!attacker) return;
-                          const opponentIds = combatants
-                            .filter(c => c.side !== attacker.side && c.current_hp > 0 && targetingInfo.potentialIds.includes(c.id))
-                            .map(c => c.id);
-                          setSelected(opponentIds);
-                        }}
-                        className="!py-1 !px-2.5 min-h-11 text-[10px] font-black uppercase tracking-wider bg-[var(--bg-surface)] text-white hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer rounded transition-all shadow-sm"
-                      >
-                        All Opponents
-                      </button>
-                    )}
-                    {targetingInfo.potentialIds.some(id => {
-                      const c = combatants.find(x => x.id === id);
+                      if (!attacker) return;
+                      setSelected(combatants
+                        .filter(c => c.side !== attacker.side && c.current_hp > 0 && targetingInfo.potentialIds.includes(c.id))
+                        .map(c => c.id));
+                    }}>All opponents</Button>
+                  )}
+                  {targetingInfo.potentialIds.some(id => {
+                    const c = combatants.find(x => x.id === id);
+                    const attacker = combatants.find(x => x.id === targetingInfo.attackerId);
+                    return c && attacker && c.side === attacker.side;
+                  }) && (
+                    <Button variant="action" size="sm" onClick={() => {
                       const attacker = combatants.find(x => x.id === targetingInfo.attackerId);
-                      return c && attacker && c.side === attacker.side;
-                    }) && (
-                      <button 
-                        onClick={() => {
-                          const attacker = combatants.find(x => x.id === targetingInfo.attackerId);
-                          if (!attacker) return;
-                          const allyIds = combatants
-                            .filter(c => c.side === attacker.side && c.current_hp > 0 && targetingInfo.potentialIds.includes(c.id))
-                            .map(c => c.id);
-                          setSelected(allyIds);
-                        }}
-                        className="!py-1 !px-2.5 min-h-11 text-[10px] font-black uppercase tracking-wider bg-[var(--bg-surface)] text-white hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer rounded transition-all shadow-sm"
-                      >
-                        All Allies
-                      </button>
-                    )}
-                    <button 
-                      onClick={() => setSelected([...targetingInfo.potentialIds])}
-                      className="!py-1 !px-2.5 min-h-11 text-[10px] font-black uppercase tracking-wider bg-[var(--bg-surface)] text-white hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer rounded transition-all shadow-sm"
-                    >
-                      Select All
-                    </button>
-                    <button 
-                      onClick={() => setSelected([])}
-                      className="!py-1 !px-2.5 min-h-11 text-[10px] font-black uppercase tracking-wider bg-[var(--color-danger)]/80 hover:bg-[var(--color-danger)] text-white border border-[var(--color-danger)]/40 cursor-pointer rounded transition-all shadow-sm"
-                    >
-                      Clear
-                    </button>
-                  </div>
-                )}
-                <Button 
-                  variant="action" 
-                  onClick={handleCancelTargeting} 
-                  className="!py-2 !px-4 text-xs font-bold bg-[var(--bg-surface)] hover:bg-[var(--bg-surface)] text-white border-[var(--border-subtle)] cursor-pointer"
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  variant="primary" 
-                  onClick={handleConfirmTargets}
-                  disabled={!targetsReady}
-                  className="!py-2 !px-5 text-xs font-extrabold bg-[var(--color-danger)] hover:bg-[var(--color-danger)] text-white shadow-md disabled:opacity-50 cursor-pointer uppercase tracking-widest border border-[var(--color-danger)] animate-pulse"
-                >
-                  Confirm Targets ({targetingInfo.hits > 0 ? `${allocatedHits(targetingInfo.allocation)}/${targetingInfo.hits}` : targetingInfo.selectedIds.length})
-                </Button>
-              </div>
-            </div>
+                      if (!attacker) return;
+                      setSelected(combatants
+                        .filter(c => c.side === attacker.side && c.current_hp > 0 && targetingInfo.potentialIds.includes(c.id))
+                        .map(c => c.id));
+                    }}>All allies</Button>
+                  )}
+                  <Button variant="action" size="sm" onClick={() => setSelected([...targetingInfo.potentialIds])}>Select all</Button>
+                  <Button variant="ghost" size="sm" onClick={() => setSelected([])}>Clear</Button>
+                </div>
+              )}
+            </Card>
           )}
 
           {/* Bench Replacement Wizard (Pauses Battle Selection) */}
@@ -617,100 +572,62 @@ export default function DMBattlePage() {
             const fainted = combatants.find(c => c.id === currentFaint.pokemonId);
             const replacements = benchedCombatants.filter(b => b.side === currentFaint.side && b.current_hp > 0 && (!fainted || benchCanReplace(fainted, b)));
             return (
-              <div className="mb-6 p-6 bg-[var(--bg-surface)]/90 border-2 border-[var(--color-danger)]/50 backdrop-blur-md rounded-2xl text-center max-w-7xl mx-auto w-full space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
-                <Typography variant="h3" className="text-[var(--color-danger)] font-extrabold flex items-center justify-center gap-2">
-                  💀 Bench Switch-in Required!
+              <Card variant="panel" padding="md" className="mb-6 border-[var(--color-danger)] max-w-7xl mx-auto w-full space-y-3">
+                <Typography component="h2" className="text-card text-[var(--text-core)]">Switch-in required</Typography>
+                <Typography component="p" className="text-body text-[var(--text-subtle)]">
+                  <strong className="font-semibold text-[var(--text-core)]">{pokemonName({ name: currentFaint.name })}</strong> has fainted. Pick a benched teammate to send in:
                 </Typography>
-                <Typography variant="body" className="text-sm">
-                  Trainer Pokémon <strong className="text-[var(--color-danger)] font-black capitalize">{currentFaint.name}</strong> has fainted. Select a benched teammate to deploy to the field:
-                </Typography>
-                <div className="flex flex-wrap justify-center gap-4 pt-2">
-                  {replacements
-                    .map(b => (
-                      <Button
-                        key={b.id}
-                        variant="action"
-                        onClick={() => handleResolveReplacement(b.id)}
-                        className="p-4 bg-[var(--bg-surface)] hover:bg-[var(--bg-surface)] rounded-xl flex flex-col items-center gap-2 border border-[var(--border-subtle)] min-w-[8.75rem] cursor-pointer"
-                      >
-                        <Sprite url={b.sprite_url} name={b.name} sprites={b.sprites} slot="icon" />
-                        <Typography component="span" className="capitalize text-xs font-bold">{b.name}</Typography>
-                        {b.original_trainer && (
-                          <Typography component="span" className="text-[9px] text-[var(--color-primary)] font-black uppercase bg-[var(--color-primary)]/40 px-1.5 py-0.5 rounded border border-[var(--color-primary)]/20 tracking-wider">
-                            Owner: {b.original_trainer}
-                          </Typography>
-                        )}
-                        <Typography component="span" className="text-[10px] opacity-60 font-mono">HP: {b.current_hp}/{b.max_hp}</Typography>
-                      </Button>
-                    ))}
+                <div className="flex flex-wrap gap-2">
+                  {replacements.map(b => (
+                    <Button key={b.id} variant="action" onClick={() => handleResolveReplacement(b.id)} className="!justify-start h-auto py-2">
+                      <Sprite url={b.sprite_url} name={b.name} sprites={b.sprites} slot="icon" />
+                      <div className="flex flex-col items-start text-left">
+                        <Typography component="span" className="text-body font-semibold">{pokemonName({ name: b.name })}</Typography>
+                        <Typography component="span" className="text-meta tabular-nums text-[var(--text-subtle)]">HP {b.current_hp}/{b.max_hp}{b.original_trainer ? ` · ${b.original_trainer}` : ''}</Typography>
+                      </div>
+                    </Button>
+                  ))}
                   {replacements.length === 0 && (
-                    <Typography variant="body" color="subtle" className="italic text-[var(--text-core)]">
-                      No benched teammates left with HP!
-                    </Typography>
+                    <Typography component="p" className="text-body text-[var(--text-subtle)]">No benched teammates have HP left.</Typography>
                   )}
                 </div>
-              </div>
+              </Card>
             );
           })()}
 
-          {/* Horizontal Turn Order Timeline & Playback Controller */}
+          {/* Turn order: on phones the chips get their own scrolling line under the label (they were clipped) */}
           {session.phase !== 'REPLACEMENT' && activeTimelineList.length > 0 && (
             <ErrorBoundary>
-              <div className="mb-6 max-w-7xl mx-auto w-full flex flex-col gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
-              
-              {/* Timeline Container */}
-              <div className="p-3 bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-2xl shadow-inner flex items-center justify-between gap-4 w-full">
-                <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-core)] uppercase tracking-widest pl-2">
-                  <Activity size={14} className="opacity-50" />
-                  <Typography component="span" >Turn Order Timeline</Typography>
-                </div>
-                <div className="flex items-center gap-2 flex-1 justify-center overflow-x-auto py-1 custom-scrollbar scrollbar-none">
+              <Card variant="panel" padding="sm" className="mb-6 max-w-7xl mx-auto w-full flex flex-col lg:flex-row lg:items-center gap-2">
+                <Typography component="h2" className="text-label uppercase text-[var(--text-subtle)] shrink-0 px-1">Turn order</Typography>
+                <ol className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 min-w-0 lg:flex-1">
                   {activeTimelineList.map((c: any, i: number) => {
                     const queuedAction = session?.queued_actions?.[c.id];
-                    
                     return (
-                      <div key={`timeline-${c.id}`} className="flex items-center gap-2 shrink-0">
-                        {i > 0 && (
-                          <Typography component="span" className="text-[var(--text-core)] font-bold mx-1">➔</Typography>
-                        )}
-                        <div 
-                          className={`flex items-center gap-2 px-3 py-1.5 rounded-full border-2 transition-all duration-300 relative ${
-                            c.side === 'player'
-                              ? 'border-[var(--color-primary)]/30 bg-[var(--color-primary)]/10 text-[var(--color-primary)] hover:border-[var(--color-primary)]/50'
-                              : 'border-[var(--color-danger)]/30 bg-[var(--color-danger)]/10 text-[var(--color-danger)] hover:border-[var(--color-danger)]/50'
-                          }`}
+                      <li key={`timeline-${c.id}`} className="flex items-center gap-1.5 shrink-0">
+                        {i > 0 && <ChevronRight size={14} className="text-[var(--text-subtle)]" aria-hidden="true" />}
+                        <div
+                          className={`flex items-center gap-1.5 h-9 pl-1 pr-2.5 rounded-control border bg-[var(--bg-surface)] ${c.side === 'player' ? 'border-[var(--color-primary)]' : 'border-[var(--color-danger)]'}`}
                           title={`${c.name} - Initiative Speed Score: ${session?.turn_order?.find((t: any) => t.id === c.id)?.initiative || 0}`}
                         >
-                          {/* Avatar */}
-                          <div className="w-6 h-6 bg-[var(--bg-surface)] rounded-full border border-[var(--border-subtle)] flex items-center justify-center overflow-hidden shrink-0">
-                            <Sprite url={c.sprite_url} name={c.name} isShiny={c.is_shiny} gender={c.gender} sprites={c.sprites} slot="icon" />
-                          </div>
-                          {/* Info */}
-                          <Typography component="span" className="capitalize text-xs font-black truncate max-w-[5rem]">
-                            {c.name}
-                          </Typography>
-                          {/* Queued State Badge */}
-                          {queuedAction ? (
-                            <Typography component="span" className="w-2 h-2 rounded-full bg-[var(--color-success)] animate-pulse" title="Move Queued" />
-                          ) : (
-                            <Typography component="span" className="w-2 h-2 rounded-full bg-highlight-500" title="Awaiting action" />
-                          )}
+                          <Sprite url={c.sprite_url} name={c.name} isShiny={c.is_shiny} gender={c.gender} sprites={c.sprites} slot="icon" />
+                          <Typography component="span" className="text-meta text-[var(--text-core)] truncate max-w-24">{pokemonName({ name: c.name })}</Typography>
+                          <Typography
+                            component="span"
+                            className={`size-2 rounded-full ${queuedAction ? 'bg-[var(--color-success)]' : 'bg-[var(--border-subtle)]'}`}
+                            title={queuedAction ? 'Move Queued' : 'Awaiting action'}
+                            aria-label={queuedAction ? 'Move queued' : 'Awaiting action'}
+                          />
                         </div>
-                      </div>
+                      </li>
                     );
                   })}
-                </div>
-                <div className="text-xs text-[var(--text-subtle)] font-mono tracking-wider uppercase pr-2 shrink-0">
-                  Round {session.round || 1}
-                </div>
-              </div>
-
-
-            </div>
+                </ol>
+              </Card>
             </ErrorBoundary>
           )}
 
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 h-full max-w-7xl mx-auto w-full">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 max-w-7xl mx-auto w-full">
             
             {(['player', 'opponent'] as const).map(side => (
               <BattleSideColumn

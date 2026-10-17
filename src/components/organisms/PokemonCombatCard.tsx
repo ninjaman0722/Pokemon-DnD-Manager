@@ -1,10 +1,13 @@
 'use client';
 
-import { X } from 'lucide-react';
+import { CircleDot, SlidersHorizontal, Swords, X } from 'lucide-react';
 import type React from 'react';
 import { startTransition, useOptimistic, useState } from 'react';
 import type { PokemonInstance, StatusCondition } from '../../schema';
-import { Badge } from '../atoms/Badge';
+import { Tag } from '../atoms/Tag';
+import { StatusTag } from '../atoms/StatusTag';
+import { TypeBadge } from '../atoms/TypeBadge';
+import { ProgressBar } from '../atoms/ProgressBar';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
 import { Sprite } from '../atoms/PokemonSprite';
@@ -12,7 +15,7 @@ import { Typography } from '../atoms/Typography';
 import { CombatantManagePanel } from './battle/CombatantManagePanel';
 import { CombatantActionMenu } from './battle/CombatantActionMenu';
 import { benchCanReplace } from '../../engine/battleSetup';
-import { STATUS_COLORS } from '../../utils/constants';
+import { displayName, pokemonName } from '../../utils/slug';
 
 // This is an extended interface specifically for the VTT Combatant
 export interface Combatant extends PokemonInstance {
@@ -90,7 +93,6 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 	);
 
 	const isFainted = optimisticHp === 0;
-	const hpPercent = (optimisticHp / combatant.max_hp) * 100;
 
 	const [showStatusMenu, setShowStatusMenu] = useState(false);
 	const [showActionMenu, setShowActionMenu] = useState(false);
@@ -102,35 +104,25 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 
 	if (isBenched) {
 		return (
-			<Card padding="none"
-				className="opacity-70 border-dashed border-[var(--border-subtle)] bg-[var(--bg-panel)]/40 p-2.5 flex items-center justify-between gap-4 w-full" elevation={1}>
-				<div className="flex items-center gap-3">
-					<div className="w-10 h-10 bg-[var(--bg-surface)] rounded border border-[var(--border-subtle)] flex items-center justify-center grayscale shrink-0">
-						<Sprite
-							url={combatant.sprite_url}
-							name={combatant.name}
-							isShiny={combatant.is_shiny}
-							gender={combatant.gender}
-							sprites={combatant.sprites}
-							slot="icon"
-						/>
+			<Card variant="well" padding="sm" className="flex items-center gap-3 w-full min-h-14">
+				<Sprite
+					url={combatant.sprite_url}
+					name={combatant.name}
+					isShiny={combatant.is_shiny}
+					gender={combatant.gender}
+					sprites={combatant.sprites}
+					isFainted={combatant.current_hp <= 0}
+					slot="icon"
+				/>
+				<div className="min-w-0 flex-1">
+					<div className="text-body font-semibold text-[var(--text-core)] truncate">
+						{pokemonName({ name: combatant.name || combatant.species_id })} <Typography component="span" className="text-meta tabular-nums text-[var(--text-subtle)]">Lv {combatant.level}</Typography>
 					</div>
-					<div>
-						<Typography variant="body" className="capitalize text-xs font-bold leading-tight">
-							{combatant.name || combatant.species_id} <strong className="opacity-60 text-[10px] font-normal">Lv. {combatant.level}</strong>
-						</Typography>
-						<Typography variant="caption" className="text-[10px] text-[var(--text-subtle)]">
-							HP: {combatant.current_hp}/{combatant.max_hp} • BENCHED
-						</Typography>
-						{combatant.original_trainer && (
-							<Typography variant="caption" className="text-[10px] font-black text-[var(--color-primary)] block mt-0.5 uppercase tracking-wide">
-								Owner: {combatant.original_trainer}
-							</Typography>
-						)}
-					</div>
+					<Typography component="p" className="text-meta tabular-nums text-[var(--text-subtle)]">
+						HP {combatant.current_hp}/{combatant.max_hp} · Benched
+					</Typography>
 				</div>
-				{/* Removed Deploy Button: deployment should be locked to structured format slots */}
-				<div className="flex gap-2" />
+				{combatant.original_trainer && <Tag>{combatant.original_trainer}</Tag>}
 			</Card>
 		);
 	}
@@ -176,24 +168,26 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 		}
 	};
 
+	const sideBorder = combatant.side === 'player' ? 'border-[var(--color-primary)]' : 'border-[var(--color-danger)]';
+	const queuedText = queuedAction
+		? queuedAction.type === 'FIGHT' ? `Fight · ${displayName(queuedAction.moveName || '')}` : displayName(String(queuedAction.type).toLowerCase())
+		: null;
+
 	return (
 		<Card data-testid={`combatant-card-${combatant.name}`}
 			padding="none"
-			className={`overflow-visible transition-all relative ${isMenuOpen ? 'z-40' : ''} ${isFainted
-				? 'opacity-60 grayscale'
+			// Side colour is the one stripe that carries information (SYSTEM.md §1): a 1px border on the whole card.
+			className={`overflow-visible transition-colors relative ${isMenuOpen ? 'z-40' : ''} ${isFainted
+				? `opacity-60 grayscale ${sideBorder}`
 				: isSelected
-					? 'border-highlight-400 ring-4 ring-highlight-400/60 scale-[1.02] z-10'
+					? 'border-[var(--color-primary)] ring-2 ring-[var(--color-primary)] z-10'
 					: isSelectable
-						? 'border-dashed border-frost-400/80 animate-pulse cursor-pointer'
-						: combatant.side === 'player'
-							? 'border-[var(--color-primary)]'
-							: 'border-[var(--color-hp-low)]'
+						? 'border-dashed border-[var(--color-primary)] cursor-pointer hover:bg-[var(--bg-raised)]'
+						: sideBorder
 				} `}
-			onClick={isSelectable && onCardClick ? onCardClick : undefined} elevation={1}>
-			<div className="p-3 flex items-center gap-4 relative">
-				<div
-					className={`w-20 h-20 shrink-0 bg-[var(--bg-surface)] rounded-control flex items-center justify-center border-2 relative overflow-hidden ${combatant.side === 'player' ? 'border-[var(--color-primary)]/50' : 'border-[var(--color-hp-low)]/50'}`}
-				>
+			onClick={isSelectable && onCardClick ? onCardClick : undefined}>
+			<div className="p-card-sm flex items-center gap-3 relative">
+				<div className="size-20 shrink-0 bg-[var(--bg-surface)] rounded-control flex items-center justify-center border border-[var(--border-subtle)] relative overflow-hidden">
 					<Sprite
 						url={combatant.sprite_url}
 						name={combatant.name}
@@ -203,112 +197,85 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 						slot="tile"
 					/>
 					{isSelected && (
-						<div className="absolute inset-0 bg-highlight-500/20 backdrop-blur-[0.5px] flex flex-col items-center justify-center animate-pulse">
-							<Typography component="span" className="text-[9px] font-black text-highlight-300 drop-shadow-[var(--shadow-card)] tracking-widest leading-none">
-								{selectedLabel || 'TARGETED'}
-							</Typography>
-							<Typography component="span" className="text-xs mt-0.5 leading-none">🎯</Typography>
+						<div className="absolute inset-x-0 bottom-0 bg-[var(--color-primary)] text-[var(--color-on-primary)] text-center">
+							<Typography component="span" className="text-label uppercase">{selectedLabel || 'Target'}</Typography>
 						</div>
 					)}
 				</div>
 
-				<div className="flex-1">
-					<div className="flex justify-between items-end mb-1">
-						<div className="flex items-center gap-2 flex-wrap">
-							<Typography variant="h4" className="leading-none capitalize">
-								{combatant.name || combatant.species_id}
+				<div className="flex-1 min-w-0">
+					<div className="flex justify-between items-start gap-2 mb-1">
+						<div className="flex items-center gap-1.5 flex-wrap min-w-0">
+							<Typography component="h3" className="text-card text-[var(--text-core)] truncate">
+								{pokemonName({ name: combatant.name || combatant.species_id })}
 							</Typography>
-							{combatant.original_trainer && (
-								<Typography component="span" className="text-[10px] font-black text-[var(--color-primary)] uppercase bg-[var(--color-primary)]/40 border border-[var(--color-primary)]/20 px-1.5 py-0.5 rounded tracking-wide">
-									Owner: {combatant.original_trainer}
-								</Typography>
-							)}
-							{queuedAction && (
-								<Typography component="span" className="bg-[var(--color-success)]/15 text-[var(--color-success)] border border-[var(--color-success)]/40 text-[9px] font-black tracking-widest px-1.5 py-0.5 rounded uppercase">
-									{queuedAction.type === 'FIGHT' ? `FIGHT (${queuedAction.moveName?.replace(/-/g, ' ')})` : queuedAction.type === 'SWITCH' ? `SWITCH` : queuedAction.type}
-								</Typography>
-							)}
+							{combatant.original_trainer && <Tag>{combatant.original_trainer}</Tag>}
+							{queuedText && <Tag className="bg-[var(--color-success)]/15">{queuedText}</Tag>}
 						</div>
-						<Typography variant="caption" className="tabular-nums">
-							Lv. {combatant.level}
-						</Typography>
+						<Typography component="span" className="text-meta tabular-nums text-[var(--text-subtle)] shrink-0">Lv {combatant.level}</Typography>
 					</div>
-
+					<div className="flex flex-wrap gap-1 mb-2 min-h-5">
+						{(combatant.types || []).map((t) => <TypeBadge key={t} type={t} size="sm" />)}
+					</div>
 					<div className="w-full select-none">
-						<div className="flex justify-between items-center mb-1">
-							<Typography variant="label" color="subtle" className="text-[10px]">
-								HP
-							</Typography>
-							<Typography variant="body" className="tabular-nums text-sm font-bold text-[var(--text-core)] inline-block">
-								{optimisticHp} / {combatant.max_hp}
-							</Typography>
-						</div>
-						<div className="h-3 w-full bg-[var(--bg-surface)] shadow-inner rounded-full overflow-hidden border border-[var(--border-subtle)]">
-							<div
-								className={`h-full transition-all duration-300 w-[var(--hp-percent)] ${hpPercent > 50 ? 'bg-[var(--color-hp-high)]' : hpPercent > 20 ? 'bg-[var(--color-hp-med)]' : 'bg-[var(--color-hp-low)]'}`}
-								style={{ '--hp-percent': `${hpPercent}%` } as React.CSSProperties}
-							/>
+						<ProgressBar current={optimisticHp} max={combatant.max_hp} />
+						<div className="flex justify-between text-meta tabular-nums text-[var(--text-subtle)] mt-1">
+							<Typography component="span">HP</Typography>
+							<Typography component="span" className="text-[var(--text-core)]">{optimisticHp} / {combatant.max_hp}</Typography>
 						</div>
 					</div>
 				</div>
 			</div>
 
-			{/* Bottom Drawer Controls */}
-			<div className="bg-[var(--bg-surface)] p-2 flex gap-2 border-t border-[var(--border-subtle)] flex-wrap relative rounded-b-xl">
+			{/* Actions: always visible (SYSTEM.md §10) */}
+			<div className="p-2 flex gap-2 items-center border-t border-[var(--border-subtle)] flex-wrap relative">
 				<Button
 					variant="action"
 					size="sm"
+					aria-expanded={showStatusMenu}
 					onClick={() => {
 						setShowStatusMenu(!showStatusMenu);
 						setShowActionMenu(false);
 					}}
-					className={`text-[11px] px-3.5 py-2.5 h-auto min-h-[44px] flex items-center justify-center font-bold uppercase tracking-wider ${showStatusMenu ? 'bg-[var(--bg-panel)] border-[var(--color-status-slp)] text-[var(--color-status-slp)]' : ''}`}
+					className={showStatusMenu ? '!border-[var(--color-primary)]' : ''}
 				>
-					✏️ Manage
+					<SlidersHorizontal size={16} /> Manage
 				</Button>
 
 				<Button
 					variant="action"
 					size="sm"
 					disabled={isFainted}
+					aria-expanded={showActionMenu}
 					onClick={() => {
 						setShowActionMenu(!showActionMenu);
 						setShowStatusMenu(false);
 					}}
 					data-testid="action-button"
-					className={`text-[11px] px-3.5 py-2.5 h-auto min-h-[44px] flex items-center justify-center font-bold uppercase tracking-wider ${showActionMenu ? 'bg-[var(--bg-panel)] border-[var(--color-status-slp)] text-[var(--color-status-slp)]' : ''}`}
+					className={showActionMenu ? '!border-[var(--color-primary)]' : ''}
 				>
-					⚔️ Action
+					<Swords size={16} /> Action
 				</Button>
 
 				{onCatchTriggered &&
 					combatant.side === 'opponent' &&
 					!isFainted &&
 					(!combatant.owner_id || combatant.owner_id === 'wild') && (
-						<Button
-							variant="action"
-							size="sm"
-							onClick={() => onCatchTriggered(combatant)}
-							className="text-[11px] px-3.5 py-2.5 h-auto min-h-[44px] flex items-center justify-center font-bold uppercase tracking-wider border-[var(--color-danger)]/30 hover:border-[var(--color-danger)] hover:text-[var(--color-danger)] text-[var(--color-danger)]/80 bg-[var(--color-danger)]/10"
-						>
-							🔴 Catch
+						<Button variant="action" size="sm" onClick={() => onCatchTriggered(combatant)}>
+							<CircleDot size={16} /> Catch
 						</Button>
 					)}
 
-				{/* Active Condition Badges */}
+				{/* Active conditions: tap to clear */}
 				{(combatant.status_conditions || []).map((status) => (
 					<Button
 						key={status.type}
 						variant="ghost"
+						title={`Clear ${status.type}`}
 						onClick={() => toggleStatus(status.type)}
-						className="hover:opacity-80 transition-opacity min-w-0 p-0 h-auto bg-transparent border-none"
+						className="min-w-11 h-11 px-1"
 					>
-						<Badge
-							variant="status"
-							color={STATUS_COLORS[status.type.toLowerCase()]}
-						>
-							{status.type}
-						</Badge>
+						<StatusTag status={status.type} />
 					</Button>
 				))}
 
@@ -317,19 +284,16 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 					if (stage === 0) return null;
 					const isPos = stage > 0;
 					return (
-						<div
-							key={stat}
-							className={`text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded border-2 flex items-center gap-1 shrink-0 ${isPos ? 'bg-[var(--color-primary)]/20 text-[var(--color-primary)] border-[var(--color-primary)]/50' : 'bg-ember-900/20 text-ember-400 border-ember-900/50'}`}
-						>
+						<Tag key={stat} className={`pr-0 tabular-nums ${isPos ? 'text-[var(--color-hp-high)]' : 'text-[var(--color-danger)]'}`}>
 							{stat.substring(0, 3)} {isPos ? `+${stage}` : stage}
 							<Button aria-label={`Reset ${stat} stage`}
 								variant="ghost"
 								onClick={() => modifyStatStage(stat, -stage)}
-								className="ml-1 hover:text-[var(--text-core)] min-w-0 p-3 h-11 w-11 flex items-center justify-center bg-transparent border-none text-current relative -my-3.5 -mr-3.5"
+								className="min-w-0 w-11 h-11 p-0 -my-3 bg-transparent"
 							>
-								<X size={10} />
+								<X size={12} />
 							</Button>
-						</div>
+						</Tag>
 					);
 				})}
 

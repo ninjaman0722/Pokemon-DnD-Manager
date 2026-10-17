@@ -38,6 +38,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(({
         '& .MuiOutlinedInput-notchedOutline': {
           border: 'none',
         },
+        // MUI pads an adorned root by 14px; the label prefix carries its own padding.
+        '&.MuiInputBase-adornedStart': { paddingLeft: 0 },
         // MUI's default arrow is black at 54%, faint on light panels; use the text colour so it reads in every mode.
         '& .MuiSelect-icon, & .MuiNativeSelect-icon': {
           color: 'var(--text-core)',
@@ -49,6 +51,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(({
           minHeight: 'auto',
           height: 'auto',
           alignSelf: 'stretch',
+          flex: '1 1 auto',
+          minWidth: 0,
           display: 'flex',
           alignItems: 'center',
         }

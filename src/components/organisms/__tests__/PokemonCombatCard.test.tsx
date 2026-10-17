@@ -36,8 +36,8 @@ describe('PokemonCombatCard', () => {
         />
       );
     });
-    expect(screen.getByText(/BENCHED/)).toBeDefined();
-    expect(screen.getByText(/pikachu/)).toBeDefined();
+    expect(screen.getByText(/Benched/)).toBeDefined();
+    expect(screen.getByText(/pikachu/i)).toBeDefined();
   });
 
   it('renders active state correctly', async () => {
@@ -90,7 +90,8 @@ describe('PokemonCombatCard', () => {
   it('shows a badge for each of its statuses (each badge used to repeat the first one)', () => {
     const both = { ...dummyCombatant, status_conditions: [{ type: 'Burned', turns_active: 0 }, { type: 'Confused', turns_active: 0 }] } as unknown as Combatant;
     render(<PokemonCombatCard combatant={both} allTargets={[]} onUpdate={onUpdateMock} onActionTriggered={onActionTriggeredMock} isBenched={false} />);
-    expect(screen.getByText('Burned')).toBeDefined();
-    expect(screen.getByText('Confused')).toBeDefined();
+    // StatusTag shows the 3-letter code with the full name as its label (SYSTEM.md §6).
+    expect(screen.getByLabelText('Burned')).toHaveTextContent('BRN');
+    expect(screen.getByLabelText('Confused')).toHaveTextContent('CNF');
   });
 });

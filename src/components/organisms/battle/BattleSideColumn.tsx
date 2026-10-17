@@ -1,13 +1,15 @@
 import type React from 'react';
 import ErrorBoundary from '../../common/ErrorBoundary';
 import { Typography } from '../../atoms/Typography';
+import { Tag } from '../../atoms/Tag';
 import { PokemonCombatCard, type Combatant } from '../PokemonCombatCard';
 
 type CardProps = React.ComponentProps<typeof PokemonCombatCard>;
 
+// The side colour shows as a small swatch by the title; the cards carry it as their 1px border (SYSTEM.md §1).
 const SIDES = {
-  player: { title: 'Player Party', text: 'text-[var(--color-primary)]', border: 'border-[var(--color-primary)]/50' },
-  opponent: { title: 'Enemies', text: 'text-[var(--color-hp-low)]', border: 'border-[var(--color-hp-low)]/50' }
+  player: { title: 'Player party', swatch: 'bg-[var(--color-primary)]' },
+  opponent: { title: 'Opponents', swatch: 'bg-[var(--color-danger)]' }
 };
 
 interface BattleSideColumnProps {
@@ -30,18 +32,21 @@ export function BattleSideColumn({ side, fieldText, active, bench, allCombatants
   return (
     <ErrorBoundary>
       <div className="flex flex-col">
-        <div className={`flex justify-between items-end mb-4 border-b ${look.border} pb-2`}>
-          <Typography variant="h2" className={`${look.text} tracking-wider uppercase`}>{look.title}</Typography>
-          <Typography variant="label" className="bg-[var(--bg-panel)] px-2 py-1 rounded shadow-inner">{fieldText}</Typography>
+        <div className="flex flex-wrap justify-between items-center gap-2 mb-3 min-h-11">
+          <div className="flex items-center gap-2">
+            <Typography component="span" aria-hidden="true" className={`size-2.5 rounded-full ${look.swatch}`} />
+            <Typography component="h2" className="text-section text-[var(--text-core)]">{look.title}</Typography>
+          </div>
+          <Tag>{fieldText}</Tag>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           {active.map(c => <PokemonCombatCard key={c.id} combatant={c} isBenched={false} {...activeCardProps(c)} />)}
         </div>
 
         {bench.length > 0 && (
-          <div className="mt-6 border-t border-[var(--border-subtle)] pt-4 space-y-2">
-            <Typography variant="label" className="text-[var(--text-core)] uppercase tracking-widest text-[9px] font-black block mb-2">Teammates on Bench</Typography>
+          <div className="mt-6 space-y-2">
+            <Typography component="h3" className="text-label uppercase text-[var(--text-subtle)]">Bench</Typography>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {bench.map(c => (
                 <PokemonCombatCard

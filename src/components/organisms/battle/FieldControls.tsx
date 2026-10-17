@@ -1,4 +1,6 @@
+import { Minus, Plus } from 'lucide-react';
 import { Select } from '../../atoms/Select';
+import { Button } from '../../atoms/Button';
 import { Typography } from '../../atoms/Typography';
 
 interface FieldControlsProps {
@@ -10,63 +12,67 @@ interface FieldControlsProps {
   onChange: (field: string, value: any) => void;
 }
 
-/** The DM's field dashboard: weather, terrain and room pickers, and the round tracker (centred in the top bar). */
+/** The label sits inside the control (SYSTEM.md §5 "Weather · Clear"); on phones the aria-label carries it. */
+const prefix = (label: string) => (
+  <Typography component="span" className="max-sm:hidden pl-3 text-label uppercase text-[var(--text-subtle)] shrink-0">{label}</Typography>
+);
+
+/**
+ * The DM's field dashboard: labelled weather, terrain and room selects, and the round stepper. It flows in the
+ * top bar (no absolute centring), so on phones the three selects share a row and the round sits on the next one
+ * instead of overlapping the terrain select.
+ */
 export function FieldControls({ session, allWeather, allTerrain, allRooms, onChange: handleGlobalStateChange }: FieldControlsProps) {
+  const round = session.round || 1;
   return (
     <>
-          {/* Left: Weather & Terrain & Combat Mode */}
-          <div className="flex items-center gap-4">
-            <Select
-              value={session.field_effects?.weather || 'Clear'}
-              onChange={(e) => handleGlobalStateChange('weather', e.target.value)}
-              fullWidth={false}
-              className="min-w-[7.5rem] font-bold text-sm h-10"
-            >
-              {allWeather.map(w => (
-                <option key={w} value={w} className="bg-[var(--bg-panel)] font-sans">{w}</option>
-              ))}
-            </Select>
+      <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 max-sm:w-full min-w-0">
+        <Select
+          aria-label="Weather"
+          value={session.field_effects?.weather || 'Clear'}
+          onChange={(e) => handleGlobalStateChange('weather', e.target.value)}
+          fullWidth={false}
+          className="max-sm:text-meta"
+          startAdornment={prefix('Weather')}
+        >
+          {allWeather.map(w => <option key={w} value={w}>{w}</option>)}
+        </Select>
 
-            <Select
-              value={session.field_effects?.terrain || 'None'}
-              onChange={(e) => handleGlobalStateChange('terrain', e.target.value)}
-              fullWidth={false}
-              className="min-w-[7.5rem] font-bold text-sm h-10"
-            >
-              {allTerrain.map(t => (
-                <option key={t} value={t} className="bg-[var(--bg-panel)] font-sans">{t === 'None' ? 'No Terrain' : `${t} Terrain`}</option>
-              ))}
-            </Select>
+        <Select
+          aria-label="Terrain"
+          value={session.field_effects?.terrain || 'None'}
+          onChange={(e) => handleGlobalStateChange('terrain', e.target.value)}
+          fullWidth={false}
+          className="max-sm:text-meta"
+          startAdornment={prefix('Terrain')}
+        >
+          {allTerrain.map(t => <option key={t} value={t}>{t === 'None' ? 'No terrain' : t}</option>)}
+        </Select>
 
-            <Select
-              value={session.field_effects?.room || (session.field_effects?.trickRoom ? 'Trick Room' : 'None')}
-              onChange={(e) => handleGlobalStateChange('room', e.target.value)}
-              fullWidth={false}
-              className="min-w-[7.5rem] font-bold text-sm h-10"
-            >
-              {allRooms.map(r => (
-                <option key={r} value={r} className="bg-[var(--bg-panel)] font-sans">{r === 'None' ? 'No Room' : r}</option>
-              ))}
-            </Select>
-          </div>
+        <Select
+          aria-label="Room"
+          value={session.field_effects?.room || (session.field_effects?.trickRoom ? 'Trick Room' : 'None')}
+          onChange={(e) => handleGlobalStateChange('room', e.target.value)}
+          fullWidth={false}
+          className="max-sm:text-meta"
+          startAdornment={prefix('Room')}
+        >
+          {allRooms.map(r => <option key={r} value={r}>{r === 'None' ? 'No room' : r}</option>)}
+        </Select>
+      </div>
 
-          {/* Center: Round Tracker */}
-          <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 flex items-center gap-4">
-            <button 
-              onClick={() => handleGlobalStateChange('round', Math.max(1, (session.round || 1) - 1))} 
-              className="w-11 h-11 flex items-center justify-center bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] border border-[var(--border-subtle)] text-[var(--text-core)] rounded-full transition-colors font-black text-xl cursor-pointer"
-              aria-label="Decrease Round"
-            >-</button>
-            <div className="flex flex-col items-center select-none" title="Round Tracker">
-              <Typography variant="label" className="leading-none mb-1">Round</Typography>
-              <Typography variant="h1" className="leading-none">{session.round || 1}</Typography>
-            </div>
-            <button 
-              onClick={() => handleGlobalStateChange('round', (session.round || 1) + 1)} 
-              className="w-11 h-11 flex items-center justify-center bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] border border-[var(--border-subtle)] text-[var(--text-core)] rounded-full transition-colors font-black text-xl cursor-pointer"
-              aria-label="Increase Round"
-            >+</button>
-          </div>
+      <div className="flex items-center gap-1" role="group" aria-label="Round tracker">
+        <Button variant="ghost" className="w-11 min-w-11 h-11 p-0" aria-label="Decrease Round" onClick={() => handleGlobalStateChange('round', Math.max(1, round - 1))}>
+          <Minus size={18} />
+        </Button>
+        <div className="flex items-baseline gap-1.5 px-1 select-none">
+          <Typography component="span" className="text-label uppercase text-[var(--text-subtle)]">Round</Typography>
+          <Typography component="span" className="text-section tabular-nums text-[var(--text-core)]">{round}</Typography>
+        </div>
+        <Button variant="ghost" className="w-11 min-w-11 h-11 p-0" aria-label="Increase Round" onClick={() => handleGlobalStateChange('round', round + 1)}>
+          <Plus size={18} />
+        </Button>
+      </div>
     </>
   );
 }

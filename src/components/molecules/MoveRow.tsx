@@ -17,7 +17,15 @@ interface MoveRowProps {
   };
   /** Current PP when the Pokémon tracks it (moves_details); defaults to the move's max. */
   currentPp?: number;
-  onClick?: () => void;
+  onClick?: (e: React.MouseEvent) => void;
+  /** Can't be picked right now (Disable, Taunt, choice lock…): greyed out, with `note` saying why. */
+  disabled?: boolean;
+  note?: React.ReactNode;
+  /** The move's data failed to load (shown instead of "Loading…"). */
+  failed?: boolean;
+  /** Hover text, e.g. the move's effect. */
+  title?: string;
+  'data-testid'?: string;
   className?: string;
 }
 
@@ -33,7 +41,7 @@ const moveMeta = (m: NonNullable<MoveRowProps['moveData']>) => {
  * One move (mock C's move row): name, then category · power · accuracy, the type pill and PP on the right.
  * A row is at least 44px tall and the same in the summary panel, editor and battle menus.
  */
-export const MoveRow: React.FC<MoveRowProps> = ({ moveId, moveData, currentPp, onClick, className = '' }) => {
+export const MoveRow: React.FC<MoveRowProps> = ({ moveId, moveData, currentPp, onClick, disabled = false, note, failed = false, title, 'data-testid': testId = 'move-row', className = '' }) => {
   const base = `flex items-center gap-3 w-full min-h-14 px-3 py-2 rounded-control border text-left ${className}`;
   if (!moveId) {
     return (
@@ -44,16 +52,22 @@ export const MoveRow: React.FC<MoveRowProps> = ({ moveId, moveData, currentPp, o
   }
   const maxPp = moveData?.max_pp ?? moveData?.pp;
   const Tag = onClick ? 'button' : 'div';
+  const live = onClick && !disabled;
   return (
     <Tag
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      data-testid="move-row"
-      className={`${base} bg-[var(--bg-surface)] border-[var(--border-subtle)] ${onClick ? 'hover:bg-[var(--bg-raised)] cursor-pointer' : ''}`}
+      disabled={onClick ? disabled : undefined}
+      title={title}
+      data-testid={testId}
+      className={`${base} bg-[var(--bg-surface)] border-[var(--border-subtle)] ${live ? 'hover:bg-[var(--bg-raised)] hover:border-[var(--text-subtle)] cursor-pointer' : ''} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
     >
       <div className="min-w-0 flex-1">
         <div className="text-body font-semibold text-[var(--text-core)] truncate">{displayName(moveData?.name || moveId)}</div>
-        <div className="text-meta text-[var(--text-subtle)] truncate">{moveData ? moveMeta(moveData) : 'Loading…'}</div>
+        <div className="text-meta text-[var(--text-subtle)] truncate">
+          {moveData ? moveMeta(moveData) : failed ? 'Failed to load' : 'Loading…'}
+          {note && <Typography component="span" className="text-[var(--color-danger)]"> · {note}</Typography>}
+        </div>
       </div>
       {moveData?.type && <TypeBadge type={moveData.type} />}
       <Typography component="span" className="text-meta tabular-nums text-[var(--text-core)] w-12 text-right shrink-0" aria-label="PP">
