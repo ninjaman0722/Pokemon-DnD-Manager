@@ -132,7 +132,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
         {/* Sprite & Badges */}
         <div className="relative w-full aspect-square shrink-0 bg-black/20 rounded-2xl border-2 border-dashed border-[var(--border-subtle)] mb-4 flex items-center justify-center overflow-hidden">
           <div className="absolute inset-0 pattern-dots opacity-5 text-white"></div>
-          <div className="relative z-10">
+          <div className="relative z-10 size-full p-8 flex items-center justify-center">
             <Sprite
               url={pokemon.sprite_url}
               name={pokemon.name}
@@ -140,7 +140,8 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
               gender={gender as any}
               isFainted={currentHp === 0}
               sprites={pokemon.sprites}
-              slot="tile"
+              slot="hero"
+              className="size-full"
             />
           </div>
           <div className="absolute bottom-2 left-2 flex gap-1 z-20">
