@@ -38,6 +38,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(({
         '& .MuiOutlinedInput-notchedOutline': {
           border: 'none',
         },
+        // MUI's default arrow is black at 54%, faint on light panels; use the text colour so it reads in every mode.
+        '& .MuiSelect-icon, & .MuiNativeSelect-icon': {
+          color: 'var(--text-core)',
+          right: '8px',
+        },
         // Native selects use .MuiNativeSelect-select. The select fills the 44px root so the whole box opens it.
         '& .MuiSelect-select, & .MuiNativeSelect-select': {
           padding: '0 32px 0 12px !important',

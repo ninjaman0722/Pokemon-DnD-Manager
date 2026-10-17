@@ -26,9 +26,9 @@ export const Typography: React.FC<TypographyProps> = ({
   ...props
 }) => {
   const variants = {
-    h1: 'text-[clamp(1.75rem,3vw+1rem,3rem)] font-black tracking-tight leading-none',
-    h2: 'text-[clamp(1.5rem,2.5vw+0.75rem,2.25rem)] font-extrabold tracking-tight leading-snug',
-    h3: 'text-[clamp(1.25rem,2vw+0.5rem,1.75rem)] font-bold tracking-tight leading-snug',
+    h1: 'text-[clamp(1.75rem,3vw+1rem,3rem)] font-black leading-none',
+    h2: 'text-[clamp(1.5rem,2.5vw+0.75rem,2.25rem)] font-extrabold leading-snug',
+    h3: 'text-[clamp(1.25rem,2vw+0.5rem,1.75rem)] font-bold leading-snug',
     h4: 'text-[clamp(1.1rem,1.5vw+0.4rem,1.35rem)] font-bold leading-normal',
     body: 'text-base',
     label: 'text-xs font-bold uppercase tracking-widest',

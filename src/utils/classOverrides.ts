@@ -19,10 +19,14 @@ const groupOf = (cls: string): string | null => {
   return null;
 };
 
+// A type-scale token (text-title … text-label) carries its own weight, line-height and tracking (SYSTEM.md §4),
+// so it also replaces the base's font-*, leading-* and tracking-* (an h1's tracking-tight squeezed text-title).
+const TOKEN_SIZE = /^text-(title|section|card|body|meta|label)$/;
+
 export const withOverrides = (base: string, className = ''): string => {
-  const callerGroups = new Set(
-    className.split(/\s+/).filter(c => c && !c.includes(':')).map(groupOf).filter(Boolean),
-  );
+  const callerClasses = className.split(/\s+/).filter(c => c && !c.includes(':'));
+  const callerGroups = new Set(callerClasses.map(groupOf).filter(Boolean));
+  if (callerClasses.some(c => TOKEN_SIZE.test(c.replace(/^!/, '')))) ['weight', 'tracking-', 'leading-'].forEach(g => callerGroups.add(g));
   const kept = base.split(/\s+/).filter(c => {
     if (!c || c.includes(':')) return !!c;
     const g = groupOf(c);

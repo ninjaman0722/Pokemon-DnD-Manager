@@ -20,6 +20,7 @@ import { TrainerPartyRoster } from '../components/organisms/TrainerPartyRoster';
 import { Sprite } from '../components/atoms/PokemonSprite';
 import { Card } from '../components/atoms/Card';
 import { Typography } from '../components/atoms/Typography';
+import { PageHeader } from '../components/molecules/PageHeader';
 import { Button } from '../components/atoms/Button';
 import { Modal } from '../components/atoms/Modal';
 import { Select } from '../components/atoms/Select';
@@ -302,7 +303,7 @@ const TrainerManager: React.FC = () => {
 
   return (
     <div
-      className="p-4 sm:p-6 max-w-[100rem] mx-auto min-h-[100dvh]"
+      className="p-4 sm:p-6 max-w-[120rem] mx-auto min-h-[100dvh]"
       onClick={() => {
         if (heldPokemon) setHeldPokemon(null);
       }}
@@ -328,13 +329,10 @@ const TrainerManager: React.FC = () => {
           onSave={handleSavePokemonEdit}
         />
       )}
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <Typography variant="h1" className="text-title">Trainer Manager</Typography>
-          <Typography component="p" className="text-body text-[var(--text-subtle)]">{campaign?.name || 'Players, NPCs, their parties, PC boxes and bags.'}</Typography>
-        </div>
-
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 max-sm:w-full">
+      <PageHeader
+        title="Trainer Manager"
+        description={campaign?.name || 'Players, NPCs, their parties, PC boxes and bags.'}
+        actions={<div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 max-sm:w-full">
           <Select
             aria-label="Time of day"
             value={timeOfDay}
@@ -362,8 +360,8 @@ const TrainerManager: React.FC = () => {
           <Button variant="primary" onClick={() => navigate(`/dm/setup/${campaign?.id || 'demo'}`)}>
             <Swords size={16} className="max-sm:hidden" /> Start Encounter
           </Button>
-        </div>
-      </header>
+        </div>}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)_22rem] gap-4 lg:gap-6 items-start">
         <TrainerListSidebar

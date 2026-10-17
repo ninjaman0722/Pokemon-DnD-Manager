@@ -162,7 +162,7 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 																? 'bg-[var(--bg-raised)] border-[var(--color-primary)]'
 																: 'border-transparent hover:bg-[var(--bg-raised)]'}`}
 														>
-															<Typography component="span" className="text-body font-medium text-[var(--text-core)] truncate">{trainer.name}</Typography>
+															<Typography component="span" title={trainer.name} className="text-body font-medium text-[var(--text-core)] line-clamp-2 break-words min-w-0 py-1">{trainer.name}</Typography>
 															<PartyDots trainer={trainer} byId={byId} />
 														</button>
 														<Button

@@ -10,7 +10,8 @@ describe('Badge Atom Component', () => {
 
   it('uses the neutral tag style by default (type pills are the TypeBadge atom)', () => {
     render(<Badge>Trainer</Badge>);
-    expect(screen.getByTestId('badge')).toHaveClass('bg-[var(--bg-raised)]');
+    // The Tag fill (SYSTEM.md §6): --bg-raised vanished on white light-mode panels.
+    expect(screen.getByTestId('badge')).toHaveClass('bg-[color-mix(in_oklab,var(--text-subtle)_16%,transparent)]');
   });
 
   it('applies custom colour classes', () => {

@@ -23,6 +23,14 @@ interface TrainerPartyRosterProps {
 }
 
 // A transparent drag image: the held sprite (DragOverlay) follows the pointer instead of the browser's ghost.
+// Up to six slots in one or two rows (container queries, so the grid follows its column, not the window):
+// 2 across in a narrow column, 3 across (two rows of three) at 32rem, all 6 in one row at 64rem; at six across the
+// tile buttons drop their words (icon + aria-label) so they fit.
+// The "Add Pokémon" tile spans the rest of its row, so there is never a dead gap beside it.
+const SPAN_2: Record<number, string> = { 1: 'col-span-1', 2: 'col-span-2' };
+const SPAN_3: Record<number, string> = { 1: '@lg/party:col-span-1', 2: '@lg/party:col-span-2', 3: '@lg/party:col-span-3' };
+const SPAN_6: Record<number, string> = { 1: '@5xl/party:col-span-1', 2: '@5xl/party:col-span-2', 3: '@5xl/party:col-span-3', 4: '@5xl/party:col-span-4', 5: '@5xl/party:col-span-5', 6: '@5xl/party:col-span-6' };
+
 const blankDragImage = typeof Image !== 'undefined' ? Object.assign(new Image(), { src: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' }) : null;
 
 /**
@@ -57,7 +65,7 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 	} : {});
 
 	return (
-		<div>
+		<div className="@container/party">
 			{!isPlayerView && (
 				<div className="flex items-center justify-between gap-2 mb-3">
 					<div className="flex items-baseline gap-2">
@@ -70,7 +78,7 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 				</div>
 			)}
 
-			<div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:auto-rows-fr">
+			<div className="grid grid-cols-2 @lg/party:grid-cols-3 @5xl/party:grid-cols-6 gap-3 @lg/party:auto-rows-fr">
 				{party.map(({ pokemon, index }) => {
 					const destination = { type: 'ROSTER' as const, index };
 					const isHeld = heldPokemon?.pokemonId === pokemon.id;
@@ -103,13 +111,13 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 							)) : (onEditPokemon || onMoveToPc) && (
 								<>
 									{onEditPokemon && (
-										<Button variant="action" size="sm" className="flex-1 px-2" onClick={() => onEditPokemon(pokemon.id)}>
-											<Edit3 size={14} /> Edit
+										<Button variant="action" size="sm" className="flex-1 min-w-0 px-2" aria-label={`Edit ${pokemonName(pokemon)}`} onClick={() => onEditPokemon(pokemon.id)}>
+											<Edit3 size={14} /> <Typography component="span" className="@5xl/party:sr-only">Edit</Typography>
 										</Button>
 									)}
 									{onMoveToPc && (
-										<Button variant="action" size="sm" className="flex-1 px-2" aria-label={`Move ${pokemonName(pokemon)} to PC`} onClick={() => onMoveToPc(pokemon.id)}>
-											<ArrowDownToLine size={14} /> PC
+										<Button variant="action" size="sm" className="flex-1 min-w-0 px-2" aria-label={`Move ${pokemonName(pokemon)} to PC`} onClick={() => onMoveToPc(pokemon.id)}>
+											<ArrowDownToLine size={14} /> <Typography component="span" className="@5xl/party:sr-only">PC</Typography>
 										</Button>
 									)}
 								</>
@@ -120,7 +128,7 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 
 				{free > 0 && (heldPokemon || !isPlayerView) && (
 					<EmptyTile
-						className="max-sm:col-span-2 max-sm:min-h-16"
+						className={`${SPAN_2[2 - (party.length % 2)]} ${SPAN_3[3 - (party.length % 3)]} ${SPAN_6[free]}`}
 						highlight={!!heldPokemon}
 						{...dropProps({ type: 'ROSTER', index: firstFree })}
 						onClick={(e) => {

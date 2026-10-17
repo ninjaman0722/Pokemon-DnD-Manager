@@ -4,6 +4,7 @@ import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
 import { Select } from '../atoms/Select';
 import { NumberInput } from '../atoms/NumberInput';
+import { Tag } from '../atoms/Tag';
 import { Typography } from '../atoms/Typography';
 import type { Trainer } from '../../schema';
 
@@ -109,12 +110,10 @@ export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
             {selectedTrainer.name.charAt(0).toUpperCase()}
           </Typography>
           <div className="min-w-0 flex-1">
-            <Typography variant="h2" className="text-title truncate">{selectedTrainer.name}</Typography>
+            <Typography variant="h2" title={selectedTrainer.name} className="text-title break-words line-clamp-2">{selectedTrainer.name}</Typography>
             <div className="flex flex-wrap items-center gap-1 mt-1">
-              <Typography component="span" className="inline-flex items-center h-[1.375rem] px-2 rounded-chip bg-[var(--bg-raised)] text-meta text-[var(--text-subtle)]">{selectedTrainer.role || 'No Role'}</Typography>
-              <Typography component="span" className="inline-flex items-center gap-1 h-[1.375rem] px-2 rounded-chip bg-[var(--bg-raised)] text-meta tabular-nums text-[var(--text-subtle)]">
-                ₽ {selectedTrainer.money?.toLocaleString() || 0}
-              </Typography>
+              <Tag>{selectedTrainer.role || 'No Role'}</Tag>
+              <Tag className="tabular-nums">₽ {selectedTrainer.money?.toLocaleString() || 0}</Tag>
             </div>
           </div>
           <Button variant="action" size="sm" className="shrink-0" onClick={() => setIsEditingProfile(true)}>

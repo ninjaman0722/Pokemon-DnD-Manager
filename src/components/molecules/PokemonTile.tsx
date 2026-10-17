@@ -66,7 +66,7 @@ export const PokemonTile: React.FC<PokemonTileProps> = ({ pokemon, selected = fa
 
       <div className="min-w-0">
         <div className="flex items-center gap-1 text-card text-[var(--text-core)] min-w-0">
-          <Typography component="span" className="truncate">{pokemonName(pokemon)}</Typography>
+          <Typography component="span" title={pokemonName(pokemon)} className="truncate">{pokemonName(pokemon)}</Typography>
           <GenderMark gender={pokemon.gender} />
         </div>
         <div className="flex flex-wrap items-center gap-1 mt-1 min-h-5">
