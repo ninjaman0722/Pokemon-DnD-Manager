@@ -46,10 +46,10 @@ describe('TrainerProfileHeader', () => {
     // Profile Details
     expect(screen.getByText('Misty')).toBeDefined();
     expect(screen.getByText('Water Specialist')).toBeDefined();
-    expect(screen.getByText('3,500')).toBeDefined(); // Formatted money
+    expect(screen.getByText(/₽\s*3,500/)).toBeDefined(); // Formatted money
 
     // Tabs
-    expect(screen.getByText('Active Roster')).toBeDefined();
+    expect(screen.getByText('Party')).toBeDefined();
     expect(screen.getByText('PC Boxes')).toBeDefined();
     expect(screen.getByText('Inventory')).toBeDefined();
 

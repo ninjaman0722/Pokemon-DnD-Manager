@@ -12,3 +12,9 @@ export const titleCase = (slug: string) =>
  */
 export const displayName = (raw: string | null | undefined): string =>
   (raw ?? '').trim().split(/[\s_-]+/).filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+
+/** A Pokémon's shown name: nickname or species as stored, first letter capitalised (SYSTEM.md §4 card title). */
+export const pokemonName = (p: { nickname?: string | null; name?: string | null }): string => {
+  const n = (p.nickname || p.name || '').trim();
+  return n.charAt(0).toUpperCase() + n.slice(1);
+};

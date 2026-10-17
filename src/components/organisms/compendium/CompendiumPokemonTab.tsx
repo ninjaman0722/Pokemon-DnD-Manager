@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowLeftRight } from 'lucide-react';
 import { TypeBadge } from '../../atoms/TypeBadge';
 import { Typography } from '../../atoms/Typography';
+import { Sprite } from '../../atoms/PokemonSprite';
 
 interface PokemonItem {
   id: number;
@@ -56,7 +57,7 @@ export const CompendiumPokemonTab: React.FC<CompendiumPokemonTabProps> = ({
           <button 
             key={mon.slug} 
             onClick={() => handleSelectEntity(mon.slug, 'pokemon')}
-            className={`group flex flex-col items-center p-4 rounded-3xl bg-[var(--bg-panel)] border text-center transition-all hover:bg-[var(--bg-raised)] hover:-translate-y-1 relative overflow-hidden min-h-[160px] ${isSelected ? 'border-[var(--color-primary)] shadow-md ring-1 ring-[var(--color-primary)]' : 'border-[var(--border-subtle)]'} ${isBanned ? 'opacity-60' : ''}`}
+            className={`group flex flex-col items-center p-4 rounded-3xl bg-[var(--bg-panel)] border text-center transition-all hover:bg-[var(--bg-raised)] hover:-translate-y-1 relative overflow-hidden min-h-40 ${isSelected ? 'border-[var(--color-primary)] shadow-md ring-1 ring-[var(--color-primary)]' : 'border-[var(--border-subtle)]'} ${isBanned ? 'opacity-60' : ''}`}
           >
             <div className="absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-500 bg-[radial-gradient(ellipse_at_center,_var(--text-core)_0%,_transparent_70%)] pointer-events-none"></div>
             
@@ -79,12 +80,7 @@ export const CompendiumPokemonTab: React.FC<CompendiumPokemonTabProps> = ({
                <ArrowLeftRight size={14} />
             </button>
 
-            <img 
-              src={spriteUrl} 
-              alt={mon.name} 
-              className="w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow-md group-hover:scale-110 transition-transform duration-300 mb-2 relative z-10 rendering-pixelated" 
-              onError={(e) => { (e.target as any).src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }}
-            />
+            <Sprite slot="tile" url={spriteUrl} name={mon.name} className="mb-2 relative z-10" />
             
             <Typography variant="caption" className="text-[10px] font-bold text-[var(--text-subtle)] mb-1">
               #{idStr}
@@ -99,9 +95,9 @@ export const CompendiumPokemonTab: React.FC<CompendiumPokemonTabProps> = ({
             </div>
 
             {isBanned && (
-              <span className="mt-2 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--color-danger)] text-white shadow-sm">
+              <Typography component="span" className="mt-2 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--color-danger)] text-white shadow-sm">
                 Banned by DM
-              </span>
+              </Typography>
             )}
 
             {isDM && (
@@ -111,14 +107,14 @@ export const CompendiumPokemonTab: React.FC<CompendiumPokemonTabProps> = ({
                     className={`w-6 h-6 rounded-full flex items-center justify-center border text-[10px] font-bold shadow-sm transition-colors ${mon.teamBlocked ? 'bg-[var(--color-danger)] text-white border-[var(--color-danger)]' : 'bg-[var(--bg-surface)] text-[var(--text-subtle)] border-[var(--border-subtle)] hover:border-[var(--color-danger)] hover:text-[var(--color-danger)]'}`}
                     title="Ban from Player Teams"
                   >
-                    T
+                    <Typography component="span">T</Typography>
                   </div>
                   <div 
                     onClick={(e) => { e.stopPropagation(); handleToggleBlacklist(mon.slug, 'wild'); }}
                     className={`w-6 h-6 rounded-full flex items-center justify-center border text-[10px] font-bold shadow-sm transition-colors ${mon.wildBlocked ? 'bg-[var(--color-warning)] text-[var(--bg-surface)] border-[var(--color-warning)]' : 'bg-[var(--bg-surface)] text-[var(--text-subtle)] border-[var(--border-subtle)] hover:border-[var(--color-warning)] hover:text-[var(--color-warning)]'}`}
                     title="Ban from Wild Encounters"
                   >
-                    W
+                    <Typography component="span">W</Typography>
                   </div>
                </div>
             )}

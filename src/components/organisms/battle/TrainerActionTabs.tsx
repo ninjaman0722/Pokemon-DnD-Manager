@@ -114,7 +114,7 @@ export function SwitchPanel({ party, activePokemonIds, onSwitchIn, onSummary }: 
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-10 h-10 rounded-lg overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-subtle)]/50 flex items-center justify-center shrink-0">
-                  <Sprite url={p.sprite_url} name={p.name} sprites={p.sprites} size="sm" />
+                  <Sprite url={p.sprite_url} name={p.name} sprites={p.sprites} slot="icon" />
                 </div>
                 <div className="min-w-0">
                   <Typography component="span" className="capitalize font-bold text-xs leading-none truncate block mb-1">

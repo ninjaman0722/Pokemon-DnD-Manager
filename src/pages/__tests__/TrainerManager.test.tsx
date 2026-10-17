@@ -48,12 +48,12 @@ vi.mock('../../hooks/useTrainerManager', () => ({
       { id: 'default', name: 'Players', isDefault: true, order: -1, campaign_id: 'camp123' },
       { id: 'cat2', name: 'Gym Leaders', order: 1, campaign_id: 'camp123' }
     ],
-    selectedTrainer: { id: 't1', name: 'Ash Ketchum', role: 'Trainer', money: 1500, user_id: 'trainer1', inventory: {}, categoryId: 'default' },
+    selectedTrainer: { id: 't1', name: 'Ash Ketchum', role: 'Trainer', money: 1500, user_id: 'trainer1', inventory: {}, categoryId: 'default', active_party: ['p1'] },
     trainerParty: [
       { id: 'p1', name: 'Pikachu', nickname: 'Sparky', level: 25, current_hp: 40, max_hp: 40, types: ['electric'], owner_id: 't1', is_shiny: false, base_stats: { hp: 35, attack: 55, defense: 40, 'special-attack': 50, 'special-defense': 50, speed: 90 } }
     ],
     trainers: [
-      { id: 't1', name: 'Ash Ketchum', role: 'Trainer', money: 1500, user_id: 'trainer1', inventory: {}, categoryId: 'default' }
+      { id: 't1', name: 'Ash Ketchum', role: 'Trainer', money: 1500, user_id: 'trainer1', inventory: {}, categoryId: 'default', active_party: ['p1'] }
     ],
     pokemonInstances: [
       { id: 'p1', name: 'Pikachu', nickname: 'Sparky', level: 25, current_hp: 40, max_hp: 40, types: ['electric'], owner_id: 't1', is_shiny: false, base_stats: { hp: 35, attack: 55, defense: 40, 'special-attack': 50, 'special-defense': 50, speed: 90 } }
@@ -100,8 +100,17 @@ describe('TrainerManager Integration', () => {
     // Check trainer profile header displays selected trainer info
     expect(screen.getAllByText('Ash Ketchum').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Trainer').length).toBeGreaterThan(0);
-    expect(screen.getByText('₽')).toBeDefined();
-    expect(screen.getByText(/1,500/)).toBeDefined();
+    expect(screen.getByText(/₽\s*1,500/)).toBeDefined();
+  });
+
+  it('shows the first party Pokémon in the summary panel without hovering, with labelled Time/Weather in the header', () => {
+    render(<TrainerManager />);
+    const summary = screen.getByRole('region', { name: 'Summary' });
+    expect(summary.textContent).toContain('Sparky');
+    expect(summary.textContent).toContain('Pikachu');
+    expect(screen.getByLabelText('Time of day')).toBeDefined();
+    expect(screen.getByLabelText('Weather')).toBeDefined();
+    expect(screen.getByRole('button', { name: /Move Sparky to PC/i })).toBeDefined();
   });
 
   it('allows clicking new category buttons and triggers handlers', () => {

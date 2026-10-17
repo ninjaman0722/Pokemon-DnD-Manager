@@ -1,5 +1,5 @@
 import React from 'react';
-import { Crown, Shield, Edit3, Star, Box, Backpack } from 'lucide-react';
+import { Edit3 } from 'lucide-react';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
 import { Select } from '../atoms/Select';
@@ -31,8 +31,16 @@ export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
   setRosterView,
   playerIds = []
 }) => {
+  const party = (selectedTrainer.active_party || []).filter(Boolean).length;
+  const boxed = (selectedTrainer.pc_boxes || []).reduce((n, b) => n + (b.pokemon || []).filter(Boolean).length, 0);
+  const bag = Object.values(selectedTrainer.inventory || {}).filter((i) => (i?.quantity ?? 0) > 0).length;
+  const TABS: { view: 'ROSTER' | 'BOX' | 'BAG'; label: string; count?: string }[] = [
+    { view: 'ROSTER', label: 'Party', count: `${party}/6` },
+    { view: 'BOX', label: 'PC Boxes', count: String(boxed) },
+    { view: 'BAG', label: 'Inventory', count: String(bag) },
+  ];
   return (
-    <div className="border-b border-[var(--border-subtle)] p-6 relative">
+    <div className="border-b border-[var(--border-subtle)] px-4 sm:px-5 pt-4 sm:pt-5 relative">
       
       {isEditingProfile ? (
         <div className="mb-6 space-y-4">
@@ -96,46 +104,41 @@ export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
           </div>
         </div>
       ) : (
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-          <div>
-            <Typography variant="h2" className="flex items-center gap-2">
-              <Crown className="text-star-400" size={28} />
-              {selectedTrainer.name}
-            </Typography>
-            <div className="flex items-center gap-4 mt-2">
-              <Typography variant="body" color="subtle" className="flex items-center gap-1 bg-[var(--bg-surface)] px-3 py-1 rounded-full text-sm border border-[var(--border-subtle)]">
-                <Shield size={14} className="text-[var(--color-primary)]" /> {selectedTrainer.role || 'No Role'}
-              </Typography>
-              <Typography variant="body" color="subtle" className="flex items-center gap-1 bg-[var(--bg-surface)] px-3 py-1 rounded-full text-sm border border-[var(--border-subtle)] tabular-nums">
-                <strong className="text-star-400 font-bold">₽</strong> {selectedTrainer.money?.toLocaleString() || 0}
+        <div className="flex items-center gap-3 mb-4">
+          <Typography component="span" aria-hidden="true" className="flex items-center justify-center size-12 shrink-0 rounded-full bg-[var(--bg-raised)] text-section text-[var(--text-core)]">
+            {selectedTrainer.name.charAt(0).toUpperCase()}
+          </Typography>
+          <div className="min-w-0 flex-1">
+            <Typography variant="h2" className="text-title truncate">{selectedTrainer.name}</Typography>
+            <div className="flex flex-wrap items-center gap-1 mt-1">
+              <Typography component="span" className="inline-flex items-center h-[1.375rem] px-2 rounded-chip bg-[var(--bg-raised)] text-meta text-[var(--text-subtle)]">{selectedTrainer.role || 'No Role'}</Typography>
+              <Typography component="span" className="inline-flex items-center gap-1 h-[1.375rem] px-2 rounded-chip bg-[var(--bg-raised)] text-meta tabular-nums text-[var(--text-subtle)]">
+                ₽ {selectedTrainer.money?.toLocaleString() || 0}
               </Typography>
             </div>
           </div>
-          <Button variant="action" onClick={() => setIsEditingProfile(true)}>
+          <Button variant="action" size="sm" className="shrink-0" onClick={() => setIsEditingProfile(true)}>
             <Edit3 size={16} /> Edit Profile
           </Button>
         </div>
       )}
 
-      <div className="flex gap-2">
-        <button 
-          onClick={() => setRosterView('ROSTER')}
-          className={`flex-1 sm:flex-none justify-center whitespace-nowrap px-2 sm:px-6 py-2.5 min-h-11 text-xs sm:text-base rounded-t-xl font-bold flex items-center gap-2 border-t border-x transition-all ${rosterView === 'ROSTER' ? 'bg-[var(--bg-surface)] text-[var(--color-primary)] border-[var(--border-subtle)] shadow-inner' : 'text-[var(--text-core)] opacity-70 hover:opacity-100 hover:bg-[var(--bg-surface)]/50 border-transparent'}`}
-        >
-          <Star size={18} className="hidden sm:block" /> Active Roster
-        </button>
-        <button 
-          onClick={() => setRosterView('BOX')}
-          className={`flex-1 sm:flex-none justify-center whitespace-nowrap px-2 sm:px-6 py-2.5 min-h-11 text-xs sm:text-base rounded-t-xl font-bold flex items-center gap-2 border-t border-x transition-all ${rosterView === 'BOX' ? 'bg-[var(--bg-surface)] text-star-400 border-[var(--border-subtle)] shadow-inner' : 'text-[var(--text-core)] opacity-70 hover:opacity-100 hover:bg-[var(--bg-surface)]/50 border-transparent'}`}
-        >
-          <Box size={18} className="hidden sm:block" /> PC Boxes
-        </button>
-        <button 
-          onClick={() => setRosterView('BAG')}
-          className={`flex-1 sm:flex-none justify-center whitespace-nowrap px-2 sm:px-6 py-2.5 min-h-11 text-xs sm:text-base rounded-t-xl font-bold flex items-center gap-2 border-t border-x transition-all ${rosterView === 'BAG' ? 'bg-[var(--bg-surface)] text-[var(--color-success)] border-[var(--border-subtle)] shadow-inner' : 'text-[var(--text-core)] opacity-70 hover:opacity-100 hover:bg-[var(--bg-surface)]/50 border-transparent'}`}
-        >
-          <Backpack size={18} className="hidden sm:block" /> Inventory
-        </button>
+      <div role="tablist" aria-label="Trainer sections" className="flex gap-1 -mb-px overflow-x-auto scrollbar-none">
+        {TABS.map(({ view, label, count }) => (
+          <button
+            key={view}
+            type="button"
+            role="tab"
+            aria-selected={rosterView === view}
+            onClick={() => setRosterView(view)}
+            className={`flex items-center gap-1.5 shrink-0 min-h-11 px-3 border-b-2 text-body font-semibold transition-colors ${rosterView === view
+              ? 'border-[var(--color-primary)] text-[var(--text-core)]'
+              : 'border-transparent text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
+          >
+            {label}
+            {count !== undefined && <Typography component="span" className="text-meta tabular-nums text-[var(--text-subtle)]">{count}</Typography>}
+          </button>
+        ))}
       </div>
     </div>
   );

@@ -198,7 +198,7 @@ describe('TrainerBattlePage Integration', () => {
 
     // Check active party display
     expect(screen.getByText('Sparky')).toBeDefined();
-    expect(screen.getByText('Lv. 25')).toBeDefined();
+    expect(screen.getByText('Lv 25')).toBeDefined();
   });
 
   it('allows tab switching between Party, Bag, PC Box, and Trainer Profile', () => {

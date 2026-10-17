@@ -1,239 +1,142 @@
-'use client';
-
-import { Edit3, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, Edit3, Plus } from 'lucide-react';
 import type React from 'react';
+import { pokemonName } from '../../utils/slug';
 import type { PokemonInstance, Trainer } from '../../schema';
-import { useDragStore } from '../../store/zustand/useDragStore';
-import { Badge } from '../atoms/Badge';
+import { useDragStore, type SlotDestination } from '../../store/zustand/useDragStore';
 import { Button } from '../atoms/Button';
-import { Card } from '../atoms/Card';
-import { ProgressBar } from '../atoms/ProgressBar';
-import { Sprite } from '../atoms/PokemonSprite';
-import { ItemSprite } from '../atoms/ItemSprite';
+import { EmptyTile, PokemonTile } from '../molecules/PokemonTile';
 import { Typography } from '../atoms/Typography';
-import { STATUS_COLORS } from '../../utils/constants';
 
 interface TrainerPartyRosterProps {
 	trainer: Trainer;
 	trainerParty: PokemonInstance[];
-	onSlotClick: (destination: {
-		type: 'ROSTER' | 'BOX';
-		index: number;
-		boxId?: string;
-	}) => void;
-	onHoverPokemon: (pokemonId: string | null) => void;
+	/** Pick up / drop a Pokémon (usePokemonSlotMove). Drag and drop and tap-to-place both go through it. */
+	onSlotClick: (destination: SlotDestination) => void;
+	onHoverPokemon?: (pokemonId: string | null) => void;
+	/** Tapping a tile selects it for the detail panel. Without this, a tap picks the Pokémon up. */
+	onSelectPokemon?: (pokemonId: string) => void;
+	selectedPokemonId?: string | null;
 	onEditPokemon?: (pokemonId: string) => void;
-	onRemovePokemon?: (e: React.MouseEvent, pokemonId: string) => void;
+	onMoveToPc?: (pokemonId: string) => void;
 	onAddPokemonClick?: () => void;
 	isPlayerView?: boolean;
 }
 
+// A transparent drag image: the held sprite (DragOverlay) follows the pointer instead of the browser's ghost.
+const blankDragImage = typeof Image !== 'undefined' ? Object.assign(new Image(), { src: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' }) : null;
+
+/**
+ * The party as six big slots, like the games' party screen (mock C): drag a tile onto another to swap or
+ * reorder, or use Move in the summary and tap a slot (touch). Edit and To PC are always visible on each tile.
+ */
 export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 	trainer,
 	trainerParty,
 	onSlotClick,
 	onHoverPokemon,
+	onSelectPokemon,
+	selectedPokemonId,
 	onEditPokemon,
-	onRemovePokemon,
+	onMoveToPc,
 	onAddPokemonClick,
 	isPlayerView = false,
 }) => {
 	const heldPokemon = useDragStore((state) => state.heldPokemon);
+	const setHeldPokemon = useDragStore((state) => state.setHeldPokemon);
+	// Keep each Pokémon's real active_party index: that is the slot usePokemonSlotMove moves.
+	const party = (trainer.active_party || [])
+		.map((id, index) => ({ index, pokemon: id ? trainerParty.find((p) => p.id === id) : undefined }))
+		.filter((e): e is { index: number; pokemon: PokemonInstance } => !!e.pokemon);
+	const free = 6 - party.length;
+	const firstFree = Math.max(0, Array.from({ length: 6 }).findIndex((_, i) => !trainer.active_party?.[i]));
+	const canDrag = !isPlayerView;
+
+	const dropProps = (destination: SlotDestination) => (canDrag ? {
+		onDragOver: (e: React.DragEvent) => { if (heldPokemon) e.preventDefault(); },
+		onDrop: (e: React.DragEvent) => { e.preventDefault(); onSlotClick(destination); },
+	} : {});
 
 	return (
 		<div>
 			{!isPlayerView && (
-				<div className="flex justify-between items-center mb-4">
-					<Typography variant="h3">Party (6 Max)</Typography>
-					{onAddPokemonClick && (
-						<Button
-							variant="action"
-							size="sm"
-							onClick={onAddPokemonClick}
-							disabled={trainerParty.length >= 6}
-						>
-							+ Add Pokémon
-						</Button>
-					)}
+				<div className="flex items-center justify-between gap-2 mb-3">
+					<div className="flex items-baseline gap-2">
+						<Typography component="h3" className="text-section text-[var(--text-core)]">Party</Typography>
+						<Typography component="span" className="text-meta tabular-nums text-[var(--text-subtle)]">{party.length} of 6</Typography>
+					</div>
+					<Typography component="span" className="text-meta text-[var(--text-subtle)] max-sm:hidden">
+						{heldPokemon ? 'Tap a slot to place it' : 'Drag a Pokémon to reorder'}
+					</Typography>
 				</div>
 			)}
 
-			<div
-				className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4"
-			>
-				{Array.from({ length: 6 }).map((_, index) => {
-					const pokemonId = trainer.active_party?.[index];
-					const pokemon = pokemonId
-						? trainerParty.find((p) => p.id === pokemonId)
-						: undefined;
+			<div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:auto-rows-fr">
+				{party.map(({ pokemon, index }) => {
 					const destination = { type: 'ROSTER' as const, index };
-					const isHeld =
-						heldPokemon?.pokemonId === pokemon?.id && pokemon !== undefined;
-					const isTarget = heldPokemon && !pokemon;
-
-					if (pokemon) {
-						return (
-							<Card key={pokemon.id}
-								variant="surface"
-								padding="md"
-								onClick={() => onSlotClick(destination)}
-								onMouseEnter={() => onHoverPokemon(pokemon.id)}
-								onMouseLeave={() => onHoverPokemon(null)}
-								className={`relative group hover:border-[var(--color-primary)]/50 transition-colors cursor-pointer overflow-hidden
-                  ${isHeld ? 'opacity-30 ring-4 ring-star-400 border-star-400 scale-95' : ''}
-                `} elevation={1}>
-								{/* Sleek Sliding Action Bar (DM View Only) */}
-								{!isPlayerView && (
-									<div className="absolute inset-x-0 bottom-0 bg-[var(--bg-panel)]/95 backdrop-blur-md border-t border-[var(--border-subtle)] p-2.5 flex gap-2 justify-center items-center z-30 translate-y-full group-hover:translate-y-0 group-focus-within:translate-y-0 focus-within:translate-y-0 transition-all duration-300 ease-out">
-										{onEditPokemon && (
-											<Button
-												variant="action"
-												size="sm"
-												onClick={(e) => {
-													e.stopPropagation();
-													onEditPokemon(pokemon.id);
-												}}
-												className="flex-1 flex items-center justify-center gap-1.5 text-xs font-bold"
-											>
-												<Edit3 size={13} /> Edit
-											</Button>
-										)}
-										{onRemovePokemon && (
-											<Button
-												variant="danger"
-												size="sm"
-												onClick={(e) => {
-													e.stopPropagation();
-													onRemovePokemon(e, pokemon.id);
-												}}
-												className="flex-1 flex items-center justify-center gap-1.5 text-xs font-bold"
-											>
-												<Trash2 size={13} /> Remove
-											</Button>
-										)}
-									</div>
-								)}
-
-								{/* Full-width Name Header */}
-								<div className="border-b border-[var(--border-subtle)] pb-2 mb-3">
-									<Typography
-										variant="h4"
-										className="capitalize flex items-center gap-1 truncate w-full"
-									>
-										{pokemon.is_shiny && (
-											<strong className="text-star-400 text-xs select-none">✨</strong>
-										)}
-										<strong className="truncate">{pokemon.nickname || pokemon.name}</strong>
-										{pokemon.gender === 'Male' && (
-											<strong className="text-[var(--color-gender-male)] text-xs shrink-0 select-none">♂</strong>
-										)}
-										{pokemon.gender === 'Female' && (
-											<strong className="text-[var(--color-gender-female)] text-xs shrink-0 select-none">♀</strong>
-										)}
-									</Typography>
-								</div>
-
-								{/* Row under Name Header: Left features, Right Sprite */}
-								<div className="flex justify-between items-center mb-3 gap-2">
-									<div className="flex-1 min-w-0">
-										<Typography variant="caption" className="tabular-nums block">
-											Lv. {pokemon.level}
-										</Typography>
-										{pokemon.held_item_id && (
-											<div className="text-[10px] text-[var(--text-core)] opacity-70 mt-1.5 flex items-center gap-1 truncate">
-												<ItemSprite
-													id={pokemon.held_item_id}
-													name="held item"
-													size="sm"
-												/>
-												<Typography component="span" className="truncate capitalize">{pokemon.held_item_id.replace(/-/g, ' ')}</Typography>
-											</div>
-										)}
-									</div>
-									<div className="relative shrink-0">
-										<div className="absolute -bottom-1 -right-1 bg-[var(--bg-panel)]/80 p-0.5 rounded-full border border-[var(--border-subtle)] z-10 select-none">
-											<img src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${pokemon.pokeball || 'poke-ball'}.png`} alt="pokeball" className="w-4 h-4 rendering-pixelated" title={(pokemon.pokeball || 'poke-ball').replace('-', ' ')} onError={(e) => { e.currentTarget.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }} />
-										</div>
-										<Sprite
-											url={pokemon.sprite_url}
-											name={pokemon.name}
-											isShiny={pokemon.is_shiny}
-											gender={pokemon.gender as any}
-											isFainted={pokemon.current_hp === 0}
-											sprites={pokemon.sprites}
-											size="md"
-											className="group-hover:scale-110"
-										/>
-									</div>
-								</div>
-
-								<div className="flex gap-1 mb-3 flex-wrap">
-									{pokemon.status_conditions?.length > 0 &&
-										pokemon.status_conditions[0].type !== 'None' && (
-											<Badge
-												variant="status"
-												color={STATUS_COLORS[pokemon.status_conditions[0].type.toLowerCase()]}
-											>
-												{pokemon.status_conditions[0].type}
-											</Badge>
-										)}
-								</div>
-
-								<div className="space-y-1">
-									<div className="flex justify-between text-xs tabular-nums">
-										<Typography variant="caption" color="subtle">
-											HP
-										</Typography>
-										<Typography component="span" className={
-											pokemon.current_hp < pokemon.max_hp / 2
-												? 'text-[var(--color-hp-med)]'
-												: 'text-[var(--color-hp-high)]'
-										}>
-											{pokemon.current_hp} / {pokemon.max_hp}
-										</Typography>
-									</div>
-									<ProgressBar
-										current={pokemon.current_hp}
-										max={pokemon.max_hp}
-									/>
-								</div>
-
-								{isPlayerView && onEditPokemon && (
-									<div className="mt-4">
-										<Button
-											variant="primary"
-											fullWidth
-											onClick={(e) => {
-												e.stopPropagation();
-												onEditPokemon(pokemon.id);
-											}}
-										>
-											View Advanced Summary
-										</Button>
-									</div>
-								)}
-							</Card>
-						);
-					}
-
+					const isHeld = heldPokemon?.pokemonId === pokemon.id;
 					return (
-						<Card key={`empty-${index}`}
-							variant="ghost"
-							onClick={() =>
-								heldPokemon ? onSlotClick(destination) : onAddPokemonClick?.()
-							}
-							className={`border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)]/20 hover:bg-[var(--bg-raised)]/60 text-[var(--text-subtle)]/70 hover:text-[var(--text-subtle)] flex flex-col items-center justify-center min-h-[6.25rem] md:min-h-[10rem] cursor-pointer transition-all duration-200
-                ${isTarget ? 'ring-2 ring-[var(--color-primary)]/40 border-[var(--color-primary)]/60 bg-[var(--bg-panel)]/40' : ''}
-              `} elevation={1}>
-							<Typography variant="h2" className="mb-2">
-								{heldPokemon ? '↓' : '+'}
-							</Typography>
-							<Typography variant="label">
-								{heldPokemon ? 'Drop Here' : 'Empty Slot'}
-							</Typography>
-						</Card>
+						<PokemonTile
+							key={pokemon.id}
+							pokemon={pokemon}
+							selected={selectedPokemonId === pokemon.id}
+							held={isHeld}
+							data-slot-index={index}
+							draggable={canDrag}
+							onDragStart={canDrag ? (e) => {
+								if (blankDragImage) e.dataTransfer.setDragImage(blankDragImage, 0, 0);
+								e.dataTransfer.effectAllowed = 'move';
+								if (!heldPokemon) onSlotClick(destination);
+							} : undefined}
+							onDragEnd={canDrag ? () => setHeldPokemon(null) : undefined}
+							{...dropProps(destination)}
+							onClick={(e) => {
+								e.stopPropagation();
+								if (heldPokemon || !onSelectPokemon) onSlotClick(destination);
+								else onSelectPokemon(pokemon.id);
+							}}
+							onMouseEnter={onHoverPokemon ? () => onHoverPokemon(pokemon.id) : undefined}
+							onMouseLeave={onHoverPokemon ? () => onHoverPokemon(null) : undefined}
+							actions={isPlayerView ? (onEditPokemon && (
+								<Button variant="primary" size="sm" fullWidth onClick={() => onEditPokemon(pokemon.id)}>
+									View Advanced Summary
+								</Button>
+							)) : (onEditPokemon || onMoveToPc) && (
+								<>
+									{onEditPokemon && (
+										<Button variant="action" size="sm" className="flex-1 px-2" onClick={() => onEditPokemon(pokemon.id)}>
+											<Edit3 size={14} /> Edit
+										</Button>
+									)}
+									{onMoveToPc && (
+										<Button variant="action" size="sm" className="flex-1 px-2" aria-label={`Move ${pokemonName(pokemon)} to PC`} onClick={() => onMoveToPc(pokemon.id)}>
+											<ArrowDownToLine size={14} /> PC
+										</Button>
+									)}
+								</>
+							)}
+						/>
 					);
 				})}
+
+				{free > 0 && (heldPokemon || !isPlayerView) && (
+					<EmptyTile
+						className="max-sm:col-span-2 max-sm:min-h-16"
+						highlight={!!heldPokemon}
+						{...dropProps({ type: 'ROSTER', index: firstFree })}
+						onClick={(e) => {
+							e.stopPropagation();
+							if (heldPokemon) onSlotClick({ type: 'ROSTER', index: firstFree });
+							else onAddPokemonClick?.();
+						}}
+						onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } }}
+						label={heldPokemon ? 'Drop here' : (
+							<>
+								<Typography component="span" className="flex items-center gap-1 text-body text-[var(--text-core)]"><Plus size={16} /> Add Pokémon</Typography>
+								<Typography component="span" className="tabular-nums">{free} {free === 1 ? 'slot' : 'slots'} free</Typography>
+							</>
+						)}
+					/>
+				)}
 			</div>
 		</div>
 	);

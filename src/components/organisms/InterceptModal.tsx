@@ -6,6 +6,7 @@ import { Modal } from '../atoms/Modal';
 import { Button } from '../atoms/Button';
 import { Typography } from '../atoms/Typography';
 import { Sprite } from '../atoms/PokemonSprite';
+import { Input } from '../atoms/Input';
 import type { Combatant } from './PokemonCombatCard';
 import { calculateAttackDamage } from '../../engine/DamageCalculator';
 import { DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../../engine/rolls';
@@ -102,7 +103,7 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
             isShiny={intercept.attacker.is_shiny}
             gender={intercept.attacker.gender}
             sprites={intercept.attacker.sprites}
-            size="lg" 
+            slot="tile" 
           />
           <div className="flex-grow">
             <Typography variant="h4" className="font-black capitalize text-2xl drop-shadow-md text-[var(--color-primary)]">{intercept.attacker.name} <strong className="text-sm font-normal text-[var(--text-core)] font-mono">(Lv. {intercept.attacker.level})</strong></Typography>
@@ -144,7 +145,7 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
                   }}
                   className={`px-3 py-1.5 rounded-lg border-2 text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${isChecked ? 'bg-[var(--color-primary)]/20 border-[var(--color-primary)] text-[var(--text-core)]' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-subtle)] hover:opacity-80'}`}
                 >
-                  <Sprite url={t.sprite_url} name={t.name} isShiny={t.is_shiny} gender={t.gender as any} sprites={t.sprites} size="sm" />
+                  <Sprite url={t.sprite_url} name={t.name} isShiny={t.is_shiny} gender={t.gender as any} sprites={t.sprites} slot="icon" />
                   <Typography component="span">{t.name} (Lv. {t.level})</Typography>
                 </button>
               );
@@ -171,7 +172,7 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
                 <div key={targetId} className="bg-[var(--bg-panel)] rounded-xl border border-[var(--border-subtle)] p-3 flex justify-between items-center gap-4">
                   {/* Left: Combatant info */}
                   <div className="flex items-center gap-3 w-1/3 shrink-0">
-                    <Sprite url={target.sprite_url} name={target.name} isShiny={target.is_shiny} gender={target.gender as any} sprites={target.sprites} size="sm" />
+                    <Sprite url={target.sprite_url} name={target.name} isShiny={target.is_shiny} gender={target.gender as any} sprites={target.sprites} slot="icon" />
                     <div className="overflow-hidden">
                       <Typography variant="body" className="font-bold truncate capitalize">{target.name}</Typography>
                       <Typography variant="caption" color="subtle" className="text-[10px]">Lv. {target.level} • {target.types.join('/')}</Typography>
@@ -197,17 +198,21 @@ export const InterceptModal: React.FC<InterceptModalProps> = ({ intercept, allCo
                   {/* Right: Individual Action toggles, and the damage roll */}
                   <div className="flex gap-1 shrink-0 flex-wrap justify-end items-center">
                     {needsRoll(target) && (
-                      <input
+                      <Input
                         type="number"
-                        inputMode="numeric"
+                        fullWidth={false}
                         min={DAMAGE_ROLL_MIN}
                         max={DAMAGE_ROLL_MAX}
                         placeholder={`${DAMAGE_ROLL_MIN}–${DAMAGE_ROLL_MAX}`}
-                        aria-label={`Damage roll on ${target.name} (${DAMAGE_ROLL_MIN}–${DAMAGE_ROLL_MAX})`}
-                        title="Roll for damage (85–100)"
                         value={damageRolls[targetId] ?? ''}
                         onChange={e => setDamageRolls(prev => ({ ...prev, [targetId]: e.target.value }))}
-                        className="min-h-[44px] w-24 px-2 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-core)] font-mono text-xs"
+                        slotProps={{ htmlInput: {
+                          inputMode: 'numeric',
+                          className: 'tabular-nums text-xs',
+                          title: 'Roll for damage (85–100)',
+                          'aria-label': `Damage roll on ${target.name} (${DAMAGE_ROLL_MIN}–${DAMAGE_ROLL_MAX})`,
+                        } }}
+                        className="w-24"
                       />
                     )}
                     <button

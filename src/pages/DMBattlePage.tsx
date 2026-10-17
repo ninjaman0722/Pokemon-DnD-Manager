@@ -633,7 +633,7 @@ export default function DMBattlePage() {
                         onClick={() => handleResolveReplacement(b.id)}
                         className="p-4 bg-[var(--bg-surface)] hover:bg-[var(--bg-surface)] rounded-xl flex flex-col items-center gap-2 border border-[var(--border-subtle)] min-w-[8.75rem] cursor-pointer"
                       >
-                        <Sprite url={b.sprite_url} name={b.name} sprites={b.sprites} size="sm" />
+                        <Sprite url={b.sprite_url} name={b.name} sprites={b.sprites} slot="icon" />
                         <Typography component="span" className="capitalize text-xs font-bold">{b.name}</Typography>
                         {b.original_trainer && (
                           <Typography component="span" className="text-[9px] text-[var(--color-primary)] font-black uppercase bg-[var(--color-primary)]/40 px-1.5 py-0.5 rounded border border-[var(--color-primary)]/20 tracking-wider">
@@ -683,7 +683,7 @@ export default function DMBattlePage() {
                         >
                           {/* Avatar */}
                           <div className="w-6 h-6 bg-[var(--bg-surface)] rounded-full border border-[var(--border-subtle)] flex items-center justify-center overflow-hidden shrink-0">
-                            <Sprite url={c.sprite_url} name={c.name} isShiny={c.is_shiny} gender={c.gender} sprites={c.sprites} size="sm" />
+                            <Sprite url={c.sprite_url} name={c.name} isShiny={c.is_shiny} gender={c.gender} sprites={c.sprites} slot="icon" />
                           </div>
                           {/* Info */}
                           <Typography component="span" className="capitalize text-xs font-black truncate max-w-[5rem]">

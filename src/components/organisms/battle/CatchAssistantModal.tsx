@@ -102,7 +102,7 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
     >
       <div className="space-y-5">
         <div className="flex gap-4 items-center bg-[var(--bg-surface)] p-3 sm:p-4 rounded-xl border border-[var(--border-subtle)]">
-          <Sprite url={activeCatch.sprite_url} name={activeCatch.name} isShiny={activeCatch.is_shiny} gender={activeCatch.gender as any} sprites={activeCatch.sprites} size="lg" />
+          <Sprite url={activeCatch.sprite_url} name={activeCatch.name} isShiny={activeCatch.is_shiny} gender={activeCatch.gender as any} sprites={activeCatch.sprites} slot="tile" />
           <div className="flex-1 min-w-0 space-y-1">
             <Typography variant="h4" className="capitalize font-bold text-lg sm:text-xl">{activeCatch.name} (Lv. {activeCatch.level})</Typography>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-mono">
@@ -167,8 +167,8 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
               return (
                 <button key={id} type="button" role="radio" aria-checked={on} onClick={() => setSelectedBall(id)}
                   className={`min-h-11 flex items-center justify-between gap-2 px-3 rounded-lg border text-left text-sm cursor-pointer transition-colors ${on ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/20 font-bold' : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--color-primary)]'} text-[var(--text-core)]`}>
-                  <span className="truncate">{ballLabel(id)}</span>
-                  <span className="font-mono shrink-0">{b.autoCatch ? 'Auto' : `x${+b.multiplier.toFixed(2)}`}</span>
+                  <Typography component="span" className="truncate">{ballLabel(id)}</Typography>
+                  <Typography component="span" className="font-mono shrink-0">{b.autoCatch ? 'Auto' : `x${+b.multiplier.toFixed(2)}`}</Typography>
                 </button>
               );
             })}

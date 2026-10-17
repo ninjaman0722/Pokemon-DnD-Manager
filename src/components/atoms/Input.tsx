@@ -1,6 +1,7 @@
 import React, { forwardRef } from 'react';
 import { TextField } from '@mui/material';
 import type { TextFieldProps } from '@mui/material';
+import { Typography } from './Typography';
 
 type InputProps = Omit<TextFieldProps, 'variant'> & {
   fullWidth?: boolean;
@@ -40,9 +41,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
       }}
       slotProps={{
         input: {
-          ...(startIcon ? { startAdornment: <span className="flex shrink-0 opacity-50" aria-hidden="true">{startIcon}</span> } : {}),
+          ...(startIcon ? { startAdornment: <Typography component="span" className="flex shrink-0 opacity-50" aria-hidden="true">{startIcon}</Typography> } : {}),
           ...slotProps?.input,
-          className: `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl text-[var(--text-core)] transition-all font-medium focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm px-3.5 py-2.5 min-h-11 gap-2 w-full min-w-0 ${(slotProps?.input as any)?.className || ''}`
+          className: `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-control text-[var(--text-core)] transition-all font-medium focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 px-3.5 py-2.5 min-h-11 gap-2 w-full min-w-0 ${(slotProps?.input as any)?.className || ''}`
         },
         htmlInput: {
           maxLength,

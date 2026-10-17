@@ -215,8 +215,7 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
                         gender={resolveEvolutionGender(opt) as any}
                         isFainted={pokemon.current_hp === 0}
                         sprites={opt.sprites}
-                        size="xl"
-                        className="group-hover:scale-110"
+                        slot="hero"
                       />
                     </div>
 

@@ -297,7 +297,7 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 										gender={p.gender as any}
 										isFainted={p.current_hp === 0}
 										sprites={p.sprites}
-										size="md"
+										slot="tile"
 									/>
 									<div>
 										<Typography variant="h4" className="capitalize">

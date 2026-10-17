@@ -1,23 +1,15 @@
-import {
-	ChevronDown,
-	ChevronRight,
-	Loader2,
-	PlusCircle,
-	Search,
-	Star,
-	Trash2,
-} from 'lucide-react';
-import type React from 'react';
-import type { Trainer, TrainerCategory } from '../../schema';
+import { ChevronDown, ChevronRight, List, Loader2, Plus, Search, Trash2 } from 'lucide-react';
+import React, { useState } from 'react';
+import type { PokemonInstance, Trainer, TrainerCategory } from '../../schema';
 import { Button } from '../atoms/Button';
-import { Card } from '../atoms/Card';
-import { Typography } from '../atoms/Typography';
 import { Input } from '../atoms/Input';
-import { Select } from '../atoms/Select';
+import { Typography } from '../atoms/Typography';
 
 interface TrainerListSidebarProps {
 	categories: TrainerCategory[];
 	trainers: Trainer[];
+	/** Every Pokémon in the campaign, for the party-health dots. */
+	pokemon?: PokemonInstance[];
 	loading: boolean;
 	selectedTrainerId: string | null;
 	setSelectedTrainerId: (id: string | null) => void;
@@ -27,17 +19,36 @@ interface TrainerListSidebarProps {
 	handleDeleteTrainer: (e: React.MouseEvent, id: string, name: string) => void;
 	handleNewTrainer: (categoryId: string) => void;
 	handleNewCategory: () => void;
-	timeOfDay: string;
-	setTimeOfDay: (val: string) => void;
-	weather: string;
-	setWeather: (val: string) => void;
-	weatherOptions: { value: string; label: string }[];
-	timeOptions: { value: string; label: string }[];
 }
 
+/** One dot per party slot, coloured by that Pokémon's HP (mock B). Empty slots are hollow. */
+export const PartyDots: React.FC<{ trainer: Trainer; byId: Map<string, PokemonInstance> }> = ({ trainer, byId }) => {
+	const party = (trainer.active_party || []).filter(Boolean) as string[];
+	const label = `${party.length} of 6 in party`;
+	return (
+		<div className="flex items-center gap-1 shrink-0" role="img" aria-label={label} title={label}>
+			{Array.from({ length: 6 }).map((_, i) => {
+				const p = party[i] ? byId.get(party[i]) : undefined;
+				let fill = 'border border-[var(--text-subtle)]';
+				if (party[i]) {
+					const pct = p && p.max_hp > 0 ? p.current_hp / p.max_hp : 1;
+					fill = pct <= 0 ? 'bg-[var(--color-status-fnt)]' : pct <= 0.2 ? 'bg-[var(--color-hp-low)]' : pct <= 0.5 ? 'bg-[var(--color-hp-med)]' : 'bg-[var(--color-hp-high)]';
+				}
+				return <div key={i} className={`size-1.5 rounded-full ${fill}`} />;
+			})}
+		</div>
+	);
+};
+
+/**
+ * The roster column (mock B): search, trainers grouped by category with party-health dots, add trainer per
+ * category and New Category. On phones it collapses to a scrolling strip of trainer chips plus a button that
+ * opens the full list.
+ */
 export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 	categories,
 	trainers,
+	pokemon = [],
 	loading,
 	selectedTrainerId,
 	setSelectedTrainerId,
@@ -47,171 +58,148 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 	handleDeleteTrainer,
 	handleNewTrainer,
 	handleNewCategory,
-	timeOfDay,
-	setTimeOfDay,
-	weather,
-	setWeather,
-	weatherOptions,
-	timeOptions
 }) => {
-	const isExpanded = (categoryId: string) =>
-		expandedCategories[categoryId] !== false;
+	const [query, setQuery] = useState('');
+	const [listOpen, setListOpen] = useState(false);
+	const byId = new Map(pokemon.map((p) => [p.id, p]));
+	const q = query.trim().toLowerCase();
+	const matches = (t: Trainer) => !q || t.name.toLowerCase().includes(q);
+	const isExpanded = (categoryId: string) => q !== '' || expandedCategories[categoryId] !== false;
+
+	const select = (id: string) => {
+		setSelectedTrainerId(id);
+		setListOpen(false);
+	};
 
 	return (
-		<Card variant="glass"
-			className="flex flex-col h-full max-h-[calc(100dvh-3rem)] relative overflow-hidden" elevation={1}>
-			<div className="grid grid-cols-2 gap-2 mb-4 shrink-0">
-				<Select
-					value={timeOfDay}
-					onChange={(e) => setTimeOfDay(e.target.value)}
-					className="text-xs"
-				>
-					{timeOptions.map(opt => (
-						<option key={opt.value} value={opt.value}>{opt.label}</option>
+		<section aria-label="Roster" className="flex flex-col rounded-card bg-[var(--bg-panel)] border border-[var(--border-subtle)] lg:max-h-[calc(100dvh-8rem)] lg:sticky lg:top-6 overflow-hidden">
+			{/* Phone: a strip of trainer chips; the full list opens below it. */}
+			<div className="lg:hidden flex items-center gap-2 p-2">
+				<div className="flex gap-2 overflow-x-auto scrollbar-none flex-1">
+					{trainers.map((t) => (
+						<button
+							key={t.id}
+							type="button"
+							onClick={() => select(t.id)}
+							aria-pressed={selectedTrainerId === t.id}
+							className={`flex items-center gap-2 shrink-0 min-h-11 px-3 rounded-control border text-body ${selectedTrainerId === t.id ? 'bg-[var(--bg-raised)] border-[var(--color-primary)] text-[var(--text-core)]' : 'border-[var(--border-subtle)] text-[var(--text-core)]'}`}
+						>
+							{t.name}
+							<PartyDots trainer={t} byId={byId} />
+						</button>
 					))}
-				</Select>
-				<Select
-					value={weather}
-					onChange={(e) => setWeather(e.target.value)}
-					className="text-xs"
-				>
-					{weatherOptions.map(opt => (
-						<option key={opt.value} value={opt.value}>{opt.label}</option>
-					))}
-				</Select>
+				</div>
+				<Button variant="ghost" size="sm" className="w-11 min-w-11 h-11 p-0 shrink-0" aria-label="All trainers" aria-expanded={listOpen} onClick={() => setListOpen((o) => !o)}>
+					<List size={18} />
+				</Button>
 			</div>
 
-			<div className="relative mb-4 flex-shrink-0">
-				<Input
-					startIcon={<Search size={18} />}
-					type="text"
-					placeholder="Search trainers..."
-				/>
-			</div>
+			<div className={`${listOpen ? 'flex' : 'hidden'} lg:flex flex-col min-h-0 flex-1 max-lg:border-t max-lg:border-[var(--border-subtle)]`}>
+				<header className="max-lg:hidden flex items-center justify-between px-4 min-h-14 border-b border-[var(--border-subtle)]">
+					<Typography component="h2" className="text-card text-[var(--text-core)]">Roster</Typography>
+					<Typography component="span" className="text-meta tabular-nums text-[var(--text-subtle)]">{trainers.length}</Typography>
+				</header>
 
-			<div className="flex-grow overflow-y-auto pr-2 custom-scrollbar space-y-4">
-				{loading ? (
-					<div className="flex justify-center items-center h-32 opacity-50">
-						<Loader2 className="animate-spin mr-2" /> Loading...
-					</div>
-				) : (
-					categories.map((category) => {
-						const categoryTrainers = trainers.filter(
-							(t) => t.categoryId === category.id,
-						);
-						const expanded = isExpanded(category.id);
+				<div className="p-3">
+					<Input
+						startIcon={<Search size={18} />}
+						type="text"
+						aria-label="Search trainers"
+						placeholder="Search trainers..."
+						value={query}
+						onChange={(e) => setQuery(e.target.value)}
+					/>
+				</div>
 
-						return (
-							<div key={category.id} className="space-y-1">
-								<div
-									className="w-full flex justify-between items-center px-2 py-2.5 min-h-[44px] cursor-pointer group hover:bg-[var(--bg-panel)] rounded transition-colors text-left"
-									onClick={() => toggleCategory(category.id)}
-								>
-									<Typography
-										variant="label"
-										color="subtle"
-										className="flex items-center gap-2 group-hover:opacity-100 transition-opacity"
-									>
-										{expanded ? (
-											<ChevronDown size={14} />
-										) : (
-											<ChevronRight size={14} />
-										)}
-										{category.name}
-									</Typography>
-									<div className="flex gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
-										{!category.isDefault && (
+				<div className="flex-1 overflow-y-auto custom-scrollbar px-3 pb-3 space-y-3">
+					{loading ? (
+						<div className="flex items-center gap-2 h-24 text-meta text-[var(--text-subtle)]">
+							<Loader2 className="animate-spin" size={18} /> Loading...
+						</div>
+					) : (
+						categories.map((category) => {
+							const categoryTrainers = trainers.filter((t) => t.categoryId === category.id && matches(t));
+							if (q && categoryTrainers.length === 0) return null;
+							const expanded = isExpanded(category.id);
+							return (
+								<div key={category.id}>
+									<div className="group flex items-center justify-between gap-1">
+										<button
+											type="button"
+											onClick={() => toggleCategory(category.id)}
+											aria-expanded={expanded}
+											className="flex items-center gap-1 flex-1 min-h-11 text-label uppercase text-[var(--text-subtle)] hover:text-[var(--text-core)] text-left"
+										>
+											{expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+											{category.name}
+											<Typography component="span" className="ml-auto tabular-nums">{trainers.filter((t) => t.categoryId === category.id).length}</Typography>
+										</button>
+										{category.isDefault ? <div className="w-11 shrink-0" aria-hidden="true" /> : (
 											<Button
-												variant="danger"
+												variant="ghost"
 												size="sm"
-												className="w-11 h-11 flex items-center justify-center p-0"
-												title="Delete Category"
+												className="w-11 min-w-11 h-11 p-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:opacity-100 pointer-coarse:opacity-100"
+												title="Delete category"
 												aria-label={`Delete ${category.name} Category`}
-												onClick={(e) => {
-													e.stopPropagation();
-													handleDeleteCategory(category.id, category.name);
-												}}
+												onClick={() => handleDeleteCategory(category.id, category.name)}
 											>
 												<Trash2 size={14} />
 											</Button>
 										)}
 									</div>
-								</div>
 
-								{expanded && (
-									<div className="space-y-2 pl-2">
-										{categoryTrainers.map((trainer) => (
-											<div
-												key={trainer.id}
-												onClick={() => setSelectedTrainerId(trainer.id)}
-												className={`w-full p-3 rounded-control cursor-pointer transition-colors border text-left flex justify-between items-center group
-                          ${selectedTrainerId === trainer.id
-														? 'bg-[var(--color-primary)]/10 border-[var(--color-primary)]/40'
-														: 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:bg-[var(--bg-raised)]'
-													}`}
-											>
-												<div>
-													<Typography
-														variant="h4"
-														className={`text-base leading-snug ${selectedTrainerId === trainer.id ? 'text-[var(--color-primary)] font-bold' : 'text-[var(--text-core)]'}`}
-													>
-														{trainer.name}
-													</Typography>
-													<div className="flex gap-2 items-center mt-1">
-														<Typography component="span" className="text-xs px-2 py-0.5 rounded-full bg-[var(--bg-surface)] text-[var(--text-core)] opacity-80 font-medium">
-															{trainer.role}
-														</Typography>
-														<Typography
-															variant="caption"
-															color="subtle"
-															className="flex items-center gap-1"
+									{expanded && (
+										<ul className="space-y-1">
+											{categoryTrainers.map((trainer) => {
+												const selected = selectedTrainerId === trainer.id;
+												return (
+													<li key={trainer.id} className="group relative">
+														<button
+															type="button"
+															onClick={() => select(trainer.id)}
+															aria-current={selected ? 'true' : undefined}
+															className={`w-full flex items-center justify-between gap-2 min-h-11 pl-3 pr-12 rounded-control border text-left transition-colors ${selected
+																? 'bg-[var(--bg-raised)] border-[var(--color-primary)]'
+																: 'border-transparent hover:bg-[var(--bg-raised)]'}`}
 														>
-															<Star size={12} />{' '}
-															{trainer.active_party?.length || 0}/6
-														</Typography>
-													</div>
-												</div>
-												<Button
-													variant="danger"
-													size="sm"
-													aria-label={`Delete ${trainer.name}`}
-													onClick={(e) => {
-														e.stopPropagation();
-														handleDeleteTrainer(e, trainer.id, trainer.name);
-													}}
-													className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus:opacity-100 transition-opacity w-11 h-11 flex items-center justify-center p-0"
+															<Typography component="span" className="text-body font-medium text-[var(--text-core)] truncate">{trainer.name}</Typography>
+															<PartyDots trainer={trainer} byId={byId} />
+														</button>
+														<Button
+															variant="ghost"
+															size="sm"
+															aria-label={`Delete ${trainer.name}`}
+															onClick={(e) => handleDeleteTrainer(e, trainer.id, trainer.name)}
+															className="!absolute right-0 top-0 w-11 min-w-11 h-11 p-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100"
+														>
+															<Trash2 size={16} />
+														</Button>
+													</li>
+												);
+											})}
+											<li>
+												<button
+													type="button"
+													onClick={() => handleNewTrainer(category.id)}
+													className="w-full flex items-center gap-2 min-h-11 px-3 rounded-control text-meta text-[var(--text-subtle)] hover:text-[var(--text-core)] hover:bg-[var(--bg-raised)]"
 												>
-													<Trash2 size={18} />
-												</Button>
-											</div>
-										))}
-										<Button
-											variant="ghost"
-											size="sm"
-											fullWidth
-											onClick={() => handleNewTrainer(category.id)}
-											className="mt-1 border-2 border-dashed border-[var(--border-subtle)]"
-										>
-											<PlusCircle size={16} /> Add Trainer
-										</Button>
-									</div>
-								)}
-							</div>
-						);
-					})
-				)}
-			</div>
+													<Plus size={16} /> Add Trainer
+												</button>
+											</li>
+										</ul>
+									)}
+								</div>
+							);
+						})
+					)}
+				</div>
 
-			<div className="pt-4 border-t border-[var(--border-subtle)] mt-2 flex-shrink-0">
-				<Button
-					variant="action"
-					fullWidth
-					onClick={handleNewCategory}
-					className="text-[var(--color-primary)]"
-				>
-					<PlusCircle size={18} /> New Category
-				</Button>
+				<div className="p-3 border-t border-[var(--border-subtle)]">
+					<Button variant="ghost" fullWidth onClick={handleNewCategory}>
+						<Plus size={18} /> New Category
+					</Button>
+				</div>
 			</div>
-		</Card>
+		</section>
 	);
 };

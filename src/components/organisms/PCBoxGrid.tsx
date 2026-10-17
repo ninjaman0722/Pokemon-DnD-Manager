@@ -568,8 +568,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
                       gender={p.gender as any}
                       isFainted={p.current_hp === 0}
                       sprites={p.sprites}
-                      size="lg"
-                      className="w-full h-full flex items-center justify-center rendering-pixelated"
+                      slot="tile"
                     />
                   )}
                   {p?.held_item_id && (
@@ -638,8 +637,7 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
                       gender={p.gender as any}
                       isFainted={p.current_hp === 0}
                       sprites={p.sprites}
-                      size="lg"
-                      className="w-full h-full flex items-center justify-center rendering-pixelated"
+                      slot="tile"
                     />
                   )}
                 </div>

@@ -355,7 +355,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                   isShiny={shinyMode === 'Yes'} 
                   gender={(genderMode === 'Random' ? 'Male' : genderMode) as any} 
                   sprites={stagedPokemon.sprites}
-                  size="lg" 
+                  slot="tile" 
                 />
               </div>
               <div className="flex-grow">

@@ -103,7 +103,7 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
             </Typography>
             {displayOpponents.map(p => (
               <Card key={p.id} variant="surface" padding="sm" className={`flex items-center gap-4 ${battleType === 'BOSS' ? 'border-[var(--color-status-brn)]' : ''}`} elevation={1}>
-                <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} sprites={p.sprites} size="md" />
+                <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} sprites={p.sprites} slot="tile" />
                 <div className="flex-grow">
                   <Typography variant="h4" className="capitalize flex items-center gap-2">
                     {p.name}

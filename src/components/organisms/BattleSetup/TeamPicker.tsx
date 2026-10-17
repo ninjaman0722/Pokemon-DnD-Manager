@@ -105,7 +105,7 @@ export const TeamPicker: React.FC<TeamPickerProps> = ({
                           Slot {teamIds.indexOf(p.id) + 1}
                         </div>
                       )}
-                      <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} isFainted={p.current_hp === 0} sprites={p.sprites} size="md" className="mb-1" />
+                      <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} isFainted={p.current_hp === 0} sprites={p.sprites} slot="tile" className="mb-1" />
                       <Typography variant="caption" className="font-bold capitalize truncate w-full text-center">
                         {p.nickname || p.name}
                       </Typography>

@@ -6,6 +6,7 @@ import { Select } from '../../atoms/Select';
 import { fetchPokemonData } from '../../../utils/pokeApi/pokemon';
 import { Trash2 } from 'lucide-react';
 import { TypeBadge } from '../../atoms/TypeBadge';
+import { Sprite } from '../../atoms/PokemonSprite';
 
 interface CompendiumCompareTabProps {
   pokemonList: string[];
@@ -235,14 +236,10 @@ export const CompendiumCompareTab: React.FC<CompendiumCompareTabProps> = ({
                       <th key={idx} className="p-4 text-center border-l border-[var(--border-subtle)] w-48">
                         <div className="flex flex-col items-center gap-2">
                           <div className="w-14 h-14 rounded-full bg-black/10 flex items-center justify-center border border-[var(--border-subtle)] overflow-hidden">
-                            <img 
-                              src={p.sprite_url || `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${p.id}.png`} 
-                              alt={p.name} 
-                              className="w-11 h-11 object-contain"
-                              style={{ imageRendering: 'pixelated' }}
-                              onError={(e) => {
-                                (e.target as any).src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/0.png';
-                              }}
+                            <Sprite
+                              slot="icon"
+                              url={p.sprite_url || `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${p.id}.png`}
+                              name={p.name}
                             />
                           </div>
                           <Typography variant="h3" className="font-extrabold text-sm capitalize truncate max-w-[11.25rem]">{p.name}</Typography>

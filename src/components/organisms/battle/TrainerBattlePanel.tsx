@@ -284,7 +284,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
               gender={combatant.gender}
               isFainted={isFainted}
               sprites={combatant.sprites}
-              size="xl"
+              slot="hero"
             />
             
             {/* Visual Tags */}
@@ -472,7 +472,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                 onClick={() => onResolveReplacement(b.id)}
                 className="p-2.5 bg-[var(--bg-panel)] hover:bg-[var(--bg-surface)] rounded-xl flex flex-col items-center gap-1.5 border border-[var(--border-subtle)] min-w-[6.25rem] cursor-pointer"
               >
-                <Sprite url={b.sprite_url} name={b.name} sprites={b.sprites} size="sm" />
+                <Sprite url={b.sprite_url} name={b.name} sprites={b.sprites} slot="icon" />
                 <Typography component="span" className="capitalize text-[10px] font-bold">{b.name}</Typography>
                 <Typography component="span" color="subtle" className="text-[10px] font-mono">HP: {b.current_hp}/{b.max_hp}</Typography>
               </Button>

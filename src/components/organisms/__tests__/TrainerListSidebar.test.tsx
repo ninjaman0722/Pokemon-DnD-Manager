@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { TrainerListSidebar } from '../TrainerListSidebar';
 import type { Trainer, TrainerCategory } from '../../../schema';
@@ -40,17 +40,7 @@ describe('TrainerListSidebar', () => {
     }
   ];
 
-  const mockWeatherOptions = [
-    { value: 'clear', label: 'Clear Sky' },
-    { value: 'rain', label: 'Heavy Rain' }
-  ];
-
-  const mockTimeOptions = [
-    { value: 'day', label: 'Daytime' },
-    { value: 'night', label: 'Nighttime' }
-  ];
-
-  it('renders weather/time selects and search input', () => {
+  it('renders a search box that filters the roster by name', () => {
     render(
       <TrainerListSidebar
         categories={mockCategories}
@@ -64,18 +54,14 @@ describe('TrainerListSidebar', () => {
         handleDeleteTrainer={vi.fn()}
         handleNewTrainer={vi.fn()}
         handleNewCategory={vi.fn()}
-        timeOfDay="day"
-        setTimeOfDay={vi.fn()}
-        weather="clear"
-        setWeather={vi.fn()}
-        weatherOptions={mockWeatherOptions}
-        timeOptions={mockTimeOptions}
       />
     );
 
-    expect(screen.getByText('Clear Sky')).toBeDefined();
-    expect(screen.getByText('Daytime')).toBeDefined();
-    expect(screen.getByPlaceholderText('Search trainers...')).toBeDefined();
+    const search = screen.getByPlaceholderText('Search trainers...');
+    fireEvent.change(search, { target: { value: 'bro' } });
+    const lists = screen.getAllByRole('list');
+    expect(lists.some(l => within(l).queryByText('Brock'))).toBe(true);
+    expect(lists.some(l => within(l).queryByText('Blue'))).toBe(false);
   });
 
   it('renders categories and expanded trainers correctly', () => {
@@ -95,12 +81,6 @@ describe('TrainerListSidebar', () => {
         handleDeleteTrainer={vi.fn()}
         handleNewTrainer={vi.fn()}
         handleNewCategory={vi.fn()}
-        timeOfDay="day"
-        setTimeOfDay={vi.fn()}
-        weather="clear"
-        setWeather={vi.fn()}
-        weatherOptions={mockWeatherOptions}
-        timeOptions={mockTimeOptions}
       />
     );
 
@@ -108,13 +88,14 @@ describe('TrainerListSidebar', () => {
     expect(screen.getByText('Gym Leaders')).toBeDefined();
     expect(screen.getByText('Rivals')).toBeDefined();
 
-    // Trainers in expanded categories (cat1 is expanded)
-    expect(screen.getByText('Brock')).toBeDefined();
-    // Trainers in collapsed categories should not render (cat2 is collapsed)
-    expect(screen.queryByText('Blue')).toBeNull();
+    // Trainers in expanded categories (cat1 is expanded); collapsed ones (cat2) are not listed.
+    // (The phone chip strip lists every trainer, so look inside the category lists.)
+    const lists = screen.getAllByRole('list');
+    expect(lists.some(l => within(l).queryByText('Brock'))).toBe(true);
+    expect(lists.some(l => within(l).queryByText('Blue'))).toBe(false);
 
     // Clicking trainer sets active selection
-    fireEvent.click(screen.getByText('Brock'));
+    fireEvent.click(within(lists[0]).getByText('Brock'));
     expect(setSelectedTrainerId).toHaveBeenCalledWith('t1');
 
     // Clicking category triggers toggleCategory callback
@@ -136,15 +117,38 @@ describe('TrainerListSidebar', () => {
         handleDeleteTrainer={vi.fn()}
         handleNewTrainer={vi.fn()}
         handleNewCategory={vi.fn()}
-        timeOfDay="day"
-        setTimeOfDay={vi.fn()}
-        weather="clear"
-        setWeather={vi.fn()}
-        weatherOptions={mockWeatherOptions}
-        timeOptions={mockTimeOptions}
       />
     );
 
     expect(screen.getByText('Loading...')).toBeDefined();
+  });
+
+  it('shows one party-health dot per slot, coloured by HP', () => {
+    const trainers = [{ ...mockTrainers[0], active_party: ['a', 'b'] }];
+    const pokemon = [
+      { id: 'a', current_hp: 10, max_hp: 10 },
+      { id: 'b', current_hp: 0, max_hp: 10 },
+    ] as any;
+    render(
+      <TrainerListSidebar
+        categories={mockCategories}
+        trainers={trainers}
+        pokemon={pokemon}
+        loading={false}
+        selectedTrainerId={null}
+        setSelectedTrainerId={vi.fn()}
+        expandedCategories={{}}
+        toggleCategory={vi.fn()}
+        handleDeleteCategory={vi.fn()}
+        handleDeleteTrainer={vi.fn()}
+        handleNewTrainer={vi.fn()}
+        handleNewCategory={vi.fn()}
+      />
+    );
+    const dots = screen.getAllByRole('img', { name: '2 of 6 in party' })[0].children;
+    expect(dots.length).toBe(6);
+    expect(dots[0].className).toContain('--color-hp-high');
+    expect(dots[1].className).toContain('--color-status-fnt');
+    expect(dots[2].className).toContain('border');
   });
 });

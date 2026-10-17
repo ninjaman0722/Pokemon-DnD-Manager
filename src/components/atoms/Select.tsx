@@ -48,7 +48,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(({
           alignItems: 'center',
         }
       }}
-      className={`bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl min-h-11 text-[var(--text-core)] transition-all font-medium focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm min-w-0 ${className}`}
+      className={`bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-control min-h-11 text-[var(--text-core)] transition-all font-medium focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 min-w-0 ${className}`}
       {...props}
     >
       {native ? children : processedChildren}

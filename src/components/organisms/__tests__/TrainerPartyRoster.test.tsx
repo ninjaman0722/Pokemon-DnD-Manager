@@ -36,109 +36,101 @@ describe('TrainerPartyRoster', () => {
     status_conditions: []
   };
 
-  it('renders party slots correctly with pokemon and empty slots', () => {
-    const onSlotClick = vi.fn();
-    const onHoverPokemon = vi.fn();
+  it('renders a tile per party Pokémon and one add tile for the free slots', () => {
     render(
       <TrainerPartyRoster
         trainer={mockTrainer as Trainer}
         trainerParty={[mockPokemon as PokemonInstance]}
-        onSlotClick={onSlotClick}
-        onHoverPokemon={onHoverPokemon}
+        onSlotClick={vi.fn()}
+        onAddPokemonClick={vi.fn()}
       />
     );
 
-    // Verify pokemon name/nickname is rendered
     expect(screen.getByText('Zardy')).toBeDefined();
-    expect(screen.getByText('Lv. 50')).toBeDefined();
-
-    // Verify HP values
+    expect(screen.getByText('Lv 50')).toBeDefined();
     expect(screen.getByText('100 / 150')).toBeDefined();
-
-    // Verify empty slots are rendered (6 slots total, so 5 empty slots)
-    const emptySlots = screen.getAllByText('Empty Slot');
-    expect(emptySlots.length).toBe(5);
+    expect(screen.getAllByTestId('pokemon-tile').length).toBe(1);
+    expect(screen.getByText('5 slots free')).toBeDefined();
   });
 
-  it('handles slot click and hover events', () => {
+  it('selects a tile on tap when onSelectPokemon is given, otherwise picks it up', () => {
     const onSlotClick = vi.fn();
+    const onSelectPokemon = vi.fn();
     const onHoverPokemon = vi.fn();
-    render(
+    const { rerender } = render(
       <TrainerPartyRoster
         trainer={mockTrainer as Trainer}
         trainerParty={[mockPokemon as PokemonInstance]}
         onSlotClick={onSlotClick}
+        onSelectPokemon={onSelectPokemon}
         onHoverPokemon={onHoverPokemon}
       />
     );
+    const tile = screen.getByTestId('pokemon-tile');
+    fireEvent.mouseEnter(tile);
+    expect(onHoverPokemon).toHaveBeenCalledWith('p1');
+    fireEvent.click(tile);
+    expect(onSelectPokemon).toHaveBeenCalledWith('p1');
+    expect(onSlotClick).not.toHaveBeenCalled();
 
-    // Hover over pokemon slot
-    const zardyCard = screen.getByText('Zardy').closest('div');
-    if (zardyCard) {
-      fireEvent.mouseEnter(zardyCard);
-      expect(onHoverPokemon).toHaveBeenCalledWith('p1');
-
-      fireEvent.mouseLeave(zardyCard);
-      expect(onHoverPokemon).toHaveBeenCalledWith(null);
-    }
-
-    // Click slot
-    fireEvent.click(screen.getByText('Zardy'));
+    rerender(
+      <TrainerPartyRoster trainer={mockTrainer as Trainer} trainerParty={[mockPokemon as PokemonInstance]} onSlotClick={onSlotClick} />
+    );
+    fireEvent.click(screen.getByTestId('pokemon-tile'));
     expect(onSlotClick).toHaveBeenCalledWith({ type: 'ROSTER', index: 0 });
   });
 
-  it('renders DM editing/remove actions in DM view', () => {
+  it('drag and drop goes through the slot handler: pick up on drag start, place on drop', () => {
     const onSlotClick = vi.fn();
-    const onHoverPokemon = vi.fn();
+    render(
+      <TrainerPartyRoster
+        trainer={{ ...mockTrainer, active_party: ['p1', 'p2'] } as Trainer}
+        trainerParty={[mockPokemon as PokemonInstance, { ...mockPokemon, id: 'p2', nickname: 'Second' } as PokemonInstance]}
+        onSlotClick={onSlotClick}
+      />
+    );
+    const [first, second] = screen.getAllByTestId('pokemon-tile');
+    expect(first.getAttribute('draggable')).toBe('true');
+    fireEvent.dragStart(first, { dataTransfer: { setDragImage: vi.fn(), effectAllowed: '' } });
+    expect(onSlotClick).toHaveBeenCalledWith({ type: 'ROSTER', index: 0 });
+    fireEvent.drop(second);
+    expect(onSlotClick).toHaveBeenLastCalledWith({ type: 'ROSTER', index: 1 });
+  });
+
+  it('shows Edit and To PC on every tile in the DM view (always visible, not on hover)', () => {
     const onEditPokemon = vi.fn();
-    const onRemovePokemon = vi.fn();
-    
+    const onMoveToPc = vi.fn();
     render(
       <TrainerPartyRoster
         trainer={mockTrainer as Trainer}
         trainerParty={[mockPokemon as PokemonInstance]}
-        onSlotClick={onSlotClick}
-        onHoverPokemon={onHoverPokemon}
+        onSlotClick={vi.fn()}
         onEditPokemon={onEditPokemon}
-        onRemovePokemon={onRemovePokemon}
-        isPlayerView={false}
+        onMoveToPc={onMoveToPc}
       />
     );
 
-    // Edit and Remove buttons should be present in sliding action bar (visible on hover)
-    const editBtn = screen.getByRole('button', { name: /edit/i });
-    const removeBtn = screen.getByRole('button', { name: /remove/i });
-    expect(editBtn).toBeDefined();
-    expect(removeBtn).toBeDefined();
-
-    fireEvent.click(editBtn);
+    fireEvent.click(screen.getByRole('button', { name: /edit/i }));
     expect(onEditPokemon).toHaveBeenCalledWith('p1');
-
-    fireEvent.click(removeBtn);
-    expect(onRemovePokemon).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /move zardy to pc/i }));
+    expect(onMoveToPc).toHaveBeenCalledWith('p1');
   });
 
   it('renders advanced summary button in Player View', () => {
-    const onSlotClick = vi.fn();
-    const onHoverPokemon = vi.fn();
     const onEditPokemon = vi.fn();
-
     render(
       <TrainerPartyRoster
         trainer={mockTrainer as Trainer}
         trainerParty={[mockPokemon as PokemonInstance]}
-        onSlotClick={onSlotClick}
-        onHoverPokemon={onHoverPokemon}
+        onSlotClick={vi.fn()}
         onEditPokemon={onEditPokemon}
         isPlayerView={true}
       />
     );
 
-    // In player view, "View Advanced Summary" button is directly visible
     const advSummaryBtn = screen.getByRole('button', { name: /view advanced summary/i });
-    expect(advSummaryBtn).toBeDefined();
-
     fireEvent.click(advSummaryBtn);
     expect(onEditPokemon).toHaveBeenCalledWith('p1');
+    expect(screen.getByTestId('pokemon-tile').getAttribute('draggable')).toBe('false');
   });
 });

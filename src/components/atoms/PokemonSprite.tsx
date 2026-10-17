@@ -1,5 +1,22 @@
-import React from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { withOverrides } from '../../utils/classOverrides';
+import { loadTrimBox, peekTrimBox, type TrimBox } from '../../utils/spriteTrim';
 import { Typography } from './Typography';
+
+/**
+ * The one Pokémon sprite (DOCS/design/SYSTEM.md §7). Classic pixel art only: `front_default` and friends,
+ * never Showdown GIFs, HOME renders or official artwork.
+ *
+ *   icon – list rows, chips, small cells: the Gen VII menu icon (40×30), made for this size.
+ *   tile – party tiles, battle cards, PC cells: a box of up to 128px.
+ *   hero – summary panel, editor, compendium detail: a box of up to 192px.
+ *
+ * tile and hero trim the sprite to its opaque bounding box (once per URL, cached) and scale it by the largest
+ * whole number that fits the box, with `image-rendering: pixelated`, so a 35×33 Bulbasaur no longer sits in a
+ * mostly empty 96×96 canvas. The box shrinks with its container (max-w/max-h-full) and the scale follows.
+ * Callers never set a size: they pick a slot.
+ */
+export type SpriteSlot = 'icon' | 'tile' | 'hero';
 
 interface SpriteProps {
   url: string;
@@ -7,8 +24,11 @@ interface SpriteProps {
   isShiny?: boolean;
   gender?: 'Male' | 'Female' | 'Genderless';
   isFainted?: boolean;
+  /** Layout classes only (margins, self-alignment). Sizes come from the slot. */
   className?: string;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  slot?: SpriteSlot;
+  /** National Dex number for the icon slot; read from a PokéAPI sprite URL when omitted. */
+  speciesId?: string | number;
   sprites?: {
     front_default?: string;
     front_shiny?: string;
@@ -17,64 +37,110 @@ interface SpriteProps {
   };
 }
 
-export const Sprite: React.FC<SpriteProps> = ({
-  url,
-  name,
-  isShiny = false,
-  gender,
-  isFainted = false,
-  className = '',
-  size = 'md',
-  sprites
-}) => {
-  const getSpriteUrl = () => {
-    if (sprites) {
-      if (gender === 'Female') {
-        return (isShiny ? sprites.front_shiny_female : sprites.front_female) || url || '';
-      }
-      return (isShiny ? sprites.front_shiny : sprites.front_default) || url || '';
-    }
+const POKEBALL_SPRITE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png';
+const ICON_BASE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-vii/icons/';
 
-    return url || '';
-  };
+const BOX: Record<SpriteSlot, string> = {
+  icon: 'w-10 h-[1.875rem]',
+  tile: 'size-32',
+  hero: 'size-48',
+};
 
-  const handleError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-    const target = e.currentTarget;
-    const pokeballFallback = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png';
-    
-    if (sprites && target.src !== sprites.front_default && sprites.front_default) {
-      target.src = sprites.front_default;
-    } else if (target.src !== url && url) {
-      target.src = url;
-    } else if (target.src !== pokeballFallback) {
-      target.src = pokeballFallback;
-    }
-  };
+const dexIdFrom = (url?: string) => url?.match(/\/sprites\/pokemon\/(?:[a-z-]+\/)*(\d+)\.png$/)?.[1];
 
-  const sizes = {
-    sm: 'w-8 h-8',
-    md: 'w-16 h-16',
-    lg: 'w-24 h-24',
-    xl: 'w-32 h-32'
-  };
+/** The sprite sources to try in order (the onError chain), ending in the Poké Ball. */
+function spriteSources({ url, isShiny, gender, sprites, slot, speciesId }: SpriteProps): string[] {
+  let main = url;
+  if (sprites) {
+    main = gender === 'Female'
+      ? (isShiny ? sprites.front_shiny_female : sprites.front_female) || url
+      : (isShiny ? sprites.front_shiny : sprites.front_default) || url;
+  }
+  const id = speciesId ?? dexIdFrom(sprites?.front_default || url);
+  const icon = slot === 'icon' && id && !isShiny ? `${ICON_BASE}${id}.png` : undefined;
+  return [...new Set([icon, main, sprites?.front_default, url, POKEBALL_SPRITE].filter((s): s is string => !!s))];
+}
+
+/**
+ * Tiles cap the scale at 2×: tiles sit side by side, and a 35px Bulbasaur at 3× would dwarf an 80px Venusaur at
+ * 1×. The cap keeps species' relative size roughly right. A hero shows one Pokémon, so it scales as far as it fits.
+ */
+const MAX_SCALE: Record<SpriteSlot, number> = { icon: 1, tile: 2, hero: Infinity };
+
+/** Largest whole-number scale that fits (up to the slot's cap); below 1 only when the sprite is bigger than the box. */
+const fitScale = (w: number, h: number, bw: number, bh: number, max: number) => {
+  const s = Math.min(bw / w, bh / h);
+  return s >= 1 ? Math.min(max, Math.floor(s)) : s;
+};
+
+export const Sprite: React.FC<SpriteProps> = (props) => {
+  const { name, isFainted = false, className = '', slot = 'tile' } = props;
+  const sources = spriteSources({ ...props, slot });
+  const key = sources.join('|');
+  const [attempt, setAttempt] = useState({ key, index: 0 });
+  const index = attempt.key === key ? attempt.index : 0;
+  const src = sources[Math.min(index, sources.length - 1)];
+  const isIcon = src.startsWith(ICON_BASE);
+
+  const [trim, setTrim] = useState<TrimBox | null>(() => peekTrimBox(src));
+  useEffect(() => {
+    let alive = true;
+    setTrim(peekTrimBox(src));
+    if (!isIcon) loadTrimBox(src).then((box) => { if (alive) setTrim(box); });
+    return () => { alive = false; };
+  }, [src, isIcon]);
+
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = boxRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => setBox((prev) => {
+      const w = el.clientWidth, h = el.clientHeight;
+      return prev && prev.w === w && prev.h === h ? prev : { w, h };
+    });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const handleError = () => setAttempt({ key, index: index + 1 });
+  const faded = isFainted ? 'grayscale opacity-50' : '';
+
+  let image: React.ReactNode;
+  if (isIcon) {
+    image = (
+      <img src={src} alt={name} onError={handleError} draggable={false}
+        className={`w-10 h-[1.875rem] max-w-none [image-rendering:pixelated] ${faded}`} />
+    );
+  } else if (trim && box && box.w > 0 && box.h > 0) {
+    const s = fitScale(trim.w, trim.h, box.w, box.h, MAX_SCALE[slot]);
+    image = (
+      <div className="relative overflow-hidden shrink-0" style={{ width: trim.w * s, height: trim.h * s }}>
+        <img src={src} alt={name} onError={handleError} draggable={false}
+          className={`absolute max-w-none [image-rendering:pixelated] ${faded}`}
+          style={{ width: trim.nw * s, height: trim.nh * s, left: -trim.x * s, top: -trim.y * s }} />
+      </div>
+    );
+  } else {
+    // Untrimmed fallback while the box is measured, or when the image can't be read.
+    image = (
+      <img src={src} alt={name} onError={handleError} draggable={false}
+        className={`max-w-full max-h-full object-contain [image-rendering:pixelated] ${faded}`} />
+    );
+  }
 
   return (
-    <div className={`relative inline-block shrink-0 ${className}`}>
-      <img
-        src={getSpriteUrl()}
-        alt={name}
-        style={{
-          imageRendering: 'pixelated',
-        }}
-        onError={handleError}
-        className={`${sizes[size]} max-w-full max-h-full object-contain shrink-0 rendering-pixelated drop-shadow-lg transition-transform ${isFainted ? 'grayscale opacity-50' : ''}`}
-      />
+    <div
+      ref={boxRef}
+      data-slot={slot}
+      className={withOverrides(`relative inline-flex items-center justify-center shrink-0 max-w-full max-h-full ${BOX[slot]}`, className)}
+    >
+      {image}
       {isFainted && (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-          <Typography 
-            variant="caption" 
-            className="bg-[var(--color-danger)]/90 text-[var(--color-danger)] text-[8px] font-black px-1.5 py-0.5 rounded shadow-lg transform -rotate-12 border border-[var(--color-danger)] uppercase tracking-widest leading-none"
-          >
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <Typography component="span" className="type-badge rounded-chip px-1.5 text-label leading-5 [--type-c:var(--color-status-fnt)]">
             FNT
           </Typography>
         </div>

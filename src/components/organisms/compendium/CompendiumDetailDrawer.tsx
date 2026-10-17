@@ -9,6 +9,7 @@ import { Input } from '../../atoms/Input';
 import { TypeBadge } from '../../atoms/TypeBadge';
 import { fetchEvolutionTree } from '../../../utils/pokeApi/evolution';
 import { Checkbox } from '../../atoms/Checkbox';
+import { Sprite } from '../../atoms/PokemonSprite';
 
 const TYPE_BG_GRADIENTS: Record<string, string> = {
   normal: 'bg-gradient-to-br from-[var(--color-nord3)] to-[var(--color-nord1)]',
@@ -71,7 +72,7 @@ const EvolutionTreeDisplay = ({ trees, handleSelect }: { trees: any[], handleSel
                     onError={(e) => { (e.target as any).style.display = 'none'; }}
                   />
                 )}
-                {node.methodType === 'level' && <span className="text-[var(--text-core)] text-[9px] font-black tracking-tighter px-0.5 whitespace-nowrap">{node.method}</span>}
+                {node.methodType === 'level' && <Typography component="span" className="text-[var(--text-core)] text-[9px] font-black tracking-tighter px-0.5 whitespace-nowrap">{node.method}</Typography>}
                 {node.methodType === 'trade' && <ArrowLeftRight className="text-[var(--color-warning)]" size={14} />}
                 {node.methodType === 'other' && <Sparkles className="text-[var(--color-success)]" size={14} />}
               </div>
@@ -83,14 +84,14 @@ const EvolutionTreeDisplay = ({ trees, handleSelect }: { trees: any[], handleSel
         <div className="flex flex-col flex-1 min-w-0 relative">
           <div 
             onClick={() => handleSelect(node.rawName || node.name)}
-            className={`flex items-center gap-3 bg-[var(--bg-surface)] p-1.5 pr-4 rounded-full border transition-all cursor-pointer shadow-sm hover:shadow-md w-[160px] sm:w-[190px] h-[62px] shrink-0 z-10 relative ${node.methodType === 'form' ? 'border-[var(--color-nord15)]/40 hover:border-[var(--color-nord15)]' : 'border-[var(--border-subtle)] hover:border-[var(--color-primary)] hover:bg-[var(--bg-raised)]'}`}
+            className={`flex items-center gap-3 bg-[var(--bg-surface)] p-1.5 pr-4 rounded-full border transition-all cursor-pointer shadow-sm hover:shadow-md w-40 sm:w-48 h-16 shrink-0 z-10 relative ${node.methodType === 'form' ? 'border-[var(--color-nord15)]/40 hover:border-[var(--color-nord15)]' : 'border-[var(--border-subtle)] hover:border-[var(--color-primary)] hover:bg-[var(--bg-raised)]'}`}
           >
             <div className="w-12 h-12 rounded-full bg-[var(--bg-panel)] flex items-center justify-center border border-[var(--border-subtle)] overflow-hidden shrink-0 relative">
-              <img
-                src={node.sprite_url || `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${node.id}.png`}
-                className="w-10 h-10 object-contain drop-shadow-md relative z-10 rendering-pixelated"
-                alt={node.name}
-                onError={(e) => { (e.target as any).src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }}
+              <Sprite
+                slot="icon"
+                url={node.sprite_url || `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${node.id}.png`}
+                className="relative z-10"
+                name={node.name}
               />
             </div>
             
@@ -246,13 +247,8 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
             </div>
             
             {/* Big Overlapping Sprite */}
-            <div className="absolute right-4 bottom-0 z-10 drop-shadow-2xl pointer-events-none">
-              <img 
-                src={spriteUrl} 
-                alt={selectedEntity.name} 
-                className="w-36 h-36 sm:w-48 sm:h-48 object-contain scale-110 rendering-pixelated"
-                onError={(e) => { (e.target as any).src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }}
-              />
+            <div className="absolute right-4 bottom-0 z-10 pointer-events-none">
+              <Sprite slot="hero" url={spriteUrl} name={selectedEntity.name} sprites={selectedEntity.sprites} />
             </div>
           </div>
 
@@ -265,7 +261,7 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
                 className={`min-h-11 pt-3 pb-3 text-xs font-bold uppercase tracking-wider transition-colors relative ${activeTab === tab ? 'text-[var(--color-primary)]' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
               >
                 {tab}
-                {activeTab === tab && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--color-primary)] rounded-t-full shadow-[0_0_8px_var(--color-primary)]"></div>}
+                {activeTab === tab && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--color-primary)] rounded-t-full"></div>}
               </button>
             ))}
           </div>
@@ -340,14 +336,14 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
                                   <Swords size={14} className="text-[var(--text-subtle)]" />
                                   <Typography component="span" variant="body" className="font-bold text-xs capitalize text-[var(--text-core)]">{m.name?.replace(/-/g, ' ')}</Typography>
                                   {restraint?.restricted && (
-                                    <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[var(--color-danger)] text-white">
+                                    <Typography component="span" className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[var(--color-danger)] text-white">
                                       RESTRICTED
-                                    </span>
+                                    </Typography>
                                   )}
                                   {restraint?.specialTraining && (
-                                    <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[var(--color-warning)] text-[var(--bg-surface)]">
+                                    <Typography component="span" className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[var(--color-warning)] text-[var(--bg-surface)]">
                                       Special Training
-                                    </span>
+                                    </Typography>
                                   )}
                                 </div>
                                  {m.level !== undefined && (
@@ -464,7 +460,7 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
                         <div>
                           <div className="flex items-center gap-2 mb-1">
                             <Typography variant="body" className="font-bold text-[var(--text-core)] text-sm capitalize">{ab.name || ab.ability?.name}</Typography>
-                            {(ab.is_hidden || ab.hidden) && <span className="text-[9px] uppercase font-bold border border-[var(--color-nord15)] text-[var(--color-nord15)] bg-[var(--bg-panel)] px-1.5 py-0.5 rounded">Hidden</span>}
+                            {(ab.is_hidden || ab.hidden) && <Typography component="span" className="text-[9px] uppercase font-bold border border-[var(--color-nord15)] text-[var(--color-nord15)] bg-[var(--bg-panel)] px-1.5 py-0.5 rounded">Hidden</Typography>}
                           </div>
                           <Typography variant="caption" className="text-xs text-[var(--text-subtle)] leading-relaxed">{ab.desc || 'Ability rules loaded.'}</Typography>
                         </div>
@@ -485,14 +481,14 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
                             <Swords size={16} className="text-[var(--text-subtle)]" />
                             <Typography component="span" variant="body" className="font-bold text-xs capitalize text-[var(--text-core)]">{m.name?.replace(/-/g, ' ')}</Typography>
                             {restraint?.restricted && (
-                              <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[var(--color-danger)] text-white">
+                              <Typography component="span" className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[var(--color-danger)] text-white">
                                 RESTRICTED
-                              </span>
+                              </Typography>
                             )}
                             {restraint?.specialTraining && (
-                              <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[var(--color-warning)] text-[var(--bg-surface)]">
+                              <Typography component="span" className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[var(--color-warning)] text-[var(--bg-surface)]">
                                 Special Training
-                              </span>
+                              </Typography>
                             )}
                           </div>
                           {m.level !== undefined && (
@@ -523,9 +519,9 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
               )}
             </div>
             {selectedEntity.availability && (
-              <span className="inline-block text-[10px] font-bold text-highlight-400 bg-highlight-950/40 px-2 py-0.5 rounded border border-highlight-800/40 uppercase">
+              <Typography component="span" className="inline-block text-[10px] font-bold text-highlight-400 bg-highlight-950/40 px-2 py-0.5 rounded border border-highlight-800/40 uppercase">
                 {selectedEntity.availability}
-              </span>
+              </Typography>
             )}
           </div>
           <Typography variant="body" className="text-[var(--text-subtle)]">{selectedEntity.effect_text || selectedEntity.desc || 'No description available.'}</Typography>

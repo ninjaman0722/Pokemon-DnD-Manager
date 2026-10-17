@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Users, ArrowLeft } from 'lucide-react';
+import { Users, SlidersHorizontal, Swords } from 'lucide-react';
 import { createPokemon, deletePokemon, updatePokemon, updateTrainer } from '../firebase/db';
 import type { PokemonInstance } from '../schema';
 import AddPokemonModal from '../components/organisms/modals/AddPokemonModal';
@@ -8,7 +8,7 @@ import EditPokemonModal from '../components/organisms/modals/EditPokemonModal';
 import { PCBoxGrid } from '../components/organisms/PCBoxGrid';
 import { InventoryGrid } from '../components/organisms/InventoryGrid';
 
-import { HoverSummarySidebar } from '../components/organisms/HoverSummarySidebar';
+import { PokemonDetailPanel } from '../components/organisms/PokemonDetailPanel';
 
 import { fetchItemData } from '../utils/pokeApi/items';
 import { applyInventoryDelta } from '../utils/inventory';
@@ -22,6 +22,10 @@ import { Card } from '../components/atoms/Card';
 import { Typography } from '../components/atoms/Typography';
 import { Button } from '../components/atoms/Button';
 import { Modal } from '../components/atoms/Modal';
+import { Select } from '../components/atoms/Select';
+import { movePokemonSlot } from '../utils/movePokemonSlot';
+import { pokemonName } from '../utils/slug';
+import type { PCBox } from '../schema';
 import { showAlert, showConfirm } from '../store/zustand/useDialogStore';
 import { restUpdates } from '../utils/rest';
 import { usePokemonSlotMove } from '../hooks/usePokemonSlotMove';
@@ -34,13 +38,18 @@ const DragOverlay = ({ pokemonInstances }: { pokemonInstances: PokemonInstance[]
   const setMousePos = useDragStore((state) => state.setMousePos);
 
   React.useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (heldPokemon) {
+    const handleMove = (e: MouseEvent) => {
+      if (heldPokemon && (e.clientX || e.clientY)) {
         setMousePos({ x: e.clientX, y: e.clientY });
       }
     };
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
+    // dragover too: while a tile is dragged natively, mousemove stops firing.
+    window.addEventListener('mousemove', handleMove);
+    window.addEventListener('dragover', handleMove);
+    return () => {
+      window.removeEventListener('mousemove', handleMove);
+      window.removeEventListener('dragover', handleMove);
+    };
   }, [heldPokemon, setMousePos]);
 
   if (!heldPokemon) return null;
@@ -49,7 +58,7 @@ const DragOverlay = ({ pokemonInstances }: { pokemonInstances: PokemonInstance[]
 
   return (
     <div
-      className="fixed pointer-events-none z-[100] transform -translate-x-1/2 -translate-y-1/2 drop-shadow-2xl"
+      className="fixed pointer-events-none z-[100] transform -translate-x-1/2 -translate-y-1/2 max-lg:hidden"
       style={{ '--mouse-x': `${mousePos.x}px`, '--mouse-y': `${mousePos.y}px` } as React.CSSProperties}
     >
       <div className="absolute" style={{ left: 'var(--mouse-x)', top: 'var(--mouse-y)' }}>
@@ -60,8 +69,7 @@ const DragOverlay = ({ pokemonInstances }: { pokemonInstances: PokemonInstance[]
           gender={heldPokemonData.gender as any}
           isFainted={heldPokemonData.current_hp === 0}
           sprites={heldPokemonData.sprites}
-          size="md"
-          className="scale-110"
+          slot="tile"
         />
       </div>
     </div>
@@ -86,25 +94,22 @@ const TrainerManager: React.FC = () => {
 
   const REST_OPTIONS = [
     {
-      heading: '🏥 Pokémon Center Heal',
+      heading: 'Pokémon Center Heal',
       text: 'Fully restore HP, PP, and cure all status conditions for all Pokémon in the campaign.',
-      button: '🏥 Pokémon Center Heal (All Pokémon)',
-      className: 'bg-lagoon-500/10 hover:bg-lagoon-500/20 text-lagoon-300 border-lagoon-500/30',
-      run: () => restAll('full', 'Pokémon Center Heal Complete', (n) => `🏥 Successfully fully healed HP, PP, and status conditions for all ${n} Pokémon in this campaign!`),
+      button: 'Pokémon Center Heal (All Pokémon)',
+      run: () => restAll('full', 'Pokémon Center Heal Complete', (n) => `Successfully fully healed HP, PP, and status conditions for all ${n} Pokémon in this campaign!`),
     },
     {
-      heading: '🏕️ Long Rest',
+      heading: 'Long Rest',
       text: 'The party takes a full Long Rest. Fully heals HP, PP, and removes all status ailments with a custom resting log alert.',
-      button: '🏕️ Trigger Long Rest (All Pokémon)',
-      className: 'bg-highlight-500/10 hover:bg-highlight-500/20 text-highlight-300 border-highlight-500/30',
-      run: () => restAll('full', 'Long Rest Complete', (n) => `🏕️ The party took a Long Rest. All ${n} Pokémon were fully healed and moves PP restored!`),
+      button: 'Trigger Long Rest (All Pokémon)',
+      run: () => restAll('full', 'Long Rest Complete', (n) => `The party took a Long Rest. All ${n} Pokémon were fully healed and moves PP restored!`),
     },
     {
-      heading: '🔋 Short Rest',
+      heading: 'Short Rest',
       text: 'The party takes a Short Rest. Fully restores move PP and recovers 50% of max HP for all Pokémon. Permanent status conditions (like Burn/Poison) are preserved.',
-      button: '🔋 Trigger Short Rest (All Pokémon)',
-      className: 'bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20 text-[var(--color-primary)] border-[var(--color-primary)]/30',
-      run: () => restAll('short', 'Short Rest Complete', (n) => `🔋 The party took a Short Rest. All ${n} Pokémon recovered 50% of their max HP and restored PP for all moves!`),
+      button: 'Trigger Short Rest (All Pokémon)',
+      run: () => restAll('short', 'Short Rest Complete', (n) => `The party took a Short Rest. All ${n} Pokémon recovered 50% of their max HP and restored PP for all moves!`),
     },
   ];
 
@@ -175,8 +180,7 @@ const TrainerManager: React.FC = () => {
     }
   };
 
-  const handleRemovePokemon = async (e: React.MouseEvent, pokemonId: string) => {
-    e.stopPropagation();
+  const handleRemovePokemon = async (pokemonId: string) => {
     if (!selectedTrainer) return;
     if (!await showConfirm("Release this Pokémon?", { title: "Release Pokémon", isDangerous: true })) return;
     await deletePokemon(pokemonId);
@@ -248,13 +252,57 @@ const TrainerManager: React.FC = () => {
   const handleSlotClick = usePokemonSlotMove(selectedTrainer, pokemonInstances, (updates) => updateTrainer(selectedTrainer!.id, updates));
 
   const editingPokemon = editingPokemonId ? pokemonInstances.find(p => p.id === editingPokemonId) : null;
-  const [hoveredPokemonId, setHoveredPokemonId] = useState<string | null>(null);
-  const hoveredPokemon = hoveredPokemonId ? pokemonInstances.find(p => p.id === hoveredPokemonId) : null;
   const [hoveredItem, setHoveredItem] = useState<any | null>(null);
+
+  // The summary shows the selected party Pokémon, defaulting to the first one (no hover needed: works on touch).
+  const [selectedPokemonId, setSelectedPokemonId] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const orderedParty = (selectedTrainer?.active_party || [])
+    .map(id => trainerParty.find(p => p.id === id))
+    .filter((p): p is PokemonInstance => !!p);
+  const selectedPokemon = orderedParty.find(p => p.id === selectedPokemonId) || orderedParty[0] || null;
+  const heldData = heldPokemon ? pokemonInstances.find(p => p.id === heldPokemon.pokemonId) : null;
+
+  // Pick the first trainer when the page opens, so the panels are never empty.
+  React.useEffect(() => {
+    if (!selectedTrainerId && trainers.length > 0) setSelectedTrainerId(trainers[0].id);
+  }, [selectedTrainerId, trainers, setSelectedTrainerId]);
+
+  const selectPokemon = (id: string) => {
+    setSelectedPokemonId(id);
+    setSheetOpen(true);
+  };
+
+  const partyIndexOf = (id: string) => (selectedTrainer?.active_party || []).indexOf(id);
+
+  const handleMoveToPc = async (pokemonId: string) => {
+    if (!selectedTrainer) return;
+    const from = partyIndexOf(pokemonId);
+    if (from < 0) return;
+    const boxes: PCBox[] = selectedTrainer.pc_boxes?.length ? selectedTrainer.pc_boxes : [{ boxID: 'default', boxName: 'Box 1', pokemon: Array(30).fill(null) }];
+    for (const box of boxes) {
+      const index = Array.from({ length: 30 }).findIndex((_, i) => !box.pokemon[i]);
+      if (index < 0) continue;
+      const updates = movePokemonSlot({ ...selectedTrainer, pc_boxes: boxes }, { type: 'ROSTER', index: from }, { type: 'BOX', boxId: box.boxID, index });
+      if (updates) {
+        await updateTrainer(selectedTrainer.id, updates);
+        setSheetOpen(false);
+      }
+      return;
+    }
+    showAlert('Every PC box is full.', 'PC Full');
+  };
+
+  const handleReorder = (pokemonId: string) => {
+    const from = partyIndexOf(pokemonId);
+    if (from < 0) return;
+    setSheetOpen(false);
+    handleSlotClick({ type: 'ROSTER', index: from });
+  };
 
   return (
     <div
-      className="p-6 max-w-[100rem] mx-auto min-h-[100dvh]"
+      className="p-4 sm:p-6 max-w-[100rem] mx-auto min-h-[100dvh]"
       onClick={() => {
         if (heldPokemon) setHeldPokemon(null);
       }}
@@ -280,67 +328,62 @@ const TrainerManager: React.FC = () => {
           onSave={handleSavePokemonEdit}
         />
       )}
-      <header className="mb-8 flex flex-col sm:flex-row gap-4 sm:justify-between sm:items-end">
-        <div>
-          <button
-            onClick={() => navigate('/')}
-            className="text-[var(--text-subtle)] hover:text-[var(--text-core)] text-sm font-bold uppercase tracking-widest mb-2 min-h-11 flex items-center gap-1 transition-colors"
-          >
-            <ArrowLeft size={16} /> Back to Lobby
-          </button>
-          <Typography variant="h1" className="text-4xl mb-2 flex items-center gap-3">
-            <Users size={36} className="text-[var(--color-primary)]" />
-            Trainer Manager
-          </Typography>
-          <Typography variant="h4" color="subtle">Manage players, NPCs, their active rosters, PC boxes, and inventories.</Typography>
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <Typography variant="h1" className="text-title">Trainer Manager</Typography>
+          <Typography component="p" className="text-body text-[var(--text-subtle)]">{campaign?.name || 'Players, NPCs, their parties, PC boxes and bags.'}</Typography>
         </div>
 
-        <div className="flex gap-3">
-          <Button
-            variant="ghost"
-            onClick={() => setIsSettingsOpen(true)}
-            className="px-4 py-2 flex items-center gap-2 border border-[var(--border-subtle)]"
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 max-sm:w-full">
+          <Select
+            aria-label="Time of day"
+            value={timeOfDay}
+            onChange={(e) => setTimeOfDay(e.target.value)}
+            fullWidth={false}
+            className="sm:min-w-36"
+            startAdornment={<Typography component="span" className="pl-3 text-label uppercase text-[var(--text-subtle)]">Time</Typography>}
           >
-            ⚙️ DM Tools
+            {DEFAULT_TIME_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+          </Select>
+          <Select
+            aria-label="Weather"
+            value={weather}
+            onChange={(e) => setWeather(e.target.value)}
+            fullWidth={false}
+            className="sm:min-w-44"
+            startAdornment={<Typography component="span" className="pl-3 text-label uppercase text-[var(--text-subtle)]">Weather</Typography>}
+          >
+            {availableWeatherOptions.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+          </Select>
+          <Typography component="span" className="max-sm:hidden w-px h-8 bg-[var(--border-subtle)] mx-1" aria-hidden="true" />
+          <Button variant="action" onClick={() => setIsSettingsOpen(true)}>
+            <SlidersHorizontal size={16} className="max-sm:hidden" /> DM Tools
           </Button>
-          <Button
-            variant="primary"
-            onClick={() => navigate(`/dm/setup/${campaign?.id || 'demo'}`)}
-            className="px-6 py-2 shadow-lg shadow-[var(--shadow-card)]/10 transition-all transform hover:-translate-y-0.5"
-          >
-            Start Encounter
+          <Button variant="primary" onClick={() => navigate(`/dm/setup/${campaign?.id || 'demo'}`)}>
+            <Swords size={16} className="max-sm:hidden" /> Start Encounter
           </Button>
         </div>
       </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)_22rem] gap-4 lg:gap-6 items-start">
+        <TrainerListSidebar
+          categories={displayCategories}
+          trainers={trainers}
+          pokemon={pokemonInstances}
+          loading={catsLoading || trainersLoading}
+          selectedTrainerId={selectedTrainerId}
+          setSelectedTrainerId={setSelectedTrainerId}
+          expandedCategories={expandedCategories}
+          toggleCategory={toggleCategory}
+          handleDeleteCategory={handleDeleteCategory}
+          handleDeleteTrainer={handleDeleteTrainer}
+          handleNewTrainer={handleNewTrainer}
+          handleNewCategory={handleNewCategory}
+        />
 
-        <div className="lg:col-span-3 flex flex-col gap-4">
-          <TrainerListSidebar
-            categories={displayCategories}
-            trainers={trainers}
-            loading={catsLoading || trainersLoading}
-            selectedTrainerId={selectedTrainerId}
-            setSelectedTrainerId={setSelectedTrainerId}
-            expandedCategories={expandedCategories}
-            toggleCategory={toggleCategory}
-            handleDeleteCategory={handleDeleteCategory}
-            handleDeleteTrainer={handleDeleteTrainer}
-            handleNewTrainer={handleNewTrainer}
-            handleNewCategory={handleNewCategory}
-            timeOfDay={timeOfDay}
-            setTimeOfDay={setTimeOfDay}
-            weather={weather}
-            setWeather={setWeather}
-            weatherOptions={availableWeatherOptions}
-            timeOptions={DEFAULT_TIME_OPTIONS}
-          />
-        </div>
-
-        <div className="lg:col-span-6 flex flex-col gap-6">
+        <div className="min-w-0">
           {selectedTrainer ? (
-            <Card variant="glass" padding="none" className="flex flex-col h-full" elevation={1}>
-
+            <Card variant="panel" padding="none" className="flex flex-col">
               <TrainerProfileHeader
                 selectedTrainer={selectedTrainer}
                 isEditingProfile={isEditingProfile}
@@ -353,81 +396,96 @@ const TrainerManager: React.FC = () => {
                 playerIds={campaign?.player_ids || []}
               />
 
-              <div className="p-6 flex-grow bg-[var(--bg-surface)]/40 rounded-b-2xl border-t border-[var(--border-subtle)]/50">
+              <div className="p-4 sm:p-5">
+                {heldData && (
+                  <div role="status" className="mb-3 flex items-center justify-between gap-2 rounded-control border border-[var(--color-primary)] bg-[var(--bg-raised)] px-3 min-h-11 text-meta text-[var(--text-core)]">
+                    <Typography component="span">Moving {pokemonName(heldData)}: tap a slot to place it.</Typography>
+                    <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); setHeldPokemon(null); }}>Cancel</Button>
+                  </div>
+                )}
+
                 {rosterView === 'ROSTER' && (
                   <TrainerPartyRoster
                     trainer={selectedTrainer}
                     trainerParty={trainerParty}
                     onSlotClick={handleSlotClick}
-                    onHoverPokemon={setHoveredPokemonId}
+                    onSelectPokemon={selectPokemon}
+                    selectedPokemonId={selectedPokemon?.id}
                     onEditPokemon={setEditingPokemonId}
-                    onRemovePokemon={handleRemovePokemon}
+                    onMoveToPc={handleMoveToPc}
                     onAddPokemonClick={() => setIsAddModalOpen(true)}
                   />
                 )}
 
                 {rosterView === 'BOX' && (
-                  <div className="h-full min-h-[31.25rem]">
-                    <PCBoxGrid
-                      trainer={selectedTrainer}
-                      allPokemon={pokemonInstances}
-                      onTrainerUpdate={async (updates) => {
-                        await updateTrainer(selectedTrainer.id, updates);
-                      }}
-                    />
-                  </div>
+                  <PCBoxGrid
+                    trainer={selectedTrainer}
+                    allPokemon={pokemonInstances}
+                    onTrainerUpdate={async (updates) => {
+                      await updateTrainer(selectedTrainer.id, updates);
+                    }}
+                  />
                 )}
 
                 {rosterView === 'BAG' && (
-                  <div className="h-full min-h-[31.25rem]">
-                    <InventoryGrid
-                      trainer={selectedTrainer}
-                      partyPokemon={trainerParty}
-                      onUpdateInventory={handleUpdateInventory}
-                      onUseItem={handleInventoryUseItem}
-                      onGiveItem={handleGiveItem}
-                      onHoverItem={setHoveredItem}
-                    />
-                  </div>
+                  <InventoryGrid
+                    trainer={selectedTrainer}
+                    partyPokemon={trainerParty}
+                    onUpdateInventory={handleUpdateInventory}
+                    onUseItem={handleInventoryUseItem}
+                    onGiveItem={handleGiveItem}
+                    onHoverItem={setHoveredItem}
+                  />
                 )}
               </div>
             </Card>
           ) : (
-            <Card variant="ghost" className="flex flex-col items-center justify-center h-full opacity-50 p-10 min-h-[31.25rem]" elevation={1}>
-              <Users size={64} className="mb-4 opacity-50" />
-              <Typography variant="h2" className="mb-2">No Trainer Selected</Typography>
-              <Typography variant="body">Select a trainer from the list on the left to view and manage their details.</Typography>
+            <Card variant="dashed" className="flex flex-col items-start gap-2 p-panel">
+              <Users size={24} className="text-[var(--text-subtle)]" aria-hidden="true" />
+              <Typography component="p" className="text-body text-[var(--text-core)]">No trainer selected. Pick one from the roster, or add a trainer.</Typography>
             </Card>
           )}
         </div>
-        <div className="lg:col-span-3 flex flex-col gap-4">
-          <HoverSummarySidebar
-            hoveredPokemon={hoveredPokemon as any}
-            hoveredItem={hoveredItem}
+
+        {/* Detail panel: a column on desktop, a bottom sheet on phones (opened by tapping a Pokémon). */}
+        {sheetOpen && <div className="lg:hidden fixed inset-0 z-[60] bg-black/60" aria-hidden="true" onClick={() => setSheetOpen(false)} />}
+        <aside
+          className={`lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto custom-scrollbar max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-[70] max-lg:max-h-[85dvh] max-lg:overflow-y-auto max-lg:shadow-overlay ${sheetOpen ? '' : 'max-lg:hidden'}`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <PokemonDetailPanel
+            pokemon={rosterView === 'BAG' && hoveredItem ? null : selectedPokemon}
+            item={rosterView === 'BAG' ? hoveredItem : null}
+            onEdit={setEditingPokemonId}
+            onMoveToPc={handleMoveToPc}
+            onReorder={handleReorder}
+            onRelease={async (id) => { await handleRemovePokemon(id); setSheetOpen(false); }}
+            onClose={sheetOpen ? () => setSheetOpen(false) : undefined}
+            emptyText={selectedTrainer ? 'This party is empty. Add a Pokémon to see its summary here.' : 'Pick a trainer to see their party.'}
           />
-        </div>
+        </aside>
       </div>
 
       {isSettingsOpen && (
         <Modal
           isOpen={isSettingsOpen}
           onClose={() => setIsSettingsOpen(false)}
-          title="⚙️ DM Campaign Settings & Tools"
+          title="DM Tools"
         >
           <div className="space-y-6 p-2">
             {REST_OPTIONS.map((opt, idx) => (
               <React.Fragment key={opt.heading}>
                 {idx > 0 && <hr className="border-[var(--border-subtle)]/50" />}
                 <div>
-                  <Typography variant="h3" className="mb-1 text-lg">{opt.heading}</Typography>
-                  <Typography variant="body" color="subtle" className="text-sm mb-3 block">{opt.text}</Typography>
+                  <Typography component="h3" className="text-card text-[var(--text-core)] mb-1">{opt.heading}</Typography>
+                  <Typography component="p" className="text-body text-[var(--text-subtle)] mb-3">{opt.text}</Typography>
                   <Button
                     variant="action"
                     onClick={async () => {
                       setIsSettingsOpen(false);
                       await opt.run();
                     }}
-                    className={`w-full justify-center font-semibold ${opt.className}`}
+                    fullWidth
                   >
                     {opt.button}
                   </Button>

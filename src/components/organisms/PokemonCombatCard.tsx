@@ -112,7 +112,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 							isShiny={combatant.is_shiny}
 							gender={combatant.gender}
 							sprites={combatant.sprites}
-							size="sm"
+							slot="icon"
 						/>
 					</div>
 					<div>
@@ -192,7 +192,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 			onClick={isSelectable && onCardClick ? onCardClick : undefined} elevation={1}>
 			<div className="p-3 flex items-center gap-4 relative">
 				<div
-					className={`w-16 h-16 shrink-0 bg-[var(--bg-surface)] shadow-inner rounded-lg flex items-center justify-center border-2 relative overflow-hidden ${combatant.side === 'player' ? 'border-[var(--color-primary)]/50' : 'border-[var(--color-hp-low)]/50'}`}
+					className={`w-20 h-20 shrink-0 bg-[var(--bg-surface)] rounded-control flex items-center justify-center border-2 relative overflow-hidden ${combatant.side === 'player' ? 'border-[var(--color-primary)]/50' : 'border-[var(--color-hp-low)]/50'}`}
 				>
 					<Sprite
 						url={combatant.sprite_url}
@@ -200,7 +200,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 						isShiny={combatant.is_shiny}
 						gender={combatant.gender}
 						sprites={combatant.sprites}
-						size="sm"
+						slot="tile"
 					/>
 					{isSelected && (
 						<div className="absolute inset-0 bg-highlight-500/20 backdrop-blur-[0.5px] flex flex-col items-center justify-center animate-pulse">
