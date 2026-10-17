@@ -22,7 +22,7 @@ interface EvolutionWizardModalProps {
 }
 
 /** The evolved species' ability in the same slot as the current one (slot = index in available_abilities). */
-export function sameAbilitySlot(pokemon: Partial<PokemonInstance>, evolved: { ability_id?: string; available_abilities?: { name: string }[] }): string {
+function sameAbilitySlot(pokemon: Partial<PokemonInstance>, evolved: { ability_id?: string; available_abilities?: { name: string }[] }): string {
   const slot = (pokemon.available_abilities || []).findIndex((a: any) => a?.name === pokemon.ability_id);
   return (slot >= 0 && evolved.available_abilities?.[slot]?.name) || evolved.ability_id || '';
 }

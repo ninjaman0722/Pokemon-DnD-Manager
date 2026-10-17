@@ -275,7 +275,9 @@ export function getMultiHitRange(moveName: string, attacker: any) {
   const range = psHits !== undefined ? (Array.isArray(psHits) ? psHits : [psHits, psHits])
     : multiHitAction ? [multiHitAction.parameters?.min_hits ?? 2, multiHitAction.parameters?.max_hits ?? 5] : null;
   if (!range) return { isMultiHit: false, minHits: 2, maxHits: 5, hitCount: 5 };
-  let [minHits, maxHits] = range.map(Number);
+  const nums = range.map(Number);
+  let minHits = nums[0];
+  const maxHits = nums[1];
   const passive = (id: string) => getMovePassiveParams(attacker, { name: moveName }, null, id);
   if (minHits < maxHits && passive('multi_hit_max').length > 0) minHits = maxHits;
   if ((minHits === 2 && maxHits === 5) || (minHits === 10 && maxHits === 10)) {

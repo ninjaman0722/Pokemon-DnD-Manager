@@ -125,9 +125,9 @@ export function evaluateFormula(formula: string, user: CombatantState, target?: 
   try {
     // Comparisons count as 1 / 0 so step tables stay data: 20 + 20 * ([target.weight] >= 10) + ... (Low Kick).
     // `>=` / `<=` survive; a bare `=` is stripped so a formula can never assign.
-    const sanitized = parsed.replace(/>=/g, '\u0001').replace(/<=/g, '\u0002')
-      .replace(/[^0-9+\-*/().\s,a-zA-Z<>\u0001\u0002]/g, '')
-      .replace(/\u0001/g, '>=').replace(/\u0002/g, '<=');
+    const sanitized = parsed.split(/(>=|<=)/)
+      .map(part => (part === '>=' || part === '<=' ? part : part.replace(/[^0-9+\-*/().\s,a-zA-Z<>]/g, '')))
+      .join('');
     if (sanitized) {
       const words = sanitized.match(/[a-zA-Z]+/g) || [];
       const allowedWords = ['Math', 'min', 'max', 'abs', 'floor', 'ceil', 'round'];

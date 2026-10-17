@@ -57,8 +57,7 @@ export function useDynamicList(source: Source, campaignId?: string) {
 
   const custom = customDocs.map((d) => d.name);
   switch (source) {
-    case 'weather':
-    case 'terrain':
+    case 'weather': case 'terrain': // same field list, filtered by source
       return fieldOptions(source, customDocs.filter((d) => d.type === source).map((d) => d.name));
     case 'type':
       return sortedUnique([...official, ...custom].map((t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase()));

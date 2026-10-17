@@ -35,10 +35,8 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
   const selectedTypeMatchups = useMemo(() => getMatchups(type1), [type1]);
 
   // Incoming damage multiplier from each attacking type against type1 (/ type2).
-  const defenderMatchups = useMemo(() => {
-    const defenderTypes = type2 && type2 !== 'None' ? [type1, type2] : [type1];
-    return Object.fromEntries(getTypeList().map(atk => [atk, getTypeMultiplier(atk, defenderTypes)]));
-  }, [type1, type2]);
+  const defenderTypes = type2 && type2 !== 'None' ? [type1, type2] : [type1];
+  const defenderMatchups = Object.fromEntries(typeList.map(atk => [atk, getTypeMultiplier(atk, defenderTypes)]));
 
   return (
     <div className="space-y-6">

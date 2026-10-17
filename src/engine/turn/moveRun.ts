@@ -171,7 +171,7 @@ export function createMoveRun(
     isDancerTriggered, bouncedMove, futureHit, actorLogName, engineContext, sameMove, addPendingFaint, loseHp,
     faintNow, addPendingPivot, findActive, dragOut,
     /** Set by executeMoveAction: `user` uses `called` now (PS useMove: Sleep Talk, Metronome, Instruct). */
-    useCalledMove: (() => {}) as (user: any, called: string, calledData: any, unknownMove: boolean, withPp?: boolean) => void
+    runCalledMove: (() => {}) as (user: any, called: string, calledData: any, unknownMove: boolean, withPp?: boolean) => void
   };
 }
 

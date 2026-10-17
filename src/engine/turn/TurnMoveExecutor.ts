@@ -46,7 +46,7 @@ export function executeMoveAction(
   if (moveIsBlocked(run)) return;
 
   /** `user` uses `called` now against a foe the table rolls (or itself / its side). PS useMove. */
-  run.useCalledMove = (user: any, called: string, calledData: any, unknownMove: boolean, withPp = false) => {
+  run.runCalledMove = (user: any, called: string, calledData: any, unknownMove: boolean, withPp = false) => {
     const userName = user.name || user.species_id;
     const toSelf = ['self', 'allySide', 'allyTeam', 'adjacentAllyOrSelf', 'all'].includes(getPsMove(calledData)?.target || '') ||
       ['user', 'users-field', 'entire-field', 'user-and-allies'].includes(calledData.target);

@@ -73,7 +73,7 @@ export function moveIsBlocked(run: MoveRun): boolean {
 /** A move that uses another one (Sleep Talk, Metronome, Copycat, Assist, Instruct: PS useMove). True when it ran. */
 export function runCallingMove(run: MoveRun): boolean {
   const { actor, moveName, preview, activeStates, combatantsAll, session, dmOverrides, nextLogs, isDancerTriggered,
-    bouncedMove, actorLogName, useCalledMove } = run;
+    bouncedMove, actorLogName, runCalledMove } = run;
   // A move that uses another move (PS useMove: no PP, the called move picks its own target):
   // - Sleep Talk (from 'Own'): onTry `source.status === 'slp' || comatose`; one of the user's moves without
   //   flags.nosleeptalk / charge (this.sample -> the table picks);
@@ -117,7 +117,7 @@ export function runCallingMove(run: MoveRun): boolean {
     const teammate = combatantsAll.find((o: any) => o.side === actor.side && o.moves_details?.[called])?.moves_details?.[called];
     const calledData = withShowdownData({ name: called, ...(known || teammate || psMoveDetails(called)) }) as any;
     nextLogs.push(`${from === 'own' ? '💤' : '🎲'} ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`);
-    useCalledMove(actor, called, calledData, !known);
+    runCalledMove(actor, called, calledData, !known);
     return true;
   }
 
@@ -135,7 +135,7 @@ export function runCallingMove(run: MoveRun): boolean {
       return true;
     }
     nextLogs.push(`📣 ${target.name || target.species_id} followed ${actorLogName}'s instructions!`);
-    useCalledMove(target, last, withShowdownData({ name: last, ...lastData }) as any, false, true);
+    runCalledMove(target, last, withShowdownData({ name: last, ...lastData }) as any, false, true);
     return true;
   }
   return false;

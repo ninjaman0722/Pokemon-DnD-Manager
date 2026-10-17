@@ -18,7 +18,7 @@ const mon = (id: string, side: string, extra: Record<string, any> = {}): any => 
   },
   ...extra
 });
-const use = (id: string, moveName: string, target = id) => ({ [id]: { pokemonId: id, type: 'FIGHT', moveName, targetIds: [target] } });
+const act = (id: string, moveName: string, target = id) => ({ [id]: { pokemonId: id, type: 'FIGHT', moveName, targetIds: [target] } });
 const swap = (id: string, to: string) => ({ [id]: { pokemonId: id, type: 'SWITCH', newPokemonId: to } });
 
 const battle = (active: any[], bench: any[] = [], field: Record<string, any> = {}) => {
@@ -39,10 +39,10 @@ const battle = (active: any[], bench: any[] = [], field: Record<string, any> = {
 describe('Stealth Rock (PS data/moves.ts stealthrock)', () => {
   it('the move lays it on the foe side, once (sideCondition, target foeSide)', () => {
     const b = battle([mon('user', 'player'), mon('foe', 'opponent')]);
-    b.turn(use('user', 'Stealth Rock'));
+    b.turn(act('user', 'Stealth Rock'));
     expect(b.field.opponentHazards).toEqual({ 'Stealth Rock': 1 });
     expect(b.field.playerHazards).toBeUndefined();
-    expect(b.turn(use('user', 'Stealth Rock')).logs.some(l => l.includes('But it failed'))).toBe(true);
+    expect(b.turn(act('user', 'Stealth Rock')).logs.some(l => l.includes('But it failed'))).toBe(true);
   });
 
   it.each([
@@ -71,7 +71,7 @@ describe('Stealth Rock (PS data/moves.ts stealthrock)', () => {
     try {
       const b = battle([mon('user', 'player', { moves_details: { 'Shard Scatter': { name: 'Shard Scatter', custom: true, type: 'steel', category: 'status', power: 0 } } }), mon('foe', 'opponent')],
         [mon('in', 'opponent', { types: ['fairy'] })]);
-      b.turn(use('user', 'Shard Scatter'));
+      b.turn(act('user', 'Shard Scatter'));
       b.turn(swap('foe', 'in'));
       expect(b.get('in').current_hp).toBe(150);
     } finally {
@@ -84,9 +84,9 @@ describe('Stealth Rock (PS data/moves.ts stealthrock)', () => {
 describe('Spikes and Toxic Spikes layers (PS spikes / toxicspikes onSideRestart, onSwitchIn)', () => {
   it('Spikes stack to 3 layers, a 4th fails; 1/8, 1/6, 1/4 (damageAmounts [0, 3, 4, 6] / 24)', () => {
     const b = battle([mon('user', 'player'), mon('foe', 'opponent')]);
-    for (let i = 0; i < 3; i++) b.turn(use('user', 'Spikes'));
+    for (let i = 0; i < 3; i++) b.turn(act('user', 'Spikes'));
     expect(b.field.opponentHazards.Spikes).toBe(3);
-    expect(b.turn(use('user', 'Spikes')).logs.some(l => l.includes('But it failed'))).toBe(true);
+    expect(b.turn(act('user', 'Spikes')).logs.some(l => l.includes('But it failed'))).toBe(true);
     for (const [layers, damage] of [[1, 25], [2, 33], [3, 50]]) {
       const c = battle([mon('user', 'player'), mon('foe', 'opponent')], [mon('in', 'opponent')], { opponentHazards: { Spikes: layers } });
       c.turn(swap('foe', 'in'));
@@ -102,9 +102,9 @@ describe('Spikes and Toxic Spikes layers (PS spikes / toxicspikes onSideRestart,
 
   it('Toxic Spikes: 1 layer poisons, 2 layers badly poison; the move stops at 2', () => {
     const b = battle([mon('user', 'player'), mon('foe', 'opponent')]);
-    b.turn(use('user', 'Toxic Spikes'));
-    b.turn(use('user', 'Toxic Spikes'));
-    expect(b.turn(use('user', 'Toxic Spikes')).logs.some(l => l.includes('But it failed'))).toBe(true);
+    b.turn(act('user', 'Toxic Spikes'));
+    b.turn(act('user', 'Toxic Spikes'));
+    expect(b.turn(act('user', 'Toxic Spikes')).logs.some(l => l.includes('But it failed'))).toBe(true);
     for (const [layers, ailment] of [[1, 'Poisoned'], [2, 'Badly Poisoned']] as const) {
       const c = battle([mon('user', 'player'), mon('foe', 'opponent')], [mon('in', 'opponent')], { opponentHazards: { 'Toxic Spikes': layers } });
       c.turn(swap('foe', 'in'));
@@ -130,7 +130,7 @@ describe('hazard removal', () => {
       { type: 'Leech Seed', is_volatile: true, source_id: 'foe', source_side: 'opponent' },
       { type: 'Partially Trapped', is_volatile: true, turns_left: 4, divisor: 8, source_id: 'foe', source_side: 'opponent' }] });
     const b = battle([user, mon('foe', 'opponent')], [], { playerHazards: { 'Stealth Rock': 1, Spikes: 2 }, opponentHazards: { Spikes: 1 } });
-    b.turn(use('user', 'Rapid Spin', 'foe'));
+    b.turn(act('user', 'Rapid Spin', 'foe'));
     expect(b.field.playerHazards).toEqual({});
     expect(b.field.opponentHazards).toEqual({ Spikes: 1 });
     expect(b.get('user').status_conditions).toEqual([]);
@@ -139,13 +139,13 @@ describe('hazard removal', () => {
 
   it('Rapid Spin clears nothing under Sheer Force (PS: !move.hasSheerForce)', () => {
     const b = battle([mon('user', 'player', { ability_id: 'sheer-force' }), mon('foe', 'opponent')], [], { playerHazards: { 'Stealth Rock': 1 } });
-    b.turn(use('user', 'Rapid Spin', 'foe'));
+    b.turn(act('user', 'Rapid Spin', 'foe'));
     expect(b.field.playerHazards).toEqual({ 'Stealth Rock': 1 });
   });
 
   it('Defog clears both sides and the terrain and lowers the target\'s evasion (PS defog.onHit)', () => {
     const b = battle([mon('user', 'player'), mon('foe', 'opponent')], [], { playerHazards: { Spikes: 1 }, opponentHazards: { 'Stealth Rock': 1 }, terrain: 'Electric', terrain_turns: 3 });
-    b.turn(use('user', 'Defog', 'foe'));
+    b.turn(act('user', 'Defog', 'foe'));
     expect(b.field.playerHazards).toEqual({});
     expect(b.field.opponentHazards).toEqual({});
     expect(b.field.terrain).toBe('None');
@@ -154,7 +154,7 @@ describe('hazard removal', () => {
 
   it('Tidy Up clears both sides and raises Attack and Speed (PS tidyup.onHit)', () => {
     const b = battle([mon('user', 'player'), mon('foe', 'opponent')], [], { playerHazards: { Spikes: 1 }, opponentHazards: { 'Toxic Spikes': 2 } });
-    b.turn(use('user', 'Tidy Up'));
+    b.turn(act('user', 'Tidy Up'));
     expect(b.field.playerHazards).toEqual({});
     expect(b.field.opponentHazards).toEqual({});
     expect(b.get('user').stat_stages).toMatchObject({ attack: 1, speed: 1 });
