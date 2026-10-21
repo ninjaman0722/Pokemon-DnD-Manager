@@ -1,4 +1,4 @@
-import { Syringe, Zap, AlertTriangle, Timer } from 'lucide-react';
+import { Zap, AlertTriangle, Timer } from 'lucide-react';
 import DynamicRuleBuilder from '../../../components/organisms/DynamicRuleBuilder';
 import { HomebrewWorkspace } from '../../../components/organisms/HomebrewWorkspace';
 import { StatusDurationFields } from '../../../components/molecules/StatusDurationFields';
@@ -55,7 +55,7 @@ export default function ConditionClinic({ campaignId }: { campaignId: string }) 
 
   return (
     <HomebrewWorkspace
-      title={<><Syringe size={28} className="text-[var(--color-hp-low)]" /> Condition Clinic</>}
+      title="Condition Clinic"
       subtitle="Invent custom status afflictions, or start from an official one (burn, confusion...) and change it for this campaign."
       noun="condition"
       ws={ws}
@@ -65,8 +65,8 @@ export default function ConditionClinic({ campaignId }: { campaignId: string }) 
       sidebarExtra={<>
         <Card variant="surface" padding="md" elevation={1}>
           <Typography variant="h4" className="mb-4">VTT Preview</Typography>
-          <div className="flex justify-center items-center gap-3 py-6 bg-black/40 rounded-lg border-2 border-[var(--border-subtle)] shadow-inner">
-            <Typography variant="caption" className="px-3 py-1 rounded text-xs font-black uppercase tracking-widest border border-white/20 block text-white"
+          <div className="flex justify-center items-center gap-3 py-6 bg-[var(--bg-surface)] rounded-control border border-[var(--border-subtle)]">
+            <Typography variant="caption" className="px-3 py-1 rounded text-xs font-black uppercase border border-white/20 block text-white"
               style={{ backgroundColor: condition.color_hex }}>
               {condition.abbreviation || 'CST'}
             </Typography>
@@ -113,7 +113,7 @@ export default function ConditionClinic({ campaignId }: { campaignId: string }) 
               aria-label="Badge color"
               value={condition.color_hex}
               onChange={(e) => setCondition({ ...condition, color_hex: e.target.value })}
-              className="w-12 h-12 rounded cursor-pointer bg-[var(--bg-surface)] border-2 border-[var(--border-subtle)] p-1 shadow-inner"
+              className="w-12 h-12 rounded cursor-pointer bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1"
             />
           </div>
         </div>
@@ -154,10 +154,10 @@ export default function ConditionClinic({ campaignId }: { campaignId: string }) 
 
       <label className="flex items-start gap-2 mb-8 cursor-pointer">
         <Checkbox checked={condition.is_volatile} onChange={(e) => setCondition({ ...condition, is_volatile: e.target.checked })} inputProps={{ 'aria-label': 'Volatile condition' }} />
-        <span>
+        <div>
           <Typography variant="h4">Volatile Condition</Typography>
           <Typography variant="caption" color="subtle" className="mt-1 block">Cures itself when the Pokémon switches out or combat ends (Confusion, Flinch, Infatuation).</Typography>
-        </span>
+        </div>
       </label>
 
       <div className="border-t border-[var(--border-subtle)] pt-6 mb-8">

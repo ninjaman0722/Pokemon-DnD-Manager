@@ -51,8 +51,8 @@ describe('TypeForge Template', () => {
 
   it('an official type (Fire) clones with its chart, offensive side included, and status immunities (CLEANUP_PLAN 3.11)', async () => {
     render(<TypeForge campaignId="camp123" />);
-    fireEvent.click(screen.getByRole('button', { name: /Official Base/i }));
-    fireEvent.click(screen.getByText('fire'));
+    fireEvent.click(screen.getByRole('tab', { name: /Official base/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Fire' })[0]);
     fireEvent.click(screen.getByRole('button', { name: /Save to Campaign/i }));
     await waitFor(() => expect(saveCustom).toHaveBeenCalledWith('camp123', 'types', expect.objectContaining({
       name: 'Fire', weak_to: ['Water', 'Ground', 'Rock'], strong_against: expect.arrayContaining(['Grass', 'Ice', 'Bug', 'Steel']), status_immunities: ['burn']

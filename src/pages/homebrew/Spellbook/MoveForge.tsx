@@ -191,7 +191,7 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
 
   return (
     <HomebrewWorkspace
-      title="📖 Spellbook Lab (Move Forge)"
+      title="Move Forge"
       subtitle="Forge custom attacks with raw Pokémon math and tabletop grid mechanics."
       noun="move"
       ws={ws}
@@ -206,7 +206,7 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
           </Typography>
           <div className="space-y-3">
             <Typography variant="label">Expected Output:</Typography>
-            <div className="bg-[var(--bg-panel)] shadow-inner p-3 rounded-xl border border-[var(--border-subtle)] font-mono text-xs opacity-70">
+            <div className="bg-[var(--bg-panel)] p-3 rounded-control border border-[var(--border-subtle)] font-mono text-xs opacity-70">
               {draft.category === 'status' ? (
                 "No raw damage calculation. Uses Effect Triggers only."
               ) : (
@@ -380,12 +380,12 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
           Tabletop Grid Mechanics
         </Typography>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-black/20 p-4 rounded-xl border border-[var(--border-subtle)] shadow-inner">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[var(--bg-surface)] p-4 rounded-control border border-[var(--border-subtle)]">
           {/* Range */}
           <div className="space-y-3">
             <div>
               <Typography variant="label" className="mb-1 block">Range Type</Typography>
-              <div className="flex bg-[var(--bg-surface)] rounded-lg p-1 border border-[var(--border-subtle)]">
+              <div className="flex bg-[var(--bg-surface)] rounded-control p-1 border border-[var(--border-subtle)]">
                 {RANGE_TYPES.map(r => (
                   <Button
                     key={r.value}
@@ -417,8 +417,8 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
           {/* AoE */}
           <div className="space-y-3 pl-0 md:pl-6 md:border-l border-[var(--border-subtle)]">
             <label className="flex items-center gap-2 cursor-pointer group">
-              <div className={`w-10 h-5 rounded-full p-1 transition-colors flex items-center shadow-inner ${draft.tabletop_mechanics.is_aoe ? 'bg-[var(--color-hp-high)]' : 'bg-[var(--bg-panel)] border border-[var(--border-subtle)]'}`}>
-                <div className={`bg-[var(--text-core)] w-3 h-3 rounded-full shadow-md transform transition-transform ${draft.tabletop_mechanics.is_aoe ? 'translate-x-5' : ''}`}></div>
+              <div className={`w-10 h-5 rounded-full p-1 transition-colors flex items-center ${draft.tabletop_mechanics.is_aoe ? 'bg-[var(--color-hp-high)]' : 'bg-[var(--bg-panel)] border border-[var(--border-subtle)]'}`}>
+                <div className={`bg-[var(--text-core)] w-3 h-3 rounded-full transform transition-transform ${draft.tabletop_mechanics.is_aoe ? 'translate-x-5' : ''}`}></div>
               </div>
               <Typography variant="body" className={`group-hover:text-[var(--color-hp-high)] transition-colors ${draft.tabletop_mechanics.is_aoe ? 'text-[var(--color-hp-high)] font-bold' : 'opacity-70'}`}>Area of Effect (AoE)</Typography>
             </label>

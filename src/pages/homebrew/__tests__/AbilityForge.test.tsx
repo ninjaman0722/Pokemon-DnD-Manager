@@ -101,7 +101,7 @@ describe('AbilityForge Template', () => {
     useDialogStore.getState().close(null);
 
     // Verify it switched back to Create Mode
-    expect(screen.getByText(/Creating New Custom Ability Draft/i)).toBeDefined();
+    expect(screen.getByText(/New custom ability \(draft\)/i)).toBeDefined();
     expect(screen.getByText(/ID: custom-levitate-copy/i)).toBeDefined();
   });
 });

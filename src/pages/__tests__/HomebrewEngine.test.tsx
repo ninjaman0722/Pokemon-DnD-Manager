@@ -38,19 +38,19 @@ describe('HomebrewEngine Integration', () => {
     render(<HomebrewEngine />);
     
     // Switch to Armory Tab
-    fireEvent.click(screen.getByRole('button', { name: /ARMORY/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /ARMORY/i }));
     expect(screen.getByTestId('armory-dashboard')).toBeDefined();
 
     // Switch to Spellbook Tab
-    fireEvent.click(screen.getByRole('button', { name: /SPELLBOOK/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /SPELLBOOK/i }));
     expect(screen.getByTestId('spellbook-dashboard')).toBeDefined();
 
     // Switch to World Tab
-    fireEvent.click(screen.getByRole('button', { name: /WORLD/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /WORLD/i }));
     expect(screen.getByTestId('worldmap-dashboard')).toBeDefined();
 
     // Switch to Rulebook Tab
-    fireEvent.click(screen.getByRole('button', { name: /RULEBOOK/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /RULEBOOK/i }));
     expect(screen.getByTestId('rulebook-dashboard')).toBeDefined();
   });
 });

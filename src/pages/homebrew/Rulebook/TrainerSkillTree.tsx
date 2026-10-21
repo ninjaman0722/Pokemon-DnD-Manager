@@ -1,4 +1,4 @@
-import { GraduationCap, Medal, Star, Users, Zap } from 'lucide-react';
+import { Medal, Star, Users, Zap } from 'lucide-react';
 import DynamicRuleBuilder from '../../../components/organisms/DynamicRuleBuilder';
 import { HomebrewWorkspace } from '../../../components/organisms/HomebrewWorkspace';
 import { Card } from '../../../components/atoms/Card';
@@ -39,7 +39,7 @@ export default function TrainerSkillTree({ campaignId }: { campaignId: string })
 
   return (
     <HomebrewWorkspace
-      title={<><GraduationCap size={28} className="text-[var(--color-primary)]" /> Trainer Skill Tree</>}
+      title="Trainer Skill Tree"
       subtitle="Design D&D-style classes, feats, and party synergies for the human players."
       noun="skill"
       ws={ws}

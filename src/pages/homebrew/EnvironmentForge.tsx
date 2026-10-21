@@ -60,7 +60,7 @@ function FieldEditor({ campaignId, kind }: { campaignId: string; kind: FieldKind
 
   return (
     <HomebrewWorkspace
-      title="🌍 Environment Forge"
+      title="Environment Forge"
       subtitle="Shape the battlefield with custom Weather, Terrain, Rooms, Entry Hazards and Side Conditions, or change an official one."
       noun={meta.noun}
       ws={ws}

@@ -5,7 +5,8 @@ import { Card } from '../atoms/Card';
 import { Typography } from '../atoms/Typography';
 import { Input } from '../atoms/Input';
 import type { HomebrewWorkspaceState } from '../../hooks/useHomebrewWorkspace';
-import { slugify } from '../../utils/slug';
+import { displayName, slugify } from '../../utils/slug';
+import { Tabs } from '../molecules/Tabs';
 
 interface HomebrewWorkspaceProps<T extends { id: string; name: string }> {
   title: React.ReactNode;
@@ -26,26 +27,20 @@ interface HomebrewWorkspaceProps<T extends { id: string; name: string }> {
 }
 
 const rowClass = (active: boolean) =>
-  `flex justify-between items-center px-3 py-2 min-h-[44px] rounded-md cursor-pointer transition-all border ${active
-    ? 'bg-[var(--color-primary)]/10 border-[var(--color-primary)] text-[var(--color-primary)] font-semibold'
-    : 'bg-[var(--bg-panel)] border-transparent hover:bg-[var(--bg-hover)]'}`;
+  `flex justify-between items-center gap-2 pl-3 min-h-11 rounded-control cursor-pointer transition-colors border ${active
+    ? 'bg-[var(--bg-raised)] border-[var(--color-primary)]'
+    : 'border-transparent hover:bg-[var(--bg-raised)]'}`;
 
-const tabClass = (active: boolean) =>
-  `flex-1 py-1.5 min-h-[44px] text-xs font-bold rounded-md transition-all ${active
-    ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-sm'
-    : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`;
-
-const SearchBox: React.FC<{ value: string; onChange: (v: string) => void; placeholder: string }> = ({ value, onChange, placeholder }) => (
-  <div className="relative mb-3 w-full">
-    <Input
-      startIcon={<Search size={14} />}
-      type="text"
-      placeholder={placeholder}
-      className="text-xs w-full"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    />
-  </div>
+const SearchBox: React.FC<{ value: string; onChange: (v: string) => void; placeholder: string; label: string }> = ({ value, onChange, placeholder, label }) => (
+  <Input
+    startIcon={<Search size={14} />}
+    type="text"
+    aria-label={label}
+    placeholder={placeholder}
+    className="w-full"
+    value={value}
+    onChange={(e) => onChange(e.target.value)}
+  />
 );
 
 /** Shared layout for the homebrew editors: header with save/duplicate, a Custom/Base sidebar with search, and the editor card. */
@@ -56,7 +51,6 @@ export function HomebrewWorkspace<T extends { id: string; name: string }>({
   const [sidebarTab, setSidebarTab] = useState<'custom' | 'base'>('custom');
   const [customSearch, setCustomSearch] = useState('');
   const [baseSearch, setBaseSearch] = useState('');
-  const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
 
   const filteredCustom = customList.filter((e) => {
     const q = customSearch.toLowerCase();
@@ -69,133 +63,128 @@ export function HomebrewWorkspace<T extends { id: string; name: string }>({
 
   const isBaseDraft = !isEditingExisting && draft.id !== blankId && baseIds.includes(draft.id);
 
+  const listEmpty = (text: string) => <Typography component="p" className="text-meta text-[var(--text-subtle)] px-1 py-3">{text}</Typography>;
+
   return (
-    <div className="mt-4 relative">
-      <div className="max-w-5xl mx-auto pb-12">
-        <header className="flex flex-wrap gap-3 justify-between items-center mb-6 border-b border-[var(--border-subtle)] pb-4">
-          <div>
-            <Typography variant="h1" className="flex items-center gap-2">{title}</Typography>
-            <Typography variant="body" color="subtle" className="mt-1">{subtitle}</Typography>
-          </div>
-          <div className="flex gap-2">
-            {isEditingExisting && (
-              <Button variant="primary" onClick={ws.duplicate} className="gap-1.5">
-                <Copy size={18} />
-                Duplicate as Copy
-              </Button>
-            )}
-            <Button variant="primary" onClick={ws.save} className="gap-1.5">
-              <Save size={18} />
-              {isEditingExisting ? 'Save Changes' : 'Save to Campaign'}
+    <div className="pb-12">
+      {/* The editor's header: title + one-line description on the left, Duplicate / Save on the right (SYSTEM.md §8). */}
+      <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
+        <div className="min-w-0">
+          <Typography component="h2" className="text-section text-[var(--text-core)]">{title}</Typography>
+          <Typography component="p" className="text-body text-[var(--text-subtle)]">{subtitle}</Typography>
+        </div>
+        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
+          {isEditingExisting && (
+            <Button variant="action" onClick={ws.duplicate}>
+              <Copy size={16} />
+              Duplicate as copy
             </Button>
-          </div>
-        </header>
+          )}
+          <Button variant="primary" onClick={ws.save}>
+            <Save size={16} />
+            {isEditingExisting ? 'Save changes' : 'Save to campaign'}
+          </Button>
+        </div>
+      </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Sidebar */}
-          <div className="lg:col-span-1 space-y-6">
-            <div className="flex flex-col gap-3">
-              <Button variant="primary" className="w-full justify-center gap-2 py-3 text-sm font-bold shadow-md hover:shadow-lg transition-all p-3" onClick={ws.startNew}>
-                <Plus size={18} />
-                Create Custom {Noun}
-              </Button>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Sidebar */}
+        <div className="lg:col-span-1 flex flex-col gap-4">
+          <Card variant="panel" padding="md" className="flex flex-col gap-3">
+            <Button variant="action" fullWidth onClick={ws.startNew}>
+              <Plus size={16} />
+              New custom {noun}
+            </Button>
+            <Tabs<'custom' | 'base'>
+              variant="segmented"
+              aria-label={`Custom or official ${noun}s`}
+              className="w-full [&>button]:flex-1"
+              value={sidebarTab}
+              onChange={setSidebarTab}
+              items={[
+                { value: 'custom', label: 'Campaign', count: customList.length },
+                { value: 'base', label: 'Official base', count: baseIds.length },
+              ]}
+            />
 
-              <Card variant="panel" padding="md" className="p-3" elevation={1}>
-                <div className="flex bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-1 mb-4">
-                  <button type="button" onClick={() => setSidebarTab('custom')} className={tabClass(sidebarTab === 'custom')}>
-                    Campaign Custom ({customList.length})
-                  </button>
-                  <button type="button" onClick={() => setSidebarTab('base')} className={tabClass(sidebarTab === 'base')}>
-                    Official Base ({baseIds.length})
-                  </button>
+            {sidebarTab === 'custom' ? (
+              <>
+                <SearchBox label={`Filter custom ${noun}s`} value={customSearch} onChange={setCustomSearch} placeholder={`Filter custom ${noun}s...`} />
+                <div className="flex flex-col gap-1 max-h-[21.875rem] overflow-y-auto">
+                  {isLoadingList ? listEmpty(`Loading custom ${noun}s...`)
+                    : filteredCustom.length === 0 ? listEmpty(customSearch ? `No matching custom ${noun}s.` : `No custom ${noun}s yet.`)
+                    : filteredCustom.map((entry) => (
+                      <div key={entry.id} role="button" tabIndex={0} onClick={() => ws.load(entry)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') ws.load(entry); }}
+                        className={rowClass(isEditingExisting && draft.id === entry.id)}>
+                        <div className="truncate flex-1 py-1.5">
+                          <Typography component="span" className="text-body font-semibold text-[var(--text-core)] block truncate">{displayName(entry.name)}</Typography>
+                          <Typography component="span" className="text-meta text-[var(--text-subtle)] truncate block">{customSubtitle(entry)}</Typography>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Delete ${entry.name}`}
+                          onClick={(e) => { e.stopPropagation(); ws.remove(entry.id, entry.name); }}
+                          className="w-11 min-w-11 px-0 shrink-0 hover:!text-[var(--color-danger)]"
+                        >
+                          <Trash2 size={14} />
+                        </Button>
+                      </div>
+                    ))}
                 </div>
-
-                {sidebarTab === 'custom' ? (
-                  <>
-                    <SearchBox value={customSearch} onChange={setCustomSearch} placeholder={`Filter saved custom ${noun}s...`} />
-                    <div className="space-y-1.5 max-h-[21.875rem] overflow-y-auto pr-1">
-                      {isLoadingList ? (
-                        <Typography variant="caption" color="subtle" className="block text-center py-4">Loading custom {noun}s...</Typography>
-                      ) : filteredCustom.length === 0 ? (
-                        <Typography variant="caption" color="subtle" className="block text-center py-4 italic">
-                          {customSearch ? `No matching custom ${noun}s.` : `No custom ${noun}s yet.`}
-                        </Typography>
-                      ) : filteredCustom.map((entry) => (
-                        <div key={entry.id} onClick={() => ws.load(entry)} className={rowClass(isEditingExisting && draft.id === entry.id)}>
-                          <div className="truncate flex-1">
-                            <Typography component="span" className="text-sm block truncate capitalize">{entry.name}</Typography>
-                            <Typography component="span" className="text-[10px] text-[var(--text-subtle)] truncate block">{customSubtitle(entry)}</Typography>
-                          </div>
-                          <button
-                            type="button"
-                            aria-label={`Delete ${entry.name}`}
-                            onClick={(e) => { e.stopPropagation(); ws.remove(entry.id, entry.name); }}
-                            className="text-[var(--text-subtle)] hover:text-[var(--color-danger)] p-1 min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors ml-2"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      ))}
+              </>
+            ) : (
+              <>
+                <SearchBox label={`Search official ${noun}s`} value={baseSearch} onChange={setBaseSearch} placeholder={`Search official ${noun}s...`} />
+                <div className="flex flex-col gap-1 max-h-[21.875rem] overflow-y-auto">
+                  {filteredBase.map((slug) => (
+                    <div key={slug} role="button" tabIndex={0} onClick={() => ws.loadBase(slug)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') ws.loadBase(slug); }}
+                      className={`${rowClass(!isEditingExisting && draft.id === slug)} pr-3`}>
+                      <Typography component="span" className="text-body text-[var(--text-core)] truncate">{displayName(slug)}</Typography>
+                      <Copy size={14} className="text-[var(--text-subtle)] shrink-0" aria-hidden="true" />
                     </div>
-                  </>
-                ) : (
-                  <>
-                    <SearchBox value={baseSearch} onChange={setBaseSearch} placeholder={`Search official base ${noun}s...`} />
-                    <div className="space-y-1.5 max-h-[21.875rem] overflow-y-auto pr-1">
-                      {filteredBase.map((slug) => (
-                        <div key={slug} onClick={() => ws.loadBase(slug)} className={rowClass(!isEditingExisting && draft.id === slug)}>
-                          <div className="truncate flex-1">
-                            <Typography component="span" className="text-sm block truncate capitalize">{slug.replace(/-/g, ' ')}</Typography>
-                            <Typography component="span" className="text-[10px] text-[var(--text-subtle)] truncate block">Predefined rule configuration</Typography>
-                          </div>
-                          <Copy size={12} className="opacity-40" />
-                        </div>
-                      ))}
-                      {filteredBase.length === 0 && baseSearch && (
-                        <div className="text-center py-4">
-                          <Typography variant="caption" color="subtle" className="block mb-2 italic">No predefined rules for "{baseSearch}"</Typography>
-                          <Button variant="primary" size="sm" className="mx-auto animate-pulse" onClick={() => ws.loadBase(slugify(baseSearch))} disabled={isFetchingBase}>
-                            {isFetchingBase ? 'Fetching...' : 'Fetch from PokeAPI'}
-                          </Button>
-                        </div>
-                      )}
+                  ))}
+                  {filteredBase.length === 0 && baseSearch && (
+                    <div className="flex flex-col gap-2 py-2">
+                      {listEmpty(`No official ${noun} called "${baseSearch}" is loaded.`)}
+                      <Button variant="action" size="sm" onClick={() => ws.loadBase(slugify(baseSearch))} disabled={isFetchingBase}>
+                        {isFetchingBase ? 'Fetching...' : 'Fetch from PokeAPI'}
+                      </Button>
                     </div>
-                  </>
-                )}
-              </Card>
-            </div>
-            {sidebarExtra}
-          </div>
-
-          {/* Editor */}
-          <div className="lg:col-span-2 space-y-6">
-            <Card variant="panel" padding="lg" className="relative" elevation={1}>
-              {isFetchingBase && (
-                <div className="absolute inset-0 bg-black/50 z-50 flex flex-col items-center justify-center rounded-xl">
-                  <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[var(--color-primary)] mb-3"></div>
-                  <Typography variant="body" className="font-semibold text-white">Fetching base {noun} data...</Typography>
+                  )}
                 </div>
-              )}
+              </>
+            )}
+          </Card>
+          {sidebarExtra}
+        </div>
 
-              {/* Mode banner */}
-              <div className={`mb-6 px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2 text-xs font-semibold border ${isEditingExisting
-                ? 'bg-highlight-500/10 border-highlight-500/30 text-highlight-200'
-                : isBaseDraft
-                  ? 'bg-[var(--color-primary)]/10 border-[var(--color-primary)]/30 text-[var(--color-primary)]'
-                  : 'bg-[var(--color-success)]/10 border-[var(--color-success)]/30 text-[var(--color-success)]'}`}>
-                <Typography component="span">
-                  {isEditingExisting
-                    ? `✏️ Editing Campaign Custom ${Noun}: "${draft.name}"`
-                    : isBaseDraft
-                      ? `✨ Customizing Predefined Base ${Noun}: "${draft.name}" (Draft Override)`
-                      : `✨ Creating New Custom ${Noun} Draft`}
-                </Typography>
-                <Typography component="span" className="opacity-80 font-mono text-[10px]">ID: {draft.id}</Typography>
+        {/* Editor */}
+        <div className="lg:col-span-2 flex flex-col gap-6 min-w-0">
+          <Card variant="panel" padding="lg" className="relative">
+            {isFetchingBase && (
+              <div className="absolute inset-0 bg-[var(--bg-panel)]/90 z-50 flex items-center justify-center gap-3 rounded-card">
+                <div className="animate-spin rounded-full size-6 border-2 border-[var(--color-primary)] border-t-transparent" />
+                <Typography component="span" className="text-body text-[var(--text-core)]">Fetching base {noun} data...</Typography>
               </div>
+            )}
 
-              {children}
-            </Card>
-          </div>
+            {/* What this draft is: a neutral line, not a success-coloured banner (AUDIT §3 Homebrew). */}
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-2 min-h-11 px-3 rounded-control bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+              <Typography component="span" className="text-meta text-[var(--text-core)]">
+                {isEditingExisting
+                  ? `Editing campaign ${noun}: ${draft.name}`
+                  : isBaseDraft
+                    ? `Customising official ${noun}: ${draft.name} (saved as an override)`
+                    : `New custom ${noun} (draft)`}
+              </Typography>
+              <Typography component="span" className="font-mono text-meta text-[var(--text-subtle)]">ID: {draft.id}</Typography>
+            </div>
+
+            {children}
+          </Card>
         </div>
       </div>
     </div>

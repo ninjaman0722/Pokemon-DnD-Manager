@@ -5,9 +5,17 @@ import ItemForge from './homebrew/ItemForge';
 import SpellbookDashboard from './homebrew/Spellbook/SpellbookDashboard';
 import EnvironmentForge from './homebrew/EnvironmentForge';
 import RulebookDashboard from './homebrew/Rulebook/RulebookDashboard';
+import { PageHeader } from '../components/molecules/PageHeader';
+import { Tabs } from '../components/molecules/Tabs';
 
-const TABS = ['bestiary', 'armory', 'spellbook', 'world', 'rulebook'] as const;
-type Tab = typeof TABS[number];
+type Tab = 'bestiary' | 'armory' | 'spellbook' | 'world' | 'rulebook';
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'bestiary', label: 'Bestiary' },
+  { value: 'armory', label: 'Armory' },
+  { value: 'spellbook', label: 'Spellbook' },
+  { value: 'world', label: 'World' },
+  { value: 'rulebook', label: 'Rulebook' },
+];
 
 const HomebrewEngine: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -15,21 +23,10 @@ const HomebrewEngine: React.FC = () => {
   const [activeTab, setActiveTab] = useState<Tab>('bestiary');
 
   return (
-    <div className="max-w-7xl mx-auto pt-6 px-4">
-      {/* Tab Navigation */}
-      <div className="flex space-x-4 mb-2 border-b border-[var(--border-subtle)] pb-2 overflow-x-auto">
-        {TABS.map((tab) => (
-          <button 
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2.5 min-h-[44px] flex items-center justify-center font-bold tracking-widest uppercase text-sm whitespace-nowrap transition-colors ${activeTab === tab ? 'text-[var(--color-primary)] border-b-2 border-[var(--color-primary)]' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
+    <div className="max-w-7xl mx-auto pt-6 px-4 md:px-6 pb-12">
+      <PageHeader title="Homebrew" description="Custom Pokémon, items, moves, abilities, types and rules for this campaign." />
+      <Tabs aria-label="Homebrew sections" items={TABS} value={activeTab} onChange={setActiveTab} className="mb-6" />
 
-      {/* Lab Content */}
       <div className="w-full">
         {activeTab === 'bestiary' && <BestiaryDashboard campaignId={campaignId} />}
         {activeTab === 'armory' && <ItemForge campaignId={campaignId} />}

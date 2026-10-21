@@ -78,8 +78,8 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
 
   return (
     <HomebrewWorkspace
-      title="⚔️ Armory Lab (Item Forge)"
-      subtitle="Design Custom Items, Consumables, and VTT Mechanical Triggers."
+      title="Item Forge"
+      subtitle="Design custom items, consumables and their battle triggers."
       noun="item"
       ws={ws}
       blankId={BLANK_ITEM.id}
@@ -102,7 +102,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
       {/* Top Row: Sprite and Basic Info */}
       <div className="flex flex-col sm:flex-row gap-6 mb-8">
         {/* Sprite Preview */}
-        <div className="w-24 h-24 bg-[var(--bg-surface)] border-2 border-dashed border-[var(--border-subtle)] rounded-lg flex items-center justify-center overflow-hidden shrink-0 mx-auto sm:mx-0 p-2">
+        <div className="w-24 h-24 bg-[var(--bg-surface)] border border-dashed border-[var(--border-subtle)] rounded-control flex items-center justify-center overflow-hidden shrink-0 mx-auto sm:mx-0 p-2">
           {draft.sprite_url ? (
             <ItemSprite url={draft.sprite_url} id={draft.id} name={draft.name} size="lg" className="scale-150 object-contain animate-pulse" />
           ) : (

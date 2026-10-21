@@ -27,8 +27,8 @@ describe('ConditionClinic', () => {
 
   it('an official condition (confusion) clones with its rules and its rolled length', async () => {
     render(<ConditionClinic campaignId="camp123" />);
-    fireEvent.click(screen.getByRole('button', { name: /Official Base/i }));
-    fireEvent.click(screen.getByText('confusion'));
+    fireEvent.click(screen.getByRole('tab', { name: /Official base/i }));
+    fireEvent.click(screen.getByText('Confusion'));
     fireEvent.click(screen.getByRole('button', { name: /Save to Campaign/i }));
     await waitFor(() => expect(saveCustom).toHaveBeenCalledWith('camp123', 'conditions',
       expect.objectContaining({ name: 'confusion', is_volatile: true, duration: expect.objectContaining({ roll: [2, 5], before_move: true }) })));

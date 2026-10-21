@@ -106,7 +106,7 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
 
   return (
     <HomebrewWorkspace
-      title="🧬 Ability Forge"
+      title="Ability Forge"
       subtitle="Create passive perks, reactive effects, and narrative rules for the VTT."
       noun="ability"
       ws={ws}
@@ -141,11 +141,11 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
           />
           {isEditingExisting ? (
             <Typography variant="caption" className="mt-1.5 block text-[var(--text-subtle)]">
-              ⚠️ ID is locked to <code className="font-mono text-highlight-300 font-bold bg-black/20 px-1 py-0.5 rounded">{ability.id}</code> to prevent breaking existing combatant sheets. To change the ID, click <strong>Duplicate as Copy</strong>.
+              ⚠️ ID is locked to <code className="font-mono text-highlight-300 font-bold bg-[var(--bg-surface)] px-1 py-0.5 rounded">{ability.id}</code> to prevent breaking existing combatant sheets. To change the ID, click <strong>Duplicate as Copy</strong>.
             </Typography>
           ) : (
             <Typography variant="caption" className="mt-1.5 block text-[var(--text-subtle)]">
-              Generated ID: <code className="font-mono text-[var(--color-success)] font-bold bg-black/20 px-1 py-0.5 rounded">{ability.id}</code> (based on name slug).
+              Generated ID: <code className="font-mono text-[var(--color-success)] font-bold bg-[var(--bg-surface)] px-1 py-0.5 rounded">{ability.id}</code> (based on name slug).
             </Typography>
           )}
         </div>
@@ -177,15 +177,15 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
           />
 
           {/* Rules Engine Cheat Sheet */}
-          <div className="mt-6 border border-[var(--border-subtle)] rounded-xl bg-[var(--bg-raised)] overflow-hidden">
+          <div className="mt-6 border border-[var(--border-subtle)] rounded-control bg-[var(--bg-raised)] overflow-hidden">
             <button
               type="button"
               onClick={() => setIsCheatSheetOpen(!isCheatSheetOpen)}
-              className="w-full flex items-center justify-between p-4 font-bold text-sm bg-black/10 hover:bg-black/20 transition-all text-[var(--text-core)] cursor-pointer"
+              className="w-full flex items-center justify-between p-4 font-bold text-sm bg-black/10 hover:bg-[var(--bg-surface)] transition-all text-[var(--text-core)] cursor-pointer"
             >
               <Typography component="span" className="flex items-center gap-2">
                 <HelpCircle size={16} className="text-[var(--color-primary)]" />
-                📖 Rules Engine Cheat Sheet & Variables
+                Rules engine cheat sheet and variables
               </Typography>
               {isCheatSheetOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
             </button>
@@ -193,9 +193,9 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
             {isCheatSheetOpen && (
               <div className="p-4 border-t border-[var(--border-subtle)] space-y-4 text-xs text-[var(--text-subtle)] max-h-[25rem] overflow-y-auto">
                 <div>
-                  <Typography variant="caption" className="text-[var(--color-primary)] font-bold mb-1 block uppercase tracking-wider">Dynamic Formula Variables</Typography>
+                  <Typography variant="caption" className="text-[var(--color-primary)] font-bold mb-1 block uppercase">Dynamic Formula Variables</Typography>
                   <Typography variant="caption" className="mb-2 block">Inject these bracketed tokens into any <strong>Amount</strong>, <strong>Stages</strong>, <strong>Chance</strong>, or <strong>Multiplier</strong> field to scale them dynamically:</Typography>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1.5 font-mono text-[11px] bg-black/15 p-2 rounded border border-[var(--border-subtle)]/40">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1.5 font-mono text-meta bg-[var(--bg-surface)] p-2 rounded border border-[var(--border-subtle)]/40">
                     {FORMULA_VARIABLES.map(([token, meaning]) => (
                       <div key={token}><code className="text-ember-300 font-bold">{token}</code> : {meaning}</div>
                     ))}
@@ -203,9 +203,9 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
                 </div>
 
                 <div>
-                  <Typography variant="caption" className="text-[var(--color-primary)] font-bold mb-1 block uppercase tracking-wider">Formula Functions</Typography>
+                  <Typography variant="caption" className="text-[var(--color-primary)] font-bold mb-1 block uppercase">Formula Functions</Typography>
                   <Typography variant="caption" className="mb-2 block">Standard mathematical operators (+, -, *, /) and parentheses are supported, alongside specialized helpers:</Typography>
-                  <div className="space-y-2 font-mono text-[11px] bg-black/15 p-2 rounded border border-[var(--border-subtle)]/40">
+                  <div className="space-y-2 font-mono text-meta bg-[var(--bg-surface)] p-2 rounded border border-[var(--border-subtle)]/40">
                     <div>
                       <code className="text-[var(--color-success)] font-bold">min(a, b)</code> :
                       <Typography component="span" className="text-[var(--text-subtle)] font-sans ml-2">Returns the smaller of two values</Typography>
@@ -226,12 +226,12 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
                 </div>
 
                 <div>
-                  <Typography variant="caption" className="text-[var(--color-primary)] font-bold mb-1 block uppercase tracking-wider">Example Formulas</Typography>
+                  <Typography variant="caption" className="text-[var(--color-primary)] font-bold mb-1 block uppercase">Example Formulas</Typography>
                   <div className="space-y-1 text-xs">
-                    <div>💡 <strong>Level-Scaled Flat Damage:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-star-200">[user.level] * 2</code></div>
-                    <div>💡 <strong>Stat-Dependent Healing:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-star-200">[user.special-attack] * 0.5</code></div>
-                    <div>💡 <strong>Complex Threshold Boost:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-star-200">max(5, [user.level] * 3)</code></div>
-                    <div>💡 <strong>Recoil scaled by base power:</strong> <code className="bg-black/20 px-1 py-0.5 rounded font-mono text-[11px] text-star-200">[user.max_hp] / 16 + ([move.base_power] / 10)</code></div>
+                    <div><strong>Level-Scaled Flat Damage:</strong> <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded font-mono text-meta text-star-200">[user.level] * 2</code></div>
+                    <div><strong>Stat-Dependent Healing:</strong> <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded font-mono text-meta text-star-200">[user.special-attack] * 0.5</code></div>
+                    <div><strong>Complex Threshold Boost:</strong> <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded font-mono text-meta text-star-200">max(5, [user.level] * 3)</code></div>
+                    <div><strong>Recoil scaled by base power:</strong> <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded font-mono text-meta text-star-200">[user.max_hp] / 16 + ([move.base_power] / 10)</code></div>
                   </div>
                 </div>
               </div>

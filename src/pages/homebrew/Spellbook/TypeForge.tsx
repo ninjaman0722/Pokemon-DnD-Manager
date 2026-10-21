@@ -58,7 +58,7 @@ export default function TypeForge({ campaignId }: { campaignId: string }) {
 
   return (
     <HomebrewWorkspace
-      title="🔮 Type Forge"
+      title="Type Forge"
       subtitle="Invent new Pokémon Typings and define their combat matchups, or change an official type for this campaign."
       noun="type"
       ws={ws}
@@ -70,8 +70,8 @@ export default function TypeForge({ campaignId }: { campaignId: string }) {
               <Typography variant="h4" className="mb-4">
                 VTT Preview
               </Typography>
-              <div className="flex justify-center py-6 bg-black/40 rounded-lg border-2 border-[var(--border-subtle)] shadow-inner">
-                <Typography component="span" className="px-6 py-2 rounded-full font-bold uppercase tracking-widest border border-white/20 shadow-[var(--shadow-card)] text-sm bg-[var(--type-color)] text-white drop-shadow-md"
+              <div className="flex justify-center py-6 bg-[var(--bg-surface)] rounded-control border border-[var(--border-subtle)]">
+                <Typography component="span" className="px-6 py-2 rounded-full font-bold uppercase border border-white/20 text-sm bg-[var(--type-color)] text-white drop-"
                   style={{ '--type-color': type.color_hex } as React.CSSProperties}>
                   {type.name || 'Type Name'}
                 </Typography>
@@ -116,7 +116,7 @@ export default function TypeForge({ campaignId }: { campaignId: string }) {
                       type="color" 
                       value={type.color_hex}
                       onChange={(e) => setDraft({ ...type, color_hex: e.target.value })}
-                      className="w-12 h-12 rounded cursor-pointer bg-[var(--bg-surface)] border-2 border-[var(--border-subtle)] p-1 shadow-inner"
+                      className="w-12 h-12 rounded cursor-pointer bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1"
                     />
                     <Input 
                       type="text" 

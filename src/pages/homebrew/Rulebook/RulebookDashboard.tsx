@@ -2,42 +2,24 @@ import { useState } from 'react';
 import ConditionClinic from './ConditionClinic';
 import TrainerSkillTree from './TrainerSkillTree';
 import EnvironmentForge from '../EnvironmentForge';
-import { Button } from '../../../components/atoms/Button';
+import { Tabs } from '../../../components/molecules/Tabs';
 
+type Sub = 'conditions' | 'skills' | 'environment';
+
+/** Sub-sections share the one segmented Tabs (SYSTEM.md §5), like every other mode choice inside a page. */
 export default function RulebookDashboard({ campaignId }: { campaignId: string }) {
-  const [activeSubTab, setActiveSubTab] = useState<'conditions' | 'skills' | 'environment'>('conditions');
+  const [activeSubTab, setActiveSubTab] = useState<Sub>('conditions');
 
   return (
     <div className="flex flex-col">
-      {/* Rulebook Sub-Navigation */}
-      <div className="flex justify-center mb-6">
-        <div className="flex bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-1 shadow-inner">
-          <Button 
-            variant={activeSubTab === 'conditions' ? 'primary' : 'ghost'}
-            size="md"
-            onClick={() => setActiveSubTab('conditions')}
-            className={`px-6 py-2.5 ${activeSubTab === 'conditions' ? '!bg-[var(--color-hp-low)] !shadow-[var(--shadow-card)] !border-[var(--color-hp-low)]' : ''}`}
-          >
-            Condition Clinic
-          </Button>
-          <Button 
-            variant={activeSubTab === 'skills' ? 'primary' : 'ghost'}
-            size="md"
-            onClick={() => setActiveSubTab('skills')}
-            className="px-6 py-2.5"
-          >
-            Trainer Skill Tree
-          </Button>
-          <Button 
-            variant={activeSubTab === 'environment' ? 'primary' : 'ghost'}
-            size="md"
-            onClick={() => setActiveSubTab('environment')}
-            className={`px-6 py-2.5 ${activeSubTab === 'environment' ? '!bg-[var(--color-success)]/50 !shadow-[var(--shadow-card)] !border-[var(--color-success)]' : ''}`}
-          >
-            Environment Forge
-          </Button>
-        </div>
-      </div>
+      <Tabs<Sub>
+        variant="segmented"
+        aria-label="Rulebook sections"
+        className="self-start mb-6 max-sm:w-full max-sm:[&>button]:flex-1"
+        value={activeSubTab}
+        onChange={setActiveSubTab}
+        items={[{ value: 'conditions', label: 'Condition Clinic' }, { value: 'skills', label: 'Trainer Skill Tree' }, { value: 'environment', label: 'Environment Forge' }]}
+      />
 
       {activeSubTab === 'conditions' && <ConditionClinic campaignId={campaignId} />}
       {activeSubTab === 'skills' && <TrainerSkillTree campaignId={campaignId} />}

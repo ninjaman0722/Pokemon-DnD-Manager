@@ -53,8 +53,8 @@ describe('EnvironmentForge Template', () => {
   it('side conditions save to custom_side_conditions; an official one (Tailwind) can be cloned and edited (CLEANUP_PLAN 3.11)', async () => {
     render(<EnvironmentForge campaignId="camp123" />);
     fireEvent.click(screen.getByRole('button', { name: /Side Condition/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Official Base/i }));
-    fireEvent.click(screen.getByText('tailwind'));
+    fireEvent.click(screen.getByRole('tab', { name: /Official base/i }));
+    fireEvent.click(screen.getByText('Tailwind'));
     fireEvent.change(screen.getByDisplayValue('tailwind'), { target: { value: 'Gale Front' } });
     fireEvent.click(screen.getByRole('button', { name: /Save to Campaign/i }));
     await waitFor(() => expect(saveCustom).toHaveBeenCalledWith('camp123', 'side_conditions', expect.objectContaining({
@@ -65,8 +65,8 @@ describe('EnvironmentForge Template', () => {
 
   it('an official weather (Rain) clones with its kind and rules into custom_environments', async () => {
     render(<EnvironmentForge campaignId="camp123" />);
-    fireEvent.click(screen.getByRole('button', { name: /Official Base/i }));
-    fireEvent.click(screen.getByText('rain'));
+    fireEvent.click(screen.getByRole('tab', { name: /Official base/i }));
+    fireEvent.click(screen.getByText('Rain'));
     fireEvent.click(screen.getByRole('button', { name: /Save to Campaign/i }));
     await waitFor(() => expect(saveCustom).toHaveBeenCalledWith('camp123', 'environments', expect.objectContaining({ name: 'rain', type: 'weather' })));
     useDialogStore.getState().close(null);

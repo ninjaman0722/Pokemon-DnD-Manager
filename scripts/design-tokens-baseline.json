@@ -12,7 +12,6 @@
   "src/components/organisms/BattleSetup/TeamPicker.tsx": 4,
   "src/components/organisms/CampaignNavigation.tsx": 17,
   "src/components/organisms/DynamicRuleBuilder.tsx": 24,
-  "src/components/organisms/HomebrewWorkspace.tsx": 13,
   "src/components/organisms/InterceptModal.tsx": 23,
   "src/components/organisms/InventoryGrid.tsx": 4,
   "src/components/organisms/PokemonMovesTab.tsx": 22,
@@ -26,7 +25,6 @@
   "src/components/organisms/modals/TurnResolutionModal.tsx": 33,
   "src/pages/BattleSetup.tsx": 10,
   "src/pages/Home.tsx": 26,
-  "src/pages/HomebrewEngine.tsx": 2,
   "src/pages/Login.tsx": 12,
   "src/pages/Settings.tsx": 6,
   "src/pages/ShareDetail.tsx": 7,
@@ -35,12 +33,5 @@
   "src/pages/homebrew/Bestiary/steps/Step2Biology.tsx": 16,
   "src/pages/homebrew/Bestiary/steps/Step3Stats.tsx": 1,
   "src/pages/homebrew/Bestiary/steps/Step4Learnset.tsx": 4,
-  "src/pages/homebrew/Bestiary/steps/Step5Evolution.tsx": 3,
-  "src/pages/homebrew/ItemForge.tsx": 1,
-  "src/pages/homebrew/Rulebook/ConditionClinic.tsx": 4,
-  "src/pages/homebrew/Rulebook/RulebookDashboard.tsx": 4,
-  "src/pages/homebrew/Spellbook/AbilityForge.tsx": 10,
-  "src/pages/homebrew/Spellbook/MoveForge.tsx": 7,
-  "src/pages/homebrew/Spellbook/SpellbookDashboard.tsx": 2,
-  "src/pages/homebrew/Spellbook/TypeForge.tsx": 6
+  "src/pages/homebrew/Bestiary/steps/Step5Evolution.tsx": 3
 }
