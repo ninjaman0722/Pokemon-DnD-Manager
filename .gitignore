@@ -36,3 +36,4 @@ desktop.ini
 playwright-report
 test-results
 vite.config.ts.timestamp-*
+scripts/validation_report.txt
