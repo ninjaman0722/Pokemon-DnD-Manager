@@ -28,7 +28,7 @@ describe('EnvironmentForge Template', () => {
     expect((nameInput as HTMLInputElement).value).toBe('Toxic Spikes');
 
     // Switch Category to Entry Hazard
-    const hazardBtn = screen.getByRole('button', { name: /Entry Hazard/i });
+    const hazardBtn = screen.getByRole('tab', { name: /Entry Hazard/i });
     expect(hazardBtn).toBeDefined();
     fireEvent.click(hazardBtn);
   });
@@ -37,7 +37,7 @@ describe('EnvironmentForge Template', () => {
     render(<EnvironmentForge campaignId="camp123" />);
 
     // Switch Category to Entry Hazard
-    const hazardBtn = screen.getByRole('button', { name: /Entry Hazard/i });
+    const hazardBtn = screen.getByRole('tab', { name: /Entry Hazard/i });
     fireEvent.click(hazardBtn);
 
     // Click Save
@@ -52,7 +52,7 @@ describe('EnvironmentForge Template', () => {
 
   it('side conditions save to custom_side_conditions; an official one (Tailwind) can be cloned and edited (CLEANUP_PLAN 3.11)', async () => {
     render(<EnvironmentForge campaignId="camp123" />);
-    fireEvent.click(screen.getByRole('button', { name: /Side Condition/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Side Condition/i }));
     fireEvent.click(screen.getByRole('tab', { name: /Official base/i }));
     fireEvent.click(screen.getByText('Tailwind'));
     fireEvent.change(screen.getByDisplayValue('tailwind'), { target: { value: 'Gale Front' } });

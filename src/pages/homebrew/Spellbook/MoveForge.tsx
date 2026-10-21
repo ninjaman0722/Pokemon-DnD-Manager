@@ -1,4 +1,4 @@
-import { Activity, Map, Swords, Zap } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 import DynamicRuleBuilder from '../../../components/organisms/DynamicRuleBuilder';
 import { HomebrewWorkspace } from '../../../components/organisms/HomebrewWorkspace';
 import { Card } from '../../../components/atoms/Card';
@@ -13,6 +13,8 @@ import { slugify, titleCase } from '../../../utils/slug';
 import { MoveMechanics } from '../../../engine/data/MoveMechanics';
 import { getPsMove } from '../../../engine/psMoves';
 import { Checkbox } from '../../../components/atoms/Checkbox';
+import { FormSection, FieldGroup } from '../../../components/molecules/FormSection';
+import { Tabs } from '../../../components/molecules/Tabs';
 
 const OFFICIAL_TYPES = [
   'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison',
@@ -199,74 +201,58 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
       baseIds={BASE_IDS}
       customSubtitle={(m) => <>{m.type} • {m.category}</>}
       sidebarExtra={
-        <Card variant="surface" padding="md" elevation={1}>
-          <Typography variant="h4" className="text-[var(--color-hp-med)] flex items-center gap-2 mb-4">
-            <Activity size={20} />
-            VTT Math Preview
-          </Typography>
-          <div className="space-y-3">
-            <Typography variant="label">Expected Output:</Typography>
-            <div className="bg-[var(--bg-panel)] p-3 rounded-control border border-[var(--border-subtle)] font-mono text-xs opacity-70">
-              {draft.category === 'status' ? (
-                "No raw damage calculation. Uses Effect Triggers only."
-              ) : (
-                <>
-                  Raw Damage = <br />
-                  ((LevelFactor × {draft.base_power || 0} × (A/D)) / 50) + 2
-                </>
-              )}
-            </div>
-            <Typography variant="caption" color="subtle" className="italic block">
-              Damage Engine applies STAB and Type Effectiveness dynamically during battle.
-            </Typography>
+        <FieldGroup title="Damage preview" description="STAB and type effectiveness are applied during battle.">
+          <Typography component="p" className="text-meta text-[var(--text-subtle)] mb-1">Expected output</Typography>
+          <div className="bg-[var(--bg-panel)] p-3 rounded-control border border-[var(--border-subtle)] font-mono text-meta text-[var(--text-core)]">
+            {draft.category === 'status' ? (
+              "No raw damage calculation. Uses Effect Triggers only."
+            ) : (
+              <>
+                Raw Damage = <br />
+                ((LevelFactor × {draft.base_power || 0} × (A/D)) / 50) + 2
+              </>
+            )}
           </div>
-        </Card>
+        </FieldGroup>
       }
     >
-      {/* Core Identity */}
-      <div className="flex gap-4 mb-6">
-        <div className="flex-1">
-          <Typography variant="label" className="mb-1 block">Move Name</Typography>
-          <Input
-            type="text"
-            value={draft.name}
-            onChange={(e) => setDraft({ ...draft, name: e.target.value, id: e.target.value.toLowerCase().replace(/\s+/g, '-') })}
-            className="text-lg font-bold"
+      <FormSection title="Identity">
+        <div className="flex flex-col sm:flex-row gap-4 mb-4">
+          <div className="flex-1">
+            <Typography variant="label" className="mb-1 block">Move Name</Typography>
+            <Input
+              type="text"
+              value={draft.name}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value, id: e.target.value.toLowerCase().replace(/\s+/g, '-') })}
+              className="font-semibold"
+            />
+          </div>
+          <div className="sm:w-1/3">
+            <Typography variant="label" className="mb-1 block">Type</Typography>
+            <Select
+              value={draft.type}
+              onChange={(e) => setDraft({ ...draft, type: e.target.value })}
+            >
+              {OFFICIAL_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+              <optgroup label="Custom Types">
+                <option value="Cosmic">Cosmic (Example)</option>
+              </optgroup>
+            </Select>
+          </div>
+        </div>
+
+        <div>
+          <Typography variant="label" className="mb-1 block">Effect Description (Player Facing)</Typography>
+          <Textarea
+            value={draft.description}
+            onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+            rows={2}
+            placeholder="e.g., A powerful physical attack that may leave the target burned."
           />
         </div>
-        <div className="w-1/3">
-          <Typography variant="label" className="mb-1 block">Type</Typography>
-          <Select
-            value={draft.type}
-            onChange={(e) => setDraft({ ...draft, type: e.target.value })}
-            className="font-bold h-11"
-          >
-            {OFFICIAL_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-            <optgroup label="Custom Types">
-              <option value="Cosmic">Cosmic (Example)</option>
-            </optgroup>
-          </Select>
-        </div>
-      </div>
+      </FormSection>
 
-      {/* Description */}
-      <div className="mb-8">
-        <Typography variant="label" className="mb-1 block">Effect Description (Player Facing)</Typography>
-        <Textarea
-          value={draft.description}
-          onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-          rows={2}
-          placeholder="e.g., A powerful physical attack that may leave the target burned."
-        />
-      </div>
-
-      {/* Core Combat Math */}
-      <div className="mb-8 border-t border-[var(--border-subtle)] pt-6">
-        <Typography variant="h3" className="mb-4 flex items-center gap-2">
-          <Swords size={18} className="text-[var(--color-hp-low)]" />
-          Core Combat Math
-        </Typography>
-
+      <FormSection title="Core combat math">
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
           <div className="col-span-2">
             <Typography variant="label" className="mb-1 block">Category</Typography>
@@ -284,7 +270,7 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
               value={draft.base_power}
               onChange={(val) => setDraft({ ...draft, base_power: val || 0 })}
               disabled={draft.category === 'status'}
-              className="font-mono text-center disabled:opacity-50"
+              className="tabular-nums text-center disabled:opacity-40"
             />
           </div>
 
@@ -293,7 +279,7 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
             <NumberInput
               value={draft.accuracy}
               onChange={(val) => setDraft({ ...draft, accuracy: val || 0 })}
-              className="font-mono text-center"
+              className="tabular-nums text-center"
             />
           </div>
 
@@ -302,129 +288,113 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
             <NumberInput
               value={draft.pp}
               onChange={(val) => setDraft({ ...draft, pp: val || 0 })}
-              className="font-mono text-center"
+              className="tabular-nums text-center"
             />
           </div>
         </div>
 
-        <Card variant="surface" padding="sm" className="mt-4 flex items-center gap-4" elevation={1}>
-          <div className="flex-1">
-            <Typography variant="h4" className="mb-1">Initiative Priority</Typography>
-            <Typography variant="caption" color="subtle" className="block">Normal moves are 0. Quick Attack is +1. Roar is -6.</Typography>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setDraft({ ...draft, priority: draft.priority - 1 })} className="border border-[var(--border-subtle)]">-</Button>
-            <Typography component="span" className="w-8 text-center font-mono font-bold text-lg">{draft.priority > 0 ? `+${draft.priority}` : draft.priority}</Typography>
-            <Button variant="ghost" size="sm" onClick={() => setDraft({ ...draft, priority: draft.priority + 1 })} className="border border-[var(--border-subtle)]">+</Button>
-          </div>
-        </Card>
+        <div className="mt-4 space-y-4">
+          <FieldGroup
+            title="Initiative priority"
+            description="Normal moves are 0. Quick Attack is +1. Roar is -6."
+            actions={
+              <div className="flex items-center gap-1">
+                <Button variant="action" aria-label="Lower priority" className="w-11 min-w-11 h-11 p-0" onClick={() => setDraft({ ...draft, priority: draft.priority - 1 })}><Minus size={16} /></Button>
+                <Typography component="span" aria-live="polite" className="w-10 text-center tabular-nums text-card text-[var(--text-core)]">{draft.priority > 0 ? `+${draft.priority}` : draft.priority}</Typography>
+                <Button variant="action" aria-label="Raise priority" className="w-11 min-w-11 h-11 p-0" onClick={() => setDraft({ ...draft, priority: draft.priority + 1 })}><Plus size={16} /></Button>
+              </div>
+            }
+          />
 
-        <Card variant="surface" padding="sm" className="mt-4" elevation={1}>
-          <Typography variant="h4" className="mb-1">Move Flags</Typography>
-          <Typography variant="caption" color="subtle" className="block mb-2">What abilities, items and Protect react to (Showdown's move flags).</Typography>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
-            {MOVE_FLAGS.map(f => (
-              <label key={f.value} className="flex items-center gap-1 min-h-[44px] cursor-pointer">
-                <Checkbox
-                  checked={draft.flags.includes(f.value)}
-                  onChange={(e) => setDraft({
-                    ...draft,
-                    flags: e.target.checked ? [...draft.flags, f.value] : draft.flags.filter(x => x !== f.value)
-                  })}
-                  inputProps={{ 'aria-label': f.label }}
-                />
-                <Typography component="span" className="text-sm">{f.label}</Typography>
+          <FieldGroup title="Move flags" description="What abilities, items and Protect react to (Showdown's move flags).">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+              {MOVE_FLAGS.map(f => (
+                <label key={f.value} className="flex items-center gap-1 min-h-11 cursor-pointer">
+                  <Checkbox
+                    checked={draft.flags.includes(f.value)}
+                    onChange={(e) => setDraft({
+                      ...draft,
+                      flags: e.target.checked ? [...draft.flags, f.value] : draft.flags.filter(x => x !== f.value)
+                    })}
+                    inputProps={{ 'aria-label': f.label }}
+                  />
+                  <Typography component="span" className="text-body text-[var(--text-core)]">{f.label}</Typography>
+                </label>
+              ))}
+            </div>
+          </FieldGroup>
+
+          <FieldGroup title="Crits and Protect">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 items-center">
+              <div>
+                <Typography variant="label" className="mb-1 block">Critical-Hit Rate</Typography>
+                <Select
+                  aria-label="Critical-Hit Rate"
+                  value={draft.willCrit ? 'always' : String(draft.critRatio || 1)}
+                  onChange={(e) => setDraft({ ...draft, willCrit: e.target.value === 'always', critRatio: e.target.value === 'always' ? 1 : Number(e.target.value) })}
+                >
+                  {CRIT_CHOICES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+                </Select>
+              </div>
+              <label className="flex items-center gap-1 min-h-11 cursor-pointer">
+                <Checkbox checked={draft.breaksProtect} onChange={(e) => setDraft({ ...draft, breaksProtect: e.target.checked })} inputProps={{ 'aria-label': 'Breaks Protect' }} />
+                <Typography component="span" className="text-body text-[var(--text-core)]">Breaks Protect and side guards (Feint; untick Blocked by Protect)</Typography>
               </label>
-            ))}
-          </div>
-        </Card>
-
-        <Card variant="surface" padding="sm" className="mt-4" elevation={1}>
-          <Typography variant="h4" className="mb-2">Crits and Protect</Typography>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 items-center">
-            <div>
-              <Typography variant="label" className="mb-1 block">Critical-Hit Rate</Typography>
-              <Select
-                aria-label="Critical-Hit Rate"
-                value={draft.willCrit ? 'always' : String(draft.critRatio || 1)}
-                onChange={(e) => setDraft({ ...draft, willCrit: e.target.value === 'always', critRatio: e.target.value === 'always' ? 1 : Number(e.target.value) })}
-              >
-                {CRIT_CHOICES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-              </Select>
+              <label className="flex items-center gap-1 min-h-11 cursor-pointer">
+                <Checkbox checked={draft.stallingMove} onChange={(e) => setDraft({ ...draft, stallingMove: e.target.checked })} inputProps={{ 'aria-label': 'Stalling Move' }} />
+                <Typography component="span" className="text-body text-[var(--text-core)]">Stalling move (Protect's counter: fails more in a row)</Typography>
+              </label>
+              <div>
+                <Button variant="action" size="sm" onClick={() => setDraft(protectPreset(draft))}>
+                  Make It a Protect Variant
+                </Button>
+                <Typography component="p" className="text-meta text-[var(--text-subtle)] mt-1">
+                  The user gets "{draft.name} Protected" this turn. Give that status its effects in Condition Clinic
+                  (When Its Protection Stops a Move; Status Moves Get Through).
+                </Typography>
+              </div>
             </div>
-            <label className="flex items-center gap-1 min-h-[44px] cursor-pointer">
-              <Checkbox checked={draft.breaksProtect} onChange={(e) => setDraft({ ...draft, breaksProtect: e.target.checked })} inputProps={{ 'aria-label': 'Breaks Protect' }} />
-              <Typography component="span" className="text-sm">Breaks Protect and side guards (Feint; untick Blocked by Protect)</Typography>
-            </label>
-            <label className="flex items-center gap-1 min-h-[44px] cursor-pointer">
-              <Checkbox checked={draft.stallingMove} onChange={(e) => setDraft({ ...draft, stallingMove: e.target.checked })} inputProps={{ 'aria-label': 'Stalling Move' }} />
-              <Typography component="span" className="text-sm">Stalling move (Protect's counter: fails more in a row)</Typography>
-            </label>
-            <div>
-              <Button variant="ghost" size="sm" className="border border-[var(--border-subtle)] min-h-[44px]" onClick={() => setDraft(protectPreset(draft))}>
-                Make It a Protect Variant
-              </Button>
-              <Typography variant="caption" color="subtle" className="block mt-1">
-                The user gets "{draft.name} Protected" this turn. Give that status its effects in Condition Clinic
-                (When Its Protection Stops a Move; Status Moves Get Through).
-              </Typography>
-            </div>
-          </div>
-        </Card>
-      </div>
+          </FieldGroup>
+        </div>
+      </FormSection>
 
-      {/* Tabletop & Grid Mechanics */}
-      <div className="mb-8 border-t border-[var(--border-subtle)] pt-6">
-        <Typography variant="h3" className="mb-4 flex items-center gap-2">
-          <Map size={18} className="text-[var(--color-hp-high)]" />
-          Tabletop Grid Mechanics
-        </Typography>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[var(--bg-surface)] p-4 rounded-control border border-[var(--border-subtle)]">
-          {/* Range */}
+      <FormSection title="Tabletop grid mechanics">
+        <Card variant="well" padding="md" className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-3">
             <div>
               <Typography variant="label" className="mb-1 block">Range Type</Typography>
-              <div className="flex bg-[var(--bg-surface)] rounded-control p-1 border border-[var(--border-subtle)]">
-                {RANGE_TYPES.map(r => (
-                  <Button
-                    key={r.value}
-                    variant={draft.tabletop_mechanics.range_type === r.value ? 'primary' : 'ghost'}
-                    size="sm"
-                    onClick={() => handleMechanicChange('range_type', r.value)}
-                    className="flex-1 py-1.5"
-                  >
-                    {r.label}
-                  </Button>
-                ))}
-              </div>
+              <Tabs
+                variant="segmented"
+                aria-label="Range type"
+                value={draft.tabletop_mechanics.range_type}
+                onChange={(v) => handleMechanicChange('range_type', v)}
+                items={RANGE_TYPES}
+              />
             </div>
             {draft.tabletop_mechanics.range_type === 'ranged' && (
               <div className="flex items-center gap-3">
-                <Typography variant="body" color="subtle">Distance (ft):</Typography>
+                <Typography component="span" className="text-body text-[var(--text-subtle)]">Distance (ft)</Typography>
                 <NumberInput
                   min={0}
                   step={5}
                   value={draft.tabletop_mechanics.range_distance}
                   onChange={(val) => handleMechanicChange('range_distance', val || 0)}
-                  className="w-24 font-mono text-center"
+                  className="w-24 tabular-nums text-center"
+                  aria-label="Distance (ft)"
                 />
-                <Typography variant="caption" color="subtle">({Math.floor(draft.tabletop_mechanics.range_distance / 5)} squares)</Typography>
+                <Typography component="span" className="text-meta text-[var(--text-subtle)] tabular-nums">{Math.floor(draft.tabletop_mechanics.range_distance / 5)} squares</Typography>
               </div>
             )}
           </div>
 
-          {/* AoE */}
-          <div className="space-y-3 pl-0 md:pl-6 md:border-l border-[var(--border-subtle)]">
-            <label className="flex items-center gap-2 cursor-pointer group">
-              <div className={`w-10 h-5 rounded-full p-1 transition-colors flex items-center ${draft.tabletop_mechanics.is_aoe ? 'bg-[var(--color-hp-high)]' : 'bg-[var(--bg-panel)] border border-[var(--border-subtle)]'}`}>
-                <div className={`bg-[var(--text-core)] w-3 h-3 rounded-full transform transition-transform ${draft.tabletop_mechanics.is_aoe ? 'translate-x-5' : ''}`}></div>
-              </div>
-              <Typography variant="body" className={`group-hover:text-[var(--color-hp-high)] transition-colors ${draft.tabletop_mechanics.is_aoe ? 'text-[var(--color-hp-high)] font-bold' : 'opacity-70'}`}>Area of Effect (AoE)</Typography>
+          <div className="space-y-3 md:pl-6 md:border-l border-[var(--border-subtle)]">
+            <label className="flex items-center gap-1 min-h-11 cursor-pointer">
+              <Checkbox checked={!!draft.tabletop_mechanics.is_aoe} onChange={(e) => handleMechanicChange('is_aoe', e.target.checked)} inputProps={{ 'aria-label': 'Area of Effect (AoE)' }} />
+              <Typography component="span" className="text-body text-[var(--text-core)]">Area of Effect (AoE)</Typography>
             </label>
 
             {draft.tabletop_mechanics.is_aoe && (
-              <div className="space-y-3 mt-2 animate-in fade-in slide-in-from-top-2">
+              <div className="space-y-3">
                 <div>
                   <Typography variant="label" className="mb-1 block">Shape</Typography>
                   <Select
@@ -435,40 +405,29 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
                   </Select>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Typography variant="body" color="subtle">Size (ft):</Typography>
+                  <Typography component="span" className="text-body text-[var(--text-subtle)]">Size (ft)</Typography>
                   <NumberInput
                     min={0}
                     step={5}
                     value={draft.tabletop_mechanics.aoe_size}
                     onChange={(val) => handleMechanicChange('aoe_size', val || 0)}
-                    className="w-24 font-mono text-center"
+                    className="w-24 tabular-nums text-center"
+                    aria-label="Size (ft)"
                   />
                 </div>
               </div>
             )}
           </div>
-        </div>
-      </div>
+        </Card>
+      </FormSection>
 
-      {/* Secondary Effects / Triggers */}
-      <div className="border-t border-[var(--border-subtle)] pt-6">
-        <div className="flex justify-between items-end mb-4">
-          <div>
-            <Typography variant="h3" className="flex items-center gap-2 mb-1">
-              <Zap size={18} className="text-[var(--color-hp-med)]" />
-              Secondary Effects & Triggers
-            </Typography>
-            <Typography variant="caption" color="subtle" className="block">Advanced Node Builder: Apply status conditions, heal, or alter stats when this move connects.</Typography>
-          </div>
-        </div>
-
+      <FormSection title="Secondary effects and triggers" description="Apply status conditions, heal, or alter stats when this move connects.">
         <DynamicRuleBuilder
           campaignId={campaignId}
           rules={draft.triggers}
           onChange={(newRules: any[]) => setDraft({ ...draft, triggers: newRules })}
         />
-
-      </div>
+      </FormSection>
     </HomebrewWorkspace>
   );
 }

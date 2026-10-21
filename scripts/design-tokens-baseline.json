@@ -11,7 +11,6 @@
   "src/components/organisms/BattleSetup/Step4Review.tsx": 5,
   "src/components/organisms/BattleSetup/TeamPicker.tsx": 4,
   "src/components/organisms/CampaignNavigation.tsx": 17,
-  "src/components/organisms/DynamicRuleBuilder.tsx": 24,
   "src/components/organisms/InterceptModal.tsx": 23,
   "src/components/organisms/InventoryGrid.tsx": 4,
   "src/components/organisms/PokemonMovesTab.tsx": 22,

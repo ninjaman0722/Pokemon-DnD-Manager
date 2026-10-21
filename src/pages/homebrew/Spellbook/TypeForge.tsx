@@ -1,7 +1,7 @@
-import { Shield, Zap, AlertTriangle } from 'lucide-react';
-import { Card } from '../../../components/atoms/Card';
+import { useId } from 'react';
 import { Typography } from '../../../components/atoms/Typography';
-import { Button } from '../../../components/atoms/Button';
+import { TypeBadge } from '../../../components/atoms/TypeBadge';
+import { FormSection, FieldGroup, ToggleChip } from '../../../components/molecules/FormSection';
 import { Input } from '../../../components/atoms/Input';
 import { HomebrewWorkspace } from '../../../components/organisms/HomebrewWorkspace';
 import { useHomebrewWorkspace } from '../../../hooks/useHomebrewWorkspace';
@@ -28,6 +28,17 @@ const BLANK_TYPE = {
 };
 type TypeDraft = typeof BLANK_TYPE;
 type TypeList = Exclude<keyof TypeDraft, 'id' | 'name' | 'color_hex'>;
+
+const DEFENSIVE: { field: TypeList; label: string }[] = [
+  { field: 'weak_to', label: 'Weak to (takes 2× damage)' },
+  { field: 'resistant_to', label: 'Resists (takes 0.5× damage)' },
+  { field: 'immune_to', label: 'Immune to (takes no damage)' },
+];
+const OFFENSIVE: { field: TypeList; label: string }[] = [
+  { field: 'strong_against', label: 'Super effective against (deals 2× damage)' },
+  { field: 'weak_against', label: 'Not very effective against (deals 0.5× damage)' },
+  { field: 'no_effect_against', label: 'No effect against (deals no damage)' },
+];
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
 
@@ -56,6 +67,23 @@ export default function TypeForge({ campaignId }: { campaignId: string }) {
   const toggle = (field: TypeList, t: string) =>
     setDraft({ ...type, [field]: has(field, t) ? type[field].filter(x => x.toLowerCase() !== t.toLowerCase()) : [...type[field], t] });
 
+  const colorId = useId();
+  // One picker per matchup list: a type is a TypeBadge when picked, plain text when not.
+  const matchupGroup = ({ field, label }: { field: TypeList; label: string }) => (
+    <FieldGroup key={field} title={label}>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
+        {OFFICIAL_TYPES.map(t => {
+          const on = has(field, t);
+          return (
+            <ToggleChip key={`${field}-${t}`} pressed={on} onClick={() => toggle(field, t)} aria-label={t}>
+              {on ? <TypeBadge type={t} /> : t}
+            </ToggleChip>
+          );
+        })}
+      </div>
+    </FieldGroup>
+  );
+
   return (
     <HomebrewWorkspace
       title="Type Forge"
@@ -66,208 +94,75 @@ export default function TypeForge({ campaignId }: { campaignId: string }) {
       baseIds={Object.keys(TypeEffectiveness)}
       customSubtitle={(t) => `Weak to ${(t.weak_to || []).length} types`}
       sidebarExtra={<>
-            <Card variant="surface" padding="md" elevation={1}>
-              <Typography variant="h4" className="mb-4">
-                VTT Preview
-              </Typography>
-              <div className="flex justify-center py-6 bg-[var(--bg-surface)] rounded-control border border-[var(--border-subtle)]">
-                <Typography component="span" className="px-6 py-2 rounded-full font-bold uppercase border border-white/20 text-sm bg-[var(--type-color)] text-white drop-"
-                  style={{ '--type-color': type.color_hex } as React.CSSProperties}>
-                  {type.name || 'Type Name'}
-                </Typography>
-              </div>
-              <Typography variant="caption" color="subtle" className="mt-4 text-center block">
-                This type will automatically appear in the Bestiary and Move Forge dropdowns once saved.
-              </Typography>
-            </Card>
-            
-            <Card variant="surface" padding="md">
-               <Typography variant="h4" className="text-[var(--color-hp-med)] flex items-center gap-2 mb-2">
-                  <AlertTriangle size={16} />
-                  Campaign Scoped
-               </Typography>
-               <Typography variant="caption" color="subtle" className="block">
-                 This custom type is saved exclusively to your current <strong>Campaign Database</strong>. It injects into your local session's math engine, ensuring your homebrew doesn't bleed into other campaigns.
-               </Typography>
-            </Card>
+        <FieldGroup title="Preview" description="Appears in the Bestiary and Move Forge dropdowns once saved.">
+          <div className="flex justify-center py-6 bg-[var(--bg-panel)] rounded-control border border-[var(--border-subtle)]">
+            <TypeBadge type={type.name || 'Type name'} color={type.color_hex} />
+          </div>
+        </FieldGroup>
+        <FieldGroup title="Campaign scoped">
+          <Typography component="p" className="text-meta text-[var(--text-subtle)]">
+            This custom type is saved only to your current <strong>Campaign Database</strong>, so your homebrew doesn't bleed into other campaigns.
+          </Typography>
+        </FieldGroup>
       </>}
     >
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-            <Card variant="panel" padding="lg" elevation={1}>
-              <Typography variant="h3" className="mb-4">
-                Core Identity
-              </Typography>
-              
-              <div className="space-y-4">
-                <div>
-                  <Typography variant="label" className="mb-1 block">Type Name</Typography>
-                  <Input 
-                    type="text" 
-                    value={type.name}
-                    onChange={(e) => setDraft({ ...type, name: e.target.value })}
-                    className="capitalize font-bold"
-                  />
-                </div>
-                
-                <div>
-                  <Typography variant="label" className="mb-1 block">UI Color (Hex)</Typography>
-                  <div className="flex gap-2">
-                    <input 
-                      type="color" 
-                      value={type.color_hex}
-                      onChange={(e) => setDraft({ ...type, color_hex: e.target.value })}
-                      className="w-12 h-12 rounded cursor-pointer bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1"
-                    />
-                    <Input 
-                      type="text" 
-                      value={type.color_hex}
-                      onChange={(e) => setDraft({ ...type, color_hex: e.target.value })}
-                      className="flex-1 font-mono"
-                    />
-                  </div>
-                </div>
+      <FormSection title="Identity">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-4">
+            <div>
+              <Typography variant="label" className="mb-1 block">Type Name</Typography>
+              <Input
+                type="text"
+                value={type.name}
+                onChange={(e) => setDraft({ ...type, name: e.target.value })}
+                className="capitalize font-semibold"
+              />
+            </div>
+
+            <div>
+              <label htmlFor={colorId} className="flex mb-1"><Typography variant="label">UI Color (Hex)</Typography></label>
+              <div className="flex gap-2">
+                <input
+                  id={colorId}
+                  type="color"
+                  value={type.color_hex}
+                  onChange={(e) => setDraft({ ...type, color_hex: e.target.value })}
+                  className="size-11 shrink-0 rounded-control cursor-pointer bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1"
+                />
+                <Input
+                  type="text"
+                  aria-label="UI color hex value"
+                  value={type.color_hex}
+                  onChange={(e) => setDraft({ ...type, color_hex: e.target.value })}
+                  className="flex-1 font-mono"
+                />
               </div>
-            </Card>
+            </div>
+          </div>
 
-            <Card variant="panel" padding="lg" elevation={1}>
-              <Typography variant="h3" className="mb-1">Status Immunities</Typography>
-              <Typography variant="caption" color="subtle" className="mb-3 block">Pokémon of this type can never get these (like Fire can't be burned).</Typography>
-              <div className="flex flex-wrap gap-2">
-                {STATUSES.map(s => (
-                  <Button key={s} variant={has('status_immunities', s) ? 'primary' : 'outline'} aria-pressed={has('status_immunities', s)}
-                    onClick={() => toggle('status_immunities', s)} className="capitalize">
-                    {s}
-                  </Button>
-                ))}
-              </div>
-            </Card>
+          <FieldGroup title="Status immunities" description="Pokémon of this type can never get these (like Fire can't be burned).">
+            <div className="flex flex-wrap gap-2">
+              {STATUSES.map(s => (
+                <ToggleChip key={s} pressed={has('status_immunities', s)} onClick={() => toggle('status_immunities', s)} className="capitalize">
+                  {s}
+                </ToggleChip>
+              ))}
+            </div>
+          </FieldGroup>
+        </div>
+      </FormSection>
 
-      </div>
-              {/* DEFENSIVE PROFILE */}
-              <div className="mb-10">
-                <Typography variant="h3" className="mb-1 flex items-center gap-2">
-                  <Shield size={22} className="text-[var(--color-primary)]"/>
-                  Defensive Profile
-                </Typography>
-                <Typography variant="caption" color="subtle" className="mb-6 block text-sm">How does <strong className="text-[var(--text-core)] capitalize">{type.name}</strong> take damage when attacked by other types?</Typography>
-                
-                <div className="space-y-6">
-                  <Card variant="surface" padding="md" elevation={1}>
-                    <Typography variant="label" className="text-[var(--color-hp-low)] mb-3 border-b border-[var(--color-hp-low)]/30 pb-2 block">Weak To (Takes 2x Damage)</Typography>
-                    <div className="flex flex-wrap gap-2">
-                      {OFFICIAL_TYPES.map(t => (
-                        <Button 
-                          key={`weak-${t}`} 
-                          size="sm"
-                          variant={has('weak_to', t) ? 'danger' : 'ghost'} 
-                          onClick={() => toggle('weak_to', t)}
-                          className={has('weak_to', t) ? '!border-[var(--color-hp-low)]' : 'border border-[var(--border-subtle)]'}
-                        >
-                          {t}
-                        </Button>
-                      ))}
-                    </div>
-                  </Card>
+      <FormSection title="Defensive profile" description={<>How <strong className="text-[var(--text-core)] capitalize">{type.name}</strong> takes damage from other types.</>}>
+        <div className="space-y-4">
+          {DEFENSIVE.map(g => matchupGroup(g))}
+        </div>
+      </FormSection>
 
-                  <Card variant="surface" padding="md" elevation={1}>
-                    <Typography variant="label" className="text-[var(--color-hp-high)] mb-3 border-b border-[var(--color-hp-high)]/30 pb-2 block">Resists (Takes 0.5x Damage)</Typography>
-                    <div className="flex flex-wrap gap-2">
-                      {OFFICIAL_TYPES.map(t => (
-                        <Button 
-                          key={`resist-${t}`} 
-                          size="sm"
-                          variant={has('resistant_to', t) ? 'success' : 'ghost'} 
-                          onClick={() => toggle('resistant_to', t)}
-                          className={has('resistant_to', t) ? '!text-[var(--color-hp-high)] !bg-[var(--color-hp-high)]/20 !border-[var(--color-hp-high)]' : 'border border-[var(--border-subtle)]'}
-                        >
-                          {t}
-                        </Button>
-                      ))}
-                    </div>
-                  </Card>
-
-                  <Card variant="surface" padding="md" elevation={1}>
-                    <Typography variant="label" className="mb-3 border-b border-[var(--border-subtle)] pb-2 block">Immune To (Takes 0 Damage)</Typography>
-                    <div className="flex flex-wrap gap-2">
-                      {OFFICIAL_TYPES.map(t => (
-                        <Button 
-                          key={`immune-${t}`} 
-                          size="sm"
-                          variant={has('immune_to', t) ? 'action' : 'ghost'} 
-                          onClick={() => toggle('immune_to', t)}
-                          className={has('immune_to', t) ? '!bg-[var(--text-core)] !text-[var(--bg-surface)]' : 'border border-[var(--border-subtle)]'}
-                        >
-                          {t}
-                        </Button>
-                      ))}
-                    </div>
-                  </Card>
-                </div>
-              </div>
-
-              {/* OFFENSIVE PROFILE */}
-              <div className="border-t border-[var(--border-subtle)] pt-8">
-                <Typography variant="h3" className="mb-1 flex items-center gap-2">
-                  <Zap size={22} className="text-[var(--color-hp-med)]"/>
-                  Offensive Profile
-                </Typography>
-                <Typography variant="caption" color="subtle" className="mb-6 block text-sm">How do <strong className="text-[var(--text-core)] capitalize">{type.name}</strong>-type moves deal damage against other types?</Typography>
-                
-                <div className="space-y-6">
-                  <Card variant="surface" padding="md" elevation={1}>
-                    <Typography variant="label" className="text-[var(--color-hp-med)] mb-3 border-b border-[var(--color-hp-med)]/30 pb-2 block">Super Effective Against (Deals 2x Damage)</Typography>
-                    <div className="flex flex-wrap gap-2">
-                      {OFFICIAL_TYPES.map(t => (
-                        <Button 
-                          key={`super-${t}`} 
-                          size="sm"
-                          variant={has('strong_against', t) ? 'outline' : 'ghost'} 
-                          selected={has('strong_against', t)}
-                          onClick={() => toggle('strong_against', t)}
-                          className={has('strong_against', t) ? '!border-[var(--color-hp-med)] !bg-[var(--color-hp-med)]/20 !text-[var(--color-hp-med)]' : 'border border-[var(--border-subtle)]'}
-                        >
-                          {t}
-                        </Button>
-                      ))}
-                    </div>
-                  </Card>
-
-                  <Card variant="surface" padding="md" elevation={1}>
-                    <Typography variant="label" className="text-ember-400 mb-3 border-b border-ember-900/50 pb-2 block">Not Very Effective Against (Deals 0.5x Damage)</Typography>
-                    <div className="flex flex-wrap gap-2">
-                      {OFFICIAL_TYPES.map(t => (
-                        <Button 
-                          key={`notvery-${t}`} 
-                          size="sm"
-                          variant={has('weak_against', t) ? 'outline' : 'ghost'} 
-                          onClick={() => toggle('weak_against', t)}
-                          className={has('weak_against', t) ? '!border-ember-500 !bg-ember-500/20 !text-ember-400' : 'border border-[var(--border-subtle)]'}
-                        >
-                          {t}
-                        </Button>
-                      ))}
-                    </div>
-                  </Card>
-
-                  <Card variant="surface" padding="md" elevation={1}>
-                    <Typography variant="label" className="mb-3 border-b border-[var(--border-subtle)] pb-2 block">No Effect Against (Deals 0 Damage)</Typography>
-                    <div className="flex flex-wrap gap-2">
-                      {OFFICIAL_TYPES.map(t => (
-                        <Button 
-                          key={`noeff-${t}`} 
-                          size="sm"
-                          variant={has('no_effect_against', t) ? 'action' : 'ghost'} 
-                          onClick={() => toggle('no_effect_against', t)}
-                          className={has('no_effect_against', t) ? '!bg-[var(--text-core)] !text-[var(--bg-surface)]' : 'border border-[var(--border-subtle)]'}
-                        >
-                          {t}
-                        </Button>
-                      ))}
-                    </div>
-                  </Card>
-                </div>
-              </div>
-
+      <FormSection title="Offensive profile" description={<>How <strong className="text-[var(--text-core)] capitalize">{type.name}</strong>-type moves deal damage to other types.</>}>
+        <div className="space-y-4">
+          {OFFENSIVE.map(g => matchupGroup(g))}
+        </div>
+      </FormSection>
     </HomebrewWorkspace>
   );
 }

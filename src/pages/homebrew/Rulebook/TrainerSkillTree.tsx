@@ -1,9 +1,10 @@
-import { Medal, Star, Users, Zap } from 'lucide-react';
+import { Info } from 'lucide-react';
 import DynamicRuleBuilder from '../../../components/organisms/DynamicRuleBuilder';
 import { HomebrewWorkspace } from '../../../components/organisms/HomebrewWorkspace';
 import { Card } from '../../../components/atoms/Card';
+import { FormSection, FieldGroup } from '../../../components/molecules/FormSection';
+import { Tabs } from '../../../components/molecules/Tabs';
 import { Typography } from '../../../components/atoms/Typography';
-import { Button } from '../../../components/atoms/Button';
 import { Input } from '../../../components/atoms/Input';
 import { Textarea } from '../../../components/atoms/Textarea';
 import { useHomebrewWorkspace } from '../../../hooks/useHomebrewWorkspace';
@@ -21,10 +22,18 @@ const BLANK_SKILL = {
 type SkillDraft = typeof BLANK_SKILL;
 
 const TYPES = [
-  { value: 'aura', label: 'Party Aura (Constant Field Buff)', icon: Star },
-  { value: 'action', label: 'Combat Action (Uses Action Economy)', icon: Zap },
-  { value: 'passive', label: 'Out-of-Combat Passive (Narrative)', icon: Medal }
+  { value: 'aura', label: 'Party aura', hint: 'A constant buff on the field.' },
+  { value: 'action', label: 'Combat action', hint: 'Uses the trainer\'s action economy.' },
+  { value: 'passive', label: 'Narrative passive', hint: 'Out of combat; no battle effect.' }
 ];
+
+/** A one-line note in a quiet well (SYSTEM.md §9 EmptyState, left-aligned). */
+const EmptyNote = ({ children }: { children: React.ReactNode }) => (
+  <Card variant="well" padding="md" className="flex gap-2 items-start">
+    <Info size={16} className="text-[var(--text-subtle)] shrink-0 mt-0.5" />
+    <Typography component="p" className="text-body text-[var(--text-subtle)]">{children}</Typography>
+  </Card>
+);
 
 const officialSkill = (slug: string) => ({ id: slugify(slug), name: slug, type: 'aura', description: 'Official skill loaded from the engine data.', triggers: TrainerSkillMechanics[slug] || [] });
 
@@ -46,97 +55,72 @@ export default function TrainerSkillTree({ campaignId }: { campaignId: string })
       blankId={BLANK_SKILL.id}
       baseIds={Object.keys(TrainerSkillMechanics)}
       customSubtitle={(sk) => sk.type}
-      sidebarExtra={<>
-        <Card variant="panel" padding="lg" elevation={1}>
-          <Typography variant="h3" className="mb-4">Skill Type</Typography>
-          <div className="space-y-2">
-            {TYPES.map(t => {
-              const Icon = t.icon;
-              return (
-                <Button key={t.value} variant="outline" selected={skill.type === t.value} onClick={() => setSkill({ ...skill, type: t.value })} fullWidth className="justify-start px-4 py-3">
-                  <Icon size={18} className="shrink-0" />
-                  <Typography component="span" className="text-left">{t.label}</Typography>
-                </Button>
-              );
-            })}
-          </div>
-        </Card>
-        <Card variant="surface" padding="md">
-          <Typography variant="h4" className="text-[var(--color-primary)] flex items-center gap-2 mb-2">
-            <Users size={16} />
-            Party Synergies
+      sidebarExtra={
+        <FieldGroup title="Party synergies">
+          <Typography component="p" className="text-meta text-[var(--text-subtle)]">
+            Skills set as <strong>Auras</strong> apply their triggers to every active Pokémon controlled by the Trainer who equips the skill.
           </Typography>
-          <Typography variant="caption" color="subtle" className="block">
-            Skills categorized as <strong>Auras</strong> will automatically apply their math engine triggers to all active Pokémon controlled by the Trainer who equips this skill!
-          </Typography>
-        </Card>
-      </>}
+        </FieldGroup>
+      }
     >
-              <div className="flex gap-4 mb-6">
-                <div className="flex-1">
-                  <Typography variant="label" className="mb-1 block">Skill / Perk Name</Typography>
-                  <Input 
-                    type="text" 
-                    value={skill.name}
-                    onChange={(e) => setSkill({...skill, name: e.target.value, id: e.target.value.toLowerCase().replace(/\s+/g, '-')})}
-                    className="text-lg font-bold"
-                    placeholder="e.g., Blaze Master, Rallying Cry"
-                  />
-                </div>
-              </div>
+      <FormSection title="Identity">
+        <div className="space-y-4">
+          <div>
+            <Typography variant="label" className="mb-1 block">Skill / Perk Name</Typography>
+            <Input
+              type="text"
+              value={skill.name}
+              onChange={(e) => setSkill({...skill, name: e.target.value, id: e.target.value.toLowerCase().replace(/\s+/g, '-')})}
+              className="font-semibold"
+              placeholder="e.g., Blaze Master, Rallying Cry"
+            />
+          </div>
 
-              <div className="mb-6">
-                <Typography variant="label" className="mb-1 block">Unlock Requirements (Optional)</Typography>
-                <Input 
-                  type="text" 
-                  value={skill.requirements}
-                  onChange={(e) => setSkill({...skill, requirements: e.target.value})}
-                  className="font-mono"
-                  placeholder="e.g., Must have 6 Fire-types in party, Player Level 5"
-                />
-              </div>
+          <div>
+            <Typography variant="label" className="mb-1 block">Skill Type</Typography>
+            <Tabs
+              variant="segmented"
+              aria-label="Skill type"
+              value={skill.type}
+              onChange={(v) => setSkill({ ...skill, type: v })}
+              items={TYPES}
+            />
+            <Typography component="p" className="mt-1 text-meta text-[var(--text-subtle)]">{TYPES.find(t => t.value === skill.type)?.hint}</Typography>
+          </div>
 
-              <div className="mb-8">
-                <Typography variant="label" className="mb-1 block">Effect Description</Typography>
-                <Textarea 
-                  value={skill.description}
-                  onChange={(e) => setSkill({...skill, description: e.target.value})}
-                  rows={3}
-                  placeholder="Describe the narrative or mechanical benefit of this skill."
-                />
-              </div>
+          <div>
+            <Typography variant="label" className="mb-1 block">Unlock Requirements (Optional)</Typography>
+            <Input
+              type="text"
+              value={skill.requirements}
+              onChange={(e) => setSkill({...skill, requirements: e.target.value})}
+              placeholder="e.g., Must have 6 Fire-types in party, Player Level 5"
+            />
+          </div>
 
-              {skill.type !== 'passive' && (
-                <div className="border-t border-[var(--border-subtle)] pt-6">
-                  <div className="flex justify-between items-end mb-4">
-                    <div>
-                      <Typography variant="h3" className="flex items-center gap-2 mb-1">
-                        <Zap size={18} className="text-[var(--color-hp-med)]"/>
-                        Skill Mechanics (VTT Injection)
-                      </Typography>
-                      <Typography variant="caption" color="subtle" className="block">Advanced Node Builder: Define exactly what this skill does in combat.</Typography>
-                    </div>
-                  </div>
-                  
-                  <DynamicRuleBuilder
-                    campaignId={campaignId}
-                    rules={skill.triggers} 
-                    onChange={(newRules: any[]) => setSkill({...skill, triggers: newRules})} 
-                  />
-                </div>
-              )}
+          <div>
+            <Typography variant="label" className="mb-1 block">Effect Description</Typography>
+            <Textarea
+              value={skill.description}
+              onChange={(e) => setSkill({...skill, description: e.target.value})}
+              rows={3}
+              placeholder="Describe the narrative or mechanical benefit of this skill."
+            />
+          </div>
+        </div>
+      </FormSection>
 
-              {skill.type === 'passive' && (
-                <div className="border-t border-[var(--border-subtle)] pt-6 mt-6">
-                  <Card variant="ghost" padding="lg" className="flex flex-col items-center justify-center text-center opacity-70" elevation={1}>
-                    <Typography variant="body" color="subtle" className="italic">
-                      Passive skills are purely narrative and do not require VTT math triggers. 
-                      <br/>They simply display on the Trainer's digital character sheet.
-                    </Typography>
-                  </Card>
-                </div>
-              )}
-
+      <FormSection title="Skill mechanics" description={skill.type === 'passive' ? undefined : 'What this skill does in combat.'}>
+        {skill.type === 'passive' ? (
+          <EmptyNote>Passive skills are narrative and need no triggers. They show on the Trainer's character sheet.</EmptyNote>
+        ) : (
+          <DynamicRuleBuilder
+            campaignId={campaignId}
+            rules={skill.triggers}
+            onChange={(newRules: any[]) => setSkill({...skill, triggers: newRules})}
+          />
+        )}
+      </FormSection>
     </HomebrewWorkspace>
   );
 }

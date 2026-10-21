@@ -115,9 +115,11 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
                         setShowSuggestions(true);
                     }}
                     placeholder={placeholder}
-                    className={className || "w-full pr-8 cursor-pointer"}
+                    className={className || "w-full cursor-pointer"}
                     onKeyDown={handleKeyDown}
                     slotProps={{
+                        // Room for the chevron inside the box (pr on the root pushed it outside the border).
+                        input: { className: 'pr-9' },
                         htmlInput: {
                             role: "combobox",
                             "aria-autocomplete": "list",

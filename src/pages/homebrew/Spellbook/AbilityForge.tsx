@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Zap, ShieldAlert, HelpCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { HelpCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import DynamicRuleBuilder from '../../../components/organisms/DynamicRuleBuilder';
 import { HomebrewWorkspace } from '../../../components/organisms/HomebrewWorkspace';
 import { Card } from '../../../components/atoms/Card';
 import { Typography } from '../../../components/atoms/Typography';
 import { Input } from '../../../components/atoms/Input';
 import { Textarea } from '../../../components/atoms/Textarea';
+import { FormSection, FieldGroup } from '../../../components/molecules/FormSection';
 import { AbilityMechanics } from '../../../engine/data/abilities';
 import { CustomAbilitySchema } from '../../../schema';
 import { useHomebrewWorkspace } from '../../../hooks/useHomebrewWorkspace';
@@ -114,166 +115,137 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
       baseIds={BASE_IDS}
       customSubtitle={(ab) => ab.description || 'No description.'}
       sidebarExtra={
-        <Card variant="surface" padding="md">
-          <Typography variant="h4" className="text-[var(--color-primary)] flex items-center gap-2 mb-2">
-            <ShieldAlert size={16} />
-            Rule Breaking
+        <FieldGroup title="Rule breaking">
+          <Typography component="p" className="text-meta text-[var(--text-subtle)]">
+            Abilities break the standard rules of the game. Predefined schemas let you automate triggers, multipliers, and status immunities.
           </Typography>
-          <Typography variant="caption" color="subtle" className="block">
-            Abilities fundamentally break the standard rules of the game. Predefined schemas let you automate triggers, multipliers, and status immunities.
-          </Typography>
-        </Card>
+        </FieldGroup>
       }
     >
-      {/* Core Identity */}
-      <div className="space-y-4 mb-6">
-        <div>
-          <Typography variant="label" className="mb-1 block">Ability Name</Typography>
-          <Input
-            type="text"
-            value={ability.name}
-            onChange={(e) => {
-              const name = e.target.value;
-              // An existing ability keeps its id so combatant sheets that reference it don't break.
-              setAbility(isEditingExisting ? { ...ability, name } : { ...ability, name, id: slugify(name) });
-            }}
-            className="text-lg font-bold"
-          />
-          {isEditingExisting ? (
-            <Typography variant="caption" className="mt-1.5 block text-[var(--text-subtle)]">
-              ⚠️ ID is locked to <code className="font-mono text-highlight-300 font-bold bg-[var(--bg-surface)] px-1 py-0.5 rounded">{ability.id}</code> to prevent breaking existing combatant sheets. To change the ID, click <strong>Duplicate as Copy</strong>.
-            </Typography>
-          ) : (
-            <Typography variant="caption" className="mt-1.5 block text-[var(--text-subtle)]">
-              Generated ID: <code className="font-mono text-[var(--color-success)] font-bold bg-[var(--bg-surface)] px-1 py-0.5 rounded">{ability.id}</code> (based on name slug).
-            </Typography>
-          )}
-        </div>
-
-        <div>
-          <Typography variant="label" className="mb-1 block">Effect Description (Player Facing)</Typography>
-          <Textarea
-            value={ability.description}
-            onChange={(e) => setAbility({ ...ability, description: e.target.value })}
-            rows={2}
-            placeholder="e.g., Lowers the opposing Pokémon's Attack stat when entering the battle."
-          />
-        </div>
-      </div>
-
-      <div className="space-y-6">
-        {/* Dynamic Rules Engine */}
-        <div className="pt-2">
-          <Typography variant="h3" className="mb-1 flex items-center gap-2">
-            <Zap size={18} className="text-[var(--color-hp-med)]" />
-            Dynamic Rules Engine
-          </Typography>
-          <Typography variant="caption" color="subtle" className="mb-4 block">Advanced Node Builder: Define passive engine properties or reactive event actions for this ability.</Typography>
-
-          <DynamicRuleBuilder
-            campaignId={campaignId}
-            rules={ability.triggers}
-            onChange={(newRules: any[]) => setAbility({ ...ability, triggers: newRules })}
-          />
-
-          {/* Rules Engine Cheat Sheet */}
-          <div className="mt-6 border border-[var(--border-subtle)] rounded-control bg-[var(--bg-raised)] overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setIsCheatSheetOpen(!isCheatSheetOpen)}
-              className="w-full flex items-center justify-between p-4 font-bold text-sm bg-black/10 hover:bg-[var(--bg-surface)] transition-all text-[var(--text-core)] cursor-pointer"
-            >
-              <Typography component="span" className="flex items-center gap-2">
-                <HelpCircle size={16} className="text-[var(--color-primary)]" />
-                Rules engine cheat sheet and variables
+      <FormSection title="Identity">
+        <div className="space-y-4">
+          <div>
+            <Typography variant="label" className="mb-1 block">Ability Name</Typography>
+            <Input
+              type="text"
+              value={ability.name}
+              onChange={(e) => {
+                const name = e.target.value;
+                // An existing ability keeps its id so combatant sheets that reference it don't break.
+                setAbility(isEditingExisting ? { ...ability, name } : { ...ability, name, id: slugify(name) });
+              }}
+              className="font-semibold"
+            />
+            {isEditingExisting ? (
+              <Typography component="p" className="mt-1.5 text-meta text-[var(--text-subtle)]">
+                ID is locked to <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded-chip font-mono text-meta text-[var(--text-core)]">{ability.id}</code> to prevent breaking existing combatant sheets. To change the ID, click <strong>Duplicate as Copy</strong>.
               </Typography>
-              {isCheatSheetOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-            </button>
+            ) : (
+              <Typography component="p" className="mt-1.5 text-meta text-[var(--text-subtle)]">
+                Generated ID: <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded-chip font-mono text-meta text-[var(--text-core)]">{ability.id}</code> (based on name slug).
+              </Typography>
+            )}
+          </div>
 
-            {isCheatSheetOpen && (
-              <div className="p-4 border-t border-[var(--border-subtle)] space-y-4 text-xs text-[var(--text-subtle)] max-h-[25rem] overflow-y-auto">
-                <div>
-                  <Typography variant="caption" className="text-[var(--color-primary)] font-bold mb-1 block uppercase">Dynamic Formula Variables</Typography>
-                  <Typography variant="caption" className="mb-2 block">Inject these bracketed tokens into any <strong>Amount</strong>, <strong>Stages</strong>, <strong>Chance</strong>, or <strong>Multiplier</strong> field to scale them dynamically:</Typography>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1.5 font-mono text-meta bg-[var(--bg-surface)] p-2 rounded border border-[var(--border-subtle)]/40">
-                    {FORMULA_VARIABLES.map(([token, meaning]) => (
-                      <div key={token}><code className="text-ember-300 font-bold">{token}</code> : {meaning}</div>
-                    ))}
-                  </div>
+          <div>
+            <Typography variant="label" className="mb-1 block">Effect Description (Player Facing)</Typography>
+            <Textarea
+              value={ability.description}
+              onChange={(e) => setAbility({ ...ability, description: e.target.value })}
+              rows={2}
+              placeholder="e.g., Lowers the opposing Pokémon's Attack stat when entering the battle."
+            />
+          </div>
+        </div>
+      </FormSection>
+
+      <FormSection title="Rules" description="Passive engine properties or reactive event actions for this ability.">
+        <DynamicRuleBuilder
+          campaignId={campaignId}
+          rules={ability.triggers}
+          onChange={(newRules: any[]) => setAbility({ ...ability, triggers: newRules })}
+        />
+
+        <Card variant="well" padding="none" className="mt-6 overflow-hidden">
+          <button
+            type="button"
+            aria-expanded={isCheatSheetOpen}
+            onClick={() => setIsCheatSheetOpen(!isCheatSheetOpen)}
+            className="w-full flex items-center justify-between min-h-11 px-4 py-3 text-body font-semibold hover:bg-[var(--bg-raised)] transition-colors text-[var(--text-core)] cursor-pointer"
+          >
+            <Typography component="span" className="flex items-center gap-2">
+              <HelpCircle size={16} className="text-[var(--text-subtle)]" />
+              Rules engine cheat sheet and variables
+            </Typography>
+            {isCheatSheetOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          </button>
+
+          {isCheatSheetOpen && (
+            <div className="p-4 border-t border-[var(--border-subtle)] space-y-4 text-meta text-[var(--text-subtle)] max-h-[25rem] overflow-y-auto">
+              <div>
+                <Typography variant="label" className="mb-1 block">Dynamic Formula Variables</Typography>
+                <Typography component="p" className="mb-2">Put these bracketed tokens into any <strong>Amount</strong>, <strong>Stages</strong>, <strong>Chance</strong>, or <strong>Multiplier</strong> field to scale it:</Typography>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1.5 bg-[var(--bg-panel)] p-2 rounded-control border border-[var(--border-subtle)]">
+                  {FORMULA_VARIABLES.map(([token, meaning]) => (
+                    <div key={token}><code className="font-mono font-semibold text-[var(--text-core)]">{token}</code> : {meaning}</div>
+                  ))}
                 </div>
+              </div>
 
-                <div>
-                  <Typography variant="caption" className="text-[var(--color-primary)] font-bold mb-1 block uppercase">Formula Functions</Typography>
-                  <Typography variant="caption" className="mb-2 block">Standard mathematical operators (+, -, *, /) and parentheses are supported, alongside specialized helpers:</Typography>
-                  <div className="space-y-2 font-mono text-meta bg-[var(--bg-surface)] p-2 rounded border border-[var(--border-subtle)]/40">
-                    <div>
-                      <code className="text-[var(--color-success)] font-bold">min(a, b)</code> :
-                      <Typography component="span" className="text-[var(--text-subtle)] font-sans ml-2">Returns the smaller of two values</Typography>
-                    </div>
-                    <div>
-                      <code className="text-[var(--color-success)] font-bold">max(a, b)</code> :
-                      <Typography component="span" className="text-[var(--text-subtle)] font-sans ml-2">Returns the larger of two values</Typography>
-                    </div>
-                    <div>
-                      <code className="text-[var(--color-success)] font-bold">abs(x)</code> :
-                      <Typography component="span" className="text-[var(--text-subtle)] font-sans ml-2">Returns the absolute/positive value of x</Typography>
-                    </div>
-                    <div>
-                      <code className="text-[var(--color-success)] font-bold">floor(x)</code> / <code className="text-[var(--color-success)] font-bold">ceil(x)</code> / <code className="text-[var(--color-success)] font-bold">round(x)</code> :
-                      <Typography component="span" className="text-[var(--text-subtle)] font-sans ml-2">Rounding operations</Typography>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <Typography variant="caption" className="text-[var(--color-primary)] font-bold mb-1 block uppercase">Example Formulas</Typography>
-                  <div className="space-y-1 text-xs">
-                    <div><strong>Level-Scaled Flat Damage:</strong> <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded font-mono text-meta text-star-200">[user.level] * 2</code></div>
-                    <div><strong>Stat-Dependent Healing:</strong> <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded font-mono text-meta text-star-200">[user.special-attack] * 0.5</code></div>
-                    <div><strong>Complex Threshold Boost:</strong> <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded font-mono text-meta text-star-200">max(5, [user.level] * 3)</code></div>
-                    <div><strong>Recoil scaled by base power:</strong> <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded font-mono text-meta text-star-200">[user.max_hp] / 16 + ([move.base_power] / 10)</code></div>
+              <div>
+                <Typography variant="label" className="mb-1 block">Formula Functions</Typography>
+                <Typography component="p" className="mb-2">Standard operators (+, -, *, /) and parentheses work, alongside these helpers:</Typography>
+                <div className="space-y-2 bg-[var(--bg-panel)] p-2 rounded-control border border-[var(--border-subtle)]">
+                  <div><code className="font-mono font-semibold text-[var(--text-core)]">min(a, b)</code> : Returns the smaller of two values</div>
+                  <div><code className="font-mono font-semibold text-[var(--text-core)]">max(a, b)</code> : Returns the larger of two values</div>
+                  <div><code className="font-mono font-semibold text-[var(--text-core)]">abs(x)</code> : Returns the absolute/positive value of x</div>
+                  <div>
+                    <code className="font-mono font-semibold text-[var(--text-core)]">floor(x)</code> / <code className="font-mono font-semibold text-[var(--text-core)]">ceil(x)</code> / <code className="font-mono font-semibold text-[var(--text-core)]">round(x)</code> : Rounding operations
                   </div>
                 </div>
               </div>
-            )}
-          </div>
-        </div>
 
-        {/* Ability Battle Logs Section */}
-        {visibleLogs.length > 0 && (
-          <div className="border-t border-[var(--border-subtle)] pt-6 mt-6">
-            <Typography variant="h3" className="mb-2 flex items-center gap-2">
-              🗣️ Ability Battle Logs
-            </Typography>
-            <Typography variant="caption" color="subtle" className="mb-4 block">
-              Customize the combat log narratives printed by the engine for this ability.
-            </Typography>
-
-            <div className="space-y-4">
-              {visibleLogs.map((cfg) => (
-                <div key={cfg.key} className="border border-[var(--border-subtle)] rounded bg-[var(--bg-panel)] p-3">
-                  <div className="flex justify-between items-center mb-1">
-                    <Typography variant="body" className="font-semibold text-sm">{cfg.label}</Typography>
-                    <Typography variant="caption" color="subtle" className="text-xs">Variables: <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded">{cfg.variables}</code></Typography>
-                  </div>
-                  <Input
-                    type="text"
-                    placeholder={`Default: ${cfg.defaultVal}`}
-                    value={ability.custom_logs?.[cfg.key] ?? ''}
-                    onChange={(e: any) => {
-                      const logs = { ...(ability.custom_logs || {}) };
-                      if (e.target.value.trim() === '') delete logs[cfg.key];
-                      else logs[cfg.key] = e.target.value;
-                      setAbility({ ...ability, custom_logs: logs });
-                    }}
-                    className="w-full text-sm h-9 bg-[var(--bg-surface)] border-[var(--border-subtle)] mt-1"
-                  />
+              <div>
+                <Typography variant="label" className="mb-1 block">Example Formulas</Typography>
+                <div className="space-y-1">
+                  <div><strong>Level-Scaled Flat Damage:</strong> <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded-chip font-mono text-meta text-[var(--text-core)]">[user.level] * 2</code></div>
+                  <div><strong>Stat-Dependent Healing:</strong> <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded-chip font-mono text-meta text-[var(--text-core)]">[user.special-attack] * 0.5</code></div>
+                  <div><strong>Complex Threshold Boost:</strong> <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded-chip font-mono text-meta text-[var(--text-core)]">max(5, [user.level] * 3)</code></div>
+                  <div><strong>Recoil scaled by base power:</strong> <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded-chip font-mono text-meta text-[var(--text-core)]">[user.max_hp] / 16 + ([move.base_power] / 10)</code></div>
                 </div>
-              ))}
+              </div>
             </div>
+          )}
+        </Card>
+      </FormSection>
+
+      {visibleLogs.length > 0 && (
+        <FormSection title="Battle log lines" description="The combat log lines the engine prints for this ability.">
+          <div className="space-y-3">
+            {visibleLogs.map((cfg) => (
+              <Card key={cfg.key} variant="well" padding="sm">
+                <div className="flex flex-wrap justify-between items-center gap-x-3 mb-1">
+                  <Typography component="span" className="text-body font-semibold text-[var(--text-core)]">{cfg.label}</Typography>
+                  <Typography component="span" className="text-meta text-[var(--text-subtle)]">Variables: <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded-chip font-mono text-meta text-[var(--text-core)]">{cfg.variables}</code></Typography>
+                </div>
+                <Input
+                  type="text"
+                  aria-label={cfg.label}
+                  placeholder={`Default: ${cfg.defaultVal}`}
+                  value={ability.custom_logs?.[cfg.key] ?? ''}
+                  onChange={(e: any) => {
+                    const logs = { ...(ability.custom_logs || {}) };
+                    if (e.target.value.trim() === '') delete logs[cfg.key];
+                    else logs[cfg.key] = e.target.value;
+                    setAbility({ ...ability, custom_logs: logs });
+                  }}
+                  className="w-full mt-1"
+                />
+              </Card>
+            ))}
           </div>
-        )}
-      </div>
+        </FormSection>
+      )}
     </HomebrewWorkspace>
   );
 }

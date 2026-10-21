@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { CloudRain, Mountain, Scissors, Shield, Zap } from 'lucide-react';
 import DynamicRuleBuilder from '../../components/organisms/DynamicRuleBuilder';
 import { HomebrewWorkspace } from '../../components/organisms/HomebrewWorkspace';
-import { Card } from '../../components/atoms/Card';
+import { FormSection, FieldGroup } from '../../components/molecules/FormSection';
+import { Tabs } from '../../components/molecules/Tabs';
 import { Typography } from '../../components/atoms/Typography';
-import { Button } from '../../components/atoms/Button';
 import { Input } from '../../components/atoms/Input';
 import { NumberInput } from '../../components/atoms/NumberInput';
 import { Select } from '../../components/atoms/Select';
@@ -17,10 +16,10 @@ import { slugify } from '../../utils/slug';
  *  side conditions (Tailwind, Reflect, Wish-likes: custom_side_conditions). */
 type FieldKind = 'environments' | 'hazards' | 'side_conditions';
 
-const KINDS: { value: FieldKind; label: string; icon: typeof CloudRain; noun: string }[] = [
-  { value: 'environments', label: 'Weather / Terrain / Room', icon: CloudRain, noun: 'environment' },
-  { value: 'hazards', label: 'Entry Hazard', icon: Scissors, noun: 'hazard' },
-  { value: 'side_conditions', label: 'Side Condition (Tailwind, Reflect)', icon: Shield, noun: 'side condition' }
+const KINDS: { value: FieldKind; label: string; noun: string }[] = [
+  { value: 'environments', label: 'Weather / Terrain / Room', noun: 'environment' },
+  { value: 'hazards', label: 'Entry Hazard', noun: 'hazard' },
+  { value: 'side_conditions', label: 'Side Condition (Tailwind, Reflect)', noun: 'side condition' }
 ];
 
 const ENV_TYPES = [
@@ -68,68 +67,61 @@ function FieldEditor({ campaignId, kind }: { campaignId: string; kind: FieldKind
       baseIds={officialIds(kind)}
       customSubtitle={(e) => e.type || meta.label}
       sidebarExtra={
-        <Card variant="surface" padding="md">
-          <Typography variant="h4" className="text-[var(--color-hp-high)] flex items-center gap-2 mb-2">
-            <Mountain size={16} />
-            Tabletop Impact
-          </Typography>
-          <Typography variant="caption" color="subtle" className="block">
+        <FieldGroup title="Tabletop impact">
+          <Typography component="p" className="text-meta text-[var(--text-subtle)]">
             Weather, Terrain and Rooms appear on the DM's field controls. Hazards and side conditions sit on one side of the
             field: a move sets them with "Set Side Condition" or "Add Hazard", and their passive rules apply to that side.
           </Typography>
-        </Card>
+        </FieldGroup>
       }
     >
-      <div className="flex flex-wrap gap-4 mb-6">
-        <div className="flex-1 min-w-[12rem]">
-          <Typography variant="label" className="mb-1 block">Effect Name</Typography>
-          <Input
-            type="text"
-            value={draft.name}
-            onChange={(e) => setDraft({ ...draft, name: e.target.value, id: e.target.value.toLowerCase().replace(/\s+/g, '-') })}
-            className="text-lg font-bold"
-            placeholder="e.g., Acid Rain, Caltrops, Tailwind"
+      <FormSection title="Identity">
+        <div className="flex flex-wrap gap-4 mb-4">
+          <div className="flex-1 min-w-[12rem]">
+            <Typography variant="label" className="mb-1 block">Effect Name</Typography>
+            <Input
+              type="text"
+              value={draft.name}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value, id: e.target.value.toLowerCase().replace(/\s+/g, '-') })}
+              className="font-semibold"
+              placeholder="e.g., Acid Rain, Caltrops, Tailwind"
+            />
+          </div>
+          {kind === 'environments' && (
+            <>
+              <div>
+                <Typography variant="label" className="mb-1 block">Kind</Typography>
+                <Select value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value })} aria-label="Environment kind" fullWidth={false}>
+                  {ENV_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                </Select>
+              </div>
+              <div className="w-32">
+                <Typography variant="label" className="mb-1 block">Duration (Turns)</Typography>
+                <NumberInput min={0} value={draft.duration} onChange={(val) => setDraft({ ...draft, duration: val || 0 })} className="tabular-nums text-center" aria-label="Duration" />
+                {draft.duration === 0 && <Typography component="p" className="text-meta text-[var(--text-subtle)]">Infinite</Typography>}
+              </div>
+            </>
+          )}
+        </div>
+
+        <div>
+          <Typography variant="label" className="mb-1 block">Description (Player Facing)</Typography>
+          <Textarea
+            value={draft.description}
+            onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+            rows={2}
+            placeholder="e.g., A toxic downpour damages any non-Poison or Steel type Pokémon at the end of their turn."
           />
         </div>
-        {kind === 'environments' && (
-          <>
-            <div>
-              <Typography variant="label" className="mb-1 block">Kind</Typography>
-              <Select value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value })} aria-label="Environment kind" fullWidth={false}>
-                {ENV_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-              </Select>
-            </div>
-            <div className="w-32">
-              <Typography variant="label" className="mb-1 block">Duration (Turns)</Typography>
-              <NumberInput min={0} value={draft.duration} onChange={(val) => setDraft({ ...draft, duration: val || 0 })} className="font-bold font-mono text-center" aria-label="Duration" />
-              {draft.duration === 0 && <Typography variant="caption" color="subtle" className="block">Infinite</Typography>}
-            </div>
-          </>
-        )}
-      </div>
+      </FormSection>
 
-      <div className="mb-8">
-        <Typography variant="label" className="mb-1 block">Description (Player Facing)</Typography>
-        <Textarea
-          value={draft.description}
-          onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-          rows={2}
-          placeholder="e.g., A toxic downpour damages any non-Poison or Steel type Pokémon at the end of their turn."
-        />
-      </div>
-
-      <div className="border-t border-[var(--border-subtle)] pt-6">
-        <Typography variant="h3" className="flex items-center gap-2 mb-1">
-          <Zap size={18} className="text-[var(--color-hp-med)]" />
-          Mechanics
-        </Typography>
-        <Typography variant="caption" color="subtle" className="block mb-4">Advanced Node Builder: Define exactly how this effect interacts with combatants.</Typography>
+      <FormSection title="Mechanics" description="How this effect interacts with combatants.">
         <DynamicRuleBuilder
           campaignId={campaignId}
           rules={draft.triggers}
           onChange={(newRules: any[]) => setDraft({ ...draft, triggers: newRules })}
         />
-      </div>
+      </FormSection>
     </HomebrewWorkspace>
   );
 }
@@ -138,14 +130,14 @@ export default function EnvironmentForge({ campaignId }: { campaignId: string })
   const [kind, setKind] = useState<FieldKind>('environments');
   return (
     <div>
-      <div className="flex flex-wrap justify-center gap-2 mt-4">
-        {KINDS.map(({ value, label, icon: Icon }) => (
-          <Button key={value} variant="outline" selected={kind === value} onClick={() => setKind(value)} className="px-4 py-3">
-            <Icon size={18} />
-            {label}
-          </Button>
-        ))}
-      </div>
+      <Tabs
+        variant="segmented"
+        aria-label="Field effect kind"
+        className="mt-4"
+        value={kind}
+        onChange={setKind}
+        items={KINDS.map(({ value, label }) => ({ value, label }))}
+      />
       <FieldEditor key={kind} campaignId={campaignId} kind={kind} />
     </div>
   );

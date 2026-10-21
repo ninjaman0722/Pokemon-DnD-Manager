@@ -1,8 +1,8 @@
-import { Zap, AlertTriangle, Timer } from 'lucide-react';
+import { useId } from 'react';
 import DynamicRuleBuilder from '../../../components/organisms/DynamicRuleBuilder';
 import { HomebrewWorkspace } from '../../../components/organisms/HomebrewWorkspace';
 import { StatusDurationFields } from '../../../components/molecules/StatusDurationFields';
-import { Card } from '../../../components/atoms/Card';
+import { FormSection, FieldGroup } from '../../../components/molecules/FormSection';
 import { Typography } from '../../../components/atoms/Typography';
 import { Input } from '../../../components/atoms/Input';
 import { Textarea } from '../../../components/atoms/Textarea';
@@ -52,6 +52,7 @@ export default function ConditionClinic({ campaignId }: { campaignId: string }) 
     }
   });
   const { draft: condition, setDraft: setCondition } = ws;
+  const colorId = useId();
 
   return (
     <HomebrewWorkspace
@@ -63,124 +64,111 @@ export default function ConditionClinic({ campaignId }: { campaignId: string }) 
       baseIds={BASE_IDS}
       customSubtitle={(c) => (c.is_volatile ? 'Volatile' : 'Major')}
       sidebarExtra={<>
-        <Card variant="surface" padding="md" elevation={1}>
-          <Typography variant="h4" className="mb-4">VTT Preview</Typography>
-          <div className="flex justify-center items-center gap-3 py-6 bg-[var(--bg-surface)] rounded-control border border-[var(--border-subtle)]">
-            <Typography variant="caption" className="px-3 py-1 rounded text-xs font-black uppercase border border-white/20 block text-white"
+        <FieldGroup title="Preview">
+          <div className="flex justify-center items-center gap-3 py-6 bg-[var(--bg-panel)] rounded-control border border-[var(--border-subtle)]">
+            <Typography component="span" className="inline-flex items-center h-5 px-2 rounded-chip text-label tracking-normal text-[var(--color-on-type)]"
               style={{ backgroundColor: condition.color_hex }}>
               {condition.abbreviation || 'CST'}
             </Typography>
-            <Typography variant="h4" className="capitalize">{condition.name || 'Status Name'}</Typography>
+            <Typography component="span" className="text-card text-[var(--text-core)] capitalize">{condition.name || 'Status Name'}</Typography>
           </div>
-        </Card>
-        <Card variant="surface" padding="md">
-          <Typography variant="h4" className="text-[var(--color-hp-med)] flex items-center gap-2 mb-2">
-            <AlertTriangle size={16} />
-            Engine Injection
-          </Typography>
-          <Typography variant="caption" color="subtle" className="block">
+        </FieldGroup>
+        <FieldGroup title="Engine injection">
+          <Typography component="p" className="text-meta text-[var(--text-subtle)]">
             A saved condition with an official name (e.g. a copy of "confusion") replaces the official rules and length in this campaign only.
           </Typography>
-        </Card>
+        </FieldGroup>
       </>}
     >
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-        <div>
-          <Typography variant="label" className="mb-1 block">Status Name</Typography>
-          <Input
-            type="text"
-            value={condition.name}
-            onChange={(e) => setCondition({ ...condition, name: e.target.value, id: e.target.value.toLowerCase().replace(/\s+/g, '-') })}
-            className="capitalize font-bold"
-            placeholder="e.g., Bleed, Frightened"
-          />
-        </div>
-        <div className="flex gap-4">
-          <div className="flex-1">
-            <Typography variant="label" className="mb-1 block">Abbreviation (3 Letters)</Typography>
+      <FormSection title="Identity">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <div>
+            <Typography variant="label" className="mb-1 block">Status Name</Typography>
             <Input
               type="text"
-              slotProps={{ htmlInput: { maxLength: 3 } }}
-              value={condition.abbreviation}
-              onChange={(e) => setCondition({ ...condition, abbreviation: e.target.value.toUpperCase() })}
-              className="font-mono font-bold uppercase"
+              value={condition.name}
+              onChange={(e) => setCondition({ ...condition, name: e.target.value, id: e.target.value.toLowerCase().replace(/\s+/g, '-') })}
+              className="capitalize font-semibold"
+              placeholder="e.g., Bleed, Frightened"
             />
+          </div>
+          <div className="flex gap-4">
+            <div className="flex-1">
+              <Typography variant="label" className="mb-1 block">Abbreviation (3 Letters)</Typography>
+              <Input
+                type="text"
+                slotProps={{ htmlInput: { maxLength: 3 } }}
+                value={condition.abbreviation}
+                onChange={(e) => setCondition({ ...condition, abbreviation: e.target.value.toUpperCase() })}
+                className="font-semibold uppercase"
+              />
+            </div>
+            <div>
+              <label htmlFor={colorId} className="flex mb-1"><Typography variant="label">Badge Color</Typography></label>
+              <input
+                id={colorId}
+                type="color"
+                value={condition.color_hex}
+                onChange={(e) => setCondition({ ...condition, color_hex: e.target.value })}
+                className="size-11 rounded-control cursor-pointer bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="mb-4">
+          <Typography variant="label" className="mb-1 block">Status Description</Typography>
+          <Textarea
+            value={condition.description}
+            onChange={(e) => setCondition({ ...condition, description: e.target.value })}
+            rows={2}
+            placeholder="e.g., The target is bleeding and loses 1/16 of its max HP at the end of each turn."
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <div>
+            <Typography variant="label" className="mb-1 block">Cure Requirement</Typography>
+            <Input
+              type="text"
+              value={condition.cure_condition}
+              onChange={(e) => setCondition({ ...condition, cure_condition: e.target.value })}
+              placeholder="e.g., DC 15 Medicine Check or Full Heal"
+            />
+            <Typography component="p" className="mt-1 text-meta text-[var(--text-subtle)]">Visible to the DM as a reminder for how to clear the status.</Typography>
           </div>
           <div>
-            <Typography variant="label" className="mb-1 block">Badge Color</Typography>
-            <input
-              type="color"
-              aria-label="Badge color"
-              value={condition.color_hex}
-              onChange={(e) => setCondition({ ...condition, color_hex: e.target.value })}
-              className="w-12 h-12 rounded cursor-pointer bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1"
+            <Typography variant="label" className="mb-1 block">Catch DC Modifier</Typography>
+            <Input
+              type="number"
+              value={Math.abs(condition.catch_dc_modifier)}
+              onChange={(e) => setCondition({ ...condition, catch_dc_modifier: -(parseInt(e.target.value) || 0) })}
+              className="w-full tabular-nums"
             />
+            <Typography component="p" className="mt-1 text-meta text-[var(--text-subtle)]">How much this condition lowers a Pokémon's Catch DC (e.g., Sleep is -5).</Typography>
           </div>
         </div>
-      </div>
 
-      <div className="mb-6">
-        <Typography variant="label" className="mb-1 block">Status Description</Typography>
-        <Textarea
-          value={condition.description}
-          onChange={(e) => setCondition({ ...condition, description: e.target.value })}
-          rows={2}
-          placeholder="e.g., The target is bleeding and loses 1/16 of its max HP at the end of each turn."
-        />
-      </div>
+        <label className="flex items-start gap-1 cursor-pointer">
+          <Checkbox checked={condition.is_volatile} onChange={(e) => setCondition({ ...condition, is_volatile: e.target.checked })} inputProps={{ 'aria-label': 'Volatile condition' }} />
+          <div className="pt-2.5">
+            <Typography component="span" className="block text-body font-semibold text-[var(--text-core)]">Volatile condition</Typography>
+            <Typography component="span" className="block text-meta text-[var(--text-subtle)]">Cures itself when the Pokémon switches out or combat ends (Confusion, Flinch, Infatuation).</Typography>
+          </div>
+        </label>
+      </FormSection>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-        <div>
-          <Typography variant="label" className="mb-1 block">Cure Requirement</Typography>
-          <Input
-            type="text"
-            value={condition.cure_condition}
-            onChange={(e) => setCondition({ ...condition, cure_condition: e.target.value })}
-            placeholder="e.g., DC 15 Medicine Check or Full Heal"
-          />
-          <Typography variant="caption" color="subtle" className="mt-1 block">Visible to the DM as a reminder for how to clear the status.</Typography>
-        </div>
-        <div>
-          <Typography variant="label" className="mb-1 block">Catch DC Modifier</Typography>
-          <Input
-            type="number"
-            value={Math.abs(condition.catch_dc_modifier)}
-            onChange={(e) => setCondition({ ...condition, catch_dc_modifier: -(parseInt(e.target.value) || 0) })}
-            className="w-full"
-          />
-          <Typography variant="caption" color="subtle" className="mt-1 block">How much this condition lowers a Pokémon's Catch DC (e.g., Sleep is -5).</Typography>
-        </div>
-      </div>
-
-      <label className="flex items-start gap-2 mb-8 cursor-pointer">
-        <Checkbox checked={condition.is_volatile} onChange={(e) => setCondition({ ...condition, is_volatile: e.target.checked })} inputProps={{ 'aria-label': 'Volatile condition' }} />
-        <div>
-          <Typography variant="h4">Volatile Condition</Typography>
-          <Typography variant="caption" color="subtle" className="mt-1 block">Cures itself when the Pokémon switches out or combat ends (Confusion, Flinch, Infatuation).</Typography>
-        </div>
-      </label>
-
-      <div className="border-t border-[var(--border-subtle)] pt-6 mb-8">
-        <Typography variant="h3" className="flex items-center gap-2 mb-1">
-          <Timer size={18} className="text-[var(--color-primary)]" />
-          Duration
-        </Typography>
-        <Typography variant="caption" color="subtle" className="block mb-4">How long it lasts and what ends it (the same data the official statuses use).</Typography>
+      <FormSection title="Duration" description="How long it lasts and what ends it (the same data the official statuses use).">
         <StatusDurationFields value={condition.duration} onChange={(duration) => setCondition({ ...condition, duration })} />
-      </div>
+      </FormSection>
 
-      <div className="border-t border-[var(--border-subtle)] pt-6">
-        <Typography variant="h3" className="flex items-center gap-2 mb-1">
-          <Zap size={18} className="text-[var(--color-hp-med)]" />
-          Status Mechanics
-        </Typography>
-        <Typography variant="caption" color="subtle" className="block mb-4">Advanced Node Builder: Define exactly what this affliction does to the host.</Typography>
+      <FormSection title="Status mechanics" description="What this affliction does to the host.">
         <DynamicRuleBuilder
           campaignId={campaignId}
           rules={condition.triggers}
           onChange={(newRules: any[]) => setCondition({ ...condition, triggers: newRules })}
         />
-      </div>
+      </FormSection>
     </HomebrewWorkspace>
   );
 }

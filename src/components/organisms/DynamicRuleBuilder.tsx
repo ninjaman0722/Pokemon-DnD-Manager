@@ -1,4 +1,4 @@
-import { Plus, X, Zap, Target, Filter } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { EVENTS, CONDITIONS, ACTIONS, TARGETS, VARIABLES } from '../../engine/rules/RuleDictionary';
 import AutocompleteInput from '../molecules/AutocompleteInput';
 import { Select } from '../atoms/Select';
@@ -7,6 +7,7 @@ import { Button } from '../atoms/Button';
 import { Typography } from '../atoms/Typography';
 import { useDynamicList } from '../../hooks/useDynamicList';
 import { Checkbox } from '../atoms/Checkbox';
+import { Card } from '../atoms/Card';
 
 interface DynamicRuleBuilderProps {
   rules: any[];
@@ -122,7 +123,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
             fullWidth={false}
             value={selectedValue} 
             onChange={(e) => onChangeCallback(e.target.value)}
-            className="w-auto h-auto py-0 text-xs bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-core)]"
+            className="w-auto"
           >
             {(paramDef.options || []).map(o => {
               const label = propertyLabels[o] || o.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
@@ -138,7 +139,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
             fullWidth={false}
             value={value || TARGETS[0].id} 
             onChange={(e) => onChangeCallback(e.target.value)}
-            className="w-auto h-auto py-0 bg-arcane-900/50 border border-arcane-800 text-arcane-200 text-xs font-bold"
+            className="w-auto"
           >
             {TARGETS.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
           </Select>
@@ -155,11 +156,11 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
                 min: paramDef.min,
                 max: paramDef.max,
                 step: paramDef.step || 'any',
-                className: "p-1.5 text-xs font-mono min-w-[3.75rem] w-auto max-w-[6.25rem] bg-[var(--bg-surface)] text-[var(--text-core)] border-none"
+                className: "tabular-nums"
               }
             }}
             onChange={(e) => onChangeCallback(parseFloat(e.target.value) || 0)}
-            className="min-w-[3.75rem] max-w-[6.25rem] border border-[var(--border-subtle)]"
+            className="w-24"
           />
         );
 
@@ -180,11 +181,11 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
             placeholder={paramDef.placeholder || "Value..."}
             slotProps={{
               htmlInput: {
-                className: "p-1.5 text-xs bg-[var(--bg-surface)] text-[var(--text-core)] w-full sm:min-w-[6.25rem] border-none"
+                className: "w-full"
               }
             }}
             onChange={(e) => onChangeCallback(e.target.value)}
-            className="w-full sm:min-w-[6.25rem] flex-1 border border-[var(--border-subtle)]"
+            className="w-full sm:min-w-[6.25rem] flex-1"
           />
         );
         
@@ -197,7 +198,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
               onSelect={onChangeCallback}
               placeholder={paramDef.placeholder || "Value or [variable]"}
               sourceList={VARIABLES.map(v => `[${v.id}]`)}
-              className="w-full text-xs"
+              className="w-full"
             />
           </div>
         );
@@ -212,7 +213,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
               onSelect={onChangeCallback}
               placeholder={`Search ${paramDef.list_source}...`}
               sourceList={listData}
-              className="w-full text-xs"
+              className="w-full"
             />
           </div>
         );
@@ -229,7 +230,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
             fullWidth={false}
             value={currentValue} 
             onChange={(e) => onChangeCallback(e.target.value.toLowerCase())}
-            className="w-auto h-auto py-0 text-xs bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-core)]"
+            className="w-auto"
           >
             {types.map(t => {
               const label = t.toLowerCase() === 'all' ? 'All' : t;
@@ -248,7 +249,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
     if (!schemaObj.parameters || schemaObj.parameters.length === 0) return null;
 
     return (
-      <div className="flex flex-wrap items-center gap-3 ml-2 p-2 bg-black/10 rounded-xl border border-[var(--border-subtle)]/40 mt-1">
+      <div className="flex flex-wrap items-end gap-3 p-3 mt-2 rounded-control bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
         {schemaObj.parameters.map(param => {
           let val = currentValues ? currentValues[param.id] : undefined;
           if (val === undefined && currentValues) {
@@ -306,8 +307,8 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
           if (!renderedInput) return null; // Hide if dependencies aren't met
           
           return (
-            <div key={param.id} className="flex flex-col gap-1 min-w-[5rem]">
-              <Typography variant="label" className="text-[10px] text-[var(--text-subtle)] font-bold uppercase tracking-wider">{param.label}</Typography>
+            <div key={param.id} className="flex flex-col items-start gap-1 min-w-[5rem] max-w-full">
+              <Typography component="span" className="text-meta font-medium text-[var(--text-subtle)] [overflow-wrap:anywhere]">{param.label}</Typography>
               {renderedInput}
             </div>
           );
@@ -316,48 +317,54 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
     );
   };
 
+  /** One step of a rule: a fixed-width label column (When / If / And / Do / Then), the picker, an optional remove. */
+  const stepLabel = (text: string) => (
+    <Typography component="span" className="sm:w-12 shrink-0 sm:pt-3 text-label uppercase text-[var(--text-subtle)]">{text}</Typography>
+  );
+  const removeButton = (label: string, onClick: () => void) => (
+    <Button aria-label={label} title={label} variant="ghost" onClick={onClick}
+      className="w-11 min-w-11 h-11 p-0 shrink-0 hover:!text-[var(--color-danger)]">
+      <X size={16} />
+    </Button>
+  );
+  const addButton = (label: string, onClick: () => void) => (
+    <Button variant="ghost" size="sm" onClick={onClick} className="gap-1.5">
+      <Plus size={14} /> {label}
+    </Button>
+  );
+
   return (
     <div className="space-y-4">
       {rules.map((rule, ruleIdx) => {
-        // Find schemas
         const eventSchema = EVENTS.find(e => e.id === rule.event.id);
 
         return (
-          <div key={ruleIdx} className="bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-xl p-4 relative shadow-lg">
-            <Button 
-              variant="ghost"
-              title="Remove Rule Block"
-              onClick={() => removeRule(ruleIdx)} 
-              className="absolute top-3 right-3 text-[var(--text-subtle)] hover:text-[var(--color-danger)] bg-[var(--bg-surface)] p-1 rounded-md border border-[var(--border-subtle)] min-w-0 w-8 h-8 flex items-center justify-center"
-            >
-              <X size={16} />
-            </Button>
+          <Card key={ruleIdx} variant="panel" padding="md" className="space-y-4">
+            <div className="flex items-center justify-between gap-2 -mt-1">
+              <Typography component="h3" className="text-card text-[var(--text-core)]">Rule {ruleIdx + 1}</Typography>
+              {removeButton('Remove rule block', () => removeRule(ruleIdx))}
+            </div>
 
             {/* 1. EVENT (When) */}
-            <div className="flex items-start gap-3 mb-3">
-              <div className="bg-[var(--color-primary)]/30 p-1.5 rounded border border-[var(--color-primary)]/50 mt-1">
-                <Zap size={14} className="text-[var(--color-primary)]" />
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-1">
-                  <Typography variant="label" className="text-xs font-bold text-[var(--text-subtle)] uppercase tracking-widest">When</Typography>
-                  <div className="flex-1 w-full max-w-sm">
-                    <AutocompleteInput 
-                      value={eventSchema ? eventSchema.label : rule.event.id}
-                      sourceList={EVENTS.map(e => e.label)}
-                      placeholder="Search for an event..."
-                      onChange={() => {}} 
-                      onSelect={(selectedLabel) => {
-                        const foundEvent = EVENTS.find(e => e.label === selectedLabel);
-                        updateRule(ruleIdx, 'event', { id: foundEvent ? foundEvent.id : selectedLabel, parameters: {} });
-                      }}
-                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] py-1.5 px-3 rounded-lg text-sm font-bold shadow-inner text-[var(--text-core)]"
-                    />
-                  </div>
+            <div className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-2">
+              {stepLabel('When')}
+              <div className="flex-1 min-w-0">
+                <div className="max-w-md">
+                  <AutocompleteInput
+                    value={eventSchema ? eventSchema.label : rule.event.id}
+                    sourceList={EVENTS.map(e => e.label)}
+                    placeholder="Search for an event..."
+                    onChange={() => {}}
+                    onSelect={(selectedLabel) => {
+                      const foundEvent = EVENTS.find(e => e.label === selectedLabel);
+                      updateRule(ruleIdx, 'event', { id: foundEvent ? foundEvent.id : selectedLabel, parameters: {} });
+                    }}
+                    className="w-full cursor-pointer"
+                  />
                 </div>
                 {eventSchema && renderParameters(
-                  eventSchema, 
-                  rule.event.parameters, 
+                  eventSchema,
+                  rule.event.parameters,
                   (newParams) => updateRule(ruleIdx, 'event', { ...rule.event, parameters: newParams })
                 )}
                 <label className="flex items-center gap-1 mt-1 w-fit cursor-pointer">
@@ -366,7 +373,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
                     onChange={(e) => updateRule(ruleIdx, 'once', e.target.checked || undefined)}
                     inputProps={{ 'aria-label': 'Once per battle' }}
                   />
-                  <Typography variant="label" className="text-xs text-[var(--text-subtle)]">Once per battle</Typography>
+                  <Typography component="span" className="text-body text-[var(--text-core)]">Once per battle</Typography>
                 </label>
               </div>
             </div>
@@ -388,58 +395,49 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
               const maxGroup = groupKeys.length > 0 ? Math.max(...groupKeys) : 0;
 
               return (
-                <div className="mb-4">
+                <div className="space-y-2">
                   {groupKeys.map((groupId, gIndex) => (
-                    <div key={groupId} className="mb-2">
+                    <div key={groupId}>
                       {gIndex > 0 && (
-                        <div className="flex items-center gap-2 my-3 pl-3">
+                        <div className="flex items-center gap-2 my-3">
                           <div className="h-px bg-[var(--border-subtle)] flex-1"></div>
-                          <Typography variant="label" className="text-xs font-bold text-[var(--text-subtle)] uppercase tracking-widest px-2">OR</Typography>
+                          <Typography component="span" className="text-label uppercase text-[var(--text-subtle)] px-2">Or</Typography>
                           <div className="h-px bg-[var(--border-subtle)] flex-1"></div>
                         </div>
                       )}
-                      
-                      <div className="pl-3 border-l-2 border-[var(--border-subtle)] ml-3">
+
+                      <div className="space-y-3">
                         {groupedConditions[groupId].map((item, itemIdx) => {
                           const { cond, originalIdx } = item;
                           const condSchema = CONDITIONS.find(c => c.id === cond.id);
                           return (
-                            <div key={originalIdx} className="flex items-start gap-3 mb-3">
-                              <div className="bg-ember-900/30 p-1.5 rounded border border-ember-900/50 mt-1">
-                                <Filter size={14} className="text-ember-400" />
-                              </div>
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2 mb-1">
-                                  <Typography variant="label" className="text-xs font-bold text-[var(--text-subtle)] uppercase tracking-widest">
-                                    {gIndex === 0 && itemIdx === 0 ? 'If' : itemIdx === 0 ? 'Or If' : 'And'}
-                                  </Typography>
-                                  <div className="flex-1 w-full max-w-sm">
-                                    <AutocompleteInput 
+                            <div key={originalIdx} className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-2">
+                              {stepLabel(gIndex === 0 && itemIdx === 0 ? 'If' : itemIdx === 0 ? 'Or if' : 'And')}
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-1">
+                                  <div className="flex-1 max-w-md">
+                                    <AutocompleteInput
                                       value={condSchema ? condSchema.label : cond.id}
                                       sourceList={CONDITIONS.map(c => c.label)}
                                       placeholder="Search for a condition..."
-                                      onChange={() => {}} 
+                                      onChange={() => {}}
                                       onSelect={(selectedLabel) => {
                                         const foundCond = CONDITIONS.find(c => c.label === selectedLabel);
                                         const newConds = [...rule.conditions];
                                         newConds[originalIdx] = { id: foundCond ? foundCond.id : selectedLabel, parameters: {}, group: groupId };
                                         updateRule(ruleIdx, 'conditions', newConds);
                                       }}
-                                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] py-1.5 px-3 rounded-lg text-sm font-bold shadow-inner text-[var(--text-core)]"
+                                      className="w-full cursor-pointer"
                                     />
                                   </div>
-                                  <Button aria-label="Remove condition" variant="ghost"
-                                    onClick={() => {
-                                      const newConds = rule.conditions.filter((_, i) => i !== originalIdx);
-                                      updateRule(ruleIdx, 'conditions', newConds);
-                                    }}
-                                    className="text-[var(--text-subtle)] hover:text-[var(--color-danger)] ml-auto min-w-0 p-1 h-6 w-6 flex items-center justify-center p-3">
-                                    <X size={14}/>
-                                  </Button>
+                                  {removeButton('Remove condition', () => {
+                                    const newConds = rule.conditions.filter((_, i) => i !== originalIdx);
+                                    updateRule(ruleIdx, 'conditions', newConds);
+                                  })}
                                 </div>
                                 {condSchema && renderParameters(
-                                  condSchema, 
-                                  cond.parameters, 
+                                  condSchema,
+                                  cond.parameters,
                                   (newParams) => {
                                     const newConds = [...rule.conditions];
                                     newConds[originalIdx].parameters = newParams;
@@ -450,109 +448,80 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
                             </div>
                           );
                         })}
-                        <div className="mt-2 mb-1">
-                          <Button 
-                            variant="outline"
-                            size="sm"
-                            onClick={() => updateRule(ruleIdx, 'conditions', [...rule.conditions, { id: CONDITIONS[0].id, parameters: {}, group: groupId }])}
-                            className="text-[10px] uppercase font-bold tracking-widest text-ember-400 hover:text-ember-300 flex items-center gap-1 bg-ember-900/20 border-ember-900/50 h-[28px] py-1 px-2"
-                          >
-                            <Plus size={10} /> Add AND Condition
-                          </Button>
+                        <div className="sm:pl-14">
+                          {addButton('Add AND condition', () => updateRule(ruleIdx, 'conditions', [...rule.conditions, { id: CONDITIONS[0].id, parameters: {}, group: groupId }]))}
                         </div>
                       </div>
                     </div>
                   ))}
 
-                  <div className="pl-6 ml-3 mt-4">
-                    <Button 
-                      variant="outline"
-                      size="sm"
-                      onClick={() => updateRule(ruleIdx, 'conditions', [...rule.conditions, { id: CONDITIONS[0].id, parameters: {}, group: maxGroup + 1 }])}
-                      className="text-[10px] uppercase font-bold tracking-widest text-[var(--text-subtle)] hover:text-white flex items-center gap-1 bg-[var(--bg-surface)] border-[var(--border-subtle)] h-[28px] py-1 px-2"
-                    >
-                      <Plus size={10} /> Add OR Group
-                    </Button>
+                  <div className="sm:pl-14">
+                    {addButton(groupKeys.length ? 'Add OR group' : 'Add condition', () => updateRule(ruleIdx, 'conditions', [...rule.conditions, { id: CONDITIONS[0].id, parameters: {}, group: maxGroup + 1 }]))}
                   </div>
                 </div>
               );
             })()}
 
             {/* 3. ACTIONS (Do) */}
-            {rule.actions.map((act, actIdx) => {
-              const actSchema = ACTIONS.find(a => a.id === act.id);
-              return (
-                <div key={actIdx} className="flex items-start gap-3 mb-2">
-                  <div className="bg-[var(--color-success)]/30 p-1.5 rounded border border-[var(--color-success)]/50 mt-1">
-                    <Target size={14} className="text-[var(--color-success)]" />
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <Typography variant="label" className="text-xs font-bold text-[var(--text-subtle)] uppercase tracking-widest">{actIdx === 0 ? 'Do' : 'Then'}</Typography>
-                      <div className="flex-1 w-full max-w-sm">
-                        <AutocompleteInput 
-                          value={actSchema ? actSchema.label : act.id}
-                          sourceList={ACTIONS.map(a => a.label)}
-                          placeholder="Search for an action..."
-                          onChange={() => {}} // Autocomplete handles internal state
-                          onSelect={(selectedLabel) => {
-                            const foundAct = ACTIONS.find(a => a.label === selectedLabel);
-                            const newActs = [...rule.actions];
-                            newActs[actIdx] = { id: foundAct ? foundAct.id : selectedLabel, parameters: {} };
-                            updateRule(ruleIdx, 'actions', newActs);
-                          }}
-                          className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] py-1.5 px-3 rounded-lg text-sm font-bold shadow-inner text-[var(--text-core)]"
-                        />
+            <div className="space-y-3">
+              {rule.actions.map((act, actIdx) => {
+                const actSchema = ACTIONS.find(a => a.id === act.id);
+                return (
+                  <div key={actIdx} className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-2">
+                    {stepLabel(actIdx === 0 ? 'Do' : 'Then')}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1">
+                        <div className="flex-1 max-w-md">
+                          <AutocompleteInput
+                            value={actSchema ? actSchema.label : act.id}
+                            sourceList={ACTIONS.map(a => a.label)}
+                            placeholder="Search for an action..."
+                            onChange={() => {}} // Autocomplete handles internal state
+                            onSelect={(selectedLabel) => {
+                              const foundAct = ACTIONS.find(a => a.label === selectedLabel);
+                              const newActs = [...rule.actions];
+                              newActs[actIdx] = { id: foundAct ? foundAct.id : selectedLabel, parameters: {} };
+                              updateRule(ruleIdx, 'actions', newActs);
+                            }}
+                            className="w-full cursor-pointer"
+                          />
+                        </div>
+                        {actIdx > 0 && removeButton('Remove action', () => {
+                          const newActs = rule.actions.filter((_, i) => i !== actIdx);
+                          updateRule(ruleIdx, 'actions', newActs);
+                        })}
                       </div>
-                      {actIdx > 0 && (
-                        <Button aria-label="Remove action" variant="ghost"
-                          onClick={() => {
-                            const newActs = rule.actions.filter((_, i) => i !== actIdx);
-                            updateRule(ruleIdx, 'actions', newActs);
-                          }}
-                          className="text-[var(--text-subtle)] hover:text-[var(--color-danger)] ml-auto min-w-0 p-1 h-6 w-6 flex items-center justify-center p-3">
-                          <X size={14}/>
-                        </Button>
+                      {actSchema && renderParameters(
+                        actSchema,
+                        act.parameters,
+                        (newParams) => {
+                          const newActs = [...rule.actions];
+                          newActs[actIdx].parameters = newParams;
+                          updateRule(ruleIdx, 'actions', newActs);
+                        }
                       )}
                     </div>
-                    {actSchema && renderParameters(
-                      actSchema, 
-                      act.parameters, 
-                      (newParams) => {
-                        const newActs = [...rule.actions];
-                        newActs[actIdx].parameters = newParams;
-                        updateRule(ruleIdx, 'actions', newActs);
-                      }
-                    )}
                   </div>
-                </div>
-              );
-            })}
-
-            <div className="pl-12 mt-2">
-              <Button 
-                variant="outline"
-                size="sm"
-                onClick={() => updateRule(ruleIdx, 'actions', [...rule.actions, { id: ACTIONS[0].id, parameters: {} }])}
-                className="text-[10px] uppercase font-bold tracking-widest text-[var(--color-success)] hover:text-[var(--color-success)] flex items-center gap-1 bg-[var(--color-success)]/20 border-[var(--color-success)]/50 h-[28px] py-1 px-2"
-              >
-                <Plus size={10} /> Add Action
-              </Button>
+                );
+              })}
+              <div className="sm:pl-14">
+                {addButton('Add action', () => updateRule(ruleIdx, 'actions', [...rule.actions, { id: ACTIONS[0].id, parameters: {} }]))}
+              </div>
             </div>
-
-          </div>
+          </Card>
         );
       })}
 
-      <Button 
-        variant="outline"
-        fullWidth
-        onClick={addRule}
-        className="border-2 border-dashed border-[var(--border-subtle)] text-[var(--text-subtle)] hover:text-[var(--text-core)] hover:border-[var(--color-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] rounded-xl p-4 flex items-center justify-center gap-2 font-bold transition-all min-h-[3.25rem]"
-      >
-        <Plus size={20} /> Create New Rule Block
-      </Button>
-
+      <Card variant="dashed" padding="none">
+        <Button
+          variant="ghost"
+          fullWidth
+          onClick={addRule}
+          className="min-h-14 gap-2 font-semibold"
+        >
+          <Plus size={18} /> Create New Rule Block
+        </Button>
+      </Card>
     </div>
   );
 }

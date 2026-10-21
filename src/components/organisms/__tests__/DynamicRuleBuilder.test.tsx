@@ -64,7 +64,7 @@ describe('DynamicRuleBuilder', () => {
 
   it('allows removing a rule block', () => {
     const onChange = vi.fn();
-    const { container } = render(
+    render(
       <DynamicRuleBuilder
         campaignId="camp1"
         rules={mockRules}
@@ -72,7 +72,7 @@ describe('DynamicRuleBuilder', () => {
       />
     );
 
-    const deleteBtn = container.querySelector('.absolute.top-3.right-3');
+    const deleteBtn = screen.getByRole('button', { name: 'Remove rule block' });
     expect(deleteBtn).not.toBeNull();
 
     if (deleteBtn) {
