@@ -28,10 +28,11 @@ describe('ItemCard Molecule Component', () => {
     const handleUse = vi.fn();
     const handleGive = vi.fn();
 
-    render(<ItemCard item={item} onUse={handleUse} onGive={handleGive} />);
+    // The actions show once the card is expanded (they were rendered collapsed but still focusable).
+    render(<ItemCard item={item} isExpanded onUse={handleUse} onGive={handleGive} />);
 
-    const useBtn = screen.getByRole('button', { name: /use/i });
-    const giveBtn = screen.getByRole('button', { name: /give/i });
+    const useBtn = screen.getByRole('button', { name: /^use$/i });
+    const giveBtn = screen.getByRole('button', { name: /^give$/i });
 
     await userEvent.click(useBtn);
     expect(handleUse).toHaveBeenCalledTimes(1);

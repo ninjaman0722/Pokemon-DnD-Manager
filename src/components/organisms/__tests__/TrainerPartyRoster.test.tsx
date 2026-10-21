@@ -153,7 +153,7 @@ describe('TrainerPartyRoster', () => {
       />
     );
 
-    const advSummaryBtn = screen.getByRole('button', { name: /view advanced summary/i });
+    const advSummaryBtn = screen.getByRole('button', { name: /view summary of/i });
     fireEvent.click(advSummaryBtn);
     expect(onEditPokemon).toHaveBeenCalledWith('p1');
     expect(screen.getByTestId('pokemon-tile').getAttribute('draggable')).toBe('false');

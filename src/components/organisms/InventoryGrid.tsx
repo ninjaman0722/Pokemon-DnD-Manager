@@ -1,6 +1,8 @@
 'use client';
 
-import { Loader2, Plus, Search } from 'lucide-react';
+import { Tag } from '../atoms/Tag';
+import { displayName } from '../../utils/slug';
+import { Backpack, Loader2, Plus, Search } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 import type { InventoryItem, PokemonInstance, Trainer } from '../../schema';
 import { POCKET_ICONS } from '../../constants/inventory';
@@ -65,12 +67,12 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 	useEffect(() => {
 		setExpandedItemId(null);
 	}, [activePocket, tabSearchTerm]);
-	const modalTitle = usingItemKey ? `Select Target for ${inventory[usingItemKey]?.name}` : '';
+	const modalTitle = usingItemKey ? `Use ${displayName(inventory[usingItemKey]?.name || '')} on…` : '';
 
 	return (
-		<Card padding="none" className="flex flex-col h-full overflow-hidden" elevation={1}>
+		<Card padding="none" className="flex flex-col h-full overflow-hidden">
 			{/* Pocket Navigation */}
-			<div className="flex space-x-1 p-2 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] overflow-x-auto custom-scrollbar">
+			<div role="group" aria-label="Bag pockets" className="flex gap-1 p-2 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] overflow-x-auto scrollbar-none">
 				{pockets.map((pocket) => {
 					// Fallback to IconOther if the mapped icon doesn't exist for the dynamically fetched pocket
 					const mappedName = pocket === 'machines' ? 'TMs' :
@@ -89,23 +91,18 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 							}}
 							aria-label={pocket === 'Search' ? 'Search all items' : String(pocket)}
 							aria-pressed={activePocket === pocket}
-							className={`flex-shrink-0 flex items-center justify-center gap-2 rounded-lg px-3 py-2 min-h-11 min-w-11 text-sm font-bold transition-all duration-200 
-                ${activePocket === pocket ? 'bg-[var(--color-primary)] text-[var(--bg-surface)] shadow-md' : 'text-[var(--text-core)] opacity-70 hover:opacity-100 hover:bg-[var(--bg-panel)]'}`}
+							className={`flex-shrink-0 flex items-center justify-center gap-2 rounded-control border px-3 min-h-11 min-w-11 text-body font-semibold transition-colors cursor-pointer ${activePocket === pocket ? 'bg-[var(--bg-raised)] border-[var(--color-primary)] text-[var(--text-core)]' : 'border-transparent text-[var(--text-subtle)] hover:text-[var(--text-core)] hover:bg-[var(--bg-panel)]'}`}
 						>
 							{pocket !== 'Search' ? (
 								<img src={icon}
-									alt={pocket}
-									className="w-5 h-5 rendering-pixelated transition-all"
+									alt=""
+									className="w-5 h-5 rendering-pixelated"
 									style={activePocket === pocket ? undefined : { filter: 'var(--pocket-icon-filter, none)' }}
 									title={pocket} onError={(e) => { e.currentTarget.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }} />
 							) : (
-								<Typography component="span" title="Search All Items">
-									<Search size={18} />
-								</Typography>
+								<Search size={18} aria-hidden="true" />
 							)}
-							{(activePocket === pocket || pocket === 'Search') && (
-								<Typography component="span" className="capitalize">{pocket}</Typography>
-							)}
+							<Typography component="span" className="capitalize whitespace-nowrap">{pocket}</Typography>
 						</button>
 					);
 				})}
@@ -124,13 +121,13 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 								? 'Search all items in bag...'
 								: `Filter ${activePocket}...`
 						}
-						className="text-sm"
 					/>
 				</div>
 				<Select
 					value={sortBy}
 					onChange={(e) => setSortBy(e.target.value as any)}
-					className="text-sm w-auto"
+					className="w-auto"
+					aria-label="Sort items"
 				>
 					<option value="name-asc">A-Z</option>
 					<option value="name-desc">Z-A</option>
@@ -142,12 +139,12 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 			{/* Item List */}
 			<div className="flex-grow p-4 overflow-y-auto custom-scrollbar">
 				{inventoryItems.length === 0 ? (
-					<div className="h-full flex flex-col items-center justify-center opacity-50 italic space-y-4">
-						<Typography component="span" className="text-[clamp(2rem,6vw,3rem)]">🎒</Typography>
-						<Typography variant="body">This pocket is empty.</Typography>
+					<div className="h-full flex flex-col items-center justify-center gap-2 py-8">
+						<Backpack size={24} className="text-[var(--text-subtle)]" />
+						<Typography component="p" className="text-body text-[var(--text-subtle)]">This pocket is empty.</Typography>
 					</div>
 				) : (
-					<div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3">
+					<div className="grid grid-cols-[repeat(auto-fill,minmax(17.5rem,1fr))] gap-2">
 						{inventoryItems.map((item) => (
 							<ItemCard
 								key={item.id}
@@ -169,7 +166,7 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 			{!isPlayerView && (
 				<div className="p-4 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)]">
 					{error && (
-						<Typography variant="caption" color="danger" className="mb-2 block">
+						<Typography component="p" role="alert" className="mb-2 text-meta text-[var(--color-danger)]">
 							{error}
 						</Typography>
 					)}
@@ -191,13 +188,13 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 									/>
 								)}
 							</div>
-							<div className="relative w-24 shrink-0 flex items-center bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-lg px-2">
-								<Typography component="span" className="opacity-50 text-sm font-bold mr-1">x</Typography>
+							<div className="w-24 shrink-0">
 								<NumberInput
 									min={1}
 									value={quantityToAdd}
 									onChange={(newVal) => setQuantityToAdd(newVal || 1)}
-									className="w-full bg-transparent border-none p-0 focus:ring-0 text-[var(--text-core)] font-mono text-center"
+									className="tabular-nums text-center"
+									aria-label="Quantity to add"
 								/>
 							</div>
 						</div>
@@ -205,17 +202,17 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 						{searchTerm.length > 0 && (
 							<div className="absolute bottom-full mb-2 left-0 w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-card overflow-hidden shadow-pop z-50 max-h-60 overflow-y-auto custom-scrollbar">
 								{filteredSearchList.length === 0 ? (
-									<div className="p-4 text-center opacity-50 text-sm"><Typography>No items found.</Typography></div>
+									<Typography component="p" className="p-4 text-body text-[var(--text-subtle)]">No items found.</Typography>
 								) : (
 									filteredSearchList.map((name) => (
 										<div
 											key={name}
-											className="flex justify-between items-center p-3 border-b border-[var(--border-subtle)] hover:bg-[var(--bg-surface)] transition-colors group cursor-pointer"
+											className="flex justify-between items-center gap-2 min-h-11 px-3 py-1 border-b border-[var(--border-subtle)] last:border-b-0 hover:bg-[var(--bg-raised)] transition-colors cursor-pointer"
 											onClick={() => handleAddItem(name)}
 										>
 											<Typography
-												variant="body"
-												className="capitalize font-medium"
+												component="span"
+												className="capitalize text-body text-[var(--text-core)]"
 											>
 												{name.replace(/-/g, ' ')}
 											</Typography>
@@ -223,7 +220,6 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 												variant="action"
 												size="sm"
 												disabled={isAdding}
-												className="opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100"
 											>
 												{isAdding ? (
 													<Loader2 size={16} className="animate-spin" />
@@ -250,9 +246,9 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 			>
 				{evaluatingTm ? (
 					<div className="p-12 flex flex-col items-center justify-center text-[var(--color-primary)]">
-						<Loader2 size={48} className="animate-spin mb-4" />
-						<Typography variant="label">
-							Evaluating Compatibility...
+						<Loader2 size={24} className="animate-spin mb-2" />
+						<Typography component="p" className="text-body text-[var(--text-subtle)]">
+							Checking which Pokémon can learn it...
 						</Typography>
 					</div>
 				) : (
@@ -285,9 +281,9 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 										}
 										resetAction();
 									}}
-									className={`w-full rounded-xl p-3 flex items-center gap-3 transition-colors text-left border ${activeAction === 'USE' && !canLearn
-										? 'bg-[var(--bg-surface)] border-[var(--border-subtle)] opacity-50 cursor-not-allowed'
-										: 'bg-[var(--bg-panel)] border-[var(--border-subtle)] hover:border-[var(--color-primary)]'
+									className={`w-full rounded-control p-2 flex items-center gap-3 transition-colors text-left border ${activeAction === 'USE' && !canLearn
+										? 'bg-[var(--bg-surface)] border-[var(--border-subtle)] opacity-40 cursor-not-allowed'
+										: 'bg-[var(--bg-panel)] border-[var(--border-subtle)] hover:bg-[var(--bg-raised)] hover:border-[var(--color-primary)] cursor-pointer'
 										}`}
 								>
 									<Sprite
@@ -297,29 +293,22 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 										gender={p.gender as any}
 										isFainted={p.current_hp === 0}
 										sprites={p.sprites}
-										slot="tile"
+										slot="icon"
 									/>
 									<div>
-										<Typography variant="h4" className="capitalize">
+										<Typography component="span" className="block capitalize text-body font-semibold text-[var(--text-core)]">
 											{p.nickname || p.name}
 										</Typography>
-										<Typography
-											variant="caption"
-											className="font-mono block"
-										>
-											Lv. {p.level} • {p.current_hp}/{p.max_hp} HP
+										<Typography component="span" className="block text-meta tabular-nums text-[var(--text-subtle)]">
+											Lv {p.level} · {p.current_hp}/{p.max_hp} HP
 										</Typography>
 									</div>
 									{activeAction === 'USE' && isTm && (
 										<div className="ml-auto">
 											{canLearn ? (
-												<Typography variant="label" color="success">
-													Able
-												</Typography>
+												<Tag>Able</Tag>
 											) : (
-												<Typography variant="label" color="danger">
-													Unable
-												</Typography>
+												<Tag className="text-[var(--text-subtle)]">Unable</Tag>
 											)}
 										</div>
 									)}
@@ -328,9 +317,8 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 						})}
 						{partyPokemon.length === 0 && (
 							<Typography
-								variant="body"
-								color="subtle"
-								className="text-center py-4 block"
+								component="p"
+								className="py-4 text-body text-[var(--text-subtle)]"
 							>
 								No Pokémon in party.
 							</Typography>

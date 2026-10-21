@@ -1,10 +1,13 @@
 import React from 'react';
+import { ChevronDown } from 'lucide-react';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
 import { Typography } from '../atoms/Typography';
 import type { InventoryItem } from '../../schema';
 import { NumberInput } from '../atoms/NumberInput';
 import { ItemSprite } from '../atoms/ItemSprite';
+import { Tag } from '../atoms/Tag';
+import { displayName } from '../../utils/slug';
 
 interface ItemCardProps {
   item: InventoryItem;
@@ -36,27 +39,30 @@ export const ItemCard: React.FC<ItemCardProps> = ({
       onClick={onToggleExpand}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      className={`relative group flex flex-col transition-colors overflow-hidden ${isExpanded ? 'border-[var(--color-primary)]' : ''} ${className}`}
-      elevation={1}
+      className={`flex flex-col ${isExpanded ? '!border-[var(--color-primary)] bg-[var(--bg-raised)]' : ''} ${className}`}
     >
-      {/* Top Row: Always Visible */}
-      <div className="flex flex-row items-center gap-3 w-full">
-        <div className="w-10 h-10 bg-[var(--bg-surface)] rounded-lg flex items-center justify-center shrink-0 border border-[var(--border-subtle)]">
+      <div className="flex flex-row items-start gap-3 w-full">
+        <div className="size-11 bg-[var(--bg-surface)] rounded-control flex items-center justify-center shrink-0 border border-[var(--border-subtle)]">
           <ItemSprite id={item.id} name={item.name} url={item.sprite_url} size="lg" />
         </div>
 
         <div className="flex-1 min-w-0">
-          <div className="flex justify-between items-center gap-2">
-            <Typography variant="h4" className="capitalize truncate text-sm">
-              {item.name}
-            </Typography>
+          <div className="flex justify-between items-start gap-2">
+            <div className="min-w-0 pt-0.5">
+              <Typography component="h3" className="capitalize truncate text-card text-[var(--text-core)]">
+                {displayName(item.name)}
+              </Typography>
+              <Tag className="capitalize mt-1">{item.category.replace(/-/g, ' ')}</Tag>
+            </div>
 
-            <div className="flex items-center shrink-0 gap-2" onClick={(e) => e.stopPropagation()}>
-              <Typography component="span" className="text-[10px] tabular-nums text-[var(--text-subtle)]">x</Typography>
-              <div className="w-14">
+            <div className="flex items-center shrink-0 gap-1" onClick={(e) => e.stopPropagation()}>
+              <Typography component="span" aria-hidden="true" className="text-meta text-[var(--text-subtle)]">×</Typography>
+              <div className="w-16">
                 <NumberInput
                   value={item.quantity}
                   compact
+                  aria-label={`${displayName(item.name)} quantity`}
+                  className="tabular-nums"
                   onChange={(newNum) => {
                     if (onQuantityChange) onQuantityChange(newNum);
                   }}
@@ -66,34 +72,37 @@ export const ItemCard: React.FC<ItemCardProps> = ({
                   max={999}
                 />
               </div>
+              {(onUse || onGive) && onToggleExpand && (
+                <Button variant="ghost" aria-label={`${isExpanded ? 'Hide' : 'Show'} actions for ${displayName(item.name)}`} aria-expanded={isExpanded}
+                  onClick={onToggleExpand} className="w-11 min-w-11 h-11 p-0 shrink-0">
+                  <ChevronDown size={16} className={`transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                </Button>
+              )}
             </div>
           </div>
 
-          <Typography variant="caption" className="uppercase tracking-widest block mb-1">
-            {item.category.replace(/-/g, ' ')}
-          </Typography>
-          <Typography variant="body" color="subtle" className="text-xs text-left clamp-2 leading-tight">
-            {item.effect_text}
-          </Typography>
+          {item.effect_text && (
+            <Typography component="p" className="text-meta text-[var(--text-subtle)] text-left clamp-2 mt-1.5">
+              {item.effect_text}
+            </Typography>
+          )}
         </div>
       </div>
 
-      <div className={`grid transition-all duration-300 ease-in-out ${isExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
-        <div className="overflow-hidden">
-          <div className="flex gap-2 pt-3">
-            {onUse && (
-              <Button variant="primary" onClick={(e) => { e.stopPropagation(); onUse(); }} className="flex-1 py-1.5 text-xs h-auto min-h-0">
-                Use
-              </Button>
-            )}
-            {onGive && (
-              <Button variant="action" onClick={(e) => { e.stopPropagation(); onGive(); }} className="flex-1 py-1.5 text-xs h-auto min-h-0">
-                Give
-              </Button>
-            )}
-          </div>
+      {isExpanded && (onUse || onGive) && (
+        <div className="flex gap-2 pt-3">
+          {onUse && (
+            <Button variant="primary" size="sm" onClick={(e) => { e.stopPropagation(); onUse(); }} className="flex-1">
+              Use
+            </Button>
+          )}
+          {onGive && (
+            <Button variant="action" size="sm" onClick={(e) => { e.stopPropagation(); onGive(); }} className="flex-1">
+              Give
+            </Button>
+          )}
         </div>
-      </div>
+      )}
     </Card>
   );
 };

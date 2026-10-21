@@ -1,4 +1,4 @@
-import { ArrowDownToLine, Edit3, Plus } from 'lucide-react';
+import { FileText, ArrowDownToLine, Edit3, Plus } from 'lucide-react';
 import type React from 'react';
 import { pokemonName } from '../../utils/slug';
 import type { PokemonInstance, Trainer } from '../../schema';
@@ -103,8 +103,8 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 							onMouseEnter={onHoverPokemon ? () => onHoverPokemon(pokemon.id) : undefined}
 							onMouseLeave={onHoverPokemon ? () => onHoverPokemon(null) : undefined}
 							actions={isPlayerView ? (onEditPokemon && (
-								<Button variant="primary" size="sm" fullWidth onClick={() => onEditPokemon(pokemon.id)}>
-									View Advanced Summary
+								<Button variant="action" size="sm" fullWidth aria-label={`View summary of ${pokemonName(pokemon)}`} onClick={() => onEditPokemon(pokemon.id)}>
+									<FileText size={14} /> Summary
 								</Button>
 							)) : (onEditPokemon || onMoveToPc) && (
 								<>
