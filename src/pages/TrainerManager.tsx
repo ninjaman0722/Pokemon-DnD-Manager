@@ -33,10 +33,16 @@ import { usePokemonSlotMove } from '../hooks/usePokemonSlotMove';
 import { useTrainerManager } from '../hooks/useTrainerManager';
 import { useDragStore } from '../store/zustand/useDragStore';
 
+/**
+ * Tap-to-move: the picked-up sprite follows the pointer, centred on it. During a native drag the browser draws
+ * the sprite itself (setSlotDragImage), so this hides. It used to sit at its static layout position with the
+ * sprite's corner at the cursor offset from there, so it floated cells away from the pointer.
+ */
 const DragOverlay = ({ pokemonInstances }: { pokemonInstances: PokemonInstance[] }) => {
   const heldPokemon = useDragStore((state) => state.heldPokemon);
   const mousePos = useDragStore((state) => state.mousePos);
   const setMousePos = useDragStore((state) => state.setMousePos);
+  const [nativeDrag, setNativeDrag] = useState(false);
 
   React.useEffect(() => {
     const handleMove = (e: MouseEvent) => {
@@ -44,35 +50,39 @@ const DragOverlay = ({ pokemonInstances }: { pokemonInstances: PokemonInstance[]
         setMousePos({ x: e.clientX, y: e.clientY });
       }
     };
-    // dragover too: while a tile is dragged natively, mousemove stops firing.
+    const start = () => setNativeDrag(true);
+    const end = () => setNativeDrag(false);
     window.addEventListener('mousemove', handleMove);
-    window.addEventListener('dragover', handleMove);
+    window.addEventListener('dragstart', start);
+    window.addEventListener('dragend', end);
+    window.addEventListener('drop', end);
     return () => {
       window.removeEventListener('mousemove', handleMove);
-      window.removeEventListener('dragover', handleMove);
+      window.removeEventListener('dragstart', start);
+      window.removeEventListener('dragend', end);
+      window.removeEventListener('drop', end);
     };
   }, [heldPokemon, setMousePos]);
 
-  if (!heldPokemon) return null;
+  if (!heldPokemon || nativeDrag) return null;
   const heldPokemonData = pokemonInstances.find(p => p.id === heldPokemon.pokemonId);
   if (!heldPokemonData) return null;
 
   return (
     <div
-      className="fixed pointer-events-none z-[100] transform -translate-x-1/2 -translate-y-1/2 max-lg:hidden"
-      style={{ '--mouse-x': `${mousePos.x}px`, '--mouse-y': `${mousePos.y}px` } as React.CSSProperties}
+      data-testid="drag-overlay"
+      className="fixed top-0 left-0 pointer-events-none z-[100] max-lg:hidden"
+      style={{ transform: `translate(${mousePos.x}px, ${mousePos.y}px) translate(-50%, -50%)` }}
     >
-      <div className="absolute" style={{ left: 'var(--mouse-x)', top: 'var(--mouse-y)' }}>
-        <Sprite
-          url={heldPokemonData.sprite_url}
-          name={heldPokemonData.name}
-          isShiny={heldPokemonData.is_shiny}
-          gender={heldPokemonData.gender as any}
-          isFainted={heldPokemonData.current_hp === 0}
-          sprites={heldPokemonData.sprites}
-          slot="tile"
-        />
-      </div>
+      <Sprite
+        url={heldPokemonData.sprite_url}
+        name={heldPokemonData.name}
+        isShiny={heldPokemonData.is_shiny}
+        gender={heldPokemonData.gender as any}
+        isFainted={heldPokemonData.current_hp === 0}
+        sprites={heldPokemonData.sprites}
+        slot="tile"
+      />
     </div>
   );
 };

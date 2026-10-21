@@ -6,6 +6,7 @@ import { useDragStore, type SlotDestination } from '../../store/zustand/useDragS
 import { Button } from '../atoms/Button';
 import { EmptyTile, PokemonTile } from '../molecules/PokemonTile';
 import { Typography } from '../atoms/Typography';
+import { setSlotDragImage } from '../../utils/dragImage';
 
 interface TrainerPartyRosterProps {
 	trainer: Trainer;
@@ -22,7 +23,6 @@ interface TrainerPartyRosterProps {
 	isPlayerView?: boolean;
 }
 
-// A transparent drag image: the held sprite (DragOverlay) follows the pointer instead of the browser's ghost.
 // Up to six slots in one or two rows (container queries, so the grid follows its column, not the window):
 // 2 across in a narrow column, 3 across (two rows of three) at 32rem, all 6 in one row at 64rem; at six across the
 // tile buttons drop their words (icon + aria-label) so they fit.
@@ -30,8 +30,6 @@ interface TrainerPartyRosterProps {
 const SPAN_2: Record<number, string> = { 1: 'col-span-1', 2: 'col-span-2' };
 const SPAN_3: Record<number, string> = { 1: '@lg/party:col-span-1', 2: '@lg/party:col-span-2', 3: '@lg/party:col-span-3' };
 const SPAN_6: Record<number, string> = { 1: '@5xl/party:col-span-1', 2: '@5xl/party:col-span-2', 3: '@5xl/party:col-span-3', 4: '@5xl/party:col-span-4', 5: '@5xl/party:col-span-5', 6: '@5xl/party:col-span-6' };
-
-const blankDragImage = typeof Image !== 'undefined' ? Object.assign(new Image(), { src: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' }) : null;
 
 /**
  * The party as six big slots, like the games' party screen (mock C): drag a tile onto another to swap or
@@ -91,8 +89,8 @@ export const TrainerPartyRoster: React.FC<TrainerPartyRosterProps> = ({
 							data-slot-index={index}
 							draggable={canDrag}
 							onDragStart={canDrag ? (e) => {
-								if (blankDragImage) e.dataTransfer.setDragImage(blankDragImage, 0, 0);
-								e.dataTransfer.effectAllowed = 'move';
+								// The sprite is the drag image, held where it was grabbed (it used to be a blank image plus an overlay that drifted off the cursor).
+								setSlotDragImage(e, e.currentTarget);
 								if (!heldPokemon) onSlotClick(destination);
 							} : undefined}
 							onDragEnd={canDrag ? () => setHeldPokemon(null) : undefined}

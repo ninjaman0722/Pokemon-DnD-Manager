@@ -97,6 +97,31 @@ describe('TrainerPartyRoster', () => {
     expect(onSlotClick).toHaveBeenLastCalledWith({ type: 'ROSTER', index: 1 });
   });
 
+  it('drag start uses the sprite as the drag image, held at the grab point (not a blank image far from the cursor)', () => {
+    render(
+      <TrainerPartyRoster
+        trainer={{ ...mockTrainer, active_party: ['p1'] } as Trainer}
+        trainerParty={[mockPokemon as PokemonInstance]}
+        onSlotClick={vi.fn()}
+      />
+    );
+    const tile = screen.getByTestId('pokemon-tile');
+    const sprite = tile.querySelector('[data-slot]')!;
+    sprite.getBoundingClientRect = () => ({ left: 100, top: 200, width: 96, height: 80, right: 196, bottom: 280, x: 100, y: 200, toJSON: () => ({}) });
+    const setDragImage = vi.fn();
+    // jsdom has no DragEvent with coordinates: a MouseEvent of type dragstart carries clientX/Y to React's onDragStart.
+    const dragStartAt = (clientX: number, clientY: number) => {
+      const ev = new MouseEvent('dragstart', { bubbles: true, cancelable: true, clientX, clientY });
+      Object.defineProperty(ev, 'dataTransfer', { value: { setDragImage, effectAllowed: '' } });
+      fireEvent(tile, ev);
+    };
+    dragStartAt(130, 250);
+    expect(setDragImage).toHaveBeenCalledWith(sprite, 30, 50);
+    // A grab on the name, below the sprite, clamps to the sprite's bottom edge so it still touches the cursor.
+    dragStartAt(130, 400);
+    expect(setDragImage).toHaveBeenLastCalledWith(sprite, 30, 80);
+  });
+
   it('shows Edit and To PC on every tile in the DM view (always visible, not on hover)', () => {
     const onEditPokemon = vi.fn();
     const onMoveToPc = vi.fn();
