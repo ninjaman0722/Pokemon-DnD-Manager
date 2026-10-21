@@ -56,3 +56,19 @@ The mixed layout is live on `/dm/manager`. Screenshots before and after (1280 / 
 - **Party (C):** `PokemonTile` slots with ball, held item, Lv tag, trimmed pixel sprite, types, status, HP bar. Drag a tile onto another to swap (it goes through `usePokemonSlotMove`, the same as click-to-move and the PC box). Edit and PC are always visible on each tile (A). Free slots collapse into one "Add Pokémon · N slots free" tile.
 - **Detail panel (B, with C's move rows):** `PokemonDetailPanel` shows the selected Pokémon, defaulting to the first party member: hero sprite, tags, HP, nature/ability/item/status, stats, `MoveRow`s (name, category · power · accuracy, type, PP), and Edit / Reorder / Move to PC / Release. On phones tapping a tile opens it as a bottom sheet; Reorder picks the Pokémon up so a tap places it (touch reorder).
 - **Sprites:** the `Sprite` atom takes `slot="icon|tile|hero"`, trims `front_default` to its opaque box once per URL (`utils/spriteTrim.ts`) and scales by whole numbers with `pixelated` (tiles cap at 2× so species keep their relative size). The icon slot uses the Gen VII menu icon. Used everywhere a Pokémon is drawn.
+
+## Rollout progress
+Each page is one commit; before/after screenshots (1280 / 390, default theme and forest light) are in `screens/rollout/<page>/`.
+
+Done:
+- Trainer Manager polish (fffa339)
+- DM battle (62ec644)
+- Player battle (3804edf)
+- Drag fix: the dragged sprite floated cells away from the cursor (a181eae)
+- PC box: slots are `BoxSlot` cells (filled = panel well with the tile sprite, empty = quiet dashed outline, selection and drop targets = primary border); box header is a rename button plus prev / next / add icon buttons; Sort / Wallpaper / Select are one row of secondary buttons; the sort, wallpaper and paintbrush bars share `molecules/PCBoxToolbar` (labelled selects, Cancel + one primary action, a 44px Reset menu); wallpapers and painted slots are flat tints (no gradients, blur or shadows), badges are lucide icons, not emoji; the party strip is a SectionHeader plus the same cells; native drag between box and party (same handler as tap-to-move)
+
+Next:
+- Compendium
+- Homebrew forges (Move, Ability, Item, Type, Condition Clinic, Environment, Trainer Skill, Bestiary steps, rule builder)
+- Player views (trainer sheet, own Pokémon, inventory, PC, compendium as a player)
+- Battle Setup, Home, Settings, catch screen, evolution wizard, Add/Edit Pokémon modals

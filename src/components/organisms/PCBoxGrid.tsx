@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useDragStore } from '../../store/zustand/useDragStore';
 import { Sprite } from '../atoms/PokemonSprite';
 import type { PokemonInstance, Trainer, WallpaperDesign, PCBox } from '../../schema';
-import { Card } from '../atoms/Card';
 import { Typography } from '../atoms/Typography';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
@@ -10,13 +9,17 @@ import { showAlert, showConfirm } from '../../store/zustand/useDialogStore';
 import { usePokemonSlotMove } from '../../hooks/usePokemonSlotMove';
 import {
   ChevronLeft, ChevronRight, Plus, Edit2, Check,
-  ArrowUpDown, Copy, Trash2, Paintbrush, ArrowDown
+  ArrowUpDown, Copy, Trash2, Paintbrush, ArrowDown, Star, Heart, Skull, Trophy
 } from 'lucide-react';
+import { ItemSprite } from '../atoms/ItemSprite';
+import { SectionHeader } from '../molecules/PageHeader';
+import { setSlotDragImage } from '../../utils/dragImage';
+import { pokemonName } from '../../utils/slug';
 import { PCBoxPaintbrushToolbar } from '../molecules/PCBoxPaintbrushToolbar';
 import { PCBoxWallpaperDesigner } from './pcbox/PCBoxWallpaperDesigner';
 import { PCBoxSortWizard } from './pcbox/PCBoxSortWizard';
 import { PCBoxGroupBar } from './pcbox/PCBoxGroupBar';
-import { BASE_COLORS } from './pcbox/wallpaperOptions';
+import { BASE_COLORS, SLOT_COLORS } from './pcbox/wallpaperOptions';
 import { usePCBoxGroup } from '../../hooks/usePCBoxGroup';
 import { sortBoxes, type BoxSortKey } from '../../utils/pcBoxSort';
 
@@ -27,8 +30,130 @@ interface PCBoxGridProps {
 }
 
 
+const BADGE_ICONS: Record<string, React.ReactNode> = {
+  star: <Star size={12} className="text-star-400 fill-current" />,
+  heart: <Heart size={12} className="text-alert-500 fill-current" />,
+  skull: <Skull size={12} className="text-[var(--text-core)]" />,
+  trophy: <Trophy size={12} className="text-highlight-400" />,
+};
+
+const textureStyle = (textureId: string, colorId: string): React.CSSProperties => {
+  const c = ['pink', 'blue', 'red'].includes(colorId) ? `var(--texture-${colorId})` : 'var(--texture-default)';
+  if (textureId === 'dots') return { backgroundImage: `radial-gradient(${c} 1px, transparent 0)`, backgroundSize: '16px 16px' };
+  if (textureId === 'stripes') return { backgroundImage: `linear-gradient(45deg, ${c} 25%, transparent 25%, transparent 50%, ${c} 50%, ${c} 75%, transparent 75%, transparent)`, backgroundSize: '20px 20px' };
+  if (textureId === 'grid') return { backgroundImage: `linear-gradient(${c} 1px, transparent 1px), linear-gradient(90deg, ${c} 1px, transparent 1px)`, backgroundSize: '20px 20px' };
+  return {};
+};
+
+/** The Cyber Brackets style: four 1px corner marks in the current border colour. */
+const Brackets: React.FC<{ size: string }> = ({ size }) => (
+  <div className="absolute inset-0 pointer-events-none border-inherit" aria-hidden="true">
+    <div className={`absolute ${size} border-t border-l border-inherit`} style={{ top: 4, left: 4 }} />
+    <div className={`absolute ${size} border-t border-r border-inherit`} style={{ top: 4, right: 4 }} />
+    <div className={`absolute ${size} border-b border-l border-inherit`} style={{ bottom: 4, left: 4 }} />
+    <div className={`absolute ${size} border-b border-r border-inherit`} style={{ bottom: 4, right: 4 }} />
+  </div>
+);
+
+type SlotPaint = { color: string; texture: string; style: string; badge?: string };
+
+interface BoxSlotProps {
+  pokemon: PokemonInstance | null | undefined;
+  /** A Pokémon is picked up and this slot is empty: it can take it. */
+  target: boolean;
+  held: boolean;
+  selected: boolean;
+  paint?: SlotPaint;
+  painting: boolean;
+  shuffling: boolean;
+  /** Multi-select: show the checkbox / the drop hint. */
+  groupActive: boolean;
+  groupHasSelection: boolean;
+  draggable: boolean;
+  onActivate: () => void;
+  onDragStart: (e: React.DragEvent<HTMLDivElement>) => void;
+  onDragEnd: () => void;
+  onDropHere: () => void;
+}
+
+/**
+ * One PC box or party cell (SYSTEM.md §1, §9): a filled cell is a panel-coloured well with the tile sprite; an
+ * empty cell is a quiet dashed outline. Selection and drop targets use the primary border, never a glow.
+ */
+const BoxSlot: React.FC<BoxSlotProps> = ({
+  pokemon: p, target, held, selected, paint, painting, shuffling, groupActive, groupHasSelection, draggable,
+  onActivate, onDragStart, onDragEnd, onDropHere,
+}) => {
+  const tint = paint ? SLOT_COLORS[paint.color] ?? SLOT_COLORS.default : null;
+  const look = selected || target
+    ? 'border-[var(--color-primary)] bg-[var(--bg-raised)]'
+    : tint
+      ? `${tint.bg} ${paint!.style === 'solid' ? 'border-[var(--border-subtle)]' : tint.border} ${paint!.style === 'glow' ? `ring-2 ${tint.ring}` : ''}`
+      : p
+        ? 'bg-[var(--bg-panel)] border-[var(--border-subtle)] hover:bg-[var(--bg-raised)]'
+        : 'border-dashed border-[var(--border-subtle)] hover:bg-[var(--bg-raised)]';
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label={p ? pokemonName(p) : 'Empty slot'}
+      aria-pressed={groupActive && p ? selected : undefined}
+      onClick={onActivate}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onActivate(); } }}
+      draggable={draggable}
+      onDragStart={draggable ? onDragStart : undefined}
+      onDragEnd={draggable ? onDragEnd : undefined}
+      onDragOver={(e) => { if (target || p) e.preventDefault(); }}
+      onDrop={(e) => { e.preventDefault(); onDropHere(); }}
+      className={`group relative w-full aspect-square rounded-control border cursor-pointer select-none overflow-hidden transition-[background-color,border-color,opacity] duration-200
+        ${look} ${held ? 'opacity-40 border-dashed' : ''} ${shuffling ? 'opacity-25' : ''} ${painting ? 'cursor-crosshair hover:border-[var(--color-primary)]' : ''}`}
+    >
+      {paint && paint.texture !== 'none' && (
+        <div className="absolute inset-0 pointer-events-none opacity-60" style={textureStyle(paint.texture, paint.color)} />
+      )}
+      {paint?.style === 'cyber' && <Brackets size="w-2 h-2" />}
+      {paint?.badge && BADGE_ICONS[paint.badge] && (
+        <div className="absolute top-1 right-1 size-5 rounded-chip bg-[var(--bg-panel)] border border-[var(--border-subtle)] flex items-center justify-center z-20" title={`Slot badge: ${paint.badge}`}>
+          {BADGE_ICONS[paint.badge]}
+        </div>
+      )}
+
+      <div className="absolute inset-0 flex items-center justify-center p-1 z-10">
+        {p && (
+          <Sprite
+            url={p.sprite_url}
+            name={p.name}
+            isShiny={p.is_shiny}
+            gender={p.gender}
+            isFainted={p.current_hp === 0}
+            sprites={p.sprites}
+            slot="tile"
+          />
+        )}
+      </div>
+      {p?.held_item_id && (
+        <div className="absolute bottom-0.5 right-0.5 z-20">
+          <ItemSprite id={p.held_item_id} name={`Holding ${p.held_item_id.replace(/-/g, ' ')}`} size="sm" />
+        </div>
+      )}
+
+      {groupActive && p && (
+        <div className={`absolute top-1 left-1 size-5 rounded-chip border flex items-center justify-center z-20 ${selected ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]' : 'bg-[var(--bg-panel)] border-[var(--border-subtle)]'}`}>
+          {selected && <Check size={12} strokeWidth={3} />}
+        </div>
+      )}
+      {groupActive && !p && groupHasSelection && (
+        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 transition-opacity z-20">
+          <ArrowDown size={16} className="text-[var(--color-primary)]" />
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTrainerUpdate }) => {
   const heldPokemon = useDragStore((state) => state.heldPokemon);
+  const setHeldPokemon = useDragStore((state) => state.setHeldPokemon);
 
   const [currentBoxIndex, setCurrentBoxIndex] = useState(0);
   const [isEditingName, setIsEditingName] = useState(false);
@@ -252,132 +377,94 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
     setIsEditingName(false);
   };
 
-  // --- WALLPAPER AND CSS RESOLVERS ---
+  // --- WALLPAPER ---
   const isCustomizing = showWallpaperDesigner || paintbrushActive;
   const previewColorId = isCustomizing ? tempBoxDesign.color : boxWallpaperDesign.color;
   const previewTextureId = isCustomizing ? tempBoxDesign.texture : boxWallpaperDesign.texture;
   const previewStyleId = isCustomizing ? tempBoxDesign.style : boxWallpaperDesign.style;
-
   const activeColor = BASE_COLORS.find(c => c.id === previewColorId) || BASE_COLORS[0];
+  const boxStyleClass = previewStyleId === 'glow' ? `ring-2 ${(SLOT_COLORS[previewColorId] ?? SLOT_COLORS.default).ring}` : '';
 
-  const getStyleEffectClass = (styleId: string, colorId: string) => {
-    if (styleId === 'solid') return 'border-2 shadow-inner';
-    if (styleId === 'glow') {
-      if (colorId === 'red') return 'border-2 shadow-[var(--shadow-card)] border-[var(--color-danger)]/50';
-      if (colorId === 'green') return 'border-2 shadow-[var(--shadow-card)] border-[var(--color-success)]/50';
-      if (colorId === 'blue') return 'border-2 shadow-[var(--shadow-card)] border-frost-500/50';
-      if (colorId === 'purple') return 'border-2 shadow-[var(--shadow-card)] border-dusk-500/50';
-      if (colorId === 'pink') return 'border-2 shadow-[var(--shadow-card)] border-orchid-500/50';
-      if (colorId === 'orange') return 'border-2 shadow-[var(--shadow-card)] border-ember-500/50';
-      return 'border-2 shadow-[var(--shadow-card)]';
-    }
-    if (styleId === 'cyber') {
-      if (colorId === 'red') return 'border-2 border-[var(--color-danger)]/60 ring-2 ring-[var(--color-danger)]/10 shadow-[var(--shadow-card)]';
-      if (colorId === 'green') return 'border-2 border-[var(--color-success)]/60 ring-2 ring-[var(--color-success)]/10 shadow-[var(--shadow-card)]';
-      if (colorId === 'blue') return 'border-2 border-frost-500/60 ring-2 ring-frost-500/10 shadow-[var(--shadow-card)]';
-      if (colorId === 'purple') return 'border-2 border-dusk-500/60 ring-2 ring-dusk-500/10 shadow-[var(--shadow-card)]';
-      if (colorId === 'pink') return 'border-2 border-orchid-500/60 ring-2 ring-orchid-500/15 shadow-[var(--shadow-card)]';
-      if (colorId === 'orange') return 'border-2 border-ember-500/60 ring-2 ring-ember-500/10 shadow-[var(--shadow-card)]';
-      return 'border-2 border-[var(--border-subtle)] ring-1 ring-white/10';
-    }
-    return '';
-  };
+  // Native drag goes through the same handler as tap-to-move (pick up on drag start, place on drop), like the party tiles.
+  const canDrag = !paintbrushActive && !group.active;
+  const slotDrag = (destinationType: 'BOX' | 'ROSTER', index: number) => ({
+    onDragStart: (e: React.DragEvent<HTMLDivElement>) => {
+      setSlotDragImage(e, e.currentTarget);
+      if (!useDragStore.getState().heldPokemon) handleSlotClick(destinationType, index);
+    },
+    onDragEnd: () => setHeldPokemon(null),
+    onDropHere: () => { if (useDragStore.getState().heldPokemon) handleSlotClick(destinationType, index); },
+  });
 
-  const getTextureStyle = (textureId: string, colorId: string) => {
-    const colorOpacity = ['pink', 'blue', 'red'].includes(colorId) ? `var(--texture-${colorId})` : 'var(--texture-default)';
-
-    if (textureId === 'dots') {
-      return {
-        backgroundImage: `radial-gradient(${colorOpacity} 1px, transparent 0)`,
-        backgroundSize: '16px 16px'
-      };
-    }
-    if (textureId === 'stripes') {
-      return {
-        backgroundImage: `linear-gradient(45deg, ${colorOpacity} 25%, transparent 25%, transparent 50%, ${colorOpacity} 50%, ${colorOpacity} 75%, transparent 75%, transparent)`,
-        backgroundSize: '20px 20px'
-      };
-    }
-    if (textureId === 'grid') {
-      return {
-        backgroundImage: `linear-gradient(${colorOpacity} 1px, transparent 1px), linear-gradient(90deg, ${colorOpacity} 1px, transparent 1px)`,
-        backgroundSize: '20px 20px'
-      };
-    }
-    return {};
-  };
+  const iconButton = 'w-11 min-w-11 px-0';
 
   return (
-    <div className="flex flex-col h-full gap-4">
+    <div className="flex flex-col gap-4">
 
-      {/* 1. Box Navigation Header */}
-      <Card variant="surface" padding="md" className="flex justify-between items-center shrink-0 relative z-10">
-        <Button
-          variant="ghost"
-          onClick={() => setCurrentBoxIndex(Math.max(0, currentBoxIndex - 1))}
-          aria-label="Previous box"
-          disabled={currentBoxIndex === 0}
-          className="min-w-0 p-2 h-10 w-10 flex items-center justify-center border border-[var(--border-subtle)] rounded-lg hover:bg-[var(--bg-raised)]"
-        >
-          <ChevronLeft size={20} />
-        </Button>
-
-        <div className="flex flex-col items-center flex-1">
+      {/* 1. Box navigation and tools */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1 min-w-0">
+          <Button variant="ghost" size="sm" className={iconButton} aria-label="Previous box" disabled={currentBoxIndex === 0}
+            onClick={() => setCurrentBoxIndex(Math.max(0, currentBoxIndex - 1))}>
+            <ChevronLeft size={20} />
+          </Button>
           {isEditingName ? (
             <div className="flex items-center gap-2">
               <Input
+                aria-label="Box name"
                 value={editNameValue}
                 onChange={e => setEditNameValue(e.target.value)}
-                className="py-1 px-3 text-center text-sm font-bold bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/20 transition-all font-mono"
+                className="w-40"
                 autoFocus
                 onKeyDown={e => e.key === 'Enter' && handleSaveBoxName()}
               />
-              <Button aria-label="Save box name" variant="success" size="sm" onClick={handleSaveBoxName} className="p-2 min-w-0 h-9 w-9 flex items-center justify-center">
+              <Button aria-label="Save box name" variant="primary" size="sm" onClick={handleSaveBoxName} className={iconButton}>
                 <Check size={16} />
               </Button>
             </div>
           ) : (
-            <div className="flex items-center gap-2 group cursor-pointer hover:opacity-80 transition-opacity" onClick={() => {
-              setEditNameValue(currentBox.boxName);
-              setIsEditingName(true);
-            }}>
-              <Typography variant="h3" className="font-bold tracking-wide capitalize">{currentBox.boxName}</Typography>
-              <Edit2 size={13} className="opacity-0 group-hover:opacity-60 pointer-coarse:opacity-60 transition-opacity text-[var(--text-subtle)]" />
-            </div>
+            <button
+              type="button"
+              className="flex flex-col items-start min-h-11 px-2 rounded-control hover:bg-[var(--bg-raised)] cursor-pointer min-w-0"
+              aria-label={`Rename ${currentBox.boxName}`}
+              onClick={() => { setEditNameValue(currentBox.boxName); setIsEditingName(true); }}
+            >
+              <Typography component="span" className="flex items-center gap-1.5 text-section text-[var(--text-core)] truncate">
+                {currentBox.boxName}
+                <Edit2 size={14} className="text-[var(--text-subtle)] shrink-0" />
+              </Typography>
+              <Typography component="span" className="text-meta tabular-nums text-[var(--text-subtle)]">Box {currentBoxIndex + 1} of {boxes.length}</Typography>
+            </button>
           )}
-          <Typography variant="caption" color="subtle" className="mt-1 tracking-widest uppercase text-[10px] font-bold">
-            Box {currentBoxIndex + 1} of {boxes.length}
-          </Typography>
-        </div>
-
-        <div className="flex gap-2">
-          <Button
-            variant="ghost"
-            onClick={() => setCurrentBoxIndex(Math.min(boxes.length - 1, currentBoxIndex + 1))}
-            aria-label="Next box"
-            disabled={currentBoxIndex === boxes.length - 1}
-            className="min-w-0 p-2 h-10 w-10 flex items-center justify-center border border-[var(--border-subtle)] rounded-lg hover:bg-[var(--bg-raised)]"
-          >
+          <Button variant="ghost" size="sm" className={iconButton} aria-label="Next box" disabled={currentBoxIndex === boxes.length - 1}
+            onClick={() => setCurrentBoxIndex(Math.min(boxes.length - 1, currentBoxIndex + 1))}>
             <ChevronRight size={20} />
           </Button>
-          <Button variant="action" onClick={handleAddBox} title="Add New Box" aria-label="Add new box" className="min-w-0 p-2 h-10 w-10 flex items-center justify-center border border-[var(--border-subtle)] rounded-lg hover:bg-[var(--bg-raised)]">
-            <Plus size={20} />
+          <Button variant="ghost" size="sm" className={iconButton} onClick={handleAddBox} title="Add a box" aria-label="Add new box">
+            <Plus size={18} />
           </Button>
           {boxes.length > 1 && currentBox.pokemon.every(id => id === null) && (
-            <Button
-              variant="ghost"
-              onClick={handleDeleteBox}
-              title="Delete Current Empty Box"
-              aria-label="Delete current empty box"
-              className="min-w-0 p-2 h-10 w-10 flex items-center justify-center border border-[var(--color-danger)]/30 text-[var(--color-danger)] rounded-lg hover:bg-[var(--color-danger)]/30 hover:border-[var(--color-danger)]/60 transition-colors"
-            >
-              <Trash2 size={20} />
+            <Button variant="danger" size="sm" className={iconButton} onClick={handleDeleteBox} title="Delete this empty box" aria-label="Delete current empty box">
+              <Trash2 size={16} />
             </Button>
           )}
         </div>
-      </Card>
 
-      {/* 2. Management Controls Bar (Sorting, Wallpapers, Multi-Select) or Slim Toolbars */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="action" size="sm" onClick={() => setShowSortWizard(true)}>
+            <ArrowUpDown size={14} /> Sort
+          </Button>
+          <Button variant="action" size="sm" onClick={handleOpenWallpaperDesigner}>
+            <Paintbrush size={14} /> Wallpaper
+          </Button>
+          <Button variant="action" size="sm" onClick={group.toggleActive} aria-pressed={group.active}
+            className={group.active ? '!border-[var(--color-primary)]' : ''}>
+            <Copy size={14} /> {group.active ? 'Cancel select' : 'Select'}
+          </Button>
+        </div>
+      </div>
+
+      {/* 2. Tool bars (one at a time) */}
       {paintbrushActive ? (
         <PCBoxPaintbrushToolbar
           paintbrushActive={paintbrushActive}
@@ -420,182 +507,47 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
           onCancel={() => setShowSortWizard(false)}
           onSort={handleExecuteSortWizard}
         />
-      ) : (
-        <Card variant="surface" padding="sm" className="flex flex-wrap items-center justify-between gap-3 shrink-0 py-2.5 px-4">
-          {/* Sort and Wallpaper Designer launchers */}
-          <div className="flex items-center gap-2 flex-wrap">
-            {/* Sorting Wizard Trigger */}
-            <Button
-              variant="action"
-              size="sm"
-              onClick={() => setShowSortWizard(true)}
-              className="h-8 px-3 text-xs flex items-center gap-1.5 border border-[var(--border-subtle)] rounded-lg hover:bg-[var(--bg-raised)] bg-[var(--bg-surface)] font-bold text-[var(--text-core)] cursor-pointer"
-            >
-              <ArrowUpDown size={12} className="text-[var(--color-primary)]" />
-              Sort Wizard
-            </Button>
+      ) : null}
 
-            {/* Wallpaper Designer Trigger */}
-            <Button
-              variant="action"
-              size="sm"
-              onClick={handleOpenWallpaperDesigner}
-              className="h-8 px-3 text-xs flex items-center gap-1.5 border border-[var(--border-subtle)] rounded-lg hover:bg-[var(--bg-raised)] bg-[var(--bg-surface)] font-bold text-[var(--text-core)] cursor-pointer"
-            >
-              <Paintbrush size={12} className="text-[var(--color-primary)]" />
-              Wallpaper Designer
-            </Button>
-          </div>
-
-          {/* Multi-Select Toggle */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={group.toggleActive}
-            className={`h-8 px-3 text-xs uppercase font-black tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${group.active ? '!bg-[var(--color-primary)]/20 !border-[var(--color-primary)] !text-[var(--color-primary)] shadow-[var(--shadow-card)]' : 'opacity-70 hover:opacity-100'}`}
-          >
-            <Copy size={12} /> {group.active ? 'Cancel Multi' : 'Select Group'}
-          </Button>
-        </Card>
-      )}
-
-      {/* 3. Main Grid Panel (Custom Wallpaper Styles) */}
-      <Card variant="panel"
-        padding="md"
-        className={`flex-1 overflow-y-auto transition-all duration-300 relative border-2 ${activeColor.bgClass} ${getStyleEffectClass(previewStyleId, previewColorId)}`} elevation={1}>
-        {/* Dynamic Texture Overlay Grid */}
+      {/* 3. The box: the wallpaper is a flat tint with an optional texture */}
+      <div
+        data-testid="pc-box-grid"
+        className={`relative rounded-card border p-card-sm transition-colors duration-300 ${activeColor.bgClass} ${boxStyleClass}`}
+      >
         {previewTextureId !== 'none' && (
-          <div
-            className="absolute inset-0 pointer-events-none opacity-40 transition-all duration-300 z-0"
-            style={getTextureStyle(previewTextureId, previewColorId)}
-          ></div>
+          <div className="absolute inset-0 rounded-card pointer-events-none opacity-60" style={textureStyle(previewTextureId, previewColorId)} />
         )}
+        {previewStyleId === 'cyber' && <Brackets size="w-4 h-4" />}
 
-        {/* Corner Neon Indicators for Cyber Style */}
-        {previewStyleId === 'cyber' && (
-          <div className="absolute inset-0 pointer-events-none z-10">
-            <div className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-inherit"></div>
-            <div className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-inherit"></div>
-            <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-inherit"></div>
-            <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-inherit"></div>
-          </div>
-        )}
-
-        <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2 relative z-10">
+        <div className="relative grid grid-cols-5 sm:grid-cols-6 gap-2">
           {slots.map((pokemonId, index) => {
             const p = pokemonId ? allPokemon.find(x => x.id === pokemonId) : null;
-            const isTarget = heldPokemon && !p;
-
-            const isHeld = heldPokemon?.pokemonId === pokemonId &&
-              p !== null &&
+            const isHeld = !!p && heldPokemon?.pokemonId === pokemonId &&
               heldPokemon?.origin?.type === 'BOX' &&
               heldPokemon?.origin?.boxId === currentBox.boxID;
-
-            const isSelected = group.selected.some(item => item.pokemonId === pokemonId);
-
-            const slotOverride = isCustomizing ? tempBoxDesign.slots?.[index] : boxWallpaperDesign.slots?.[index];
-
-            // Resolve background class for custom painted slot
-            const getSlotBgClass = () => {
-              if (slotOverride) {
-                const colorId = slotOverride.color;
-                if (colorId === 'default') return 'bg-[var(--bg-surface)]/25 border-[var(--border-subtle)]/60 backdrop-blur-sm shadow-inner';
-                if (colorId === 'red') return 'bg-gradient-to-br from-alert-950/50 to-alert-900/30 border-[var(--color-danger)]/40 backdrop-blur-sm text-[var(--color-danger)]';
-                if (colorId === 'green') return 'bg-gradient-to-br from-jade-950/50 to-leaf-950/30 border-[var(--color-success)]/40 backdrop-blur-sm text-[var(--color-success)]';
-                if (colorId === 'blue') return 'bg-gradient-to-br from-frost-950/50 to-ocean-950/30 border-frost-500/40 backdrop-blur-sm text-frost-100';
-                if (colorId === 'purple') return 'bg-gradient-to-br from-dusk-950/50 to-twilight-950/30 border-dusk-500/40 backdrop-blur-sm text-dusk-100';
-                if (colorId === 'pink') return 'bg-gradient-to-br from-arcane-950/50 to-orchid-950/30 border-orchid-500/40 backdrop-blur-sm text-orchid-100';
-                if (colorId === 'orange') return 'bg-gradient-to-br from-highlight-950/50 to-ember-950/30 border-ember-500/40 backdrop-blur-sm text-ember-100';
-              }
-              return p
-                ? 'bg-[var(--bg-surface)]/25 border-[var(--border-subtle)]/60 backdrop-blur-sm shadow-inner hover:border-[var(--color-primary)] hover:scale-105'
-                : 'bg-black/15 border-dashed border-[var(--border-subtle)]/40 hover:bg-black/25 hover:border-[var(--color-primary)]/40';
-            };
-
-            const slotBgClass = getSlotBgClass();
-            const slotBorderClass = slotOverride ? getStyleEffectClass(slotOverride.style, slotOverride.color) : '';
-            const paintbrushHoverClass = paintbrushActive ? 'hover:ring-2 hover:ring-arcane-400 hover:border-arcane-400 cursor-crosshair' : '';
-
+            const paint = isCustomizing ? tempBoxDesign.slots?.[index] : boxWallpaperDesign.slots?.[index];
             return (
-              <div
+              <BoxSlot
                 key={`box-slot-${index}`}
-                onClick={() => handleSlotClick('BOX', index)}
-                className={`
-                  w-full aspect-square rounded-xl border-2 cursor-pointer transition-all duration-200 relative group overflow-hidden ${slotBgClass} ${slotBorderClass} ${paintbrushHoverClass}
-                  ${isShuffling ? 'scale-[0.85] opacity-25 -rotate-2 duration-300' : 'scale-100 opacity-100'}
-                  ${isTarget ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 animate-pulse' : ''}
-                  ${isHeld ? 'opacity-30 ring-2 ring-star-400 border-star-400 scale-95' : ''}
-                  ${isSelected ? '!border-[var(--color-primary)] !ring-2 !ring-[var(--color-primary)] scale-[0.97] shadow-[var(--shadow-card)] !bg-gradient-to-br !from-ocean-950/20 !to-dusk-950/20' : ''}
-                `}
-              >
-                {/* Slot custom texture pattern */}
-                {slotOverride && slotOverride.texture !== 'none' && (
-                  <div
-                    className="absolute inset-0 pointer-events-none opacity-40 z-0 rounded-xl"
-                    style={getTextureStyle(slotOverride.texture, slotOverride.color)}
-                  ></div>
-                )}
-
-                {/* Corner indicators for cyber style inside custom slots */}
-                {slotOverride?.style === 'cyber' && (
-                  <div className="absolute inset-0 pointer-events-none z-10 border-inherit rounded-xl">
-                    <div className="absolute top-1 left-1 w-2 h-2 border-t border-l border-inherit"></div>
-                    <div className="absolute top-1 right-1 w-2 h-2 border-t border-r border-inherit"></div>
-                    <div className="absolute bottom-1 left-1 w-2 h-2 border-b border-l border-inherit"></div>
-                    <div className="absolute bottom-1 right-1 w-2 h-2 border-b border-r border-inherit"></div>
-                  </div>
-                )}
-
-                {/* Custom Slot Corner Badge */}
-                {slotOverride?.badge && slotOverride.badge !== 'none' && (
-                  <div
-                    className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 backdrop-blur-md flex items-center justify-center text-xs shadow-md border border-white/20 z-20"
-                    title={`Slot Tag: ${slotOverride.badge}`}
-                  >
-                    {slotOverride.badge === 'star' && '⭐'}
-                    {slotOverride.badge === 'heart' && '❤️'}
-                    {slotOverride.badge === 'skull' && '💀'}
-                    {slotOverride.badge === 'trophy' && '🏆'}
-                  </div>
-                )}
-
-                <div className="absolute inset-0 flex items-center justify-center p-1 z-10">
-                  {p && (
-                    <Sprite
-                      url={p.sprite_url}
-                      name={p.name}
-                      isShiny={p.is_shiny}
-                      gender={p.gender as any}
-                      isFainted={p.current_hp === 0}
-                      sprites={p.sprites}
-                      slot="tile"
-                    />
-                  )}
-                  {p?.held_item_id && (
-                    <div className="absolute bottom-1 right-1 w-2.5 h-2.5 bg-[var(--color-primary)] rounded-full border border-[var(--bg-surface)] shadow-md animate-pulse" title="Holding Item" />
-                  )}
-                </div>
-
-                {/* Selection Checkbox Overlay */}
-                {group.active && p && (
-                  <div className={`absolute top-1 left-1 w-4 h-4 rounded border flex items-center justify-center transition-all z-20 ${isSelected ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)] shadow-md scale-105' : 'bg-black/40 border-white/20'}`}>
-                    {isSelected && <Check size={10} className="stroke-[4px]" />}
-                  </div>
-                )}
-
-                {/* Active Group Placement Indicator on Empty Slots */}
-                {group.active && !p && group.selected.length > 0 && (
-                  <div className="absolute inset-0 bg-[var(--color-primary)]/10 border-2 border-dashed border-[var(--color-primary)]/40 rounded-xl opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all shadow-[var(--shadow-card)] z-20">
-                    <ArrowDown size={14} className="text-[var(--color-primary)] animate-bounce" />
-                  </div>
-                )}
-              </div>
+                pokemon={p}
+                target={!!heldPokemon && !p}
+                held={isHeld}
+                selected={!!pokemonId && group.selected.some(item => item.pokemonId === pokemonId)}
+                paint={paint as SlotPaint | undefined}
+                painting={paintbrushActive}
+                shuffling={isShuffling}
+                groupActive={group.active}
+                groupHasSelection={group.selected.length > 0}
+                draggable={canDrag && !!p}
+                onActivate={() => handleSlotClick('BOX', index)}
+                {...slotDrag('BOX', index)}
+              />
             );
           })}
         </div>
-      </Card>
+      </div>
 
-      {/* 4. Sliding Group Operations Action Bar */}
+      {/* 4. Group actions */}
       {group.active && group.selected.length > 0 && (
         <PCBoxGroupBar
           count={group.selected.length}
@@ -607,45 +559,38 @@ export const PCBoxGrid: React.FC<PCBoxGridProps> = ({ trainer, allPokemon, onTra
         />
       )}
 
-      {/* 5. Active Party Row */}
-      <Card variant="surface" padding="sm" className="shrink-0 mt-2">
-        <Typography variant="label" className="mb-2 block text-center uppercase tracking-widest text-[10px] font-bold text-[var(--text-subtle)]">Active Roster</Typography>
-        <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2">
+      {/* 5. The party, as the same cells */}
+      <section>
+        <SectionHeader
+          as="h3"
+          title="Party"
+          count={`${(trainer.active_party || []).filter(Boolean).length} of 6`}
+          actions={<Typography component="span" className="text-meta text-[var(--text-subtle)] max-sm:hidden">{heldPokemon ? 'Tap a slot to place it' : 'Drag between box and party'}</Typography>}
+          className="mb-2"
+        />
+        <div className="grid grid-cols-6 gap-2">
           {Array.from({ length: 6 }).map((_, index) => {
             const pokemonId = trainer.active_party?.[index];
             const p = pokemonId ? allPokemon.find(x => x.id === pokemonId) : null;
-            const isTarget = heldPokemon && !p;
-            const isHeld = heldPokemon?.pokemonId === pokemonId && p !== null && heldPokemon.origin.type === 'ROSTER';
-
             return (
-              <div
+              <BoxSlot
                 key={`party-slot-${index}`}
-                onClick={() => handleSlotClick('ROSTER', index)}
-                className={`
-                        w-full aspect-square rounded-xl border-2 cursor-pointer transition-all duration-200 relative hover:scale-105
-                        ${p ? 'bg-[var(--bg-panel)] border-[var(--border-subtle)] hover:border-[var(--color-primary)] shadow-lg' : 'bg-black/10 border-dashed border-[var(--border-subtle)] hover:border-[var(--color-primary)]'}
-                        ${isTarget ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/20 animate-pulse' : ''}
-                        ${isHeld ? 'opacity-30 ring-2 ring-star-400 border-star-400 scale-95' : ''}
-                      `}
-              >
-                <div className="absolute inset-0 flex items-center justify-center p-1">
-                  {p && (
-                    <Sprite
-                      url={p.sprite_url}
-                      name={p.name}
-                      isShiny={p.is_shiny}
-                      gender={p.gender as any}
-                      isFainted={p.current_hp === 0}
-                      sprites={p.sprites}
-                      slot="tile"
-                    />
-                  )}
-                </div>
-              </div>
+                pokemon={p}
+                target={!!heldPokemon && !p}
+                held={!!p && heldPokemon?.pokemonId === pokemonId && heldPokemon?.origin?.type === 'ROSTER'}
+                selected={false}
+                painting={false}
+                shuffling={false}
+                groupActive={false}
+                groupHasSelection={false}
+                draggable={canDrag && !!p}
+                onActivate={() => handleSlotClick('ROSTER', index)}
+                {...slotDrag('ROSTER', index)}
+              />
             );
           })}
         </div>
-      </Card>
+      </section>
 
     </div>
   );

@@ -1,15 +1,27 @@
+// Box wallpapers are flat tints (SYSTEM.md §1: no gradients or blur), so they read in light and dark modes.
 export const BASE_COLORS = [
-  { id: 'default', label: 'Default Theme', bgClass: 'bg-[var(--bg-panel)] border-[var(--border-subtle)] text-[var(--text-core)]' },
-  { id: 'red', label: 'Magma Red', bgClass: 'bg-gradient-to-br from-alert-950/80 to-alert-900/60 border-[var(--color-danger)]/40 text-[var(--color-danger)]' },
-  { id: 'green', label: 'Forest Green', bgClass: 'bg-gradient-to-br from-jade-950/80 to-leaf-950/60 border-[var(--color-success)]/40 text-[var(--color-success)]' },
-  { id: 'blue', label: 'Ocean Blue', bgClass: 'bg-gradient-to-br from-frost-950/80 to-ocean-950/60 border-frost-700/40 text-frost-100' },
-  { id: 'purple', label: 'Misty Purple', bgClass: 'bg-gradient-to-br from-dusk-950/80 to-twilight-950/60 border-dusk-700/40 text-dusk-100' },
-  { id: 'pink', label: 'Cyber Pink', bgClass: 'bg-gradient-to-br from-arcane-950/90 to-orchid-950/80 border-orchid-600/40 text-orchid-100' },
-  { id: 'orange', label: 'Amber Orange', bgClass: 'bg-gradient-to-br from-highlight-950/80 to-ember-950/60 border-ember-700/40 text-ember-100' }
+  { id: 'default', label: 'Default Theme', bgClass: 'bg-[var(--bg-surface)] border-[var(--border-subtle)]' },
+  { id: 'red', label: 'Magma Red', bgClass: 'bg-alert-500/10 border-alert-500/40' },
+  { id: 'green', label: 'Forest Green', bgClass: 'bg-leaf-500/10 border-leaf-500/40' },
+  { id: 'blue', label: 'Ocean Blue', bgClass: 'bg-frost-500/10 border-frost-500/40' },
+  { id: 'purple', label: 'Misty Purple', bgClass: 'bg-dusk-500/10 border-dusk-500/40' },
+  { id: 'pink', label: 'Cyber Pink', bgClass: 'bg-orchid-500/10 border-orchid-500/40' },
+  { id: 'orange', label: 'Amber Orange', bgClass: 'bg-ember-500/10 border-ember-500/40' }
 ];
 
+/** A painted slot: a stronger tint of the hue; the border/ring carry the Outer Glow and Cyber styles. */
+export const SLOT_COLORS: Record<string, { bg: string; border: string; ring: string }> = {
+  default: { bg: 'bg-[var(--bg-panel)]', border: 'border-[var(--text-subtle)]', ring: 'ring-[var(--text-subtle)]/40' },
+  red: { bg: 'bg-alert-500/20', border: 'border-alert-500/70', ring: 'ring-alert-500/40' },
+  green: { bg: 'bg-leaf-500/20', border: 'border-leaf-500/70', ring: 'ring-leaf-500/40' },
+  blue: { bg: 'bg-frost-500/20', border: 'border-frost-500/70', ring: 'ring-frost-500/40' },
+  purple: { bg: 'bg-dusk-500/20', border: 'border-dusk-500/70', ring: 'ring-dusk-500/40' },
+  pink: { bg: 'bg-orchid-500/20', border: 'border-orchid-500/70', ring: 'ring-orchid-500/40' },
+  orange: { bg: 'bg-ember-500/20', border: 'border-ember-500/70', ring: 'ring-ember-500/40' },
+};
+
 export const TEXTURE_PATTERNS = [
-  { id: 'none', label: 'Plain Gradient' },
+  { id: 'none', label: 'None' },
   { id: 'dots', label: 'Retro Dots' },
   { id: 'stripes', label: 'Retro Scanlines' },
   { id: 'grid', label: 'Synthwave Grid' }
@@ -18,5 +30,5 @@ export const TEXTURE_PATTERNS = [
 export const STYLE_EFFECTS = [
   { id: 'solid', label: 'Clean Border' },
   { id: 'glow', label: 'Outer Glow' },
-  { id: 'cyber', label: 'Glowing Cyber Brackets' }
+  { id: 'cyber', label: 'Cyber Brackets' }
 ];
