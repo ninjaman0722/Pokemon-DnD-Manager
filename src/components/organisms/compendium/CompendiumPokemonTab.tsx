@@ -1,8 +1,11 @@
 import React from 'react';
-import { ArrowLeftRight } from 'lucide-react';
+import { ArrowLeftRight, SearchX } from 'lucide-react';
+import { BanToggles } from './CompendiumEntryParts';
 import { TypeBadge } from '../../atoms/TypeBadge';
 import { Typography } from '../../atoms/Typography';
 import { Sprite } from '../../atoms/PokemonSprite';
+import { Card } from '../../atoms/Card';
+import { Tag } from '../../atoms/Tag';
 
 interface PokemonItem {
   id: number;
@@ -36,89 +39,61 @@ export const CompendiumPokemonTab: React.FC<CompendiumPokemonTabProps> = ({
 }) => {
   if (filteredPokemon.length === 0) {
     return (
-      <div className="py-16 text-center bg-[var(--bg-panel)] rounded-3xl border border-[var(--border-subtle)] my-8">
-        <Typography variant="h3" className="font-bold text-xl text-[var(--text-core)] mb-2">No Pokémon Found</Typography>
-        <Typography variant="body" className="text-sm text-[var(--text-subtle)]">
-          No Pokémon found matching current search queries.
-        </Typography>
-      </div>
+      <Card variant="panel" padding="lg" className="flex items-center gap-3">
+        <SearchX size={24} className="text-[var(--text-subtle)] shrink-0" />
+        <Typography component="p" className="text-body text-[var(--text-subtle)]">No Pokémon match this search.</Typography>
+      </Card>
     );
   }
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4">
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 auto-rows-fr">
       {filteredPokemon.map((mon) => {
         const isBanned = mon.teamBlocked || mon.wildBlocked;
         const isSelected = selectedEntityId === mon.slug;
-        const idStr = mon.isCustom ? 'CUST' : mon.id.toString().padStart(3, '0');
+        const idStr = mon.isCustom ? 'Custom' : `#${mon.id.toString().padStart(3, '0')}`;
         const spriteUrl = mon.sprite || (mon.isCustom ? 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png' : `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${mon.id}.png`);
-        
-        return (
-          <button 
-            key={mon.slug} 
-            onClick={() => handleSelectEntity(mon.slug, 'pokemon')}
-            className={`group flex flex-col items-center p-4 rounded-3xl bg-[var(--bg-panel)] border text-center transition-all hover:bg-[var(--bg-raised)] hover:-translate-y-1 relative overflow-hidden min-h-40 ${isSelected ? 'border-[var(--color-primary)] shadow-md ring-1 ring-[var(--color-primary)]' : 'border-[var(--border-subtle)]'} ${isBanned ? 'opacity-60' : ''}`}
-          >
-            <div className="absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-500 bg-[radial-gradient(ellipse_at_center,_var(--text-core)_0%,_transparent_70%)] pointer-events-none"></div>
-            
-            {/* Compare Button */}
-            <button 
-              type="button"
-              aria-label="Compare"
-              onClick={(e) => { 
-                e.stopPropagation(); 
-                if (onToggleCompare) {
-                  onToggleCompare({ id: String(mon.id), name: mon.name, slug: mon.slug });
-                }
-                if (onOpenCompareTab) {
-                  onOpenCompareTab();
-                }
-              }} 
-              className="absolute top-3 right-3 p-2 rounded-full after:absolute after:-inset-1.5 after:content-[''] border transition-colors cursor-pointer z-10 bg-[var(--bg-surface)] text-[var(--text-subtle)] border-[var(--border-subtle)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-core)]" 
-              title="Compare"
-            >
-               <ArrowLeftRight size={14} />
-            </button>
 
-            <Sprite slot="tile" url={spriteUrl} name={mon.name} className="mb-2 relative z-10" />
-            
-            <Typography variant="caption" className="text-[10px] font-bold text-[var(--text-subtle)] mb-1">
-              #{idStr}
-            </Typography>
-            
-            <Typography variant="body" className="text-sm sm:text-base font-bold text-[var(--text-core)] mb-3 truncate w-full">
-              {mon.name}
-            </Typography>
-            
-            <div className="flex flex-wrap justify-center gap-1.5 mt-auto">
-              {(mon.types || []).map(t => <TypeBadge key={t} type={t} />)}
+        return (
+          <div
+            key={mon.slug}
+            role="button"
+            tabIndex={0}
+            onClick={() => handleSelectEntity(mon.slug, 'pokemon')}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSelectEntity(mon.slug, 'pokemon'); } }}
+            className={`relative flex flex-col gap-2 p-card-sm rounded-card border cursor-pointer transition-colors ${isSelected ? 'bg-[var(--bg-raised)] border-[var(--color-primary)]' : 'bg-[var(--bg-panel)] border-[var(--border-subtle)] hover:bg-[var(--bg-raised)]'}`}
+          >
+            <div className="flex items-center justify-between gap-2 h-5">
+              <Typography component="span" className="text-meta tabular-nums text-[var(--text-subtle)]">{idStr}</Typography>
+              <button
+                type="button"
+                aria-label={`Compare ${mon.name}`}
+                title="Compare"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onToggleCompare) onToggleCompare({ id: String(mon.id), name: mon.name, slug: mon.slug });
+                  if (onOpenCompareTab) onOpenCompareTab();
+                }}
+                className="relative -mr-1 size-8 flex items-center justify-center rounded-control text-[var(--text-subtle)] hover:text-[var(--text-core)] hover:bg-[var(--bg-raised)] cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
+              >
+                <ArrowLeftRight size={14} />
+              </button>
             </div>
 
-            {isBanned && (
-              <Typography component="span" className="mt-2 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--color-danger)] text-white shadow-sm">
-                Banned by DM
-              </Typography>
-            )}
+            <div className={`flex items-center justify-center h-28 ${isBanned ? 'opacity-50' : ''}`}>
+              <Sprite slot="tile" url={spriteUrl} name={mon.name} />
+            </div>
 
-            {isDM && (
-               <div className="absolute top-3 left-3 flex flex-col gap-1 z-20">
-                  <div 
-                    onClick={(e) => { e.stopPropagation(); handleToggleBlacklist(mon.slug, 'team'); }}
-                    className={`w-6 h-6 rounded-full flex items-center justify-center border text-[10px] font-bold shadow-sm transition-colors ${mon.teamBlocked ? 'bg-[var(--color-danger)] text-white border-[var(--color-danger)]' : 'bg-[var(--bg-surface)] text-[var(--text-subtle)] border-[var(--border-subtle)] hover:border-[var(--color-danger)] hover:text-[var(--color-danger)]'}`}
-                    title="Ban from Player Teams"
-                  >
-                    <Typography component="span">T</Typography>
-                  </div>
-                  <div 
-                    onClick={(e) => { e.stopPropagation(); handleToggleBlacklist(mon.slug, 'wild'); }}
-                    className={`w-6 h-6 rounded-full flex items-center justify-center border text-[10px] font-bold shadow-sm transition-colors ${mon.wildBlocked ? 'bg-[var(--color-warning)] text-[var(--bg-surface)] border-[var(--color-warning)]' : 'bg-[var(--bg-surface)] text-[var(--text-subtle)] border-[var(--border-subtle)] hover:border-[var(--color-warning)] hover:text-[var(--color-warning)]'}`}
-                    title="Ban from Wild Encounters"
-                  >
-                    <Typography component="span">W</Typography>
-                  </div>
-               </div>
-            )}
-          </button>
+            <div className="min-w-0">
+              <Typography component="span" className="block text-card text-[var(--text-core)] truncate" title={mon.name}>{mon.name}</Typography>
+              <div className="flex flex-wrap items-center gap-1 mt-1 min-h-5">
+                {(mon.types || []).map(t => <TypeBadge key={t} type={t} size="sm" />)}
+                {isBanned && <Tag className="text-[var(--color-danger)]">Banned by DM</Tag>}
+              </div>
+            </div>
+
+            {isDM && <BanToggles className="mt-auto" teamBlocked={mon.teamBlocked} wildBlocked={mon.wildBlocked} onToggle={(k) => handleToggleBlacklist(mon.slug, k)} />}
+          </div>
         );
       })}
     </div>

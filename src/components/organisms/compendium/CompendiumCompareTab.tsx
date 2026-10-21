@@ -4,7 +4,7 @@ import { Typography } from '../../atoms/Typography';
 import { Button } from '../../atoms/Button';
 import { Select } from '../../atoms/Select';
 import { fetchPokemonData } from '../../../utils/pokeApi/pokemon';
-import { Trash2 } from 'lucide-react';
+import { Trash2, ArrowLeftRight } from 'lucide-react';
 import { TypeBadge } from '../../atoms/TypeBadge';
 import { Sprite } from '../../atoms/PokemonSprite';
 
@@ -214,9 +214,9 @@ export const CompendiumCompareTab: React.FC<CompendiumCompareTabProps> = ({
             <Typography variant="body" color="subtle" className="animate-pulse">Loading comparison matrix...</Typography>
           </div>
         ) : loadedPokemon.length === 0 ? (
-          <div className="text-center py-20 bg-black/10 rounded-3xl border border-[var(--border-subtle)]">
-            <Typography variant="body" color="subtle" className="italic mb-2">No Pokémon selected for comparison.</Typography>
-            <Typography variant="caption" color="subtle">Use the dropdowns above or go to the Pokedex tab to choose Pokémon to compare.</Typography>
+          <div className="flex items-center gap-3 p-card rounded-card bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+            <ArrowLeftRight size={24} className="text-[var(--text-subtle)] shrink-0" />
+            <Typography component="p" className="text-body text-[var(--text-subtle)]">No Pokémon to compare yet. Pick up to four above, or use Compare on a Pokémon card.</Typography>
           </div>
         ) : (
           <div className="overflow-x-auto pb-4 scrollbar-thin">
@@ -260,7 +260,7 @@ export const CompendiumCompareTab: React.FC<CompendiumCompareTabProps> = ({
                 {/* Biology Details */}
                 <tr className="border-b border-[var(--border-subtle)] bg-black/10">
                   <td colSpan={5} className="p-4 font-bold">
-                    <Typography variant="body" className="font-extrabold text-xs tracking-wider uppercase">Biology Details</Typography>
+                    <Typography variant="label" className="!mb-0">Biology</Typography>
                   </td>
                 </tr>
                 <tr className="border-b border-[var(--border-subtle)] bg-black/5">

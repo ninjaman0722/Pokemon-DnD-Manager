@@ -46,7 +46,7 @@ describe('Compendium type colours', () => {
       const superEffective = screen.getByText('Super Effective (2x Damage)').parentElement!;
       const names = Array.from(superEffective.querySelectorAll('.flex-wrap > span')).map(el => el.textContent);
       expect(names).toEqual(['Grass', 'Ice', 'Bug', 'Steel', 'Shadow']);
-      fireEvent.change(screen.getAllByRole('combobox')[1], { target: { value: 'Shadow' } });
+      fireEvent.change(screen.getByRole('combobox', { name: 'Primary type' }), { target: { value: 'Shadow' } });
       expect(screen.getByText(/Defending as Shadow/)).toBeTruthy();
     } finally {
       delete TypeEffectiveness['shadow'];

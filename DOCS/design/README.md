@@ -66,9 +66,9 @@ Done:
 - Player battle (3804edf)
 - Drag fix: the dragged sprite floated cells away from the cursor (a181eae)
 - PC box: slots are `BoxSlot` cells (filled = panel well with the tile sprite, empty = quiet dashed outline, selection and drop targets = primary border); box header is a rename button plus prev / next / add icon buttons; Sort / Wallpaper / Select are one row of secondary buttons; the sort, wallpaper and paintbrush bars share `molecules/PCBoxToolbar` (labelled selects, Cancel + one primary action, a 44px Reset menu); wallpapers and painted slots are flat tints (no gradients, blur or shadows), badges are lucide icons, not emoji; the party strip is a SectionHeader plus the same cells; native drag between box and party (same handler as tap-to-move)
+- Compendium: PageHeader (no emoji; back icon = the old Exit) and the underline Tabs (sentence case, no shadowed uppercase pills); Filters panel with a segmented Source control and labelled selects; the Types picker uses TypeBadge buttons; the DM note is a quiet well (no rail). Pokémon cards are fixed-structure tiles (meta row, tile sprite, name, types) with labelled 44px Team ban / Wild ban toggles instead of 22px T/W circles; Items / Moves / Abilities share `EntryRow` + `BanToggles` (the toggles were clickable divs nested in a button, unreachable by keyboard). Detail drawer: flat header (back, name, cry, # / genus / types), hero sprite well (`slot="hero"` filling it), underline Tabs, label/value grid, flat evolution tree, learnset rows with Tags, DM overrides as wells. Conditions / Environments / Types / Compare / Moderation use SectionHeader, panels and Tags. Fixes: the Types tab's unwired "Move Category" select is gone; Moves no longer badge every move as Normal when its type isn't loaded
 
 Next:
-- Compendium
 - Homebrew forges (Move, Ability, Item, Type, Condition Clinic, Environment, Trainer Skill, Bestiary steps, rule builder)
 - Player views (trainer sheet, own Pokémon, inventory, PC, compendium as a player)
 - Battle Setup, Home, Settings, catch screen, evolution wizard, Add/Edit Pokémon modals

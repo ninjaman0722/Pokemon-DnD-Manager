@@ -461,20 +461,20 @@ describe('Compendium E2E Suite', () => {
     
     it('T1.1: Dashboard renders the navigation tabs correctly', () => {
       render(<Compendium />);
-      expect(screen.getByRole('button', { name: /Pokémon/i })).toBeDefined();
-      expect(screen.getByRole('button', { name: /Compare/i })).toBeDefined();
-      expect(screen.getByRole('button', { name: /Items/i })).toBeDefined();
-      expect(screen.getByRole('button', { name: /Moves/i })).toBeDefined();
-      expect(screen.getByRole('button', { name: /Abilities/i })).toBeDefined();
-      expect(screen.getByRole('button', { name: /Conditions/i })).toBeDefined();
-      expect(screen.getByRole('button', { name: /Types/i })).toBeDefined();
-      expect(screen.getByRole('button', { name: /Environments/i })).toBeDefined();
+      expect(screen.getByRole('tab', { name: /Pokémon/i })).toBeDefined();
+      expect(screen.getByRole('tab', { name: /Compare/i })).toBeDefined();
+      expect(screen.getByRole('tab', { name: /Items/i })).toBeDefined();
+      expect(screen.getByRole('tab', { name: /Moves/i })).toBeDefined();
+      expect(screen.getByRole('tab', { name: /Abilities/i })).toBeDefined();
+      expect(screen.getByRole('tab', { name: /Conditions/i })).toBeDefined();
+      expect(screen.getByRole('tab', { name: /Types/i })).toBeDefined();
+      expect(screen.getByRole('tab', { name: /Environments/i })).toBeDefined();
     });
 
     it('T1.2: Clicking the "Items" tab shows the list of campaign items correctly', async () => {
       render(<Compendium />);
       await screen.findByText('Bulbasaur'); // Wait for lists to load
-      fireEvent.click(screen.getByRole('button', { name: /Items/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Items/i }));
       await waitFor(() => {
         expect(screen.getByText('Poke Ball')).toBeDefined();
       });
@@ -483,7 +483,7 @@ describe('Compendium E2E Suite', () => {
     it('T1.3: Clicking the "Moves" tab shows the list of moves correctly', async () => {
       render(<Compendium />);
       await screen.findByText('Bulbasaur'); // Wait for lists to load
-      fireEvent.click(screen.getByRole('button', { name: /Moves/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Moves/i }));
       await waitFor(() => {
         expect(screen.getByText('Tackle')).toBeDefined();
       });
@@ -492,7 +492,7 @@ describe('Compendium E2E Suite', () => {
     it('T1.4: Clicking the "Abilities" tab shows the list of abilities correctly', async () => {
       render(<Compendium />);
       await screen.findByText('Bulbasaur'); // Wait for lists to load
-      fireEvent.click(screen.getByRole('button', { name: /Abilities/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Abilities/i }));
       await waitFor(() => {
         expect(screen.getByText('Custom Ability')).toBeDefined();
       });
@@ -501,7 +501,7 @@ describe('Compendium E2E Suite', () => {
     it('T1.5: Clicking the "Weather" tab displays active campaign weather info and rules', async () => {
       render(<Compendium />);
       await screen.findByText('Bulbasaur'); // Wait for lists to load
-      fireEvent.click(screen.getByRole('button', { name: /Environments/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Environments/i }));
       await waitFor(() => {
         expect(screen.getByText('Weather Environments')).toBeDefined();
       });
@@ -520,7 +520,7 @@ describe('Compendium E2E Suite', () => {
       render(<Compendium />);
       const card = await screen.findByText('Bulbasaur');
       fireEvent.click(card);
-      const statsTab = await screen.findByText('stats');
+      const statsTab = await screen.findByText('Stats');
       fireEvent.click(statsTab);
       await waitFor(() => {
         expect(screen.getByText(/hp/i)).toBeDefined();
@@ -555,7 +555,7 @@ describe('Compendium E2E Suite', () => {
       render(<Compendium />);
       await screen.findByText('Bulbasaur');
       // Switch to Items Tab and click Item
-      fireEvent.click(screen.getByRole('button', { name: /Items/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Items/i }));
       const itemCard = await screen.findByText('Poke Ball');
       fireEvent.click(itemCard);
       await waitFor(() => {
@@ -565,38 +565,38 @@ describe('Compendium E2E Suite', () => {
 
     it('T1.11: Type calculator interface displays a list of standard Pokémon types to select', async () => {
       render(<Compendium />);
-      fireEvent.click(screen.getByRole('button', { name: /Types/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Types/i }));
       
       await waitFor(() => {
-        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(3);
+        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(2);
       });
-      expect(screen.getByText(/Matchups & Defense Calculator/i)).toBeDefined();
+      expect(screen.getByText(/Matchups and defence/i)).toBeDefined();
     });
 
     it('T1.12: Selecting a single attacking type displays its offensive multipliers', async () => {
       render(<Compendium />);
-      fireEvent.click(screen.getByRole('button', { name: /Types/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Types/i }));
       
       await waitFor(() => {
-        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(3);
+        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(2);
       });
       const comboboxes = screen.getAllByRole('combobox');
       fireEvent.change(comboboxes[0], { target: { value: 'Fire' } });
       await waitFor(() => {
-        expect(screen.getByText(/Offensive: Attacking as/i)).toBeDefined();
+        expect(screen.getByText(/Attacking as/i)).toBeDefined();
       });
     });
 
     it('T1.13: Selecting dual defending types calculates combined defensive type multipliers correctly', async () => {
       render(<Compendium />);
-      fireEvent.click(screen.getByRole('button', { name: /Types/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Types/i }));
       
       await waitFor(() => {
-        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(3);
+        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(2);
       });
       const comboboxes = screen.getAllByRole('combobox');
-      fireEvent.change(comboboxes[1], { target: { value: 'Dragon' } });
-      fireEvent.change(comboboxes[2], { target: { value: 'Ground' } });
+      fireEvent.change(comboboxes[0], { target: { value: 'Dragon' } });
+      fireEvent.change(comboboxes[1], { target: { value: 'Ground' } });
       await waitFor(() => {
         expect(screen.getAllByText('Ice').length).toBeGreaterThan(0);
       });
@@ -604,26 +604,26 @@ describe('Compendium E2E Suite', () => {
 
     it('T1.14: Reset button clears active selections and returns calculator to initial state', async () => {
       render(<Compendium />);
-      fireEvent.click(screen.getByRole('button', { name: /Types/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Types/i }));
       
       await waitFor(() => {
-        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(3);
+        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(2);
       });
       const comboboxes = screen.getAllByRole('combobox');
-      fireEvent.change(comboboxes[1], { target: { value: 'Dragon' } });
+      fireEvent.change(comboboxes[0], { target: { value: 'Dragon' } });
       
       const resetBtn = screen.getByRole('button', { name: /Reset Calculator/i });
       fireEvent.click(resetBtn);
       
-      expect((comboboxes[1] as HTMLSelectElement).value).toBe('Normal');
+      expect((comboboxes[0] as HTMLSelectElement).value).toBe('Normal');
     });
 
     it('T1.15: Type calculator displays effectiveness badges matching standard type colors', async () => {
       render(<Compendium />);
-      fireEvent.click(screen.getByRole('button', { name: /Types/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Types/i }));
       
       await waitFor(() => {
-        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(3);
+        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(2);
       });
       expect(screen.getAllByText('Normal').length).toBeGreaterThan(0);
     });
@@ -686,7 +686,7 @@ describe('Compendium E2E Suite', () => {
       fireEvent.change(comboboxes[0], { target: { value: 'pikachu' } });
       fireEvent.change(comboboxes[1], { target: { value: 'eevee' } });
       await waitFor(() => {
-        expect(screen.getAllByText('Biology Details').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Biology').length).toBeGreaterThan(0);
       });
     });
 
@@ -712,7 +712,7 @@ describe('Compendium E2E Suite', () => {
       const card = await screen.findByText('Bulbasaur');
       fireEvent.click(card);
       await waitFor(() => {
-        const drawer = screen.getByText('DM Pokémon Config Override').closest('.relative') as HTMLElement;
+        const drawer = screen.getByText('DM overrides').closest('.relative') as HTMLElement;
         expect(within(drawer).getByRole('combobox')).toBeDefined();
       });
     });
@@ -722,36 +722,36 @@ describe('Compendium E2E Suite', () => {
       const card = await screen.findByText('Bulbasaur');
       fireEvent.click(card);
       await waitFor(() => {
-        expect(screen.getByText('Override Biomes / Habitats')).toBeDefined();
+        expect(screen.getByText('Biomes / habitats')).toBeDefined();
       });
     });
 
     it('T1.23: Item economics fields allow DMs to change cost and toggle shop availability status', async () => {
       render(<Compendium />);
       await screen.findByText('Bulbasaur');
-      fireEvent.click(screen.getByRole('button', { name: /Items/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Items/i }));
       const card = await screen.findByText('Poke Ball');
       fireEvent.click(card);
       await waitFor(() => {
-        expect(screen.getByText('DM Item Economics Override')).toBeDefined();
+        expect(screen.getByText('DM item economics')).toBeDefined();
       });
     });
 
     it('T1.24: Move restraints controls allow globally restricting a move', async () => {
       render(<Compendium />);
       await screen.findByText('Bulbasaur');
-      fireEvent.click(screen.getByRole('button', { name: /Moves/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Moves/i }));
       const card = await screen.findByText('Self Destruct');
       fireEvent.click(card);
       await waitFor(() => {
-        expect(screen.getByText('DM Move Restraint Override')).toBeDefined();
+        expect(screen.getByText('DM move restraints')).toBeDefined();
       });
     });
 
     it('T1.25: Campaign blacklist toggles are present and clickable for DMs', async () => {
       render(<Compendium />);
       await screen.findByText('Bulbasaur');
-      const teamToggle = screen.getAllByTitle('Ban from Player Teams')[0];
+      const teamToggle = screen.getAllByTitle('Ban from player teams')[0];
       fireEvent.click(teamToggle);
       await waitFor(() => {
         expect(mockCampaignData.blacklist['bulbasaur'].teamBlocked).toBe(true);
@@ -769,16 +769,16 @@ describe('Compendium E2E Suite', () => {
       const modBtn = screen.getByRole('button', { name: /Moderation Panel/i });
       fireEvent.click(modBtn);
       await waitFor(() => {
-        expect(screen.getByText('Moderation Summary')).toBeDefined();
+        expect(screen.getByText('Moderation summary')).toBeDefined();
       });
     });
 
     it('T1.27b: Escape closes the Moderation Panel drawer', async () => {
       render(<Compendium />);
       fireEvent.click(screen.getByRole('button', { name: /Moderation Panel/i }));
-      await waitFor(() => expect(screen.getByText('Moderation Summary')).toBeDefined());
+      await waitFor(() => expect(screen.getByText('Moderation summary')).toBeDefined());
       fireEvent.keyDown(window, { key: 'Escape' });
-      await waitFor(() => expect(screen.queryByText('Moderation Summary')).toBeNull());
+      await waitFor(() => expect(screen.queryByText('Moderation summary')).toBeNull());
     });
 
     it('T1.28: DMs can edit or remove a spawn rarity override from the moderation summary panel', async () => {
@@ -787,7 +787,7 @@ describe('Compendium E2E Suite', () => {
       const modBtn = screen.getByRole('button', { name: /Moderation Panel/i });
       fireEvent.click(modBtn);
       await waitFor(() => {
-        const modPanel = screen.getByText('Moderation Summary').closest('.w-full') as HTMLElement;
+        const modPanel = screen.getByText('Moderation summary').closest('.w-full') as HTMLElement;
         const row = within(modPanel).getAllByText('Pikachu')[0].closest('.flex-1')?.parentElement as HTMLElement;
         const trashBtn = within(row).getByRole('button');
         fireEvent.click(trashBtn);
@@ -800,7 +800,7 @@ describe('Compendium E2E Suite', () => {
       const modBtn = screen.getByRole('button', { name: /Moderation Panel/i });
       fireEvent.click(modBtn);
       await waitFor(() => {
-        const modPanel = screen.getByText('Moderation Summary').closest('.w-full') as HTMLElement;
+        const modPanel = screen.getByText('Moderation summary').closest('.w-full') as HTMLElement;
         const row = within(modPanel).getAllByText('Ultra Ball')[0].closest('.flex-1')?.parentElement as HTMLElement;
         const trashBtn = within(row).getByRole('button');
         fireEvent.click(trashBtn);
@@ -813,7 +813,7 @@ describe('Compendium E2E Suite', () => {
       const modBtn = screen.getByRole('button', { name: /Moderation Panel/i });
       fireEvent.click(modBtn);
       await waitFor(() => {
-        const modPanel = screen.getByText('Moderation Summary').closest('.w-full') as HTMLElement;
+        const modPanel = screen.getByText('Moderation summary').closest('.w-full') as HTMLElement;
         const row = within(modPanel).getAllByText('Self Destruct')[0].closest('.flex-1')?.parentElement as HTMLElement;
         const trashBtn = within(row).getByRole('button');
         fireEvent.click(trashBtn);
@@ -829,7 +829,7 @@ describe('Compendium E2E Suite', () => {
 
       render(<Compendium />);
       await waitFor(() => {
-        expect(screen.getByText('No Pokémon Found')).toBeDefined();
+        expect(screen.getByText('No Pokémon match this search.')).toBeDefined();
       });
     });
 
@@ -849,7 +849,7 @@ describe('Compendium E2E Suite', () => {
 
       render(<Compendium />);
       await screen.findByText('Bulbasaur');
-      fireEvent.click(screen.getByRole('button', { name: /Items/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Items/i }));
       await waitFor(() => {
         expect(screen.getByText('Item 0')).toBeDefined();
       });
@@ -858,8 +858,8 @@ describe('Compendium E2E Suite', () => {
     it('T2.4: Switching tabs rapidly does not result in race conditions', async () => {
       render(<Compendium />);
       await screen.findByText('Bulbasaur');
-      const pokemonBtn = screen.getByRole('button', { name: /Pokémon/i });
-      const itemsBtn = screen.getByRole('button', { name: /Items/i });
+      const pokemonBtn = screen.getByRole('tab', { name: /Pokémon/i });
+      const itemsBtn = screen.getByRole('tab', { name: /Items/i });
       fireEvent.click(itemsBtn);
       fireEvent.click(pokemonBtn);
       await waitFor(() => {
@@ -875,7 +875,7 @@ describe('Compendium E2E Suite', () => {
 
       await waitFor(() => {
         expect(screen.queryByText('Bulbasaur')).toBeNull();
-        expect(screen.getByText('No Pokémon Found')).toBeDefined();
+        expect(screen.getByText('No Pokémon match this search.')).toBeDefined();
       });
     });
 
@@ -893,10 +893,10 @@ describe('Compendium E2E Suite', () => {
       const card = await screen.findByText('Eevee');
       fireEvent.click(card);
       await waitFor(() => {
-        expect(screen.getAllByText('eevee').length).toBeGreaterThan(0);
-        expect(screen.getByText('vaporeon')).toBeDefined();
-        expect(screen.getByText('jolteon')).toBeDefined();
-        expect(screen.getByText('flareon')).toBeDefined();
+        expect(screen.getAllByText('Eevee').length).toBeGreaterThan(0);
+        expect(screen.getByText('Vaporeon')).toBeDefined();
+        expect(screen.getByText('Jolteon')).toBeDefined();
+        expect(screen.getByText('Flareon')).toBeDefined();
       });
     });
 
@@ -917,7 +917,7 @@ describe('Compendium E2E Suite', () => {
       const card = await screen.findByText('Supermon');
       fireEvent.click(card);
       
-      const drawerStatsBtn = await screen.findByRole('button', { name: /^stats$/i });
+      const drawerStatsBtn = await screen.findByRole('tab', { name: /^stats$/i });
       fireEvent.click(drawerStatsBtn);
 
       await waitFor(() => {
@@ -968,20 +968,20 @@ describe('Compendium E2E Suite', () => {
       
       await waitFor(() => {
         expect(screen.getByText('Evolution')).toBeDefined();
-        expect(screen.getByText('Lv. 0')).toBeDefined();
+        expect(screen.getByText('Lv 0')).toBeDefined();
       });
     });
 
     it('T2.11: Type immunity cancel out evaluates correctly (Ghost/Normal vs Fighting -> 0x)', async () => {
       render(<Compendium />);
-      fireEvent.click(screen.getByRole('button', { name: /Types/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Types/i }));
 
       await waitFor(() => {
-        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(3);
+        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(2);
       });
       const comboboxes = screen.getAllByRole('combobox');
-      fireEvent.change(comboboxes[1], { target: { value: 'Normal' } });
-      fireEvent.change(comboboxes[2], { target: { value: 'Ghost' } });
+      fireEvent.change(comboboxes[0], { target: { value: 'Normal' } });
+      fireEvent.change(comboboxes[1], { target: { value: 'Ghost' } });
 
       await waitFor(() => {
         const rows = screen.getAllByText('Fighting');
@@ -992,14 +992,14 @@ describe('Compendium E2E Suite', () => {
 
     it('T2.12: Identical dual types behave as single type', async () => {
       render(<Compendium />);
-      fireEvent.click(screen.getByRole('button', { name: /Types/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Types/i }));
 
       await waitFor(() => {
-        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(3);
+        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(2);
       });
       const comboboxes = screen.getAllByRole('combobox');
+      fireEvent.change(comboboxes[0], { target: { value: 'Fire' } });
       fireEvent.change(comboboxes[1], { target: { value: 'Fire' } });
-      fireEvent.change(comboboxes[2], { target: { value: 'Fire' } });
 
       await waitFor(() => {
         const rows = screen.getAllByText('Water');
@@ -1010,16 +1010,16 @@ describe('Compendium E2E Suite', () => {
 
     it('T2.13: Handles homebrew or invalid types gracefully in type calculator', async () => {
       render(<Compendium />);
-      fireEvent.click(screen.getByRole('button', { name: /Types/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Types/i }));
 
       await waitFor(() => {
-        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(3);
+        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(2);
       });
       const comboboxes = screen.getAllByRole('combobox');
       fireEvent.change(comboboxes[0], { target: { value: 'Homebrew' } });
       
       await waitFor(() => {
-        expect(screen.getByText(/Offensive: Attacking as/i)).toBeDefined();
+        expect(screen.getByText(/Attacking as/i)).toBeDefined();
       });
     });
 
@@ -1029,26 +1029,26 @@ describe('Compendium E2E Suite', () => {
       fireEvent(window, new Event('resize'));
 
       render(<Compendium />);
-      fireEvent.click(screen.getByRole('button', { name: /Types/i }));
-      expect(screen.getByText(/Matchups & Defense Calculator/i)).toBeDefined();
+      fireEvent.click(screen.getByRole('tab', { name: /Types/i }));
+      expect(screen.getByText(/Matchups and defence/i)).toBeDefined();
     });
 
     it('T2.15: Effectiveness grid does not crash on rapid selection changes', async () => {
       render(<Compendium />);
-      fireEvent.click(screen.getByRole('button', { name: /Types/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Types/i }));
 
       await waitFor(() => {
-        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(3);
+        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(2);
       });
       const comboboxes = screen.getAllByRole('combobox');
-      const def1 = comboboxes[1];
+      const def1 = comboboxes[0];
 
       fireEvent.change(def1, { target: { value: 'Fire' } });
       fireEvent.change(def1, { target: { value: 'Water' } });
       fireEvent.change(def1, { target: { value: 'Grass' } });
 
       await waitFor(() => {
-        expect(screen.getByText(/Defensive: Defending as/i)).toBeDefined();
+        expect(screen.getByText(/Defending as/i)).toBeDefined();
       });
     });
 
@@ -1183,11 +1183,11 @@ describe('Compendium E2E Suite', () => {
       fireEvent.click(card);
 
       await waitFor(() => {
-        const drawer = screen.getByText('DM Pokémon Config Override').closest('.relative') as HTMLElement;
+        const drawer = screen.getByText('DM overrides').closest('.relative') as HTMLElement;
         expect(within(drawer).getByRole('combobox')).toBeDefined();
       });
 
-      const drawer = screen.getByText('DM Pokémon Config Override').closest('.relative') as HTMLElement;
+      const drawer = screen.getByText('DM overrides').closest('.relative') as HTMLElement;
       const select = within(drawer).getByRole('combobox');
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       fireEvent.change(select, { target: { value: 'Epic' } });
@@ -1201,12 +1201,12 @@ describe('Compendium E2E Suite', () => {
     it('T2.23: Cost overrides are clamped to minimum 0', async () => {
       render(<Compendium />);
       await screen.findByText('Bulbasaur');
-      fireEvent.click(screen.getByRole('button', { name: /Items/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Items/i }));
       const itemCard = await screen.findByText('Poke Ball');
       fireEvent.click(itemCard);
 
       await waitFor(() => {
-        expect(screen.getByText('DM Item Economics Override')).toBeDefined();
+        expect(screen.getByText('DM item economics')).toBeDefined();
       });
 
       const costInput = screen.getByRole('spinbutton');
@@ -1224,16 +1224,16 @@ describe('Compendium E2E Suite', () => {
 
       render(<Compendium />);
       await screen.findByText('Bulbasaur');
-      fireEvent.click(screen.getByRole('button', { name: /Moves/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Moves/i }));
       const card = await screen.findByText('Self Destruct');
       fireEvent.click(card);
 
       await waitFor(() => {
-        expect(screen.getByText('DM Move Restraint Override')).toBeDefined();
+        expect(screen.getByText('DM move restraints')).toBeDefined();
       });
 
       const checkboxes = screen.getAllByRole('checkbox');
-      const restrictCheckbox = checkboxes.find(c => c.closest('label')?.textContent?.includes('Restrict Move Globally'));
+      const restrictCheckbox = checkboxes.find(c => c.closest('label')?.textContent?.includes('Restrict move globally'));
 
       fireEvent.click(restrictCheckbox!);
       expect(callParams).toEqual({ campId: 'camp123', slug: 'self-destruct', restricted: true, specialTraining: false });
@@ -1250,7 +1250,7 @@ describe('Compendium E2E Suite', () => {
       fireEvent.click(card);
 
       await waitFor(() => {
-        expect(screen.getByText('Override Biomes / Habitats')).toBeDefined();
+        expect(screen.getByText('Biomes / habitats')).toBeDefined();
       });
 
       const checkboxes = screen.getAllByRole('checkbox');
@@ -1264,7 +1264,7 @@ describe('Compendium E2E Suite', () => {
       render(<Compendium />);
       const modBtn = screen.getByRole('button', { name: /Moderation Panel/i });
       fireEvent.click(modBtn);
-      expect(screen.getByText(/All clear! No elements are restricted/i)).toBeDefined();
+      expect(screen.getByText(/Nothing is restricted/i)).toBeDefined();
     });
 
     it('T2.27: Handles massive number of active overrides gracefully', () => {
@@ -1276,7 +1276,7 @@ describe('Compendium E2E Suite', () => {
       const modBtn = screen.getByRole('button', { name: /Moderation Panel/i });
       fireEvent.click(modBtn);
 
-      expect(screen.getByText('Moderation Summary')).toBeDefined();
+      expect(screen.getByText('Moderation summary')).toBeDefined();
       expect(screen.getByText('Pkmn 0')).toBeDefined();
     });
 
@@ -1285,7 +1285,7 @@ describe('Compendium E2E Suite', () => {
       const modBtn = screen.getByRole('button', { name: /Moderation Panel/i });
       fireEvent.click(modBtn);
 
-      const closeBtn = screen.getByRole('button', { name: /Close Moderation Summary/i });
+      const closeBtn = screen.getByRole('button', { name: /Close moderation summary/i });
       expect(closeBtn).toBeDefined();
     });
 
@@ -1297,17 +1297,17 @@ describe('Compendium E2E Suite', () => {
       fireEvent.click(modBtn);
 
       await waitFor(() => {
-        const modPanel = screen.getByText('Moderation Summary').closest('.w-full') as HTMLElement;
+        const modPanel = screen.getByText('Moderation summary').closest('.w-full') as HTMLElement;
         expect(within(modPanel).getAllByText('Pikachu').length).toBeGreaterThan(0);
       });
 
-      const modPanel = screen.getByText('Moderation Summary').closest('.w-full') as HTMLElement;
+      const modPanel = screen.getByText('Moderation summary').closest('.w-full') as HTMLElement;
       const pikachuRow = within(modPanel).getAllByText('Pikachu')[0].closest('.flex-1')?.parentElement as HTMLElement;
       const trashBtn = within(pikachuRow).getByRole('button');
       fireEvent.click(trashBtn);
 
       await waitFor(() => {
-        expect(screen.getByText(/All clear! No elements are restricted/i)).toBeDefined();
+        expect(screen.getByText(/Nothing is restricted/i)).toBeDefined();
       });
     });
 
@@ -1316,11 +1316,11 @@ describe('Compendium E2E Suite', () => {
       const modBtn = screen.getByRole('button', { name: /Moderation Panel/i });
       
       fireEvent.click(modBtn);
-      fireEvent.click(screen.getByRole('button', { name: /Close Moderation Summary/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Close moderation summary/i }));
       fireEvent.click(modBtn);
-      fireEvent.click(screen.getByRole('button', { name: /Close Moderation Summary/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Close moderation summary/i }));
 
-      expect(screen.queryByText('Moderation Summary')).toBeNull();
+      expect(screen.queryByText('Moderation summary')).toBeNull();
     });
 
   });
@@ -1359,12 +1359,12 @@ describe('Compendium E2E Suite', () => {
 
       await waitFor(() => {
         const checkboxes = screen.getAllByRole('checkbox');
-        const checkbox = checkboxes.find(c => c.closest('label')?.textContent?.includes('Ban Wild Spawn'));
+        const checkbox = checkboxes.find(c => c.closest('label')?.textContent?.includes('Ban from the wild'));
         expect(checkbox).toBeDefined();
       });
 
       const checkboxes = screen.getAllByRole('checkbox');
-      const banWildCheckbox = checkboxes.find(c => c.closest('label')?.textContent?.includes('Ban Wild Spawn'));
+      const banWildCheckbox = checkboxes.find(c => c.closest('label')?.textContent?.includes('Ban from the wild'));
       fireEvent.click(banWildCheckbox!);
 
       const closeBtn = screen.getByRole('button', { name: /Close Viewer/i });
@@ -1385,29 +1385,29 @@ describe('Compendium E2E Suite', () => {
       fireEvent.click(card);
 
       await waitFor(() => {
-        expect(screen.getByText('self destruct')).toBeDefined();
-        const moveRow = screen.getByText('self destruct').closest('div');
-        expect(moveRow?.textContent).toContain('RESTRICTED');
+        expect(screen.getByText('Self Destruct')).toBeDefined();
+        const moveRow = screen.getByText('Self Destruct').closest('div');
+        expect(moveRow?.textContent).toContain('Restricted');
       });
     });
 
     it('T3.4: Overriding item cost and availability changes it in Details View and adds Loot-Only badge', async () => {
       render(<Compendium />);
       await screen.findByText('Bulbasaur');
-      fireEvent.click(screen.getByRole('button', { name: /Items/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Items/i }));
 
       const itemCard = await screen.findByText('Poke Ball');
       fireEvent.click(itemCard);
 
       await waitFor(() => {
-        expect(screen.getByText('DM Item Economics Override')).toBeDefined();
+        expect(screen.getByText('DM item economics')).toBeDefined();
       });
 
       const costInput = screen.getByRole('spinbutton');
       fireEvent.change(costInput, { target: { value: '400' } });
 
       await waitFor(() => {
-        expect(screen.getAllByText(/₽400/)[0]).toBeDefined();
+        expect(screen.getAllByText(/₽ 400/)[0]).toBeDefined();
       });
     });
 
@@ -1430,11 +1430,11 @@ describe('Compendium E2E Suite', () => {
       fireEvent.click(card);
 
       await waitFor(() => {
-        const drawer = screen.getByText('DM Pokémon Config Override').closest('.relative') as HTMLElement;
+        const drawer = screen.getByText('DM overrides').closest('.relative') as HTMLElement;
         expect(within(drawer).getByRole('combobox')).toBeDefined();
       });
 
-      const drawer = screen.getByText('DM Pokémon Config Override').closest('.relative') as HTMLElement;
+      const drawer = screen.getByText('DM overrides').closest('.relative') as HTMLElement;
       const raritySelect = within(drawer).getByRole('combobox');
       fireEvent.change(raritySelect, { target: { value: 'Legendary' } });
 
@@ -1449,7 +1449,7 @@ describe('Compendium E2E Suite', () => {
       fireEvent.click(modBtn);
 
       await waitFor(() => {
-        const modPanel = screen.getByText('Moderation Summary').closest('.w-full') as HTMLElement;
+        const modPanel = screen.getByText('Moderation summary').closest('.w-full') as HTMLElement;
         expect(within(modPanel).getAllByText('Pikachu').length).toBeGreaterThan(0);
         expect(within(modPanel).getByText(/Spawn Rarity: Legendary/i)).toBeDefined();
       });
@@ -1497,11 +1497,11 @@ describe('Compendium E2E Suite', () => {
       fireEvent.click(groundBadge);
 
       await waitFor(() => {
-        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(3);
+        expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(2);
       });
       const typesComboboxes = screen.getAllByRole('combobox');
-      fireEvent.change(typesComboboxes[1], { target: { value: 'Dragon' } });
-      fireEvent.change(typesComboboxes[2], { target: { value: 'Ground' } });
+      fireEvent.change(typesComboboxes[0], { target: { value: 'Dragon' } });
+      fireEvent.change(typesComboboxes[1], { target: { value: 'Ground' } });
 
       await waitFor(() => {
         const iceRows = screen.getAllByText('Ice');
@@ -1533,8 +1533,8 @@ describe('Compendium E2E Suite', () => {
       fireEvent.click(geodudeCard);
 
       await waitFor(() => {
-        const moveRow = screen.getByText('self destruct').closest('div');
-        expect(moveRow?.textContent).toContain('Special Training');
+        const moveRow = screen.getByText('Self Destruct').closest('div');
+        expect(moveRow?.textContent).toContain('Special training');
       });
     });
 
@@ -1547,7 +1547,7 @@ describe('Compendium E2E Suite', () => {
 
       render(<Compendium />);
       await screen.findByText('Bulbasaur');
-      fireEvent.click(screen.getByRole('button', { name: /Items/i }));
+      fireEvent.click(screen.getByRole('tab', { name: /Items/i }));
 
       await waitFor(() => {
         const ultraCard = screen.getAllByText('Ultra Ball')[0].closest('.relative');
@@ -1558,7 +1558,7 @@ describe('Compendium E2E Suite', () => {
       fireEvent.click(ultraCardClickable);
 
       await waitFor(() => {
-        expect(screen.getByText('₽1200')).toBeDefined();
+        expect(screen.getByText('₽ 1200')).toBeDefined();
         expect(screen.getAllByText('Loot-Only').length).toBeGreaterThan(0);
       });
     });
@@ -1573,10 +1573,10 @@ describe('Compendium E2E Suite', () => {
       fireEvent.click(modBtn);
 
       await waitFor(() => {
-        expect(screen.getByText('Moderation Summary')).toBeDefined();
+        expect(screen.getByText('Moderation summary')).toBeDefined();
       });
 
-      const modPanel = screen.getByText('Moderation Summary').closest('.w-full') as HTMLElement;
+      const modPanel = screen.getByText('Moderation summary').closest('.w-full') as HTMLElement;
       const pikachuRow = within(modPanel).getAllByText('Pikachu')[0].closest('.flex-1')?.parentElement as HTMLElement;
       const trashBtn = within(pikachuRow).getByRole('button');
       fireEvent.click(trashBtn);

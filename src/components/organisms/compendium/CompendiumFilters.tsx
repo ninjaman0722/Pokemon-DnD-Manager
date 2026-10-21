@@ -1,10 +1,11 @@
-import { Info, Layers, Search, Sliders } from 'lucide-react';
+import { Info, Search } from 'lucide-react';
 import { Card } from '../../atoms/Card';
 import { Typography } from '../../atoms/Typography';
 import { Input } from '../../atoms/Input';
 import { Select } from '../../atoms/Select';
 import { getTypeList } from '../../../constants/compendium';
-import { typeColor } from '../../../utils/constants';
+import { TypeBadge } from '../../atoms/TypeBadge';
+import { Tabs } from '../../molecules/Tabs';
 
 export type CompendiumTab = 'pokemon' | 'items' | 'moves' | 'abilities' | 'conditions' | 'types' | 'weather' | 'compare';
 export type SourceFilter = 'all' | 'official' | 'homebrew';
@@ -29,105 +30,90 @@ export function CompendiumFilters({
   activeTab, isDM, searchQuery, setSearchQuery, typeFilter, setTypeFilter, categoryFilter, setCategoryFilter,
   sourceFilter, setSourceFilter, selectedAttackType, setSelectedAttackType
 }: CompendiumFiltersProps) {
+  const showSearch = activeTab !== 'types' && activeTab !== 'weather';
   return (
-    <div className="lg:col-span-1 space-y-6">
-      
-      {activeTab !== 'types' && activeTab !== 'weather' && (
-        <Card variant="panel" padding="md" className="space-y-4" elevation={1}>
-          <Typography variant="h3" className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
-            <Sliders size={18} className="text-[var(--color-primary)]" />
-            Refine Search
-          </Typography>
-          
-          <div className="space-y-3">
+    <div className="lg:col-span-1 flex flex-col gap-4">
+
+      {showSearch && (
+        <Card variant="panel" padding="md" className="flex flex-col gap-3">
+          <Typography component="h2" className="text-card text-[var(--text-core)]">Filters</Typography>
+          <div>
+            <Typography variant="label" className="mb-1 block">Keywords</Typography>
+            <Input
+              startIcon={<Search size={16} />}
+              type="text"
+              aria-label="Keywords"
+              placeholder="Type to filter..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+
+          {activeTab === 'moves' && (
             <div>
-              <Typography variant="label" className="mb-1 block">Keywords</Typography>
-              <div className="relative">
-                <Input
-                  startIcon={<Search size={16} />} 
-                  type="text"
-                  placeholder="Type to filter..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
+              <Typography variant="label" className="mb-1 block">Type</Typography>
+              <Select aria-label="Type" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+                <option value="All">All Types</option>
+                {getTypeList().map(t => <option key={t} value={t}>{t}</option>)}
+              </Select>
             </div>
+          )}
 
-            {activeTab === 'moves' && (
-              <div>
-                <Typography variant="label" className="mb-1 block">Filter by Type</Typography>
-                <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-                  <option value="All">All Types</option>
-                  {getTypeList().map(t => <option key={t} value={t}>{t}</option>)}
-                </Select>
-              </div>
-            )}
-
-            {activeTab === 'items' && (
-              <div>
-                <Typography variant="label" className="mb-1 block">Filter by Category</Typography>
-                <Select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
-                  <option value="All">All Categories</option>
-                  <option value="held_item">Held Item</option>
-                  <option value="healing">Medicine (Healing)</option>
-                  <option value="status-cures">Medicine (Status Cure)</option>
-                  <option value="standard-balls">Pokéball</option>
-                  <option value="berries">Berry</option>
-                  <option value="key-items">Key Item</option>
-                </Select>
-              </div>
-            )}
-
+          {activeTab === 'items' && (
             <div>
-              <Typography variant="label" className="mb-1 block">Content Source</Typography>
-              <div className="grid grid-cols-3 bg-[var(--bg-surface)] p-1 rounded-xl border border-[var(--border-subtle)]">
-                {['all', 'official', 'homebrew'].map((src) => (
-                  <button
-                    key={src}
-                    onClick={() => setSourceFilter(src as any)}
-                    className={`text-xs font-bold py-1.5 min-h-11 rounded-lg capitalize transition-colors ${sourceFilter === src ? 'bg-[var(--bg-panel)] text-[var(--color-primary)] shadow-sm' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
-                  >
-                    {src}
-                  </button>
-                ))}
-              </div>
+              <Typography variant="label" className="mb-1 block">Category</Typography>
+              <Select aria-label="Category" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+                <option value="All">All Categories</option>
+                <option value="held_item">Held Item</option>
+                <option value="healing">Medicine (Healing)</option>
+                <option value="status-cures">Medicine (Status Cure)</option>
+                <option value="standard-balls">Pokéball</option>
+                <option value="berries">Berry</option>
+                <option value="key-items">Key Item</option>
+              </Select>
             </div>
+          )}
+
+          <div>
+            <Typography variant="label" className="mb-1 block">Source</Typography>
+            <Tabs<SourceFilter>
+              variant="segmented"
+              aria-label="Content source"
+              className="w-full [&>button]:flex-1"
+              value={sourceFilter}
+              onChange={setSourceFilter}
+              items={[{ value: 'all', label: 'All' }, { value: 'official', label: 'Official' }, { value: 'homebrew', label: 'Homebrew' }]}
+            />
           </div>
         </Card>
       )}
 
       {activeTab === 'types' && (
-        <Card variant="panel" padding="md" className="space-y-4" elevation={1}>
-          <Typography variant="h3" className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
-            <Layers size={18} className="text-[var(--color-primary)]" />
-            Select Attack Type
-          </Typography>
-          <div className="grid grid-cols-2 gap-2 max-h-[25rem] overflow-y-auto pr-1">
+        <Card variant="panel" padding="md" className="flex flex-col gap-3">
+          <Typography component="h2" className="text-card text-[var(--text-core)]">Attacking type</Typography>
+          <div className="grid grid-cols-3 lg:grid-cols-2 gap-1.5" role="group" aria-label="Attacking type">
             {getTypeList().map(t => (
               <button
                 key={t}
+                type="button"
+                aria-pressed={selectedAttackType === t}
                 onClick={() => setSelectedAttackType(t)}
-                style={{ backgroundColor: selectedAttackType === t ? typeColor(t) : undefined }}
-                className={`px-3 py-2 rounded-xl text-center text-xs font-bold border tracking-wider uppercase transition-all duration-300 ${selectedAttackType === t ? 'text-white border-transparent shadow-md scale-105' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--color-primary)]'}`}
+                className={`flex items-center justify-center min-h-11 rounded-control border cursor-pointer transition-colors ${selectedAttackType === t ? 'bg-[var(--bg-raised)] border-[var(--color-primary)]' : 'border-transparent hover:bg-[var(--bg-raised)]'}`}
               >
-                <Typography component="span" style={{ color: selectedAttackType !== t ? typeColor(t) : 'var(--color-white)' }}>{t}</Typography>
+                <TypeBadge type={t} />
               </button>
             ))}
           </div>
         </Card>
       )}
 
-      <Card variant="surface" padding="md" className="text-sm" elevation={1}>
-         <Typography variant="h4" className="text-[var(--color-primary)] mb-1 flex items-center gap-2">
-            <Info size={16} />
-            DM Rules Override
-         </Typography>
-         <Typography variant="caption" color="subtle" className="block leading-relaxed">
-           {isDM ? 
-             "Use the direct Team / Wild toggles on the cards below to instantly moderate which options are available to your players." : 
-             "Certain species, custom content, or item forge files may have been restricted or modified by your Game Master to match campaign lore."
-           }
-         </Typography>
+      <Card variant="well" padding="md" className="flex gap-2">
+        <Info size={16} className="text-[var(--text-subtle)] shrink-0 mt-0.5" />
+        <Typography component="p" className="text-meta text-[var(--text-subtle)]">
+          {isDM
+            ? 'Use the Team ban / Wild ban toggles on each card to control what your players can use and meet.'
+            : 'Your DM may have restricted or changed some species, items or moves for this campaign.'}
+        </Typography>
       </Card>
     </div>
   );

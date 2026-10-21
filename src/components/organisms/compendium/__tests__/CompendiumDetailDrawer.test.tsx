@@ -70,9 +70,9 @@ describe('CompendiumDetailDrawer - Evolution Tree & Selection Navigation', () =>
     render(<CompendiumDetailDrawer {...defaultProps} />);
 
     await waitFor(() => {
-      expect(screen.getByText('pichu')).toBeDefined();
-      expect(screen.getAllByText('pikachu').length).toBeGreaterThanOrEqual(2); // Header + Tree Node
-      expect(screen.getByText('raichu')).toBeDefined();
+      expect(screen.getByText('Pichu')).toBeDefined();
+      expect(screen.getAllByText('Pikachu').length).toBeGreaterThanOrEqual(2); // Header + Tree Node
+      expect(screen.getByText('Raichu')).toBeDefined();
     });
   });
 
@@ -92,10 +92,10 @@ describe('CompendiumDetailDrawer - Evolution Tree & Selection Navigation', () =>
     render(<CompendiumDetailDrawer {...defaultProps} onSelectPokemon={onSelectPokemonMock} />);
 
     await waitFor(() => {
-      expect(screen.getByText('pichu')).toBeDefined();
+      expect(screen.getByText('Pichu')).toBeDefined();
     });
 
-    const pichuNode = screen.getByText('pichu');
+    const pichuNode = screen.getByText('Pichu');
     fireEvent.click(pichuNode);
 
     expect(onSelectPokemonMock).toHaveBeenCalledWith('pichu');
@@ -136,12 +136,12 @@ describe('CompendiumDetailDrawer - Evolution Tree & Selection Navigation', () =>
 
     await waitFor(() => {
       // It's displayed with dashes replaced by spaces
-      expect(screen.getByText('venusaur mega')).toBeDefined();
-      expect(screen.getByText('venusaur gmax')).toBeDefined();
+      expect(screen.getByText('Venusaur Mega')).toBeDefined();
+      expect(screen.getByText('Venusaur Gmax')).toBeDefined();
     });
 
     // Check for form styling indicators
-    const variantBadges = screen.getAllByText('Variant Form');
+    const variantBadges = screen.getAllByText('Variant form');
     expect(variantBadges.length).toBe(2);
   });
 });
