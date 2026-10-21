@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Search, Plus, Edit3, Trash2 } from 'lucide-react';
+import { Search, Plus, Edit3, Trash2, Info } from 'lucide-react';
 import PokemonEditor from './PokemonEditor';
 import { getCustomList, deleteCustom } from '../../../firebase/db';
 import { clearCustomPokemonCache } from '../../../utils/pokeApi/cache';
@@ -9,6 +9,7 @@ import { Button } from '../../../components/atoms/Button';
 import { showConfirm } from '../../../store/zustand/useDialogStore';
 import { Input } from '../../../components/atoms/Input';
 import { TypeBadge } from '../../../components/atoms/TypeBadge';
+import { Sprite } from '../../../components/atoms/PokemonSprite';
 
 export default function BestiaryDashboard({ campaignId }: { campaignId: string }) {
   const [view, setView] = useState<'list' | 'editor'>('list');
@@ -77,155 +78,108 @@ export default function BestiaryDashboard({ campaignId }: { campaignId: string }
     );
   }
 
+  const openEditor = (pkm: any | null) => {
+    setEditingPokemon(pkm);
+    setView('editor');
+  };
+
   return (
-    <div className="mt-4 animate-in fade-in duration-300">
-      <div className="max-w-7xl mx-auto pb-12 px-4">
-        
-        {/* Header */}
-        <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 border-b border-[var(--border-subtle)] pb-6">
-          <div>
-            <Typography variant="h1" className="flex items-center gap-2">
-              🧬 Homebrew Bestiary
-            </Typography>
-            <Typography variant="body" color="subtle" className="mt-1">
-              Create, edit, and moderate your campaign's custom tabletop Pokémon species.
-            </Typography>
-          </div>
-          <Button 
-            variant="primary" 
-            onClick={() => {
-              setEditingPokemon(null);
-              setView('editor');
-            }} 
-            className="flex items-center gap-2 px-5 py-2.5 shadow-lg shrink-0"
-          >
-            <Plus size={18} />
-            Create Custom Pokémon
-          </Button>
-        </header>
-
-        {/* Search / Filters */}
-        <div className="flex gap-4 mb-6">
-          <div className="flex-1 relative">
-            <Input
-              startIcon={<Search size={18} />}
-              type="text"
-              placeholder="Search custom species by name or type..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full"
-            />
-          </div>
+    <div className="mt-4 pb-12">
+      <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
+        <div className="min-w-0">
+          <Typography component="h2" className="text-section text-[var(--text-core)]">Bestiary</Typography>
+          <Typography component="p" className="text-body text-[var(--text-subtle)]">Create, edit, and moderate your campaign's custom Pokémon species.</Typography>
         </div>
+        <Button variant="primary" onClick={() => openEditor(null)} className="max-sm:w-full">
+          <Plus size={16} />
+          Create Custom Pokémon
+        </Button>
+      </div>
 
-        {/* Custom Pokemon Catalog Grid */}
-        {filteredPokemon.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredPokemon.map((pkm) => {
-              const bstVal = getBST(pkm);
-              const dcVal = getCatchDC(pkm);
-              const gridSpeed = pkm.tabletop_mechanics?.grid_movement || 30;
-              const size = pkm.tabletop_mechanics?.size_class || 'Medium';
+      <div className="mb-4">
+        <Input
+          startIcon={<Search size={18} />}
+          type="text"
+          placeholder="Search custom species by name or type..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="w-full"
+        />
+      </div>
 
-              return (
-                <Card key={pkm.id} 
-                  variant="panel" 
-                  padding="none" 
-                  className="overflow-hidden hover:border-[var(--color-primary)]/50 transition-colors duration-150 group flex flex-col justify-between" elevation={1}>
-                  <div>
-                    {/* Visual Banner */}
-                    <div className="h-28 bg-[var(--bg-surface)] relative border-b border-[var(--border-subtle)] flex justify-center pt-4">
-                      <div className="absolute inset-0 pattern-dots opacity-5 text-white"></div>
-                      <div className="absolute -bottom-8 w-20 h-20 bg-[var(--bg-panel)] rounded-full border-4 border-[var(--border-subtle)] flex items-center justify-center overflow-hidden z-10 shadow-md group-hover:border-[var(--color-primary)]/40 transition-colors">
-                        {pkm.sprite_url ? (
-                          <img src={pkm.sprite_url} 
-                            alt={pkm.name} 
-                            className="w-14 h-14 rendering-pixelated object-contain transform scale-125" onError={(e) => { e.currentTarget.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }} />
-                        ) : (
-                          <Typography component="span" className="text-xl font-bold opacity-30">?</Typography>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="pt-10 pb-4 px-5 text-center">
-                      <Typography variant="h3" className="capitalize truncate font-black tracking-wide text-lg">
-                        {pkm.name || 'Unnamed Species'}
-                      </Typography>
-                      
-                      {/* Types */}
-                      <div className="flex justify-center gap-1.5 mt-2 mb-4 flex-wrap">
-                        {pkm.types?.map((t: string) => (
-                          <TypeBadge key={t} type={t} />
-                        ))}
-                        {(!pkm.types || pkm.types.length === 0) && (
-                          <Typography variant="caption" color="subtle" className="italic">No Types</Typography>
-                        )}
-                      </div>
-
-                      {/* Stat Grid */}
-                      <div className="grid grid-cols-2 gap-3 text-left bg-black/15 shadow-inner p-3.5 rounded-xl border border-[var(--border-subtle)]">
-                        <div>
-                          <Typography variant="caption" color="subtle" className="block text-[10px] font-bold tracking-wider uppercase opacity-75">BST Total</Typography>
-                          <Typography variant="body" className={`font-mono font-bold text-sm ${bstVal > 600 ? 'text-[var(--color-status-brn)]' : 'text-[var(--text-core)]'}`}>{bstVal}</Typography>
-                        </div>
-                        <div>
-                          <Typography variant="caption" color="subtle" className="block text-[10px] font-bold tracking-wider uppercase opacity-75">Catch DC</Typography>
-                          <Typography variant="body" className="font-mono font-bold text-sm text-star-400">{dcVal}</Typography>
-                        </div>
-                        <div>
-                          <Typography variant="caption" color="subtle" className="block text-[10px] font-bold tracking-wider uppercase opacity-75">Grid Speed</Typography>
-                          <Typography variant="body" className="font-mono font-bold text-sm text-frost-400">{gridSpeed}ft</Typography>
-                        </div>
-                        <div>
-                          <Typography variant="caption" color="subtle" className="block text-[10px] font-bold tracking-wider uppercase opacity-75">Size Class</Typography>
-                          <Typography variant="body" className="font-mono font-bold text-sm text-[var(--color-success)]">{size}</Typography>
-                        </div>
-                      </div>
+      {filteredPokemon.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+          {filteredPokemon.map((pkm) => {
+            const stats: [string, React.ReactNode][] = [
+              ['BST', getBST(pkm)],
+              ['Catch DC', getCatchDC(pkm)],
+              ['Grid speed', `${pkm.tabletop_mechanics?.grid_movement || 30} ft`],
+              ['Size', pkm.tabletop_mechanics?.size_class || 'Medium'],
+            ];
+            return (
+              <Card key={pkm.id} variant="panel" padding="md" className="flex flex-col gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="size-20 shrink-0 rounded-control bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center p-1">
+                    {pkm.sprite_url ? (
+                      <Sprite slot="hero" url={pkm.sprite_url} name={pkm.name || 'Unnamed Species'} className="size-full" />
+                    ) : (
+                      <Typography component="span" className="text-meta text-[var(--text-subtle)]">No sprite</Typography>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <Typography component="h3" className="text-card text-[var(--text-core)] capitalize truncate" title={pkm.name}>
+                      {pkm.name || 'Unnamed Species'}
+                    </Typography>
+                    <div className="flex gap-1 mt-1 flex-wrap">
+                      {pkm.types?.map((t: string) => (
+                        <TypeBadge key={t} type={t} />
+                      ))}
+                      {(!pkm.types || pkm.types.length === 0) && (
+                        <Typography component="span" className="text-meta text-[var(--text-subtle)]">No types</Typography>
+                      )}
                     </div>
                   </div>
+                </div>
 
-                  {/* Actions */}
-                  <div className="flex gap-2 p-4 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)]">
-                    <Button variant="ghost" 
-                      onClick={() => {
-                        setEditingPokemon(pkm);
-                        setView('editor');
-                      }} 
-                      className="flex-1 flex items-center justify-center gap-2 py-2 hover:bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-lg text-sm transition-colors p-3">
-                      <Edit3 size={15} />
-                      Edit
-                    </Button>
-                    <Button variant="ghost" 
-                      onClick={() => handleDeleteClick(pkm)} 
-                      className="flex-1 flex items-center justify-center gap-2 py-2 hover:bg-[var(--color-status-brn)]/10 hover:text-[var(--color-status-brn)] border border-[var(--border-subtle)] hover:border-[var(--color-status-brn)]/30 rounded-lg text-sm text-[var(--text-subtle)] transition-colors p-3">
-                      <Trash2 size={15} />
-                      Delete
-                    </Button>
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-        ) : (
-          <Card variant="panel" padding="lg" className="text-center py-16" elevation={1}>
-            <Typography variant="h3" className="mb-2 block">No Homebrew Species Registered</Typography>
-            <Typography variant="body" color="subtle" className="mb-6 block max-w-md mx-auto">
-              Your campaign bestiary is currently empty. Click below to create your very first homebrew species or clone an official Pokémon using the generator wizard!
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-2 p-3 rounded-control bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+                  {stats.map(([label, value]) => (
+                    <div key={label}>
+                      <Typography component="dt" className="text-label uppercase text-[var(--text-subtle)]">{label}</Typography>
+                      <Typography component="dd" className="text-body font-semibold tabular-nums text-[var(--text-core)]">{value}</Typography>
+                    </div>
+                  ))}
+                </dl>
+
+                <div className="flex gap-2 mt-auto">
+                  <Button variant="action" onClick={() => openEditor(pkm)} className="flex-1">
+                    <Edit3 size={16} />
+                    Edit
+                  </Button>
+                  <Button variant="danger" onClick={() => handleDeleteClick(pkm)} className="flex-1">
+                    <Trash2 size={16} />
+                    Delete
+                  </Button>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      ) : (
+        <Card variant="panel" padding="lg" className="flex flex-col items-start gap-3">
+          <div className="flex gap-2 items-start">
+            <Info size={20} className="text-[var(--text-subtle)] shrink-0 mt-0.5" />
+            <Typography component="p" className="text-body text-[var(--text-subtle)]">
+              {searchQuery ? 'No custom species match that search.' : 'No homebrew species yet. Create one from scratch or clone an official Pokémon in the editor.'}
             </Typography>
-            <Button 
-              variant="primary" 
-              onClick={() => {
-                setEditingPokemon(null);
-                setView('editor');
-              }}
-              className="mx-auto"
-            >
-              <Plus size={18} className="mr-2" />
+          </div>
+          {!searchQuery && (
+            <Button variant="action" onClick={() => openEditor(null)}>
+              <Plus size={16} />
               Create Custom Pokémon
             </Button>
-          </Card>
-        )}
-      </div>
+          )}
+        </Card>
+      )}
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { Checkbox } from '../../../../components/atoms/Checkbox';
 import { fetchPokemonList } from '../../../../utils/pokeApi/pokemon';
 import AutocompleteInput from '../../../../components/molecules/AutocompleteInput';
 import { TypeBadge } from '../../../../components/atoms/TypeBadge';
+import { StepHeader } from './StepHeader';
 
 const POKEMON_TYPES = [
   'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 
@@ -51,18 +52,14 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-right-8 duration-300">
-      
-      <div className="border-b border-[var(--border-subtle)] pb-4">
-        <Typography variant="h2">Core Identity</Typography>
-        <Typography variant="body" color="subtle" className="text-sm">Define the aesthetics and basic blueprint.</Typography>
-      </div>
+    <div className="space-y-6">
+      <StepHeader title="Core identity" description="Name, sprites, typing and tags." />
 
       {/* The Auto-Cloner */}
-      <Card variant="surface" padding="md" className="border border-[var(--color-primary)]/50 flex flex-col sm:flex-row gap-4 items-center" elevation={1}>
+      <Card variant="well" padding="md" className="flex flex-col sm:flex-row gap-4 sm:items-center">
         <div className="flex-1">
-          <Typography variant="h4" className="text-[var(--color-primary)] mb-1">Clone Official Blueprint</Typography>
-          <Typography variant="caption" color="subtle" className="block">Instantly populate the entire 5-step pipeline by searching an official name.</Typography>
+          <Typography component="h3" className="text-card text-[var(--text-core)]">Clone an official Pokémon</Typography>
+          <Typography component="p" className="text-meta text-[var(--text-subtle)]">Fills all five steps from an official species.</Typography>
         </div>
         <div className="w-full sm:w-80 flex gap-2 items-center">
           <div className="flex-1 min-w-0">
@@ -79,8 +76,7 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
           />
           </div>
           <Button 
-            variant="primary"
-            size="sm"
+            variant="action"
             onClick={() => onClone(searchQuery)}
             disabled={isCloning}
             className="shrink-0"
@@ -89,7 +85,7 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
           </Button>
         </div>
       </Card>
-      {cloneError && <Typography variant="caption" color="danger" className="-mt-6 block font-bold">{cloneError}</Typography>}
+      {cloneError && <Typography component="p" role="alert" className="-mt-3 text-meta font-semibold text-[var(--color-danger)]">{cloneError}</Typography>}
 
       {/* Main Form */}
       <div className="space-y-6">
@@ -99,7 +95,7 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
             type="text" 
             value={pokemon.name}
             onChange={(e) => setPokemon({...pokemon, name: e.target.value})}
-            className="text-xl font-bold"
+            className="font-semibold"
           />
         </div>
 
@@ -110,16 +106,16 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
               type="text" 
               value={pokemon.sprite_url}
               onChange={(e) => setPokemon({...pokemon, sprite_url: e.target.value})}
-              className="font-mono text-sm"
+              
             />
           </div>
           <div>
-            <Typography variant="label" className="mb-1 flex items-center gap-1 text-[var(--color-hp-med)] block">✨ Shiny Sprite URL</Typography>
+            <Typography variant="label" className="mb-1 block">Shiny Sprite URL</Typography>
             <Input 
               type="text" 
               value={pokemon.shiny_sprite_url}
               onChange={(e) => setPokemon({...pokemon, shiny_sprite_url: e.target.value})}
-              className="font-mono text-sm focus:ring-[var(--color-hp-med)]"
+              
             />
           </div>
           <div>
@@ -128,17 +124,17 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
               type="text" 
               value={pokemon.female_sprite_url || ''}
               onChange={(e) => setPokemon({...pokemon, female_sprite_url: e.target.value})}
-              className="font-mono text-sm"
+              
               placeholder="Leave empty to use Standard Sprite"
             />
           </div>
           <div>
-            <Typography variant="label" className="mb-1 flex items-center gap-1 text-[var(--color-hp-med)] block">✨ Shiny Female Sprite URL (Optional)</Typography>
+            <Typography variant="label" className="mb-1 block">Shiny Female Sprite URL (Optional)</Typography>
             <Input 
               type="text" 
               value={pokemon.shiny_female_sprite_url || ''}
               onChange={(e) => setPokemon({...pokemon, shiny_female_sprite_url: e.target.value})}
-              className="font-mono text-sm focus:ring-[var(--color-hp-med)]"
+              
               placeholder="Leave empty to use Shiny Sprite"
             />
           </div>
@@ -148,22 +144,21 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
           <Typography variant="label" className="mb-2 block">Typing</Typography>
           <div className="flex gap-2 flex-wrap">
             {pokemon.types.map((type: string) => (
-              <TypeBadge key={type} type={type}>
-                <Button aria-label={`Remove ${type} type`} 
+              <Typography component="span" key={type} className="inline-flex items-center gap-0.5 pl-2 rounded-control border border-[var(--border-subtle)]">
+                <TypeBadge type={type} />
+                <Button aria-label={`Remove ${type} type`}
                   variant="ghost"
                   onClick={() => handleRemoveType(type)}
-                  className="text-[var(--text-subtle)] hover:text-[var(--color-hp-low)] focus:outline-none ml-1 !p-0 !min-w-0 !h-auto !bg-transparent"
+                  className="w-11 min-w-11 h-11 p-0 hover:!text-[var(--color-danger)]"
                 >
                   <X size={14} />
                 </Button>
-              </TypeBadge>
+              </Typography>
             ))}
             {pokemon.types.length < 3 && (
               <Button 
-                variant="ghost"
-                size="sm"
+                variant="action"
                 onClick={() => setIsTypeModalOpen(true)}
-                className="border-2 border-dashed border-[var(--border-subtle)]"
               >
                 <Plus size={16} /> Add Type
               </Button>
@@ -175,10 +170,10 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
           <Typography variant="label" className="mb-2 block">Species Tags</Typography>
           <div className="flex gap-4 flex-wrap">
             {PS_TAGS.map(tag => (
-              <label key={tag.id} className="flex items-center gap-1 min-h-[44px]">
+              <label key={tag.id} className="flex items-center gap-1 min-h-11 cursor-pointer">
                 <Checkbox checked={tags.includes(tag.id)} inputProps={{ 'aria-label': tag.label }}
                   onChange={(e) => setTags(e.target.checked ? [...tags, tag.id] : tags.filter(t => t !== tag.id))} />
-                <Typography component="span">{tag.label}</Typography>
+                <Typography component="span" className="text-body text-[var(--text-core)]">{tag.label}</Typography>
               </label>
             ))}
           </div>
@@ -192,7 +187,7 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
             aria-label="Other species tags"
             className="mt-2"
           />
-          <Typography variant="caption" color="subtle" className="block mt-1">
+          <Typography component="p" className="mt-1 text-meta text-[var(--text-subtle)]">
             Rules test these with "Species Has a Tag" (the Beast Ball's x5 needs Ultra Beast).
           </Typography>
         </div>
@@ -205,18 +200,18 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
             return (
               <Button
                 key={type}
-                variant={isSelected ? 'ghost' : 'action'}
+                variant="action"
+                aria-label={type}
                 onClick={() => handleAddType(type)}
                 disabled={isSelected}
-                className="py-3"
               >
-                {type}
+                <TypeBadge type={type} />
               </Button>
             );
           })}
         </div>
         <div className="mt-6 pt-4 border-t border-[var(--border-subtle)] text-center">
-          <Typography variant="caption" color="subtle" className="block">
+          <Typography component="p" className="text-meta text-[var(--text-subtle)]">
             Custom types created in the <strong>Type Forge</strong> will automatically appear here.
           </Typography>
         </div>

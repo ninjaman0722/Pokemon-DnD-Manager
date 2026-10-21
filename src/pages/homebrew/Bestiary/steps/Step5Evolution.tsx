@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Layers, Plus, X, GitCommit, Settings2, Trash2, ArrowUpCircle } from 'lucide-react';
+import { Info, Plus, X, Trash2 } from 'lucide-react';
 import { Card } from '../../../../components/atoms/Card';
 import { Typography } from '../../../../components/atoms/Typography';
 import { Button } from '../../../../components/atoms/Button';
@@ -10,6 +10,8 @@ import { fetchPokemonList } from '../../../../utils/pokeApi/pokemon';
 import { fetchItemList } from '../../../../utils/pokeApi/items';
 import { fetchMoveList } from '../../../../utils/pokeApi/moves';
 import AutocompleteInput from '../../../../components/molecules/AutocompleteInput';
+import { FormSection } from '../../../../components/molecules/FormSection';
+import { StepHeader } from './StepHeader';
 
 export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any) {
   
@@ -108,30 +110,12 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
   ];
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-right-8 duration-300 h-full flex flex-col">
-      
-      <div className="border-b border-[var(--border-subtle)] pb-4 shrink-0">
-        <Typography variant="h2" className="flex items-center gap-2">
-          <Layers size={24} className="text-[var(--color-primary)]"/>
-          Evolutions & Forms
-        </Typography>
-        <Typography variant="body" color="subtle" className="text-sm">Design branching evolution requirements and alternate forms.</Typography>
-      </div>
+    <div className="space-y-6 h-full flex flex-col">
+      <StepHeader title="Evolutions and forms" description="Branching evolution requirements and alternate forms." />
 
-      <div className="flex-grow overflow-y-auto custom-scrollbar pr-2 space-y-8 pb-8">
-        
-        {/* PRE-EVOLUTION PARENT */}
-        <div className="bg-[var(--bg-panel)] border border-[var(--border-subtle)] p-5 rounded-xl space-y-4">
-          <div>
-            <Typography variant="h3" className="flex items-center gap-2">
-              <ArrowUpCircle size={20} className="text-[var(--color-primary)]" /> Pre-Evolution Parent
-            </Typography>
-            <Typography variant="caption" color="subtle" className="mt-1 block">
-              Identify the pre-evolution stage of this Pokémon. This is automatically cloned from official data or can be defined manually.
-            </Typography>
-          </div>
-
-          <div className="flex gap-4 items-center flex-grow relative">
+      <div className="flex-grow overflow-y-auto custom-scrollbar pr-1 pb-4">
+        <FormSection title="Pre-evolution" description="The stage this Pokémon evolves from. Cloning fills it in; you can also set it by hand.">
+          <div className="flex flex-wrap gap-2 items-center">
             <div className="flex-grow">
               <AutocompleteInput 
                 value={pokemon.pre_evolution || ''}
@@ -139,80 +123,71 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                 onSelect={(val) => setPokemon({ ...pokemon, pre_evolution: val })}
                 placeholder="Pre-Evolution Species Name (e.g., Charmander)"
                 sourceList={allSpeciesList}
-                className="w-full font-bold capitalize"
+                className="w-full capitalize"
               />
             </div>
             {pokemon.pre_evolution && (
-              <Button variant="ghost"
-                onClick={() => setPokemon({ ...pokemon, pre_evolution: '' })}
-                className="text-[var(--color-hp-low)] hover:bg-[var(--color-hp-low)]/10 px-3 py-2 rounded-lg border border-[var(--color-hp-low)]/30 flex items-center gap-1 text-sm transition-all p-3">
-                <X size={16} /> Clear Parent
+              <Button variant="danger"
+                onClick={() => setPokemon({ ...pokemon, pre_evolution: '' })}>
+                <X size={16} /> Clear parent
               </Button>
             )}
           </div>
-        </div>
+        </FormSection>
 
-        {/* EVOLUTION MATRIX */}
-        <div>
-          <div className="flex justify-between items-end mb-4">
-            <div>
-              <Typography variant="h3" className="flex items-center gap-2">
-                <GitCommit size={20} className="text-[var(--color-hp-high)]" /> Evolution Paths
-              </Typography>
-              <Typography variant="caption" color="subtle" className="mt-1 block">Define the biological requirements for this Pokémon to change into another species.</Typography>
-            </div>
-            <Button variant="action" size="sm" onClick={addEvolutionPath}>
-              <Plus size={16} /> Add Branch
-            </Button>
-          </div>
-
-          <div className="space-y-6">
+        <FormSection
+          title="Evolution paths"
+          description="What this Pokémon needs to change into another species."
+          actions={<Button variant="action" size="sm" onClick={addEvolutionPath}><Plus size={16} /> Add branch</Button>}
+        >
+          <div className="space-y-4">
             {pokemon.evolutions.map((evo: any, idx: number) => (
-              <Card key={idx} variant="surface" padding="none" className="overflow-hidden relative" elevation={1}>
-                <div className="bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] p-4 pr-12 flex items-center gap-4">
-                  <Typography variant="label" className="shrink-0 !mb-0">Evolves Into:</Typography>
+              <Card key={idx} variant="well" padding="none" className="overflow-hidden">
+                <div className="border-b border-[var(--border-subtle)] p-3 flex flex-wrap sm:flex-nowrap items-center gap-2">
+                  <Typography variant="label" className="shrink-0">Evolves Into</Typography>
+                  <div className="flex-1 min-w-0">
                   <AutocompleteInput 
                     value={evo.target_species}
                     onChange={(val) => updateEvolutionPath(idx, 'target_species', val)}
                     onSelect={(val) => updateEvolutionPath(idx, 'target_species', val)}
                     placeholder="Target Species Name (e.g., Charizard)"
                     sourceList={allSpeciesList}
-                    className="w-full font-bold capitalize"
+                    className="w-full capitalize"
                   />
-                  <Button aria-label="Remove evolution path" 
+                  </div>
+                  <Button aria-label="Remove evolution path"
                     variant="ghost"
                     onClick={() => removeEvolutionPath(idx)}
-                    className="absolute right-3 top-4 text-[var(--color-hp-low)] hover:opacity-80 !p-2 transition-colors !min-w-0 !h-auto !bg-transparent"
+                    className="w-11 min-w-11 h-11 p-0 shrink-0 hover:!text-[var(--color-danger)]"
                   >
-                    <X size={20} />
+                    <X size={18} />
                   </Button>
                 </div>
-                
-                <div className="p-4">
-                  <Typography variant="label" className="mb-3 flex items-center gap-2 block text-[var(--color-primary)]">
-                    <Settings2 size={14} />
-                    Required Conditions
-                  </Typography>
+
+                <div className="p-3">
+                  <Typography variant="label" className="mb-2 block">Required Conditions</Typography>
                   
                   {/* Dedicated Biological Condition Builder */}
                   <div className="space-y-2 mb-3">
                     {evo.conditions.map((cond: any, condIdx: number) => (
-                      <div key={condIdx} className="flex gap-2 items-center bg-[var(--bg-panel)] border border-[var(--border-subtle)] p-2 rounded-lg">
+                      <div key={condIdx} className="flex flex-wrap sm:flex-nowrap gap-2 items-center bg-[var(--bg-panel)] border border-[var(--border-subtle)] p-2 rounded-control">
                         <Select 
                           value={cond.type}
                           onChange={(e) => updateCondition(idx, condIdx, 'type', e.target.value)}
-                          className="flex-1"
+                          className="flex-1 min-w-[10rem]"
+                          aria-label="Condition"
                         >
                           {EVOLUTION_CONDITIONS.map(c => <option key={c.type} value={c.type}>{c.label}</option>)}
                         </Select>
                         
-                        <div className="flex-1">
+                        <div className="flex-1 min-w-[10rem]">
                           {/* Render dynamic input based on condition type */}
                           {['min_level', 'min_happiness'].includes(cond.type) && (
                             <NumberInput 
                               value={cond.value}
                               onChange={(val: any) => updateCondition(idx, condIdx, 'value', val || 0)}
-                              className="font-mono"
+                              className="tabular-nums"
+                              aria-label="Value"
                             />
                           )}
                           
@@ -238,7 +213,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                           )}
 
                           {['needs_overworld_rain'].includes(cond.type) && (
-                             <Typography variant="caption" className="text-sm italic px-2">True</Typography>
+                             <Typography component="span" className="text-body text-[var(--text-subtle)] px-2">True</Typography>
                           )}
 
                           {['known_move_type', 'party_type'].includes(cond.type) && (
@@ -276,7 +251,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                         <Button aria-label="Remove condition" 
                           variant="ghost"
                           onClick={() => removeCondition(idx, condIdx)}
-                          className="text-[var(--text-subtle)] hover:text-[var(--color-hp-low)] !p-1 bg-[var(--bg-surface)] rounded border border-[var(--border-subtle)] !min-w-0 !h-auto"
+                          className="w-11 min-w-11 h-11 p-0 shrink-0 hover:!text-[var(--color-danger)]"
                         >
                           <Trash2 size={16} />
                         </Button>
@@ -284,7 +259,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                     ))}
                     
                     {evo.conditions.length === 0 && (
-                      <Typography variant="caption" color="subtle" className="text-center py-3 italic bg-[var(--bg-panel)]/30 rounded border border-dashed border-[var(--border-subtle)] block">
+                      <Typography component="p" className="text-meta text-[var(--text-subtle)] py-2">
                         No conditions set. This Pokémon evolves immediately.
                       </Typography>
                     )}
@@ -294,9 +269,8 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                     variant="ghost"
                     size="sm"
                     onClick={() => addCondition(idx)}
-                    className="text-xs text-[var(--color-primary)] border border-[var(--color-primary)]/50"
                   >
-                    <Plus size={14} /> Add Requirement
+                    <Plus size={14} /> Add requirement
                   </Button>
 
                 </div>
@@ -304,29 +278,25 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
             ))}
 
             {pokemon.evolutions.length === 0 && (
-              <Card variant="ghost" padding="lg" className="flex flex-col items-center justify-center opacity-50" elevation={1}>
-                <GitCommit size={32} className="mb-2 opacity-50" />
-                <Typography variant="h4" className="text-sm">No evolution paths defined.</Typography>
-                <Typography variant="caption" className="mt-1">This species will not be able to evolve.</Typography>
+              <Card variant="well" padding="md" className="flex gap-2 items-start">
+                <Info size={16} className="text-[var(--text-subtle)] shrink-0 mt-0.5" />
+                <Typography component="p" className="text-body text-[var(--text-subtle)]">No evolution paths. This species won't evolve.</Typography>
               </Card>
             )}
           </div>
-        </div>
+        </FormSection>
 
         {/* SPECIAL TRANSFORMATIONS: a Mega Evolution, a once-per-battle signature transformation, or a switch-in Primal-style one */}
-        <div className="border-t border-[var(--border-subtle)] pt-8 space-y-4">
-          <div className="flex justify-between items-center">
-            <Typography variant="h3">Special Transformations</Typography>
-            <Button variant="ghost" size="sm" onClick={() => setTransforms([...transforms, { kind: 'mega', label: 'Mega Evolve', into: '', item: '' }])}
-              className="text-xs text-[var(--color-primary)] border border-[var(--color-primary)]/50">
-              <Plus size={14} /> Add Transformation
-            </Button>
-          </div>
-          <Typography variant="body" color="subtle" className="max-w-xl text-sm">
+        <FormSection
+          title="Special transformations"
+          actions={<Button variant="action" size="sm" onClick={() => setTransforms([...transforms, { kind: 'mega', label: 'Mega Evolve', into: '', item: '' }])}><Plus size={16} /> Add transformation</Button>}
+        >
+          <div className="space-y-3">
+          <Typography component="p" className="max-w-2xl text-meta text-[var(--text-subtle)]">
             The battle form this species can become (create the form as its own species first). Mega Evolution: one per trainer per battle, needs the held item and a Key Stone. Signature: a once-per-battle action toggle with its own name. Primal: happens on switch-in while holding the item. The required item can't be knocked off or Tricked away.
           </Typography>
           {transforms.map((t: any, idx: number) => (
-            <Card key={idx} variant="glass" padding="md" className="space-y-2" elevation={1}>
+            <Card key={idx} variant="well" padding="md" className="space-y-2">
               <div className="flex gap-2 items-center">
                 <Select value={t.kind} aria-label="Transformation kind" onChange={(e: any) => updateTransform(idx, { kind: e.target.value, label: e.target.value === 'mega' ? 'Mega Evolve' : e.target.value === 'primal' ? 'Primal Reversion' : (t.label || '') })} className="flex-1">
                   <option value="mega">Mega Evolution</option>
@@ -334,7 +304,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                   <option value="primal">Primal (on switch-in)</option>
                   <option value="item">Held-item form (from the start, like Zacian-Crowned)</option>
                 </Select>
-                <Button variant="ghost" size="sm" aria-label="Remove transformation" onClick={() => setTransforms(transforms.filter((_: any, i: number) => i !== idx))}>
+                <Button variant="ghost" aria-label="Remove transformation" className="w-11 min-w-11 h-11 p-0 shrink-0 hover:!text-[var(--color-danger)]" onClick={() => setTransforms(transforms.filter((_: any, i: number) => i !== idx))}>
                   <Trash2 size={16} />
                 </Button>
               </div>
@@ -342,15 +312,15 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                 <Input value={t.label || ''} onChange={(e: any) => updateTransform(idx, { label: e.target.value })} placeholder="Action name (e.g., Ultra Burst)" />
               )}
               <AutocompleteInput value={t.into || ''} onChange={(val) => updateTransform(idx, { into: val })} onSelect={(val) => updateTransform(idx, { into: val })}
-                placeholder="Becomes species (e.g., Pyrofox-Mega)" sourceList={allSpeciesList} className="w-full font-bold capitalize" />
+                placeholder="Becomes species (e.g., Pyrofox-Mega)" sourceList={allSpeciesList} className="w-full capitalize" />
               <AutocompleteInput value={t.item || ''} onChange={(val) => updateTransform(idx, { item: val })} onSelect={(val) => updateTransform(idx, { item: val })}
-                placeholder="Required held item (e.g., Pyrofoxite)" sourceList={allItemsList} className="w-full font-bold capitalize" />
+                placeholder="Required held item (e.g., Pyrofoxite)" sourceList={allItemsList} className="w-full capitalize" />
               <AutocompleteInput value={t.move || ''} onChange={(val) => updateTransform(idx, { move: val })} onSelect={(val) => updateTransform(idx, { move: val })}
-                placeholder="Required move (optional)" sourceList={allMovesList} className="w-full font-bold capitalize" />
+                placeholder="Required move (optional)" sourceList={allMovesList} className="w-full capitalize" />
             </Card>
           ))}
-        </div>
-
+          </div>
+        </FormSection>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Save, AlertTriangle, ChevronRight, ChevronLeft, Layers, ShieldAlert, Swords, Zap, Fingerprint } from 'lucide-react';
+import { Save, AlertTriangle, ChevronRight, ChevronLeft } from 'lucide-react';
 import Step1Identity from './steps/Step1Identity';
 import Step2Biology from './steps/Step2Biology';
 import Step3Stats from './steps/Step3Stats';
@@ -12,6 +12,8 @@ import { saveCustom } from '../../../firebase/db';
 import { clearCustomPokemonCache } from '../../../utils/pokeApi/cache';
 import { showAlert } from '../../../store/zustand/useDialogStore';
 import { TypeBadge } from '../../../components/atoms/TypeBadge';
+import { Tag } from '../../../components/atoms/Tag';
+import { Sprite } from '../../../components/atoms/PokemonSprite';
 
 const VERSION_PRIORITY = [
   'scarlet-violet', 'sword-shield', 'ultra-sun-ultra-moon', 'sun-moon', 
@@ -193,11 +195,11 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
   });
 
   const STEPS = [
-    { id: 1, title: 'Core Identity', icon: Fingerprint, desc: 'Name, Sprites & Typing' },
-    { id: 2, title: 'Biology & Rules', icon: ShieldAlert, desc: 'Grid Speed & Catch DC' },
-    { id: 3, title: 'Base Stats', icon: Zap, desc: 'Scaling & Radar Matrix' },
-    { id: 4, title: 'The Spellbook', icon: Swords, desc: 'Abilities & Learnset' },
-    { id: 5, title: 'Narrative Matrix', icon: Layers, desc: 'Evolutions & Forms' }
+    { id: 1, title: 'Identity', desc: 'Name, sprites and typing' },
+    { id: 2, title: 'Biology', desc: 'Grid speed and catch DC' },
+    { id: 3, title: 'Base stats', desc: 'Stats and scaling' },
+    { id: 4, title: 'Learnset', desc: 'Abilities and moves' },
+    { id: 5, title: 'Evolution', desc: 'Evolutions and forms' }
   ];
 
   const bst = Object.values(pokemon.base_stats).reduce((a: any, b: any) => Number(a) + Number(b), 0) as number;
@@ -398,170 +400,120 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
   };
 
   return (
-    <div className="mt-4 relative min-h-[80vh]">
-      <div className="max-w-7xl mx-auto pb-12 px-4">
-        
-        {/* Header */}
-        <header className="flex justify-between items-center mb-6 border-b border-[var(--border-subtle)] pb-4">
-          <div>
-            <Typography variant="h1" className="flex items-center gap-2">
-              🧪 Bestiary Forge
-            </Typography>
-            <Typography variant="body" color="subtle" className="mt-1">A guided pipeline for creating VTT-ready custom species.</Typography>
-          </div>
-          <div className="flex gap-3">
-            {onClose && (
-              <Button variant="ghost" onClick={onClose} className="border border-[var(--border-subtle)] hover:bg-[var(--bg-surface)]">
-                Cancel
-              </Button>
-            )}
-            <Button variant="primary" onClick={handlePublish}>
-              <Save size={18} />
-              {initialPokemon ? 'Save Changes' : 'Publish to Campaign'}
+    <div className="mt-4 pb-12">
+      <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
+        <div className="min-w-0">
+          <Typography component="h2" className="text-section text-[var(--text-core)]">{initialPokemon ? 'Edit species' : 'New species'}</Typography>
+          <Typography component="p" className="text-body text-[var(--text-subtle)]">A guided pipeline for creating table-ready custom species.</Typography>
+        </div>
+        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
+          {onClose && (
+            <Button variant="action" onClick={onClose}>
+              Cancel
             </Button>
-          </div>
-        </header>
+          )}
+          <Button variant="primary" onClick={handlePublish}>
+            <Save size={16} />
+            {initialPokemon ? 'Save Changes' : 'Publish to Campaign'}
+          </Button>
+        </div>
+      </div>
 
-        <div className="flex flex-col lg:flex-row gap-8">
-          
-          {/* LEFT COLUMN: Pipeline Navigation & Live Preview */}
-          <div className="w-full lg:w-1/4 flex flex-col gap-6">
-            
-            {/* The Pipeline */}
-            <Card variant="panel" padding="md" elevation={1}>
-              <Typography variant="label" className="mb-4 px-2 block">Creation Pipeline</Typography>
-              <div className="space-y-1">
-                {STEPS.map((step) => {
-                  const Icon = step.icon;
-                  const isActive = currentStep === step.id;
-                  const isPast = currentStep > step.id;
-                  
-                  return (
-                    <button
-                      key={step.id}
-                      onClick={() => setCurrentStep(step.id)}
-                      className={`w-full flex items-start gap-3 p-3 rounded-lg text-left transition-all duration-200 ${
-                        isActive 
-                          ? 'bg-[var(--color-primary)]/20 border border-[var(--color-primary)]/50 shadow-inner' 
-                          : isPast 
-                            ? 'hover:bg-[var(--bg-surface)] opacity-70' 
-                            : 'hover:bg-[var(--bg-surface)] opacity-40 grayscale'
-                      }`}
-                    >
-                      <div className={`mt-0.5 p-1.5 rounded-md ${isActive ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)]' : 'bg-[var(--bg-surface)] text-[var(--text-core)] opacity-50'}`}>
-                        <Icon size={16} />
-                      </div>
-                      <div>
-                        <Typography variant="h4" className={`text-sm leading-tight mb-1 ${isActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-core)]'}`}>
-                          Step {step.id}: {step.title}
-                        </Typography>
-                        <Typography variant="caption" color="subtle" className="leading-tight block">{step.desc}</Typography>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </Card>
-
-            {/* Live Data Card Preview */}
-            <Card variant="panel" padding="none" className="overflow-hidden sticky top-4" elevation={1}>
-              <div className="h-24 bg-[var(--bg-surface)] relative border-b border-[var(--border-subtle)] flex justify-center pt-4">
-                <div className="absolute inset-0 pattern-dots opacity-5 text-white"></div>
-                {/* Type Colors logic could go here to tint background */}
-                <div className="absolute -bottom-10 w-24 h-24 bg-[var(--bg-panel)] rounded-full border-4 border-[var(--border-subtle)] flex items-center justify-center overflow-hidden z-10 shadow-lg">
-                  {pokemon.sprite_url ? (
-                    <img src={pokemon.sprite_url} alt="Preview" className="w-16 h-16 rendering-pixelated object-contain transform scale-150" onError={(e) => { e.currentTarget.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }} />
-                  ) : (
-                    <Typography component="span" className="text-2xl opacity-30">?</Typography>
-                  )}
-                </div>
-              </div>
-              
-              <div className="pt-12 pb-4 px-4 text-center">
-                <Typography variant="h3" className="capitalize">{pokemon.name || 'Unknown Species'}</Typography>
-                
-                <div className="flex justify-center gap-1 mt-2 mb-4 flex-wrap">
-                  {pokemon.types.map(t => (
-                    <TypeBadge key={t} type={t} />
-                  ))}
-                  {pokemon.types.length === 0 && <Typography variant="caption" color="subtle" className="italic">No Types</Typography>}
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 text-left bg-black/20 shadow-inner p-3 rounded-lg border border-[var(--border-subtle)]">
-                  <div>
-                    <Typography variant="label" className="block">Total Stats</Typography>
-                    <Typography variant="body" className={`font-mono font-bold ${bst > 600 ? 'text-[var(--color-hp-low)]' : 'text-[var(--color-hp-high)]'}`}>{bst}</Typography>
-                  </div>
-                  <div>
-                    <Typography variant="label" className="block">Base DC</Typography>
-                    <Typography variant="body" className="font-mono font-bold">{catchDC}</Typography>
-                  </div>
-                  <div>
-                    <Typography variant="label" className="block">Speed</Typography>
-                    <Typography variant="body" className="font-mono font-bold text-frost-400">{pokemon.tabletop_mechanics.grid_movement}ft</Typography>
-                  </div>
-                  <div>
-                    <Typography variant="label" className="block">Moves</Typography>
-                    <Typography variant="body" className="font-mono font-bold text-[var(--color-hp-med)]">
-                      {pokemon.learnset.levelUp.length + pokemon.learnset.machine.length}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <div className="flex flex-col gap-4">
+          <Card variant="panel" padding="md">
+            <Typography component="h3" className="text-label uppercase text-[var(--text-subtle)] mb-2 px-1">Steps</Typography>
+            <nav aria-label="Editor steps" className="flex lg:flex-col gap-1 overflow-x-auto scrollbar-none">
+              {STEPS.map((step) => {
+                const isActive = currentStep === step.id;
+                return (
+                  <button
+                    key={step.id}
+                    type="button"
+                    aria-current={isActive ? 'step' : undefined}
+                    onClick={() => setCurrentStep(step.id)}
+                    className={`shrink-0 lg:w-full flex items-center gap-3 min-h-11 px-3 py-2 rounded-control border text-left cursor-pointer transition-colors ${
+                      isActive
+                        ? 'bg-[var(--bg-raised)] border-[var(--color-primary)]'
+                        : 'border-transparent hover:bg-[var(--bg-raised)]'
+                    }`}
+                  >
+                    <Typography component="span" className={`grid place-items-center size-6 shrink-0 rounded-chip text-meta font-semibold tabular-nums ${isActive ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)]' : 'bg-[var(--bg-surface)] text-[var(--text-subtle)] border border-[var(--border-subtle)]'}`}>
+                      {step.id}
                     </Typography>
-                  </div>
+                    <div className="min-w-0">
+                      <Typography component="span" className="block text-body font-semibold text-[var(--text-core)] whitespace-nowrap">{step.title}</Typography>
+                      <Typography component="span" className="max-lg:hidden block text-meta text-[var(--text-subtle)]">{step.desc}</Typography>
+                    </div>
+                  </button>
+                );
+              })}
+            </nav>
+          </Card>
+
+          <Card variant="panel" padding="md" className="max-lg:hidden lg:sticky lg:top-4">
+            <div className="h-36 rounded-control bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center p-3">
+              {pokemon.sprite_url ? (
+                <Sprite slot="hero" url={pokemon.sprite_url} name={pokemon.name || 'Preview'} className="size-full" />
+              ) : (
+                <Typography component="span" className="text-meta text-[var(--text-subtle)]">No sprite yet</Typography>
+              )}
+            </div>
+            <Typography component="h3" className="text-card text-[var(--text-core)] capitalize mt-3">{pokemon.name || 'Unknown Species'}</Typography>
+            <div className="flex gap-1 mt-1 mb-3 flex-wrap">
+              {pokemon.types.map(t => (
+                <TypeBadge key={t} type={t} />
+              ))}
+              {pokemon.types.length === 0 && <Typography component="span" className="text-meta text-[var(--text-subtle)]">No types</Typography>}
+              {bst > 600 && <Tag><AlertTriangle size={12} /> Boss / legendary</Tag>}
+            </div>
+
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
+              {[
+                ['Total stats', bst],
+                ['Base DC', catchDC],
+                ['Speed', `${pokemon.tabletop_mechanics.grid_movement} ft`],
+                ['Moves', pokemon.learnset.levelUp.length + pokemon.learnset.machine.length],
+              ].map(([label, value]) => (
+                <div key={label as string}>
+                  <Typography component="dt" className="text-label uppercase text-[var(--text-subtle)]">{label}</Typography>
+                  <Typography component="dd" className="text-body font-semibold tabular-nums text-[var(--text-core)]">{value}</Typography>
                 </div>
-                
-                {bst > 600 && (
-                  <div className="mt-3 text-[10px] text-[var(--color-hp-low)] bg-[var(--color-hp-low)]/20 border border-[var(--color-hp-low)]/50 rounded p-1.5 flex items-center justify-center gap-1 font-bold tracking-widest uppercase">
-                    <AlertTriangle size={12} /> Boss/Legendary
-                  </div>
-                )}
-              </div>
-            </Card>
+              ))}
+            </dl>
+          </Card>
+        </div>
 
-          </div>
+        <div className="lg:col-span-3 flex flex-col">
+          <Card variant="panel" padding="none" className="flex-grow flex flex-col min-h-[60dvh]">
+            <div className="flex-grow p-4 sm:p-6">
+              {currentStep === 1 && <Step1Identity pokemon={pokemon} setPokemon={setPokemon} onClone={handleCloneOfficial} isCloning={isCloning} cloneError={cloneError} />}
+              {currentStep === 2 && <Step2Biology pokemon={pokemon} setPokemon={setPokemon} />}
+              {currentStep === 3 && <Step3Stats pokemon={pokemon} setPokemon={setPokemon} />}
+              {currentStep === 4 && <Step4Learnset pokemon={pokemon} setPokemon={setPokemon} campaignId={campaignId} />}
+              {currentStep === 5 && <Step5Evolution pokemon={pokemon} setPokemon={setPokemon} campaignId={campaignId} />}
+            </div>
 
-          {/* RIGHT COLUMN: The Active Step Canvas */}
-          <div className="w-full lg:w-3/4 flex flex-col">
-            
-            <Card variant="panel" padding="none" className="flex-grow flex flex-col min-h-[60dvh]" elevation={1}>
-              
-              {/* Step Content Area */}
-              <div className="flex-grow p-6 md:p-8">
-                {currentStep === 1 && <Step1Identity pokemon={pokemon} setPokemon={setPokemon} onClone={handleCloneOfficial} isCloning={isCloning} cloneError={cloneError} />}
-                {currentStep === 2 && <Step2Biology pokemon={pokemon} setPokemon={setPokemon} />}
-                {currentStep === 3 && <Step3Stats pokemon={pokemon} setPokemon={setPokemon} />}
-                {currentStep === 4 && <Step4Learnset pokemon={pokemon} setPokemon={setPokemon} campaignId={campaignId} />}
-                {currentStep === 5 && <Step5Evolution pokemon={pokemon} setPokemon={setPokemon} campaignId={campaignId} />}
-              </div>
+            <div className="border-t border-[var(--border-subtle)] p-3 sm:px-6 flex justify-between items-center gap-2">
+              <Button
+                variant="ghost"
+                onClick={handlePrev}
+                disabled={currentStep === 1}
+              >
+                <ChevronLeft size={18} /> Back
+              </Button>
 
-              {/* Navigation Footer */}
-              <div className="bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] p-4 flex justify-between items-center px-8">
-                <Button 
-                  variant="ghost"
-                  onClick={handlePrev}
-                  disabled={currentStep === 1}
-                  className="flex items-center gap-2"
-                >
-                  <ChevronLeft size={20} /> Back
-                </Button>
-                
-                <div className="flex gap-2">
-                  {[1,2,3,4,5].map(dot => (
-                    <div key={dot} className={`w-2 h-2 rounded-full ${currentStep === dot ? 'bg-[var(--color-primary)] shadow-[var(--shadow-card)]' : 'bg-[var(--border-subtle)]'}`} />
-                  ))}
-                </div>
+              <Typography component="span" className="text-meta tabular-nums text-[var(--text-subtle)]">Step {currentStep} of 5</Typography>
 
-                <Button 
-                  variant="ghost"
-                  onClick={handleNext}
-                  disabled={currentStep === 5}
-                  className="flex items-center gap-2 text-[var(--color-primary)]"
-                >
-                  Next <ChevronRight size={20} />
-                </Button>
-              </div>
-
-            </Card>
-          </div>
-
+              <Button
+                variant="action"
+                onClick={handleNext}
+                disabled={currentStep === 5}
+              >
+                Next <ChevronRight size={18} />
+              </Button>
+            </div>
+          </Card>
         </div>
       </div>
     </div>

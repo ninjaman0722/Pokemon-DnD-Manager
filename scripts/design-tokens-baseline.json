@@ -26,11 +26,5 @@
   "src/pages/Home.tsx": 26,
   "src/pages/Login.tsx": 12,
   "src/pages/Settings.tsx": 6,
-  "src/pages/ShareDetail.tsx": 7,
-  "src/pages/homebrew/Bestiary/BestiaryDashboard.tsx": 15,
-  "src/pages/homebrew/Bestiary/PokemonEditor.tsx": 9,
-  "src/pages/homebrew/Bestiary/steps/Step2Biology.tsx": 16,
-  "src/pages/homebrew/Bestiary/steps/Step3Stats.tsx": 1,
-  "src/pages/homebrew/Bestiary/steps/Step4Learnset.tsx": 4,
-  "src/pages/homebrew/Bestiary/steps/Step5Evolution.tsx": 3
+  "src/pages/ShareDetail.tsx": 7
 }
