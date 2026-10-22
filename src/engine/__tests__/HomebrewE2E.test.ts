@@ -190,3 +190,23 @@ describe('A4: a homebrew condition marked Volatile acts as a volatile', () => {
     expect(types(t2.after('f'))).toEqual(['Burned']);
   });
 });
+
+// GAPS B2: custom types match against other custom types, in either direction, multi-word names included.
+describe('B2: custom type vs custom type', () => {
+  it('a Void move hits a Cosmic Dust Pokémon for 2x (Cosmic Dust weak to Void), and 0.5x the other way', () => {
+    campaign = openCampaign({
+      types: [{ name: 'Cosmic Dust', weak_to: ['Void'], weak_against: ['Void'] }, { name: 'Void' }],
+      moves: [
+        { name: 'Void Ray', type: 'Void', category: 'special', power: 40, accuracy: 100, pp: 10, flags: ['protect'], triggers: [] },
+        { name: 'Star Shot', type: 'Cosmic Dust', category: 'special', power: 40, accuracy: 100, pp: 10, flags: ['protect'], triggers: [] }
+      ]
+    });
+    const hit = (move: string, foeType: string) => 200 - runBattle(campaign!, {
+      player: [instance('a', 'p1', { types: ['water'], moveset: [move] })], opponent: [instance('f', 'p2', { types: [foeType] })], actions: { a: move }
+    }).hp('f');
+    // 40 BP: floor(22*40/50)+2 = 19; x2 = 38
+    expect(hit('Void Ray', 'Cosmic Dust')).toBe(38);
+    expect(hit('Void Ray', 'normal')).toBe(19);
+    expect(hit('Star Shot', 'Void')).toBe(9);
+  });
+});

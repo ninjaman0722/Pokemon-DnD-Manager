@@ -91,6 +91,8 @@ traced by reading the code. Tiers:
   as major.
 
 ### A5. Player-side pages don't see campaign rules
+- **FIXED e756224:** TrainerBattlePage and the Bestiary catch simulator (Step2Biology) mount `useHomebrewSync`. Test:
+  `TrainerBattlePage.test.tsx` (a campaign bag item in the player's Bag).
 - **What happens:** only `DMBattlePage` mounts `useHomebrewSync` (`DMBattlePage.tsx:63`). On `TrainerBattlePage` the Bag
   tab offers only items `isBagItem` finds in `ItemMechanics` (`TrainerActionTabs.tsx:157`), so **campaign bag items never
   appear for players**. The Bestiary catch simulator (`Step2Biology.tsx:31`) also lists no campaign balls.

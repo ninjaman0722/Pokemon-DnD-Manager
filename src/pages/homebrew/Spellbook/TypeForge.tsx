@@ -6,13 +6,9 @@ import { Input } from '../../../components/atoms/Input';
 import { HomebrewWorkspace } from '../../../components/organisms/HomebrewWorkspace';
 import { useHomebrewWorkspace } from '../../../hooks/useHomebrewWorkspace';
 import { TypeEffectiveness } from '../../../engine/TypeDictionary';
+import { useTypeOptions } from '../../../hooks/useTypeOptions';
+import { useDynamicList } from '../../../hooks/useDynamicList';
 
-const OFFICIAL_TYPES = [
-  'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 
-  'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
-];
-
-const STATUSES = ['burn', 'paralysis', 'freeze', 'poison', 'sleep'];
 
 const BLANK_TYPE = {
   id: 'new-type',
@@ -63,6 +59,10 @@ export default function TypeForge({ campaignId }: { campaignId: string }) {
     prepareSave: (d) => (d.name.trim() ? d : 'Type name cannot be empty.')
   });
   const { draft: type, setDraft } = ws;
+  // Matchups can name any official or campaign type; immunities any status the rule builder offers (GAPS B2)
+  const typeOptions = useTypeOptions(campaignId);
+  const allTypes = [...typeOptions.official, ...typeOptions.custom];
+  const statuses = [...new Set([...useDynamicList('status', campaignId), ...type.status_immunities].map(s => s.toLowerCase()))];
   const has = (field: TypeList, t: string) => type[field].some(x => x.toLowerCase() === t.toLowerCase());
   const toggle = (field: TypeList, t: string) =>
     setDraft({ ...type, [field]: has(field, t) ? type[field].filter(x => x.toLowerCase() !== t.toLowerCase()) : [...type[field], t] });
@@ -72,7 +72,7 @@ export default function TypeForge({ campaignId }: { campaignId: string }) {
   const matchupGroup = ({ field, label }: { field: TypeList; label: string }) => (
     <FieldGroup key={field} title={label}>
       <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
-        {OFFICIAL_TYPES.map(t => {
+        {allTypes.map(t => {
           const on = has(field, t);
           return (
             <ToggleChip key={`${field}-${t}`} pressed={on} onClick={() => toggle(field, t)} aria-label={t}>
@@ -142,7 +142,7 @@ export default function TypeForge({ campaignId }: { campaignId: string }) {
 
           <FieldGroup title="Status immunities" description="Pokémon of this type can never get these (like Fire can't be burned).">
             <div className="flex flex-wrap gap-2">
-              {STATUSES.map(s => (
+              {statuses.map(s => (
                 <ToggleChip key={s} pressed={has('status_immunities', s)} onClick={() => toggle('status_immunities', s)} className="capitalize">
                   {s}
                 </ToggleChip>

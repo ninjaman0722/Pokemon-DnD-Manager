@@ -1,4 +1,4 @@
-import { campaignRegistry } from './data/registry';
+import { campaignRegistry, registryKey } from './data/registry';
 interface TypeRelation {
   weak_to: string[];
   resistant_to: string[];
@@ -49,15 +49,13 @@ export function getTypeMultiplier(
     return 1;
   }
 
-  // Normalize custom types keys
+  // Custom types passed in win; otherwise the registry (official + the campaign's, any spelling: registryKey)
   const normalizedCustomTypes: Record<string, TypeRelation> = {};
-  for (const [key, val] of Object.entries(customTypes)) {
-    normalizedCustomTypes[key.toLowerCase()] = val;
-  }
+  for (const [key, val] of Object.entries(customTypes)) normalizedCustomTypes[registryKey(key)] = val;
+  const typeData = (t: string): TypeRelation | undefined => normalizedCustomTypes[registryKey(t)] ?? TypeEffectiveness[t];
+  const lists = (list: string[] | undefined, t: string) => (list || []).some(x => registryKey(x) === registryKey(t));
+  const attackerTypeData = typeData(attackType);
 
-  const mergedTypes = { ...TypeEffectiveness, ...normalizedCustomTypes };
-  const attackerTypeData = mergedTypes[attackType.toLowerCase()];
-  
   // If the attack type is somehow invalid or missing, default to neutral damage
   if (!attackerTypeData) {
     console.warn(`Unknown attack type: ${attackType}`);
@@ -65,37 +63,25 @@ export function getTypeMultiplier(
   }
 
   let finalMultiplier = 1;
-  const lowerAttacker = attackType.toLowerCase();
 
-  for (const defType of defenderTypes) {
-    const dType = defType.toLowerCase();
-    
+  for (const dType of defenderTypes) {
+    const defenderTypeData = typeData(dType);
     // Check if defender type is valid
-    if (!mergedTypes[dType]) {
+    if (!defenderTypeData) {
       console.warn(`Unknown defender type: ${dType}`);
       continue;
     }
 
-    const defenderTypeData = mergedTypes[dType];
-
     // 1. Immunity Check (either defender is immune, or attacker has no effect)
-    const isImmune = 
-      (defenderTypeData.immune_to || []).map(x => x.toLowerCase()).includes(lowerAttacker) ||
-      (attackerTypeData.no_effect_against || []).map(x => x.toLowerCase()).includes(dType);
-    
-    if (isImmune) {
+    if (lists(defenderTypeData.immune_to, attackType) || lists(attackerTypeData.no_effect_against, dType)) {
       return 0; // Immunity overrides all
     }
 
     // 2. Super Effective Check (defender is weak, or attacker is strong)
-    const isSuperEffective = 
-      (defenderTypeData.weak_to || []).map(x => x.toLowerCase()).includes(lowerAttacker) ||
-      (attackerTypeData.strong_against || []).map(x => x.toLowerCase()).includes(dType);
+    const isSuperEffective = lists(defenderTypeData.weak_to, attackType) || lists(attackerTypeData.strong_against, dType);
 
     // 3. Not Very Effective Check (defender is resistant, or attacker is weak)
-    const isNotVeryEffective = 
-      (defenderTypeData.resistant_to || []).map(x => x.toLowerCase()).includes(lowerAttacker) ||
-      (attackerTypeData.weak_against || []).map(x => x.toLowerCase()).includes(dType);
+    const isNotVeryEffective = lists(defenderTypeData.resistant_to, attackType) || lists(attackerTypeData.weak_against, dType);
 
     if (isSuperEffective && !isNotVeryEffective) {
       finalMultiplier *= 2;

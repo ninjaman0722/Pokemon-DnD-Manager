@@ -15,11 +15,7 @@ import { getPsMove } from '../../../engine/psMoves';
 import { Checkbox } from '../../../components/atoms/Checkbox';
 import { FormSection, FieldGroup } from '../../../components/molecules/FormSection';
 import { Tabs } from '../../../components/molecules/Tabs';
-
-const OFFICIAL_TYPES = [
-  'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison',
-  'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
-];
+import { OFFICIAL_TYPES, useTypeOptions } from '../../../hooks/useTypeOptions';
 
 const CATEGORIES = [
   { value: 'physical', label: 'Physical (Uses Attack/Defense)' },
@@ -181,6 +177,7 @@ const moveOffline = (slug: string) => ({
 });
 
 export default function MoveForge({ campaignId }: { campaignId: string }) {
+  const types = useTypeOptions(campaignId);
   const ws = useHomebrewWorkspace<MoveDraft>({
     campaignId, kind: 'moves', noun: 'move', apiEndpoint: 'move',
     blank: BLANK_MOVE, normalize: normalizeMove, fromApi: moveFromApi, offline: moveOffline,
@@ -233,10 +230,15 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
               value={draft.type}
               onChange={(e) => setDraft({ ...draft, type: e.target.value })}
             >
-              {OFFICIAL_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-              <optgroup label="Custom Types">
-                <option value="Cosmic">Cosmic (Example)</option>
-              </optgroup>
+              {types.official.map(t => <option key={t} value={t}>{t}</option>)}
+              {types.custom.length > 0 && (
+                <optgroup label="Campaign types">
+                  {types.custom.map(t => <option key={t} value={t}>{t}</option>)}
+                </optgroup>
+              )}
+              {draft.type && ![...types.official, ...types.custom].some(t => t.toLowerCase() === String(draft.type).toLowerCase()) && (
+                <option value={draft.type}>{draft.type} (missing type)</option>
+              )}
             </Select>
           </div>
         </div>
