@@ -76,7 +76,9 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
     .filter((p): p is PokemonInstance => p !== undefined);
   const myBenchedPokemon = myTrainerParty.filter(p => !activePokemonIds.includes(p.id));
 
-  // Carousel Refs & 3D Scrolling Effect
+  // Carousel refs: cards away from the centre (and untargetable ones while targeting) fade out. No scale: a
+  // transform on the card made every sprite in it render at a fractional size (2x * 0.96 = 1.93x), which blurs the
+  // pixel art (SYSTEM.md §7: whole-number scales only).
   const opponentCarouselRef = useRef<HTMLDivElement>(null);
   const playerCarouselRef = useRef<HTMLDivElement>(null);
 
@@ -91,21 +93,18 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
       const distance = Math.abs(containerCenter - childCenter);
       const maxDistance = container.clientWidth > 0 ? container.clientWidth * 0.5 : 100;
       const ratio = Math.min(distance / maxDistance, 1);
-      
-      let scale = 1 - ratio * 0.12;
+
       let opacity = 1 - ratio * 0.45;
-      
+
       const isTargeted = child.getAttribute('data-targeted') === 'true';
       const isTargetable = child.getAttribute('data-targetable') === 'true';
 
       if (isTargeted) {
         opacity = 1.0;
-        scale = scale * 1.02;
       } else if (isTargetingActive && !isTargetable) {
         opacity = opacity * 0.35;
       }
 
-      child.style.transform = `scale(${scale})`;
       child.style.opacity = `${opacity}`;
     }
   };

@@ -73,6 +73,9 @@ const fitScale = (w: number, h: number, bw: number, bh: number, max: number) => 
   return s >= 1 ? Math.min(max, Math.floor(s)) : s;
 };
 
+/** Sprites already reported by the dev-only scale check (per URL and rendered scale). */
+const warnedScales = new Set<string>();
+
 export const Sprite: React.FC<SpriteProps> = (props) => {
   const { name, isFainted = false, className = '', slot = 'tile' } = props;
   const sources = spriteSources({ ...props, slot });
@@ -105,6 +108,25 @@ export const Sprite: React.FC<SpriteProps> = (props) => {
     return () => ro.disconnect();
   }, []);
 
+  // Dev only: a whole-number scale can still blur if something above the sprite scales it (a CSS transform, zoom).
+  // Checked a second after layout so open/close animations don't count; warns once per sprite and size.
+  const imgRef = useRef<HTMLImageElement>(null);
+  const scale = !isIcon && trim && box && box.w > 0 && box.h > 0 ? fitScale(trim.w, trim.h, box.w, box.h, MAX_SCALE[slot]) : null;
+  useEffect(() => {
+    if (!import.meta.env.DEV || !scale || !trim || scale < 1) return;
+    const timer = setTimeout(() => {
+      const el = imgRef.current;
+      if (!el) return;
+      const rendered = el.getBoundingClientRect().width / trim.nw;
+      const tag = `${src}@${rendered.toFixed(2)}`;
+      if (rendered > 0 && Math.abs(rendered - Math.round(rendered)) > 0.01 && !warnedScales.has(tag)) {
+        warnedScales.add(tag);
+        console.warn(`Sprite "${name}" renders at ${rendered.toFixed(2)}x, not a whole number, so its pixels blur. Look for a transform or zoom on an ancestor.`, el);
+      }
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [scale, trim, src, name, box]);
+
   const handleError = () => setAttempt({ key, index: index + 1 });
   const faded = isFainted ? 'grayscale opacity-50' : '';
 
@@ -114,11 +136,11 @@ export const Sprite: React.FC<SpriteProps> = (props) => {
       <img src={src} alt={name} onError={handleError} draggable={false}
         className={`w-10 h-[1.875rem] max-w-none [image-rendering:pixelated] ${faded}`} />
     );
-  } else if (trim && box && box.w > 0 && box.h > 0) {
-    const s = fitScale(trim.w, trim.h, box.w, box.h, MAX_SCALE[slot]);
+  } else if (trim && scale) {
+    const s = scale;
     image = (
       <div className="relative overflow-hidden shrink-0" style={{ width: trim.w * s, height: trim.h * s }}>
-        <img src={src} alt={name} onError={handleError} draggable={false}
+        <img ref={imgRef} src={src} alt={name} onError={handleError} draggable={false}
           className={`absolute max-w-none [image-rendering:pixelated] ${faded}`}
           style={{ width: trim.nw * s, height: trim.nh * s, left: -trim.x * s, top: -trim.y * s }} />
       </div>
