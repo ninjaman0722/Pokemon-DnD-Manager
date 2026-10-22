@@ -1,12 +1,11 @@
 import { getPassiveStatModifiers, getDamageModifiers, getDynamicStabMultiplier } from './damageModifiers';
 import { checkDynamicProperty, getModifiedMoveType, getMovePassiveParams } from './CombatantProperties';
-import { NATURE_MODIFIERS } from '../utils/constants';
 import { evaluateAllConditions } from './rules/conditions';
 import { evaluateFormula, rolledPower } from './rules/formula';
 import { WeatherMechanics, TerrainMechanics, RoomMechanics, sideConditionRules } from './data/fields';
 import { MoveMechanics } from './data/MoveMechanics';
 import { getTypeMultiplier } from './TypeDictionary';
-import { calcHp, calcStat } from '../utils/pokemonUtils';
+import { calcHp, calcStat, natureInfoOf } from '../utils/pokemonUtils';
 import { rollFor } from './rolls';
 import { getPsMove } from './psMoves';
 import { weatherMatches, weatherRuleChain, statusRules } from './rules/ruleHelpers';
@@ -483,7 +482,7 @@ export function getEffectiveStat(
       scaledBase = calcHp(baseValue, level);
     } else {
       const nature = pokemon.nature || 'Hardy';
-      const natureInfo = NATURE_MODIFIERS[nature] || NATURE_MODIFIERS['Hardy'] || { up: 'none', down: 'none' };
+      const natureInfo = natureInfoOf(nature);
       
       const normalize = (s: string) => s.toLowerCase().trim();
       const up = normalize(natureInfo.up);

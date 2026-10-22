@@ -1,4 +1,11 @@
 import { NATURE_MODIFIERS } from './constants';
+
+/** A nature's raised / lowered stat. Case-insensitive: PokéAPI natures are stored lowercase ('bold'), the table says 'Bold'. */
+export const natureInfoOf = (nature?: string | null): { up: string; down: string } => {
+  const want = (nature || 'Hardy').trim().toLowerCase();
+  const key = Object.keys(NATURE_MODIFIERS).find((k) => k.toLowerCase() === want);
+  return (key && NATURE_MODIFIERS[key]) || { up: 'none', down: 'none' };
+};
 import type { BaseStats, PokemonInstance, InventoryItem } from '../schema';
 
 // The app's one stat formula: the main-series formula with 31 IVs and no EVs.
@@ -21,7 +28,7 @@ export const calculateStat = (
   isHp: boolean = false
 ) => {
   if (isHp) return calcHp(base, level);
-  const natureInfo = NATURE_MODIFIERS[nature || 'Hardy'] || { up: 'none', down: 'none' };
+  const natureInfo = natureInfoOf(nature);
   let mult = 1;
   if (natureInfo.up === stat) mult = 1.1;
   if (natureInfo.down === stat) mult = 0.9;
