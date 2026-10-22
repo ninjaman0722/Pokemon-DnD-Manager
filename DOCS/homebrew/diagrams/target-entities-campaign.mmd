@@ -1,0 +1,77 @@
+erDiagram
+  CAMPAIGN {
+    id id PK
+    uid dm_uid
+    uid player_ids
+  }
+  HOMEBREW_DOC {
+    id id PK "hb-docId, fixed at creation"
+    enum kind "species, move, ability, item, type, status, field, trainer_skill"
+    id overrides_id FK "null = new entry; set = patch over an official id"
+    string name "display label, free to rename"
+    json fields "the kind's own fields"
+    Rule rules
+  }
+  POLICY_ENTRY {
+    EntityRef ref PK "kind + id"
+    bool team_banned
+    bool wild_banned
+    enum visibility "listed, discovered, hidden"
+    int spawn_rarity
+    bool restricted "move restraint"
+    bool special_training
+    int price
+  }
+  HOUSE_RULES {
+    Rule rules "campaign-wide, scope battle (proposed)"
+  }
+  TRAINER {
+    id id PK
+    uid user_id
+    id class_id FK "optional"
+    id skill_ids FK "learned TRAINER_SKILL ids"
+    bool has_key_stone
+  }
+  TRAINER_CLASS {
+    id id PK
+    id skill_tree_ids FK
+  }
+  TRAINER_SKILL {
+    id id PK
+    id prereq_ids FK
+    int tier
+    string table_text "tabletop effect, still allowed"
+    enum use "passive, once_per_battle, action"
+    Rule rules "battle effect through the engine"
+  }
+  INVENTORY_LINE {
+    id item_id FK
+    int qty
+  }
+  POKEMON_INSTANCE {
+    id id PK
+    id species_id FK "slug, not the dex number"
+    id ability_id FK
+    id held_item_id FK
+    id move_ids FK
+    string nature
+  }
+  ANY_ENTITY {
+    EntityRef ref "SPECIES, MOVE, ABILITY, ITEM, TYPE, STATUS, FIELD_EFFECT, TRAINER_SKILL"
+  }
+
+  CAMPAIGN ||--o{ HOMEBREW_DOC : "campaigns/id/kind/docId"
+  CAMPAIGN ||--o{ POLICY_ENTRY : "allow / ban list"
+  CAMPAIGN ||--o| HOUSE_RULES : "settings"
+  CAMPAIGN ||--o{ TRAINER : "has"
+  HOMEBREW_DOC }o--o| ANY_ENTITY : "overrides_id"
+  HOMEBREW_DOC ||--|| ANY_ENTITY : "is one entry of its kind"
+  POLICY_ENTRY }o--|| ANY_ENTITY : "ref"
+  TRAINER }o--o| TRAINER_CLASS : "class_id"
+  TRAINER_CLASS ||--o{ TRAINER_SKILL : "skill tree"
+  TRAINER }o--o{ TRAINER_SKILL : "skill_ids"
+  TRAINER_SKILL }o--o{ TRAINER_SKILL : "prereq_ids"
+  TRAINER ||--o{ INVENTORY_LINE : "inventory"
+  TRAINER ||--o{ POKEMON_INSTANCE : "party and PC boxes"
+  INVENTORY_LINE }o--|| ANY_ENTITY : "item_id"
+  POKEMON_INSTANCE }o--|| ANY_ENTITY : "species, ability, item, moves by id"

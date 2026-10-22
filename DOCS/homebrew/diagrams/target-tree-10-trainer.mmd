@@ -1,0 +1,23 @@
+flowchart LR
+  TR(["10 Trainer"]):::group
+  TR --> tr1["name, player uid, class<br/><small>DM · edit · R</small>"]:::dm
+  TR --> tr2["party + PC boxes (instance ids)<br/><small>DM · edit · R D</small>"]:::dm
+  TR --> tr3["bag: item id + quantity<br/><small>DM · edit · R D</small>"]:::dm
+  TR --> tr4["Key Stone (Megas allowed)<br/><small>DM · edit · O R</small>"]:::dm
+  TR --> tr_s["<b>Trainer Skills</b>"]:::group
+  tr_s --> tr5["skill tree: tiers + prerequisites<br/><small>HB · edit · R D</small>"]:::hb
+  tr_s --> tr6["tabletop text<br/><small>HB · edit · R</small>"]:::hb
+  tr_s --> tr7["battle rules, side scope (auras)<br/><small>HB · edit · P R D</small>"]:::hb
+  class tr7 todo
+  tr_s --> tr8["uses: passive / once per battle / action<br/><small>HB · edit · P R</small>"]:::hb
+  class tr8 todo
+  tr_s --> tr9["[trainer.*] tokens (trainer level, rank)<br/><small>HB · edit · P</small>"]:::hb
+  class tr9 todo
+  classDef api fill:#dbeafe,stroke:#1d4ed8,color:#0b1b3a
+  classDef ps fill:#ffedd5,stroke:#c2410c,color:#3a1a05
+  classDef app fill:#e5e7eb,stroke:#4b5563,color:#111827
+  classDef hb fill:#dcfce7,stroke:#15803d,color:#05290f
+  classDef dm fill:#f3e8ff,stroke:#7e22ce,color:#2a0a45
+  classDef group fill:#ffffff,stroke:#111827,stroke-width:2px,color:#111827
+  classDef todo stroke-dasharray:5 4
+

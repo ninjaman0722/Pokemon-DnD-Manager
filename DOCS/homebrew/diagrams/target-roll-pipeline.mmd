@@ -1,0 +1,18 @@
+sequenceDiagram
+  participant R as Rule / engine step
+  participant RF as rollFor(key, label, spec)
+  participant TR as resolveTurn (dry run)
+  participant UI as Turn preview (DM)
+  participant DM as DM at the table
+  R->>RF: chance % / choices / min..max
+  alt answered in dmOverrides
+    RF-->>R: the DM's answer
+  else unanswered
+    RF->>TR: record roll, return the assumed value
+  end
+  TR->>UI: rolls[] + actions (previewTurn)
+  UI->>DM: "Roll for <event>" (exact %)
+  DM->>UI: enters the result
+  UI->>TR: re-run with the answers
+  Note over UI,TR: Execute stays blocked until no roll is unanswered
+  UI->>TR: Execute → save turnUpdates

@@ -1,0 +1,19 @@
+flowchart TD
+  TAB["Tab<br/>Pokédex · Moves · Abilities · Items ·<br/>Types · Status · Field · Trainers"] --> SPEC["EntitySpec(kind)<br/>collection, fields, allowed events,<br/>preview harness"]
+  SPEC --> SH
+  subgraph SH["Editor shell (HomebrewWorkspace) — same for every kind"]
+    direction TB
+    L["1 List<br/>official + homebrew, search,<br/>ban / override badges"] --> ST{"2 Start"}
+    ST -->|clone official| CL["copy with a new hb- id"]
+    ST -->|override official| OV["patch on the official id"]
+    ST -->|start blank| BL["kind defaults"]
+    CL & OV & BL --> FLD["3 Fields<br/>shared widgets"]
+    FLD --> RB["4 Rule builder<br/>EVENTS / CONDITIONS / ACTIONS<br/>from RuleDictionary"]
+    RB --> PV["5 Test / preview<br/>dry-run sandbox battle,<br/>rolls listed, diff vs official"]
+    PV --> VD["6 Validate<br/>schema, refs resolve, no dice notation"]
+    VD --> SV["7 Save<br/>saveCustom(campaign, kind, doc)"]
+  end
+  W["Shared widgets<br/>RefPicker(kind) stores ids · TypeBadge picker ·<br/>StatGrid · FlagChecklist · DurationPanel ·<br/>FormulaInput · NumberInput"] -.-> FLD
+  W -.-> RB
+  DICT[("RuleDictionary<br/>param type ref → RefPicker")] -.-> RB
+  SV --> REG[["Registry hot-reload"]]

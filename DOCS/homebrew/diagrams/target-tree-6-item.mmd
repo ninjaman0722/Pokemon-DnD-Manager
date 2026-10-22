@@ -1,0 +1,25 @@
+flowchart LR
+  IT(["6 Item"]):::group
+  IT --> it1["id + name + sprite + text + category<br/><small>API · edit · R D</small>"]:::api
+  IT --> it2["price (campaign economy)<br/><small>DM · edit · R</small>"]:::dm
+  IT --> it_h["<b>Held</b>"]:::group
+  it_h --> it3["held rules (Leftovers, Choice, berries)<br/><small>PS · edit · O P R D</small>"]:::ps
+  it_h --> it4["berry flag, Fling power / effect<br/><small>API ?? PS · edit · O P R</small>"]:::api
+  it_h --> it5["cannot be removed (takeLocked)<br/><small>PS · edit · O P R</small>"]:::ps
+  IT --> it_b["<b>Bag</b>"]:::group
+  it_b --> it6["on_bag_use rules (Potion, Revive, Ether)<br/><small>APP · edit · O P R D</small>"]:::app
+  IT --> it_c["<b>Ball</b>"]:::group
+  it_c --> it7["on_catch_attempt: multiplier, auto catch<br/><small>APP · edit · O P R</small>"]:::app
+  it_c --> it8["d20 DC catch roll<br/><small>APP · locked (Kendon rule) · O</small>"]:::app
+  IT --> it_m["<b>Mega Stone / orb</b>"]:::group
+  it_m --> it9["species + form it unlocks (transformation)<br/><small>PS · edit · O P R D</small>"]:::ps
+  IT --> it_e["<b>Evolution item</b>"]:::group
+  it_e --> it10["evolves species X into Y<br/><small>API · edit · R D</small>"]:::api
+  classDef api fill:#dbeafe,stroke:#1d4ed8,color:#0b1b3a
+  classDef ps fill:#ffedd5,stroke:#c2410c,color:#3a1a05
+  classDef app fill:#e5e7eb,stroke:#4b5563,color:#111827
+  classDef hb fill:#dcfce7,stroke:#15803d,color:#05290f
+  classDef dm fill:#f3e8ff,stroke:#7e22ce,color:#2a0a45
+  classDef group fill:#ffffff,stroke:#111827,stroke-width:2px,color:#111827
+  classDef todo stroke-dasharray:5 4
+

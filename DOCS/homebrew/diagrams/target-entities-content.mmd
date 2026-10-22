@@ -1,0 +1,86 @@
+erDiagram
+  SPECIES {
+    id id PK "slug, e.g. charizard or hb-x7Kq"
+    int dex_no "label only, never a key"
+    id base_species_id FK "null on a base form"
+    enum form_kind "base, regional, mega, primal, battle, signature"
+    id type_ids FK "1 or 2 TYPE ids"
+    json base_stats
+    json ability_slots "ability_id, slot, hidden"
+    json learnset "move_id, method, level"
+    string tags "ultrabeast, paradox, ..."
+    Rule rules "innate rules"
+  }
+  EVOLUTION {
+    id from_species_id FK
+    id into_species_id FK
+    id item_id FK "optional"
+    json condition "level, friendship, ..."
+  }
+  TRANSFORMATION {
+    id from_species_id FK
+    id into_species_id FK
+    enum kind "mega, primal, signature, item, battle"
+    id item_id FK "Mega Stone, orb, Rusted Sword"
+    id move_id FK "Dragon Ascent"
+    bool once_per_battle
+  }
+  MOVE {
+    id id PK
+    id type_id FK
+    enum category "physical, special, status"
+    int power
+    int accuracy
+    int pp
+    int priority
+    enum target
+    string flags "contact, sound, ..."
+    Rule rules
+  }
+  ABILITY {
+    id id PK
+    bool breakable "Mold Breaker ignores it"
+    Rule rules
+  }
+  ITEM {
+    id id PK
+    enum category "held, berry, bag, ball, mega_stone, evolution, key"
+    json fling
+    int price
+    Rule rules "held passives, on_bag_use, on_catch_attempt"
+  }
+  TYPE {
+    id id PK
+    json matchups "defending type_id to multiplier"
+    id status_immunity_ids FK
+    string colour
+    Rule rules
+  }
+  STATUS {
+    id id PK
+    enum kind "major, volatile"
+    json duration "turns, rolled range, countdown"
+    Rule rules
+  }
+  FIELD_EFFECT {
+    id id PK
+    enum kind "weather, terrain, room, hazard, side_condition, slot_condition"
+    id counts_as_id FK "weather that counts as another"
+    int default_turns
+    int max_layers
+    Rule rules
+  }
+
+  SPECIES ||--o{ SPECIES : "base_species_id (forms)"
+  SPECIES }o--|{ TYPE : "type_ids"
+  SPECIES }o--o{ ABILITY : "ability_slots.ability_id"
+  SPECIES }o--o{ MOVE : "learnset.move_id"
+  SPECIES ||--o{ EVOLUTION : "evolves"
+  EVOLUTION }o--o| ITEM : "item_id"
+  SPECIES ||--o{ TRANSFORMATION : "transforms"
+  TRANSFORMATION }o--o| ITEM : "item_id"
+  TRANSFORMATION }o--o| MOVE : "move_id"
+  MOVE }o--|| TYPE : "type_id"
+  TYPE }o--o{ TYPE : "matchups"
+  TYPE }o--o{ STATUS : "status_immunity_ids"
+  FIELD_EFFECT }o--o| FIELD_EFFECT : "counts_as_id"

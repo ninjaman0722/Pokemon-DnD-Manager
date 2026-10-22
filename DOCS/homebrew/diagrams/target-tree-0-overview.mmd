@@ -1,0 +1,24 @@
+flowchart TD
+  P(["<b>Pokémon</b>"]):::group
+  P --> N1["<b>1 Species</b><br/>what every member of the species shares"]:::group
+  P --> N2["<b>2 Instance</b><br/>this one Pokémon"]:::group
+  P --> N3["<b>3 Moves</b><br/>up to 4, from the learnset"]:::group
+  P --> N4["<b>4 Ability</b><br/>one, from the species' slots"]:::group
+  P --> N5["<b>5 Types</b><br/>1 or 2, from the species or form"]:::group
+  P --> N6["<b>6 Items</b><br/>held item, bag, ball, Mega Stone"]:::group
+  P --> N7["<b>7 Status conditions</b><br/>major and volatile"]:::group
+  P --> N8["<b>8 Field effects</b><br/>weather, terrain, room, hazards, side"]:::group
+  P --> N10["<b>10 Trainer</b><br/>owner, bag, Trainer Skills"]:::group
+  P --> N11["<b>11 Campaign</b><br/>allows or bans every kind,<br/>homebrew, house rules"]:::group
+  N1 -. "learnset" .-> N3
+  N1 -. "ability slots" .-> N4
+  N1 -. "types" .-> N5
+  N9["<b>9 Rules</b><br/>trigger + conditions + actions:<br/>how 3-8 and 10 act in battle"]:::group
+  N3 & N4 & N5 & N6 & N7 & N8 & N10 -. "carry rules" .-> N9
+  classDef api fill:#dbeafe,stroke:#1d4ed8,color:#0b1b3a
+  classDef ps fill:#ffedd5,stroke:#c2410c,color:#3a1a05
+  classDef app fill:#e5e7eb,stroke:#4b5563,color:#111827
+  classDef hb fill:#dcfce7,stroke:#15803d,color:#05290f
+  classDef dm fill:#f3e8ff,stroke:#7e22ce,color:#2a0a45
+  classDef group fill:#ffffff,stroke:#111827,stroke-width:2px,color:#111827
+  classDef todo stroke-dasharray:5 4

@@ -1,0 +1,23 @@
+flowchart LR
+  subgraph SRC["Sources"]
+    API["PokéAPI<br/>runtime fetch, cached<br/>(fetchCached)"]
+    PS["Showdown gap-fill<br/>build:ps-data → ps*.json<br/>(committed)"]
+    ENG["Official rules<br/>engine data: abilities, moves,<br/>items, statuses, fields"]
+    FS["Firestore<br/>campaigns/id/&lt;kind&gt;/docId"]
+  end
+  API --> M1["official layer<br/>per field: pokeApi ?? ps"]
+  PS --> M1
+  PS --> ENG
+  ENG --> M1
+  FS --> HB["homebrew layer<br/>new hb- ids"]
+  FS --> OV["override layer<br/>patch on an official id"]
+  M1 --> REG
+  HB --> REG
+  OV --> REG
+  REG[["<b>Registry per kind</b><br/>get(kind, id): override > homebrew > official<br/>species · moves · abilities · items · types · status · field · trainer skills"]]
+  REG --> POL{"Campaign allow / ban<br/>policy entries"}
+  POL --> CMP["Compendium<br/>DM: all + ban flags<br/>players: per visibility"]
+  POL --> PICK["Pickers<br/>team builder, learnset, wild,<br/>shop, AddPokemonModal"]
+  REG --> EDT["Editors<br/>everything, policy shown as badges"]
+  REG --> BAT["Battle engine<br/>resolves with the full registry;<br/>bans gate picking, not resolution"]
+  REG --> VAL["Reference check<br/>dangling ids, used-by index"]

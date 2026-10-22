@@ -1,0 +1,26 @@
+flowchart LR
+  M(["3 Move"]):::group
+  M --> m_d["<b>Data</b>"]:::group
+  m_d --> m1["type id<br/><small>API · edit · R D</small>"]:::api
+  m_d --> m2["category physical / special / status<br/><small>API · edit · O P R</small>"]:::api
+  m_d --> m3["power, accuracy<br/><small>API · edit · O P R</small>"]:::api
+  m_d --> m4["PP / max PP<br/><small>API ?? PS · edit · O R</small>"]:::api
+  m_d --> m5["priority<br/><small>API ?? PS · edit · O P R</small>"]:::api
+  m_d --> m6["target (picking)<br/><small>API · edit · O R</small>"]:::api
+  m_d --> m7["flags: contact, sound, punch...<br/><small>PS · edit · O P R</small>"]:::ps
+  m_d --> m8["crit ratio, drain, recoil, hit count<br/><small>API ?? PS · edit · O P R</small>"]:::api
+  M --> m_e["<b>Effects = rules</b>"]:::group
+  m_e --> m9["secondaries: status / stat change + chance<br/><small>PS · edit · O P R D</small>"]:::ps
+  m_e --> m10["sets a field effect (weather, hazard, side)<br/><small>PS · edit · O P R D</small>"]:::ps
+  m_e --> m11["power / damage formulas (move_override)<br/><small>PS · edit · O P R</small>"]:::ps
+  m_e --> m12["move mechanics: charge, lock-in, pivot, protect...<br/><small>PS · edit · O P R</small>"]:::ps
+  m_e --> m13["rolls it asks for (Roll for X)<br/><small>PS · edit · O P</small>"]:::ps
+  m_e --> m14["Magic-Missile hit split (multi-hit)<br/><small>APP · locked (Kendon rule) · O P</small>"]:::app
+  classDef api fill:#dbeafe,stroke:#1d4ed8,color:#0b1b3a
+  classDef ps fill:#ffedd5,stroke:#c2410c,color:#3a1a05
+  classDef app fill:#e5e7eb,stroke:#4b5563,color:#111827
+  classDef hb fill:#dcfce7,stroke:#15803d,color:#05290f
+  classDef dm fill:#f3e8ff,stroke:#7e22ce,color:#2a0a45
+  classDef group fill:#ffffff,stroke:#111827,stroke-width:2px,color:#111827
+  classDef todo stroke-dasharray:5 4
+

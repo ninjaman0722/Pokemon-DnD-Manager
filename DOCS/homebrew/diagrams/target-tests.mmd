@@ -1,0 +1,10 @@
+flowchart LR
+  CAP["One capability<br/>(a field or a rule id)<br/>on one entity kind"] --> O
+  CAP --> P
+  CAP --> R
+  CAP --> D
+  O["O · Official behaviour<br/>official entry through resolveTurn,<br/>numbers from PS, cited"] --> G((green))
+  P["P · Homebrew builds the same<br/>homebrew copy made only from data<br/>gives the same result"] --> G
+  R["R · Editor round-trip<br/>fill editor → save (mock Firestore) →<br/>sync → registry → engine reads it"] --> G
+  D["D · Dangling reference<br/>delete / unknown id → validator flags it,<br/>engine fails closed with a log line"] --> G
+  G --> CI["Contract tests over all ids<br/>ActionReaders (action ↔ handler)<br/>EventEmitters (event ↔ emitter, proposed)<br/>RefParams (every ref param has a kind)"]

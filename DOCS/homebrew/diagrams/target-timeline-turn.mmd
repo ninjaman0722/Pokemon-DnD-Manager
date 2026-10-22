@@ -1,0 +1,23 @@
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+flowchart TD
+  B0["<b>Battle start</b><br/>PS: start / team preview"]:::phase --> E0["on_battle_start<br/>trainer auras, house rules, opening weather"]:::new
+  E0 --> E1["on_enter_field (leads)<br/>PS onStart / SwitchIn; hazards on entry"]:::have
+  E1 --> E1b["Primal Reversion, Crowned forms<br/>(transformations data)"]:::part
+  E1b --> T0["<b>Each turn</b>"]:::phase
+  T0 --> E2["on_turn_start + on_form_shift<br/>PS BeforeTurn / start of turn"]:::have
+  E2 --> Q["<b>Plan the queue</b><br/>priority, modify_priority (passive), Speed, Quick Claw roll<br/>PS getActionSpeed / comparePriority"]:::part
+  Q --> E3["Transformation bracket: Mega, Ultra Burst, Tera<br/>PS megaEvo order 104 · on_transform"]:::new
+  E3 --> E4["Switch / item bracket<br/>on_switch_out → on_enter_field<br/>on_bag_use (bag) · on_catch_attempt (ball)"]:::have
+  E4 --> E4b["on_catch_result (caught / broke free)<br/>on_trainer_action (action skills)"]:::new
+  E4b --> MV["<b>Move actions in order</b><br/>see the move timeline"]:::phase
+  MV --> U["on_update after every action<br/>(berries, Ice Face) · on_weather_change"]:::have
+  U --> F["Faints: on_fainting, on_foe_ko, on_ally_faint<br/>PS faintMessages"]:::have
+  F --> RE["<b>Residual / end of turn</b><br/>on_turn_end ordered by residual_order / sub<br/>PS fieldEvent Residual"]:::have
+  RE --> RF["on_form_shift (end) · field turn counters"]:::have
+  RF --> RP["Faint replacements → on_enter_field"]:::have
+  RP -->|next turn| T0
+  RP --> END["<b>End of battle</b> · on_battle_end<br/>revert forms, payouts, trainer skill effects"]:::new
+  classDef have fill:#dcfce7,stroke:#15803d,color:#05290f
+  classDef part fill:#fef9c3,stroke:#a16207,color:#2a1f00
+  classDef new fill:#ffedd5,stroke:#c2410c,color:#3a1a05,stroke-dasharray:5 4
+  classDef phase fill:#ffffff,stroke:#111827,stroke-width:2px,color:#111827

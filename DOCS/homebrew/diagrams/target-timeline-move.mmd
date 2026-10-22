@@ -1,0 +1,22 @@
+%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+flowchart TD
+  A["on_before_move<br/>PS BeforeMove: sleep, paralysis, flinch, confusion"]:::have
+  A --> B["on_using_move / on_before_move_execution<br/>PS ModifyMove, ModifyType"]:::have
+  B --> C["Try move: move_fails (passive), on_try_move<br/>PS onTry / onTryMove · PP deducted"]:::part
+  C --> D["Per target: redirect, protect (on_protect_hit), immunities, absorb<br/>PS trySpreadMoveHit / hitStepTryImmunity"]:::have
+  D --> E["on_try_hit<br/>PS onTryHit"]:::have
+  E --> F["Accuracy: modify_accuracy / set_accuracy / cannot_miss (passive)<br/>Roll for hit · PS hitStepAccuracy"]:::part
+  F --> G["<b>Damage calc</b> · PS getDamage / modifyDamage"]:::phase
+  G --> G1["on_modify_base_power<br/>today: passive multiply_damage step Base Power"]:::part
+  G1 --> G2["on_modify_attack<br/>today: step Attack"]:::part
+  G2 --> G3["on_modify_defense<br/>today: step Defense"]:::part
+  G3 --> G4["crit (boost_critical_stage) · Roll for crit<br/>damage roll 85-100 · STAB · type"]:::part
+  G4 --> G5["on_modify_damage / on_damage_calculation<br/>today: step Damage"]:::part
+  G5 --> H["On hit: on_attack_hit (attacker or target), on_damage_taken,<br/>on_hit_taken, on_hp_drops_below, on_stat_drop, on_healing<br/>PS onDamagingHit / afterHit"]:::have
+  H --> H2["on_status_applied<br/>PS onSetStatus / AfterSetStatus (today: synchronize-style passives)"]:::new
+  H2 --> I["on_after_move (once per move)<br/>PS onAfterMoveSecondarySelf: recoil, Life Orb"]:::have
+  I --> J["Faint checks → on_fainting, on_foe_ko"]:::have
+  classDef have fill:#dcfce7,stroke:#15803d,color:#05290f
+  classDef part fill:#fef9c3,stroke:#a16207,color:#2a1f00
+  classDef new fill:#ffedd5,stroke:#c2410c,color:#3a1a05,stroke-dasharray:5 4
+  classDef phase fill:#ffffff,stroke:#111827,stroke-width:2px,color:#111827

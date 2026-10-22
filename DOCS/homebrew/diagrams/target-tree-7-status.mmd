@@ -1,0 +1,24 @@
+flowchart LR
+  ST(["7 Status condition"]):::group
+  ST --> st1["id + name + colour<br/><small>HB · edit · R D</small>"]:::hb
+  ST --> st2["kind: major or volatile<br/><small>PS · edit · O P R</small>"]:::ps
+  ST --> st_d["<b>Duration</b>"]:::group
+  st_d --> st3["fixed turns / DM-rolled range<br/><small>PS · edit · O P R</small>"]:::ps
+  st_d --> st4["countdown before moving (sleep, confusion)<br/><small>PS · edit · O P R</small>"]:::ps
+  st_d --> st5["stacks / layers (Stockpile)<br/><small>PS · edit · O P R</small>"]:::ps
+  ST --> st_r["<b>Rules</b>"]:::group
+  st_r --> st6["before move: skip turn (paralysis roll)<br/><small>PS · edit · O P R</small>"]:::ps
+  st_r --> st7["residual damage + order slot<br/><small>PS · edit · O P R</small>"]:::ps
+  st_r --> st8["damage / stat modifiers (burn)<br/><small>PS · edit · O P R</small>"]:::ps
+  ST --> st_e["<b>What ends it</b>"]:::group
+  st_e --> st9["cure actions, cured by switch-out<br/><small>PS · edit · O P R</small>"]:::ps
+  st_e --> st10["ends with its source / own move<br/><small>PS · edit · O P R</small>"]:::ps
+  ST --> st11["who is immune (types, abilities)<br/><small>PS · edit · O P R D</small>"]:::ps
+  classDef api fill:#dbeafe,stroke:#1d4ed8,color:#0b1b3a
+  classDef ps fill:#ffedd5,stroke:#c2410c,color:#3a1a05
+  classDef app fill:#e5e7eb,stroke:#4b5563,color:#111827
+  classDef hb fill:#dcfce7,stroke:#15803d,color:#05290f
+  classDef dm fill:#f3e8ff,stroke:#7e22ce,color:#2a0a45
+  classDef group fill:#ffffff,stroke:#111827,stroke-width:2px,color:#111827
+  classDef todo stroke-dasharray:5 4
+

@@ -1,0 +1,24 @@
+flowchart LR
+  F(["8 Field effect"]):::group
+  F --> f1["id + name + kind: weather / terrain / room / hazard / side / slot<br/><small>PS · edit · R D</small>"]:::ps
+  F --> f_d["<b>Duration</b>"]:::group
+  f_d --> f2["default turns, 0 = until replaced<br/><small>PS · edit · O P R</small>"]:::ps
+  f_d --> f3["extended by items (Damp Rock, Light Clay)<br/><small>PS · edit · O P R D</small>"]:::ps
+  f_d --> f4["strong weather (only another strong one replaces it)<br/><small>PS · edit · O P R</small>"]:::ps
+  F --> f_r["<b>Rules</b>"]:::group
+  f_r --> f5["damage / power modifiers<br/><small>PS · edit · O P R</small>"]:::ps
+  f_r --> f6["residual effects + order slot<br/><small>PS · edit · O P R</small>"]:::ps
+  f_r --> f7["entry effects (hazards on switch-in)<br/><small>PS · edit · O P R</small>"]:::ps
+  f_r --> f8["speed order (Trick Room)<br/><small>PS · edit · O P R</small>"]:::ps
+  F --> f9["layers (Spikes 3)<br/><small>PS · edit · O P R</small>"]:::ps
+  F --> f10["counts as another weather<br/><small>PS · edit · O P R D</small>"]:::ps
+  F --> f_e["<b>What ends it</b>"]:::group
+  f_e --> f11["removal moves (Defog, Rapid Spin), setter leaves<br/><small>PS · edit · O P R</small>"]:::ps
+  classDef api fill:#dbeafe,stroke:#1d4ed8,color:#0b1b3a
+  classDef ps fill:#ffedd5,stroke:#c2410c,color:#3a1a05
+  classDef app fill:#e5e7eb,stroke:#4b5563,color:#111827
+  classDef hb fill:#dcfce7,stroke:#15803d,color:#05290f
+  classDef dm fill:#f3e8ff,stroke:#7e22ce,color:#2a0a45
+  classDef group fill:#ffffff,stroke:#111827,stroke-width:2px,color:#111827
+  classDef todo stroke-dasharray:5 4
+

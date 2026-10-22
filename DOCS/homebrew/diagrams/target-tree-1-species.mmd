@@ -1,0 +1,37 @@
+flowchart LR
+  S(["1 Species"]):::group
+  S --> s_id["<b>Identity</b>"]:::group
+  s_id --> s1["id (slug) + dex number + name<br/><small>API · edit · R D</small>"]:::api
+  s_id --> s2["sprites (front_default, classic)<br/><small>API · edit · R</small>"]:::api
+  s_id --> s3["tags: legendary, mythical<br/><small>API · edit · O P R</small>"]:::api
+  s_id --> s4["tags: Ultra Beast, Paradox<br/><small>PS · edit · O P R</small>"]:::ps
+  S --> s_b["<b>Battle data</b>"]:::group
+  s_b --> s5["types (1-2 type ids)<br/><small>API · edit · R D</small>"]:::api
+  s_b --> s6["base stats<br/><small>API · edit · O R</small>"]:::api
+  s_b --> s7["ability slots + hidden (ability ids)<br/><small>API ?? PS · edit · R D</small>"]:::api
+  s_b --> s8["weight / height<br/><small>API · edit · O P R</small>"]:::api
+  s_b --> s9["innate rules (species-level)<br/><small>HB · edit · P R D</small>"]:::hb
+  class s9 todo
+  S --> s_t["<b>Table data</b>"]:::group
+  s_t --> s10["gender ratio<br/><small>API · edit · R</small>"]:::api
+  s_t --> s11["catch rate (feeds the d20 DC)<br/><small>API · edit · O R</small>"]:::api
+  s_t --> s12["growth rate, base friendship<br/><small>API · edit · R</small>"]:::api
+  S --> s_l["<b>Learnset</b>"]:::group
+  s_l --> s13["move id + method + level<br/><small>API · edit · R D</small>"]:::api
+  S --> s_e["<b>Evolution</b>"]:::group
+  s_e --> s14["into species id + condition / item id<br/><small>API · edit · R D</small>"]:::api
+  s_e --> s15["can still evolve (nfe, Eviolite)<br/><small>PS · edit · O P R</small>"]:::ps
+  S --> s_f["<b>Forms and transformations</b>"]:::group
+  s_f --> s16["forms: regional, battle (base_species_id)<br/><small>API · edit · R D</small>"]:::api
+  s_f --> s17["Mega / Primal: item id, once per trainer<br/><small>PS · edit · O P R D</small>"]:::ps
+  s_f --> s18["signature: Ultra Burst, Ogerpon / Terapagos Tera<br/><small>PS · edit · O P R D</small>"]:::ps
+  s_f --> s19["form stats a form lacks (Ogerpon Tera forms)<br/><small>PS · edit · O R</small>"]:::ps
+  s_f --> s20["rule-driven form change (change_form)<br/><small>PS · edit · O P R D</small>"]:::ps
+  classDef api fill:#dbeafe,stroke:#1d4ed8,color:#0b1b3a
+  classDef ps fill:#ffedd5,stroke:#c2410c,color:#3a1a05
+  classDef app fill:#e5e7eb,stroke:#4b5563,color:#111827
+  classDef hb fill:#dcfce7,stroke:#15803d,color:#05290f
+  classDef dm fill:#f3e8ff,stroke:#7e22ce,color:#2a0a45
+  classDef group fill:#ffffff,stroke:#111827,stroke-width:2px,color:#111827
+  classDef todo stroke-dasharray:5 4
+

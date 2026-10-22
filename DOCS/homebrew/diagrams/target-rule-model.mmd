@@ -1,0 +1,83 @@
+classDiagram
+  direction LR
+  class Rule {
+    +string id
+    +EventRef event
+    +Condition[] conditions
+    +Action[] actions
+    +Scope scope
+    +Owner owner
+    +bool once
+    +int order
+    +EntityRef source
+  }
+  class EventRef {
+    +string id
+    +Params parameters
+  }
+  class Condition {
+    +string id
+    +Params parameters
+    +int group
+  }
+  class Action {
+    +string id
+    +Params parameters
+  }
+  class Param {
+    number or text
+    formula with tokens
+    EntityRef kind and id
+    choice from a select
+  }
+  class RuleDictionary {
+    +EVENTS
+    +CONDITIONS
+    +ACTIONS
+    +VARIABLES
+    +TARGETS
+  }
+  class RuleCarrier {
+    <<interface>>
+    +id id
+    +Rule[] rules
+  }
+  class Scope {
+    <<enumeration>>
+    holder
+    move
+    side
+    field
+    battle
+  }
+  class Owner {
+    <<enumeration>>
+    Auto
+    Attacker
+    Target
+    AttackerSide
+    TargetSide
+    Any
+  }
+
+  Rule *-- EventRef
+  Rule *-- "0..*" Condition
+  Rule *-- "1..*" Action
+  Condition *-- Param
+  Action *-- Param
+  EventRef ..> RuleDictionary : id listed in EVENTS
+  Condition ..> RuleDictionary : id listed in CONDITIONS
+  Action ..> RuleDictionary : id listed in ACTIONS
+  Rule --> Scope
+  Rule --> Owner
+  RuleCarrier o-- "0..*" Rule
+
+  RuleCarrier <|.. Species : holder
+  RuleCarrier <|.. Ability : holder
+  RuleCarrier <|.. Item : holder or bag or ball
+  RuleCarrier <|.. Type : holder
+  RuleCarrier <|.. Status : holder
+  RuleCarrier <|.. Move : move
+  RuleCarrier <|.. FieldEffect : field or side
+  RuleCarrier <|.. TrainerSkill : side
+  RuleCarrier <|.. HouseRules : battle

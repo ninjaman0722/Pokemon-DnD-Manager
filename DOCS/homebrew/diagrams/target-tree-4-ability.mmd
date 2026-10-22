@@ -1,0 +1,18 @@
+flowchart LR
+  A(["4 Ability"]):::group
+  A --> a1["id + name + text<br/><small>API · edit · R D</small>"]:::api
+  A --> a2["breakable by Mold Breaker<br/><small>PS · edit · O P R</small>"]:::ps
+  A --> a_r["<b>Rules</b>"]:::group
+  a_r --> a3["triggers (events)<br/><small>PS · edit · O P R</small>"]:::ps
+  a_r --> a4["conditions (gates)<br/><small>PS · edit · O P R</small>"]:::ps
+  a_r --> a5["actions incl. passive properties<br/><small>PS · edit · O P R D</small>"]:::ps
+  a_r --> a6["once per battle<br/><small>PS · edit · O P R</small>"]:::ps
+  A --> a7["copy / suppress rules (Trace, Neutralizing Gas)<br/><small>PS · edit · O P R</small>"]:::ps
+  classDef api fill:#dbeafe,stroke:#1d4ed8,color:#0b1b3a
+  classDef ps fill:#ffedd5,stroke:#c2410c,color:#3a1a05
+  classDef app fill:#e5e7eb,stroke:#4b5563,color:#111827
+  classDef hb fill:#dcfce7,stroke:#15803d,color:#05290f
+  classDef dm fill:#f3e8ff,stroke:#7e22ce,color:#2a0a45
+  classDef group fill:#ffffff,stroke:#111827,stroke-width:2px,color:#111827
+  classDef todo stroke-dasharray:5 4
+

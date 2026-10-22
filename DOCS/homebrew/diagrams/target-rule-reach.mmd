@@ -1,0 +1,27 @@
+flowchart LR
+  subgraph Prep["Battle launch (buildCombatants)"]
+    T["Trainer<br/>skill_ids"] --> S["Trainer Skill rules<br/>(scope: side)"]
+    S --> A["Trainer aura on the side<br/>{trainer_id, skill_id, rules}"]
+  end
+
+  subgraph Event["Any event fires for Pokémon P"]
+    E(["e.g. on_turn_start,<br/>on_attack_hit"])
+  end
+
+  subgraph Collect["collectRules(event, P)"]
+    H["Holder sources of P<br/>species/form, ability, item,<br/>types, statuses"]
+    SD["Side sources of P's side<br/>side conditions, hazards,<br/>trainer auras"]
+    F["Field sources<br/>weather, terrain, room"]
+    M["Move source<br/>the move being used"]
+    B["Battle source<br/>house rules"]
+  end
+
+  A --> SD
+  E --> Collect
+  Collect --> O{"Owner / scope filter<br/>Attacker, Target, Side, Any"}
+  O --> C{"Conditions<br/>self = P<br/>[trainer.*] tokens"}
+  C -- hold --> X["Actions on P (or targets)"]
+  C -- fail --> N["skip"]
+  X --> R["rollFor when chance<br/>(DM answers)"]
+
+  TA(["Trainer action skill<br/>queued TRAINER action"]) -. proposed .-> E2(["on_trainer_action"]) --> Collect

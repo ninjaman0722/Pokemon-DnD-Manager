@@ -1,0 +1,26 @@
+flowchart LR
+  I(["2 Instance"]):::group
+  I --> i_c["<b>Created once</b>"]:::group
+  i_c --> i1["species id (slug, not dex no.)<br/><small>DM · edit · R D</small>"]:::dm
+  i_c --> i2["nature<br/><small>DM · edit · O R</small>"]:::dm
+  i_c --> i3["gender, shiny<br/><small>DM · edit · R</small>"]:::dm
+  i_c --> i4["ball caught in (item id), OT<br/><small>DM · edit · R D</small>"]:::dm
+  I --> i_g["<b>Grows</b>"]:::group
+  i_g --> i5["level, friendship<br/><small>DM · edit · R</small>"]:::dm
+  i_g --> i6["stats (calcHp / calcStat from base + level + nature)<br/><small>APP · locked (formula) · O</small>"]:::app
+  i_g --> i7["chosen ability (ability id)<br/><small>DM · edit · R D</small>"]:::dm
+  i_g --> i8["4 moves (move ids) + PP / max PP<br/><small>DM · edit · O R D</small>"]:::dm
+  i_g --> i9["held item (item id)<br/><small>DM · edit · R D</small>"]:::dm
+  I --> i_b["<b>Battle state (saved per turn)</b>"]:::group
+  i_b --> i10["current HP, PP left<br/><small>DM · edit · O R</small>"]:::dm
+  i_b --> i11["major status + volatiles (status ids)<br/><small>DM · edit · O R D</small>"]:::dm
+  i_b --> i12["stat stages, form, weight changes<br/><small>APP · locked (engine) · O R</small>"]:::app
+  i_b --> i13["battle_state (rest, reverted at launch)<br/><small>APP · locked (engine) · R</small>"]:::app
+  classDef api fill:#dbeafe,stroke:#1d4ed8,color:#0b1b3a
+  classDef ps fill:#ffedd5,stroke:#c2410c,color:#3a1a05
+  classDef app fill:#e5e7eb,stroke:#4b5563,color:#111827
+  classDef hb fill:#dcfce7,stroke:#15803d,color:#05290f
+  classDef dm fill:#f3e8ff,stroke:#7e22ce,color:#2a0a45
+  classDef group fill:#ffffff,stroke:#111827,stroke-width:2px,color:#111827
+  classDef todo stroke-dasharray:5 4
+

@@ -1,0 +1,18 @@
+flowchart LR
+  T(["5 Type"]):::group
+  T --> t1["id + name<br/><small>API · edit · R D</small>"]:::api
+  T --> t2["colour<br/><small>HB · edit · R</small>"]:::hb
+  T --> t3["matchups: defending type to x0 / x0.5 / x2<br/><small>API · edit · O P R D</small>"]:::api
+  T --> t4["type immunities (Ghost vs Normal)<br/><small>API · edit · O P R</small>"]:::api
+  T --> t5["status immunities (Fire: burn)<br/><small>PS · edit · O P R D</small>"]:::ps
+  T --> t6["field immunities (Rock: sandstorm, hazards)<br/><small>PS · edit · O P R D</small>"]:::ps
+  T --> t7["type rules (Grass: powder immunity)<br/><small>PS · edit · O P R</small>"]:::ps
+  class t7 todo
+  classDef api fill:#dbeafe,stroke:#1d4ed8,color:#0b1b3a
+  classDef ps fill:#ffedd5,stroke:#c2410c,color:#3a1a05
+  classDef app fill:#e5e7eb,stroke:#4b5563,color:#111827
+  classDef hb fill:#dcfce7,stroke:#15803d,color:#05290f
+  classDef dm fill:#f3e8ff,stroke:#7e22ce,color:#2a0a45
+  classDef group fill:#ffffff,stroke:#111827,stroke-width:2px,color:#111827
+  classDef todo stroke-dasharray:5 4
+

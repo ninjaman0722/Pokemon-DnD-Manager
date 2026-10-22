@@ -1,0 +1,24 @@
+flowchart LR
+  R(["9 Rule"]):::group
+  R --> r1["trigger: an event on the battle timeline<br/><small>APP · edit · O P</small>"]:::app
+  R --> r2["conditions: check_* (fail closed if unknown)<br/><small>APP · edit · O P</small>"]:::app
+  R --> r_a["<b>Actions (families)</b>"]:::group
+  r_a --> r3["damage / heal / drain<br/><small>APP · edit · O P</small>"]:::app
+  r_a --> r4["stat stages and stat multipliers<br/><small>APP · edit · O P</small>"]:::app
+  r_a --> r5["apply / cure status<br/><small>APP · edit · O P D</small>"]:::app
+  r_a --> r6["set / remove field effects<br/><small>APP · edit · O P D</small>"]:::app
+  r_a --> r7["items: consume, steal, fling<br/><small>APP · edit · O P D</small>"]:::app
+  r_a --> r8["form change, transform, set ability / type<br/><small>APP · edit · O P D</small>"]:::app
+  r_a --> r9["switching, priority, accuracy, crit<br/><small>APP · edit · O P</small>"]:::app
+  R --> r10["scope + owner (holder / move / side / field / battle)<br/><small>APP · edit · O P</small>"]:::app
+  R --> r11["formulas with tokens ([user.max_hp])<br/><small>APP · edit · O P</small>"]:::app
+  R --> r12["rolls: chance / choices / range (DM answers)<br/><small>APP · locked (never rolls) · O</small>"]:::app
+  R --> r13["RuleDictionary entry + handler for every id<br/><small>APP · locked (code) · ActionReaders</small>"]:::app
+  classDef api fill:#dbeafe,stroke:#1d4ed8,color:#0b1b3a
+  classDef ps fill:#ffedd5,stroke:#c2410c,color:#3a1a05
+  classDef app fill:#e5e7eb,stroke:#4b5563,color:#111827
+  classDef hb fill:#dcfce7,stroke:#15803d,color:#05290f
+  classDef dm fill:#f3e8ff,stroke:#7e22ce,color:#2a0a45
+  classDef group fill:#ffffff,stroke:#111827,stroke-width:2px,color:#111827
+  classDef todo stroke-dasharray:5 4
+
