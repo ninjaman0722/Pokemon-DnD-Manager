@@ -1,16 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import { Modal } from '../../atoms/Modal';
 import { Typography } from '../../atoms/Typography';
 import { Button } from '../../atoms/Button';
+import { Card } from '../../atoms/Card';
+import { Tag } from '../../atoms/Tag';
+import { Input } from '../../atoms/Input';
+import { TypeBadge } from '../../atoms/TypeBadge';
+import { SectionHeader } from '../../molecules/PageHeader';
+import { ToggleChip } from '../../molecules/FormSection';
+import { HitAllocator } from '../../molecules/HitAllocator';
 
 import { TYPE_COLORS } from '../../../utils/constants';
+import { displayName, pokemonName } from '../../../utils/slug';
 import { getCustomList } from '../../../firebase/db';
 import { isAnswered, type Roll } from '../../../engine/rolls';
 import type { PreviewAction } from '../../../engine/TurnResolver';
 import { allocatedHits } from '../../../engine/battleSetup';
-import { HitAllocator } from '../../molecules/HitAllocator';
-import { TypeBadge } from '../../atoms/TypeBadge';
 
 // Helper to generate a consistent color for unknown types
 function getCustomTypeColor(type: string): string {
@@ -34,6 +41,9 @@ interface TurnResolutionModalProps {
   onExecute: () => Promise<void>;
   isExecuting: boolean;
 }
+
+/** Engine text (roll labels, outcomes) uses names as stored ("charmeleon's scratch…"): start it with a capital. */
+const SENTENCE = 'first-letter:uppercase';
 
 export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
   isOpen,
@@ -82,78 +92,50 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
   const unanswered = rolls.filter(r => !isAnswered(r, dmOverrides[r.key])).length;
   // A multi-hit move the DM re-split here must hand out exactly its hit count (Magic Missile rule)
   const unsplit = previewActions.filter(a => a.multiHit && dmOverrides[a.multiHit.key] && allocatedHits(dmOverrides[a.multiHit.key]) !== a.multiHit.hits).length;
-  const pick = (selected: boolean) =>
-    `min-h-[44px] min-w-[44px] px-3 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
-      selected
-        ? 'bg-[var(--color-warning)] border-[var(--color-warning)] text-[var(--color-on-condition)]'
-        : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-core)] hover:bg-[var(--bg-panel)]'
-    }`;
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      maxWidth="5xl"
-      title={
-        <Typography component="span" className="text-highlight-400 font-extrabold tracking-wide text-center block w-full">
-          🔮 Round Turn Resolution Preview
-        </Typography>
-      }
-    >
-      <div className="space-y-6 text-[var(--text-core)] max-h-[75dvh] overflow-y-auto pr-2 custom-scrollbar">
-        <Typography variant="body" color="subtle" className="text-xs">
+    <Modal isOpen={isOpen} onClose={onClose} maxWidth="5xl" title="Resolve round">
+      <div className="flex flex-col gap-6 text-[var(--text-core)]">
+        <Typography component="p" className="text-body text-[var(--text-subtle)]">
           Roll real dice at the table for each roll below and enter the result. Damage shows the range over the damage roll (85–100) until you enter it. The round executes once every roll is answered.
         </Typography>
 
-        {/* 1. PREVIEWED ACTIONS TIMELINE */}
-        <div className="space-y-4">
-          <Typography variant="label" className="text-[var(--text-core)] uppercase tracking-widest text-[10px] font-bold border-b border-[var(--border-subtle)] pb-1.5 block">
-            Action Order Timeline
-          </Typography>
+        {/* 1. The actions in the order the resolver ran them */}
+        <section>
+          <SectionHeader title="Action order" count={previewActions.length > 0 ? `${previewActions.length} action${previewActions.length === 1 ? '' : 's'}` : undefined} divider />
 
           {previewActions.length === 0 ? (
-            <div className="text-center py-6 bg-[var(--bg-panel)]/50 rounded-xl border border-dashed border-[var(--border-subtle)] text-[var(--text-core)] italic text-sm">
-              No actions currently queued. Close and select moves first!
-            </div>
+            <Card variant="dashed" padding="md">
+              <Typography component="p" className="text-body text-[var(--text-subtle)]">
+                No actions queued yet. Close this and pick each Pokémon's action first.
+              </Typography>
+            </Card>
           ) : (
-            <div className="space-y-3">
+            <ol className="flex flex-col gap-3">
               {previewActions.map((action, idx) => {
+                const moveType = action.moveType;
+                const fallbackColor = moveType && !TYPE_COLORS[moveType.toLowerCase()]
+                  ? (customTypeColors[moveType.toLowerCase()] || getCustomTypeColor(moveType))
+                  : undefined;
                 return (
-                  <div 
-                    key={`preview-${action.pokemonId}-${idx}`}
-                    className="p-4 rounded-xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all duration-300 bg-gradient-to-r from-[var(--bg-panel)] to-[var(--bg-surface)] border border-highlight-500/10"
-                  >
-                    <div className="absolute top-0 left-0 w-1.5 h-full bg-highlight-500 shadow-[var(--shadow-card)]"></div>
+                  <li key={`preview-${action.pokemonId}-${idx}`}>
+                    <Card variant="panel" padding="md" className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                      {/* Who acts, at what speed, and with what */}
+                      <div className="flex-1 min-w-0 flex flex-col gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Tag className="tabular-nums" title="Order">#{idx + 1}</Tag>
+                          <Typography component="h3" className="text-card text-[var(--text-core)] truncate">{pokemonName({ name: action.pokemonName })}</Typography>
+                          <Typography component="span" className="text-meta tabular-nums text-[var(--text-subtle)] shrink-0">Speed {action.speed}</Typography>
+                        </div>
 
-                    {/* Left Column: Actor & Move */}
-                    <div className="space-y-2 pl-2 flex-1">
-                      {/* Attacker title & Speed */}
-                      <div className="flex items-center gap-2">
-                        <Typography component="span" className="text-xs bg-[var(--bg-surface)] text-highlight-400 font-mono font-bold px-2 py-0.5 rounded shadow-inner">
-                          #{idx + 1}
-                        </Typography>
-                        <Typography variant="h4" className="capitalize text-highlight-200">
-                          {action.pokemonName}
-                        </Typography>
-                        <Typography component="span" className="text-[10px] opacity-50 font-mono">Speed: {action.speed}</Typography>
-                      </div>
-
-                      {/* Attacker Action & Move badge */}
-                      <div className="flex flex-col gap-1.5 pt-1">
                         {action.type === 'FIGHT' ? (
-                          <div className="flex flex-col gap-1">
-                            <div className="flex items-center gap-2">
-                              <Typography component="span" className="text-[10px] font-black text-[var(--text-core)] uppercase tracking-widest block">
-                                ⚔️ FIGHT
+                          <div className="flex flex-col gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {moveType && <TypeBadge type={moveType} color={fallbackColor} />}
+                              <Typography component="span" className="text-body font-semibold text-[var(--text-core)]">
+                                {displayName(action.actionDetails.moveName)}
                               </Typography>
-                              {action.moveType && (() => {
-                                const fallbackColor = !TYPE_COLORS[action.moveType.toLowerCase()] ? (customTypeColors[action.moveType.toLowerCase()] || getCustomTypeColor(action.moveType)) : undefined;
-                                return <TypeBadge type={action.moveType} size="sm" color={fallbackColor} />;
-                              })()}
                             </div>
-                            <Typography variant="body" className="text-sm font-bold capitalize">
-                              Uses: <strong className="text-[var(--color-danger)] font-black">{action.actionDetails.moveName?.replace(/-/g, ' ')}</strong>
-                            </Typography>
                             {action.multiHit && action.multiHit.candidates.length > 1 && (
                               <HitAllocator
                                 targets={action.multiHit.candidates}
@@ -164,118 +146,97 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                             )}
                           </div>
                         ) : action.type === 'SWITCH' ? (
-                          <Typography component="span" className="text-[var(--color-primary)] font-bold text-sm">🏃 Switch Out Action</Typography>
+                          <Typography component="p" className="text-body font-semibold text-[var(--text-core)]">Switches out</Typography>
                         ) : action.type === 'ITEM' ? (
-                          <Typography variant="body" className="text-sm font-bold capitalize">
-                            🎒 Uses: <strong className="text-[var(--text-core)] font-black">{String(action.actionDetails.itemKey || 'an item').replace(/-/g, ' ')}</strong>
-                            {action.actionDetails.itemMove && <> on <strong className="text-[var(--text-core)] font-black">{String(action.actionDetails.itemMove).replace(/-/g, ' ')}</strong></>}
-                          </Typography>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Tag>Item</Tag>
+                            <Typography component="span" className="text-body font-semibold text-[var(--text-core)]">
+                              {displayName(String(action.actionDetails.itemKey || 'an item'))}
+                              {action.actionDetails.itemMove && <> on {displayName(String(action.actionDetails.itemMove))}</>}
+                            </Typography>
+                          </div>
                         ) : (
-                          <Typography component="span" className="text-[var(--color-success)] font-bold text-sm">🏃 Run</Typography>
+                          <Typography component="p" className="text-body font-semibold text-[var(--text-core)]">Runs</Typography>
                         )}
-                        {action.resolutionText && action.type === 'ITEM' && (
-                          <Typography component="span" className="text-[var(--text-core)] text-xs">
-                            {action.resolutionText}
-                          </Typography>
-                        )}
-                        {action.resolutionText && action.type !== 'ITEM' && (
-                          <Typography component="span" className="text-[var(--color-danger)] italic text-xs animate-pulse">
+                        {action.resolutionText && (
+                          <Typography component="p" className={`text-meta ${SENTENCE} ${action.type === 'ITEM' ? 'text-[var(--text-subtle)]' : 'text-[var(--color-danger)]'}`}>
                             {action.resolutionText}
                           </Typography>
                         )}
                       </div>
-                    </div>
 
-                    {/* Right Column: Targets & Estimated Damages */}
-                    <div className="space-y-2 shrink-0 w-full md:w-[30rem]">
-                      {action.targetResolutions?.map((res, rIdx) => {
-                        const damageText = res.minDamage !== undefined && res.minDamage !== res.expectedDamage
-                          ? `${res.minDamage}–${res.expectedDamage} HP`
-                          : `${res.expectedDamage} HP`;
-                        const isFaint = res.resolutionText?.includes('FAINTED');
-
-                        return (
-                          <div 
-                            key={`res-${res.targetId}-${rIdx}`}
-                            className="flex flex-col gap-2 p-3 bg-[var(--bg-surface)]/60 rounded-xl border border-[var(--border-subtle)] text-xs w-full shadow-inner"
-                          >
-                            <div className="flex items-center justify-between gap-4">
-                              <Typography component="span" className="capitalize font-bold text-[var(--text-core)] text-sm">On {res.targetName}</Typography>
-                              <div className="flex items-center gap-2">
-                                {res.isStab && (
-                                  <Typography component="span" className="bg-highlight-950/80 border border-highlight-500/40 text-highlight-300 font-black rounded px-1.5 py-0.5 text-[9px] tracking-wide">
-                                    STAB
-                                  </Typography>
+                      {/* What it does to each target */}
+                      {action.targetResolutions && action.targetResolutions.length > 0 && (
+                        <ul className="flex flex-col gap-2 shrink-0 w-full md:w-1/2">
+                          {action.targetResolutions.map((res, rIdx) => {
+                            const damageText = res.minDamage !== undefined && res.minDamage !== res.expectedDamage
+                              ? `${res.minDamage}–${res.expectedDamage} HP`
+                              : `${res.expectedDamage} HP`;
+                            const isFaint = res.resolutionText?.includes('FAINTED');
+                            return (
+                              <li key={`res-${res.targetId}-${rIdx}`} className="flex flex-col justify-center gap-1 min-h-11 px-3 py-2.5 rounded-control bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <Typography component="span" className="text-body font-semibold text-[var(--text-core)]">On {pokemonName({ name: res.targetName })}</Typography>
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    {res.isStab && <Tag>STAB</Tag>}
+                                    {res.multiplier > 1 ? (
+                                      <Tag className="text-[var(--color-success)]">x{res.multiplier} Super Effective</Tag>
+                                    ) : res.multiplier < 1 && res.multiplier > 0 ? (
+                                      <Tag>x{res.multiplier} Not Effective</Tag>
+                                    ) : res.multiplier === 0 ? (
+                                      <Tag>Immune</Tag>
+                                    ) : null}
+                                    {isFaint ? (
+                                      <Tag className="text-[var(--color-danger)]">Faints</Tag>
+                                    ) : (
+                                      <Typography component="span" className="text-body font-semibold tabular-nums text-[var(--text-core)]">{damageText}</Typography>
+                                    )}
+                                  </div>
+                                </div>
+                                {res.resolutionText && !isFaint && (
+                                  <Typography component="p" className={`text-meta text-[var(--text-subtle)] ${SENTENCE}`}>{res.resolutionText}</Typography>
                                 )}
-                                {res.multiplier > 1 ? (
-                                  <Typography component="span" className="bg-[var(--color-success)]/80 border border-[var(--color-success)]/40 text-[var(--color-success)] font-black rounded px-1.5 py-0.5 text-[9px] tracking-wide">
-                                    x{res.multiplier} Super Effective
-                                  </Typography>
-                                ) : res.multiplier < 1 && res.multiplier > 0 ? (
-                                  <Typography component="span" className="bg-ember-950/80 border border-ember-500/40 text-ember-300 font-black rounded px-1.5 py-0.5 text-[9px] tracking-wide">
-                                    x{res.multiplier} Not Effective
-                                  </Typography>
-                                ) : res.multiplier === 0 ? (
-                                  <Typography component="span" className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-core)] font-black rounded px-1.5 py-0.5 text-[9px] tracking-wide">
-                                    Immune
-                                  </Typography>
-                                ) : null}
-
-                                {isFaint ? (
-                                  <Typography component="span" className="bg-[var(--color-danger)]/15 text-[var(--color-danger)] border border-[var(--color-danger)]/30 font-black rounded px-1.5 py-0.5 text-[10px] animate-pulse">
-                                    FAINTED!
-                                  </Typography>
-                                ) : (
-                                  <Typography component="span" className="font-mono font-bold text-ember-400 text-sm">
-                                    {damageText}
-                                  </Typography>
-                                )}
-                              </div>
-                            </div>
-                            {res.resolutionText && !isFaint && (
-                              <Typography component="span" className="text-[var(--text-subtle)] italic text-xs">{res.resolutionText}</Typography>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </Card>
+                  </li>
                 );
               })}
-            </div>
+            </ol>
           )}
-        </div>
+        </section>
 
-        {/* 2. ROLLS THE TURN NEEDS */}
+        {/* 2. Rolls the turn needs, in the order the resolver asks for them */}
         {rolls.length > 0 && (
-          <div className="space-y-3">
-            <Typography variant="label" className="text-[var(--text-core)] uppercase tracking-widest text-[10px] font-bold border-b border-[var(--border-subtle)] pb-1.5 block">
-              🎲 Roll for these ({rolls.length - unanswered}/{rolls.length} answered)
-            </Typography>
-            <ul className="space-y-2">
+          <section>
+            <SectionHeader title="Rolls" count={`${rolls.length - unanswered} of ${rolls.length} answered`} divider />
+            <ul className="flex flex-col gap-2">
               {rolls.map(roll => {
                 const answer = dmOverrides[roll.key];
                 const done = isAnswered(roll, answer);
                 return (
                   <li
                     key={roll.key}
-                    className={`flex flex-col sm:flex-row sm:items-center gap-2 p-3 rounded-xl border bg-[var(--bg-surface)]/60 ${done ? 'border-[var(--border-subtle)]' : 'border-[var(--color-warning)]'}`}
+                    className={`flex flex-col sm:flex-row sm:items-center gap-2 px-3 py-2.5 rounded-control border bg-[var(--bg-surface)] ${done ? 'border-[var(--border-subtle)]' : 'border-[var(--color-warning)]'}`}
                   >
-                    <Typography component="span" className="flex-1 text-sm text-[var(--text-core)] leading-snug">
+                    <Typography component="span" className={`flex-1 text-body text-[var(--text-core)] block ${SENTENCE}`}>
                       {roll.label}
                     </Typography>
                     <div className="flex flex-wrap gap-2" role="group" aria-label={roll.label}>
                       {roll.choices ? (
                         roll.choices.map(choice => (
-                          <button key={choice.value} type="button" aria-pressed={answer === choice.value}
-                            className={pick(answer === choice.value)} onClick={() => onOverrideChange(roll.key, choice.value)}>
+                          <ToggleChip key={choice.value} pressed={answer === choice.value} onClick={() => onOverrideChange(roll.key, choice.value)} className="min-w-11 !min-h-11">
                             {choice.label}
-                          </button>
+                          </ToggleChip>
                         ))
                       ) : roll.min !== undefined && roll.max !== undefined ? (
-                        <input
+                        <Input
                           type="number"
-                          inputMode="numeric"
+                          fullWidth={false}
+                          className="w-28"
                           min={roll.min}
                           max={roll.max}
                           placeholder={`${roll.min}–${roll.max}`}
@@ -285,14 +246,15 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                             const n = Number(e.target.value);
                             onOverrideChange(roll.key, e.target.value === '' || !Number.isInteger(n) ? undefined : n);
                           }}
-                          className={`min-h-[44px] w-28 px-3 rounded-lg border bg-[var(--bg-surface)] text-[var(--text-core)] font-mono text-sm ${
-                            answer === undefined || done ? 'border-[var(--border-subtle)]' : 'border-[var(--color-danger)]'
-                          }`}
+                          slotProps={{
+                            input: { className: `tabular-nums ${answer === undefined || done ? '' : '!border-[var(--color-danger)]'}` },
+                            htmlInput: { inputMode: 'numeric', className: 'tabular-nums' },
+                          }}
                         />
                       ) : (
                         <>
-                          <button type="button" aria-pressed={answer === true} className={pick(answer === true)} onClick={() => onOverrideChange(roll.key, true)}>Yes</button>
-                          <button type="button" aria-pressed={answer === false} className={pick(answer === false)} onClick={() => onOverrideChange(roll.key, false)}>No</button>
+                          <ToggleChip pressed={answer === true} onClick={() => onOverrideChange(roll.key, true)} className="min-w-11 !min-h-11">Yes</ToggleChip>
+                          <ToggleChip pressed={answer === false} onClick={() => onOverrideChange(roll.key, false)} className="min-w-11 !min-h-11">No</ToggleChip>
                         </>
                       )}
                     </div>
@@ -300,42 +262,32 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                 );
               })}
             </ul>
-          </div>
+          </section>
         )}
-      </div>
 
-      {/* 3. BUTTON CONTROLS FOOTER */}
-      <div className="flex gap-4 pt-4 border-t border-[var(--border-subtle)] mt-6">
-        <Button variant="action" 
-          onClick={onClose} 
-          disabled={isExecuting}
-          className="flex-grow py-3 text-sm cursor-pointer p-3">
-          Cancel
-        </Button>
-        
-        <Button variant="primary" 
-          onClick={onExecute} 
-          disabled={isExecuting || previewActions.length === 0 || unanswered > 0 || unsplit > 0}
-          className="flex-grow py-3 text-sm font-bold bg-gradient-to-r from-alert-600 via-ember-500 to-alert-600 border-none shadow-lg shadow-[var(--shadow-card)]/20 text-white cursor-pointer relative overflow-hidden flex items-center justify-center gap-2 p-3">
-          {isExecuting ? (
-            <Typography component="span" className="flex items-center gap-2">
-              <strong className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></strong>
-              Executing turn...
-            </Typography>
-          ) : unanswered > 0 ? (
-            <Typography component="span" className="flex items-center gap-2 uppercase tracking-wider">
-              Answer {unanswered} roll{unanswered === 1 ? '' : 's'} first
-            </Typography>
-          ) : unsplit > 0 ? (
-            <Typography component="span" className="flex items-center gap-2 uppercase tracking-wider">
-              Assign every hit first
-            </Typography>
-          ) : (
-            <Typography component="span" className="flex items-center gap-2 uppercase tracking-wider">
-              Execute Round Actions ⚔️
-            </Typography>
-          )}
-        </Button>
+        {/* 3. Footer: stays in view while the list scrolls */}
+        <div className="sticky -bottom-4 sm:-bottom-6 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 px-4 sm:px-6 py-4 flex gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-panel)]">
+          <Button variant="action" onClick={onClose} disabled={isExecuting} className="flex-1">
+            Cancel
+          </Button>
+          <Button variant="primary"
+            onClick={onExecute}
+            disabled={isExecuting || previewActions.length === 0 || unanswered > 0 || unsplit > 0}
+            className="flex-1">
+            {isExecuting ? (
+              <>
+                <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+                Executing round…
+              </>
+            ) : unanswered > 0 ? (
+              `Answer ${unanswered} roll${unanswered === 1 ? '' : 's'} first`
+            ) : unsplit > 0 ? (
+              'Assign every hit first'
+            ) : (
+              'Execute round'
+            )}
+          </Button>
+        </div>
       </div>
     </Modal>
   );

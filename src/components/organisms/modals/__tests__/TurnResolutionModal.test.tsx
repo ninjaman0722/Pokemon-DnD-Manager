@@ -81,7 +81,7 @@ describe('TurnResolutionModal', () => {
     renderModal();
     const yes = screen.getByRole('button', { name: 'Yes' });
     const no = screen.getByRole('button', { name: 'No' });
-    expect(yes.className).toContain('min-h-[44px]');
+    expect(yes.className).toContain('min-h-11');
     fireEvent.click(no);
     expect(onOverrideChangeMock).toHaveBeenCalledWith('willHit_p1_with_Thunderbolt_on_t1', false);
     fireEvent.click(yes);
@@ -91,7 +91,7 @@ describe('TurnResolutionModal', () => {
   it('answers a number roll with a number input and a pick roll with a list', () => {
     renderModal();
     const input = screen.getByRole('spinbutton');
-    expect(input.className).toContain('min-h-[44px]');
+    expect(input.closest('.min-h-11')).not.toBeNull();
     fireEvent.change(input, { target: { value: '92' } });
     expect(onOverrideChangeMock).toHaveBeenCalledWith('damageRoll_p1_with_Thunderbolt_on_t1', 92);
 
@@ -114,7 +114,7 @@ describe('TurnResolutionModal', () => {
     unmount();
 
     renderModal(allAnswered);
-    fireEvent.click(screen.getByText(/Execute Round Actions/i));
+    fireEvent.click(screen.getByText(/Execute round/i));
     expect(onExecuteMock).toHaveBeenCalled();
   });
 

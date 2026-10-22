@@ -1,4 +1,6 @@
 import React from 'react';
+import { Minus, Plus } from 'lucide-react';
+import { Typography } from '../atoms/Typography';
 
 interface HitAllocatorProps {
   /** Who the move could legally hit */
@@ -21,21 +23,21 @@ export const HitAllocator: React.FC<HitAllocatorProps> = ({ targets, allocation,
     if (n <= 0) delete next[id];
     onChange(next);
   };
-  const btn = 'min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-core)] text-lg font-black cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
+  const btn = 'inline-flex items-center justify-center size-11 shrink-0 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-raised)] text-[var(--text-core)] cursor-pointer transition-colors hover:border-[var(--text-subtle)] disabled:opacity-40 disabled:cursor-not-allowed';
   return (
     <div className="flex flex-col gap-2" data-testid="hit-allocator">
-      <span className={`text-xs font-bold ${assigned === total ? 'text-[var(--text-core)]' : 'text-[var(--color-warning)]'}`}>
+      <Typography component="span" className={`text-meta tabular-nums ${assigned === total ? 'text-[var(--text-subtle)]' : 'text-[var(--color-warning)]'}`}>
         {assigned} of {total} hits assigned
-      </span>
-      <ul className="flex flex-col gap-1.5">
+      </Typography>
+      <ul className="flex flex-col gap-2">
         {targets.map(t => {
           const n = allocation[t.id] || 0;
           return (
             <li key={t.id} className="flex items-center gap-2">
-              <span className="flex-1 min-w-[4rem] capitalize text-sm text-[var(--text-core)] truncate">{t.name}</span>
-              <button type="button" className={btn} aria-label={`One hit fewer on ${t.name}`} disabled={n === 0} onClick={() => set(t.id, n - 1)}>−</button>
-              <span className="w-8 text-center tabular-nums font-bold text-[var(--text-core)]" aria-label={`Hits on ${t.name}`}>{n}</span>
-              <button type="button" className={btn} aria-label={`One more hit on ${t.name}`} disabled={assigned >= total} onClick={() => set(t.id, n + 1)}>+</button>
+              <Typography component="span" className="flex-1 min-w-16 text-body text-[var(--text-core)] truncate">{t.name.charAt(0).toUpperCase() + t.name.slice(1)}</Typography>
+              <button type="button" className={btn} aria-label={`One hit fewer on ${t.name}`} disabled={n === 0} onClick={() => set(t.id, n - 1)}><Minus size={16} aria-hidden="true" /></button>
+              <Typography component="span" className="w-8 text-center text-body font-semibold tabular-nums text-[var(--text-core)]" aria-label={`Hits on ${t.name}`}>{n}</Typography>
+              <button type="button" className={btn} aria-label={`One more hit on ${t.name}`} disabled={assigned >= total} onClick={() => set(t.id, n + 1)}><Plus size={16} aria-hidden="true" /></button>
             </li>
           );
         })}
