@@ -148,7 +148,7 @@ describe('DMBattlePage Integration', () => {
     render(<DMBattlePage />);
     
     // Check that Catch Assistant modal is not showing first
-    expect(screen.queryByText(/Catching Assistant/)).toBeNull();
+    expect(screen.queryByRole('heading', { name: /^Catch / })).toBeNull();
     
     // Trigger catch action by clicking the first rendered Catch button
     const catchBtns = screen.getAllByRole('button', { name: /Catch Sparky/i });
@@ -156,7 +156,7 @@ describe('DMBattlePage Integration', () => {
     fireEvent.click(catchBtns[0]);
     
     // CatchAssistantModal title should appear
-    expect(screen.getByText(/Catching Assistant/)).toBeDefined();
+    expect(screen.getByRole('heading', { name: /^Catch Charizard/ })).toBeDefined();
   });
 
   it('splits a multi-hit move over the foes with +/- counters and queues the allocation (Magic Missile rule)', async () => {
