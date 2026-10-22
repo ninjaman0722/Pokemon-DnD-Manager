@@ -1,14 +1,14 @@
 // Passive stat, STAB and damage modifiers from rules (abilities, items, perks, statuses, the field), and type
 // effectiveness with ignore-immunity effects.
 
-import { MoveMechanics } from './data/MoveMechanics';
+import { moveOwnRules } from './data/MoveMechanics';
 import { berryScaledParams, checkDynamicProperty, doesAttackerBypassAbilities, getHolderPassives, getMovePassiveParams, getPassiveActionParameters, heldItemRules, isAbilityBypassedFor, isAbilitySuppressed, isBreakableAbility, lettersOnly, perkRules, sideHolderParams } from './CombatantProperties';
 import { effectiveWeather, getEffectiveStat, parseMultiplier } from './DamageCalculator';
 import { evaluateAllConditions } from './rules/conditions';
 import { evaluateFormula } from './rules/formula';
 import { getAbilityTriggers, getItemTriggers, statusTriggers } from './rules/triggers';
 import { getTypeMultiplier } from './TypeDictionary';
-import { moveSlug, statusRules, weatherMatches, weatherRuleChain } from './rules/ruleHelpers';
+import { statusRules, weatherMatches, weatherRuleChain } from './rules/ruleHelpers';
 import { toPsId } from './psMoves';
 
 function isWonderRoomActive(state: any): boolean {
@@ -320,7 +320,7 @@ export function getDamageModifiers(
   // The move's own onBasePower / onModifyDamage (PS data/moves.ts facade / brine / venoshock / collisioncourse: a
   // chainModify in the move's handler), from its passive rules: official MoveMechanics or the homebrew move's triggers
   if (move && attacker) {
-    for (const rule of [...(MoveMechanics[moveSlug(move)] || []), ...(move.triggers || [])]) {
+    for (const rule of moveOwnRules(move)) {
       if (rule.event?.id !== 'passive') continue;
       const actions = (rule.actions || []).filter((a: any) =>
         (a.id === 'multiply_damage' || a.id === 'multiply_base_power') && damageStepOf(a) === step);

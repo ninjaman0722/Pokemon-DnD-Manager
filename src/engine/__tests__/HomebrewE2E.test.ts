@@ -77,3 +77,22 @@ describe('A1: multi-word homebrew names work whatever shape the reference has', 
     expect(res.hp('f')).toBe(200 - 5 - 7 - 11);
   });
 });
+
+// GAPS A2: custom moves were synced into MoveMechanics AND loaded with their own triggers, and several readers added
+// both lists, so a one-word homebrew move (or an edited official one) applied its passives twice.
+describe('A2: a homebrew move applies its passives once', () => {
+  const double = { event: { id: 'passive' }, conditions: [], actions: [{ id: 'multiply_base_power', parameters: { multiplier: '2' } }] };
+  const blast = (name: string) => ({ name, type: 'normal', category: 'physical', power: 40, accuracy: 100, pp: 10, flags: ['protect'], triggers: [double] });
+  const hit = (c: Campaign, move: string) => 200 - runBattle(c, {
+    player: [instance('a', 'p1', { types: ['water'], moveset: [move] })], opponent: [instance('f', 'p2')], actions: { a: move }
+  }).hp('f');
+  // 40 BP x2 = 80: floor(22*80/50)+2 = 37 (x4 would be 160 BP = 72)
+  it('a one-word homebrew move "Blast" (40 BP, passive x2 power) deals 80-BP damage, not 160', () => {
+    campaign = openCampaign({ moves: [blast('Blast')] });
+    expect(hit(campaign, 'Blast')).toBe(37);
+  });
+  it('a campaign edit of official Tackle with the same x2 rule deals 80-BP damage too', () => {
+    campaign = openCampaign({ moves: [blast('Tackle')] });
+    expect(hit(campaign, 'Tackle')).toBe(37);
+  });
+});

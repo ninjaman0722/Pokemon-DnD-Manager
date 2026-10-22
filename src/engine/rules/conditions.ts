@@ -14,7 +14,7 @@ import {
   resolveTargets,
   slug
 } from './ruleBasics';
-import { MoveMechanics } from '../data/MoveMechanics';
+import { moveOwnRules } from '../data/MoveMechanics';
 import { NATURE_MODIFIERS } from '../../utils/constants';
 import {
   STAT_STAGE_KEYS,
@@ -302,9 +302,8 @@ const CONDITION_CHECKS: Record<string, (c: ConditionArgs) => boolean> = {
 
   check_move_is_direct_damage: ({ op, context }) => {
   const move = moveOf(context) || {};
-  const id = slug(move.id || move.name);
   const isDirect = moveHasFlag(move, 'direct_damage') ||
-    [...(MoveMechanics[id] || []), ...(move.custom ? move.triggers || [] : [])].some((r: any) => r.actions?.some((a: any) => a.id === 'fixed_damage_move'));
+    moveOwnRules(move).some((r: any) => r.actions?.some((a: any) => a.id === 'fixed_damage_move'));
   return is(op, isDirect);
   },
 
@@ -329,7 +328,7 @@ const CONDITION_CHECKS: Record<string, (c: ConditionArgs) => boolean> = {
   check_move_action: ({ params, op, context }) => {
   const move = moveOf(context);
   if (!move) return false;
-  const rules = MoveMechanics[slug(move.name || move.id).replace(/'/g, '')] || [];
+  const rules = moveOwnRules(move);
   return is(op, rules.some((r: any) => r.actions.some((a: any) => a.id === params.action_id)));
   },
 

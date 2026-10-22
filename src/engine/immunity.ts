@@ -1,6 +1,6 @@
 // Immunities from rules: statuses, absorbing and redirecting moves, stat drops, semi-invulnerability.
 
-import { MoveMechanics } from './data/MoveMechanics';
+import { moveOwnRules } from './data/MoveMechanics';
 import { TypeEffectiveness } from './TypeDictionary';
 import { actionProvides, checkDynamicProperty, doesAttackerBypassAbilities, fieldRules, getHolderPassives, getMovePassiveParams, getPassiveActionParameters, heldItemRules, isAbilityBypassedFor, isAbilitySuppressed, perkRules, typeGuarded } from './CombatantProperties';
 import { effectiveWeather } from './DamageCalculator';
@@ -8,7 +8,7 @@ import { evaluateAllConditions } from './rules/conditions';
 import { evaluateFormula } from './rules/formula';
 import { getAbilityTriggers, getItemTriggers, statusTriggers } from './rules/triggers';
 import { getPsMove } from './psMoves';
-import { isMajorStatus, moveHasFlag, moveSlug, statusId, statusMatches, weatherRuleChain } from './rules/ruleHelpers';
+import { isMajorStatus, moveHasFlag, statusId, statusMatches, weatherRuleChain } from './rules/ruleHelpers';
 
 interface TypeInterceptionResult {
   wasAbsorbed: boolean;
@@ -360,9 +360,7 @@ export function isCombatantSemiInvulnerable(
   }
 
   if (!move) return { isInvulnerable: true, bypasses: false };
-  const moveNameLower = moveSlug(move.id || move.name || '');
-
-  const rules: any[] = move.triggers?.length ? move.triggers : (MoveMechanics[moveNameLower] || []);
+  const rules: any[] = moveOwnRules(move);
   const bypassAction = rules.find(r => r.actions?.some((a: any) => a.id === 'bypass_semi_invulnerability'))
     ?.actions.find((a: any) => a.id === 'bypass_semi_invulnerability');
   const bypassTarget = bypassAction?.parameters?.bypasses;

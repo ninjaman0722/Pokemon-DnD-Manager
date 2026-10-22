@@ -26,6 +26,8 @@ traced by reading the code. Tiers:
 ## A: homebrew silently does the wrong thing
 
 ### A1. Multi-word homebrew held items have no effect (verified)
+- **FIXED 8040837:** every registry is wrapped by `campaignRegistry` (`engine/data/registry.ts`); reads and writes go
+  through `registryKey`, so slug, name and underscore id all find the entry. Test: `HomebrewE2E.test.ts` A1.
 - **What happens:** `useHomebrewSync` keys the registry by lowercased name: "Thorn Orb" becomes `ItemMechanics['thorn orb']`
   (`useHomebrewSync.ts:56`). Every way of giving a Pokémon an item stores the slug `thorn-orb`:
   - AddPokemonModal (`AddPokemonModal.tsx:510`);

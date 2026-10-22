@@ -1,5 +1,5 @@
 import psAbilities from './data/psAbilities.json';
-import { MoveMechanics } from './data/MoveMechanics';
+import { moveOwnRules } from './data/MoveMechanics';
 import { RoomMechanics, TerrainMechanics, WeatherMechanics, sideConditionRules } from './data/fields';
 import { type Rule } from './rules/ruleBasics';
 import { StatusMechanics } from './data/statuses';
@@ -7,7 +7,7 @@ import { TrainerSkillMechanics } from './data/skills';
 import { TypeEffectiveness } from './TypeDictionary';
 import { abilityHas, getAbilityTriggers, getItemTriggers, statusTriggers } from './rules/triggers';
 import { evaluateAllConditions } from './rules/conditions';
-import { isMajorStatus, moveHasFlag, moveSlug, statusId, statusMatches, statusRules } from './rules/ruleHelpers';
+import { isMajorStatus, moveHasFlag, statusId, statusMatches, statusRules } from './rules/ruleHelpers';
 import { toPsId } from './psMoves';
 
 const PS_BREAKABLE = new Set<string>(psAbilities.breakable);
@@ -264,7 +264,7 @@ export function cannotMiss(attacker: any, target: any, state: any, move?: any): 
     params.some(p => ['both', side].includes(String(p.applies_to || 'Both').toLowerCase()));
   if (attacker && covers(getPropertyParams(attacker, state, 'cannot_miss'), 'own moves')) return true;
   if (target && target.id !== attacker?.id && covers(getPropertyParams(target, state, 'cannot_miss'), 'moves against it')) return true;
-  return !!move && (MoveMechanics[moveSlug(move)] || []).concat(move.custom ? move.triggers || [] : [])
+  return !!move && moveOwnRules(move)
     .some((r: any) => r.event?.id === 'passive' && (r.actions || []).some((a: any) => a.id === 'cannot_miss') &&
       evaluateAllConditions(r.conditions, attacker, { ...(state?.battleEngine ? state : { battleEngine: state || {} }), attacker, target, move, isEvaluatingPassive: true }));
 }
@@ -415,7 +415,7 @@ export function getMovePassiveParams(user: any, move: any, state: any, actionId:
   // a suppressed ability gives nothing (PS Neutralizing Gas / Gastro Acid)
   const abilityOff = isAbilitySuppressed(user, ctx);
   const out = getPassiveActionParameters(user, ctx, actionId).filter(p => !(abilityOff && p.source === 'ability')).map(p => p.parameters || {});
-  for (const rule of [...(MoveMechanics[moveSlug(move)] || []), ...(move.triggers || [])]) {
+  for (const rule of moveOwnRules(move)) {
     if (rule.event?.id !== 'passive' || !evaluateAllConditions(rule.conditions, user, ctx)) continue;
     for (const a of rule.actions || []) if (a.id === actionId) out.push(a.parameters || {});
   }
@@ -517,7 +517,7 @@ export function getModifiedMoveType(attacker: any, baseType: string, state?: any
     // in PS's noModifyType list, so an -ate ability doesn't change them afterwards.
     if (move) {
       const ctx = { ...(state?.battleEngine ? state : { battleEngine: state || {} }), attacker, move, isEvaluatingPassive: true };
-      for (const rule of [...(MoveMechanics[moveSlug(move)] || []), ...(move.triggers || [])]) {
+      for (const rule of moveOwnRules(move)) {
         if (rule.event?.id !== 'passive') continue;
         const action = (rule.actions || []).find((a: any) => a.id === 'convert_move_type');
         if (!action || !evaluateAllConditions(rule.conditions, attacker, ctx)) continue;

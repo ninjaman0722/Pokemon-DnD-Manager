@@ -5,7 +5,6 @@ import { AbilityMechanics } from '../engine/data/abilities';
 import { ItemMechanics } from '../engine/data/items';
 import { StatusMechanics, CustomStatusDurations } from '../engine/data/statuses';
 import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics, SideConditionMechanics } from '../engine/data/fields';
-import { MoveMechanics } from '../engine/data/MoveMechanics';
 import { TypeEffectiveness } from '../engine/TypeDictionary';
 import { TrainerSkillMechanics } from '../engine/data/skills';
 import { registryKey } from '../engine/data/registry';
@@ -89,7 +88,8 @@ export function startHomebrewSync(subscribe: HomebrewSubscribe, onEnvNames: (nam
   syncRegistry('custom_conditions', CustomStatusDurations, (data: any) => data.duration || undefined);
   syncRegistry('custom_side_conditions', SideConditionMechanics);
   syncRegistry('custom_hazards', HazardMechanics);
-  syncRegistry('custom_moves', MoveMechanics);
+  // custom_moves are NOT mirrored into MoveMechanics: a homebrew move carries its own triggers in moves_details
+  // (customMoveData), and moveOwnRules reads only those, so its rules count once (GAPS A2).
   syncRegistry('custom_types', TypeEffectiveness, toTypeRelation);
   syncRegistry('custom_skills', TrainerSkillMechanics);
 

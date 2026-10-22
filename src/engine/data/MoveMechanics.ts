@@ -3582,3 +3582,16 @@ export const MoveMechanics: Record<string, Rule[]> = campaignRegistry({
     }
   ]
 });
+
+/**
+ * A move's own mechanics rules, read by every engine step that looks at a move: a homebrew move (custom: true, from
+ * customMoveData) has only its own triggers; an official move has its MoveMechanics entry (a move object carrying
+ * merged triggers counts once). Moves with triggers and no entry (built in code) keep their triggers.
+ */
+export const moveOwnRules = (move: any): Rule[] => {
+  if (!move) return [];
+  if (typeof move === 'string') return MoveMechanics[move] || [];
+  if (move.custom) return move.triggers || [];
+  const key = move.name || move.id;
+  return (key && Object.hasOwn(MoveMechanics, key) ? MoveMechanics[key] : undefined) || move.triggers || [];
+};

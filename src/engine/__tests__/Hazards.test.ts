@@ -4,7 +4,6 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { HazardMechanics } from '../data/fields';
-import { MoveMechanics } from '../data/MoveMechanics';
 
 const stats = (speed: number) => ({ hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed });
 const move = (name: string, extra: Record<string, any> = {}) => ({ name, type: 'normal', category: 'physical', power: 40, accuracy: 100, ...extra });
@@ -66,17 +65,17 @@ describe('Stealth Rock (PS data/moves.ts stealthrock)', () => {
   it('homebrew: a hazard of another type uses the same type_effectiveness (like G-Max Steelsurge: Steel vs Fairy 2x = 1/4)', () => {
     HazardMechanics['steel shards'] = [{ event: { id: 'on_enter_field', parameters: {} }, conditions: [], actions: [
       { id: 'deal_damage', parameters: { target: 'self', damage_type: 'Percent Max HP', amount: '1/8', type_effectiveness: 'Steel' } }] }];
-    MoveMechanics['shard-scatter'] = [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [
+    // a homebrew move carries its own rules (customMoveData); they are not mirrored into MoveMechanics (GAPS A2)
+    const triggers = [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [
       { id: 'scatter_hazard_move', parameters: { hazard: 'Steel Shards' } }] }];
     try {
-      const b = battle([mon('user', 'player', { moves_details: { 'Shard Scatter': { name: 'Shard Scatter', custom: true, type: 'steel', category: 'status', power: 0 } } }), mon('foe', 'opponent')],
+      const b = battle([mon('user', 'player', { moves_details: { 'Shard Scatter': { name: 'Shard Scatter', custom: true, type: 'steel', category: 'status', power: 0, triggers } } }), mon('foe', 'opponent')],
         [mon('in', 'opponent', { types: ['fairy'] })]);
       b.turn(act('user', 'Shard Scatter'));
       b.turn(swap('foe', 'in'));
       expect(b.get('in').current_hp).toBe(150);
     } finally {
       delete HazardMechanics['steel shards'];
-      delete MoveMechanics['shard-scatter'];
     }
   });
 });

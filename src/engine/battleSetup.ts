@@ -1,4 +1,4 @@
-import { MoveMechanics } from './data/MoveMechanics';
+import { MoveMechanics, moveOwnRules } from './data/MoveMechanics';
 import { buildTurnOrder } from './turnOrder';
 import { getMovePassiveParams, getPassiveActionParameters } from './CombatantProperties';
 import { isMajorStatus, moveHasFlag, statusId, statusRules, unmimic } from './rules/ruleHelpers';
@@ -260,9 +260,8 @@ export function getTargetOptions(targetType: string, attacker: { id: string; sid
  */
 export function getMultiHitRange(moveName: string, attacker: any) {
   const move = attacker?.moves_details?.[moveName] || { name: moveName };
-  const moveLower = moveName.toLowerCase().replace(/ /g, '-');
   // Official rules by name; a homebrew move carries its own (triggers)
-  const rules = [...(MoveMechanics[moveLower] || []), ...(move.triggers || [])];
+  const rules = moveOwnRules(move.custom ? move : { ...move, name: moveName });
   const multiHitAction = rules.find((r: any) => r.actions?.some((a: any) => a.id === 'multi_hit_move'))
     ?.actions.find((a: any) => a.id === 'multi_hit_move');
 

@@ -3,7 +3,7 @@ import { evaluateAllConditions, suppressingSecondaries } from '../rules/conditio
 import { itemUsedUp } from '../rules/actions/shared';
 import { abilityLabel, checkDynamicProperty, isAbilitySuppressed, getPassiveActionParameters, getMovePassiveParams, resolveCustomAbilityLog, switchOutThreshold } from '../CombatantProperties';
 
-import { MoveMechanics } from '../data/MoveMechanics';
+import { moveOwnRules } from '../data/MoveMechanics';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
 import { formRevertsOn, revertForm } from '../formChange';
 import { applyTransformation, transformationsOf } from '../transformations';
@@ -57,8 +57,7 @@ export function tickFieldEffect(session: any, kind: 'weather' | 'terrain' | 'roo
 
 /** A move-mechanics action (self_destruct_move, charge_move...) from a homebrew move's own rules, else MoveMechanics. */
 export function getMoveAction(moveName: string, actionId: string, move?: any) {
-  const moveLower = moveName.toLowerCase().replace(/ /g, '-').replace(/'/g, '');
-  const rules = [...(move?.custom ? move.triggers || [] : []), ...(MoveMechanics[moveLower] || [])];
+  const rules = moveOwnRules(move?.custom ? move : moveName);
   for (const rule of rules) {
     for (const action of rule.actions) {
       if (action.id === actionId) {

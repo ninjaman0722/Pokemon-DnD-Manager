@@ -3,7 +3,7 @@ import { checkDynamicProperty, getModifiedMoveType, getMovePassiveParams } from 
 import { evaluateAllConditions } from './rules/conditions';
 import { evaluateFormula, rolledPower } from './rules/formula';
 import { WeatherMechanics, TerrainMechanics, RoomMechanics, sideConditionRules } from './data/fields';
-import { MoveMechanics } from './data/MoveMechanics';
+import { moveOwnRules } from './data/MoveMechanics';
 import { getTypeMultiplier } from './TypeDictionary';
 import { calcHp, calcStat, natureInfoOf } from '../utils/pokemonUtils';
 import { rollFor } from './rolls';
@@ -43,11 +43,8 @@ interface MoveDataForDamage {
   [key: string]: any;
 }
 
-/** A move's mechanics rules: a homebrew move's own (custom), then the MoveMechanics entry by name. */
-const mechanicRules = (move: any): any[] => [
-  ...(move?.custom ? move.triggers || [] : []),
-  ...(MoveMechanics[String(move?.id || move?.name || '').toLowerCase().trim().replace(/[\s_]+/g, '-')] || [])
-];
+/** A move's mechanics rules: a homebrew move's own (custom), else the MoveMechanics entry by name. */
+const mechanicRules = (move: any): any[] => moveOwnRules(move);
 
 /** Moves whose damage ignores the damage formula (Seismic Toss, Psywave, OHKO moves): no damage roll or crit. */
 export function isFixedDamageMove(move: { id?: string; name?: string; custom?: boolean; triggers?: any[] }): boolean {

@@ -9,14 +9,14 @@ import { getPsMove } from './psMoves';
 import { evaluateAllConditions } from './rules/conditions';
 import { MAX_STAGE } from './rules/ruleBasics';
 import { isLockedOn } from './rules/ruleHelpers';
-import { MoveMechanics } from './data/MoveMechanics';
+import { moveOwnRules } from './data/MoveMechanics';
 
 /**
  * A move's own set_accuracy passives (PS onModifyMove `move.accuracy = ...`: Thunder / Hurricane never miss in rain
  * and are 50% in sun, Blizzard never misses in hail / snow). The last matching one wins; 'always' = can't miss.
  */
 function setAccuracy(attacker: any, target: any, move: any, state: any): number | true | undefined {
-  const rules = [...(move?.custom ? move.triggers || [] : []), ...(MoveMechanics[String(move?.name || '').toLowerCase().replace(/ /g, '-').replace(/'/g, '')] || [])];
+  const rules = moveOwnRules(move);
   const context: any = { ...state, attacker, target, defender: target, move };
   let result: number | true | undefined;
   for (const rule of rules) {
