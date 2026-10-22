@@ -158,7 +158,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
         </FormSection>
       )}
 
-      <FormSection title="Static math modifiers" description="Passively applied by the VTT math engine when held.">
+      <FormSection title="Static math modifiers" description="While held, the stat is multiplied (like Choice Band's 1.5× Attack).">
         <Card variant="well" padding="md" className="flex flex-col sm:flex-row gap-4 sm:items-end">
           <div className="flex-1">
             <Typography variant="label" className="mb-1 block">Stat Target</Typography>

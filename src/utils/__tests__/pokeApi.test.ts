@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fetchCached } from '../pokeApi/cache';
 import { fetchEvolutionTree } from '../pokeApi/evolution';
 import { fetchMoveData } from '../pokeApi/moves';
-import { fetchPokemonData } from '../pokeApi/pokemon';
+import { fetchAbilityData, fetchPokemonData } from '../pokeApi/pokemon';
 import { fetchFormData } from '../pokeApi/forms';
 import { getCustomList } from '../../firebase/db';
 
@@ -179,5 +179,17 @@ describe('pokeApi cache and evolution tree construction', () => {
       base_stats: { hp: 50, attack: 50, defense: 50, 'special-attack': 50, 'special-defense': 50, speed: 50 } }] as any);
     const p: any = await fetchPokemonData('Voidling', 10, 'tags-camp');
     expect(p.tags).toEqual(['ultrabeast']);
+  });
+  it("a homebrew species' Bestiary catch rate reaches the new Pokémon (GAPS C1)", async () => {
+    vi.mocked(getCustomList).mockResolvedValueOnce([{ id: 'rarelet', name: 'Rarelet', types: ['Normal'], catch_rate: 3,
+      base_stats: { hp: 50, attack: 50, defense: 50, 'special-attack': 50, 'special-defense': 50, speed: 50 } }] as any);
+    const p: any = await fetchPokemonData('Rarelet', 10, 'rate-camp');
+    expect(p.catch_rate).toBe(3);
+  });
+
+  it("a homebrew ability's Ability Forge description is its effect text (GAPS C1)", async () => {
+    vi.mocked(getCustomList).mockResolvedValueOnce([{ id: 'thorny-hide', name: 'Thorny Hide', description: 'Hurts attackers.' }] as any);
+    const a: any = await fetchAbilityData('Thorny Hide', 'desc-camp');
+    expect(a.effect_text).toBe('Hurts attackers.');
   });
 });

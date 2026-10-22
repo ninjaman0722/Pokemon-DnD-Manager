@@ -175,6 +175,9 @@ traced by reading the code. Tiers:
   doubles, like Earthquake.
 
 ### B4. The builder offers events the entity can't use
+- **FIXED 0a58fbc:** events carry `owners`; `DynamicRuleBuilder owner=` offers only those; `on_foe_ko`, `on_using_move`,
+  `on_weather_change` read `holderRules` (ability + item + perks); `on_healing` removed (no reader). Test:
+  `HomebrewE2E.test.ts` B4.
 - **What happens:** `DynamicRuleBuilder` lists all 29 events for every editor (`:339-361`). The engine reads many of them
   only from abilities:
   - on_using_move (`movePreparation.ts:352`), on_flinch (`TurnImmobilization.ts:126`), on_weather_change

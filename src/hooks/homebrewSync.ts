@@ -33,6 +33,16 @@ const toTypeRelation = (data: any, official: any) => {
   return { weak_to: [], resistant_to: [], immune_to: [], ...official, ...own };
 };
 
+/** Item Forge's "Static math modifiers" panel: a held-item stat multiplier, as the passive rule Choice Band uses. */
+const STAT_NAMES: Record<string, string> = { attack: 'Attack', defense: 'Defense', 'special-attack': 'Sp. Atk', 'special-defense': 'Sp. Def', speed: 'Speed' };
+const toItemRules = (data: any, official: any) => {
+  const rules = toTriggers(data, official);
+  const stat = STAT_NAMES[String(data.modifiers?.stat_target || '')];
+  const multiplier = Number(data.modifiers?.multiplier);
+  if (!stat || !Number.isFinite(multiplier) || multiplier <= 0 || multiplier === 1) return rules;
+  return [...(rules ?? official ?? []), { event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'multiply_stat', parameters: { stat, multiplier } }] }];
+};
+
 /** Starts every campaign listener; the returned function stops them and removes what they added. */
 export function startHomebrewSync(subscribe: HomebrewSubscribe, onEnvNames: (names: EnvNames) => void = () => {}): () => void {
   // Each cleanup unsubscribes and deletes the keys that listener added to the registries.
@@ -78,7 +88,7 @@ export function startHomebrewSync(subscribe: HomebrewSubscribe, onEnvNames: (nam
   const into = (registry: Registry) => () => registry;
 
   syncRegistry('custom_abilities', into(AbilityMechanics));
-  syncRegistry('custom_items', into(ItemMechanics));
+  syncRegistry('custom_items', into(ItemMechanics), toItemRules);
   syncRegistry('custom_conditions', into(StatusMechanics));
   // A condition's length (ConditionClinic durations panel), read through ruleHelpers statusDuration
   syncRegistry('custom_conditions', into(CustomStatusDurations), (data: any) => data.duration || undefined);

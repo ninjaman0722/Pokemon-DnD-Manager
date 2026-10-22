@@ -275,3 +275,17 @@ describe('B4: events per entity kind', () => {
     expect(res.after('f').stat_stages.attack).toBe(1);
   });
 });
+
+// GAPS C1: Item Forge's static modifier panel was saved and never read.
+describe('C1: a held item\'s static stat modifier applies', () => {
+  it('a homebrew "Power Band" with Attack x1.5 hits like Choice Band: 40 BP Tackle 19 -> 28', () => {
+    campaign = openCampaign({ items: [{ name: 'Power Band', triggers: [], modifiers: { stat_target: 'attack', multiplier: 1.5 } }] });
+    const hit = (item: string | null) => 200 - runBattle(campaign!, {
+      player: [instance('a', 'p1', { types: ['water'], held_item_id: item, moveset: ['tackle'] })], opponent: [instance('f', 'p2')],
+      actions: { a: 'tackle' }, official: { tackle: officialMove('Tackle', 'normal', 'physical', 40) }
+    }).hp('f');
+    expect(hit(null)).toBe(19);
+    expect(hit('power-band')).toBe(hit('choice-band'));
+    expect(hit('power-band')).toBeGreaterThan(19);
+  });
+});

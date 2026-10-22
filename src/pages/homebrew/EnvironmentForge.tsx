@@ -5,7 +5,6 @@ import { FormSection, FieldGroup } from '../../components/molecules/FormSection'
 import { Tabs } from '../../components/molecules/Tabs';
 import { Typography } from '../../components/atoms/Typography';
 import { Input } from '../../components/atoms/Input';
-import { NumberInput } from '../../components/atoms/NumberInput';
 import { Select } from '../../components/atoms/Select';
 import { Textarea } from '../../components/atoms/Textarea';
 import { useHomebrewWorkspace } from '../../hooks/useHomebrewWorkspace';
@@ -28,7 +27,9 @@ const ENV_TYPES = [
   { value: 'room', label: 'Room', registry: RoomMechanics }
 ];
 
-const BLANK = { id: 'new-environment-effect', name: 'New Environment Effect', type: 'weather', duration: 5, description: '', triggers: [] as any[] };
+// No duration field: how long a weather / terrain / room lasts is set by whatever starts it (the set_weather /
+// set_terrain / set_room action's Turns, as PS: Rain Dance 5, Damp Rock 8), not by the entry (GAPS C1).
+const BLANK = { id: 'new-environment-effect', name: 'New Environment Effect', type: 'weather', description: '', triggers: [] as any[] };
 type FieldDraft = typeof BLANK;
 
 const officialIds = (kind: FieldKind): string[] => kind === 'hazards' ? Object.keys(HazardMechanics)
@@ -52,7 +53,7 @@ function FieldEditor({ campaignId, kind }: { campaignId: string; kind: FieldKind
     prepareSave: (d) => {
       if (!d.name.trim()) return 'Name cannot be empty.';
       const base = { id: d.id, name: d.name, description: d.description, triggers: d.triggers };
-      return kind === 'environments' ? { ...base, type: d.type, duration: d.duration } : base;
+      return kind === 'environments' ? { ...base, type: d.type } : base;
     }
   });
   const { draft, setDraft } = ws;
@@ -94,11 +95,6 @@ function FieldEditor({ campaignId, kind }: { campaignId: string; kind: FieldKind
                 <Select value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value })} aria-label="Environment kind" fullWidth={false}>
                   {ENV_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </Select>
-              </div>
-              <div className="w-32">
-                <Typography variant="label" className="mb-1 block">Duration (Turns)</Typography>
-                <NumberInput min={0} value={draft.duration} onChange={(val) => setDraft({ ...draft, duration: val || 0 })} className="tabular-nums text-center" aria-label="Duration" />
-                {draft.duration === 0 && <Typography component="p" className="text-meta text-[var(--text-subtle)]">Infinite</Typography>}
               </div>
             </>
           )}
