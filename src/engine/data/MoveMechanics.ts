@@ -1,3 +1,4 @@
+import { campaignRegistry } from './registry';
 import type { Rule } from '../rules/ruleBasics';
 
 const screenBreak: Rule[] = [
@@ -293,7 +294,7 @@ const hitsSemiInvulnerable = (where: string): Rule[] => [
   }
 ];
 
-export const MoveMechanics: Record<string, Rule[]> = {
+export const MoveMechanics: Record<string, Rule[]> = campaignRegistry({
   // PS data/moves.ts firstimpression.onTry: `if (source.activeMoveActions > 1) return false`
   "first-impression": firstTurnOnly(),
   // PS data/moves.ts snore.onTry: only while the user is asleep (or has Comatose; sleepUsable from psMoves.json)
@@ -3580,4 +3581,4 @@ export const MoveMechanics: Record<string, Rule[]> = {
       ]
     }
   ]
-};
+});

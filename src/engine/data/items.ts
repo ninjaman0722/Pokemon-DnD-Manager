@@ -1,3 +1,4 @@
+import { campaignRegistry } from './registry';
 import type { Rule } from '../rules/ruleBasics';
 
 // Type-boosting plates, gems-free boosters and incenses: PS data/items.ts charcoal onBasePower chainModify([4915, 4096])
@@ -259,7 +260,7 @@ const cure = (status_name: string) => ({ id: "cure_status", parameters: { target
 const fullHeal = () => bagUse(cure("major"), cure("Confused"));
 const xItem = (stat: string) => bagUse({ id: "modify_stat", parameters: { target: "self", stat, stages: 2 } });
 
-export const ItemMechanics: Record<string, Rule[]> = {
+export const ItemMechanics: Record<string, Rule[]> = campaignRegistry({
   // --- Wave 6 held items (PS data/items.ts) ---
   "pixie-plate": typeBooster("fairy"),
   "fairy-feather": typeBooster("fairy"),
@@ -1228,5 +1229,5 @@ export const ItemMechanics: Record<string, Rule[]> = {
       ]
     }
   ]
-};
+});
 

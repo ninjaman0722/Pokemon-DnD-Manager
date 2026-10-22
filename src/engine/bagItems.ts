@@ -16,8 +16,9 @@ const slug = (s: unknown) => String(s ?? '').trim().toLowerCase();
 
 /** The item's on_bag_use rules, by its inventory key (a slug such as 'super-potion') or name. */
 export function bagItemRules(itemKey: unknown): Rule[] {
+  // The registry matches any spelling of the name (engine/data/registry.ts)
   const key = slug(itemKey);
-  const rules = [key, key.replace(/-/g, ' '), key.replace(/\s+/g, '-')].map(k => Object.hasOwn(ItemMechanics, k) ? ItemMechanics[k] : undefined).find(Boolean) || [];
+  const rules = (Object.hasOwn(ItemMechanics, key) ? ItemMechanics[key] : undefined) || [];
   return rules.filter(r => r.event?.id === 'on_bag_use');
 }
 

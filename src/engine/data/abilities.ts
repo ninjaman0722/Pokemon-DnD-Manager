@@ -1,3 +1,4 @@
+import { campaignRegistry } from './registry';
 import type { Rule } from '../rules/ruleBasics';
 
 // PS data/abilities.ts aerilate / galvanize / pixilate / refrigerate: Normal moves become `type` (not the
@@ -321,7 +322,7 @@ const contactAbilityChange = (mode: string): Rule[] => [
   }
 ];
 
-export const AbilityMechanics: Record<string, Rule[]> = {
+export const AbilityMechanics: Record<string, Rule[]> = campaignRegistry({
   "adaptability": [
     {
       "event": {
@@ -6444,4 +6445,4 @@ export const AbilityMechanics: Record<string, Rule[]> = {
       ]
     }
   ]
-};
+});

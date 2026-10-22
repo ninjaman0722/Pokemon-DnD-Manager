@@ -22,9 +22,9 @@ interface CatchSituation {
 }
 
 const catchRules = (ballId: string): Rule[] =>
-  (ItemMechanics[ballId] || ItemMechanics[String(ballId).toLowerCase()] || []).filter((r: Rule) => r.event?.id === 'on_catch_attempt');
+  ((Object.hasOwn(ItemMechanics, String(ballId)) ? ItemMechanics[String(ballId)] : undefined) || []).filter((r: Rule) => r.event?.id === 'on_catch_attempt');
 
-/** Whether an item (official id, or a campaign item's lowercased name) has catch rules. */
+/** Whether an item (official id, or a campaign item by any spelling of its name) has catch rules. */
 const isCatchBall = (ballId: string): boolean => catchRules(ballId).length > 0;
 
 /** Every ball with catch data: the official ones first, then the campaign's (useHomebrewSync registers them). */

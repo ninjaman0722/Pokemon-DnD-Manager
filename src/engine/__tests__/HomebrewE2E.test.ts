@@ -46,3 +46,34 @@ describe('the end-to-end harness', () => {
   });
 });
 
+// GAPS A1: the registry was keyed by the lowercased name ("thorn orb") while Pokémon store the slug ("thorn-orb").
+describe('A1: multi-word homebrew names work whatever shape the reference has', () => {
+  const foe = () => instance('f', 'p2');
+  it('a held item named "Thorn Orb" fires for held_item_id "thorn-orb" (the slug AddPokemonModal and Give store)', () => {
+    campaign = openCampaign({ items: [{ name: 'Thorn Orb', category: 'held', triggers: [tick('10')] }] });
+    expect(runBattle(campaign, { player: [instance('a', 'p1', { held_item_id: 'thorn-orb' })], opponent: [foe()] }).hp('a')).toBe(190);
+  });
+  it('every spelling finds the synced entry: slug, display name, lowercased name, underscore id', () => {
+    campaign = openCampaign({ items: [{ name: "King's Thorn Orb", category: 'held', triggers: [tick('10')] }] });
+    for (const k of ['kings-thorn-orb', "King's Thorn Orb", "king's thorn orb", 'kings_thorn_orb']) {
+      expect(ItemMechanics[k]).toHaveLength(1);
+      expect(Object.hasOwn(ItemMechanics, k)).toBe(true);
+    }
+    expect(Object.hasOwn(ItemMechanics, 'constructor')).toBe(false);
+  });
+  it('a multi-word status, weather, side condition and trainer skill fire too', () => {
+    campaign = openCampaign({
+      conditions: [{ name: 'Frightened Up', triggers: [tick('3')] }],
+      environments: [{ name: 'Acid Rain', type: 'weather', triggers: [tick('5')] }],
+      side_conditions: [{ name: 'Spiky Floor', triggers: [tick('7')] }],
+      skills: [{ name: 'Rallying Cry', triggers: [tick('11')] }]
+    });
+    const res = runBattle(campaign, {
+      player: [instance('a', 'p1', { status_conditions: [{ type: 'Frightened Up' }] })], opponent: [foe()],
+      trainers: [{ id: 'p2', name: 'Rival', active_perks: ['rallying-cry'] }],
+      field_effects: { weather: 'Acid Rain', opponentSideConditions: { 'Spiky Floor': 3 } }
+    });
+    expect(res.hp('a')).toBe(200 - 3 - 5);
+    expect(res.hp('f')).toBe(200 - 5 - 7 - 11);
+  });
+});

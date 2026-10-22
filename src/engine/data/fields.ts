@@ -1,3 +1,4 @@
+import { campaignRegistry } from './registry';
 import type { Rule } from '../rules/ruleBasics';
 
 // PS data/conditions.ts sunnyday / raindance onWeatherModifyDamage: `type` moves deal x`multiplier`
@@ -15,7 +16,7 @@ const terrainBoost = (type: string): Rule => ({
   actions: [{ id: "multiply_base_power", parameters: { multiplier: "5325/4096" } }]
 });
 
-export const WeatherMechanics: Record<string, Rule[]> = {
+export const WeatherMechanics: Record<string, Rule[]> = campaignRegistry({
   "sandstorm": [
     {
       "event": {
@@ -398,9 +399,9 @@ export const WeatherMechanics: Record<string, Rule[]> = {
       ]
     }
   ]
-};
+});
 
-export const TerrainMechanics: Record<string, Rule[]> = {
+export const TerrainMechanics: Record<string, Rule[]> = campaignRegistry({
   "grassy": [
     {
       event: { id: "on_turn_end", parameters: {} },
@@ -496,7 +497,7 @@ export const TerrainMechanics: Record<string, Rule[]> = {
       ]
     }
   ]
-};
+});
 
 /** The effect comes from another Pokémon without Infiltrator (PS `target !== source`, `!move.infiltrates`). */
 const notFromSelfOrInfiltrator = [
@@ -532,7 +533,7 @@ function screenRules(categories: string[], coveredBy: Record<string, string> = {
  * Side conditions (session.field_effects.<side>SideConditions: { Tailwind: turns left }): passive rules here apply to
  * every Pokémon on that side; they count down at PS onSideResidualOrder 26 (data/residualOrder.ts).
  */
-export const SideConditionMechanics: Record<string, Rule[]> = {
+export const SideConditionMechanics: Record<string, Rule[]> = campaignRegistry({
   // PS data/moves.ts reflect / lightscreen / auroraveil condition.onAnyModifyDamage: a hit on this side (not a
   // self-hit, crit or infiltrating move) of that category: chainModify(0.5), [2732, 4096] in doubles (activePerHalf > 1);
   // Aurora Veil does nothing where Reflect / Light Screen already covers the category
@@ -634,7 +635,7 @@ export const SideConditionMechanics: Record<string, Rule[]> = {
       "actions": [{ "id": "multiply_stat", "parameters": { "target": "self", "stat": "Speed", "multiplier": 2 } }]
     }
   ]
-};
+});
 
 /** The side conditions on a side, with turns left (a positive number; `true` = no countdown). */
 export function sideConditionsOf(session: any, side: string | undefined): Record<string, number | boolean> {
@@ -647,7 +648,7 @@ export function sideConditionRules(combatant: any, session: any): Rule[] {
   return Object.keys(sideConditionsOf(session, combatant?.side)).flatMap(name => SideConditionMechanics[name.toLowerCase()] || []);
 }
 
-export const HazardMechanics: Record<string, Rule[]> = {
+export const HazardMechanics: Record<string, Rule[]> = campaignRegistry({
   // PS data/moves.ts stealthrock.condition.onSwitchIn: damage(maxhp * 2 ** typeMod / 8), typeMod = Rock vs the entrant
   // (1/32 at 4x resisted ... 1/2 at 4x weak); Heavy-Duty Boots ignore it
   "stealth rock": [
@@ -712,9 +713,9 @@ export const HazardMechanics: Record<string, Rule[]> = {
       ]
     }))
   ]
-};
+});
 
-export const RoomMechanics: Record<string, Rule[]> = {
+export const RoomMechanics: Record<string, Rule[]> = campaignRegistry({
   "trick room": [
     {
       "event": {
@@ -766,4 +767,4 @@ export const RoomMechanics: Record<string, Rule[]> = {
       ]
     }
   ]
-};
+});

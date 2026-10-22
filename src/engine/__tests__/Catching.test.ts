@@ -36,7 +36,7 @@ describe('homebrew balls built from rules', () => {
     ];
     expect(ballCatch('dream catcher', wild()).multiplier).toBe(1);
     expect(ballCatch('dream catcher', wild({ status_conditions: [{ type: 'Asleep' }] })).multiplier).toBe(4);
-    expect(catchBalls()).toContain('dream catcher');
+    expect(catchBalls()).toContain('dream-catcher'); // listed under its registry key (engine/data/registry.ts)
     const dc = (ballBonus: number) => calculateCatchMechanics({ hpMax: 100, hpCurrent: 50, baseCatchRate: 45, ballBonus, statusBonus: 1, isShiny: false, additionalModifier: 0 }).playerModifier;
     expect(dc(4)).toBeGreaterThan(dc(1));
   });

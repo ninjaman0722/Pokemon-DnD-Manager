@@ -1,3 +1,4 @@
+import { campaignRegistry } from './data/registry';
 interface TypeRelation {
   weak_to: string[];
   resistant_to: string[];
@@ -10,7 +11,7 @@ interface TypeRelation {
   status_immunities?: string[];
 }
 
-export const TypeEffectiveness: Record<string, TypeRelation> = {
+export const TypeEffectiveness: Record<string, TypeRelation> = campaignRegistry({
   normal: { weak_to: ["fighting"], resistant_to: [], immune_to: ["ghost"] },
   fire: { weak_to: ["water", "ground", "rock"], resistant_to: ["fire", "grass", "ice", "bug", "steel", "fairy"], immune_to: [], status_immunities: ["burn"] },
   water: { weak_to: ["electric", "grass"], resistant_to: ["fire", "water", "ice", "steel"], immune_to: [] },
@@ -30,7 +31,7 @@ export const TypeEffectiveness: Record<string, TypeRelation> = {
   dark: { weak_to: ["fighting", "bug", "fairy"], resistant_to: ["ghost", "dark"], immune_to: ["psychic"] },
   steel: { weak_to: ["fire", "fighting", "ground"], resistant_to: ["normal", "grass", "ice", "flying", "psychic", "bug", "rock", "dragon", "steel", "fairy"], immune_to: ["poison"], status_immunities: ["poison"] },
   fairy: { weak_to: ["poison", "steel"], resistant_to: ["fighting", "bug", "dark"], immune_to: ["dragon"] }
-};
+});
 
 /**
  * Calculates the damage multiplier based on attack type and defending types.

@@ -1,3 +1,4 @@
+import { campaignRegistry } from './registry';
 import type { Rule } from '../rules/ruleBasics';
 
 /** How long an official condition lasts (see StatusDurations). */
@@ -73,7 +74,7 @@ export const BATON_PASS_NO_COPY = ['attract', 'counter', 'defensecurl', 'destiny
 /** The campaign's own conditions' lengths (ConditionClinic's durations panel), by lowercased name; useHomebrewSync
  *  fills it. Read through ruleHelpers statusDuration, which tries these first, so a homebrew status never overwrites an
  *  official entry. */
-export const CustomStatusDurations: Record<string, StatusDuration | undefined> = {};
+export const CustomStatusDurations: Record<string, StatusDuration | undefined> = campaignRegistry({});
 
 export const StatusDurations: Record<string, StatusDuration> = {
   // PS data/conditions.ts flinch: duration 1 (it only stops a move later in the same turn)
@@ -301,7 +302,7 @@ const protectVariant = (statusThrough: boolean, punish: Rule['actions']): Rule[]
  * attract); read them through `statusRules` (rules/ruleHelpers.ts), which tries the lowercased name first (homebrew
  * conditions are registered that way) and then the PS id, so every spelling ('Burned', 'burn') finds them.
  */
-export const StatusMechanics: Record<string, Rule[]> = {
+export const StatusMechanics: Record<string, Rule[]> = campaignRegistry({
   // PS data/moves.ts focusenergy.condition.onModifyCritRatio: critRatio + 2; dragoncheer: + 2 for a Dragon type, else + 1
   // (PS reads the type when it starts; here, live). copied_with_boosts: Psych Up / Transform / Costar take them along
   // with the stat changes (PS transformInto, psychup.onHit, costar.onStart); laserfocus too
@@ -708,4 +709,4 @@ export const StatusMechanics: Record<string, Rule[]> = {
   "ability-suppressed": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "suppress_ability", parameters: {} }] }
   ]
-};
+});

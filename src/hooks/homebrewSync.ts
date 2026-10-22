@@ -8,6 +8,7 @@ import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics, Sid
 import { MoveMechanics } from '../engine/data/MoveMechanics';
 import { TypeEffectiveness } from '../engine/TypeDictionary';
 import { TrainerSkillMechanics } from '../engine/data/skills';
+import { registryKey } from '../engine/data/registry';
 
 export type EnvType = 'weather' | 'terrain' | 'room';
 
@@ -40,7 +41,8 @@ export function startHomebrewSync(subscribe: HomebrewSubscribe, onEnvNames: (nam
   // Each cleanup unsubscribes and deletes the keys that listener added to the global registries.
   const cleanups: (() => void)[] = [];
 
-  // Mirror one subcollection into one registry keyed by lowercased name.
+  // Mirror one subcollection into one registry, keyed by registryKey(name) ("Thorn Orb" -> "thorn-orb"); every
+  // registry read goes through the same key (engine/data/registry.ts), so slugs, names and ids all find the entry.
   // A campaign entry named like an official one (an edited copy of Intimidate or confusion) replaces it while the
   // campaign is open; the official value is kept and put back when the entry is removed or the campaign closes.
   const syncRegistry = (subcollection: string, registry: Registry, toValue: (data: any) => any = toTriggers) => {
@@ -56,7 +58,7 @@ export function startHomebrewSync(subscribe: HomebrewSubscribe, onEnvNames: (nam
     const unsub = subscribe(subcollection, (changes) => {
       changes.forEach((change) => {
         const data = change.doc.data();
-        const key = (data.name || change.doc.id).toLowerCase();
+        const key = registryKey(data.name || change.doc.id);
 
         if (change.type === 'modified' || change.type === 'removed') {
           const oldKey = docKeys.get(change.doc.id);
@@ -101,7 +103,7 @@ export function startHomebrewSync(subscribe: HomebrewSubscribe, onEnvNames: (nam
   const unsubEnv = subscribe('custom_environments', (changes) => {
     changes.forEach((change) => {
       const data = change.doc.data();
-      const key = (data.name || change.doc.id).toLowerCase();
+      const key = registryKey(data.name || change.doc.id);
       const type = data.type as EnvType;
 
       if (change.type === 'modified' || change.type === 'removed') {
