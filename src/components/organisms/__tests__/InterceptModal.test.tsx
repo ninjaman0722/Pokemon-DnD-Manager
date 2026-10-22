@@ -74,7 +74,7 @@ describe('InterceptModal', () => {
     expect(screen.getAllByText(/Pikachu/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Thunderbolt/i)).toBeDefined();
     // Default defender should be checked as target
-    const applyButton = screen.getByText('Apply Action Resolutions');
+    const applyButton = screen.getByText('Apply results');
     expect(applyButton).toBeDefined();
   });
 
@@ -90,7 +90,7 @@ describe('InterceptModal', () => {
     const allSquirtleElements = screen.getAllByText(/Squirtle/i);
     fireEvent.click(allSquirtleElements[0]); // Select target
     
-    const applyButton = screen.getByText('Apply Action Resolutions');
+    const applyButton = screen.getByText('Apply results');
     fireEvent.click(applyButton);
     
     // Should pass both Charmander and Squirtle
@@ -106,7 +106,7 @@ describe('InterceptModal', () => {
     const missButton = screen.getByText('Miss');
     fireEvent.click(missButton);
     
-    const applyButton = screen.getByText('Apply Action Resolutions');
+    const applyButton = screen.getByText('Apply results');
     fireEvent.click(applyButton);
     
     expect(onResolveMock).toHaveBeenCalledWith([
@@ -124,7 +124,7 @@ describe('InterceptModal', () => {
       expect(apply.disabled).toBe(true);
 
       fireEvent.change(screen.getByLabelText(/Damage roll on Charmander/i), { target: { value: '90' } });
-      fireEvent.click(screen.getByText('Apply Action Resolutions'));
+      fireEvent.click(screen.getByText('Apply results'));
       expect(onResolveMock).toHaveBeenCalledWith([expect.objectContaining({ targetId: 'd1', resolution: 'hit', calculatedDamage: 36 })]);
     } finally {
       vi.mocked(calculateAttackDamage).mockImplementation(original);
