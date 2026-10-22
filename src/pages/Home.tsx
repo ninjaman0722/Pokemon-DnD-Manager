@@ -119,7 +119,7 @@ const Home: React.FC = () => {
               </div>
               <Button onClick={() => navigate('/login')} variant="primary" fullWidth>
                 <LogIn size={18} />
-                Access PokeVTT Portal
+                Sign in
               </Button>
               <Typography component="p" className="text-meta text-[var(--text-subtle)]">
                 Email or Google sign-in.
