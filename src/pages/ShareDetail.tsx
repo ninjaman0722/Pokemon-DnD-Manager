@@ -1,98 +1,76 @@
 import React from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { Card } from '../components/atoms/Card';
 import { Typography } from '../components/atoms/Typography';
 import { Button } from '../components/atoms/Button';
 import { ShareButton } from '../components/common/ShareButton';
-import { ArrowLeft, Sparkles, MapPin, Sword, Shield, Activity } from 'lucide-react';
+import { PageHeader } from '../components/molecules/PageHeader';
+import { displayName } from '../utils/slug';
+import { CheckCircle2, MapPin, Sword, Shield, Activity } from 'lucide-react';
+
+/** A label-role eyebrow with a small icon, then the value (SYSTEM.md §4). */
+const Fact: React.FC<{ icon: React.ReactNode; label: string; children: React.ReactNode }> = ({ icon, label, children }) => (
+  <Card variant="well" padding="md">
+    <div className="flex items-center gap-2 mb-1 text-[var(--text-subtle)]">
+      {icon}
+      <Typography variant="label">{label}</Typography>
+    </div>
+    <Typography component="p" className="text-body font-semibold text-[var(--text-core)]">{children}</Typography>
+  </Card>
+);
 
 const ShareDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
 
   // Determine a nice mock item name or campaign based on id
-  const targetName = id ? id.replace(/-/g, ' ').toUpperCase() : 'SECRET ENCOUNTER';
+  const targetName = id ? displayName(id) : 'Secret encounter';
 
   return (
-    <div className="w-full min-h-[85vh] flex items-center justify-center p-6 bg-[var(--bg-surface)] relative overflow-hidden select-none">
-      {/* Dynamic Gradients */}
-      <div className="absolute top-[-10%] left-[-10%] w-[18.75rem] h-[18.75rem] rounded-full bg-[var(--color-primary)]/10 blur-[90px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[18.75rem] h-[18.75rem] rounded-full bg-[var(--color-secondary)]/10 blur-[90px] pointer-events-none" />
-
-      <Card variant="glass" 
-        padding="lg" 
-        className="w-full max-w-2xl z-10">
-        {/* Magic Redirect Celebration Alert */}
-        <div className="mb-6 p-4 rounded-xl bg-[var(--color-hp-high)]/10 border border-[var(--color-hp-high)]/20 flex items-center gap-3">
-          <Sparkles className="w-5 h-5 text-[var(--color-hp-high)] flex-shrink-0 animate-bounce" />
-          <div className="text-sm font-medium text-[var(--text-core)]">
-            <Typography component="span" className="font-extrabold text-[var(--color-hp-high)]">Magic Redirect Successful!</Typography> Your authentication session was restored, deep linking you straight to your target.
-          </div>
+    <div className="w-full min-h-[85vh] flex items-center justify-center p-4 sm:p-6">
+      <Card variant="panel" padding="lg" className="w-full max-w-2xl flex flex-col gap-6">
+        {/* The redirect after sign-in worked */}
+        <div role="status" className="flex items-start gap-3 p-card-sm rounded-control bg-[var(--bg-surface)] border border-[var(--color-success)]">
+          <CheckCircle2 size={18} className="text-[var(--color-success)] shrink-0 mt-0.5" aria-hidden="true" />
+          <Typography component="p" className="text-body text-[var(--text-core)]">
+            <strong className="font-semibold">Signed back in.</strong> Your session was restored and this link opened where it pointed.
+          </Typography>
         </div>
 
-        {/* Back Link */}
-        <Link to="/" className="inline-flex items-center gap-2 text-sm font-bold text-[var(--text-subtle)] hover:text-[var(--text-core)] hover:text-[var(--color-primary)] transition-all mb-6">
-          <ArrowLeft className="w-4 h-4" />
-          <Typography component="span" >Back to Headquarters</Typography>
-        </Link>
+        <PageHeader
+          className="!mb-0"
+          onBack={() => navigate('/')}
+          backLabel="Back to campaigns"
+          title={targetName}
+          description="Shared campaign file"
+          actions={<ShareButton sharePath={`/share/${id}`} variant="button" size="md" />}
+        />
 
-        {/* Campaign Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-[var(--border-subtle)]/40 pb-6 mb-6">
-          <div>
-            <Typography variant="label" color="brand" className="mb-1">
-              Protected Campaign File
-            </Typography>
-            <Typography variant="h2" color="core" className="font-display">
-              {targetName}
-            </Typography>
-          </div>
-          <div className="flex items-center gap-3">
-            <ShareButton sharePath={`/share/${id}`} variant="button" size="md" />
-          </div>
-        </div>
-
-        {/* Campaign Specifications Content */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="flex flex-col gap-4">
-            <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]/65">
-              <div className="flex items-center gap-2 mb-2 text-xs font-bold text-[var(--text-core)] opacity-50 uppercase tracking-wider">
-                <MapPin className="w-4 h-4 text-[var(--color-primary)]" />
-                <Typography component="span" >Encounter Venue</Typography>
-              </div>
-              <Typography variant="body" color="core" className="font-bold">
-                Cerulean Cave (Underground Chambers)
-              </Typography>
-            </div>
-
-            <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]/65">
-              <div className="flex items-center gap-2 mb-2 text-xs font-bold text-[var(--text-core)] opacity-50 uppercase tracking-wider">
-                <Activity className="w-4 h-4 text-[var(--color-secondary)]" />
-                <Typography component="span" >Difficulty Rating</Typography>
-              </div>
-              <Typography variant="body" color="core" className="font-bold">
-                CR 18 Legendary Boss Fight
-              </Typography>
-            </div>
+            <Fact icon={<MapPin size={16} aria-hidden="true" />} label="Encounter venue">Cerulean Cave (Underground Chambers)</Fact>
+            <Fact icon={<Activity size={16} aria-hidden="true" />} label="Difficulty rating">CR 18 Legendary Boss Fight</Fact>
           </div>
 
-          <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]/65 flex flex-col justify-between">
+          <Card variant="well" padding="md" className="flex flex-col justify-between gap-4">
             <div>
-              <div className="text-xs font-bold text-[var(--text-core)] opacity-50 uppercase tracking-wider mb-3"><Typography>Combat modifiers</Typography></div>
-              <div className="flex flex-col gap-2.5">
-                <div className="flex justify-between text-sm">
-                  <Typography component="span" className="opacity-75 flex items-center gap-1.5"><Sword className="w-4 h-4 opacity-50" /> Attacks:</Typography>
-                  <Typography component="span" className="font-bold text-[var(--color-hp-low)]">+12 to hit</Typography>
+              <Typography variant="label" className="block mb-2 text-[var(--text-subtle)]">Combat modifiers</Typography>
+              <dl className="flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-4">
+                  <dt><Typography component="span" className="flex items-center gap-1.5 text-body text-[var(--text-subtle)]"><Sword size={16} aria-hidden="true" /> Attacks</Typography></dt>
+                  <dd><Typography component="span" className="text-body font-semibold tabular-nums text-[var(--text-core)]">+12 to hit</Typography></dd>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <Typography component="span" className="opacity-75 flex items-center gap-1.5"><Shield className="w-4 h-4 opacity-50" /> Defense:</Typography>
-                  <Typography component="span" className="font-bold text-[var(--color-hp-med)]">AC 21 (Mage Barrier)</Typography>
+                <div className="flex items-center justify-between gap-4">
+                  <dt><Typography component="span" className="flex items-center gap-1.5 text-body text-[var(--text-subtle)]"><Shield size={16} aria-hidden="true" /> Defense</Typography></dt>
+                  <dd><Typography component="span" className="text-body font-semibold tabular-nums text-[var(--text-core)]">AC 21 (Mage Barrier)</Typography></dd>
                 </div>
-              </div>
+              </dl>
             </div>
-            
-            <Button variant="ghost" fullWidth className="mt-4 !bg-[var(--bg-raised)] hover:!border-[var(--color-primary)]/40 border border-transparent">
-              Initiate Combat Grid
+
+            <Button variant="action" fullWidth>
+              Initiate combat grid
             </Button>
-          </div>
+          </Card>
         </div>
       </Card>
     </div>

@@ -3,7 +3,6 @@ import { IconButton } from '@mui/material';
 import { Toast } from '../molecules/Toast';
 import { Share2 } from 'lucide-react';
 import { Button } from '../atoms/Button';
-import { Typography } from '../atoms/Typography';
 
 interface ShareButtonProps {
   sharePath?: string; // Optional specific relative path (e.g. "/share/pokemon-123")
@@ -47,8 +46,8 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
       <>
         <IconButton
           onClick={handleShare}
-          className={`w-[44px] h-[44px] rounded-xl flex items-center justify-center bg-[var(--bg-panel)] border border-[var(--border-subtle)]/80 text-[var(--text-core)] transition-all duration-300 hover:scale-105 hover:bg-[var(--bg-raised)] hover:border-[var(--color-primary)]/50 active:scale-95 ${className}`}
-          aria-label="share page link"
+          className={`size-11 rounded-control flex items-center justify-center bg-[var(--bg-panel)] border border-[var(--border-subtle)] text-[var(--text-core)] transition-colors hover:bg-[var(--bg-raised)] ${className}`}
+          aria-label="Share page link"
           sx={{
             padding: 0,
             '&:hover': {
@@ -69,10 +68,10 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
         onClick={handleShare}
         variant="outline"
         size={size}
-        className={`flex items-center gap-2 group transition-all duration-300 hover:-translate-y-0.5 ${className}`}
+        className={`flex items-center gap-2 ${className}`}
       >
-        <Share2 className="w-4 h-4 text-[var(--color-primary)] group-hover:scale-110 transition-transform duration-300" />
-        <Typography variant="body" as="span">Share</Typography>
+        <Share2 size={16} className="text-[var(--color-primary)]" aria-hidden="true" />
+        Share
       </Button>
         <Toast open={snackbarOpen} message="Link copied to clipboard!" onClose={() => setSnackbarOpen(false)} />
     </>
