@@ -1,0 +1,18 @@
+flowchart LR
+  classDef ok fill:#1f6f3f,color:#fff,stroke:#0b3
+  classDef part fill:#8a6a00,color:#fff,stroke:#c90
+  classDef bad fill:#8a1f1f,color:#fff,stroke:#e33
+  AB["Ability<br/>homebrewParity, HomebrewProperties"]:::ok
+  MV["Move<br/>homebrewParity + 38 files (custom: true)<br/>double-count bug untested"]:::part
+  IT["Held item<br/>tests inject custom_held_item,<br/>which production never sets"]:::part
+  BG["Bag item<br/>BagItems.test.ts"]:::ok
+  BL["Poké Ball<br/>Catching.test.ts"]:::ok
+  TY["Type<br/>homebrewParity, CampaignHomebrewIntegration"]:::ok
+  ST["Status<br/>homebrewParity, HomebrewFieldAndDurations;<br/>Volatile flag ignored"]:::part
+  WE["Weather / terrain<br/>CampaignHomebrewIntegration"]:::part
+  RO["Room<br/>no homebrew test"]:::bad
+  HZ["Hazard<br/>Hazards.test.ts:66 (type only)"]:::part
+  SD["Side condition<br/>HomebrewFieldAndDurations, homebrewParity"]:::ok
+  SP["Species<br/>Mega / signature / tags / nfe tested;<br/>evolutions, catch rate untested"]:::part
+  SK["Trainer skill<br/>engine test only; nothing assigns it"]:::bad
+  SY["useHomebrewSync<br/>useHomebrewSync.test.ts"]:::ok

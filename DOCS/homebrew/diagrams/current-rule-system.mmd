@@ -1,0 +1,21 @@
+flowchart TB
+  subgraph SRC["Rule sources (the entity owning the rule)"]
+    A["Ability<br/>getAbilityTriggers"]
+    I["Held item<br/>getItemTriggers"]
+    P["Trainer skill<br/>perkRules (active_perks)"]
+    S["Status<br/>statusRules"]
+    M["Move<br/>move.triggers + MoveMechanics<br/>+ ShowdownMoveRules (official)"]
+    F["Weather / terrain / room<br/>fieldRules"]
+    H["Hazard<br/>HazardMechanics"]
+    SC["Side condition<br/>sideConditionRules"]
+  end
+  RULE["Rule = event + conditions + actions<br/>ruleBasics.ts"]
+  A & I & P & S & M & F & H & SC --> RULE
+  RULE --> EV{"event"}
+  EV -->|"passive"| PROP["property read<br/>checkDynamicProperty / providedParams<br/>CombatantProperties.ts:310-330<br/>getDamageModifiers damageModifiers.ts:269"]
+  EV -->|"one owner"| RR["runRules"]
+  EV -->|"everyone on the field"| BC["broadcastBattleEvent<br/>ownedRules RuleEvaluator.ts:396"]
+  RR & BC --> COND["conditions: CONDITION_CHECKS<br/>conditions.ts:102 (59 ids; unknown id fails closed)"]
+  COND --> ACT["actions: ACTION_HANDLERS<br/>RuleEvaluator.ts:57 = actions/damage, status, stats,<br/>items, field, abilities, moves (58 handlers)"]
+  ACT --> APPLY["applyRuleResult / applyRuleUpdates<br/>HP, statuses, stages, field, logs"]
+  PROP --> ENG["engine steps: priority, accuracy, immunity,<br/>damage, speed, switching"]

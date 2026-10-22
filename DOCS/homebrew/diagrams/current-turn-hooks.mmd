@@ -1,0 +1,14 @@
+flowchart TB
+  START["Battle start / switch-in<br/>on_enter_field: A (TurnResolver.ts:93), A+I+P broadcast (TurnShared.ts:643),<br/>H (TurnShared.ts:608), SC slot conditions (TurnShared.ts:620)<br/>on_side_condition_start: A only (turnActions.ts:344)"]
+  TS["Turn start (turnState.ts)<br/>on_turn_start: A+I (:95), P (:103)<br/>on_weather_change: A only (:158)<br/>on_update: A+I (:169)<br/>on_form_shift: A+I+P broadcast (TurnShared.ts:205)"]
+  ORD["Order: passive modify_priority / moves_last<br/>turnPlan.ts, turnOrder.ts"]
+  BAG["Bag / catch bracket<br/>on_bag_use: I (bagItems.ts:78)<br/>on_catch_attempt: I (catching.ts:24)"]
+  BM["Before the move<br/>on_before_move: S (TurnImmobilization.ts:118)<br/>on_flinch: A only (:126)<br/>on_before_move_execution: A+I (:59), A+I+P broadcast (hitSteps.ts:104)<br/>on_using_move: A only (movePreparation.ts:352)"]
+  HIT["Hit steps<br/>on_try_hit: M (hitSteps.ts:399)<br/>on_protect_hit: S (hitSteps.ts:290)<br/>passive immunities and accuracy (immunity.ts, accuracy.ts)"]
+  DMG["Damage<br/>passive multiply_base_power / multiply_damage by step<br/>on_damage_calculation: A+I+S (damageModifiers.ts:308)"]
+  ONHIT["On hit<br/>on_attack_hit: A+I+P+S broadcast + M (afterHit.ts:244, RuleEvaluator.ts:458)<br/>on_damage_taken: A+I+P (moveDamage.ts:201)<br/>on_hit_taken: S (afterHit.ts:72), A (:82)<br/>on_hp_drops_below: A+I (TurnShared.ts:299-380)<br/>on_stat_drop: A (:407), I (:419)<br/>on_eat_berry: A only (:261)"]
+  AFTER["After the move<br/>on_after_move: A+I+P + M (afterMove.ts:59)<br/>on_foe_ko: A only (TurnShared.ts:769)<br/>on_fainting: A+I+P (:786)<br/>on_ally_faint: A+I+P (:738)"]
+  SW["Switch out / in<br/>on_switch_out: A+I+P (turnActions.ts:189)<br/>then on_enter_field (top box)"]
+  END["End of turn residuals (residuals.ts)<br/>on_turn_end: I (:119), P (:125), F weather (:131), F terrain (:137),<br/>A (:143), S (:166), SC (:241). Rooms and hazards: none"]
+  NEVER["on_healing: offered by the builder, read nowhere"]
+  START --> TS --> ORD --> BAG --> BM --> HIT --> DMG --> ONHIT --> AFTER --> SW --> END
