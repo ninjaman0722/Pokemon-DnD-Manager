@@ -1,4 +1,4 @@
-import React, { useId, useState, useEffect } from 'react';
+import React, { useId, useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Skeleton, InputAdornment } from '@mui/material';
 import { useAuthStore, LoginPayloadSchema, SignUpPayloadSchema } from '../store/zustand/useAuthStore';
@@ -34,9 +34,12 @@ const Login: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const uid = useId();
 
-  // If user is authenticated, handle redirects
+  // If user is authenticated, handle redirects. Only once: clearRedirectPath re-renders this page before
+  // the navigation lands, and a second run would send everyone to '/' instead of the link they opened.
+  const redirected = useRef(false);
   useEffect(() => {
-    if (user && !isLoading) {
+    if (user && !isLoading && !redirected.current) {
+      redirected.current = true;
       const target = redirectPath || '/';
       clearRedirectPath();
       navigate(target, { replace: true });
