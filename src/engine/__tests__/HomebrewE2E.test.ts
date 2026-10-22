@@ -150,3 +150,43 @@ describe('A3: campaign overrides lay over official entries and never change them
     expect(ItemMechanics['leftovers']).toBe(official);
   });
 });
+
+// GAPS A4: the Condition Clinic's Volatile box was never read, so a homebrew volatile counted as the major status and
+// survived switching out.
+describe('A4: a homebrew condition marked Volatile acts as a volatile', () => {
+  const applies = (status: string) => ({ event: { id: 'on_attack_hit' }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'target', status_name: status } }] });
+  const statusMove = (name: string, status: string) => ({ name, type: 'normal', category: 'status', power: 0, accuracy: null, pp: 10, flags: [], triggers: [applies(status)] });
+  const open = () => openCampaign({
+    conditions: [{ name: 'Frightened Up', is_volatile: true, triggers: [] }, { name: 'Hexed', is_volatile: false, triggers: [] }],
+    moves: [statusMove('Spook', 'Frightened Up'), statusMove('Scorch', 'burn'), statusMove('Hex Mark', 'Hexed')]
+  });
+  const user = () => instance('a', 'p1', { moveset: ['Spook', 'Scorch', 'Hex Mark'] });
+  const types = (c: any) => (c.status_conditions || []).map((s: any) => s.type);
+
+  it('it lands as a volatile, then a burn still lands beside it', () => {
+    campaign = open();
+    const t1 = runBattle(campaign, { player: [user()], opponent: [instance('f', 'p2')], actions: { a: 'Spook' } });
+    expect(t1.after('f').status_conditions).toEqual([expect.objectContaining({ type: 'Frightened Up', is_volatile: true })]);
+    const t2 = runBattle(campaign, { player: [user()], opponent: [instance('f', 'p2', { status_conditions: t1.after('f').status_conditions })], actions: { a: 'Scorch' } });
+    expect(types(t2.after('f'))).toEqual(['Frightened Up', 'Burned']);
+  });
+
+  it('it is cleared when the Pokémon switches out', () => {
+    campaign = open();
+    const t1 = runBattle(campaign, { player: [user()], opponent: [instance('f', 'p2')], actions: { a: 'Spook' } });
+    const frightened = t1.after('f').status_conditions; // as the turn saved it
+    const res = runBattle(campaign, {
+      player: [user()], opponent: [instance('f', 'p2', { status_conditions: frightened }), instance('g', 'p2')],
+      actions: { f: { type: 'SWITCH', newPokemonId: 'g' } }
+    });
+    expect(types(res.after('f'))).toEqual([]);
+  });
+
+  it('an unticked homebrew condition is the one major status: a burn fails on it, and it fails on a burned Pokémon', () => {
+    campaign = open();
+    const t1 = runBattle(campaign, { player: [user()], opponent: [instance('f', 'p2', { status_conditions: [{ type: 'Hexed', turns_active: 1 }] })], actions: { a: 'Scorch' } });
+    expect(types(t1.after('f'))).toEqual(['Hexed']);
+    const t2 = runBattle(campaign, { player: [user()], opponent: [instance('f', 'p2', { status_conditions: [{ type: 'Burned', turns_active: 1 }] })], actions: { a: 'Hex Mark' } });
+    expect(types(t2.after('f'))).toEqual(['Burned']);
+  });
+});

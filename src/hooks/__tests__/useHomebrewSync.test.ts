@@ -44,9 +44,9 @@ describe('useHomebrewSync Hook', () => {
     expect(official).toBeDefined();
     const { unmount } = renderHook(() => useHomebrewSync('room_123'));
 
-    // 9 listeners: custom_conditions twice (rules and durations), custom_side_conditions (CLEANUP_PLAN 3.11);
+    // 10 listeners: custom_conditions three times (rules, durations, Volatile box), custom_side_conditions (CLEANUP_PLAN 3.11);
     // custom_moves are not mirrored (a homebrew move carries its own triggers, GAPS A2)
-    expect(onSnapshot).toHaveBeenCalledTimes(9);
+    expect(onSnapshot).toHaveBeenCalledTimes(10);
     expect(callbacks['custom_side_conditions']).toBeDefined();
     expect(callbacks['custom_abilities']).toBeDefined();
 

@@ -60,6 +60,9 @@ traced by reading the code. Tiers:
   present, deals the same damage as an official ×2 move.
 
 ### A3. Field-effect overrides wipe the official entry
+- **FIXED 32f242c:** registries keep official entries untouched; campaign writes go to an overlay read first, and
+  environments go through the same `syncRegistry`. Overrides are partial (no `triggers` = official rules; a type doc keeps
+  the matchups it doesn't set). Test: `HomebrewE2E.test.ts` A3.
 - **What happens:** `custom_environments` has its own listener, which doesn't keep the originals the way `syncRegistry` does
   (`useHomebrewSync.ts:43-77`).
   - Adding a campaign "Rain" overwrites `WeatherMechanics.rain` (`:115`).

@@ -76,6 +76,10 @@ export const BATON_PASS_NO_COPY = ['attract', 'counter', 'defensecurl', 'destiny
  *  official entry. */
 export const CustomStatusDurations: Record<string, StatusDuration | undefined> = campaignRegistry({});
 
+/** The campaign's own conditions' kind (ConditionClinic's Volatile box), read by ruleHelpers isVolatileStatus /
+ *  isMajorStatus; useHomebrewSync fills it. */
+export const CustomStatusKinds: Record<string, { is_volatile: boolean }> = campaignRegistry({});
+
 export const StatusDurations: Record<string, StatusDuration> = {
   // PS data/conditions.ts flinch: duration 1 (it only stops a move later in the same turn)
   flinch: { turns: 1 },

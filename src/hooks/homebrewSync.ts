@@ -3,7 +3,7 @@
 // (engine/__tests__/helpers/homebrewE2E.ts), so both run this same code.
 import { AbilityMechanics } from '../engine/data/abilities';
 import { ItemMechanics } from '../engine/data/items';
-import { StatusMechanics, CustomStatusDurations } from '../engine/data/statuses';
+import { StatusMechanics, CustomStatusDurations, CustomStatusKinds } from '../engine/data/statuses';
 import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics, SideConditionMechanics } from '../engine/data/fields';
 import { TypeEffectiveness } from '../engine/TypeDictionary';
 import { TrainerSkillMechanics } from '../engine/data/skills';
@@ -82,6 +82,8 @@ export function startHomebrewSync(subscribe: HomebrewSubscribe, onEnvNames: (nam
   syncRegistry('custom_conditions', into(StatusMechanics));
   // A condition's length (ConditionClinic durations panel), read through ruleHelpers statusDuration
   syncRegistry('custom_conditions', into(CustomStatusDurations), (data: any) => data.duration || undefined);
+  // Its Volatile box: volatiles clear on switch-out and don't count as the one major status (GAPS A4)
+  syncRegistry('custom_conditions', into(CustomStatusKinds), (data: any) => typeof data.is_volatile === 'boolean' ? { is_volatile: data.is_volatile } : undefined);
   syncRegistry('custom_side_conditions', into(SideConditionMechanics));
   syncRegistry('custom_hazards', into(HazardMechanics));
   // custom_moves are NOT mirrored into MoveMechanics: a homebrew move carries its own triggers in moves_details

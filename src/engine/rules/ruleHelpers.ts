@@ -1,6 +1,6 @@
 // Small shared helpers for the rule engine and the turn pipeline. They import only data, so anything can use them.
 import { WeatherMechanics } from '../data/fields';
-import { StatusMechanics, StatusDurations, CustomStatusDurations, type StatusDuration } from '../data/statuses';
+import { StatusMechanics, StatusDurations, CustomStatusDurations, CustomStatusKinds, type StatusDuration } from '../data/statuses';
 import type { Rule } from './ruleBasics';
 import moveGroups from '../data/moveGroups.json';
 import { getPsMove, type PsMove } from '../psMoves';
@@ -107,8 +107,12 @@ const MAJOR_STATUS_NAMES: Record<string, string> = {
 /** Volatile conditions the engine stores (cleared on switch-out). */
 const VOLATILE_STATUS_IDS = ['confusion', 'flinch', 'attract', 'disable', 'taunt', 'encore', 'torment', 'healblock', 'focus energy', 'dragon cheer', 'leechseed', 'partiallytrapped', 'protect', 'stall', 'protosynthesis', 'quarkdrive', 'gastroacid', 'magiccoat', 'embargo', 'yawn', 'perishsong', 'curse', 'roost', 'smackdown', 'trapped', 'octolock', 'endure', 'grudge', 'commanding', 'commanded', 'aquaring', 'ingrain', 'magnetrise', 'destinybond', 'helpinghand', 'defensecurl', 'minimize', 'glaiverush', 'followme', 'ragepowder', 'imprison', 'lockedmove', 'doubleshock', 'burnup', 'saltcure', 'syrupbomb', 'throatchop', 'beakblast', 'lockon', 'charge', 'stockpile', 'tarshot', 'nightmare', 'uproar', 'allyswitch'];
 
-export const isMajorStatus = (s: unknown) => statusId(s) in MAJOR_STATUS_NAMES;
-export const isVolatileStatus = (s: unknown) => VOLATILE_STATUS_IDS.includes(statusId(s));
+/** A campaign condition's Volatile box (ConditionClinic), when the status is one; undefined otherwise. */
+const customKind = (s: unknown) => (typeof s === 'string' && s && Object.hasOwn(CustomStatusKinds, s) ? CustomStatusKinds[s] : undefined);
+/** One of the six major statuses, or a campaign condition not marked Volatile (it is the Pokémon's one major status). */
+export const isMajorStatus = (s: unknown) => statusId(s) in MAJOR_STATUS_NAMES || customKind(s)?.is_volatile === false;
+/** A volatile condition (cleared on switch-out, Baton Passed); a campaign condition's Volatile box decides for it. */
+export const isVolatileStatus = (s: unknown) => customKind(s)?.is_volatile ?? VOLATILE_STATUS_IDS.includes(statusId(s));
 /** The name a status is stored under: the engine's name for a major status ('burn' -> 'Burned'), otherwise as given. */
 export const storedStatusName = (s: string) => MAJOR_STATUS_NAMES[statusId(s)] || s;
 
