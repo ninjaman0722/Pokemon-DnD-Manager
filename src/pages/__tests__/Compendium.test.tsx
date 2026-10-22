@@ -1084,8 +1084,8 @@ describe('Compendium E2E Suite', () => {
       fireEvent.change(comboboxes[1], { target: { value: 'blissey' } });
 
       await waitFor(() => {
-        expect(screen.getByText('shedinja')).toBeDefined();
-        expect(screen.getByText('blissey')).toBeDefined();
+        expect(screen.getByRole('heading', { name: 'Shedinja' })).toBeDefined();
+        expect(screen.getByRole('heading', { name: 'Blissey' })).toBeDefined();
       });
     });
 
@@ -1136,7 +1136,7 @@ describe('Compendium E2E Suite', () => {
       fireEvent.change(comboboxes[1], { target: { value: 'eevee' } });
 
       await waitFor(() => {
-        expect(screen.getByText('pikachu')).toBeDefined();
+        expect(screen.getByRole('heading', { name: 'Pikachu' })).toBeDefined();
         expect(screen.getByText('Failed to load data')).toBeDefined();
       });
     });

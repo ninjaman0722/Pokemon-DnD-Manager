@@ -70,8 +70,8 @@ export const NumberInput: React.FC<NumberInputProps> = ({
       fullWidth
       // Outer wrapper styling
       className={compact
-        ? `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-lg min-h-11 transition-all tabular-nums focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-[var(--text-core)] ${className}`
-        : `bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl min-h-11 transition-all tabular-nums focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-[var(--text-core)] ${className}`
+        ? `bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-control min-h-11 transition-all tabular-nums focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-[var(--text-core)] ${className}`
+        : `bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-control min-h-11 transition-all tabular-nums focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-[var(--text-core)] ${className}`
       }
       inputProps={{
         min,

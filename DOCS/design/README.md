@@ -6,6 +6,7 @@ This folder holds a read-only design audit of pokemon-dnd-app, produced in Octob
 |---|---|
 | `AUDIT.md` | The style census across every route and modal, a list of issues per page, and the top 15 issues |
 | `census.json` | Clustered values per category (distinct counts, top values, one-off outliers with route and selector), plus the decoration list and sprite sizes |
+| `AFTER.md`, `census-after.json`, `raw-after/` | The same census after the rollout, with before/after counts |
 | `raw/*.json` | Per-capture computed-style dumps: surfaces, controls, badges, images, decorations, text |
 | `screens/<route>_<1280\|390>.png` | Screenshots of the live app (DM and player accounts) |
 | `SYSTEM.md` | The design system proposal: tokens, components and the lint ratchet |
@@ -81,5 +82,6 @@ Done:
 
 - Add / Edit Pokémon modals (Edit is also the player's own-Pokémon summary; checked from both accounts). Edit: the profile column starts with a name row (ball item sprite, card-title name, shiny mark, Evolve, a 44px close on phones) over a flat hero-sprite well (was a dashed 2px box on a black tint with a dot pattern, a frosted ball bubble and a ✨ emoji), Lv Tag + TypeBadges + StatusTag, an HP well (tabular numbers, the heal-item select at full width instead of a 10px inline select, "Fainted" as a Tag instead of a rotated red stamp), labelled fields (the shiny toggle is the Checkbox atom, not a hand-rolled switch), the player's level/friendship/gender as a label/value grid. Tabs are the underline `Tabs` (were INFO / STATS / MOVES tracked caps with an inset shadow); Info is a label/value grid (were four elevated cards with h3/h4 values), nature/ability selects with "Raises Defense · Lowers Attack"; Stats has a segmented Lv / Base switch and flat `StatAdjustmentRow`s without per-stat icons; Moves are `MoveRow`s with 44px up / down / clear buttons (were type-tinted gradient cards with glowing shadows and gradient Physical/Special pills) and the learn panel is a panel with underline Tabs and 44px rows (was a primary-tinted header, tracked caps tabs, inset black wells); footer Cancel / Save. Add: plain title (no sparkle), labelled fields, result rows with Homebrew / Banned Tags and an always-visible Select (was hover-only, a pulsing 9px 🧪 pill), hero sprite well, no 🎲 in options, the gender ratio as meta text over a 6px bar, a sentence-case "Advanced settings" disclosure. **Fix:** natures from PokéAPI are stored lowercase ("bold") and the nature table is keyed "Bold", so the editor's stat view and battle stats (`getEffectiveStat`) ignored the nature of every PokéAPI-made Pokémon; the lookup (`natureInfoOf`) is now case-insensitive
 
-Next:
-- Final consistency sweep
+- Final consistency sweep: the census re-run on every route and modal is in `AFTER.md` (raw dumps in `raw-after/`, numbers in `census-after.json`). Fixed in the sweep: the global nav (flat bar, no blur/shadow/underline bar, control radii), `Typography variant="label"` = the label role for ~90 callers, `NumberInput`/`Textarea` radii and shadow, Compendium Compare (no 24px/800 title or 900-weight labels), Lv chips → `Tag`. Ratchet 102 → 85 (861 at the start)
+
+**Rollout complete (2026-10-21).** Leftovers that no page owned are listed at the end of `AFTER.md` (TurnResolutionModal, InterceptModal, Login, ShareDetail, the 185px player-battle sprite).

@@ -28,7 +28,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(({
       }}
       slotProps={{
         input: {
-          className: "bg-[var(--bg-surface)] border border-[var(--border-subtle)]/80 rounded-xl text-[var(--text-core)] transition-all font-medium focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm p-2",
+          className: "bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-control text-[var(--text-core)] transition-all font-medium focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 p-2",
         },
         htmlInput: {
           'aria-label': props['aria-label'] || (typeof props.label === 'string' ? props.label : undefined) || props.placeholder || 'Multiline text input',

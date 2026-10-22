@@ -1,0 +1,740 @@
+{
+ "method": "Same in-page script as census.json (raw-after/), same 54 matching captures (DM + player, 1280 + 390, nord dim). Both columns recomputed by one aggregator (dedupe by tag + first 8 classes, first capture wins), so numbers differ slightly from census.json headline for surfaces/buttons.",
+ "before": {
+  "surfaces": {
+   "signatures": 111,
+   "shadow": 11,
+   "radius": 10,
+   "padding": 21,
+   "borderW": 9,
+   "bg": 22,
+   "backdrop": 4
+  },
+  "buttons": {
+   "signatures": 34,
+   "h": 12,
+   "radius": 9,
+   "size": 7,
+   "weight": 5,
+   "transform": 3,
+   "spacing": 4,
+   "family": 3,
+   "shadow": 5,
+   "padding": 15
+  },
+  "tabs": {
+   "signatures": 0,
+   "h": 0,
+   "radius": 0,
+   "size": 0,
+   "weight": 0,
+   "transform": 0,
+   "spacing": 0,
+   "padding": 0
+  },
+  "badges": {
+   "signatures": 20,
+   "h": 9,
+   "radius": 5,
+   "size": 6,
+   "weight": 5,
+   "spacing": 7,
+   "padding": 9,
+   "shadow": 6,
+   "family": 3
+  },
+  "text": {
+   "signatures": 161,
+   "family": 3,
+   "size": 13,
+   "weight": 6,
+   "transform": 3,
+   "spacing": 17,
+   "lh": 26
+  }
+ },
+ "after": {
+  "surfaces": {
+   "signatures": 83,
+   "shadow": 5,
+   "radius": 9,
+   "padding": 19,
+   "borderW": 6,
+   "bg": 8,
+   "backdrop": 3
+  },
+  "buttons": {
+   "signatures": 29,
+   "h": 8,
+   "radius": 5,
+   "size": 6,
+   "weight": 3,
+   "transform": 2,
+   "spacing": 2,
+   "family": 1,
+   "shadow": 1,
+   "padding": 9
+  },
+  "tabs": {
+   "signatures": 2,
+   "h": 2,
+   "radius": 2,
+   "size": 1,
+   "weight": 1,
+   "transform": 1,
+   "spacing": 1,
+   "padding": 1
+  },
+  "badges": {
+   "signatures": 6,
+   "h": 4,
+   "radius": 1,
+   "size": 2,
+   "weight": 2,
+   "spacing": 2,
+   "padding": 3,
+   "shadow": 1,
+   "family": 1
+  },
+  "text": {
+   "signatures": 126,
+   "family": 2,
+   "size": 6,
+   "weight": 5,
+   "transform": 3,
+   "spacing": 2,
+   "lh": 8
+  }
+ },
+ "after_top": {
+  "surfaces": {
+   "shadow": [
+    [
+     "none",
+     77
+    ],
+    [
+     "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px",
+     3
+    ],
+    [
+     "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+     1
+    ],
+    [
+     "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.6) 0px 24px 64px -12px",
+     1
+    ],
+    [
+     "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 10px 15px -3px, rgba(0, 0, 0, 0.1) 0px 4px 6px -4px",
+     1
+    ]
+   ],
+   "radius": [
+    [
+     "14px",
+     27
+    ],
+    [
+     "0px",
+     25
+    ],
+    [
+     "10px",
+     24
+    ],
+    [
+     "8px",
+     2
+    ],
+    [
+     "16px",
+     1
+    ],
+    [
+     "14px 14px 0px 0px",
+     1
+    ],
+    [
+     "12px",
+     1
+    ],
+    [
+     "4px",
+     1
+    ],
+    [
+     "20px",
+     1
+    ]
+   ],
+   "padding": [
+    [
+     "0px",
+     35
+    ],
+    [
+     "16px",
+     12
+    ],
+    [
+     "12px",
+     9
+    ],
+    [
+     "20px",
+     5
+    ],
+    [
+     "0px 12px",
+     3
+    ],
+    [
+     "10px 14px",
+     3
+    ],
+    [
+     "8px",
+     3
+    ],
+    [
+     "8px 16px",
+     2
+    ],
+    [
+     "16px 24px",
+     1
+    ],
+    [
+     "4px",
+     1
+    ],
+    [
+     "0px 0px 48px",
+     1
+    ],
+    [
+     "24px",
+     1
+    ]
+   ],
+   "borderW": [
+    [
+     "1px 1px 1px 1px",
+     54
+    ],
+    [
+     "0px 0px 0px 0px",
+     12
+    ],
+    [
+     "0px 0px 1px 0px",
+     11
+    ],
+    [
+     "1px 0px 0px 0px",
+     4
+    ],
+    [
+     "0px 0px 0px 1px",
+     1
+    ],
+    [
+     "0px 1px 0px 0px",
+     1
+    ]
+   ],
+   "bg": [
+    [
+     "rgb(47, 53, 65)",
+     35
+    ],
+    [
+     "rgb(60, 68, 83)",
+     34
+    ],
+    [
+     "rgba(0, 0, 0, 0)",
+     6
+    ],
+    [
+     "rgb(74, 84, 104)",
+     4
+    ],
+    [
+     "rgb(73, 82, 101)",
+     1
+    ],
+    [
+     "oklab(0 0 0 / 0.6)",
+     1
+    ],
+    [
+     "oklab(0.328713 -0.00229312 -0.0226802 / 0.5)",
+     1
+    ],
+    [
+     "oklab(0.384336 -0.00281954 -0.0277674 / 0.8)",
+     1
+    ]
+   ],
+   "backdrop": [
+    [
+     "none",
+     81
+    ],
+    [
+     "blur(8px)",
+     1
+    ],
+    [
+     "blur(12px)",
+     1
+    ]
+   ]
+  },
+  "buttons": {
+   "h": [
+    [
+     "44",
+     16
+    ],
+    [
+     "46",
+     6
+    ],
+    [
+     "36",
+     2
+    ],
+    [
+     "114",
+     1
+    ],
+    [
+     "32",
+     1
+    ],
+    [
+     "318",
+     1
+    ],
+    [
+     "76",
+     1
+    ],
+    [
+     "58",
+     1
+    ]
+   ],
+   "radius": [
+    [
+     "10px",
+     22
+    ],
+    [
+     "14px",
+     2
+    ],
+    [
+     "0px",
+     2
+    ],
+    [
+     "3.35544e+07px",
+     2
+    ],
+    [
+     "12px",
+     1
+    ]
+   ],
+   "size": [
+    [
+     "16px",
+     17
+    ],
+    [
+     "14px",
+     4
+    ],
+    [
+     "13px",
+     4
+    ],
+    [
+     "18px",
+     2
+    ],
+    [
+     "11px",
+     1
+    ],
+    [
+     "24px",
+     1
+    ]
+   ],
+   "weight": [
+    [
+     "600",
+     13
+    ],
+    [
+     "400",
+     12
+    ],
+    [
+     "500",
+     4
+    ]
+   ],
+   "transform": [
+    [
+     "none",
+     28
+    ],
+    [
+     "uppercase",
+     1
+    ]
+   ],
+   "spacing": [
+    [
+     "normal",
+     28
+    ],
+    [
+     "0.66px",
+     1
+    ]
+   ],
+   "family": [
+    [
+     "Inter Variable",
+     29
+    ]
+   ],
+   "shadow": [
+    [
+     "none",
+     29
+    ]
+   ],
+   "padding": [
+    [
+     "10px 20px",
+     8
+    ],
+    [
+     "0px",
+     7
+    ],
+    [
+     "0px 12px",
+     6
+    ],
+    [
+     "5px",
+     2
+    ],
+    [
+     "0px 8px",
+     2
+    ],
+    [
+     "12px",
+     1
+    ],
+    [
+     "0px 48px 0px 12px",
+     1
+    ],
+    [
+     "8px",
+     1
+    ],
+    [
+     "8px 0px",
+     1
+    ]
+   ]
+  },
+  "tabs": {
+   "h": [
+    [
+     "36",
+     1
+    ],
+    [
+     "44",
+     1
+    ]
+   ],
+   "radius": [
+    [
+     "6px",
+     1
+    ],
+    [
+     "0px",
+     1
+    ]
+   ],
+   "size": [
+    [
+     "14px",
+     2
+    ]
+   ],
+   "weight": [
+    [
+     "600",
+     2
+    ]
+   ],
+   "transform": [
+    [
+     "none",
+     2
+    ]
+   ],
+   "spacing": [
+    [
+     "normal",
+     2
+    ]
+   ],
+   "padding": [
+    [
+     "0px 12px",
+     2
+    ]
+   ]
+  },
+  "badges": {
+   "h": [
+    [
+     "20",
+     3
+    ],
+    [
+     "28",
+     1
+    ],
+    [
+     "22",
+     1
+    ],
+    [
+     "18",
+     1
+    ]
+   ],
+   "radius": [
+    [
+     "6px",
+     6
+    ]
+   ],
+   "size": [
+    [
+     "13px",
+     3
+    ],
+    [
+     "11px",
+     3
+    ]
+   ],
+   "weight": [
+    [
+     "600",
+     4
+    ],
+    [
+     "500",
+     2
+    ]
+   ],
+   "spacing": [
+    [
+     "normal",
+     5
+    ],
+    [
+     "0.66px",
+     1
+    ]
+   ],
+   "padding": [
+    [
+     "0px 8px",
+     3
+    ],
+    [
+     "0px 6px",
+     2
+    ],
+    [
+     "0px",
+     1
+    ]
+   ],
+   "shadow": [
+    [
+     "none",
+     6
+    ]
+   ],
+   "family": [
+    [
+     "Inter Variable",
+     6
+    ]
+   ]
+  },
+  "text": {
+   "family": [
+    [
+     "Inter Variable",
+     122
+    ],
+    [
+     "Fira Code",
+     4
+    ]
+   ],
+   "size": [
+    [
+     "13px",
+     42
+    ],
+    [
+     "14px",
+     31
+    ],
+    [
+     "16px",
+     23
+    ],
+    [
+     "11px",
+     17
+    ],
+    [
+     "18px",
+     8
+    ],
+    [
+     "28px",
+     5
+    ]
+   ],
+   "weight": [
+    [
+     "500",
+     42
+    ],
+    [
+     "600",
+     42
+    ],
+    [
+     "650",
+     22
+    ],
+    [
+     "400",
+     13
+    ],
+    [
+     "700",
+     7
+    ]
+   ],
+   "transform": [
+    [
+     "none",
+     108
+    ],
+    [
+     "uppercase",
+     15
+    ],
+    [
+     "capitalize",
+     3
+    ]
+   ],
+   "spacing": [
+    [
+     "normal",
+     111
+    ],
+    [
+     "0.66px",
+     15
+    ]
+   ],
+   "lh": [
+    [
+     "18px",
+     42
+    ],
+    [
+     "20px",
+     31
+    ],
+    [
+     "16px",
+     17
+    ],
+    [
+     "22px",
+     15
+    ],
+    [
+     "24px",
+     15
+    ],
+    [
+     "34px",
+     3
+    ],
+    [
+     "38.5px",
+     2
+    ],
+    [
+     "28px",
+     1
+    ]
+   ]
+  }
+ },
+ "sprites_before": [
+  32,
+  51,
+  58,
+  64,
+  67,
+  71,
+  80,
+  96,
+  113,
+  128,
+  288
+ ],
+ "sprites_after": [
+  40,
+  67,
+  69,
+  96,
+  185,
+  192,
+  288,
+  384
+ ]
+}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Tag } from '../atoms/Tag';
 import { X } from 'lucide-react';
 import type { InventoryItem, PokemonInstance } from '../../schema';
 import { Sprite } from '../atoms/PokemonSprite';
@@ -77,7 +78,7 @@ export const PokemonDetailPanel: React.FC<PokemonDetailPanelProps> = ({ pokemon,
           </div>
           {pokemon.nickname && pokemon.nickname.toLowerCase() !== pokemon.name.toLowerCase() && <div className="text-meta text-[var(--text-subtle)]">{displayName(pokemon.name)}</div>}
           <div className="flex flex-wrap items-center gap-1 mt-2">
-            <Typography component="span" className="rounded-chip bg-[var(--bg-raised)] px-2 h-5 inline-flex items-center text-meta tabular-nums text-[var(--text-subtle)]">Lv {pokemon.level}</Typography>
+            <Tag className="tabular-nums">Lv {pokemon.level}</Tag>
             {pokemon.types.map((t) => <TypeBadge key={t} type={t} />)}
             {status && status !== 'None' && <StatusTag status={status} />}
           </div>

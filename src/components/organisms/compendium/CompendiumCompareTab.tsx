@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { displayName } from '../../../utils/slug';
 import { Card } from '../../atoms/Card';
 import { Typography } from '../../atoms/Typography';
 import { Button } from '../../atoms/Button';
@@ -163,23 +164,23 @@ export const CompendiumCompareTab: React.FC<CompendiumCompareTabProps> = ({
 
   return (
     <div className="space-y-6">
-      <Card variant="panel" padding="lg" elevation={1}>
+      <Card variant="panel" padding="lg">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[var(--border-subtle)] pb-4 mb-6">
           <div>
-            <Typography variant="h2" className="font-extrabold text-xl md:text-2xl">
-              Compare Deck
+            <Typography component="h2" className="text-section text-[var(--text-core)]">
+              Compare
             </Typography>
-            <Typography variant="body" color="subtle" className="text-xs mt-1">
-              Select up to 4 Pokémon side-by-side to review their stats, types, and biology matrix.
+            <Typography component="p" className="text-body text-[var(--text-subtle)]">
+              Pick up to 4 Pokémon to compare their stats, types and biology side by side.
             </Typography>
           </div>
           <div className="flex gap-2">
-            <Button variant="ghost" onClick={handleSwapSlots} className="border border-[var(--border-subtle)] min-h-[44px] px-4">
+            <Button variant="action" onClick={handleSwapSlots}>
               Swap
             </Button>
             {compareList.length > 0 && (
-              <Button variant="ghost" onClick={handleClearAll} className="text-alert-500 border border-alert-500/20 hover:bg-alert-500/10 min-h-[44px] px-4">
-                <Trash2 size={16} className="mr-2" /> Reset
+              <Button variant="danger" onClick={handleClearAll}>
+                <Trash2 size={16} /> Reset
               </Button>
             )}
           </div>
@@ -191,7 +192,7 @@ export const CompendiumCompareTab: React.FC<CompendiumCompareTabProps> = ({
             const currentSlug = compareList[idx]?.slug || '';
             return (
               <div key={idx} className="space-y-1">
-                <Typography variant="label" className="text-xs font-black uppercase">Slot {idx + 1}</Typography>
+                <Typography variant="label" className="block">Slot {idx + 1}</Typography>
                 <Select 
                   native 
                   value={currentSlug} 
@@ -242,7 +243,7 @@ export const CompendiumCompareTab: React.FC<CompendiumCompareTabProps> = ({
                               name={p.name}
                             />
                           </div>
-                          <Typography variant="h3" className="font-extrabold text-sm capitalize truncate max-w-[11.25rem]">{p.name}</Typography>
+                          <Typography component="h3" className="text-card text-[var(--text-core)] truncate max-w-[11.25rem]">{displayName(p.name)}</Typography>
                           <div className="flex gap-1 justify-center">
                             {p.types?.map((t: string) => (
                               <button key={t} type="button" onClick={() => onSelectType(t)} className="cursor-pointer" aria-label={`Show ${t} type`}>
@@ -299,7 +300,7 @@ export const CompendiumCompareTab: React.FC<CompendiumCompareTabProps> = ({
                         const isMax = loadedPokemon.filter(item => !item.error).length > 1 && val === maxStats[s] && val > 0;
                         return (
                           <td key={idx} className="p-4 text-center border-l border-[var(--border-subtle)] font-mono font-bold">
-                            <Typography component="span" className={isMax ? 'text-leaf-500 font-extrabold' : 'opacity-85'}>
+                            <Typography component="span" className={`tabular-nums ${isMax ? 'text-[var(--color-success)] font-semibold' : 'text-[var(--text-core)]'}`}>
                               {val}
                             </Typography>
                           </td>
@@ -311,7 +312,7 @@ export const CompendiumCompareTab: React.FC<CompendiumCompareTabProps> = ({
 
                 {/* Base Stat Total (BST) */}
                 <tr className="border-b border-[var(--border-subtle)] bg-[var(--color-primary)]/5">
-                  <td className="p-4 font-bold"><Typography variant="body" className="font-extrabold text-[var(--color-primary)]">BST</Typography></td>
+                  <td className="p-4 font-bold"><Typography component="span" className="text-label uppercase text-[var(--text-subtle)]">BST</Typography></td>
                   {[...Array(4)].map((_, idx) => {
                     const p = loadedPokemon[idx];
                     if (!p || p.error) return <td key={idx} className="p-4 text-center border-l border-[var(--border-subtle)]">-</td>;
@@ -319,7 +320,7 @@ export const CompendiumCompareTab: React.FC<CompendiumCompareTabProps> = ({
                     const isMax = loadedPokemon.filter(item => !item.error).length > 1 && val === maxStats['bst'] && val > 0;
                     return (
                       <td key={idx} className="p-4 text-center border-l border-[var(--border-subtle)] font-mono font-bold">
-                        <Typography component="span" className={isMax ? 'text-leaf-500 font-extrabold' : 'text-[var(--color-primary)]'}>
+                        <Typography component="span" className={`tabular-nums font-semibold ${isMax ? 'text-[var(--color-success)]' : 'text-[var(--text-core)]'}`}>
                           {val}
                         </Typography>
                       </td>

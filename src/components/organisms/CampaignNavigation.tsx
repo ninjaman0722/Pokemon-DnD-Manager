@@ -12,13 +12,12 @@ const NavTab: React.FC<{ to: string; active: boolean; icon: React.ElementType; l
     to={to}
     aria-label={label}
     title={label}
-    className={`flex items-center justify-center gap-2 px-3 min-h-11 min-w-11 rounded-md text-sm font-medium whitespace-nowrap transition-colors relative border ${active
-      ? 'bg-[var(--bg-raised)] text-[var(--text-core)] [&>svg]:text-[var(--color-primary)] shadow-inner border-[var(--color-primary)]/20'
+    className={`flex items-center justify-center gap-2 px-3 min-h-11 min-w-11 rounded-control text-body font-medium whitespace-nowrap transition-colors relative border ${active
+      ? 'bg-[var(--bg-raised)] text-[var(--text-core)] [&>svg]:text-[var(--color-primary)] border-[var(--border-subtle)]'
       : 'text-[var(--text-subtle)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-core)] border-transparent'}`}
   >
     <Icon size={16} className="shrink-0" />
-    <span className="hidden lg:inline">{label}</span>
-    {active && <span className="absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-[var(--color-secondary)] rounded-full" />}
+    <Typography component="span" className="hidden lg:inline">{label}</Typography>
   </Link>
 );
 
@@ -81,14 +80,14 @@ const CampaignNavigation: React.FC = () => {
   ];
 
   return (
-    <div className="sticky top-0 z-50 backdrop-blur-md bg-[var(--bg-panel)]/80 border-b border-[var(--border-subtle)] shadow-lg transition-colors duration-300">
+    <div className="sticky top-0 z-50 bg-[var(--bg-panel)] border-b border-[var(--border-subtle)]">
       <div className="max-w-7xl mx-auto px-4">
         <div className="flex justify-between items-center h-16">
           {/* Logo / Home */}
           <div className="flex-shrink-0 flex items-center">
             <Link to="/" className="flex items-center min-h-11 min-w-11 text-[var(--text-core)] hover:text-[var(--color-primary)] transition-colors">
               <Home size={20} className="mr-2" />
-              <Typography component="span" className="font-bold text-lg hidden sm:block">PokeVTT</Typography>
+              <Typography component="span" className="text-card hidden sm:block">PokeVTT</Typography>
             </Link>
           </div>
 
@@ -122,7 +121,7 @@ const CampaignNavigation: React.FC = () => {
                 <IconButton
                   onClick={handleOpenMenu}
                   size="small"
-                  className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--color-primary)] transition-all w-11 h-11 flex items-center justify-center rounded-xl"
+                  className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--color-primary)] transition-colors w-11 h-11 flex items-center justify-center rounded-control"
                   aria-label="Appearance settings"
                 >
                   <Palette size={18} className="text-[var(--color-primary)]" />
@@ -138,8 +137,8 @@ const CampaignNavigation: React.FC = () => {
                     style: {
                       backgroundColor: 'var(--bg-panel)',
                       border: '1px solid var(--border-subtle)',
-                      borderRadius: '0.75rem',
-                      boxShadow: 'var(--shadow-card)',
+                      borderRadius: 'var(--radius-card)',
+                      boxShadow: 'var(--shadow-pop)',
                       minWidth: '220px',
                       marginTop: '8px',
                     }
@@ -148,12 +147,12 @@ const CampaignNavigation: React.FC = () => {
               >
                 {/* Section 1: Mode Toggle */}
                 <div className="px-4 py-3 outline-none">
-                  <div className="text-[10px] font-bold text-[var(--text-subtle)] mb-2 uppercase tracking-wider"><Typography>Background Mode</Typography></div>
-                  <div className="flex bg-[var(--bg-surface)] rounded-lg p-1 border border-[var(--border-subtle)] w-full">
+                  <Typography component="div" className="text-label uppercase text-[var(--text-subtle)] mb-2">Background mode</Typography>
+                  <div className="flex bg-[var(--bg-surface)] rounded-control p-1 gap-1 border border-[var(--border-subtle)] w-full">
                     <Tooltip title="Light" arrow placement="top">
                       <button aria-label="Light mode"
                         onClick={() => setMode('light')}
-                        className={`flex-1 flex justify-center py-1.5 rounded-md transition-all ${mode === 'light' ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] shadow-sm' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
+                        className={`flex-1 flex justify-center min-h-9 pointer-coarse:min-h-11 items-center rounded-chip transition-colors ${mode === 'light' ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] border border-[var(--border-subtle)]' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
                       >
                         <Sun size={16} />
                       </button>
@@ -161,7 +160,7 @@ const CampaignNavigation: React.FC = () => {
                     <Tooltip title="Dim" arrow placement="top">
                       <button aria-label="Dim mode"
                         onClick={() => setMode('dim')}
-                        className={`flex-1 flex justify-center py-1.5 rounded-md transition-all ${mode === 'dim' ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] shadow-sm' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
+                        className={`flex-1 flex justify-center min-h-9 pointer-coarse:min-h-11 items-center rounded-chip transition-colors ${mode === 'dim' ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] border border-[var(--border-subtle)]' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
                       >
                         <Moon size={16} />
                       </button>
@@ -169,7 +168,7 @@ const CampaignNavigation: React.FC = () => {
                     <Tooltip title="Deep" arrow placement="top">
                       <button aria-label="Deep dark mode"
                         onClick={() => setMode('deep')}
-                        className={`flex-1 flex justify-center py-1.5 rounded-md transition-all ${mode === 'deep' ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] shadow-sm' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
+                        className={`flex-1 flex justify-center min-h-9 pointer-coarse:min-h-11 items-center rounded-chip transition-colors ${mode === 'deep' ? 'bg-[var(--bg-raised)] text-[var(--color-primary)] border border-[var(--border-subtle)]' : 'text-[var(--text-subtle)] hover:text-[var(--text-core)]'}`}
                       >
                         <MoonStar size={16} />
                       </button>
@@ -181,7 +180,7 @@ const CampaignNavigation: React.FC = () => {
 
                 {/* Section 2: Color Presets */}
                 <div className="py-2">
-                  <div className="px-4 text-[10px] font-bold text-[var(--text-subtle)] mb-1 uppercase tracking-wider"><Typography>Accent Color</Typography></div>
+                  <Typography component="div" className="px-4 text-label uppercase text-[var(--text-subtle)] mb-1">Accent colour</Typography>
                   {presets.map((preset) => (
                     <MenuItem
                       key={preset.id}
@@ -192,12 +191,12 @@ const CampaignNavigation: React.FC = () => {
                         backgroundColor: theme === preset.id ? 'var(--bg-raised)' : 'transparent',
                         fontWeight: theme === preset.id ? 700 : 500,
                         margin: '0 8px',
-                        borderRadius: '8px',
+                        borderRadius: 'var(--radius-control)',
                       }}
                       className="flex items-center gap-3 py-2 px-3 hover:bg-[var(--bg-raised)] transition-colors"
                     >
-                      <Typography component="span" className={`w-3.5 h-3.5 rounded-full ${preset.colorClass} border border-black/20 shadow-sm`} />
-                      <Typography component="span" className="text-sm">{preset.name}</Typography>
+                      <Typography component="span" className={`w-3.5 h-3.5 rounded-full ${preset.colorClass} border border-[var(--border-subtle)]`} />
+                      <Typography component="span" className="text-body">{preset.name}</Typography>
                     </MenuItem>
                   ))}
                 </div>
@@ -209,7 +208,7 @@ const CampaignNavigation: React.FC = () => {
               <div className="relative flex items-center">
                 <button
                   onClick={handleOpenUserMenu}
-                  className="flex items-center justify-center gap-2 px-3 min-h-11 min-w-11 rounded-full border border-[var(--border-subtle)] hover:bg-[var(--bg-raised)] text-[var(--text-core)] transition-all cursor-pointer font-medium text-sm bg-[var(--bg-surface)] hover:border-[var(--color-primary)]/40"
+                  className="flex items-center justify-center gap-2 px-3 min-h-11 min-w-11 rounded-control border border-[var(--border-subtle)] hover:bg-[var(--bg-raised)] text-[var(--text-core)] transition-colors cursor-pointer font-medium text-body bg-[var(--bg-surface)]"
                   aria-label="User menu"
                 >
                   <User size={16} className="text-[var(--color-primary)]" />
@@ -268,9 +267,9 @@ const CampaignNavigation: React.FC = () => {
                 <Link
                   to="/login"
                   aria-label="Log in"
-                  className="w-11 h-11 flex items-center justify-center text-[var(--text-subtle)] hover:text-[var(--color-primary)] hover:bg-[var(--bg-raised)] transition-all rounded-full border border-transparent hover:border-[var(--border-subtle)]"
+                  className="w-11 h-11 flex items-center justify-center text-[var(--text-subtle)] hover:text-[var(--color-primary)] hover:bg-[var(--bg-raised)] transition-colors rounded-control border border-transparent hover:border-[var(--border-subtle)]"
                 >
-                  <LogIn size={20} className="transition-transform hover:scale-105 duration-300 text-[var(--color-primary)]" />
+                  <LogIn size={20} className="text-[var(--color-primary)]" />
                 </Link>
               </Tooltip>
             )}

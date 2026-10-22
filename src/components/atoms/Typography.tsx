@@ -31,7 +31,7 @@ export const Typography: React.FC<TypographyProps> = ({
     h3: 'text-[clamp(1.25rem,2vw+0.5rem,1.75rem)] font-bold leading-snug',
     h4: 'text-[clamp(1.1rem,1.5vw+0.4rem,1.35rem)] font-bold leading-normal',
     body: 'text-base',
-    label: 'text-xs font-bold uppercase tracking-widest',
+    label: 'text-label uppercase',
     caption: 'text-xs font-medium'
   };
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Tag } from '../atoms/Tag';
 import { pokemonName } from '../../utils/slug';
 import type { PokemonInstance } from '../../schema';
 import { Sprite } from '../atoms/PokemonSprite';
@@ -49,7 +50,7 @@ export const PokemonTile: React.FC<PokemonTileProps> = ({ pokemon, selected = fa
           {pokemon.held_item_id && <ItemSprite id={pokemon.held_item_id} name={`Holding ${pokemon.held_item_id.replace(/-/g, ' ')}`} size="sm" />}
           {pokemon.is_shiny && <Typography component="span" className="text-meta text-star-400" aria-label="shiny">✦</Typography>}
         </div>
-        <Typography component="span" className="rounded-chip bg-[var(--bg-raised)] px-1.5 text-meta tabular-nums text-[var(--text-subtle)]">Lv {pokemon.level}</Typography>
+        <Tag className="tabular-nums">Lv {pokemon.level}</Tag>
       </div>
 
       <div className="flex items-center justify-center h-32">
