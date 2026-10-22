@@ -212,6 +212,12 @@ traced by reading the code. Tiers:
 ## C: editor data ignored, references that break quietly
 
 ### C1. Editor fields the engine ignores
+- **PARTLY FIXED 759f213:** Item Forge stat modifier -> passive `multiply_stat` at sync; species `catch_rate` copied onto
+  new Pokémon; ability `description` -> `effect_text`; Environment Forge's Duration field removed (the setter's Turns
+  decides, as PS). **Left:** Condition Clinic abbreviation / colour / cure text / catch DC modifier (StatusTag is an atom
+  with no registry access; needs a small design call). Skill fields: B1. Move tabletop fields: labelled tabletop only (B3).
+- **Also fixed (this commit's sibling):** the Environment Forge was listed twice (World tab and Rulebook sub-tab); it is
+  now only in World.
 | Field | Editor | Reader | Fix and test |
 |---|---|---|---|
 | `modifiers.stat_target / multiplier` ("Static math modifiers… passively applied") | `ItemForge.tsx:161-187` | none | Remove the panel, or convert it on save to a passive `multiply_stat` rule. Test: a saved ×1.5 Attack item raises Attack. |
