@@ -84,7 +84,7 @@ describe('EditPokemonProfile', () => {
   it('renders player view correctly', () => {
     renderComponent(true);
     expect(screen.getByDisplayValue('Sparky')).toBeDefined();
-    expect(screen.getByText('Level 5')).toBeDefined();
+    expect(screen.getByText('Level').nextSibling?.textContent).toBe('5');
     expect(screen.getByText('70')).toBeDefined(); // Friendship
     expect(screen.getByText('Evolve')).toBeDefined();
   });

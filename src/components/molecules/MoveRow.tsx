@@ -44,10 +44,12 @@ const moveMeta = (m: NonNullable<MoveRowProps['moveData']>) => {
 export const MoveRow: React.FC<MoveRowProps> = ({ moveId, moveData, currentPp, onClick, disabled = false, note, failed = false, title, 'data-testid': testId = 'move-row', className = '' }) => {
   const base = `flex items-center gap-3 w-full min-h-14 px-3 py-2 rounded-control border text-left ${className}`;
   if (!moveId) {
+    const Empty = onClick ? 'button' : 'div';
     return (
-      <div className={`${base} border-dashed border-[var(--border-subtle)] text-meta text-[var(--text-subtle)]`}>
-        <Typography component="span">Empty move slot</Typography>
-      </div>
+      <Empty type={onClick ? 'button' : undefined} onClick={onClick} data-testid={testId}
+        className={`${base} border-dashed border-[var(--border-subtle)] text-meta text-[var(--text-subtle)] ${onClick ? 'hover:bg-[var(--bg-raised)] cursor-pointer' : ''}`}>
+        <Typography component="span">{note ?? 'Empty move slot'}</Typography>
+      </Empty>
     );
   }
   const maxPp = moveData?.max_pp ?? moveData?.pp;

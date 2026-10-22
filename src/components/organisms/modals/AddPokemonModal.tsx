@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Loader2, Plus, Sparkles, ChevronDown, ChevronRight, ArrowLeft } from 'lucide-react';
+import { Search, Loader2, Plus, ChevronDown, ChevronRight, ArrowLeft } from 'lucide-react';
 import { fetchPokemonList, fetchPokemonData, fetchNatures } from '../../../utils/pokeApi/pokemon';
 import { fetchMoveList } from '../../../utils/pokeApi/moves';
 import { fetchItemList } from '../../../utils/pokeApi/items';
@@ -15,6 +15,9 @@ import { Button } from '../../atoms/Button';
 import { Select } from '../../atoms/Select';
 import { PokeballSelect } from '../../molecules/PokeballSelect';
 import { Sprite } from '../../atoms/PokemonSprite';
+import { Card } from '../../atoms/Card';
+import { Tag } from '../../atoms/Tag';
+import { displayName } from '../../../utils/slug';
 import { rankedMatches } from '../../../utils/search';
 import { calculateMaxHp } from '../../../utils/pokemonUtils';
 
@@ -242,30 +245,23 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
     setStagedPokemon(updated);
   };
 
-  const titleNode = (
-    <div className="flex items-center gap-2">
-      <Sparkles size={20} className="text-[var(--color-hp-med)]" />
-      <Typography variant="body" as="span" className="font-bold">{stagedPokemon ? 'Customize Pokémon' : 'Add Pokémon'}</Typography>
-    </div>
-  );
+  const titleNode = stagedPokemon ? 'Customize Pokémon' : 'Add Pokémon';
+  const fieldLabel = (text: string) => <Typography component="div" className="text-label uppercase text-[var(--text-subtle)] mb-1">{text}</Typography>;
+  const genderLocked = meta?.gender_rate === -1 || meta?.gender_rate === 0 || meta?.gender_rate === 8;
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={titleNode} maxWidth="md">
-      <div className="space-y-6">
+      <div className="flex flex-col gap-4">
         {error && (
-          <div className="bg-[var(--color-status-brn)]/20 border border-[var(--color-status-brn)]/50 text-[var(--color-status-brn)] p-3 rounded-xl text-sm">
-            {error}
-          </div>
+          <Typography component="p" role="alert" className="text-body text-[var(--color-danger)]">{error}</Typography>
         )}
 
         {!stagedPokemon ? (
           // SEARCH STEP
           <>
-            <div className="flex gap-4 items-end">
-              <div className="flex-grow">
-                <Typography variant="label" className="mb-2 block">
-                  Search Species
-                </Typography>
+            <div className="flex gap-3 items-end">
+              <div className="flex-grow min-w-0">
+                {fieldLabel('Species')}
                 <div className="relative">
                   <Input
                     startIcon={<Search size={18} />} 
@@ -282,24 +278,23 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
               </div>
               
               <div className="w-24 shrink-0">
-                <Typography variant="label" className="mb-2 block">
-                  Level
-                </Typography>
+                {fieldLabel('Level')}
                 <NumberInput 
                   min={1}
                   max={100}
                   value={level}
                   onChange={(val) => setLevel(val || 1)}
-                  className="text-center font-mono"
+                  aria-label="Level"
+                  className="text-center tabular-nums"
                 />
               </div>
             </div>
 
             {/* Autocomplete List */}
             {pokemonList.length > 0 && (
-              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl overflow-hidden max-h-60 overflow-y-auto">
+              <div className="rounded-control border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)] overflow-hidden max-h-72 overflow-y-auto custom-scrollbar">
                 {filteredList.length === 0 ? (
-                  <div className="p-4 text-center opacity-50 text-sm">No Pokémon found.</div>
+                  <Typography component="p" className="px-3 py-3 text-body text-[var(--text-subtle)]">No Pokémon found.</Typography>
                 ) : (
                   filteredList.map(name => {
                     const normalizedSlug = name.toLowerCase().trim().replace(/\s+/g, '-');
@@ -308,34 +303,27 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                     const isCustom = customPokemon.some(p => p.name.toLowerCase() === name.toLowerCase());
 
                     return (
-                      <div 
+                      <div
                         key={name}
-                        className={`flex justify-between items-center p-3 border-b border-[var(--border-subtle)] hover:bg-[var(--bg-panel)] transition-colors group ${isBlocked ? 'opacity-65 bg-[var(--color-danger)]/5' : ''}`}
+                        className="flex justify-between items-center gap-2 min-h-11 pl-3 pr-1 py-1 bg-[var(--bg-surface)]"
                       >
-                        <div className="flex items-center">
-                          <Typography variant="body" as="span" className="capitalize font-medium">
-                            {name.replace(/-/g, ' ')}
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Typography component="span" className={`text-body font-semibold truncate ${isBlocked ? 'text-[var(--text-subtle)]' : 'text-[var(--text-core)]'}`}>
+                            {displayName(name)}
                           </Typography>
-                          {isCustom && (
-                            <Typography component="span" className="text-[9px] bg-[var(--color-primary)]/20 text-[var(--color-primary)] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full ml-2 border border-[var(--color-primary)]/30 animate-pulse">
-                              🧪 Homebrew
-                            </Typography>
-                          )}
-                          {isBlocked && (
-                            <Typography component="span" className="text-[10px] bg-[var(--color-danger)]/20 text-[var(--color-danger)] font-black tracking-wider uppercase px-2 py-0.5 rounded-full ml-2 border border-[var(--color-danger)]/30">
-                              Banned
-                            </Typography>
-                          )}
+                          {isCustom && <Tag>Homebrew</Tag>}
+                          {isBlocked && <Tag className="text-[var(--color-danger)]">Banned</Tag>}
                         </div>
                         <Button
-                          variant={isBlocked ? "ghost" : "action"}
+                          variant="action"
                           size="sm"
                           onClick={() => !isBlocked && handleSelectSpecies(name)}
-                          disabled={isAdding || isBlocked}
-                          className={`${isBlocked ? 'opacity-50 cursor-not-allowed' : 'opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100'} disabled:opacity-50`}
+                          disabled={isAdding || !!isBlocked}
+                          aria-label={`Select ${displayName(name)}`}
                         >
-                          {isAdding ? <Loader2 size={16} className="animate-spin" /> : <ChevronRight size={16} />}
+                          {isAdding ? <Loader2 size={16} className="animate-spin" /> : null}
                           Select
+                          {!isAdding && <ChevronRight size={16} />}
                         </Button>
                       </div>
                     );
@@ -346,59 +334,67 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
           </>
         ) : (
           // CUSTOMIZE STEP
-          <div className="space-y-4">
-            <div className="flex items-center gap-4 p-4 bg-[var(--bg-surface)] rounded-xl border border-[var(--border-subtle)]">
-              <div className="w-20 h-20 bg-[var(--bg-panel)] rounded-lg flex items-center justify-center shrink-0">
-                <Sprite 
-                  url={stagedPokemon.sprite_url} 
-                  name={stagedPokemon.name} 
-                  isShiny={shinyMode === 'Yes'} 
-                  gender={(genderMode === 'Random' ? 'Male' : genderMode) as any} 
-                  sprites={stagedPokemon.sprites}
-                  slot="tile" 
-                />
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center gap-4">
+              <div className="size-28 shrink-0 rounded-control bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+                <div className="size-full p-2 flex items-center justify-center">
+                  <Sprite
+                    url={stagedPokemon.sprite_url}
+                    name={stagedPokemon.name}
+                    isShiny={shinyMode === 'Yes'}
+                    gender={(genderMode === 'Random' ? 'Male' : genderMode) as any}
+                    sprites={stagedPokemon.sprites}
+                    slot="hero"
+                    className="size-full"
+                  />
+                </div>
               </div>
-              <div className="flex-grow">
-                <Typography variant="label" className="mb-1 block">Nickname (Optional)</Typography>
-                <Input 
+              <div className="flex-grow min-w-0">
+                {fieldLabel('Nickname (optional)')}
+                <Input
+                  aria-label="Nickname"
                   value={stagedPokemon.nickname || stagedPokemon.name}
                   onChange={e => updateStagedPokemon({ nickname: e.target.value })}
-                  className="capitalize font-bold text-lg w-full"
+                  className="w-full"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <Typography variant="label" className="mb-2 block">Level</Typography>
-                <NumberInput 
-                  min={1} max={100} 
+                {fieldLabel('Level')}
+                <NumberInput
+                  min={1} max={100}
+                  aria-label="Level"
+                  className="tabular-nums"
                   value={stagedPokemon.level}
                   onChange={val => updateStagedPokemon({ level: val || 1 })}
                 />
               </div>
               <div>
-                <Typography variant="label" className="mb-2 block">Nature</Typography>
+                {fieldLabel('Nature')}
                 <Select
+                  aria-label="Nature"
                   value={natureMode}
                   onChange={e => setNatureMode(e.target.value)}
                 >
-                  <option value="Random">🎲 Random</option>
+                  <option value="Random">Random</option>
                   {naturesList.map(n => (
-                    <option key={n} value={n}>{n.charAt(0).toUpperCase() + n.slice(1)}</option>
+                    <option key={n} value={n}>{displayName(n)}</option>
                   ))}
                 </Select>
               </div>
               <div>
-                <Typography variant="label" className="mb-2 block">Gender</Typography>
+                {fieldLabel('Gender')}
                 <Select
+                  aria-label="Gender"
                   value={genderMode}
                   onChange={e => setGenderMode(e.target.value)}
-                  disabled={meta?.gender_rate === -1 || meta?.gender_rate === 0 || meta?.gender_rate === 8}
-                  className={meta?.gender_rate === -1 || meta?.gender_rate === 0 || meta?.gender_rate === 8 ? 'opacity-50 cursor-not-allowed' : ''}
+                  disabled={genderLocked}
+                  className={genderLocked ? 'opacity-50 cursor-not-allowed' : ''}
                 >
-                  {meta?.gender_rate !== -1 && meta?.gender_rate !== 0 && meta?.gender_rate !== 8 && (
-                    <option value="Random">🎲 Random</option>
+                  {!genderLocked && (
+                    <option value="Random">Random</option>
                   )}
                   {meta?.gender_rate !== -1 && meta?.gender_rate !== 8 && <option value="Male">Male</option>}
                   {meta?.gender_rate !== -1 && meta?.gender_rate !== 0 && <option value="Female">Female</option>}
@@ -406,26 +402,27 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                 </Select>
               </div>
               <div>
-                <Typography variant="label" className="mb-2 block">Shiny</Typography>
+                {fieldLabel('Shiny')}
                 <Select
+                  aria-label="Shiny"
                   value={shinyMode}
                   onChange={e => setShinyMode(e.target.value)}
                 >
                   <option value="No">No</option>
                   <option value="Yes">Yes</option>
-                  <option value="Random">🎲 Random (1%)</option>
+                  <option value="Random">Random (1%)</option>
                 </Select>
               </div>
             </div>
 
             {/* Gender visual ratio */}
             {meta?.gender_rate !== -1 && (
-              <div className="bg-[var(--bg-panel)] p-3 rounded-xl border border-[var(--border-subtle)] mt-2">
-                <div className="flex justify-between mb-2">
-                  <Typography component="span" className="text-[11px] font-black tracking-wider text-[var(--color-gender-male)] uppercase">♂ {100 - (meta?.gender_rate / 8 * 100)}% Male</Typography>
-                  <Typography component="span" className="text-[11px] font-black tracking-wider text-[var(--color-gender-female)] uppercase">♀ {(meta?.gender_rate / 8 * 100)}% Female</Typography>
+              <div>
+                <div className="flex justify-between mb-1">
+                  <div className="text-meta tabular-nums text-[var(--text-core)]"><Typography component="span" className="text-[var(--color-gender-male)]">♂</Typography> {100 - (meta?.gender_rate / 8 * 100)}% male</div>
+                  <div className="text-meta tabular-nums text-[var(--text-core)]"><Typography component="span" className="text-[var(--color-gender-female)]">♀</Typography> {(meta?.gender_rate / 8 * 100)}% female</div>
                 </div>
-                <div className="w-full h-2 rounded-lg overflow-hidden flex">
+                <div className="w-full h-1.5 rounded-full overflow-hidden flex" aria-hidden>
                   <div className="bg-[var(--color-gender-male)] h-full" style={{ width: `${100 - (meta?.gender_rate / 8 * 100)}%` }} />
                   <div className="bg-[var(--color-gender-female)] h-full" style={{ width: `${(meta?.gender_rate / 8 * 100)}%` }} />
                 </div>
@@ -433,43 +430,46 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
             )}
 
             {/* Advanced Settings */}
-            <div className="border border-[var(--border-subtle)] rounded-xl overflow-hidden mt-4">
-              <Button 
+            <div className="rounded-control border border-[var(--border-subtle)] overflow-hidden">
+              <Button
                 variant="ghost"
                 onClick={() => setShowAdvanced(!showAdvanced)}
                 aria-expanded={showAdvanced}
-                className="w-full p-3 flex items-center justify-between border-none rounded-none font-normal"
+                className="w-full !justify-between rounded-none px-3 !text-[var(--text-core)]"
               >
-                <Typography variant="label" className="text-xs tracking-widest uppercase">Advanced Settings</Typography>
-                <ChevronDown size={16} className={`transform transition-transform ${showAdvanced ? 'rotate-180' : ''}`} />
+                Advanced settings
+                <ChevronDown size={16} className={`transition-transform ${showAdvanced ? 'rotate-180' : ''}`} />
               </Button>
-              
+
               {showAdvanced && (
-                <div className="p-4 bg-[var(--bg-panel)] space-y-4 border-t border-[var(--border-subtle)]">
-                  <div className="grid grid-cols-2 gap-4">
+                <div className="p-3 flex flex-col gap-4 border-t border-[var(--border-subtle)]">
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <Typography variant="label" className="mb-2 block">Ability</Typography>
+                      {fieldLabel('Ability')}
                       <Select
+                        aria-label="Ability"
                         value={abilityMode}
                         onChange={e => setAbilityMode(e.target.value)}
                       >
-                        <option value="Random">🎲 Random (No Hidden)</option>
+                        <option value="Random">Random (no hidden)</option>
                         {stagedPokemon.available_abilities.map((a: any) => (
                           <option key={a.name} value={a.name}>
-                            {a.name.replace(/-/g, ' ')} {a.is_hidden ? '(Hidden)' : ''}
+                            {displayName(a.name)}{a.is_hidden ? ' (hidden)' : ''}
                           </option>
                         ))}
                       </Select>
                     </div>
                     { !hidePokeballSelection && (
                       <div>
-                        <Typography variant="label" className="mb-2 block">Pokéball</Typography>
+                        {fieldLabel('Poké Ball')}
                         <PokeballSelect value={stagedPokemon.pokeball || 'poke-ball'} onChange={(pokeball) => updateStagedPokemon({ pokeball })} />
                       </div>
                     )}
                     <div>
-                      <Typography variant="label" className="mb-2 block">Friendship</Typography>
+                      {fieldLabel('Friendship')}
                       <NumberInput
+                        aria-label="Friendship"
+                        className="tabular-nums"
                         min={0}
                         max={255}
                         value={stagedPokemon.friendship || 70}
@@ -477,8 +477,9 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                       />
                     </div>
                     <div>
-                      <Typography variant="label" className="mb-2 block">Status Condition</Typography>
+                      {fieldLabel('Status')}
                       <Select
+                        aria-label="Status"
                         value={stagedPokemon.status_conditions[0]?.type || 'None'}
                         onChange={e => {
                           const val = e.target.value as any;
@@ -500,7 +501,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                       </Select>
                     </div>
                     <div className="col-span-2">
-                      <Typography variant="label" className="mb-2 block">Held Item ID</Typography>
+                      {fieldLabel('Held item')}
                       <AutocompleteInput
                         value={stagedPokemon.held_item_id || ''}
                         onChange={val => updateStagedPokemon({ held_item_id: val || null })}
@@ -510,27 +511,28 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                         }}
                         placeholder="e.g. leftovers"
                         sourceList={allItemsList}
-                        className="w-full text-sm"
+                        className="w-full"
                       />
                     </div>
                   </div>
 
                   {/* Moveset */}
-                  <div className="pt-2 border-t border-[var(--border-subtle)]">
-                    <div className="flex justify-between items-end mb-3">
-                      <Typography variant="label" className="block">Moveset</Typography>
-                      <Select 
-                        value={movesetMode} 
+                  <div className="pt-3 border-t border-[var(--border-subtle)]">
+                    <div className="flex justify-between items-center gap-3 mb-3">
+                      <Typography component="span" className="text-label uppercase text-[var(--text-subtle)]">Moveset</Typography>
+                      <Select
+                        aria-label="Moveset"
+                        value={movesetMode}
                         onChange={(e) => setMovesetMode(e.target.value)}
-                        className="w-48 !text-xs"
+                        className="w-48"
                       >
-                        <option value="Random">🎲 Random (Level Up)</option>
+                        <option value="Random">Random (level up)</option>
                         <option value="Manual">Manual</option>
                       </Select>
                     </div>
                     
                     {movesetMode === 'Manual' ? (
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {[0, 1, 2, 3].map((slotIndex) => (
                           <div key={slotIndex}>
                             <AutocompleteInput
@@ -547,27 +549,27 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                               }}
                               placeholder={`Move ${slotIndex + 1}`}
                               sourceList={allMovesList}
-                              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-2 px-3 text-[var(--text-core)] focus:outline-none focus:border-[var(--color-primary)] text-sm capitalize"
+                              className="w-full"
                             />
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <div className="text-center py-4 opacity-50 border-2 border-dashed border-[var(--border-subtle)] rounded-xl text-sm">
-                        4 moves will be randomly picked from the Pokémon's level-up learnset when added.
-                      </div>
+                      <Card variant="dashed" padding="sm">
+                        <Typography component="p" className="text-body text-[var(--text-subtle)]">4 moves will be picked at random from the Pokémon's level-up learnset when it's added.</Typography>
+                      </Card>
                     )}
                   </div>
                 </div>
               )}
             </div>
 
-            <div className="flex gap-3 pt-4 border-t border-[var(--border-subtle)]">
-              <Button variant="ghost" onClick={() => setStagedPokemon(null)} className="flex-1">
-                <ArrowLeft size={16} className="mr-2" /> Back
+            <div className="flex gap-2 pt-4 border-t border-[var(--border-subtle)]">
+              <Button variant="action" onClick={() => setStagedPokemon(null)} className="flex-1">
+                <ArrowLeft size={16} /> Back
               </Button>
               <Button variant="primary" onClick={handleConfirmAdd} className="flex-1">
-                <Plus size={16} className="mr-2" /> Add to Party
+                <Plus size={16} /> Add to Party
               </Button>
             </div>
           </div>

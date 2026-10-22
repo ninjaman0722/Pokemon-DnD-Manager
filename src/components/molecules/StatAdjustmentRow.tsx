@@ -6,24 +6,25 @@ import { Typography } from '../atoms/Typography';
 interface StatAdjustmentRowProps {
   label: string;
   value: number;
-  icon: React.ReactNode;
+  /** Optional leading icon (old callers); the editor shows none. */
+  icon?: React.ReactNode;
   isUp: boolean;
   isDown: boolean;
 }
 
-export const StatAdjustmentRow: React.FC<StatAdjustmentRowProps> = ({ label, value, icon, isUp, isDown }) => {
-  return (
-    <Card padding="sm" variant="surface" className="flex items-center justify-between" elevation={1}>
-      <div className="flex items-center gap-2">
-        {icon}
-        <Typography variant="label" color="subtle">{label}</Typography>
-      </div>
-      <div className="flex items-center gap-2">
-        <Typography variant="h4" className="tabular-nums">{value}</Typography>
-        {isUp && <ArrowUp size={14} className="text-[var(--color-hp-high)]" />}
-        {isDown && <ArrowDown size={14} className="text-[var(--color-status-brn)]" />}
-        {!isUp && !isDown && <Typography component="span" className="w-[14px]"></Typography>}
-      </div>
-    </Card>
-  );
-};
+/** One stat in the editor (SYSTEM.md StatRow): label left, tabular value right, the nature arrow after it. */
+export const StatAdjustmentRow: React.FC<StatAdjustmentRowProps> = ({ label, value, icon, isUp, isDown }) => (
+  <Card padding="sm" variant="well" className="flex items-center justify-between min-h-11">
+    <div className="flex items-center gap-2">
+      {icon}
+      <Typography component="span" className="text-label uppercase text-[var(--text-subtle)]">{label}</Typography>
+    </div>
+    <div className="flex items-center gap-1">
+      <Typography component="span" className="text-card tabular-nums text-[var(--text-core)]">{value}</Typography>
+      <Typography component="span" className="w-4 flex justify-center">
+        {isUp && <ArrowUp size={14} className="text-[var(--color-success)]" aria-label="Raised by nature" />}
+        {isDown && <ArrowDown size={14} className="text-[var(--color-danger)]" aria-label="Lowered by nature" />}
+      </Typography>
+    </div>
+  </Card>
+);

@@ -13,6 +13,8 @@ import { Button } from '../../../atoms/Button';
 import { Modal } from '../../../atoms/Modal';
 import { EditPokemonProfile } from './EditPokemonProfile';
 import { usePokemonStats } from '../../../../hooks/usePokemonStats';
+import { Tabs } from '../../../molecules/Tabs';
+import { displayName } from '../../../../utils/slug';
 
 interface EditPokemonModalProps {
   pokemon: PokemonInstance;
@@ -46,7 +48,8 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
   const [isShiny, setIsShiny] = useState(pokemon.is_shiny || false);
   const [heldItem, setHeldItem] = useState(pokemon.held_item_id || '');
   const [abilityId, setAbilityId] = useState(pokemon.ability_id || '');
-  const [nature, setNature] = useState(pokemon.nature || 'Hardy');
+  // PokéAPI natures are stored lowercase; the editor works in the table's spelling ('Bold') so its select and lookups match
+  const [nature, setNature] = useState(displayName(pokemon.nature || 'Hardy'));
   const [pokeball, setPokeball] = useState(pokemon.pokeball || 'poke-ball');
 
   const primaryStatus = (pokemon.status_conditions?.length > 0 ? pokemon.status_conditions[0].type : 'None');
@@ -331,21 +334,20 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
           />
 
           {/* RIGHT PANEL: TABS */}
-          <div className="w-full md:w-2/3 flex flex-col bg-[var(--bg-surface)]">
-            <div className="flex border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] sticky top-0 z-10 shadow-md">
-              {['INFO', 'STATS', 'MOVES'].map(tab => (
-                <Button
-                  key={tab}
-                  variant="ghost"
-                  onClick={() => setActiveTab(tab as any)}
-                  className={`flex-1 py-4 font-bold tracking-widest transition-all duration-200 border-b-2 rounded-none border-t-0 border-x-0 hover:!bg-[var(--bg-surface)]/50 ${activeTab === tab ? '!border-[var(--color-primary)] !text-[var(--text-core)] !bg-[var(--bg-surface)] shadow-inner font-black' : '!border-transparent !bg-transparent !text-[var(--text-subtle)] hover:!text-[var(--text-core)]'}`}
-                >
-                  {tab}
-                </Button>
-              ))}
-            </div>
+          <div className="w-full md:w-2/3 flex flex-col bg-[var(--bg-panel)] min-w-0">
+            <Tabs
+              aria-label="Summary sections"
+              className="px-2 sm:px-4 bg-[var(--bg-panel)] sticky top-0 z-10 [&>button]:flex-1 sm:[&>button]:flex-none"
+              value={activeTab}
+              onChange={setActiveTab}
+              items={[
+                { value: 'INFO', label: 'Info' },
+                { value: 'STATS', label: 'Stats' },
+                { value: 'MOVES', label: 'Moves' },
+              ]}
+            />
 
-            <div className="flex-grow p-4 md:p-6 md:overflow-y-auto custom-scrollbar bg-transparent">
+            <div className="flex-grow p-4 sm:p-5 md:overflow-y-auto custom-scrollbar">
               {activeTab === 'INFO' && (
                 <PokemonInfoTab
                   pokemon={pokemon}
@@ -391,13 +393,13 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
               )}
             </div>
 
-            <div className="p-4 bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] flex justify-between items-center shrink-0">
-              <Button variant="ghost" onClick={onClose} className="px-6 py-3">
+            <div className="p-3 sm:p-4 bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] flex justify-end gap-2 shrink-0">
+              <Button variant="action" onClick={onClose}>
                 Cancel
               </Button>
-              <Button variant="primary" onClick={handleSave} className="px-8 py-3">
-                <Save size={20} />
-                Save Summary
+              <Button variant="primary" onClick={handleSave}>
+                <Save size={18} />
+                Save
               </Button>
             </div>
           </div>

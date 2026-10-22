@@ -1,7 +1,10 @@
 import React from 'react';
 import type { PokemonInstance, InventoryItem } from '../../schema';
 import { NATURE_MODIFIERS } from '../../utils/constants';
-import { Card } from '../atoms/Card';
+import { natureInfoOf } from '../../utils/pokemonUtils';
+import { displayName } from '../../utils/slug';
+
+const STAT_NAMES: Record<string, string> = { attack: 'Attack', defense: 'Defense', 'special-attack': 'Sp. Atk', 'special-defense': 'Sp. Def', speed: 'Speed', none: 'None' };
 import { Typography } from '../atoms/Typography';
 import { Select } from '../atoms/Select';
 
@@ -28,37 +31,34 @@ export const PokemonInfoTab: React.FC<PokemonInfoTabProps> = ({
   abilityDesc,
   setConsumedItems
 }) => {
-  const natureInfo = NATURE_MODIFIERS[nature || 'Hardy'] || { up: 'none', down: 'none' };
+  const natureInfo = natureInfoOf(nature);
+  const statName = (k: string) => STAT_NAMES[k] || displayName(k);
+  const natureEffect = natureInfo.up === 'none' ? 'No stat changes' : `Raises ${statName(natureInfo.up)} · Lowers ${statName(natureInfo.down)}`;
+  const label = (text: string) => <Typography component="div" className="text-label uppercase text-[var(--text-subtle)] mb-1">{text}</Typography>;
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4">
-        <Card variant="surface" padding="md" className="flex flex-col justify-center" elevation={1}>
-          <Typography variant="label" className="mb-1 block">Species</Typography>
-          <Typography variant="h3" className="capitalize">{pokemon.name}</Typography>
-        </Card>
-        <Card variant="surface" padding="md" className="flex flex-col justify-center" elevation={1}>
-          <Typography variant="label" className="mb-1 block">Original Trainer</Typography>
-          <Typography variant="h4">{pokemon.original_trainer || 'Unknown'}</Typography>
-        </Card>
-        <Card variant="surface" padding="md" className="flex flex-col justify-center" elevation={1}>
-          <Typography variant="label" className="mb-1 block">Height</Typography>
-          <Typography variant="h4">{pokemon.height || '?'} m</Typography>
-        </Card>
-        <Card variant="surface" padding="md" className="flex flex-col justify-center" elevation={1}>
-          <Typography variant="label" className="mb-1 block">Weight</Typography>
-          <Typography variant="h4">{pokemon.weight || '?'} kg</Typography>
-        </Card>
+    <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-2 gap-px rounded-control overflow-hidden border border-[var(--border-subtle)] bg-[var(--border-subtle)]">
+        {[
+          ['Species', displayName(pokemon.name)],
+          ['Original trainer', pokemon.original_trainer || 'Unknown'],
+          ['Height', `${pokemon.height || '?'} m`],
+          ['Weight', `${pokemon.weight || '?'} kg`],
+        ].map(([k, v]) => (
+          <div key={k} className="p-card-sm min-w-0 bg-[var(--bg-panel)]">
+            <Typography component="div" className="text-label uppercase text-[var(--text-subtle)]">{k}</Typography>
+            <Typography component="div" className="text-body tabular-nums text-[var(--text-core)] truncate">{v}</Typography>
+          </div>
+        ))}
       </div>
 
-      <Card variant="surface" padding="md" elevation={1}>
-        <Typography variant="label" className="mb-1 flex justify-between block">
-          <strong>Nature</strong>
-        </Typography>
+      <section>
+        {label('Nature')}
         {isPlayerView && mintItems.length === 0 ? (
-          <Typography variant="h3" className="mb-1">{nature}</Typography>
+          <Typography component="p" className="text-card text-[var(--text-core)]">{displayName(nature)}</Typography>
         ) : (
           <Select
+            aria-label="Nature"
             value={nature}
             onChange={(e) => {
               const val = e.target.value;
@@ -70,11 +70,10 @@ export const PokemonInfoTab: React.FC<PokemonInfoTabProps> = ({
                 setNature(val);
               }
             }}
-            className="mb-1"
           >
-            <option value={nature}>Current: {nature}</option>
+            <option value={nature}>Current: {displayName(nature)}</option>
             {mintItems.length > 0 && (
-              <optgroup label="Use Mint from Bag">
+              <optgroup label="Use a mint from the bag">
                 {mintItems.map(item => {
                   const mintNature = item.name.split(' ')[0];
                   return (
@@ -86,46 +85,34 @@ export const PokemonInfoTab: React.FC<PokemonInfoTabProps> = ({
               </optgroup>
             )}
             {!isPlayerView && (
-              <optgroup label="Manual Override">
+              <optgroup label="Manual override">
                 {Object.keys(NATURE_MODIFIERS).map(n => (
                   <option key={n} value={n}>
-                    {n} (+{NATURE_MODIFIERS[n].up}, -{NATURE_MODIFIERS[n].down})
+                    {n} (+{statName(NATURE_MODIFIERS[n].up)}, -{statName(NATURE_MODIFIERS[n].down)})
                   </option>
                 ))}
               </optgroup>
             )}
           </Select>
         )}
-        <Typography variant="caption" color="subtle" className="block">
-          (+ <strong className="text-[var(--color-hp-high)] capitalize">{natureInfo.up}</strong>, - <strong className="text-[var(--color-hp-low)] capitalize">{natureInfo.down}</strong>)
-        </Typography>
-      </Card>
+        <Typography component="p" className="text-meta text-[var(--text-subtle)] mt-1">{natureEffect}</Typography>
+      </section>
 
-      <Card variant="surface" padding="md" elevation={1}>
-        <Typography variant="label" className="mb-2 flex justify-between block">
-          <strong>Ability {!isPlayerView && '(Editable)'}</strong>
-        </Typography>
+      <section>
+        {label('Ability')}
         {isPlayerView ? (
-          <Typography variant="h3" className="capitalize mb-2">{abilityId.replace(/-/g, ' ')}</Typography>
+          <Typography component="p" className="text-card text-[var(--text-core)]">{displayName(abilityId)}</Typography>
         ) : (
-          <Select 
-            value={abilityId}
-            onChange={(e) => setAbilityId(e.target.value)}
-            className="capitalize mb-2"
-          >
+          <Select aria-label="Ability" value={abilityId} onChange={(e) => setAbilityId(e.target.value)}>
             {pokemon.available_abilities?.map(a => (
               <option key={a.name} value={a.name}>
-                {a.name.replace(/-/g, ' ')} {a.is_hidden ? '(Hidden Ability)' : ''}
+                {displayName(a.name)}{a.is_hidden ? ' (hidden ability)' : ''}
               </option>
             ))}
           </Select>
         )}
-        {abilityDesc ? (
-          <Typography variant="caption" color="subtle" className="italic block">{abilityDesc}</Typography>
-        ) : (
-          <Typography variant="caption" color="subtle" className="italic block">No description found.</Typography>
-        )}
-      </Card>
+        <Typography component="p" className="text-body text-[var(--text-subtle)] mt-1">{abilityDesc || 'No description found.'}</Typography>
+      </section>
     </div>
   );
 };

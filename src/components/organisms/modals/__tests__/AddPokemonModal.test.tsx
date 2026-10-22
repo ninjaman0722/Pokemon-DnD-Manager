@@ -64,7 +64,7 @@ describe('AddPokemonModal', () => {
     expect(fetchPokemonList).toHaveBeenCalled();
     
     await waitFor(() => {
-      expect(screen.getByText('pikachu')).toBeDefined();
+      expect(screen.getByText('Pikachu')).toBeDefined();
     });
   });
 
@@ -72,7 +72,7 @@ describe('AddPokemonModal', () => {
     render(<AddPokemonModal isOpen={true} onClose={onCloseMock} onAdd={onAddMock} />);
     
     await waitFor(() => {
-      expect(screen.getByText('pikachu')).toBeDefined();
+      expect(screen.getByText('Pikachu')).toBeDefined();
     });
     
     // Select button for pikachu
@@ -97,7 +97,7 @@ describe('AddPokemonModal', () => {
     render(<AddPokemonModal isOpen={true} onClose={onCloseMock} onAdd={onAddMock} />);
     
     await waitFor(() => {
-      expect(screen.getByText('pikachu')).toBeDefined();
+      expect(screen.getByText('Pikachu')).toBeDefined();
     });
     
     const selectButtons = screen.getAllByRole('button', { name: /Select/i });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Heart } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { PokemonInstance } from '../../../../schema';
 import { Sprite } from '../../../atoms/PokemonSprite';
 import { Typography } from '../../../atoms/Typography';
@@ -13,6 +13,11 @@ import { Slider } from '../../../atoms/Slider';
 import AutocompleteInput from '../../../molecules/AutocompleteInput';
 import { PokeballSelect } from '../../../molecules/PokeballSelect';
 import { TypeBadge } from '../../../atoms/TypeBadge';
+import { Tag } from '../../../atoms/Tag';
+import { StatusTag } from '../../../atoms/StatusTag';
+import { Checkbox } from '../../../atoms/Checkbox';
+import { ItemSprite } from '../../../atoms/ItemSprite';
+import { displayName, pokemonName } from '../../../../utils/slug';
 
 interface EditPokemonProfileProps {
   pokemon: PokemonInstance;
@@ -74,19 +79,19 @@ const StatusSelect: React.FC<{
         onChange(val);
       }
     }}
-    className={value !== 'None' ? '!bg-[var(--color-status-brn)]/20 !border-[var(--color-status-brn)]/50 !text-[var(--color-status-brn)]' : ''}
+    aria-label="Status"
   >
     <option value="None">Healthy</option>
     {value !== 'None' && <option value={value}>Current: {value}</option>}
     {cures.length > 0 && (
-      <optgroup label="Use Trainer Item">
+      <optgroup label="Use a bag item">
         {cures.map(item => (
           <option key={item.id} value={`item:${item.id}:None`}>Use {item.name} (Heal)</option>
         ))}
       </optgroup>
     )}
     {allowManual && (
-      <optgroup label="Manual Override">
+      <optgroup label="Manual override">
         {MANUAL_STATUSES.map(([s, abbr]) => <option key={s} value={s}>{s} ({abbr})</option>)}
       </optgroup>
     )}
@@ -104,132 +109,94 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
   const hpColor = currentHp < currentStats.hp * 0.2 ? 'text-[var(--color-hp-low)]' : currentHp < currentStats.hp * 0.5 ? 'text-[var(--color-hp-med)]' : 'text-[var(--color-hp-high)]';
   const hpBg = currentHp < currentStats.hp * 0.2 ? 'var(--color-hp-low)' : currentHp < currentStats.hp * 0.5 ? 'var(--color-hp-med)' : 'var(--color-hp-high)';
 
+  // Healing items from the bag (unchanged rules: revives only on a fainted Pokémon, the rest only on a conscious one)
+  const applyHealer = (val: string) => {
+    if (val) {
+      const item = hpHealers.find(i => i.id === val);
+      if (item) {
+        let healAmount = 0;
+        const name = item.name.toLowerCase();
+        const desc = item.effect_text.toLowerCase();
+
+        const isRevive = name.includes('revive') || desc.includes('revives');
+        const isFainted = currentHp === 0;
+
+        if (isFainted && !isRevive) {
+          showAlert("This item cannot be used on a fainted Pokémon.", "Cannot Use Item");
+          return;
+        }
+        if (!isFainted && isRevive) {
+          showAlert("It had no effect. The Pokémon is not fainted.", "No Effect");
+          return;
+        }
+
+        const healMatch = desc.match(/heals?\s*(\d+)\s*hp/i);
+
+        if (isRevive) {
+          healAmount = name.includes('max') || desc.includes('fully') ? currentStats.hp : Math.floor(currentStats.hp / 2);
+        } else if (healMatch) {
+          healAmount = parseInt(healMatch[1]);
+        } else if (name.includes('potion')) healAmount = 20;
+        else if (name.includes('super')) healAmount = 60;
+        else if (name.includes('hyper')) healAmount = 120;
+
+        if (name.includes('max') || name.includes('full restore') || desc.includes('fully restore')) {
+          if (!isRevive) healAmount = 9999;
+        }
+
+        setCurrentHp(prev => Math.min(prev + healAmount, currentStats.hp));
+        consumeItem(val);
+      }
+    }
+  };
+
+  const label = (text: string, htmlFor?: string) => (
+    <label htmlFor={htmlFor} className="block mb-1"><Typography component="span" className="text-label uppercase text-[var(--text-subtle)]">{text}</Typography></label>
+  );
+  const fainted = currentHp === 0;
+
   return (
-    <div className="w-full md:w-1/3 bg-[var(--bg-panel)] md:border-r border-[var(--border-subtle)] flex flex-col relative shrink-0 z-20 max-w-full overflow-hidden">
+    <div className="w-full md:w-1/3 bg-[var(--bg-panel)] md:border-r border-[var(--border-subtle)] flex flex-col shrink-0 max-w-full overflow-hidden">
+      <div className="p-4 sm:p-5 flex-grow flex flex-col gap-4 [&>*]:shrink-0 md:overflow-y-auto overflow-x-hidden max-w-full border-b border-[var(--border-subtle)] md:border-b-0 custom-scrollbar">
 
-      {/* Header Action / Shiny Indicator */}
-      <div className="absolute top-4 right-4 z-20 flex gap-2">
-        {canEvolve && (
-          <Button variant="primary" size="sm" onClick={() => setIsEvolutionWizardOpen(true)}>
-            Evolve
-          </Button>
-        )}
-        <div className="w-8 h-8 rounded-full bg-white/20 p-1 flex items-center justify-center border border-white/20 shadow-lg backdrop-blur-md">
-          <img src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${pokeball}.png`} alt={pokeball} className="w-full h-full object-contain drop-shadow-md rendering-pixelated" onError={(e) => { e.currentTarget.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; }} />
-        </div>
-        {isShiny && <Typography variant="body" as="span" className="text-xl sm:text-2xl drop-shadow-[var(--shadow-card)]" title="Shiny Pokemon">✨</Typography>}
-      </div>
-
-      {/* Mobile Close Button */}
-      <div className="md:hidden absolute top-4 left-4 z-10">
-        <Button aria-label="Close" variant="ghost" size="sm" onClick={onClose}>
-          <X size={18} />
-        </Button>
-      </div>
-
-      <div className="p-6 flex-grow flex flex-col md:overflow-y-auto overflow-x-hidden max-w-full pt-14 md:pt-6 border-b border-[var(--border-subtle)] md:border-b-0">
-
-        {/* Sprite & Badges */}
-        <div className="relative w-full aspect-square shrink-0 bg-black/20 rounded-2xl border-2 border-dashed border-[var(--border-subtle)] mb-4 flex items-center justify-center overflow-hidden">
-          <div className="absolute inset-0 pattern-dots opacity-5 text-white"></div>
-          <div className="relative z-10 size-full p-8 flex items-center justify-center">
-            <Sprite
-              url={pokemon.sprite_url}
-              name={pokemon.name}
-              isShiny={isShiny}
-              gender={gender as any}
-              isFainted={currentHp === 0}
-              sprites={pokemon.sprites}
-              slot="hero"
-              className="size-full"
-            />
-          </div>
-          <div className="absolute bottom-2 left-2 flex gap-1 z-20">
-            {pokemon.types.map(t => (
-              <TypeBadge key={t} type={t} />
-            ))}
-          </div>
-        </div>
-
-        {/* Interactive HP Bar */}
-        <Card variant="surface" padding="md" className="mb-6 relative" elevation={1}>
-          {currentHp === 0 && (
-            <div className="absolute -top-6 left-1/2 -translate-x-1/2 bg-[var(--color-hp-low)] text-white font-black px-4 py-1 rounded-lg transform -rotate-6 shadow-2xl z-30 tracking-widest text-sm"><Typography>FAINTED</Typography></div>
+        {/* Name row: ball, name, shiny, Evolve; the close button on phones (the modal hides its own) */}
+        <div className="flex items-center gap-2 min-w-0">
+          <ItemSprite id={pokeball} name={displayName(pokeball)} />
+          <Typography component="h2" className="text-section text-[var(--text-core)] truncate flex-1 min-w-0">{pokemonName({ nickname, name: pokemon.name })}</Typography>
+          {isShiny && <Typography component="span" className="text-meta text-star-400" aria-label="Shiny" title="Shiny">✦</Typography>}
+          {canEvolve && (
+            <Button variant="primary" size="sm" onClick={() => setIsEvolutionWizardOpen(true)}>Evolve</Button>
           )}
-          <div className="flex justify-between items-center mb-4 px-1">
-            <div className="flex items-center gap-2">
-              <Typography variant="label">HP</Typography>
-              <div className="flex items-center gap-1 font-mono">
-                {isPlayerView ? (
-                  <Typography variant="body" as="span" className={`text-xl sm:text-2xl font-black ${hpColor}`}>
-                    {currentHp}
-                  </Typography>
-                ) : (
-                  <NumberInput
-                    min={0}
-                    max={currentStats.hp}
-                    value={currentHp}
-                    onChange={(val) => setCurrentHp(val)}
-                    compact
-                    className={`w-20 font-black text-base ${hpColor}`}
-                  />
-                )}
-                <Typography variant="body" as="span" className="opacity-50 ml-1 text-base font-bold">/{currentStats.hp}</Typography>
-              </div>
-              {hpHealers.length > 0 && (
-                <Select
-                  value=""
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val) {
-                      const item = hpHealers.find(i => i.id === val);
-                      if (item) {
-                        let healAmount = 0;
-                        const name = item.name.toLowerCase();
-                        const desc = item.effect_text.toLowerCase();
+          <Button aria-label="Close" variant="ghost" onClick={onClose} className="md:hidden w-11 min-w-11 h-11 p-0 shrink-0">
+            <X size={20} />
+          </Button>
+        </div>
 
-                        const isRevive = name.includes('revive') || desc.includes('revives');
-                        const isFainted = currentHp === 0;
+        {/* Hero sprite well */}
+        <div className="w-full aspect-square max-h-72 shrink-0 rounded-control bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+          <div className="size-full p-6 flex items-center justify-center">
+            <Sprite url={pokemon.sprite_url} name={pokemon.name} isShiny={isShiny} gender={gender as any} isFainted={fainted} sprites={pokemon.sprites} slot="hero" className="size-full" />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-1">
+          <Tag className="tabular-nums">Lv {level}</Tag>
+          {pokemon.types.map(t => <TypeBadge key={t} type={t} />)}
+          {status && status !== 'None' && <StatusTag status={status} />}
+          {fainted && <Tag className="text-[var(--color-danger)]">Fainted</Tag>}
+        </div>
 
-                        if (isFainted && !isRevive) {
-                          showAlert("This item cannot be used on a fainted Pokémon.", "Cannot Use Item");
-                          return;
-                        }
-                        if (!isFainted && isRevive) {
-                          showAlert("It had no effect. The Pokémon is not fainted.", "No Effect");
-                          return;
-                        }
-
-                        const healMatch = desc.match(/heals?\s*(\d+)\s*hp/i);
-
-                        if (isRevive) {
-                          healAmount = name.includes('max') || desc.includes('fully') ? currentStats.hp : Math.floor(currentStats.hp / 2);
-                        } else if (healMatch) {
-                          healAmount = parseInt(healMatch[1]);
-                        } else if (name.includes('potion')) healAmount = 20;
-                        else if (name.includes('super')) healAmount = 60;
-                        else if (name.includes('hyper')) healAmount = 120;
-
-                        if (name.includes('max') || name.includes('full restore') || desc.includes('fully restore')) {
-                          if (!isRevive) healAmount = 9999;
-                        }
-
-                        setCurrentHp(prev => Math.min(prev + healAmount, currentStats.hp));
-                        consumeItem(val);
-                      }
-                    }
-                  }}
-                  fullWidth={false}
-                  className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-core)] text-[10px] rounded px-1 py-0.5 focus:outline-none w-auto h-auto inline-block select-xs"
-                >
-                  <option value="">Use Item...</option>
-                  {hpHealers.map(item => (
-                    <option key={item.id} value={item.id}>
-                      {item.name} (x{item.quantity - (consumedItems[item.id] || 0)})
-                    </option>
-                  ))}
-                </Select>
+        {/* HP */}
+        <Card variant="well" padding="md" className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Typography component="span" className="text-label uppercase text-[var(--text-subtle)]">HP</Typography>
+            <div className="flex items-center gap-1 tabular-nums">
+              {isPlayerView ? (
+                <Typography component="span" className={`text-card ${hpColor}`}>{currentHp}</Typography>
+              ) : (
+                <NumberInput min={0} max={currentStats.hp} value={currentHp} onChange={(val) => setCurrentHp(val)} compact
+                  aria-label="Current HP" className={`w-20 text-center tabular-nums font-semibold ${hpColor}`} />
               )}
+              <Typography component="span" className="text-body text-[var(--text-subtle)]">/ {currentStats.hp}</Typography>
             </div>
           </div>
           <Slider
@@ -243,157 +210,123 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
             thickness={10}
             aria-label="Current HP"
           />
+          {hpHealers.length > 0 && (
+            <Select value="" aria-label="Use a healing item" onChange={(e) => { if (e.target.value) applyHealer(e.target.value); }}>
+              <option value="">Use a healing item…</option>
+              {hpHealers.map(item => (
+                <option key={item.id} value={item.id}>
+                  {item.name} (x{item.quantity - (consumedItems[item.id] || 0)})
+                </option>
+              ))}
+            </Select>
+          )}
         </Card>
-        {/* Profile Data */}
+
         {isPlayerView ? (
-          <div className="space-y-4">
-            <Card variant="surface" padding="md" elevation={1}>
-              <div className="flex justify-between items-center mb-2">
-                <Typography variant="label">Nickname</Typography>
-                <div className="flex items-center gap-2">
-                  {gender === 'Male' && <Typography variant="body" as="span" className="text-[var(--color-gender-male)] text-sm font-bold bg-[var(--bg-gender-male)] px-2 py-0.5 rounded">♂</Typography>}
-                  {gender === 'Female' && <Typography variant="body" as="span" className="text-[var(--color-gender-female)] text-sm font-bold bg-[var(--bg-gender-female)] px-2 py-0.5 rounded">♀</Typography>}
-                  {gender === 'Genderless' && <Typography variant="body" as="span" className="text-[var(--text-subtle)] text-xs font-bold bg-[var(--bg-raised)] px-2 py-0.5 rounded border border-[var(--border-subtle)]">N/A</Typography>}
-                </div>
-              </div>
-              <Input
-                type="text"
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                className="text-lg font-bold capitalize mb-3"
-                placeholder="Nickname..."
-              />
-
-              <div className="flex justify-between items-center opacity-70 font-mono text-sm border-t border-[var(--border-subtle)] pt-3">
-                <Typography variant="body" as="span" className="font-bold">Level {level}</Typography>
-                <Typography variant="body" as="span" title="Friendship" className="flex items-center gap-1 font-bold">
-                  <Heart size={14} className="text-blossom-500" /> {friendship}
-                </Typography>
-              </div>
-            </Card>
-
-            <Card variant="surface" padding="md" className="space-y-4" elevation={1}>
-              <div>
-                <Typography variant="label" className="mb-1 block">Status Condition</Typography>
-                <StatusSelect value={status} cures={statusCures} onChange={setStatus} onUseItem={consumeItem} />
-              </div>
-
-              <div>
-                <Typography variant="label" className="mb-1 block">Held Item</Typography>
-                <Select
-                  value={heldItem && allItems.includes(heldItem.toLowerCase().replace(/\s/g, '-')) ? heldItem : ''}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (heldItem && allItems.includes(heldItem.toLowerCase().replace(/\s/g, '-')) || heldItem === pokemon.held_item_id) {
-                      const oldItemKey = heldItem.toLowerCase().replace(/\s/g, '-');
-                      consumeItem(oldItemKey, -1);
-                    }
-                    if (val) {
-                      setHeldItem(val);
-                      consumeItem(val);
-                    } else {
-                      setHeldItem('');
-                    }
-                  }}
-                  className="capitalize"
-                >
-                  <option value="">Equip from Bag...</option>
-                  {allItems.map(name => (
-                    <option key={name} value={name.toLowerCase().replace(/\s/g, '-')}>{name}</option>
-                  ))}
-                </Select>
-              </div>
-            </Card>
-          </div>
-        ) : (
-          <div className="space-y-4">
+          <>
             <div>
-              <Typography variant="label" className="mb-1 block">Nickname</Typography>
-              <Input
-                type="text"
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                className="text-xl font-bold capitalize"
-              />
+              {label('Nickname', 'edit-nickname')}
+              <Input id="edit-nickname" type="text" value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="Nickname" />
+            </div>
+            <div className="grid grid-cols-3 gap-px rounded-control overflow-hidden border border-[var(--border-subtle)] bg-[var(--border-subtle)]">
+              {[
+                ['Level', String(level)],
+                ['Friendship', String(friendship)],
+                ['Gender', gender === 'Male' ? '♂ Male' : gender === 'Female' ? '♀ Female' : 'Genderless'],
+              ].map(([k, v]) => (
+                <div key={k} className="p-card-sm min-w-0 bg-[var(--bg-panel)]">
+                  <Typography component="div" className="text-label uppercase text-[var(--text-subtle)]">{k}</Typography>
+                  <Typography component="div" className="text-body tabular-nums text-[var(--text-core)] truncate">{v}</Typography>
+                </div>
+              ))}
+            </div>
+            <div>
+              {label('Status')}
+              <StatusSelect value={status} cures={statusCures} onChange={setStatus} onUseItem={consumeItem} />
+            </div>
+            <div>
+              {label('Held item')}
+              <Select
+                aria-label="Held item"
+                value={heldItem && allItems.includes(heldItem.toLowerCase().replace(/\s/g, '-')) ? heldItem : ''}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (heldItem && allItems.includes(heldItem.toLowerCase().replace(/\s/g, '-')) || heldItem === pokemon.held_item_id) {
+                    const oldItemKey = heldItem.toLowerCase().replace(/\s/g, '-');
+                    consumeItem(oldItemKey, -1);
+                  }
+                  if (val) {
+                    setHeldItem(val);
+                    consumeItem(val);
+                  } else {
+                    setHeldItem('');
+                  }
+                }}
+              >
+                <option value="">Equip from bag…</option>
+                {allItems.map(name => (
+                  <option key={name} value={name.toLowerCase().replace(/\s/g, '-')}>{displayName(name)}</option>
+                ))}
+              </Select>
+            </div>
+          </>
+        ) : (
+          <>
+            <div>
+              {label('Nickname', 'edit-nickname')}
+              <Input id="edit-nickname" type="text" value={nickname} onChange={(e) => setNickname(e.target.value)} />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div className="min-w-0">
-                <Typography variant="label" className="mb-1 block">Level</Typography>
-                <NumberInput
-                  min={1} max={100}
-                  value={level}
-                  onChange={(val) => setLevel(val)}
-                  className="font-mono font-bold w-full"
-                  compact
-                />
+                {label('Level')}
+                <NumberInput min={1} max={100} value={level} onChange={(val) => setLevel(val)} aria-label="Level" className="tabular-nums w-full" compact />
               </div>
               <div className="min-w-0">
-                <Typography variant="label" className="mb-1 block" title="Friendship / Happiness">Friend.</Typography>
-                <NumberInput
-                  min={0} max={255}
-                  value={friendship}
-                  onChange={(val) => setFriendship(val)}
-                  className="font-mono font-bold w-full"
-                  compact
-                />
-              </div>
-              <div className="min-w-0 col-span-2">
-                <Typography variant="label" className="mb-1 block">Gender</Typography>
-                <Select
-                  value={gender}
-                  onChange={(e) => setGender(e.target.value)}
-                  className="font-bold w-full"
-                >
-                  {genderOptions.map(o => (
-                    <option key={o} value={o}>
-                      {o === 'Male' ? '♂ Male' : o === 'Female' ? '♀ Female' : 'N/A'}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-4">
-              <div>
-                <Typography variant="label" className="mb-1 block">Pokéball</Typography>
-                <PokeballSelect value={pokeball} onChange={setPokeball} className="font-bold w-full" />
-              </div>
-              <div className="flex items-center pt-1 pb-1">
-                <label className="flex items-center gap-3 cursor-pointer group select-none">
-                  <input
-                    type="checkbox"
-                    checked={isShiny}
-                    onChange={(e) => setIsShiny(e.target.checked)}
-                    className="sr-only peer"
-                    aria-label="Shiny Form"
-                  />
-                  <div className={`w-10 h-6 rounded-full relative border shrink-0 transition-all duration-300 peer-focus-visible:ring-2 peer-focus-visible:ring-star-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--bg-surface)] peer-focus:ring-2 peer-focus:ring-star-400/50 peer-focus:outline-none focus-visible:outline-none ${isShiny ? 'bg-star-400 border-star-500/80 shadow-[var(--shadow-card)]' : 'bg-[var(--bg-raised)] border-[var(--border-subtle)]/80'}`}>
-                    <div className={`w-4 h-4 rounded-full bg-white absolute top-[3px] left-[3px] transition-transform duration-300 shadow-sm ${isShiny ? 'translate-x-4' : 'translate-x-0'}`} />
-                  </div>
-                  <Typography variant="label" className="group-hover:text-star-400 transition-colors whitespace-nowrap">Shiny Form</Typography>
-                </label>
+                {label('Friendship')}
+                <NumberInput min={0} max={255} value={friendship} onChange={(val) => setFriendship(val)} aria-label="Friendship" className="tabular-nums w-full" compact />
               </div>
             </div>
 
             <div>
-              <Typography variant="label" className="mb-1 block">Status Condition</Typography>
+              {label('Gender')}
+              <Select value={gender} onChange={(e) => setGender(e.target.value)} aria-label="Gender">
+                {genderOptions.map(o => (
+                  <option key={o} value={o}>
+                    {o === 'Male' ? '♂ Male' : o === 'Female' ? '♀ Female' : 'N/A'}
+                  </option>
+                ))}
+              </Select>
+            </div>
+
+            <div>
+              {label('Poké Ball')}
+              <PokeballSelect value={pokeball} onChange={setPokeball} className="w-full" />
+            </div>
+
+            <label className="flex items-center gap-1 min-h-11 cursor-pointer">
+              <Checkbox checked={isShiny} onChange={(e) => setIsShiny(e.target.checked)} inputProps={{ 'aria-label': 'Shiny Form' }} />
+              <Typography component="span" className="text-body text-[var(--text-core)]">Shiny</Typography>
+            </label>
+
+            <div>
+              {label('Status')}
               <StatusSelect value={status} cures={statusCures} onChange={setStatus} onUseItem={consumeItem} allowManual />
             </div>
 
             <div>
-              <Typography variant="label" className="mb-1 block">Held Item</Typography>
+              {label('Held item')}
               <div className="flex flex-col gap-2">
                 <Select
+                  aria-label="Held item from the bag"
                   value={heldItem && allItems.includes(heldItem.toLowerCase().replace(/\s/g, '-')) ? heldItem : ''}
                   onChange={(e) => {
                     setHeldItem(e.target.value);
                   }}
-                  className="capitalize"
                 >
-                  <option value="">Equip from Bag...</option>
+                  <option value="">Equip from bag…</option>
                   {allItems.map(name => (
-                    <option key={name} value={name.toLowerCase().replace(/\s/g, '-')}>{name}</option>
+                    <option key={name} value={name.toLowerCase().replace(/\s/g, '-')}>{displayName(name)}</option>
                   ))}
                 </Select>
                 <AutocompleteInput
@@ -405,16 +338,13 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
                   }}
                   placeholder="or type any item name (override)"
                   sourceList={allItemsList}
-                  className="w-full text-sm capitalize"
+                  className="w-full"
                 />
               </div>
             </div>
-
-
-          </div>
+          </>
         )}
       </div>
-
     </div>
   );
 };
