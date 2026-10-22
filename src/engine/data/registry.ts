@@ -1,51 +1,67 @@
 // Engine registries (AbilityMechanics, ItemMechanics, StatusMechanics, the field registries, MoveMechanics,
-// TypeEffectiveness, TrainerSkillMechanics...) are wrapped by `campaignRegistry`, so a lookup works with any spelling
-// of a name: the stored slug ("thorn-orb"), the display name ("Thorn Orb"), the lowercased name ("thorn orb") or an
-// underscore id ("thorn_orb") all find the same entry. useHomebrewSync writes campaign entries under `registryKey`.
+// TypeEffectiveness, TrainerSkillMechanics...) are wrapped by `campaignRegistry`:
+// - a lookup works with any spelling of a name: the stored slug ("thorn-orb"), the display name ("Thorn Orb"), the
+//   lowercased name ("thorn orb") or an underscore id ("thorn_orb") all find the same entry (`registryKey`);
+// - official entries are never changed. Anything written (useHomebrewSync's campaign entries, a test's fixture) goes
+//   into an overlay that is read first, and deleting it brings the official entry back (Kendon: overrides are
+//   campaign-scoped and partial, TARGET.md Decisions 1).
 
 /** The one registry key: "Thorn Orb", "thorn orb", "thorn_orb", "thorn-orb" -> "thorn-orb"; "King's Rock" -> "kings-rock". */
 export const registryKey = (name: unknown): string =>
   String(name ?? '').toLowerCase().trim().replace(/['’.]/g, '').replace(/[\s_]+/g, '-');
 
-/** Wraps a registry object so every read and write goes through `registryKey`. */
-export function campaignRegistry<T>(entries: Record<string, T>): Record<string, T> {
-  let index: Map<string, string> | undefined; // registryKey -> the stored key
-  const storedKey = (k: string): string | undefined => {
-    if (Object.hasOwn(entries, k)) return k;
+const officialOf = new WeakMap<object, (k: string) => unknown>();
+
+/** The official entry under a registry key, ignoring campaign overrides (undefined when there is none). */
+export const officialEntry = <T>(registry: Record<string, T>, key: string): T | undefined =>
+  officialOf.get(registry)?.(key) as T | undefined;
+
+/** Wraps a registry's official entries with a campaign overlay; every read and write goes through `registryKey`. */
+export function campaignRegistry<T>(official: Record<string, T>): Record<string, T> {
+  const overlay = new Map<string, T>();
+  let index: Map<string, string> | undefined; // registryKey -> official key (official entries don't change)
+  const officialKey = (k: string): string | undefined => {
+    if (Object.hasOwn(official, k)) return k;
     if (!index) {
       index = new Map();
-      for (const key of Object.keys(entries)) if (!index.has(registryKey(key))) index.set(registryKey(key), key);
+      for (const key of Object.keys(official)) if (!index.has(registryKey(key))) index.set(registryKey(key), key);
     }
-    const key = index.get(registryKey(k));
-    return key !== undefined && Object.hasOwn(entries, key) ? key : undefined;
+    return index.get(registryKey(k));
   };
-  return new Proxy(entries, {
+  const overlaid = (k: string): boolean => overlay.size > 0 && overlay.has(registryKey(k));
+  const descriptor = (value: T): PropertyDescriptor => ({ value, writable: true, enumerable: true, configurable: true });
+
+  const proxy = new Proxy(official, {
     get(t, k, r) {
       if (typeof k !== 'string') return Reflect.get(t, k, r);
-      const key = storedKey(k);
+      if (overlaid(k)) return overlay.get(registryKey(k));
+      const key = officialKey(k);
       return key !== undefined ? t[key] : Reflect.get(t, k, r);
     },
     has(t, k) {
-      return typeof k === 'string' && storedKey(k) !== undefined ? true : Reflect.has(t, k);
+      return typeof k === 'string' && (overlaid(k) || officialKey(k) !== undefined) ? true : Reflect.has(t, k);
     },
-    set(t, k, v) {
-      if (typeof k !== 'string') return Reflect.set(t, k, v);
-      const key = storedKey(k) ?? registryKey(k);
-      t[key] = v;
-      index?.set(registryKey(key), key);
+    set(_t, k, v) {
+      if (typeof k !== 'string') return false;
+      overlay.set(registryKey(k), v);
       return true;
     },
-    deleteProperty(t, k) {
-      if (typeof k !== 'string') return Reflect.deleteProperty(t, k);
-      const key = storedKey(k);
-      if (key !== undefined) delete t[key];
-      index = undefined;
+    deleteProperty(_t, k) {
+      if (typeof k === 'string') overlay.delete(registryKey(k));
       return true;
+    },
+    ownKeys(t) {
+      const keys = Reflect.ownKeys(t);
+      for (const k of overlay.keys()) if (officialKey(k) === undefined) keys.push(k);
+      return keys;
     },
     getOwnPropertyDescriptor(t, k) {
       if (typeof k !== 'string') return Reflect.getOwnPropertyDescriptor(t, k);
-      const key = storedKey(k);
-      return key !== undefined ? Reflect.getOwnPropertyDescriptor(t, key) : undefined;
+      if (overlaid(k)) return descriptor(overlay.get(registryKey(k)) as T);
+      const key = officialKey(k);
+      return key !== undefined ? descriptor(t[key]) : undefined;
     },
   });
+  officialOf.set(proxy, (k: string) => { const key = officialKey(k); return key !== undefined ? official[key] : undefined; });
+  return proxy;
 }

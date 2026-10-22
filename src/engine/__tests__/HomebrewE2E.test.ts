@@ -2,6 +2,9 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { openCampaign, instance, runBattle, officialMove, type Campaign } from './helpers/homebrewE2E';
 import { ItemMechanics } from '../data/items';
+import { WeatherMechanics } from '../data/fields';
+import { TypeEffectiveness } from '../TypeDictionary';
+import { officialEntry } from '../data/registry';
 
 const tick = (amount: string, event = 'on_turn_end') => ({
   event: { id: event }, conditions: [],
@@ -94,5 +97,56 @@ describe('A2: a homebrew move applies its passives once', () => {
   it('a campaign edit of official Tackle with the same x2 rule deals 80-BP damage too', () => {
     campaign = openCampaign({ moves: [blast('Tackle')] });
     expect(hit(campaign, 'Tackle')).toBe(37);
+  });
+});
+
+// GAPS A3: the environments listener overwrote official entries in place and deleted them on removal or unmount, so
+// cloning official Rain and then deleting the copy (or just leaving the battle page) erased Rain for the session.
+describe('A3: campaign overrides lay over official entries and never change them', () => {
+  const waterGun = (c: Campaign, weather?: string) => 200 - runBattle(c, {
+    player: [instance('a', 'p1', { types: ['water'], moveset: ['water gun'] })], opponent: [instance('f', 'p2')],
+    actions: { a: 'water gun' }, official: { 'water gun': officialMove('Water Gun', 'water', 'special', 40) },
+    field_effects: weather ? { weather } : {}
+  }).hp('f');
+
+  it('an edited Rain applies while the campaign is open; deleting it or leaving the page brings official Rain back', () => {
+    const officialRain = WeatherMechanics['rain'];
+    const dry = waterGun(openCampaign()), rainy = waterGun(openCampaign(), 'Rain');
+    expect(rainy).toBeGreaterThan(dry);
+
+    campaign = openCampaign({ environments: [{ name: 'Rain', type: 'weather', triggers: [] }] });
+    expect(waterGun(campaign, 'Rain')).toBe(dry); // the campaign's Rain has no rules
+    campaign.remove('environments', 'Rain');
+    expect(WeatherMechanics['rain']).toBe(officialRain);
+    expect(waterGun(campaign, 'Rain')).toBe(rainy);
+
+    campaign.save('environments', { name: 'Rain', type: 'weather', triggers: [] });
+    expect(waterGun(campaign, 'Rain')).toBe(dry);
+    campaign.close();
+    expect(waterGun(openCampaign(), 'Rain')).toBe(rainy);
+  });
+
+  it('moving an edited weather to terrain uncovers the official weather', () => {
+    campaign = openCampaign({ environments: [{ name: 'Rain', type: 'weather', triggers: [] }] });
+    campaign.save('environments', { name: 'Rain', type: 'terrain', triggers: [] });
+    expect(WeatherMechanics['rain']).toBe(officialEntry(WeatherMechanics, 'rain'));
+    expect(campaign.envNames()).toEqual({ weather: [], terrain: ['Rain'], room: [] });
+  });
+
+  it('an override is partial: a Fire type doc that only sets a colour keeps the official matchups', () => {
+    campaign = openCampaign({ types: [{ name: 'Fire', color_hex: '#ff0000' }] });
+    expect(TypeEffectiveness['fire'].color_hex).toBe('#ff0000');
+    expect(TypeEffectiveness['fire'].weak_to).toEqual(['water', 'ground', 'rock']);
+    expect(TypeEffectiveness['fire'].status_immunities).toEqual(['burn']);
+  });
+
+  it('an item doc without rules keeps the official rules; with rules it replaces them until removed', () => {
+    const official = officialEntry(ItemMechanics, 'leftovers');
+    campaign = openCampaign({ items: [{ name: 'Leftovers', description: 'Edited text only' }] });
+    expect(ItemMechanics['leftovers']).toBe(official);
+    campaign.save('items', { name: 'Leftovers', triggers: [tick('1')] });
+    expect(ItemMechanics['leftovers']).toHaveLength(1);
+    campaign.remove('items', 'Leftovers');
+    expect(ItemMechanics['leftovers']).toBe(official);
   });
 });

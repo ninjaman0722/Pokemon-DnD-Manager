@@ -7,7 +7,7 @@ import { StatusMechanics, CustomStatusDurations } from '../engine/data/statuses'
 import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics, SideConditionMechanics } from '../engine/data/fields';
 import { TypeEffectiveness } from '../engine/TypeDictionary';
 import { TrainerSkillMechanics } from '../engine/data/skills';
-import { registryKey } from '../engine/data/registry';
+import { officialEntry, registryKey } from '../engine/data/registry';
 
 export type EnvType = 'weather' | 'terrain' | 'room';
 
@@ -22,121 +22,79 @@ export type EnvNames = Record<EnvType, string[]>;
 
 type Registry = Record<string, any>;
 
-const lower = (list: string[] | undefined) => (list || []).map((x) => x.toLowerCase());
-const toTriggers = (data: any) => data.triggers || [];
-const toTypeRelation = (data: any) => ({
-  weak_to: lower(data.weak_to),
-  resistant_to: lower(data.resistant_to),
-  immune_to: lower(data.immune_to),
-  strong_against: lower(data.strong_against),
-  weak_against: lower(data.weak_against),
-  no_effect_against: lower(data.no_effect_against),
-  color_hex: data.color_hex,
-  status_immunities: lower(data.status_immunities),
-});
+// Overrides are partial (Kendon, TARGET.md Decisions 1): a field the doc doesn't set keeps the official value.
+// A doc with no `triggers` keeps the official rules (a new entry gets none).
+const toTriggers = (data: any, official: unknown) => data.triggers ?? (official === undefined ? [] : undefined);
+const TYPE_LISTS = ['weak_to', 'resistant_to', 'immune_to', 'strong_against', 'weak_against', 'no_effect_against', 'status_immunities'];
+const toTypeRelation = (data: any, official: any) => {
+  const own: Record<string, any> = {};
+  for (const f of TYPE_LISTS) if (Array.isArray(data[f])) own[f] = data[f].map((x: string) => String(x).toLowerCase());
+  if (data.color_hex !== undefined) own.color_hex = data.color_hex;
+  return { weak_to: [], resistant_to: [], immune_to: [], ...official, ...own };
+};
 
 /** Starts every campaign listener; the returned function stops them and removes what they added. */
 export function startHomebrewSync(subscribe: HomebrewSubscribe, onEnvNames: (names: EnvNames) => void = () => {}): () => void {
-  // Each cleanup unsubscribes and deletes the keys that listener added to the global registries.
+  // Each cleanup unsubscribes and deletes the keys that listener added to the registries.
   const cleanups: (() => void)[] = [];
 
-  // Mirror one subcollection into one registry, keyed by registryKey(name) ("Thorn Orb" -> "thorn-orb"); every
-  // registry read goes through the same key (engine/data/registry.ts), so slugs, names and ids all find the entry.
-  // A campaign entry named like an official one (an edited copy of Intimidate or confusion) replaces it while the
-  // campaign is open; the official value is kept and put back when the entry is removed or the campaign closes.
-  const syncRegistry = (subcollection: string, registry: Registry, toValue: (data: any) => any = toTriggers) => {
-    const added = new Set<string>();
-    const originals = new Map<string, any>();
-    const docKeys = new Map<string, string>(); // docId -> key, so renames drop the old key
-    const drop = (key: string) => {
-      if (originals.has(key)) registry[key] = originals.get(key);
-      else delete registry[key];
-      originals.delete(key);
-      added.delete(key);
-    };
+  // Mirror one subcollection into a registry, keyed by registryKey(name) ("Thorn Orb" -> "thorn-orb"); every registry
+  // read goes through the same key (engine/data/registry.ts), so slugs, names and ids all find the entry. Registries
+  // keep official entries untouched: a campaign entry named like an official one (an edited copy of Intimidate or
+  // Rain) is laid over it while the campaign is open, and deleting the entry or leaving the page uncovers it again.
+  // `pick` chooses the registry per doc (environments route by data.type); `onDocs` sees the current docs.
+  const syncRegistry = (
+    subcollection: string,
+    pick: (data: any) => Registry | undefined,
+    toValue: (data: any, official: any) => any = toTriggers,
+    onDocs?: (docs: Map<string, any>) => void
+  ) => {
+    const docKeys = new Map<string, { registry: Registry, key: string }>(); // docId -> where it was written
+    const docs = new Map<string, any>();
     const unsub = subscribe(subcollection, (changes) => {
       changes.forEach((change) => {
+        const old = docKeys.get(change.doc.id);
+        if (old) delete old.registry[old.key];
+        docKeys.delete(change.doc.id);
+        docs.delete(change.doc.id);
+        if (change.type === 'removed') return;
         const data = change.doc.data();
+        docs.set(change.doc.id, data);
+        const registry = pick(data);
+        if (!registry) return;
         const key = registryKey(data.name || change.doc.id);
-
-        if (change.type === 'modified' || change.type === 'removed') {
-          const oldKey = docKeys.get(change.doc.id);
-          if (oldKey && oldKey !== key) drop(oldKey);
-        }
-
-        if (change.type === 'added' || change.type === 'modified') {
-          if (!added.has(key) && key in registry) originals.set(key, registry[key]);
-          registry[key] = toValue(data);
-          added.add(key);
-          docKeys.set(change.doc.id, key);
-        } else if (change.type === 'removed') {
-          drop(key);
-          docKeys.delete(change.doc.id);
-        }
+        const value = toValue(data, officialEntry(registry, key));
+        if (value === undefined) return;
+        registry[key] = value;
+        docKeys.set(change.doc.id, { registry, key });
       });
+      onDocs?.(docs);
     });
     cleanups.push(() => {
       unsub();
-      [...added].forEach(drop);
+      docKeys.forEach(({ registry, key }) => { delete registry[key]; });
     });
   };
+  const into = (registry: Registry) => () => registry;
 
-  syncRegistry('custom_abilities', AbilityMechanics);
-  syncRegistry('custom_items', ItemMechanics);
-  syncRegistry('custom_conditions', StatusMechanics);
+  syncRegistry('custom_abilities', into(AbilityMechanics));
+  syncRegistry('custom_items', into(ItemMechanics));
+  syncRegistry('custom_conditions', into(StatusMechanics));
   // A condition's length (ConditionClinic durations panel), read through ruleHelpers statusDuration
-  syncRegistry('custom_conditions', CustomStatusDurations, (data: any) => data.duration || undefined);
-  syncRegistry('custom_side_conditions', SideConditionMechanics);
-  syncRegistry('custom_hazards', HazardMechanics);
+  syncRegistry('custom_conditions', into(CustomStatusDurations), (data: any) => data.duration || undefined);
+  syncRegistry('custom_side_conditions', into(SideConditionMechanics));
+  syncRegistry('custom_hazards', into(HazardMechanics));
   // custom_moves are NOT mirrored into MoveMechanics: a homebrew move carries its own triggers in moves_details
   // (customMoveData), and moveOwnRules reads only those, so its rules count once (GAPS A2).
-  syncRegistry('custom_types', TypeEffectiveness, toTypeRelation);
-  syncRegistry('custom_skills', TrainerSkillMechanics);
+  syncRegistry('custom_types', into(TypeEffectiveness), toTypeRelation);
+  syncRegistry('custom_skills', into(TrainerSkillMechanics));
 
-  // Environments are special: data.type routes each doc to the weather, terrain or room registry,
-  // and the names feed the custom weather/terrain/room lists.
+  // Environments: data.type routes each doc to the weather, terrain or room registry, and the names feed the
+  // custom weather/terrain/room lists.
   const envRegistries: Record<EnvType, Registry> = { weather: WeatherMechanics, terrain: TerrainMechanics, room: RoomMechanics };
-  const envNames: Record<EnvType, Map<string, string>> = { weather: new Map(), terrain: new Map(), room: new Map() };
-  const envAdded: Record<EnvType, Set<string>> = { weather: new Set(), terrain: new Set(), room: new Set() };
-  const envDocKeys = new Map<string, { key: string, type: EnvType }>();
-
-  const unsubEnv = subscribe('custom_environments', (changes) => {
-    changes.forEach((change) => {
-      const data = change.doc.data();
-      const key = registryKey(data.name || change.doc.id);
-      const type = data.type as EnvType;
-
-      if (change.type === 'modified' || change.type === 'removed') {
-        const old = envDocKeys.get(change.doc.id);
-        if (old && envRegistries[old.type]) {
-          delete envRegistries[old.type][old.key];
-          envAdded[old.type].delete(old.key);
-          envNames[old.type].delete(change.doc.id);
-        }
-      }
-
-      if (change.type === 'added' || change.type === 'modified') {
-        if (envRegistries[type]) {
-          envRegistries[type][key] = data.triggers || [];
-          envAdded[type].add(key);
-          envNames[type].set(change.doc.id, data.name);
-        }
-        envDocKeys.set(change.doc.id, { key, type });
-      } else if (change.type === 'removed') {
-        envDocKeys.delete(change.doc.id);
-      }
-    });
-    onEnvNames({
-      weather: Array.from(envNames.weather.values()),
-      terrain: Array.from(envNames.terrain.values()),
-      room: Array.from(envNames.room.values()),
-    });
-  });
-  cleanups.push(() => {
-    unsubEnv();
-    (Object.keys(envRegistries) as EnvType[]).forEach((type) => {
-      envAdded[type].forEach((key) => { delete envRegistries[type][key]; });
-    });
+  syncRegistry('custom_environments', (data) => envRegistries[data.type as EnvType], toTriggers, (docs) => {
+    const names = (type: EnvType) => [...docs.values()].filter(d => d.type === type).map(d => d.name);
+    onEnvNames({ weather: names('weather'), terrain: names('terrain'), room: names('room') });
   });
 
   return () => cleanups.forEach((cleanup) => cleanup());

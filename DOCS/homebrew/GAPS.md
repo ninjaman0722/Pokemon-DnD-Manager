@@ -45,6 +45,8 @@ traced by reading the code. Tiers:
   skills and field effects with multi-word names.
 
 ### A2. Homebrew move passives are counted twice (verified)
+- **FIXED c47bf85:** custom_moves are no longer mirrored into MoveMechanics; every reader uses `moveOwnRules(move)`
+  (a custom move's own triggers, else the official entry). Test: `HomebrewE2E.test.ts` A2.
 - **What happens:** custom moves are synced into `MoveMechanics` (`useHomebrewSync.ts:87`) **and** loaded with their own
   `triggers` (`moves.ts:57`). Several readers add both lists without checking `move.custom`:
   `damageModifiers.ts:323`, `CombatantProperties.ts:418, :520`, `battleSetup.ts:265`.
