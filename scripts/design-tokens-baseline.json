@@ -13,7 +13,6 @@
   "src/components/organisms/modals/AddPokemonModal.tsx": 18,
   "src/components/organisms/modals/EditPokemonModal/EditPokemonProfile.tsx": 11,
   "src/components/organisms/modals/EditPokemonModal/index.tsx": 4,
-  "src/components/organisms/modals/EvolutionWizardModal.tsx": 2,
   "src/components/organisms/modals/TurnResolutionModal.tsx": 33,
   "src/pages/Login.tsx": 12,
   "src/pages/ShareDetail.tsx": 7

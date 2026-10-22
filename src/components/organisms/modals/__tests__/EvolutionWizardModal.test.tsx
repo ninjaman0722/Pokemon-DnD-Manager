@@ -72,13 +72,13 @@ describe('EvolutionWizardModal', () => {
     expect(fetchEvolutionOptions).toHaveBeenCalledWith('pikachu', 'camp1');
     
     await waitFor(() => {
-      expect(screen.getByText('Evolution Ready!')).toBeDefined();
+      expect(screen.getByRole('heading', { name: 'Evolve Sparky' })).toBeDefined();
     });
     
-    expect(screen.getByText('raichu')).toBeDefined();
-    expect(screen.getByText('Use Item: thunder stone')).toBeDefined();
+    expect(screen.getByText('Raichu')).toBeDefined();
+    expect(screen.getByText('Use Thunder Stone')).toBeDefined();
     
-    const evolveButton = screen.getByText('Evolve into raichu');
+    const evolveButton = screen.getByText('Evolve into Raichu');
     expect(evolveButton).toBeDefined();
   });
 
@@ -86,10 +86,10 @@ describe('EvolutionWizardModal', () => {
     render(<EvolutionWizardModal isOpen={true} onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={dummyPokemon} timeOfDay="day" weather="clear" gender="Male" isShiny={false} />);
     
     await waitFor(() => {
-      expect(screen.getByText('Evolve into raichu')).toBeDefined();
+      expect(screen.getByText('Evolve into Raichu')).toBeDefined();
     });
     
-    const evolveButton = screen.getByText('Evolve into raichu');
+    const evolveButton = screen.getByText('Evolve into Raichu');
     
     await act(async () => {
       fireEvent.click(evolveButton);

@@ -77,5 +77,7 @@ Done:
 
 - Catch screen (`CatchAssistantModal`): plain "Catch Pikachu" title (was "🔴 Catching Assistant:"); the wild Pokémon is a hero-sprite well beside its name, a Lv Tag, TypeBadges, StatusTag and the HP bar (was a tile sprite with mono "HP 9/34 (26%)" / "Status: Asleep" lines); the d20 target is a well with a primary border, a "Roll a d20" label, "4 or higher catches Pikachu" and the number at title size (was a 56px/900 monument with 🎲, and "GUARANTEED CATCH 🌟" in uppercase); the DC breakdown is a divided label/value list in tabular-nums (was mono bold); the capturer select has a real `<label for>` and no 🧑 in options; ball rows show the ball's item sprite, raised + primary border when picked (was a 20% primary fill), multipliers in tabular-nums; Cancel / "Caught it" are standard 44px buttons. Screens via the mount-a-component recipe (a wild battle isn't needed)
 
+- Evolution wizard (`EvolutionWizardModal`): plain "Evolve Eevee" title with a one-line description (was a sparkle icon + "Evolution Ready!"); each option is a flat panel (card title, hero sprite in a 176px well, a Requirements label over check-mark rows in sentence case: "Use Thunder Stone", "Level 16 or higher", "Friendship 220 or higher", the primary "Evolve into Jolteon" pinned to the bottom so cards in a row match) instead of primary-bordered elevated cards with primary-coloured requirement chips and lowercase species; loading is an inline spinner row (was a 48px spinner with tracked "ANALYZING DNA..."); the empty states are a dashed note, left-aligned. The condition evaluation moved out of an IIFE in the JSX (behaviour unchanged)
+
 Next:
-- Evolution wizard, Add/Edit Pokémon modals, final consistency sweep
+- Add/Edit Pokémon modals, final consistency sweep
