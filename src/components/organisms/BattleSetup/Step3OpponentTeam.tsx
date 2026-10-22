@@ -62,7 +62,7 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
             <div>
               <Typography component="h2" className="text-section text-[var(--text-core)]">
-                {battleType === 'BOSS' ? 'Generate Raid Boss(es)' : 'Generate Wild Encounter'}
+                {battleType === 'BOSS' ? 'Raid boss opponents' : 'Wild opponents'}
               </Typography>
               <Typography component="p" className="text-body text-[var(--text-subtle)]">
                 {battleType === 'BOSS'
@@ -120,9 +120,9 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
           {opponentTrainerIds.length > 0 ? (
             <TeamPicker
               side="opponent"
-              title="Select Opponent Pokémon"
+              title="Select opponent Pokémon"
               subtitle="Choose which Pokémon from their party will start on the field."
-              rosterLabel="Opponent Team Roster"
+              rosterLabel="Opponent team roster"
               trainers={trainers}
               pokemonInstances={pokemonInstances}
               trainerIds={opponentTrainerIds}
@@ -131,7 +131,7 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
             />
           ) : (
             <Card variant="dashed" padding="lg">
-              <Typography component="p" className="text-body text-[var(--text-subtle)]">No opponent trainers selected in Step 1.</Typography>
+              <Typography component="p" className="text-body text-[var(--text-subtle)]">No opponent trainers selected in step 1.</Typography>
             </Card>
           )}
         </>

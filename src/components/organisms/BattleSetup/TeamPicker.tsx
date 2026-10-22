@@ -8,11 +8,8 @@ import { SectionHeader } from '../../molecules/PageHeader';
 
 const MAX_PER_TRAINER = 6;
 
-// The two sides used to be tinted primary / burn-orange with white "Slot N" pills; side is now only in the title.
-const ACCENTS = { player: {}, opponent: {} };
-
 interface TeamPickerProps {
-  side: keyof typeof ACCENTS;
+  side: 'player' | 'opponent';
   title: string;
   subtitle: string;
   rosterLabel: string;
@@ -25,9 +22,8 @@ interface TeamPickerProps {
 
 /** Pick up to six Pokémon from each selected trainer's party (BattleSetup steps 2 and 3). */
 export const TeamPicker: React.FC<TeamPickerProps> = ({
-  side, title, subtitle, rosterLabel, trainers, pokemonInstances, trainerIds, teamIds, setTeamIds,
+  title, subtitle, rosterLabel, trainers, pokemonInstances, trainerIds, teamIds, setTeamIds,
 }) => {
-  void ACCENTS[side];
   const ownerOf = (id: string) => pokemonInstances.find((p) => p.id === id)?.owner_id;
 
   const togglePokemon = (id: string) => {
@@ -64,8 +60,8 @@ export const TeamPicker: React.FC<TeamPickerProps> = ({
 
           return (
             <Card key={tId} variant="well" padding="md">
-              <SectionHeader as="h3" title={`${trainer.name}'s Party`} count={`${selectedCount} / ${MAX_PER_TRAINER}`} className="!min-h-0" />
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2">
+              <SectionHeader as="h3" title={`${trainer.name}'s party`} count={`${selectedCount} / ${MAX_PER_TRAINER}`} className="!min-h-0" />
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2">
                 {party.map((p) => {
                   const isSelected = teamIds.includes(p.id);
                   return (
@@ -74,12 +70,12 @@ export const TeamPicker: React.FC<TeamPickerProps> = ({
                       key={p.id}
                       aria-pressed={isSelected}
                       onClick={() => togglePokemon(p.id)}
-                      className={`relative flex flex-col items-center justify-center gap-1 p-2 rounded-control border cursor-pointer transition-colors ${isSelected ? 'bg-[var(--bg-raised)] border-[var(--color-primary)]' : 'bg-[var(--bg-panel)] border-[var(--border-subtle)] hover:bg-[var(--bg-raised)]'}`}
+                      className={`flex flex-col items-center gap-1 p-2 rounded-control border cursor-pointer transition-colors ${isSelected ? 'bg-[var(--bg-raised)] border-[var(--color-primary)]' : 'bg-[var(--bg-panel)] border-[var(--border-subtle)] hover:bg-[var(--bg-raised)]'}`}
                     >
-                      {isSelected && (
-                        <Tag className="absolute top-1 left-1 z-10 tabular-nums">Slot {teamIds.indexOf(p.id) + 1}</Tag>
-                      )}
-                      <div className="size-20 flex items-center justify-center">
+                      <div className="flex w-full min-h-6">
+                        {isSelected && <Tag className="tabular-nums">Slot {teamIds.indexOf(p.id) + 1}</Tag>}
+                      </div>
+                      <div className="w-full h-28 flex items-center justify-center">
                         <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} isFainted={p.current_hp === 0} sprites={p.sprites} slot="tile" className="size-full" />
                       </div>
                       <Typography component="span" className="text-body font-semibold capitalize truncate w-full text-center text-[var(--text-core)]">

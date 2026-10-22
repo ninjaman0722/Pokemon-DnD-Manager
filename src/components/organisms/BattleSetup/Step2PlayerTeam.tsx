@@ -27,14 +27,14 @@ const Step2PlayerTeam: React.FC<Step2PlayerTeamProps> = ({
   }, [playerTrainerIds, trainers, setPlayerTeamIds]);
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
+    <div className="space-y-4">
       
       {playerTrainerIds.length > 0 ? (
         <TeamPicker
           side="player"
-          title="Select Player Pokémon"
+          title="Select player Pokémon"
           subtitle="Customize the active Pokémon each player is bringing to this battle."
-          rosterLabel="Player Team Roster"
+          rosterLabel="Player team roster"
           trainers={trainers}
           pokemonInstances={pokemonInstances}
           trainerIds={playerTrainerIds}
@@ -42,8 +42,8 @@ const Step2PlayerTeam: React.FC<Step2PlayerTeamProps> = ({
           setTeamIds={setPlayerTeamIds}
         />
       ) : (
-        <Card variant="dashed" padding="lg" className="text-center py-12 italic">
-          <Typography variant="body" color="subtle">No player trainers selected in Step 1.</Typography>
+        <Card variant="dashed" padding="lg">
+          <Typography component="p" className="text-body text-[var(--text-subtle)]">No player trainers selected in step 1.</Typography>
         </Card>
       )}
 

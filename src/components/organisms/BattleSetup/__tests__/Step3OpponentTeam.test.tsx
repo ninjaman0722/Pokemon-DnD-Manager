@@ -53,7 +53,7 @@ describe('Step3OpponentTeam', () => {
 
   it('renders correctly for TRAINER battle type', () => {
     render(<Wrapper />);
-    expect(screen.getByText("Gary's Party")).toBeDefined();
+    expect(screen.getByText("Gary's party")).toBeDefined();
     expect(screen.getByText('Squirtle')).toBeDefined();
     expect(screen.getByText('Pidgey')).toBeDefined();
   });
@@ -70,7 +70,7 @@ describe('Step3OpponentTeam', () => {
   it('renders wild encounter UI for WILD battle type', () => {
     render(<Wrapper battleType="WILD" />);
     
-    expect(screen.getByText('Generate Wild Encounter')).toBeDefined();
+    expect(screen.getByText('Wild opponents')).toBeDefined();
     expect(screen.getByText('Add Wild Opponent')).toBeDefined();
   });
 

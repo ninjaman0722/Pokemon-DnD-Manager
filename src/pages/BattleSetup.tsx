@@ -12,6 +12,7 @@ import Step3OpponentTeam from '../components/organisms/BattleSetup/Step3Opponent
 import Step4Review from '../components/organisms/BattleSetup/Step4Review';
 import { Typography } from '../components/atoms/Typography';
 import { Button } from '../components/atoms/Button';
+import { PageHeader } from '../components/molecules/PageHeader';
 import { launchResetUpdates } from '../engine/battleSetup';
 
 const STEPS = ['Trainers & Field', 'Player Roster', 'Opponent Roster', 'Review'];
@@ -197,14 +198,11 @@ const BattleSetup: React.FC = () => {
     <div className="min-h-[100dvh] flex flex-col">
       
       <header className="bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] px-4 py-4 sm:px-6">
-        <div className="max-w-5xl mx-auto flex flex-wrap gap-4 justify-between items-center">
-          <div className="min-w-0">
-            <Typography variant="h1" className="text-title max-sm:text-2xl text-[var(--text-core)]">Encounter setup</Typography>
-            <Typography component="p" className="text-body text-[var(--text-subtle)]">
-              Configure rules and stage combatants for Room: <code className="font-mono text-meta text-[var(--text-core)] break-all">{roomId}</code>
-            </Typography>
-          </div>
-
+        <PageHeader
+          className="max-w-5xl mx-auto !mb-0 !items-center"
+          title="Encounter setup"
+          description={<>Configure rules and stage combatants for room <code className="font-mono text-meta text-[var(--text-core)] break-all">{roomId}</code></>}
+          actions={
           <ol aria-label="Setup steps" className="flex gap-1 sm:gap-3">
             {STEPS.map((step, idx) => {
               const state = idx === currentStep ? 'current' : idx < currentStep ? 'done' : 'todo';
@@ -220,7 +218,8 @@ const BattleSetup: React.FC = () => {
               );
             })}
           </ol>
-        </div>
+          }
+        />
       </header>
 
       {/* Main Content Area */}

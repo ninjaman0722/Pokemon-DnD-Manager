@@ -25,8 +25,8 @@ describe('Step4Review', () => {
       />
     );
     
-    expect(screen.getByText('Asymmetric Encounter Detected')).toBeDefined();
-    expect(screen.getByText(/Player team has 1 Pokémon and Opponent team has 2 Pokémon/i)).toBeDefined();
+    expect(screen.getByText('Uneven teams')).toBeDefined();
+    expect(screen.getByText(/player team has 1 Pokémon and the opponent team has 2/i)).toBeDefined();
   });
 
   it('renders correctly for TRAINER battle', () => {

@@ -35,13 +35,13 @@ describe('Step2PlayerTeam', () => {
 
   it('renders correct message when no player trainers selected', () => {
     render(<Wrapper initialPlayerTrainerIds={[]} />);
-    expect(screen.getByText('No player trainers selected in Step 1.')).toBeDefined();
+    expect(screen.getByText('No player trainers selected in step 1.')).toBeDefined();
   });
 
   it('renders trainer party and allows selecting pokemon', () => {
     render(<Wrapper initialPlayerTrainerIds={['t1']} initialPlayerTeamIds={[]} />);
     
-    expect(screen.getByText("Ash's Party")).toBeDefined();
+    expect(screen.getByText("Ash's party")).toBeDefined();
     
     // Both pokemon in active_party should be visible
     expect(screen.getByText('Pikachu')).toBeDefined();

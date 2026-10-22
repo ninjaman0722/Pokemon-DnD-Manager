@@ -64,10 +64,9 @@ const Step4Review: React.FC<Step4ReviewProps> = ({ battleType, playerTeamIds, op
         <Card variant="well" padding="md" role="status" className="flex items-start gap-2 !border-[var(--color-warning)]">
           <AlertTriangle size={18} className="text-[var(--color-warning)] shrink-0 mt-0.5" />
           <div>
-            <Typography component="p" className="text-body font-semibold text-[var(--text-core)]">Asymmetric Encounter Detected</Typography>
+            <Typography component="p" className="text-body font-semibold text-[var(--text-core)]">Uneven teams</Typography>
             <Typography component="p" className="text-meta text-[var(--text-subtle)] mt-0.5">
-              Player team has {players.length} Pokémon and Opponent team has {opponents.length} Pokémon.
-              The simulator will initiate a custom asymmetric encounter. (This is permitted).
+              The player team has {players.length} Pokémon and the opponent team has {opponents.length}. The battle will run as an asymmetric encounter, which is allowed.
             </Typography>
           </div>
         </Card>
