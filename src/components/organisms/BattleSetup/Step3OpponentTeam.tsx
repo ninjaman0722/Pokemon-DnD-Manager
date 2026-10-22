@@ -7,6 +7,8 @@ import { Typography } from '../../atoms/Typography';
 import { Sprite } from '../../atoms/PokemonSprite';
 import AddPokemonModal from '../modals/AddPokemonModal';
 import { TeamPicker } from './TeamPicker';
+import { Tag } from '../../atoms/Tag';
+import { SectionHeader } from '../../molecules/PageHeader';
 
 interface Step3OpponentTeamProps {
   battleType: string;
@@ -54,42 +56,29 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
   });
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
-      
+    <div className="space-y-4">
       {battleType === 'WILD' || battleType === 'BOSS' ? (
-        <Card variant="panel" padding="lg" elevation={1}>
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+        <Card variant="panel" padding="lg">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
             <div>
-              <Typography variant="h3" className="mb-1">
+              <Typography component="h2" className="text-section text-[var(--text-core)]">
                 {battleType === 'BOSS' ? 'Generate Raid Boss(es)' : 'Generate Wild Encounter'}
               </Typography>
-              <Typography variant="body" color="subtle">
-                {battleType === 'BOSS' 
-                  ? `Select one or more Pokémon to act as the boss. The total HP multiplier (${raidMultiplier}x) will be split evenly.` 
+              <Typography component="p" className="text-body text-[var(--text-subtle)]">
+                {battleType === 'BOSS'
+                  ? `Select one or more Pokémon to act as the boss. The total HP multiplier (${raidMultiplier}x) will be split evenly.`
                   : 'Add wild Pokémon to the field.'}
               </Typography>
             </div>
-            
-            <div className="bg-[var(--color-danger)]/40 border border-[var(--color-danger)]/20 px-4 py-2 rounded-xl text-right">
-              <div className="text-xs text-[var(--color-danger)] font-bold uppercase tracking-wider"><Typography>Wild Encounter Roster</Typography></div>
-              <div className="text-sm font-mono font-bold text-white">
-                Total Selected: <Typography component="span" className="text-[var(--color-success)]">{customOpponents.length}</Typography>
-              </div>
-            </div>
+            <Button variant="action" onClick={() => setIsAddModalOpen(true)} className="shrink-0 max-sm:w-full">
+              <Plus size={16} />
+              {battleType === 'BOSS' ? 'Add Boss Opponent' : 'Add Wild Opponent'}
+            </Button>
           </div>
-          
-          <Button 
-            variant="action" 
-            onClick={() => setIsAddModalOpen(true)}
-            className="mb-6"
-          >
-            <Plus size={16} className="mr-2" />
-            {battleType === 'BOSS' ? 'Add Boss Opponent' : 'Add Wild Opponent'}
-          </Button>
 
-          <AddPokemonModal 
-            isOpen={isAddModalOpen} 
-            onClose={() => setIsAddModalOpen(false)} 
+          <AddPokemonModal
+            isOpen={isAddModalOpen}
+            onClose={() => setIsAddModalOpen(false)}
             onAdd={handleAddCustom}
             availableSlots={30} // High slot allowance for custom setups
             hidePokeballSelection={true}
@@ -97,35 +86,32 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
             isWild={true}
           />
 
-          <div className="space-y-3">
-            <Typography variant="label" className="border-b border-[var(--border-subtle)] pb-2 mb-4 block">
-              Selected Opponents ({displayOpponents.length})
-            </Typography>
+          <SectionHeader as="h3" title="Selected opponents" count={displayOpponents.length} className="!min-h-0" />
+          <div className="space-y-2">
             {displayOpponents.map(p => (
-              <Card key={p.id} variant="surface" padding="sm" className={`flex items-center gap-4 ${battleType === 'BOSS' ? 'border-[var(--color-status-brn)]' : ''}`} elevation={1}>
-                <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} sprites={p.sprites} slot="tile" />
-                <div className="flex-grow">
-                  <Typography variant="h4" className="capitalize flex items-center gap-2">
+              <Card key={p.id} variant="well" padding="sm" className="flex items-center gap-3">
+                <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} sprites={p.sprites} slot="icon" />
+                <div className="flex-grow min-w-0">
+                  <Typography component="span" className="flex items-center gap-2 capitalize text-body font-semibold text-[var(--text-core)]">
                     {p.name}
-                    {battleType === 'BOSS' && <strong className="bg-[var(--color-status-brn)]/20 text-[var(--color-status-brn)] text-[10px] px-2 py-0.5 rounded-full uppercase tracking-widest border border-[var(--color-status-brn)]/50">Boss</strong>}
+                    {battleType === 'BOSS' && <Tag>Boss</Tag>}
                   </Typography>
-                  <Typography variant="caption" className="font-mono flex items-center gap-4">
-                    <strong>Lv. {p.level}</strong>
-                    <strong>{p.current_hp}/{p.max_hp} HP</strong>
+                  <Typography component="span" className="block text-meta tabular-nums text-[var(--text-subtle)]">
+                    Lv {p.level} · {p.current_hp}/{p.max_hp} HP
                   </Typography>
                 </div>
-                <button aria-label="Remove opponent" 
+                <Button variant="ghost" aria-label={`Remove ${p.name}`}
                   onClick={() => removeCustomOpponent(p.id)}
-                  className="p-3 text-[var(--text-subtle)] hover:text-[var(--color-status-brn)] hover:bg-[var(--bg-panel)] rounded-lg transition-colors"
+                  className="w-11 min-w-11 h-11 p-0 shrink-0 hover:!text-[var(--color-danger)]"
                 >
-                  <Trash2 size={20} />
-                </button>
+                  <Trash2 size={18} />
+                </Button>
               </Card>
             ))}
             {displayOpponents.length === 0 && (
-              <Typography variant="body" color="subtle" className="text-center py-8 italic border-2 border-dashed border-[var(--border-subtle)] rounded-xl block">
-                No opponents generated yet.
-              </Typography>
+              <Card variant="dashed" padding="md">
+                <Typography component="p" className="text-body text-[var(--text-subtle)]">No opponents generated yet.</Typography>
+              </Card>
             )}
           </div>
         </Card>
@@ -144,8 +130,8 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
               setTeamIds={setOpponentTeamIds}
             />
           ) : (
-            <Card variant="dashed" padding="lg" className="text-center py-12 italic">
-              <Typography variant="body" color="subtle">No opponent trainers selected in Step 1.</Typography>
+            <Card variant="dashed" padding="lg">
+              <Typography component="p" className="text-body text-[var(--text-subtle)]">No opponent trainers selected in Step 1.</Typography>
             </Card>
           )}
         </>

@@ -3,27 +3,13 @@ import type { Trainer, PokemonInstance } from '../../../schema';
 import { Card } from '../../atoms/Card';
 import { Typography } from '../../atoms/Typography';
 import { Sprite } from '../../atoms/PokemonSprite';
+import { Tag } from '../../atoms/Tag';
+import { SectionHeader } from '../../molecules/PageHeader';
 
 const MAX_PER_TRAINER = 6;
 
-const ACCENTS = {
-  player: {
-    box: 'bg-[var(--color-primary)]/40 border-[var(--color-primary)]/20',
-    boxText: 'text-[var(--color-primary)]',
-    heading: 'text-[var(--color-primary)]',
-    selected: 'border-[var(--color-primary)] bg-[var(--color-primary)]/30',
-    idle: 'hover:border-[var(--color-primary)]/50',
-    slot: 'bg-[var(--color-primary)] text-[var(--color-on-primary)]',
-  },
-  opponent: {
-    box: 'bg-[var(--color-danger)]/40 border-[var(--color-danger)]/20',
-    boxText: 'text-[var(--color-danger)]',
-    heading: 'text-[var(--color-status-brn)]',
-    selected: 'border-[var(--color-status-brn)] bg-[var(--color-status-brn)]/20',
-    idle: 'hover:border-[var(--color-status-brn)]/50',
-    slot: 'bg-[var(--color-status-brn)] text-white',
-  },
-};
+// The two sides used to be tinted primary / burn-orange with white "Slot N" pills; side is now only in the title.
+const ACCENTS = { player: {}, opponent: {} };
 
 interface TeamPickerProps {
   side: keyof typeof ACCENTS;
@@ -41,7 +27,7 @@ interface TeamPickerProps {
 export const TeamPicker: React.FC<TeamPickerProps> = ({
   side, title, subtitle, rosterLabel, trainers, pokemonInstances, trainerIds, teamIds, setTeamIds,
 }) => {
-  const accent = ACCENTS[side];
+  void ACCENTS[side];
   const ownerOf = (id: string) => pokemonInstances.find((p) => p.id === id)?.owner_id;
 
   const togglePokemon = (id: string) => {
@@ -55,22 +41,18 @@ export const TeamPicker: React.FC<TeamPickerProps> = ({
   };
 
   return (
-    <Card variant="panel" padding="lg" elevation={1}>
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+    <Card variant="panel" padding="lg">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-4">
         <div>
-          <Typography variant="h3" className="mb-1">{title}</Typography>
-          <Typography variant="body" color="subtle">{subtitle}</Typography>
+          <Typography component="h2" className="text-section text-[var(--text-core)]">{title}</Typography>
+          <Typography component="p" className="text-body text-[var(--text-subtle)]">{subtitle}</Typography>
         </div>
-
-        <div className={`border px-4 py-2 rounded-xl text-right ${accent.box}`}>
-          <div className={`text-xs font-bold uppercase tracking-wider ${accent.boxText}`}><Typography>{rosterLabel}</Typography></div>
-          <div className="text-sm font-mono font-bold text-white">
-            Total Selected: <Typography component="span" className="text-[var(--color-success)]">{teamIds.length}</Typography>
-          </div>
-        </div>
+        <Typography component="p" className="text-meta text-[var(--text-subtle)] shrink-0" title={rosterLabel}>
+          Total selected <strong className="tabular-nums text-[var(--text-core)]">{teamIds.length}</strong>
+        </Typography>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-4">
         {trainerIds.map((tId) => {
           const trainer = trainers.find((t) => t.id === tId);
           if (!trainer) return null;
@@ -81,14 +63,9 @@ export const TeamPicker: React.FC<TeamPickerProps> = ({
           const selectedCount = teamIds.filter((pId) => ownerOf(pId) === tId).length;
 
           return (
-            <Card key={tId} variant="surface" padding="md" elevation={1}>
-              <div className="flex justify-between items-center mb-3">
-                <Typography variant="h4" className={accent.heading}>{trainer.name}'s Party</Typography>
-                <Typography variant="caption" className="font-mono text-xs opacity-75">
-                  Selected: {selectedCount} / {MAX_PER_TRAINER}
-                </Typography>
-              </div>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(80px,1fr))] gap-3">
+            <Card key={tId} variant="well" padding="md">
+              <SectionHeader as="h3" title={`${trainer.name}'s Party`} count={`${selectedCount} / ${MAX_PER_TRAINER}`} className="!min-h-0" />
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2">
                 {party.map((p) => {
                   const isSelected = teamIds.includes(p.id);
                   return (
@@ -97,23 +74,22 @@ export const TeamPicker: React.FC<TeamPickerProps> = ({
                       key={p.id}
                       aria-pressed={isSelected}
                       onClick={() => togglePokemon(p.id)}
-                      className={`relative aspect-square rounded-xl border-2 transition-all cursor-pointer flex flex-col items-center justify-center p-2
-                        ${isSelected ? accent.selected : `border-[var(--border-subtle)] bg-[var(--bg-panel)] ${accent.idle}`}`}
+                      className={`relative flex flex-col items-center justify-center gap-1 p-2 rounded-control border cursor-pointer transition-colors ${isSelected ? 'bg-[var(--bg-raised)] border-[var(--color-primary)]' : 'bg-[var(--bg-panel)] border-[var(--border-subtle)] hover:bg-[var(--bg-raised)]'}`}
                     >
                       {isSelected && (
-                        <div className={`absolute top-1 left-1 z-10 text-[10px] font-black px-1.5 rounded shadow ${accent.slot}`}>
-                          Slot {teamIds.indexOf(p.id) + 1}
-                        </div>
+                        <Tag className="absolute top-1 left-1 z-10 tabular-nums">Slot {teamIds.indexOf(p.id) + 1}</Tag>
                       )}
-                      <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} isFainted={p.current_hp === 0} sprites={p.sprites} slot="tile" className="mb-1" />
-                      <Typography variant="caption" className="font-bold capitalize truncate w-full text-center">
+                      <div className="size-20 flex items-center justify-center">
+                        <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} isFainted={p.current_hp === 0} sprites={p.sprites} slot="tile" className="size-full" />
+                      </div>
+                      <Typography component="span" className="text-body font-semibold capitalize truncate w-full text-center text-[var(--text-core)]">
                         {p.nickname || p.name}
                       </Typography>
                     </button>
                   );
                 })}
                 {party.length === 0 && (
-                  <Typography variant="caption" color="subtle" className="col-span-full italic">Party is empty.</Typography>
+                  <Typography component="p" className="col-span-full text-body text-[var(--text-subtle)]">Party is empty.</Typography>
                 )}
               </div>
             </Card>

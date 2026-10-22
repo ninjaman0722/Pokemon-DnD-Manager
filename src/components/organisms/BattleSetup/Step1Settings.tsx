@@ -4,7 +4,10 @@ import { fieldOptions } from '../../../engine/fieldOptions';
 import { Card } from '../../atoms/Card';
 import { Checkbox } from '../../atoms/Checkbox';
 import { Typography } from '../../atoms/Typography';
-import { Button } from '../../atoms/Button';
+import { Info } from 'lucide-react';
+import { Tabs } from '../../molecules/Tabs';
+import { SectionHeader } from '../../molecules/PageHeader';
+import { ToggleChip } from '../../molecules/FormSection';
 import type { Trainer } from '../../../schema';
 import { getCustomList } from '../../../firebase/db';
 import { Select } from '../../atoms/Select';
@@ -99,147 +102,125 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
-      
-      {/* Battle Mode */}
-      <Card variant="panel" padding="lg" elevation={1}>
-        <Typography variant="h3" className="mb-4">Encounter Type</Typography>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-          {['TRAINER', 'WILD', 'BOSS'].map(type => (
-            <Button
-              key={type}
-              variant="outline"
-              selected={battleType === type}
-              onClick={() => setBattleType(type)}
-            >
-              {type === 'TRAINER' ? 'Player vs Trainer' : type === 'WILD' ? 'Player vs Wild' : 'Player vs Boss'}
-            </Button>
-          ))}
-        </div>
-        
+    <div className="space-y-4">
+      <Card variant="panel" padding="lg">
+        <SectionHeader title="Encounter type" />
+        <Tabs
+          variant="segmented"
+          aria-label="Encounter type"
+          className="w-full [&>button]:flex-1"
+          value={battleType}
+          onChange={setBattleType}
+          items={[
+            { value: 'TRAINER', label: 'Player vs Trainer' },
+            { value: 'WILD', label: 'Player vs Wild' },
+            { value: 'BOSS', label: 'Player vs Boss' },
+          ]}
+        />
+
         {battleType === 'BOSS' && (
-          <div className="bg-[var(--bg-surface)]/50 p-4 rounded-xl border border-[var(--color-danger)]/30 animate-in fade-in zoom-in duration-200">
-            <Typography variant="label" className="text-[var(--color-danger)] mb-3 block">Raid HP Multiplier (Total)</Typography>
-            <div className="flex flex-wrap gap-3 items-center">
+          <Card variant="well" padding="md" className="mt-4">
+            <Typography variant="label" className="mb-2 block">Raid HP Multiplier (Total)</Typography>
+            <div className="flex flex-wrap gap-2 items-center">
               {[5, 8, 12, 20, 25, 30].map(mult => (
-                <button 
-                  key={mult} 
-                  type="button"
-                  onClick={() => setRaidMultiplier(mult)}
-                  className={`px-4 py-2 rounded-lg font-bold border-2 transition-all ${raidMultiplier === mult ? 'bg-[var(--color-danger)]/50 text-[var(--color-danger)] border-[var(--color-danger)]' : 'bg-[var(--bg-panel)] border-[var(--border-subtle)] text-[var(--text-core)] hover:border-[var(--color-danger)] hover:text-[var(--color-danger)]'}`}
-                >
+                <ToggleChip key={mult} pressed={raidMultiplier === mult} onClick={() => setRaidMultiplier(mult)} className="tabular-nums">
                   {mult}x
-                </button>
+                </ToggleChip>
               ))}
-              <div className="flex items-center gap-2 ml-auto">
-                <Typography variant="body" as="span" className="text-sm font-bold opacity-70">Custom:</Typography>
-                <NumberInput 
+              <div className="flex items-center gap-2 sm:ml-auto">
+                <Typography component="span" className="text-body text-[var(--text-subtle)]">Custom</Typography>
+                <NumberInput
                   min={1}
                   value={raidMultiplier}
                   onChange={(val) => setRaidMultiplier(Math.max(1, val))}
-                  className="w-20 text-center"
-                  compact
+                  className="w-20 text-center tabular-nums"
+                  aria-label="Custom raid HP multiplier"
                 />
-                <Typography variant="body" as="span" className="text-sm font-bold opacity-70">x</Typography>
+                <Typography component="span" className="text-body text-[var(--text-subtle)]">x</Typography>
               </div>
             </div>
-            <Typography variant="caption" className="mt-3 italic block">
+            <Typography component="p" className="mt-2 text-meta text-[var(--text-subtle)]">
               Note: This total HP multiplier will be divided evenly among all Boss Pokémon you add to the encounter.
             </Typography>
-          </div>
+          </Card>
         )}
       </Card>
 
-      {/* Participating Combatants (Trainers) */}
-      <Card variant="panel" padding="lg" elevation={1}>
-        <Typography variant="h3" className="mb-4">Participating Trainers</Typography>
+      <Card variant="panel" padding="lg">
+        <SectionHeader title="Participating trainers" />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          
-          {/* Player Trainers */}
           <div>
             <Typography variant="label" className="mb-2 block">Select Player Trainers</Typography>
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Player trainers">
               {partyMembers.map(t => (
-                <Button
-                  key={t.id}
-                  variant="outline"
-                  selected={playerTrainerIds.includes(t.id)}
-                  onClick={() => togglePlayerTrainer(t.id)}
-                  className={playerTrainerIds.includes(t.id) ? '!border-[var(--color-primary)] !bg-[var(--color-primary)]/30 !text-[var(--color-primary)]' : ''}
-                >
+                <ToggleChip key={t.id} pressed={playerTrainerIds.includes(t.id)} onClick={() => togglePlayerTrainer(t.id)}>
                   {t.name}
-                </Button>
+                </ToggleChip>
               ))}
               {partyMembers.length === 0 && (
-                <Typography variant="body" color="subtle" className="italic">No player trainers found in the Manager.</Typography>
+                <Typography component="p" className="text-body text-[var(--text-subtle)]">No player trainers found in the Manager.</Typography>
               )}
             </div>
           </div>
 
-          {/* Opponent Trainers (Trainer Encounter only) */}
           {battleType === 'TRAINER' ? (
             <div>
               <Typography variant="label" className="mb-2 block">Select Opponent Trainers</Typography>
-              <div className="flex flex-wrap gap-2.5">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Opponent trainers">
                 {npcTrainers.map(t => (
-                  <Button
-                    key={t.id}
-                    variant="outline"
-                    selected={opponentTrainerIds.includes(t.id)}
-                    onClick={() => toggleOpponentTrainer(t.id)}
-                    className={opponentTrainerIds.includes(t.id) ? '!border-[var(--color-status-brn)] !bg-[var(--color-status-brn)]/20 !text-[var(--color-status-brn)]' : ''}
-                  >
+                  <ToggleChip key={t.id} pressed={opponentTrainerIds.includes(t.id)} onClick={() => toggleOpponentTrainer(t.id)}>
                     {t.name}
-                  </Button>
+                  </ToggleChip>
                 ))}
                 {npcTrainers.length === 0 && (
-                  <Typography variant="body" color="subtle" className="italic">No NPC trainers found in the Manager.</Typography>
+                  <Typography component="p" className="text-body text-[var(--text-subtle)]">No NPC trainers found in the Manager.</Typography>
                 )}
               </div>
             </div>
           ) : (
-            <div className="bg-[var(--bg-surface)]/40 p-4 rounded-xl border border-[var(--border-subtle)] flex items-center justify-center">
-              <Typography variant="body" color="subtle" className="italic text-center">
+            <Card variant="well" padding="md" className="flex items-start gap-2">
+              <Info size={16} className="text-[var(--text-subtle)] shrink-0 mt-0.5" />
+              <Typography component="p" className="text-body text-[var(--text-subtle)]">
                 {battleType === 'WILD' ? 'Wild battle: NPC trainers are not participating.' : 'Boss raid: NPC trainers are not participating.'}
               </Typography>
-            </div>
+            </Card>
           )}
-
         </div>
       </Card>
 
-      {/* Field Settings */}
-      <Card variant="panel" padding="lg" elevation={1}>
-        <Typography variant="h3" className="mb-4">Field Conditions</Typography>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          
+      <Card variant="panel" padding="lg">
+        <SectionHeader title="Field conditions" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <Typography variant="label" className="mb-2 block">Weather</Typography>
-            <Select 
-              name="weather" 
-              value={fieldSettings.weather} 
+            <Typography variant="label" className="mb-1 block">Weather</Typography>
+            <Select
+              name="weather"
+              aria-label="Weather"
+              value={fieldSettings.weather}
               onChange={(e) => handleFieldSettingChange(e as any)}
             >
               {allWeather.map(w => <option key={w} value={w}>{w}</option>)}
             </Select>
           </div>
-          
+
           <div>
-            <Typography variant="label" className="mb-2 block">Terrain</Typography>
-            <Select 
-              name="terrain" 
-              value={fieldSettings.terrain} 
+            <Typography variant="label" className="mb-1 block">Terrain</Typography>
+            <Select
+              name="terrain"
+              aria-label="Terrain"
+              value={fieldSettings.terrain}
               onChange={(e) => handleFieldSettingChange(e as any)}
             >
               {allTerrain.map(t => <option key={t} value={t}>{t}</option>)}
             </Select>
           </div>
 
-          <div className="md:col-span-2">
-            <Typography variant="label" className="mb-2 block">Active Room Effect</Typography>
-            <Select 
-              name="room" 
-              value={fieldSettings.room || 'None'} 
+          <div>
+            <Typography variant="label" className="mb-1 block">Active Room Effect</Typography>
+            <Select
+              name="room"
+              aria-label="Room effect"
+              value={fieldSettings.room || 'None'}
               onChange={(e) => {
                 const val = e.target.value;
                 setFieldSettings((prev: any) => ({
@@ -252,49 +233,31 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
               {allRooms.map(r => <option key={r} value={r}>{r === 'None' ? 'No Room' : r}</option>)}
             </Select>
           </div>
-
         </div>
       </Card>
 
-      {/* Hazards */}
-      <Card variant="panel" padding="lg" elevation={1}>
-        <Typography variant="h3" className="mb-4">Entry Hazards</Typography>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          
-          <div>
-            <Typography variant="h4" as="h4" className="text-sm font-bold text-[var(--color-primary)] uppercase tracking-widest mb-3 border-b border-[var(--border-subtle)] pb-2">Player Side</Typography>
-            <div className="space-y-3">
-              {allHazards.map(hazard => (
-                <label key={`p-${hazard}`} className="flex items-center gap-3 cursor-pointer group">
-                  <Checkbox
-                    checked={!!fieldSettings.playerHazards[hazard]} 
-                    onChange={(e) => onHazardChange('player', hazard, e.target.checked)}
-                  />
-                  <Typography variant="body" as="span" className="text-[var(--text-core)] opacity-70 group-hover:opacity-100 transition-colors">{hazard}</Typography>
-                </label>
-              ))}
+      <Card variant="panel" padding="lg">
+        <SectionHeader title="Entry hazards" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {(['player', 'opponent'] as const).map(side => (
+            <div key={side}>
+              <Typography component="h3" className="text-card text-[var(--text-core)] mb-1">{side === 'player' ? 'Player side' : 'Opponent side'}</Typography>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+                {allHazards.map(hazard => (
+                  <label key={`${side}-${hazard}`} className="flex items-center gap-1 min-h-11 cursor-pointer">
+                    <Checkbox
+                      checked={!!fieldSettings[side === 'player' ? 'playerHazards' : 'opponentHazards'][hazard]}
+                      onChange={(e) => onHazardChange(side, hazard, e.target.checked)}
+                      inputProps={{ 'aria-label': `${hazard} on the ${side} side` }}
+                    />
+                    <Typography component="span" className="text-body text-[var(--text-core)]">{hazard}</Typography>
+                  </label>
+                ))}
+              </div>
             </div>
-          </div>
-          
-          <div>
-            <Typography variant="h4" as="h4" className="text-sm font-bold text-[var(--color-danger)] uppercase tracking-widest mb-3 border-b border-[var(--border-subtle)] pb-2">Opponent Side</Typography>
-            <div className="space-y-3">
-              {allHazards.map(hazard => (
-                <label key={`o-${hazard}`} className="flex items-center gap-3 cursor-pointer group">
-                  <Checkbox
-                    checked={!!fieldSettings.opponentHazards[hazard]} 
-                    onChange={(e) => onHazardChange('opponent', hazard, e.target.checked)}
-                    color="danger"
-                  />
-                  <Typography variant="body" as="span" className="text-[var(--text-core)] opacity-70 group-hover:opacity-100 transition-colors">{hazard}</Typography>
-                </label>
-              ))}
-            </div>
-          </div>
-
+          ))}
         </div>
       </Card>
-
     </div>
   );
 };

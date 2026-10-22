@@ -79,6 +79,6 @@ describe('Step4Review', () => {
     expect(screen.getByText('Boss')).toBeDefined();
     
     // Check if HP is multiplied (30 max hp * 10 = 300)
-    expect(screen.getByText('Lv. 3 • 300/300 HP')).toBeDefined();
+    expect(screen.getByText('Lv 3 · 300/300 HP')).toBeDefined();
   });
 });

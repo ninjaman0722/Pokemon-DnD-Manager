@@ -3,6 +3,9 @@ import type { PokemonInstance } from '../../../schema';
 import { Card } from '../../atoms/Card';
 import { Typography } from '../../atoms/Typography';
 import { Sprite } from '../../atoms/PokemonSprite';
+import { Tag } from '../../atoms/Tag';
+import { SectionHeader } from '../../molecules/PageHeader';
+import { AlertTriangle } from 'lucide-react';
 
 interface Step4ReviewProps {
   battleType: string;
@@ -30,81 +33,50 @@ const Step4Review: React.FC<Step4ReviewProps> = ({ battleType, playerTeamIds, op
     }));
   }
 
-  return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
-      
-      {players.length !== opponents.length && (
-        <div className="bg-highlight-950/20 border border-highlight-500/30 p-4 rounded-xl text-highlight-400 font-bold flex items-start gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
-          <Typography component="span" className="text-xl">⚠️</Typography>
-          <div>
-            <div className="text-sm font-bold"><Typography>Asymmetric Encounter Detected</Typography></div>
-            <div className="text-xs font-normal opacity-85 mt-0.5">
-              Player team has {players.length} Pokémon and Opponent team has {opponents.length} Pokémon. 
-              The simulator will initiate a custom asymmetric encounter. (This is permitted).
+  const teamPanel = (title: string, team: PokemonInstance[], empty: string, isBoss = false) => (
+    <Card variant="panel" padding="lg">
+      <SectionHeader title={title} count={`${team.length} ${team.length === 1 ? 'combatant' : 'combatants'}`} className="!min-h-0" />
+      <div className="space-y-2">
+        {team.map(p => (
+          <Card key={p.id} variant="well" padding="sm" className="flex items-center gap-3">
+            <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} sprites={p.sprites} slot="icon" />
+            <div className="min-w-0">
+              <Typography component="span" className="flex items-center gap-2 capitalize text-body font-semibold text-[var(--text-core)]">
+                {p.nickname || p.name}
+                {isBoss && <Tag>Boss</Tag>}
+              </Typography>
+              <Typography component="span" className="block text-meta tabular-nums text-[var(--text-subtle)]">Lv {p.level} · {p.current_hp}/{p.max_hp} HP</Typography>
             </div>
+          </Card>
+        ))}
+        {team.length === 0 && (
+          <Card variant="dashed" padding="md">
+            <Typography component="p" className="text-body text-[var(--text-subtle)]">{empty}</Typography>
+          </Card>
+        )}
+      </div>
+    </Card>
+  );
+
+  return (
+    <div className="space-y-4">
+      {players.length !== opponents.length && (
+        <Card variant="well" padding="md" role="status" className="flex items-start gap-2 !border-[var(--color-warning)]">
+          <AlertTriangle size={18} className="text-[var(--color-warning)] shrink-0 mt-0.5" />
+          <div>
+            <Typography component="p" className="text-body font-semibold text-[var(--text-core)]">Asymmetric Encounter Detected</Typography>
+            <Typography component="p" className="text-meta text-[var(--text-subtle)] mt-0.5">
+              Player team has {players.length} Pokémon and Opponent team has {opponents.length} Pokémon.
+              The simulator will initiate a custom asymmetric encounter. (This is permitted).
+            </Typography>
           </div>
-        </div>
+        </Card>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        
-        {/* Player Team Review */}
-        <Card variant="panel" padding="lg" elevation={1}>
-          <Typography variant="h3" className="text-[var(--color-primary)] mb-4 flex items-center justify-between">
-            Player Team
-            <strong className="text-sm bg-[var(--bg-surface)] px-3 py-1 rounded-full text-[var(--text-core)] border border-[var(--border-subtle)]">
-              {players.length} Combatants
-            </strong>
-          </Typography>
-          <div className="space-y-2">
-            {players.map(p => (
-              <Card key={p.id} variant="surface" padding="sm" className="flex items-center gap-4" elevation={1}>
-                <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} sprites={p.sprites} slot="icon" />
-                <div>
-                  <Typography variant="h4" className="capitalize">{p.nickname || p.name}</Typography>
-                  <Typography variant="caption" className="font-mono">Lv. {p.level} • {p.current_hp}/{p.max_hp} HP</Typography>
-                </div>
-              </Card>
-            ))}
-            {players.length === 0 && (
-              <Typography variant="body" color="subtle" className="text-center py-4 border-2 border-dashed border-[var(--border-subtle)] rounded-lg italic block">
-                No player Pokémon selected.
-              </Typography>
-            )}
-          </div>
-        </Card>
-
-        {/* Opponent Team Review */}
-        <Card variant="panel" padding="lg" elevation={1}>
-          <Typography variant="h3" className="text-[var(--color-status-brn)] mb-4 flex items-center justify-between">
-            Opponent Team
-            <strong className="text-sm bg-[var(--bg-surface)] px-3 py-1 rounded-full text-[var(--text-core)] border border-[var(--border-subtle)]">
-              {opponents.length} Combatants
-            </strong>
-          </Typography>
-          <div className="space-y-2">
-            {opponents.map(p => (
-              <Card key={p.id} variant="surface" padding="sm" className={`flex items-center gap-4 ${battleType === 'BOSS' ? 'border-[var(--color-status-brn)]' : ''}`} elevation={1}>
-                <Sprite url={p.sprite_url} name={p.name} isShiny={p.is_shiny} gender={p.gender as any} sprites={p.sprites} slot="icon" />
-                <div>
-                  <Typography variant="h4" className="capitalize flex items-center gap-2">
-                    {p.nickname || p.name}
-                    {battleType === 'BOSS' && <strong className="bg-[var(--color-status-brn)]/20 text-[var(--color-status-brn)] text-[10px] px-1.5 py-0.5 rounded uppercase tracking-widest border border-[var(--color-status-brn)]/50">Boss</strong>}
-                  </Typography>
-                  <Typography variant="caption" className="font-mono">Lv. {p.level} • {p.current_hp}/{p.max_hp} HP</Typography>
-                </div>
-              </Card>
-            ))}
-            {opponents.length === 0 && (
-              <Typography variant="body" color="subtle" className="text-center py-4 border-2 border-dashed border-[var(--border-subtle)] rounded-lg italic block">
-                No opponent Pokémon selected.
-              </Typography>
-            )}
-          </div>
-        </Card>
-
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {teamPanel('Player team', players, 'No player Pokémon selected.')}
+        {teamPanel('Opponent team', opponents, 'No opponent Pokémon selected.', battleType === 'BOSS')}
       </div>
-
     </div>
   );
 };

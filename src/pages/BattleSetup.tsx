@@ -15,6 +15,8 @@ import { Button } from '../components/atoms/Button';
 import { launchResetUpdates } from '../engine/battleSetup';
 
 const STEPS = ['Trainers & Field', 'Player Roster', 'Opponent Roster', 'Review'];
+// Sentence case for display (SYSTEM.md §4): "Player roster".
+const displayStep = (step: string) => step.charAt(0) + step.slice(1).toLowerCase();
 
 const BattleSetup: React.FC = () => {
   const { roomId } = useParams<{ roomId: string }>();
@@ -194,59 +196,56 @@ const BattleSetup: React.FC = () => {
   return (
     <div className="min-h-[100dvh] flex flex-col">
       
-      {/* Header */}
-      <header className="bg-[var(--bg-panel)]/80 backdrop-blur-xl border-b border-[var(--border-subtle)] p-4 sm:p-6 md:sticky md:top-16 z-40 shadow-xl shadow-black/40">
-        <div className="max-w-5xl mx-auto flex flex-wrap gap-3 justify-between items-center">
-          <div>
-            <Typography variant="h1" className="text-2xl mb-1 flex items-center gap-2">
-              <Swords className="text-[var(--color-primary)]" /> Encounter Setup
+      <header className="bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] px-4 py-4 sm:px-6">
+        <div className="max-w-5xl mx-auto flex flex-wrap gap-4 justify-between items-center">
+          <div className="min-w-0">
+            <Typography variant="h1" className="text-title max-sm:text-2xl text-[var(--text-core)]">Encounter setup</Typography>
+            <Typography component="p" className="text-body text-[var(--text-subtle)]">
+              Configure rules and stage combatants for Room: <code className="font-mono text-meta text-[var(--text-core)] break-all">{roomId}</code>
             </Typography>
-            <Typography variant="h4" color="subtle" className="text-sm">Configure rules and stage combatants for Room: <strong className="text-[var(--text-core)] font-mono tracking-widest">{roomId}</strong></Typography>
           </div>
-          
-          {/* Stepper Dots */}
-          <div className="flex gap-2">
-            {STEPS.map((step, idx) => (
-              <div 
-                key={idx} 
-                className="flex flex-col items-center gap-2"
-              >
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all duration-300 ${idx === currentStep ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-[var(--shadow-card)]' : idx < currentStep ? 'bg-[var(--color-primary)]/85 text-[var(--color-on-primary)]' : 'bg-[var(--bg-surface)] text-[var(--text-core)] border border-[var(--border-subtle)]'}`}>
-                  {idx + 1}
-                </div>
-                <Typography variant="label" className="hidden md:block w-20 text-center text-[10px]">
-                  {step}
-                </Typography>
-              </div>
-            ))}
-          </div>
+
+          <ol aria-label="Setup steps" className="flex gap-1 sm:gap-3">
+            {STEPS.map((step, idx) => {
+              const state = idx === currentStep ? 'current' : idx < currentStep ? 'done' : 'todo';
+              return (
+                <li key={idx} aria-current={state === 'current' ? 'step' : undefined} className="flex items-center gap-2">
+                  <Typography component="span" className={`grid place-items-center size-7 rounded-chip text-meta font-semibold tabular-nums ${state === 'current' ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)]' : state === 'done' ? 'bg-[var(--bg-raised)] text-[var(--text-core)] border border-[var(--color-primary)]' : 'bg-[var(--bg-surface)] text-[var(--text-subtle)] border border-[var(--border-subtle)]'}`}>
+                    {idx + 1}
+                  </Typography>
+                  <Typography component="span" className={`max-md:sr-only text-meta whitespace-nowrap ${state === 'current' ? 'font-semibold text-[var(--text-core)]' : 'text-[var(--text-subtle)]'}`}>
+                    {displayStep(step)}
+                  </Typography>
+                </li>
+              );
+            })}
+          </ol>
         </div>
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-grow p-6 max-w-5xl mx-auto w-full">
+      <main className="flex-grow p-4 sm:p-6 max-w-5xl mx-auto w-full">
         {renderStep()}
       </main>
 
       {/* Footer Navigation */}
-      <footer className="bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] p-4 sticky bottom-0 z-40 shadow-[var(--shadow-card)]">
+      <footer className="bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] p-3 sm:p-4 sticky bottom-0 z-40">
         <div className="max-w-5xl mx-auto flex justify-between items-center">
           <Button 
             variant="ghost"
             onClick={() => setCurrentStep(prev => Math.max(0, prev - 1))}
             disabled={currentStep === 0}
-            className="px-6 py-3"
           >
             <ArrowLeft size={18} /> Back
           </Button>
           
           {currentStep === STEPS.length - 1 ? (
             <Button 
-              variant="danger"
+              variant="primary"
               onClick={handleLaunch}
-              className="!bg-gradient-to-r !from-alert-600 !to-blush-600 hover:!from-alert-500 hover:!to-blush-500 !text-white px-5 sm:px-8 py-3 !shadow-[var(--shadow-card)] !border-none uppercase tracking-wider sm:tracking-widest text-base sm:text-lg whitespace-nowrap"
+              className="whitespace-nowrap"
             >
-              Launch Battle <Swords size={20} />
+              Launch Battle <Swords size={18} />
             </Button>
           ) : (
             <Button 
@@ -259,7 +258,6 @@ const BattleSetup: React.FC = () => {
                 (currentStep === 2 && battleType === 'TRAINER' && opponentTeamIds.length === 0) ||
                 (currentStep === 2 && (battleType === 'WILD' || battleType === 'BOSS') && customOpponents.length === 0)
               }
-              className="px-8 py-3"
             >
               Next Step <ArrowRight size={18} />
             </Button>

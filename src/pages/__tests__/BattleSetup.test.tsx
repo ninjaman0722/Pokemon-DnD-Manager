@@ -70,7 +70,7 @@ describe('BattleSetup Integration', () => {
     render(<BattleSetup />);
     
     // Check main title
-    expect(screen.getByText('Encounter Setup')).toBeDefined();
+    expect(screen.getByText('Encounter setup')).toBeDefined();
     expect(screen.getByTestId('step-1')).toBeDefined();
   });
 
