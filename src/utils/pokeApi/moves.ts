@@ -3,6 +3,7 @@
 import { fetchCached } from './cache';
 import { getCustomList } from '../../firebase/db';
 import { withShowdownData } from '../../engine/psMoves';
+import { customMoveData } from './customMoves';
 
 export const fetchMoveList = async (limit = 1000, campaignId?: string) => {
   try {
@@ -27,33 +28,8 @@ export const fetchMoveData = async (name: string, campaignId?: string) => {
     const cleanName = name.toLowerCase().trim();
     if (campaignId) {
       const customMoves = await getCustomList(campaignId, 'moves');
-      const customMove = customMoves.find((m: any) => m.name.toLowerCase() === cleanName || m.id.toLowerCase() === cleanName);
-      if (customMove) {
-        // Homebrew moves keep their own mechanics. Moves saved before the flags field existed keep the old
-        // behaviour: Protect blocks them and physical ones make contact.
-        const legacyFlags = ['protect', ...(String(customMove.category).toLowerCase() === 'physical' ? ['contact'] : [])];
-        return {
-          id: customMove.id,
-          name: customMove.name,
-          custom: true,
-          type: customMove.type,
-          category: customMove.category,
-          power: customMove.power ?? customMove.base_power,
-          accuracy: customMove.accuracy,
-          pp: customMove.pp,
-          max_pp: customMove.pp,
-          priority: customMove.priority || 0,
-          flags: customMove.flags ?? legacyFlags,
-          effect_text: customMove.effect_text ?? customMove.description,
-          target: customMove.target || 'selected-pokemon',
-          // The PS move fields Move Forge sets (critRatio, willCrit, stallingMove, breaksProtect)
-          critRatio: customMove.critRatio,
-          willCrit: customMove.willCrit,
-          stallingMove: customMove.stallingMove,
-          breaksProtect: customMove.breaksProtect,
-          triggers: customMove.triggers || []
-        };
-      }
+      const customMove = customMoveData(customMoves, cleanName);
+      if (customMove) return customMove;
     }
 
     const data = await fetchCached(`https://pokeapi.co/api/v2/move/${cleanName.replace(/\s/g, '-')}`);

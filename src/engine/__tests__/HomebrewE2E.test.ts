@@ -1,0 +1,48 @@
+// Production-chain homebrew tests (helpers/homebrewE2E.ts): campaign doc -> sync -> buildCombatants -> resolveTurn.
+import { describe, it, expect, afterEach } from 'vitest';
+import { openCampaign, instance, runBattle, officialMove, type Campaign } from './helpers/homebrewE2E';
+import { ItemMechanics } from '../data/items';
+
+const tick = (amount: string, event = 'on_turn_end') => ({
+  event: { id: event }, conditions: [],
+  actions: [{ id: 'deal_damage', parameters: { target: 'self', damage_type: 'Flat HP', amount } }]
+});
+
+let campaign: Campaign | undefined;
+afterEach(() => { campaign?.close(); campaign = undefined; });
+
+describe('the end-to-end harness', () => {
+  it('a one-word homebrew held item fires at end of turn, and stops once the campaign closes', () => {
+    campaign = openCampaign({ items: [{ name: 'Thornorb', category: 'held', triggers: [tick('10')] }] });
+    const holder = instance('a', 'p1', { held_item_id: 'thornorb' });
+    expect(runBattle(campaign, { player: [holder], opponent: [instance('f', 'p2')] }).hp('a')).toBe(190);
+    campaign.close();
+    expect(ItemMechanics['thornorb']).toBeUndefined();
+    expect(runBattle(openCampaign(), { player: [holder], opponent: [instance('f', 'p2')] }).hp('a')).toBe(200);
+  });
+
+  it('a homebrew ability doc reaches the Pokémon through buildCombatants', () => {
+    campaign = openCampaign({ abilities: [{ name: 'Fraying', triggers: [tick('7')] }] });
+    const res = runBattle(campaign, { player: [instance('a', 'p1', { ability_id: 'fraying' })], opponent: [instance('f', 'p2')] });
+    expect(res.hp('a')).toBe(193);
+  });
+
+  it('a homebrew move doc loads like fetchMoveData and deals formula damage (L50 base 100: floor(22*80/50)+2 = 37)', () => {
+    campaign = openCampaign({ moves: [{ name: 'Gale Slash', type: 'Flying', category: 'physical', power: 80, accuracy: 100, pp: 10, flags: ['protect', 'contact'], triggers: [] }] });
+    const res = runBattle(campaign, {
+      player: [instance('a', 'p1', { types: ['water'], moveset: ['Gale Slash'] })], opponent: [instance('f', 'p2')],
+      actions: { a: 'Gale Slash' }, overrides: { damageRoll_a_with_Gale_Slash_on_f: 100 }
+    });
+    expect(200 - res.hp('f')).toBe(37);
+  });
+
+  it('official moves load with Showdown data too', () => {
+    campaign = openCampaign();
+    const res = runBattle(campaign, {
+      player: [instance('a', 'p1', { types: ['water'], moveset: ['tackle'] })], opponent: [instance('f', 'p2')],
+      actions: { a: 'tackle' }, official: { tackle: officialMove('Tackle', 'normal', 'physical', 40) }
+    });
+    expect(200 - res.hp('f')).toBe(19);
+  });
+});
+
