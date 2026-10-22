@@ -289,3 +289,32 @@ describe('C1: a held item\'s static stat modifier applies', () => {
     expect(hit('power-band')).toBeGreaterThan(19);
   });
 });
+
+// GAPS D: ids no test named. Official entry and a homebrew copy built only from the same id, through the real chain.
+describe('D: swap_side_conditions and bulletproof_immunity, official and homebrew', () => {
+  it('swap_side_conditions: official Court Change and a homebrew move with only that action both swap the hazards', () => {
+    campaign = openCampaign({ moves: [{ name: 'Field Flip', type: 'normal', category: 'status', power: 0, accuracy: null, pp: 10, flags: [], target: 'entire-field',
+      triggers: [{ event: { id: 'on_attack_hit', parameters: { move_type: 'Any' } }, conditions: [], actions: [{ id: 'swap_side_conditions', parameters: {} }] }] }] });
+    const swapWith = (move: string) => runBattle(campaign!, {
+      player: [instance('a', 'p1', { moveset: [move] })], opponent: [instance('f', 'p2')], actions: { a: move },
+      official: { 'court change': officialMove('Court Change', 'normal', 'status', null, 100, { target: 'entire-field' }) },
+      field_effects: { playerHazards: { 'Stealth Rock': 1 }, opponentHazards: {} }
+    }).sessionUpdates?.field_effects;
+    for (const move of ['court change', 'Field Flip']) {
+      const fe = swapWith(move);
+      expect(fe?.opponentHazards?.['Stealth Rock']).toBeTruthy();
+      expect(fe?.playerHazards?.['Stealth Rock']).toBeFalsy();
+    }
+  });
+
+  it('bulletproof_immunity: official Bulletproof and a homebrew ability with only that property block Seed Bomb', () => {
+    campaign = openCampaign({ abilities: [{ name: 'Ball Guard', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'bulletproof_immunity', parameters: {} }] }] }] });
+    const taken = (ability_id: string) => 200 - runBattle(campaign!, {
+      player: [instance('a', 'p1', { types: ['water'], moveset: ['seed bomb'] })], opponent: [instance('f', 'p2', { ability_id })],
+      actions: { a: 'seed bomb' }, official: { 'seed bomb': officialMove('Seed Bomb', 'grass', 'physical', 80) }
+    }).hp('f');
+    expect(taken('none')).toBe(37);
+    expect(taken('bulletproof')).toBe(0);
+    expect(taken('ball-guard')).toBe(0);
+  });
+});

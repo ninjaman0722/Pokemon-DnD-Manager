@@ -216,7 +216,7 @@ traced by reading the code. Tiers:
   new Pokémon; ability `description` -> `effect_text`; Environment Forge's Duration field removed (the setter's Turns
   decides, as PS). **Left:** Condition Clinic abbreviation / colour / cure text / catch DC modifier (StatusTag is an atom
   with no registry access; needs a small design call). Skill fields: B1. Move tabletop fields: labelled tabletop only (B3).
-- **Also fixed (this commit's sibling):** the Environment Forge was listed twice (World tab and Rulebook sub-tab); it is
+- **Also FIXED ee908f9:** the Environment Forge was listed twice (World tab and Rulebook sub-tab); it is
   now only in World.
 | Field | Editor | Reader | Fix and test |
 |---|---|---|---|
@@ -253,6 +253,12 @@ traced by reading the code. Tiers:
   `getRootSpeciesName` stops on a cycle; `useDynamicList('ability')` merges custom abilities.
 
 ## D: missing tests
+
+- **FIXED c9b4851 (harness):** `engine/__tests__/helpers/homebrewE2E.ts` runs Firestore-shaped docs -> `startHomebrewSync` ->
+  `customMoveData` -> `buildCombatants` -> `resolveTurn`; `HomebrewE2E.test.ts` uses it for every gap above.
+- **FIXED (next commit) for the "no test at all" ids:** `on_healing` was removed (B4); the four conditions are in
+  `RuleConditionsCoverage.test.ts`; `swap_side_conditions` (official Court Change + homebrew) and `bulletproof_immunity`
+  (official Bulletproof + homebrew) are in `HomebrewE2E.test.ts` D. The other bullets below are still open.
 
 - **The production chain is untested end to end** (COVERAGE caveat). No test goes Firestore doc → `useHomebrewSync` /
   `useCustomAbilities` → `buildCombatants` → `resolveTurn`. One parameterised test per kind (A1's `HomebrewKeys.test.ts`)
