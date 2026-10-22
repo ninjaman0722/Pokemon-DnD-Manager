@@ -76,6 +76,9 @@ traced by reading the code. Tiers:
   Then remove it, and also unmount, and assert `WeatherMechanics.rain` is the official rules again.
 
 ### A4. Custom volatile statuses behave as major statuses
+- **FIXED 3a22bbb:** the Volatile box syncs into `CustomStatusKinds`; `isVolatileStatus` / `isMajorStatus` read it. A
+  volatile clears on switch-out and lets a burn land; an unticked campaign condition is the one major status. Test:
+  `HomebrewE2E.test.ts` A4.
 - **What happens:** `newStatusEntry` sets `is_volatile` only from the fixed id list (`RuleEvaluator.ts:104`,
   `ruleHelpers.ts:108`). The Condition Clinic's `is_volatile` (`ConditionClinic.tsx:20`) is never read.
 - **Result:** a homebrew "Frightened" marked Volatile:

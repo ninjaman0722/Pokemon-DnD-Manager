@@ -11,6 +11,19 @@ vi.mock('react-router-dom', () => ({
   useNavigate: vi.fn(() => mockNavigate),
 }));
 
+// The campaign's homebrew (useHomebrewSync listens to campaigns/{id}/custom_*): one campaign bag item
+const campaignItem = { id: 'trail-mix', name: 'Trail Mix', category: 'medicine', triggers: [{ event: { id: 'on_bag_use' }, conditions: [], actions: [{ id: 'heal', parameters: { target: 'self', heal_type: 'Flat HP', amount: '20' } }] }] };
+const synced: string[] = [];
+vi.mock('../../firebase/config', () => ({ db: { mock: true } }));
+vi.mock('firebase/firestore', () => ({
+  collection: vi.fn((_db: any, ...path: string[]) => ({ path: path.join('/') })),
+  onSnapshot: vi.fn((ref: any, cb: any) => {
+    synced.push(ref.path);
+    if (ref.path === 'campaigns/camp123/custom_items') cb({ docChanges: () => [{ type: 'added', doc: { id: campaignItem.id, data: () => campaignItem } }] });
+    return vi.fn();
+  })
+}));
+
 // Mock Auth Store
 vi.mock('../../store/zustand/useAuthStore', () => ({
   useAuthStore: vi.fn((selector) => {
@@ -232,6 +245,18 @@ describe('TrainerBattlePage Integration', () => {
     expect(updateTrainer).not.toHaveBeenCalled();
     useDialogStore.getState().close(undefined as any);
     (useFirebaseSync as any).mockReturnValue({ data: { id: 'camp123', name: 'Indigo Plateau', permissions: { canOrganizeBox: true } }, loading: false });
+  });
+
+  it("loads the campaign's homebrew, so a campaign bag item shows in the player's Bag (GAPS A5)", () => {
+    const inventory = mockTrainersList[0].inventory as Record<string, any>;
+    inventory['trail-mix'] = { id: 'trail-mix', name: 'Trail Mix', quantity: 2, category: 'medicine' };
+    const { unmount } = render(<TrainerBattlePage />);
+    expect(synced).toContain('campaigns/camp123/custom_items');
+    fireEvent.click(screen.getByTestId('combatant-card-p1'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Bag' }));
+    expect(screen.getByText(/Trail Mix/)).toBeInTheDocument();
+    unmount();
+    delete inventory['trail-mix'];
   });
 
   it('synchronizes the Run action across all active Pokémon of a player', () => {

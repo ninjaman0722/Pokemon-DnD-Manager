@@ -4,6 +4,7 @@ import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { Swords, Backpack, Box, User, LogOut, BookOpen, Gamepad2 } from 'lucide-react';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
 import { useFirebaseSync } from '../hooks/useFirebaseSync';
+import { useHomebrewSync } from '../hooks/useHomebrewSync';
 import { updateTrainer, updatePokemon, updateSession, subscribeToDocument } from '../firebase/db';
 import { applyPokemonItemEffect, calculateGiveItemUpdates } from '../utils/pokemonUtils';
 import type { Campaign, Trainer, PokemonInstance } from '../schema';
@@ -37,6 +38,8 @@ const TrainerBattlePage: React.FC = () => {
 
   // A battle session's id is its campaign's id (BattleSetup launches /dm/setup/<campaignId>).
   const campaignId = isLive ? (session?.campaign_id || roomId || '') : (searchParams.get('campaignId') || '');
+  // The campaign's homebrew rules (read-only): campaign bag items in the Bag, campaign moves / items in previews
+  useHomebrewSync(campaignId || undefined);
 
 
   const [activeTab, setActiveTab] = useState<'BATTLE' | 'PARTY' | 'BAG' | 'PC' | 'PROFILE'>(isLive ? 'BATTLE' : 'PARTY');

@@ -488,7 +488,7 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
           <Card variant="panel" padding="none" className="flex-grow flex flex-col min-h-[60dvh]">
             <div className="flex-grow p-4 sm:p-6">
               {currentStep === 1 && <Step1Identity pokemon={pokemon} setPokemon={setPokemon} onClone={handleCloneOfficial} isCloning={isCloning} cloneError={cloneError} />}
-              {currentStep === 2 && <Step2Biology pokemon={pokemon} setPokemon={setPokemon} />}
+              {currentStep === 2 && <Step2Biology pokemon={pokemon} setPokemon={setPokemon} campaignId={campaignId} />}
               {currentStep === 3 && <Step3Stats pokemon={pokemon} setPokemon={setPokemon} />}
               {currentStep === 4 && <Step4Learnset pokemon={pokemon} setPokemon={setPokemon} campaignId={campaignId} />}
               {currentStep === 5 && <Step5Evolution pokemon={pokemon} setPokemon={setPokemon} campaignId={campaignId} />}

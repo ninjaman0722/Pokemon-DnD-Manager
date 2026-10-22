@@ -8,8 +8,11 @@ import { ballCatch, ballLabel, catchBalls } from '../../../../engine/catching';
 import { Checkbox } from '../../../../components/atoms/Checkbox';
 import { FieldGroup } from '../../../../components/molecules/FormSection';
 import { StepHeader } from './StepHeader';
+import { useHomebrewSync } from '../../../../hooks/useHomebrewSync';
 
-export default function Step2Biology({ pokemon, setPokemon }: any) {
+export default function Step2Biology({ pokemon, setPokemon, campaignId }: any) {
+  // The campaign's Poké Balls (custom items with catch rules) join the simulator's ball list (GAPS A5)
+  useHomebrewSync(campaignId || undefined);
   // Simulator State
   const [simHpPercent, setSimHpPercent] = useState(100);
   const [simStatus, setSimStatus] = useState('none');
