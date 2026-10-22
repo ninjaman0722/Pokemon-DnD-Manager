@@ -1,7 +1,7 @@
 import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
 import { evaluateAllConditions, suppressingSecondaries } from '../rules/conditions';
 import { itemUsedUp } from '../rules/actions/shared';
-import { abilityLabel, checkDynamicProperty, isAbilitySuppressed, getPassiveActionParameters, getMovePassiveParams, resolveCustomAbilityLog, switchOutThreshold } from '../CombatantProperties';
+import { abilityLabel, holderRules, checkDynamicProperty, isAbilitySuppressed, getPassiveActionParameters, getMovePassiveParams, resolveCustomAbilityLog, switchOutThreshold } from '../CombatantProperties';
 
 import { moveOwnRules } from '../data/MoveMechanics';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
@@ -765,7 +765,7 @@ export function handleFaintAbilities(
     const sideLeft = [...activeCombatants, ...(combatantsAll || [])]
       .some(c => c.side === faintedSide && c.id !== faintedPokemon.id && c.current_hp > 0);
     if (sideLeft) {
-      const koRes = runRules('on_foe_ko', getAbilityTriggers(actor), {
+      const koRes = runRules('on_foe_ko', holderRules(actor), {
         attacker: actor,
         target: faintedPokemon,
         activeCombatants,

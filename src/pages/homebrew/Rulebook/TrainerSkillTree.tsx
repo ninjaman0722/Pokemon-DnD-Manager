@@ -114,7 +114,7 @@ export default function TrainerSkillTree({ campaignId }: { campaignId: string })
         {skill.type === 'passive' ? (
           <EmptyNote>Passive skills are narrative and need no triggers. They show on the Trainer's character sheet.</EmptyNote>
         ) : (
-          <DynamicRuleBuilder
+          <DynamicRuleBuilder owner={'skill'}
             campaignId={campaignId}
             rules={skill.triggers}
             onChange={(newRules: any[]) => setSkill({...skill, triggers: newRules})}

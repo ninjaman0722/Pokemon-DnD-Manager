@@ -41,6 +41,9 @@ export const heldItemRules = (c: any, state: any): Rule[] => (isMagicRoomActive(
 export const perkRules = (c: any): Rule[] =>
   (c.active_perks || []).flatMap((perkName: string) => TrainerSkillMechanics[perkName.toLowerCase()] || []);
 
+/** A combatant's own rules from its ability, held item and trainer perks (the events those three all fire). */
+export const holderRules = (c: any): Rule[] => [...getAbilityTriggers(c), ...getItemTriggers(c), ...perkRules(c)];
+
 /** The rules of the active weather, terrain and room. */
 export function fieldRules(state: any): Rule[] {
   const field = (kind: 'weather' | 'terrain' | 'room') =>

@@ -187,7 +187,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
       </FormSection>
 
       <FormSection title="Event triggers" description="When this item activates and what it does.">
-        <DynamicRuleBuilder
+        <DynamicRuleBuilder owner={'item'}
           rules={draft.triggers}
           onChange={(newRules: any[]) => setDraft({ ...draft, triggers: newRules })}
           campaignId={campaignId}

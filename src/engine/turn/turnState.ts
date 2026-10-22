@@ -4,7 +4,7 @@ import { type Roll } from '../rolls';
 import { type PlannedAction } from './turnPlan';
 import type { BagItemUse } from '../bagItems';
 import { TrainerSkillMechanics } from '../data/skills';
-import { abilityLabel, getMovePassiveParams } from '../CombatantProperties';
+import { abilityLabel, getMovePassiveParams, holderRules } from '../CombatantProperties';
 import { isImmuneToStatus } from '../immunity';
 import { applyActiveFormShifts, applyMimicry, applyRuleUpdates } from './TurnShared';
 import { berryBlocked } from '../turnOrder';
@@ -153,7 +153,7 @@ export function createRunUpdate(t: TurnState): () => void {
     if (weatherNow !== lastWeather) {
       lastWeather = weatherNow;
       for (const c of activeStates) {
-        const rules = getAbilityTriggers(c).filter((r: any) => r.event?.id === 'on_weather_change');
+        const rules = holderRules(c).filter((r: any) => r.event?.id === 'on_weather_change');
         if (c.current_hp <= 0 || rules.length === 0) continue;
         const res = runRules('on_weather_change', rules, { attacker: c, activeCombatants: activeStates, session, dmOverrides });
         applyRuleUpdates(res, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);

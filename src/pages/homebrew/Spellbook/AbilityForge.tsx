@@ -160,7 +160,7 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
       </FormSection>
 
       <FormSection title="Rules" description="Passive engine properties or reactive event actions for this ability.">
-        <DynamicRuleBuilder
+        <DynamicRuleBuilder owner={'ability'}
           campaignId={campaignId}
           rules={ability.triggers}
           onChange={(newRules: any[]) => setAbility({ ...ability, triggers: newRules })}

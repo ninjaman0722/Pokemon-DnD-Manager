@@ -163,6 +163,8 @@ traced by reading the code. Tiers:
   it; an engine test for a custom type vs a custom type (×2).
 
 ### B3. Homebrew moves can't change their target
+- **FIXED b9a1be7:** Move Forge has a Target select (PokéAPI target ids, saved as `target`); the tabletop panel is
+  labelled tabletop only. Tests: `MoveForge.test.tsx` target, `HomebrewE2E.test.ts` B3 (spread x0.75).
 - **What happens:** `fetchMoveData` gives homebrew moves `customMove.target || 'selected-pokemon'` (`moves.ts:48`), but Move
   Forge has no target field. The range / AoE fields are tabletop only; the engine reads only `range_type: 'self'`
   (`priorityCrit.ts:66`).

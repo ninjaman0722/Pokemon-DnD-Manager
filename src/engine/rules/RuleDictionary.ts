@@ -23,10 +23,15 @@ interface ParameterDef {
   };
 }
 
+/** The entity kinds whose rules can hold an event (field = weather and terrain; side = side conditions). */
+export type RuleOwner = 'ability' | 'item' | 'status' | 'move' | 'field' | 'room' | 'hazard' | 'side' | 'skill';
+
 interface RuleEventDef {
   id: string;
   label: string;
   parameters?: ParameterDef[];
+  /** whose rules the engine reads for this event; the rule builder offers the event only to these editors */
+  owners?: RuleOwner[];
 }
 
 interface RuleConditionDef {
@@ -126,7 +131,6 @@ const ENGINE_EVENTS = [
   { id: 'on_stat_drop', label: 'On Stat Drop' },
   { id: 'on_using_move', label: 'On Using a Move', parameters: [{ id: 'move_type', label: 'Move Category', type: 'dynamic_list', list_source: 'move_category' }] },
   { id: 'on_weather_change', label: 'When the Weather Starts or Ends (checked after every action; Ice Face)' },
-  { id: 'on_healing', label: 'On Healing' },
   { id: 'on_damage_calculation', label: 'On Damage Calculation (the hit Pokémon\'s rules unless Whose Rule says otherwise)', parameters: [{ id: 'owner', label: 'Whose Rule', type: 'select', options: ['Target', 'Attacker', 'Attacker Side', 'Target Side', 'Any'] }] },
   { id: 'on_switch_out', label: 'On Switch Out' },
   { id: 'on_before_move_execution', label: 'On Before Move Execution' },
@@ -218,7 +222,44 @@ const ENGINE_CONDITIONS = [
 ];
 
 // 1. TRIGGER EVENTS (When does this happen?)
-export const EVENTS: RuleEventDef[] = [...ENGINE_EVENTS] as any[];
+/**
+ * Whose rules each event is read from (the engine readers, DOCS/homebrew/HOMEBREW_MAP.md hook diagram). Ability, item
+ * and trainer-perk rules ride together wherever the engine reads `holderRules` / `ownedRules`.
+ */
+const HOLDER: RuleOwner[] = ['ability', 'item', 'skill'];
+const EVENT_OWNERS: Record<string, RuleOwner[]> = {
+  passive: ['ability', 'item', 'status', 'move', 'field', 'room', 'side', 'skill'],
+  on_turn_start: HOLDER,
+  on_update: ['ability', 'item'],
+  on_turn_end: [...HOLDER, 'status', 'field', 'side'],
+  on_enter_field: [...HOLDER, 'hazard', 'side'],
+  on_side_condition_start: ['ability'],
+  on_attack_hit: [...HOLDER, 'status', 'move'],
+  on_try_hit: ['move'],
+  on_after_move: [...HOLDER, 'move'],
+  on_hit_taken: ['ability', 'status'],
+  on_eat_berry: ['ability'],
+  on_bag_use: ['item'],
+  on_catch_attempt: ['item'],
+  on_protect_hit: ['status'],
+  on_foe_ko: HOLDER,
+  on_ally_faint: HOLDER,
+  on_damage_taken: HOLDER,
+  on_hp_drops_below: ['ability', 'item'],
+  on_fainting: HOLDER,
+  on_stat_drop: ['ability', 'item'],
+  on_using_move: HOLDER,
+  on_weather_change: HOLDER,
+  on_damage_calculation: ['ability', 'item', 'status'],
+  on_switch_out: HOLDER,
+  on_before_move_execution: HOLDER,
+  on_before_move: ['status'],
+  on_flinch: ['ability'],
+  on_form_shift: HOLDER,
+};
+export const EVENTS: RuleEventDef[] = ENGINE_EVENTS.map(e => ({ ...e, owners: EVENT_OWNERS[e.id] })) as any[];
+/** The events a rule of this kind can use (all of them when the kind isn't given). */
+export const eventsFor = (owner?: RuleOwner): RuleEventDef[] => owner ? EVENTS.filter(e => e.owners?.includes(owner)) : EVENTS;
 
 // 2. CONDITIONS (If this is true...)
 export const CONDITIONS: RuleConditionDef[] = [...ENGINE_CONDITIONS] as any[];

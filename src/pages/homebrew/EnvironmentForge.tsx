@@ -117,6 +117,7 @@ function FieldEditor({ campaignId, kind }: { campaignId: string; kind: FieldKind
 
       <FormSection title="Mechanics" description="How this effect interacts with combatants.">
         <DynamicRuleBuilder
+          owner={kind === 'hazards' ? 'hazard' : kind === 'side_conditions' ? 'side' : draft.type === 'room' ? 'room' : 'field'}
           campaignId={campaignId}
           rules={draft.triggers}
           onChange={(newRules: any[]) => setDraft({ ...draft, triggers: newRules })}

@@ -2,9 +2,8 @@
 import { runRules } from '../rules/RuleEvaluator';
 import { weatherBlocksMove } from '../DamageCalculator';
 import { rollFor } from '../rolls';
-import { abilityLabel, getMovePassiveParams, lockingStatus, doesCombatantBlockExplosions, formatAbilityName, checkDynamicProperty, resolveCustomAbilityLog, getPassiveActionParameters, getHolderPassives, getModifiedMoveType } from '../CombatantProperties';
+import { abilityLabel, holderRules, getMovePassiveParams, lockingStatus, doesCombatantBlockExplosions, formatAbilityName, checkDynamicProperty, resolveCustomAbilityLog, getPassiveActionParameters, getHolderPassives, getModifiedMoveType } from '../CombatantProperties';
 import { partyStrikers } from '../battleSetup';
-import { getAbilityTriggers } from '../rules/triggers';
 import { moveHasFlag, statusId, hasStatus, statusMatches, moveSlug } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { showdownMoveRules, mergeMoveRules, withInflictedTurns } from '../ShowdownMoveRules';
@@ -348,8 +347,8 @@ export function prepareMove(run: MoveRun): MovePlan | null {
     nextLogs.push(msg);
   }
 
-  // Evaluate rules for active ability on on_using_move event
-  const usingMoveRes = runRules('on_using_move', futureHit ? [] : getAbilityTriggers(actor), {
+  // The user's on_using_move rules: ability, held item and trainer perks
+  const usingMoveRes = runRules('on_using_move', futureHit ? [] : holderRules(actor), {
     attacker: actor,
     target: null,
     defender: null,

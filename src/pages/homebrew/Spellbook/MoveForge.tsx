@@ -454,7 +454,7 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
       </FormSection>
 
       <FormSection title="Secondary effects and triggers" description="Apply status conditions, heal, or alter stats when this move connects.">
-        <DynamicRuleBuilder
+        <DynamicRuleBuilder owner={'move'}
           campaignId={campaignId}
           rules={draft.triggers}
           onChange={(newRules: any[]) => setDraft({ ...draft, triggers: newRules })}

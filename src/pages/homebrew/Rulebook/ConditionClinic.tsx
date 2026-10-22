@@ -163,7 +163,7 @@ export default function ConditionClinic({ campaignId }: { campaignId: string }) 
       </FormSection>
 
       <FormSection title="Status mechanics" description="What this affliction does to the host.">
-        <DynamicRuleBuilder
+        <DynamicRuleBuilder owner={'status'}
           campaignId={campaignId}
           rules={condition.triggers}
           onChange={(newRules: any[]) => setCondition({ ...condition, triggers: newRules })}

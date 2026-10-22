@@ -5,6 +5,7 @@ import { ItemMechanics } from '../data/items';
 import { WeatherMechanics } from '../data/fields';
 import { TypeEffectiveness } from '../TypeDictionary';
 import { officialEntry } from '../data/registry';
+import { EVENTS, eventsFor } from '../rules/RuleDictionary';
 
 const tick = (amount: string, event = 'on_turn_end') => ({
   event: { id: event }, conditions: [],
@@ -227,5 +228,50 @@ describe('B3: homebrew move targets', () => {
     campaign = openCampaign({ moves: [quake('selected-pokemon')] });
     const res = doubles(campaign);
     expect(['b', 'f', 'g'].map(id => 200 - res.hp(id))).toEqual([0, 46, 0]);
+  });
+});
+
+// GAPS B4: the rule builder offers each editor only the events the engine reads for that kind, and the cheap ones
+// (on_foe_ko, on_using_move, on_weather_change) now run for held items and trainer skills too, not just abilities.
+describe('B4: events per entity kind', () => {
+  const boost = (event: string) => ({ event: { id: event }, conditions: [], actions: [{ id: 'modify_stat', parameters: { target: 'self', stat: 'Attack', stages: 1 } }] });
+  const tackle = { tackle: officialMove('Tackle', 'normal', 'physical', 40) };
+
+  it('the builder offers rooms only passive, hazards only on_enter_field, and nobody on_healing (it had no reader)', () => {
+    expect(eventsFor('room').map(e => e.id)).toEqual(['passive']);
+    expect(eventsFor('hazard').map(e => e.id)).toEqual(['on_enter_field']);
+    expect(eventsFor('item').map(e => e.id)).not.toContain('on_flinch');
+    expect(EVENTS.every(e => (e.owners || []).length > 0)).toBe(true);
+    expect(EVENTS.map(e => e.id)).not.toContain('on_healing');
+  });
+
+  it('on_using_move: a homebrew held item and a trainer skill fire when the holder moves', () => {
+    campaign = openCampaign({ items: [{ name: 'Battle Drum', triggers: [boost('on_using_move')] }], skills: [{ name: 'War Cry', triggers: [boost('on_using_move')] }] });
+    const res = runBattle(campaign, {
+      player: [instance('a', 'p1', { held_item_id: 'battle-drum', moveset: ['tackle'] })], opponent: [instance('f', 'p2')],
+      trainers: [{ id: 'p1', name: 'Ash', active_perks: ['war-cry'] }], actions: { a: 'tackle' }, official: tackle
+    });
+    expect(res.after('a').stat_stages.attack).toBe(2);
+  });
+
+  it('on_foe_ko: a homebrew held item fires when its holder KOs a foe (Moxie-style)', () => {
+    campaign = openCampaign({ items: [{ name: 'Trophy Belt', triggers: [boost('on_foe_ko')] }] });
+    const res = runBattle(campaign, {
+      player: [instance('a', 'p1', { held_item_id: 'trophy-belt', moveset: ['tackle'] })],
+      opponent: [instance('f', 'p2', { current_hp: 5 }), instance('g', 'p2')], actions: { a: 'tackle' }, official: tackle
+    });
+    expect(res.hp('f')).toBe(0);
+    expect(res.after('a').stat_stages.attack).toBe(1);
+  });
+
+  it('on_weather_change: a homebrew held item fires when a move starts the rain', () => {
+    const rainCall = { name: 'Rain Call', type: 'water', category: 'status', power: 0, accuracy: null, pp: 5, flags: [], target: 'entire-field',
+      triggers: [{ event: { id: 'on_after_move' }, conditions: [], actions: [{ id: 'set_weather', parameters: { weather_name: 'Rain', duration: 5 } }] }] };
+    campaign = openCampaign({ items: [{ name: 'Storm Charm', triggers: [boost('on_weather_change')] }], moves: [rainCall] });
+    const res = runBattle(campaign, {
+      player: [instance('a', 'p1', { moveset: ['Rain Call'] })], opponent: [instance('f', 'p2', { held_item_id: 'storm-charm' })], actions: { a: 'Rain Call' }
+    });
+    expect(String(res.sessionUpdates?.field_effects?.weather ?? '')).toMatch(/rain/i);
+    expect(res.after('f').stat_stages.attack).toBe(1);
   });
 });

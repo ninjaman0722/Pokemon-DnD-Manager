@@ -1,5 +1,5 @@
 import { Plus, X } from 'lucide-react';
-import { EVENTS, CONDITIONS, ACTIONS, TARGETS, VARIABLES } from '../../engine/rules/RuleDictionary';
+import { EVENTS, CONDITIONS, ACTIONS, TARGETS, VARIABLES, eventsFor, type RuleOwner } from '../../engine/rules/RuleDictionary';
 import AutocompleteInput from '../molecules/AutocompleteInput';
 import { Select } from '../atoms/Select';
 import { Input } from '../atoms/Input';
@@ -13,9 +13,12 @@ interface DynamicRuleBuilderProps {
   rules: any[];
   onChange: (rules: any[]) => void;
   campaignId: string;
+  /** whose rules these are: only the events the engine reads for that kind are offered (GAPS B4) */
+  owner?: RuleOwner;
 }
 
-export default function DynamicRuleBuilder({ rules, onChange, campaignId }: DynamicRuleBuilderProps) {
+export default function DynamicRuleBuilder({ rules, onChange, campaignId, owner }: DynamicRuleBuilderProps) {
+  const offeredEvents = eventsFor(owner);
 
   // Retrieve data-driven lists dynamically using our unified hook
   const weatherList = useDynamicList('weather', campaignId);
@@ -49,7 +52,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
 
   const addRule = () => {
     const newRule = {
-      event: { id: EVENTS[0].id, parameters: {} },
+      event: { id: offeredEvents[0].id, parameters: {} },
       conditions: [],
       actions: [{ id: ACTIONS[0].id, parameters: {} }]
     };
@@ -352,7 +355,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId }: Dyna
                 <div className="max-w-md">
                   <AutocompleteInput
                     value={eventSchema ? eventSchema.label : rule.event.id}
-                    sourceList={EVENTS.map(e => e.label)}
+                    sourceList={offeredEvents.map(e => e.label)}
                     placeholder="Search for an event..."
                     onChange={() => {}}
                     onSelect={(selectedLabel) => {
