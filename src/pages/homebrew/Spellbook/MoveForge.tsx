@@ -53,6 +53,8 @@ const BLANK_MOVE = {
   accuracy: 100,
   pp: 35,
   priority: 0,
+  // Who the move hits (PokéAPI target ids; battleSetup getTargetOptions picks targets from it, spread moves x0.75)
+  target: 'selected-pokemon',
   // PS move flags (data/moves.ts): what Protect, contact abilities, Iron Fist, Soundproof... react to
   flags: ['contact', 'protect'] as string[],
   // PS move fields the engine reads: crit stage (1 normal, 2 Slash), always crits, Protect's stall counter, Feint
@@ -65,6 +67,21 @@ const BLANK_MOVE = {
   triggers: [] as any[]
 };
 type MoveDraft = typeof BLANK_MOVE;
+
+/** Move targets (PokéAPI ids, as official moves carry them), with an official example of each. */
+const TARGETS = [
+  { value: 'selected-pokemon', label: 'One Pokémon the user picks (Tackle)' },
+  { value: 'all-opponents', label: 'All foes, spread x0.75 (Rock Slide)' },
+  { value: 'all-other-pokemon', label: 'Everyone else, allies too, spread x0.75 (Earthquake)' },
+  { value: 'random-opponent', label: 'One foe the table rolls for (Outrage)' },
+  { value: 'user', label: 'The user (Swords Dance)' },
+  { value: 'ally', label: 'An ally (Helping Hand)' },
+  { value: 'user-or-ally', label: 'The user or an ally (Acupressure)' },
+  { value: 'user-and-allies', label: "The user's side, each Pokémon (Life Dew)" },
+  { value: 'users-field', label: "The user's side of the field (Reflect)" },
+  { value: 'opponents-field', label: "The foes' side of the field (Spikes)" },
+  { value: 'entire-field', label: 'The whole field (Rain Dance)' }
+];
 
 /** The PS flags a DM can tick on a homebrew move, with what reads them. */
 const MOVE_FLAGS = [
@@ -135,6 +152,7 @@ const normalizeMove = (raw: any): MoveDraft => ({
   accuracy: raw.accuracy || 100,
   pp: raw.pp || 20,
   priority: raw.priority || 0,
+  target: raw.target || 'selected-pokemon',
   // Moves saved before flags existed: Protect blocks them and physical ones make contact (as fetchMoveData loads them)
   flags: raw.flags ?? ['protect', ...((raw.category || 'physical') === 'physical' ? ['contact'] : [])],
   description: raw.description || raw.effect_text || '',
@@ -157,6 +175,7 @@ const moveFromApi = (data: any) => {
     accuracy: data.accuracy || 100,
     pp: data.pp || 20,
     priority: data.priority || 0,
+    target: data.target?.name || 'selected-pokemon',
     flags: getPsMove(data.name)?.flags || [],
     critRatio: getPsMove(data.name)?.critRatio ?? 1,
     willCrit: !!getPsMove(data.name)?.willCrit,
@@ -266,6 +285,17 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
             </Select>
           </div>
 
+          <div className="col-span-2 sm:col-span-5">
+            <Typography variant="label" className="mb-1 block">Target</Typography>
+            <Select
+              value={draft.target}
+              aria-label="Target"
+              onChange={(e) => setDraft({ ...draft, target: e.target.value })}
+            >
+              {TARGETS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+            </Select>
+          </div>
+
           <div>
             <Typography variant="label" className="mb-1 block">Power</Typography>
             <NumberInput
@@ -360,7 +390,7 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
         </div>
       </FormSection>
 
-      <FormSection title="Tabletop grid mechanics">
+      <FormSection title="Tabletop grid mechanics" description="Tabletop only: for play on a grid. The battle engine reads Target above (and a Self range for priority blockers), not these.">
         <Card variant="well" padding="md" className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-3">
             <div>

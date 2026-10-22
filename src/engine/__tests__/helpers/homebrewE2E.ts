@@ -11,7 +11,7 @@
 import { startHomebrewSync, type HomebrewDocChange, type EnvNames } from '../../../hooks/homebrewSync';
 import { customMoveData } from '../../../utils/pokeApi/customMoves';
 import { withShowdownData } from '../../psMoves';
-import { buildCombatants } from '../../battleSetup';
+import { buildCombatants, getTargetOptions } from '../../battleSetup';
 import { resolveTurn } from '../../TurnResolver';
 
 export type HomebrewKind = 'abilities' | 'items' | 'moves' | 'types' | 'conditions' | 'environments' | 'hazards' | 'skills' | 'side_conditions';
@@ -106,23 +106,31 @@ export function runBattle(campaign: Campaign, input: BattleInput) {
     const data = customMoveData(customMoves, name) ?? official[name] ?? official[name.toLowerCase()];
     if (data) movesDetails[name] = data;
   }
-  const foeOf = (id: string) => {
-    const side = input.player.some(p => p.id === id) ? input.opponent : input.player;
-    return side.find(p => active.includes(p.id))?.id;
+  const session: Record<string, any> = {
+    campaign_id: 'camp', playerTeamIds: input.player.map(p => p.id), opponentTeamIds: input.opponent.map(p => p.id),
+    active_pokemon_ids: active, field_effects: input.field_effects ?? {}, ...input.session
+  };
+  const combatants = buildCombatants(session, all, input.trainers ?? [], campaign.docs('abilities'), movesDetails);
+  const onField = combatants.filter(c => active.includes(c.id));
+  // A move name is queued the way the battle page queues it: getTargetOptions on the move's target (spread moves
+  // start with every target selected; a single-target move takes the first foe, else the first candidate)
+  const targetsOf = (id: string, moveName: string) => {
+    const user = onField.find(c => c.id === id)!;
+    const opts = getTargetOptions(user.moves_details?.[moveName]?.target || 'selected-pokemon', user, onField);
+    if (opts.selfOrField) return [id];
+    if (opts.initialSelected.length) return opts.initialSelected;
+    const foe = opts.potentialIds.find(t => onField.find(c => c.id === t)?.side !== user.side);
+    return [foe ?? opts.potentialIds[0] ?? id];
   };
   const queued: Record<string, any> = {};
   for (const id of active) {
     const a = input.actions?.[id] ?? 'splash';
     queued[id] = typeof a === 'string'
-      ? { pokemonId: id, type: 'FIGHT', moveName: a, targetIds: [a === 'splash' ? id : foeOf(id)] }
+      ? { pokemonId: id, type: 'FIGHT', moveName: a, targetIds: targetsOf(id, a) }
       : { pokemonId: id, ...a };
   }
-  const session = {
-    campaign_id: 'camp', playerTeamIds: input.player.map(p => p.id), opponentTeamIds: input.opponent.map(p => p.id),
-    active_pokemon_ids: active, queued_actions: queued, field_effects: input.field_effects ?? {}, ...input.session
-  };
-  const combatants = buildCombatants(session, all, input.trainers ?? [], campaign.docs('abilities'), movesDetails);
-  const res = resolveTurn(combatants.filter(c => active.includes(c.id)), combatants, session, input.overrides ?? {});
+  session.queued_actions = queued;
+  const res = resolveTurn(onField, combatants, session, input.overrides ?? {});
   const after = (id: string) => (res.updatedCombatants || []).find((c: any) => c.id === id);
   return { ...res, combatants, after, hp: (id: string) => after(id)?.current_hp ?? combatants.find(c => c.id === id)?.current_hp };
 }

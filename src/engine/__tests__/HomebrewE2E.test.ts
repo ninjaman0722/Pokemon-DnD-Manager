@@ -210,3 +210,22 @@ describe('B2: custom type vs custom type', () => {
     expect(hit('Star Shot', 'Void')).toBe(9);
   });
 });
+
+// GAPS B3: a homebrew move's target (Move Forge's Target field) decides who it hits, spread moves included.
+describe('B3: homebrew move targets', () => {
+  const quake = (target: string) => ({ name: 'Quake', type: 'ground', category: 'physical', power: 100, accuracy: 100, pp: 10, flags: ['protect'], target, triggers: [] });
+  const doubles = (c: Campaign) => runBattle(c, {
+    player: [instance('a', 'p1', { types: ['water'], moveset: ['Quake'] }), instance('b', 'p1')],
+    opponent: [instance('f', 'p2'), instance('g', 'p2')], active: ['a', 'b', 'f', 'g'], actions: { a: 'Quake' }
+  });
+  it('"all-other-pokemon" hits both foes and the ally at 0.75 like Earthquake (PS spreadModifier): 46 -> 34', () => {
+    campaign = openCampaign({ moves: [quake('all-other-pokemon')] });
+    const res = doubles(campaign);
+    expect(['b', 'f', 'g'].map(id => 200 - res.hp(id))).toEqual([34, 34, 34]);
+  });
+  it('"selected-pokemon" hits one foe for full damage (floor(22*100/50)+2 = 46)', () => {
+    campaign = openCampaign({ moves: [quake('selected-pokemon')] });
+    const res = doubles(campaign);
+    expect(['b', 'f', 'g'].map(id => 200 - res.hp(id))).toEqual([0, 46, 0]);
+  });
+});

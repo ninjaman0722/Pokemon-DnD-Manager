@@ -76,3 +76,14 @@ describe('MoveForge Template', () => {
   });
 });
 
+describe('MoveForge target (GAPS B3)', () => {
+  it('a Target select saves the PokéAPI target id the battle reads (Earthquake-style spread)', async () => {
+    render(<MoveForge campaignId="camp123" />);
+    const target = screen.getByLabelText('Target') as HTMLSelectElement;
+    expect(target.value).toBe('selected-pokemon');
+    fireEvent.change(target, { target: { value: 'all-other-pokemon' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save to Campaign/i }));
+    await waitFor(() => expect(saveCustom).toHaveBeenCalledWith('camp123', 'moves', expect.objectContaining({ target: 'all-other-pokemon' })));
+    useDialogStore.getState().close(null);
+  });
+});

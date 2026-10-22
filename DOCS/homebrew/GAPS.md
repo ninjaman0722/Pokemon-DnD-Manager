@@ -149,6 +149,9 @@ traced by reading the code. Tiers:
   - A rules test for the `active_perks` write.
 
 ### B2. Custom types are second-class
+- **FIXED b771382:** Move Forge lists campaign types (no "Cosmic (Example)"); Type Forge matchups list official +
+  campaign types and immunities list every status; `getTypeMultiplier` compares through `registryKey`. Tests:
+  `CustomTypes.test.tsx`, `HomebrewE2E.test.ts` B2.
 - **What happens:**
   - Move Forge lists the 18 official types plus a hardcoded placeholder "Cosmic (Example)" (`MoveForge.tsx:19-22,
     :236-239`). A DM cannot give a move a custom type, except by editing data.
