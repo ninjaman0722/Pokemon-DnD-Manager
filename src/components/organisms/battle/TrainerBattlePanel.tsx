@@ -277,8 +277,8 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
             </div>
           </div>
 
-          {/* Sprite Panel */}
-          <div className="h-32 bg-[var(--bg-surface)] rounded-control flex items-center justify-center border border-[var(--border-subtle)] relative overflow-hidden">
+          {/* Sprite Panel: the bottom 44px (pb-11) is reserved for the Targeted / queued-action bar, so the bar never covers the sprite and the card keeps one height */}
+          <div className="h-44 pb-11 bg-[var(--bg-surface)] rounded-control flex items-center justify-center border border-[var(--border-subtle)] relative overflow-hidden">
             <Sprite
               url={combatant.sprite_url}
               name={combatant.name}
