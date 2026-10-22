@@ -13,6 +13,7 @@ import { showAlert, showConfirm, showPrompt } from '../store/zustand/useDialogSt
 import { useAuthStore } from '../store/zustand/useAuthStore';
 import { Checkbox } from '../components/atoms/Checkbox';
 import { PageHeader, SectionHeader } from '../components/molecules/PageHeader';
+import { CopyLinkButton } from '../components/common/CopyLinkButton';
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
@@ -193,9 +194,12 @@ const Home: React.FC = () => {
 
                 {idChip('ID', campaign.id, 'Copy Campaign ID')}
 
-                <Button variant="action" fullWidth className="mt-auto" onClick={() => navigate(`/dm/manager?campaignId=${campaign.id}`)}>
-                  Enter Campaign
-                </Button>
+                <div className="mt-auto flex flex-col gap-2">
+                  <CopyLinkButton path={`/join/${campaign.id}`} label="Copy invite link" toastMessage="Invite link copied" fullWidth />
+                  <Button variant="action" fullWidth onClick={() => navigate(`/dm/manager?campaignId=${campaign.id}`)}>
+                    Enter Campaign
+                  </Button>
+                </div>
               </Card>
             ))}
 

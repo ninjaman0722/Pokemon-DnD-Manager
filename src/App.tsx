@@ -7,7 +7,7 @@ import BattleSetup from './pages/BattleSetup';
 import DMBattlePage from './pages/DMBattlePage';
 import TrainerBattlePage from './pages/TrainerBattlePage';
 import Login from './pages/Login';
-import ShareDetail from './pages/ShareDetail';
+import JoinCampaign from './pages/JoinCampaign';
 import Settings from './pages/Settings';
 import Compendium from './pages/Compendium';
 import ProtectedRoute from './components/common/ProtectedRoute';
@@ -43,12 +43,12 @@ const App: React.FC = () => {
                 }
               />
 
-              {/* Protected Share/Deep-link Test Route */}
+              {/* Campaign invite link (copied from Home); signed-out users log in and come back */}
               <Route
-                path="/share/:id"
+                path="/join/:campaignId"
                 element={
                   <ProtectedRoute>
-                    <ShareDetail />
+                    <JoinCampaign />
                   </ProtectedRoute>
                 }
               />

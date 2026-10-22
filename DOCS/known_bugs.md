@@ -891,7 +891,7 @@ Only `PCBoxGrid`, `PokemonCombatCard`, and `InterceptModal` have tests. **10 out
 *   [ ] `HomebrewEngine.tsx`
 *   [ ] `Settings.tsx`
 *   [ ] `Login.tsx`
-*   [ ] `ShareDetail.tsx`
+*   [x] `ShareDetail.tsx` (deleted; replaced by `JoinCampaign.tsx`, tested)
 
 ##### H. Homebrew Templates (`src/components/templates/homebrew/`)
 **100% of custom builder panels have 0% test coverage**:
@@ -904,7 +904,7 @@ Only `PCBoxGrid`, `PokemonCombatCard`, and `InterceptModal` have tests. **10 out
 ##### I. Shared/Common UI Components (`src/components/common/`)
 *   [ ] `ErrorBoundary.tsx`
 *   [ ] `ProtectedRoute.tsx`
-*   [ ] `ShareButton.tsx`
+*   [x] `ShareButton.tsx` (now `CopyLinkButton.tsx`, tested)
 
 ##### J. Core Firebase Integration & Root Components
 *   [ ] `firebase/db.ts` (Core database operations)
