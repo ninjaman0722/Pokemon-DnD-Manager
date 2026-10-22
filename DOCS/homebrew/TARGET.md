@@ -344,3 +344,11 @@ These are the choices this design had to assume. The recommendation comes first 
    - moving registries and rule params from names to ids.
 
    This touches saved Firestore data. Run it as a one-time migration with an alias map, or read both shapes forever?
+
+## Decisions (Kendon, 2026-10-22)
+1. **Official entries can be overridden partially, campaign-wide.** An override stores only the fields the DM changed; every other field stays official. If the official data changes later, the untouched fields follow it.
+2. **Trainer Skills: undecided.** They could become classes, races, bonuses or similar; Kendon will flesh this out later. For now keep them as rule carriers on the trainer, without committing to a class or tree structure.
+3. **Players see homebrew once they've discovered it.** An entry appears in their compendium after they've encountered it, and the DM can override this per entry (listed or hidden).
+4. **Bans stop picking and learning only.** A Pokémon that already knows a banned move can still use it in battle.
+5. **Campaign house rules: YES.** They are a homebrew section of their own, stored as data (for example: no weather, crits ×2, level cap 50). They run through the same rule model, at campaign or battle scope.
+6. Still open: whether homebrew can be shared across campaigns as a DM library, and how saved data moves from names and dex numbers to ids.
