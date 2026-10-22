@@ -65,7 +65,7 @@ export default function ConditionClinic({ campaignId }: { campaignId: string }) 
       customSubtitle={(c) => (c.is_volatile ? 'Volatile' : 'Major')}
       sidebarExtra={<>
         <FieldGroup title="Preview">
-          <div className="flex justify-center items-center gap-3 py-6 bg-[var(--bg-panel)] rounded-control border border-[var(--border-subtle)]">
+          <div className="flex justify-center items-center gap-3 p-4 bg-[var(--bg-panel)] rounded-control border border-[var(--border-subtle)]">
             <Typography component="span" className="inline-flex items-center h-5 px-2 rounded-chip text-label tracking-normal text-[var(--color-on-type)]"
               style={{ backgroundColor: condition.color_hex }}>
               {condition.abbreviation || 'CST'}

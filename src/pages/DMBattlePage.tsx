@@ -472,7 +472,7 @@ export default function DMBattlePage() {
     <div className="flex flex-col h-[calc(100dvh-4.0625rem)] bg-[var(--bg-surface)] text-[var(--text-core)] overflow-hidden">
       
       {/* 1. FIELD DASHBOARD (TOP BAR): it wraps on phones instead of overlapping (selects, then round + resolve). */}
-      <div className="bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] flex flex-wrap items-center gap-2 px-3 sm:px-4 py-2 shrink-0 relative z-20">
+      <div className="bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] flex flex-wrap items-center gap-2 px-3 py-2.5 shrink-0 relative z-20">
         <FieldControls session={session} allWeather={allWeather} allTerrain={allTerrain} allRooms={allRooms} onChange={handleGlobalStateChange} />
 
         <Button
@@ -492,7 +492,7 @@ export default function DMBattlePage() {
       <div className="flex flex-col lg:flex-row flex-1 overflow-hidden relative">
 
         {/* 2. THE ACTIVE BATTLEFIELD (CENTER STAGE) */}
-        <div className="flex-1 min-h-0 flex flex-col lg:h-full bg-[var(--bg-surface)] p-3 sm:p-6 overflow-y-auto custom-scrollbar">
+        <div className="flex-1 min-h-0 flex flex-col lg:h-full bg-[var(--bg-surface)] p-4 sm:p-5 overflow-y-auto custom-scrollbar">
 
           <MoveLoadError failed={failedMoves} onRetry={retryMoves} />
 
@@ -607,7 +607,7 @@ export default function DMBattlePage() {
                       <li key={`timeline-${c.id}`} className="flex items-center gap-1.5 shrink-0">
                         {i > 0 && <ChevronRight size={14} className="text-[var(--text-subtle)]" aria-hidden="true" />}
                         <div
-                          className={`flex items-center gap-1.5 h-9 pl-1 pr-2.5 rounded-control border bg-[var(--bg-surface)] ${c.side === 'player' ? 'border-[var(--color-primary)]' : 'border-[var(--color-danger)]'}`}
+                          className={`flex items-center gap-1.5 h-9 pl-1 pr-3 rounded-control border bg-[var(--bg-surface)] ${c.side === 'player' ? 'border-[var(--color-primary)]' : 'border-[var(--color-danger)]'}`}
                           title={`${c.name} - Initiative Speed Score: ${session?.turn_order?.find((t: any) => t.id === c.id)?.initiative || 0}`}
                         >
                           <Sprite url={c.sprite_url} name={c.name} isShiny={c.is_shiny} gender={c.gender} sprites={c.sprites} slot="icon" />

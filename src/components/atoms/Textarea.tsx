@@ -28,11 +28,11 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(({
       }}
       slotProps={{
         input: {
-          className: "bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-control text-[var(--text-core)] transition-all font-medium focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 p-2",
+          className: "bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-control text-[var(--text-core)] transition-all font-medium focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 px-3 py-2.5",
         },
         htmlInput: {
           'aria-label': props['aria-label'] || (typeof props.label === 'string' ? props.label : undefined) || props.placeholder || 'Multiline text input',
-          className: "p-2 font-medium placeholder:opacity-40"
+          className: "p-0 font-medium placeholder:opacity-40"
         }
       }}
       className={`border-none ${className}`}

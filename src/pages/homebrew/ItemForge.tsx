@@ -96,7 +96,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
     >
       <FormSection title="Identity">
         <div className="flex flex-col sm:flex-row gap-6 mb-4">
-          <div className="size-24 bg-[var(--bg-surface)] border border-dashed border-[var(--border-subtle)] rounded-control flex items-center justify-center overflow-hidden shrink-0 mx-auto sm:mx-0 p-2">
+          <div className="size-24 bg-[var(--bg-surface)] border border-dashed border-[var(--border-subtle)] rounded-control flex items-center justify-center overflow-hidden shrink-0 mx-auto sm:mx-0 p-3">
             {draft.sprite_url ? (
               <ItemSprite url={draft.sprite_url} id={draft.id} name={draft.name} size="lg" className="scale-150 object-contain" />
             ) : (

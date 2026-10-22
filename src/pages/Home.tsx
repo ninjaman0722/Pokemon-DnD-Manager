@@ -146,7 +146,7 @@ const Home: React.FC = () => {
 
   // A copyable ID (mono: it is typed or pasted back somewhere), 44px copy button.
   const idChip = (label: string, value: string, copyLabel: string) => (
-    <div className="flex items-center gap-1 min-w-0 pl-2.5 rounded-control bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+    <div className="flex items-center gap-1 min-w-0 pl-3 rounded-control bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
       <Typography component="span" className="text-meta text-[var(--text-subtle)] shrink-0">{label}</Typography>
       <Typography component="span" className="font-mono text-meta text-[var(--text-core)] truncate" title={value}>{value}</Typography>
       <Button variant="ghost" aria-label={copyLabel} title={copyLabel} onClick={(e) => { e.stopPropagation(); handleCopyId(value); }} className="w-11 min-w-11 h-11 p-0 shrink-0">

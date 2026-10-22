@@ -227,7 +227,7 @@ const TrainerBattlePage: React.FC = () => {
       )}
 
       {/* Top Header */}
-      <header className="bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] py-2 px-4 sticky top-0 z-40 flex justify-between items-center">
+      <header className="bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] py-2.5 px-3 sticky top-0 z-40 flex justify-between items-center">
         <div>
           <Typography component="h1" className="text-section text-[var(--text-core)]">
             {campaign?.name || "Campaign"}

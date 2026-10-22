@@ -72,7 +72,7 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 	return (
 		<Card padding="none" className="flex flex-col h-full overflow-hidden">
 			{/* Pocket Navigation */}
-			<div role="group" aria-label="Bag pockets" className="flex gap-1 p-2 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] overflow-x-auto scrollbar-none">
+			<div role="group" aria-label="Bag pockets" className="flex gap-1 p-3 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] overflow-x-auto scrollbar-none">
 				{pockets.map((pocket) => {
 					// Fallback to IconOther if the mapped icon doesn't exist for the dynamically fetched pocket
 					const mappedName = pocket === 'machines' ? 'TMs' :

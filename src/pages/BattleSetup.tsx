@@ -197,7 +197,7 @@ const BattleSetup: React.FC = () => {
   return (
     <div className="min-h-[100dvh] flex flex-col">
       
-      <header className="bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] px-4 py-4 sm:px-6">
+      <header className="bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] p-4 sm:p-5">
         <PageHeader
           className="max-w-5xl mx-auto !mb-0 !items-center"
           title="Encounter setup"

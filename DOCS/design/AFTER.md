@@ -87,4 +87,40 @@ The 11 files left are surfaces no rollout page owned: `TurnResolutionModal` (33)
 ## What's still uneven
 - Paddings (note 3): a long tail of row/header paddings. Worth a `Row` molecule if Kendon notices it.
 - `TurnResolutionModal` and `InterceptModal` (56 ratchet hits between them) were never part of a rollout page.
-- `Login` (signed-out) wasn't re-censused: the headless session can't sign out without losing its login.
+- `Login` (signed-out) wasn't re-censused: the headless session can't sign out without losing its login. (Done in the final
+  pass below from a separate never-signed-in session; screenshots in `screens/rollout/login/`.)
+
+## Final pass (2026-10-22)
+
+Re-run on the same 54 captures with the same script and aggregator (dumps in `raw-final/`, numbers in
+`census-final.json`), after the four leftover pages, the sprite-scale fix and a padding pass.
+
+| Category | Before | After rollout | Final |
+|---|---|---|---|
+| Surface signatures | 111 | 83 | 82 |
+| Surface paddings | 21 | 19 | **12** |
+| Distinct shadows on surfaces | 11 | 5 | **3** (none, the overlay shadow, a transparent MUI reset) |
+| Surface radii | 10 | 9 | 8 (4 tokens + 0px + the modal's top corners, MUI Paper 4px, an input root 8px) |
+| Surface backgrounds | 22 | 8 | 7 |
+| Backdrop blurs | 4 | 3 | **2** (none, the modal scrim) |
+| Rendered Pokémon sprite sizes | 11 | 8 incl. 185 (1.93×) | 8, **all whole-number scales**: icon 40, 96 / 192 / 288 / 384, plus 57 / 59 / 67 (PC-box cells at 390, below 1× by design) |
+| Design-token ratchet | 861 | 85 | **8** (in 5 files) |
+
+**Paddings, final 12:** the card steps 0 / 12 / 16 / 20 cover 65 of 82 surfaces; the row step 10×12 (7) and 0×12 for
+44px rows whose height comes from `min-h-11` (4). The rest are one each: the segmented-control track (4px), a page's
+bottom spacing (0 0 48), the turn-order chip (0 12 0 4, the sprite sits flush left), the detail panel header (0 20 =
+the panel step, horizontal only), the copyable-ID chip (pl-3, the copy button fills the right), and the player summary's
+tab strip (0 16).
+
+Fixed in the pass: atoms first (Input 14px → 12px sides; Textarea's double 8px → the row step; NumberInput lost its
+`shadow-sm`; MoveRow 8 → 10px rows), then the bag pocket bar (8 → 12), Battle Setup's header (16×24 → 16/20 panel
+step), the DM battle toolbar and the player page header (8×16 → the 10×12 row step), the DM battle body (12/24 → 16/20),
+Add Pokémon result rows (4 4 4 12 → 0 12 on a 44px row), the Condition Clinic preview (24×0 → 16), the Item Forge
+sprite well (8 → 12), the turn-order chip and the copy chip (10 → 12).
+
+**Sprite scale (was note 8):** the 185px foe sprites were `TrainerBattlePanel`'s carousel putting
+`transform: scale(1 - distance × 0.12)` on every card; that transform is gone (cards still fade). The `Sprite` atom
+now warns in dev when its rendered scale isn't a whole number.
+
+Ratchet hits left (8 in 5 files): `ErrorBoundary` (2), `SessionLoadError` (2), `ConditionToggle` (2), `MoveLoadError`
+(1), `TrainerProfileHeader` (1).

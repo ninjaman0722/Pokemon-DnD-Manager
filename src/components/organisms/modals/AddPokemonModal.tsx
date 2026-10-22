@@ -305,7 +305,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                     return (
                       <div
                         key={name}
-                        className="flex justify-between items-center gap-2 min-h-11 pl-3 pr-1 py-1 bg-[var(--bg-surface)]"
+                        className="flex justify-between items-center gap-2 min-h-11 px-3 bg-[var(--bg-surface)]"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <Typography component="span" className={`text-body font-semibold truncate ${isBlocked ? 'text-[var(--text-subtle)]' : 'text-[var(--text-core)]'}`}>

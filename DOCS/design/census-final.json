@@ -1,0 +1,99 @@
+{
+ "method": "raw-final/: same CENSUS_JS, same 54 captures (DM + player, 1280 + 390, nord dim) as census-after.json, re-run 2026-10-22 after the leftover pages, the sprite-scale fix and the padding pass. Aggregator: dedupe surfaces by tag + first 8 classes, first capture wins.",
+ "surfaces": {
+  "before": {
+   "signatures": 111,
+   "padding": 21,
+   "shadow": 11,
+   "radius": 10,
+   "borderW": 9,
+   "bg": 22,
+   "backdrop": 4
+  },
+  "after_rollout": {
+   "signatures": 83,
+   "padding": 19,
+   "shadow": 5,
+   "radius": 9,
+   "borderW": 6,
+   "bg": 8,
+   "backdrop": 3
+  },
+  "final": {
+   "signatures": 82,
+   "padding": 12,
+   "shadow": 3,
+   "radius": 8,
+   "borderW": 6,
+   "bg": 7,
+   "backdrop": 2
+  }
+ },
+ "final_padding_top": [
+  [
+   "0px",
+   33
+  ],
+  [
+   "16px",
+   13
+  ],
+  [
+   "12px",
+   12
+  ],
+  [
+   "20px",
+   7
+  ],
+  [
+   "10px 12px",
+   7
+  ],
+  [
+   "0px 12px",
+   4
+  ],
+  [
+   "4px",
+   1
+  ],
+  [
+   "0px 0px 48px",
+   1
+  ],
+  [
+   "0px 12px 0px 4px",
+   1
+  ],
+  [
+   "0px 20px",
+   1
+  ],
+  [
+   "0px 0px 0px 12px",
+   1
+  ],
+  [
+   "0px 16px",
+   1
+  ]
+ ],
+ "sprites_final": [
+  40,
+  57,
+  59,
+  67,
+  96,
+  192,
+  288,
+  384
+ ],
+ "buttons_final": {
+  "h": 9,
+  "radius": 4,
+  "size": 6,
+  "shadow": 1,
+  "family": 1
+ }
+}

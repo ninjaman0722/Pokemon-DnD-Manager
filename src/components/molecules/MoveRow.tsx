@@ -42,7 +42,7 @@ const moveMeta = (m: NonNullable<MoveRowProps['moveData']>) => {
  * A row is at least 44px tall and the same in the summary panel, editor and battle menus.
  */
 export const MoveRow: React.FC<MoveRowProps> = ({ moveId, moveData, currentPp, onClick, disabled = false, note, failed = false, title, 'data-testid': testId = 'move-row', className = '' }) => {
-  const base = `flex items-center gap-3 w-full min-h-14 px-3 py-2 rounded-control border text-left ${className}`;
+  const base = `flex items-center gap-3 w-full min-h-14 px-3 py-2.5 rounded-control border text-left ${className}`;
   if (!moveId) {
     const Empty = onClick ? 'button' : 'div';
     return (
