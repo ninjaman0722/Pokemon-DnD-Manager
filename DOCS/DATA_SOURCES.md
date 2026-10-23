@@ -21,6 +21,22 @@ Magearna-Mega, Tatsugiri-Curly-Mega). Some list no ability (Zygarde, Magearna, T
 Electric Surge) and Zygarde-Mega has no `front_default` sprite: by the data rule the ability comes from PS where PS
 has the form (transformations.ts already does this per field), and a missing sprite shows the fallback.
 
+Checked 2026-10-23 against live PokéAPI REST:
+- **No ability in PokéAPI** (`abilities: []`): Zygarde-Mega, Magearna-Mega, Magearna-Original-Mega and the three
+  Tatsugiri Megas. PS fills it (`pokeApi || ps` in `applyTransformation`): Aura Break, Soul-Heart, Soul-Heart, Commander.
+  `scripts/build-ps-data.mjs` used to keep only formes starting with Mega/Primal, so Tatsugiri's `Curly-Mega` /
+  `Droopy-Mega` / `Stretchy-Mega`, Magearna's `Original-Mega` and Meowstic's `M-Mega` / `F-Mega` were missing from
+  `psPokedex.json` and got no ability at all; it now keeps `-Mega` formes too (106 -> 112 forms). Meowstic's Megas have
+  Trace in PokéAPI, so PokéAPI's wins there. Pinned in `MegaEvolution.test.ts`.
+- **Zygarde-Mega sprite:** PokéAPI's `sprites.front_default` is null and `sprites/pokemon/10301.png` is a 404 in the
+  PokeAPI/sprites repo. The only Zygarde-Mega images PokéAPI lists are HOME renders, official artwork and Legends Z-A
+  model sprites (`versions/generation-ix/legends-za`, .webp), none of them classic pixel art (DOCS/design/SYSTEM.md
+  section 7), so none is used: a Mega Zygarde keeps showing the base Zygarde sprite (fetchFormData stores
+  `sprite_url: ''`, applyTransformation keeps the current sprite). Re-check when PokeAPI/sprites adds a 10301.png.
+- PS marks the Z-A Mega Stones (Zygardite, Magearnite, Tatsugirinite...) `isNonstandard: "Future"`, which
+  build-ps-data skips, so these Megas are not in the official transformation table; they work through a species'
+  own `transformations` (Pokédex editor).
+
 ## Audit
 
 | Field | Where it is read | Source before | PokéAPI has it | Action / source now |
@@ -37,7 +53,7 @@ has the form (transformations.ts already does this per field), and a missing spr
 | Move target for picking targets | battleSetup `getTargetOptions` (move.target) | PokéAPI | y | none |
 | Move target for behaviour (hits the user's side, foe side, called move aims at self) | TurnMoveExecutor, immunity.ts, priorityCrit.ts, conditions `check_move_target` | PS target first, PokéAPI mapped as fallback | coarser (`user-and-allies` = PS allyTeam / allies / allySide; `selected-pokemon` = PS normal / any) | kept PS: it is the detail PokéAPI lacks |
 | Called move the Pokémon doesn't know (Metronome, Copycat, Assist from a foe) | movePreparation.ts `psMoveDetails` | known / teammate's PokéAPI details, else PS | y, but any of ~900 moves, can't be prefetched | kept: PokéAPI when the Pokémon or a teammate has it loaded, PS otherwise |
-| Mega / Primal / Crowned / Ultra Burst / Terapagos form: stats, types, ability, weight, sprite | transformations.ts `applyTransformation` | PS (`psPokedex.json` forms) **first**; prefetched PokéAPI data only for the sprite | y (97 of 106 forms) | **changed**: PokéAPI from `form_stats` (prefetched with `fetchFormData`) per field, PS only when PokéAPI has none: the Ogerpon Tera forms, and the ability of Heatran / Darkrai / Zygarde / Magearna / Zeraora-Mega (PokéAPI lists none) |
+| Mega / Primal / Crowned / Ultra Burst / Terapagos form: stats, types, ability, weight, sprite | transformations.ts `applyTransformation` | PS (`psPokedex.json` forms) **first**; prefetched PokéAPI data only for the sprite | y (97 of 106 forms; 112 since the Z-A `-Mega` formes) | **changed**: PokéAPI from `form_stats` (prefetched with `fetchFormData`) per field, PS only when PokéAPI has none: the Ogerpon Tera forms, and the ability of Heatran / Darkrai / Zygarde / Magearna / Magearna-Original / Tatsugiri / Zeraora-Mega (PokéAPI lists none) |
 | Moves a form swaps in (Crowned Iron Head -> Behemoth Blade / Bash) | transformations.ts | PS | y | **changed**: prefetched PokéAPI move data in `form_stats[form].moves`, PS fallback (PS name kept for the key style) |
 | Rule-driven form changes (Tera Shift, Disguise, Zero to Hero, homebrew) | formChange.ts `applyFormChange` | prefetched form (PokéAPI) else PS form, all-or-nothing | y | per-field `form_stats ?? PS` (same result today) |
 | Weight of a species with no prefetched form | formChange.ts `speciesWeight` | PS `weights` | y | kept as last fallback (instances carry PokéAPI weight from creation) |

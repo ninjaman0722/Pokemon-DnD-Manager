@@ -85,6 +85,19 @@ describe('Mega Evolution (PS sim/battle-actions.ts canMegaEvo / runMegaEvo; sim/
     const noAbility = turn([beedrill({ form_stats: { 'beedrill-mega': { ...api, ability_id: '' } } }), mon('f', 'opponent')], { b: act('Splash', 'b', { transform: true }), f: act('Splash', 'f') })('b');
     expect([noAbility.ability_id, noAbility.base_stats.attack]).toEqual(['adaptability', 151]);
   });
+  // Legends Z-A Megas PokéAPI lists no ability for (DATA_SOURCES "Snapshots"): PS's pokedex.ts fills it. Tatsugiri's
+  // and Magearna-Original's formes are 'Curly-Mega' / 'Original-Mega', which build-ps-data used to skip.
+  it.each([
+    ['zygarde', 'zygarde-mega', 'aura-break'], ['magearna', 'magearna-mega', 'soul-heart'], ['magearna-original', 'magearna-original-mega', 'soul-heart'],
+    ['tatsugiri-curly', 'tatsugiri-curly-mega', 'commander'], ['tatsugiri-droopy', 'tatsugiri-droopy-mega', 'commander'],
+    ['tatsugiri-stretchy', 'tatsugiri-stretchy-mega', 'commander'],
+  ])('data source rule: %s -> %s with no PokéAPI ability takes PS\'s (%s); PokéAPI stats still win', (species, into, ability) => {
+    const api = { base_stats: base(123), types: ['dragon'], ability_id: '', weight: 30, sprite_url: '' };
+    const c = mon('z', 'player', { name: species, species_id: species, ability_id: 'none', held_item_id: 'z-stone', has_key_stone: true,
+      transformations: [{ kind: 'mega', label: 'Mega Evolve', item: 'z-stone', into }], form_stats: { [into]: api } });
+    const z = turn([c, mon('f', 'opponent')], { z: act('Splash', 'z', { transform: true }), f: act('Splash', 'f') }, { field_effects: {} })('z');
+    expect([z.species_id, z.ability_id, z.base_stats.speed, z.types]).toEqual([into, ability, 123, ['dragon']]);
+  });
   it('homebrew: a homebrew species with its own Mega form and stone (form data prefetched into form_stats)', () => {
     const pyro = mon('p', 'player', {
       name: 'Pyrofox', species_id: 'pyrofox', types: ['fire'], ability_id: 'blaze', weight: 12, held_item_id: 'pyrofoxite', has_key_stone: true,
