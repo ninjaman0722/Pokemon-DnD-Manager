@@ -1,6 +1,9 @@
 import { ENGINE_PROPERTY_ACTIONS } from './propertyActions';
 import { numberOps } from './ruleBasics';
 
+/** The entity kinds a rule parameter can name (`type: 'ref'`). */
+export type RefKind = 'status' | 'weather' | 'terrain' | 'room' | 'side_condition' | 'hazard' | 'item' | 'ability' | 'type' | 'species' | 'move' | 'skill';
+
 interface OptionDef {
   id: string;
   label: string;
@@ -9,9 +12,11 @@ interface OptionDef {
 interface ParameterDef {
   id: string;
   label: string;
-  type: 'select' | 'target_selector' | 'number' | 'string' | 'dynamic_string' | 'type_selector' | 'dynamic_list' | 'boolean';
+  type: 'select' | 'target_selector' | 'number' | 'string' | 'dynamic_string' | 'type_selector' | 'dynamic_list' | 'boolean' | 'ref';
   options?: string[];
-  list_source?: 'weather' | 'status' | 'type' | 'item' | 'hazard' | 'move_category' | 'terrain';
+  list_source?: 'move_category';
+  /** A `ref` parameter names an entity: the builder shows a picker (search by name) and stores its id (IDS_PLAN phase 2). */
+  ref_kind?: RefKind;
   min?: number;
   max?: number;
   step?: number;
@@ -107,7 +112,7 @@ const ENGINE_EVENTS = [
   { id: 'on_update', label: 'As Soon As Its Conditions Hold (checked after every action; status berries)' },
   { id: 'on_turn_end', label: 'On Turn End', parameters: [{ id: 'residual_order', label: 'Order Slot (PS onResidualOrder: weather 1, Leftovers 5, Leech Seed 8, poison 9, burn 10, binding 13, Speed Boost 28; empty = last)', type: 'number', min: 1, max: 30 }, { id: 'residual_sub', label: 'Sub-Order (within the slot, after speed)', type: 'number', min: 0, max: 20 }] },
   { id: 'on_enter_field', label: 'On Enter Field' },
-  { id: 'on_side_condition_start', label: 'When a Side Condition Starts on Its Side (Wind Rider)', parameters: [{ id: 'condition', label: 'Side Condition (empty: any)', type: 'string', placeholder: 'e.g. Tailwind' }] },
+  { id: 'on_side_condition_start', label: 'When a Side Condition Starts on Its Side (Wind Rider)', parameters: [{ id: 'condition', label: 'Side Condition (empty: any)', type: 'ref', ref_kind: 'side_condition', placeholder: 'e.g. Tailwind' }] },
   { id: 'on_attack_hit', label: 'On Attack Hit', parameters: [{ id: 'move_type', label: 'Move Category', type: 'dynamic_list', list_source: 'move_category' }, { id: 'owner', label: 'Whose Rule (Attacker: when it hits; Target: when it is hit)', type: 'select', options: ['Attacker', 'Target'] }] },
   { id: 'on_try_hit', label: "Just Before the User's Move Hits a Target (Brick Break breaking screens)" },
   { id: 'on_after_move', label: "After the User's Move Hits (once per move; damage = the move's total)" },
@@ -144,18 +149,18 @@ const target = { id: 'target', label: 'Entity', type: 'target_selector' };
 const isOp = { id: 'operator', label: 'Is', type: 'select', options: ['Equal To', 'Not Equal To'] };
 
 const ENGINE_CONDITIONS = [
-  { id: 'check_type', label: 'Entity Type Is', parameters: [target, isOp, { id: 'type_value', label: 'Type', type: 'dynamic_list', list_source: 'type' }] },
-  { id: 'check_weather', label: 'Current Weather Is (as the Pokémon feels it: Utility Umbrella hides sun and rain)', parameters: [{ id: 'target', label: 'Whose', type: 'select', options: ['self', 'target', 'field'], default: 'self' }, { id: 'operator', label: 'Is', type: 'select', options: ['Equal To', 'Not Equal To', 'Exactly', 'Not Exactly'] }, { id: 'weather_value', label: 'Weather (Equal To includes weathers that count as it)', type: 'dynamic_list', list_source: 'weather' }] },
-  { id: 'check_status', label: 'Entity Has Status', parameters: [target, { id: 'operator', label: 'Has', type: 'select', options: ['Any Status', 'No Status', 'Specific Status', 'Not Equal To'] }, { id: 'status_value', label: 'Status', type: 'dynamic_list', list_source: 'status', depends_on: { field: 'operator', value: 'Specific Status' } }] },
+  { id: 'check_type', label: 'Entity Type Is', parameters: [target, isOp, { id: 'type_value', label: 'Type', type: 'ref', ref_kind: 'type' }] },
+  { id: 'check_weather', label: 'Current Weather Is (as the Pokémon feels it: Utility Umbrella hides sun and rain)', parameters: [{ id: 'target', label: 'Whose', type: 'select', options: ['self', 'target', 'field'], default: 'self' }, { id: 'operator', label: 'Is', type: 'select', options: ['Equal To', 'Not Equal To', 'Exactly', 'Not Exactly'] }, { id: 'weather_value', label: 'Weather (Equal To includes weathers that count as it)', type: 'ref', ref_kind: 'weather' }] },
+  { id: 'check_status', label: 'Entity Has Status', parameters: [target, { id: 'operator', label: 'Has', type: 'select', options: ['Any Status', 'No Status', 'Specific Status', 'Not Equal To'] }, { id: 'status_value', label: 'Status', type: 'ref', ref_kind: 'status', depends_on: { field: 'operator', value: 'Specific Status' } }] },
   { id: 'check_hp_percent', label: 'Entity HP % Is', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'threshold', label: 'Percent', type: 'number', min: 0, max: 100, default: 100 }] },
   { id: 'check_stat_stage', label: 'Entity Stat Stage Is', parameters: [target, { id: 'stat', label: 'Stat', type: 'select', options: ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed', 'Accuracy', 'Evasion', 'Any'] }, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'stage', label: 'Stage', type: 'number', min: -6, max: 6, default: 0 }] },
-  { id: 'check_terrain', label: 'Current Terrain Is', parameters: [isOp, { id: 'value', label: 'Terrain', type: 'dynamic_list', list_source: 'terrain' }] },
+  { id: 'check_terrain', label: 'Current Terrain Is', parameters: [isOp, { id: 'value', label: 'Terrain', type: 'ref', ref_kind: 'terrain' }] },
   { id: 'check_attacker_is_ally', label: 'Attacker is Ally of User', parameters: [isOp] },
-  { id: 'check_held_item', label: 'Entity Holds Item', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: ['Any Item', 'No Item', 'Specific Item', 'Lost Its Item', 'A Berry', 'No Berry', 'Used Up a Berry'] }, { id: 'item_name', label: 'Item Name', type: 'dynamic_list', list_source: 'item', depends_on: { field: 'operator', value: 'Specific Item' } }] },
+  { id: 'check_held_item', label: 'Entity Holds Item', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: ['Any Item', 'No Item', 'Specific Item', 'Lost Its Item', 'A Berry', 'No Berry', 'Used Up a Berry'] }, { id: 'item_name', label: 'Item Name', type: 'ref', ref_kind: 'item', depends_on: { field: 'operator', value: 'Specific Item' } }] },
   { id: 'check_move_category', label: 'Move Category Is', parameters: [isOp, { id: 'value', label: 'Category', type: 'dynamic_list', list_source: 'move_category' }] },
-  { id: 'check_move_type', label: 'Move Type Is', parameters: [isOp, { id: 'value', label: 'Type', type: 'dynamic_list', list_source: 'type' }] },
-  { id: 'check_side_condition', label: 'Side Condition Is on the Entity\'s Side (Tailwind)', parameters: [target, { id: 'condition', label: 'Side Condition', type: 'string', placeholder: 'e.g. Tailwind' }, { id: 'operator', label: 'Operator', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
-  { id: 'check_hazard', label: 'Hazard Is on the Entity\'s Side', parameters: [target, { id: 'hazard_type', label: 'Hazard', type: 'dynamic_list', list_source: 'hazard' }, { id: 'operator', label: 'Layers', type: 'select', options: numberOps }, { id: 'layers', label: 'Layer Count (empty: any)', type: 'number', min: 1, max: 9 }] },
+  { id: 'check_move_type', label: 'Move Type Is', parameters: [isOp, { id: 'value', label: 'Type', type: 'ref', ref_kind: 'type' }] },
+  { id: 'check_side_condition', label: 'Side Condition Is on the Entity\'s Side (Tailwind)', parameters: [target, { id: 'condition', label: 'Side Condition', type: 'ref', ref_kind: 'side_condition', placeholder: 'e.g. Tailwind' }, { id: 'operator', label: 'Operator', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
+  { id: 'check_hazard', label: 'Hazard Is on the Entity\'s Side', parameters: [target, { id: 'hazard_type', label: 'Hazard', type: 'ref', ref_kind: 'hazard' }, { id: 'operator', label: 'Layers', type: 'select', options: numberOps }, { id: 'layers', label: 'Layer Count (empty: any)', type: 'number', min: 1, max: 9 }] },
   { id: 'check_stat_comparison', label: 'Compare Stats', parameters: [{ id: 'target_a', label: 'Entity A', type: 'target_selector' }, { id: 'stat_a', label: 'Stat', type: 'select', options: ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'] }, { id: 'operator', label: 'Is', type: 'select', options: ['Greater Than', 'Less Than', 'Equal To'] }, { id: 'target_b', label: 'Entity B', type: 'target_selector' }] },
   {
     id: 'check_move_flag',
@@ -172,7 +177,7 @@ const ENGINE_CONDITIONS = [
   { id: 'check_is_attacker', label: 'User is Attacker', parameters: [] },
   { id: 'check_is_target', label: 'User is Target / Defender', parameters: [] },
   { id: 'check_turns_on_field', label: 'User Turns on Field Is', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'turns', label: 'Turns', type: 'number', default: 0 }] },
-  { id: 'check_species', label: 'Entity Species Is', parameters: [target, isOp, { id: 'species_id', label: 'Species ID', type: 'string', placeholder: 'e.g. pikachu' }, { id: 'include_forms', label: 'Include Its Forms (e.g. marowak-alola)', type: 'select', options: ['false', 'true'] }, { id: 'via_status', label: 'Instead: Who Gave It This Status (Commanded -> its Tatsugiri)', type: 'string', placeholder: 'e.g. Commanded' }] },
+  { id: 'check_species', label: 'Entity Species Is', parameters: [target, isOp, { id: 'species_id', label: 'Species ID', type: 'ref', ref_kind: 'species', placeholder: 'e.g. pikachu' }, { id: 'include_forms', label: 'Include Its Forms (e.g. marowak-alola)', type: 'select', options: ['false', 'true'] }, { id: 'via_status', label: 'Instead: Who Gave It This Status (Commanded -> its Tatsugiri)', type: 'string', placeholder: 'e.g. Commanded' }] },
   { id: 'check_nature_lowers', label: "Entity's Nature Lowers Stat (Figy / Wiki / Mago / Aguav / Iapapa)", parameters: [target, isOp, { id: 'stat', label: 'Stat', type: 'select', options: ['attack', 'defense', 'special-attack', 'special-defense', 'speed'] }] },
   { id: 'check_form', label: 'Entity Is In Form (species ends with)', parameters: [target, isOp, { id: 'form_suffix', label: 'Form Suffix', type: 'string', placeholder: 'e.g. -busted' }, { id: 'via_status', label: 'Instead: Who Gave It This Status (Commanded -> its Tatsugiri)', type: 'string', placeholder: 'e.g. Commanded' }] },
   { id: 'check_move_action', label: 'Move Executes Action', parameters: [{ id: 'operator', label: 'Has Action', type: 'select', options: ['Equal To', 'Not Equal To'] }, { id: 'action_id', label: 'Action ID', type: 'string', placeholder: 'e.g. deal_damage' }] },
@@ -186,7 +191,7 @@ const ENGINE_CONDITIONS = [
   { id: 'check_pending_move', label: 'Entity Still Has a Move Queued This Turn (Sucker Punch: Attacking; Upper Hand: priority above 0.1)', parameters: [target, { id: 'operator', label: 'Is', type: 'select', options: ['Equal To', 'Not Equal To'] }, { id: 'category', label: 'Move Kind', type: 'select', options: ['Any', 'Attacking'], default: 'Attacking' }, { id: 'min_priority', label: 'Priority Above (empty: any)', type: 'number' }] },
   { id: 'check_species_tag', label: 'Species Has a Tag (PS: ultrabeast, mythical, restrictedlegendary, sublegendary, paradox; homebrew `tags`)', parameters: [{ id: 'target', label: 'Who', type: 'select', options: ['self', 'target', 'attacker'], default: 'self' }, isOp, { id: 'tag', label: 'Tag', type: 'string', placeholder: 'e.g. ultrabeast' }] },
   { id: 'check_nfe', label: 'Pokémon Can Still Evolve (Eviolite; PS species.nfe, homebrew `nfe: true`)', parameters: [{ id: 'target', label: 'Who', type: 'select', options: ['self', 'target', 'attacker'], default: 'self' }, isOp] },
-  { id: 'check_room', label: 'Current Room Is (Trick Room, Magic Room, Wonder Room)', parameters: [isOp, { id: 'value', label: 'Room', type: 'string', placeholder: 'Trick Room' }] },
+  { id: 'check_room', label: 'Current Room Is (Trick Room, Magic Room, Wonder Room)', parameters: [isOp, { id: 'value', label: 'Room', type: 'ref', ref_kind: 'room', placeholder: 'Trick Room' }] },
   { id: 'check_turn_move', label: 'A Move Used Earlier This Turn (Fusion Bolt: the last successful one; Round: any)', parameters: [{ id: 'move', label: 'Move(s), comma-separated', type: 'string' }, { id: 'which', label: 'Which', type: 'select', options: ['Last Successful', 'Any Earlier'], default: 'Last Successful' }, { id: 'operator', label: 'Operator', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_type_effectiveness', label: 'Move Type Effectiveness Is', parameters: [{ id: 'operator', label: 'Effectiveness', type: 'select', options: ['Super Effective', 'Not Very Effective', 'Immune', 'Normal Effectiveness'] }] },
   { id: 'check_critical', label: 'Hit is Critical', parameters: [isOp] },
@@ -201,7 +206,7 @@ const ENGINE_CONDITIONS = [
       { id: 'override_key', label: 'DM Override Key', type: 'string', placeholder: 'e.g. effect_chance' }
     ]
   },
-  { id: 'check_move_name', label: 'Move Name Is', parameters: [isOp, { id: 'value', label: 'Move Name', type: 'string', placeholder: 'e.g. King\'s Shield' }] },
+  { id: 'check_move_name', label: 'Move Name Is', parameters: [isOp, { id: 'value', label: 'Move Name', type: 'ref', ref_kind: 'move', placeholder: 'e.g. King\'s Shield' }] },
   { id: 'check_target_is_ally', label: 'Target is Ally of User', parameters: [isOp] },
   { id: 'check_target_is_self', label: 'Target is Self', parameters: [isOp] },
   { id: 'check_damaged_by_target', label: 'User Was Damaged by the Target This Turn (Avalanche)', parameters: [isOp] },
@@ -213,12 +218,12 @@ const ENGINE_CONDITIONS = [
   { id: 'check_same_species', label: 'Same Species As Another Pokémon (Love Ball)', parameters: [{ ...target, default: 'target' }, isOp] },
   { id: 'check_catch_situation', label: 'Poké Ball: the DM Ticks a Situation (Dive Ball: In or On Water; shown as a checkbox in the catch assistant)', parameters: [isOp, { id: 'situation', label: 'Situation', type: 'string', placeholder: 'e.g. Night or Cave' }] },
   { id: 'check_same_gender', label: 'Same Gender As The Target (Rivalry; false if either is genderless)', parameters: [isOp] },
-  { id: 'check_status_value', label: 'A Number On Its Status Is (Stockpile layers; 0 without the status)', parameters: [target, { id: 'status_value', label: 'Status', type: 'string', placeholder: 'Stockpile' }, { id: 'field', label: 'Number', type: 'string', default: 'layers' }, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'value', label: 'Compare To', type: 'number', default: 0 }] },
+  { id: 'check_status_value', label: 'A Number On Its Status Is (Stockpile layers; 0 without the status)', parameters: [target, { id: 'status_value', label: 'Status', type: 'ref', ref_kind: 'status', placeholder: 'Stockpile' }, { id: 'field', label: 'Number', type: 'string', default: 'layers' }, { id: 'operator', label: 'Is', type: 'select', options: numberOps }, { id: 'value', label: 'Compare To', type: 'number', default: 0 }] },
   { id: 'check_combatant_field', label: 'Entity Custom Field Is', parameters: [target, { id: 'field', label: 'Field Name', type: 'string', placeholder: 'e.g. disguise_busted' }, { id: 'operator', label: 'Value', type: 'select', options: ['True', 'False', 'Null', 'Not Null', 'Equal To', 'Not Equal To', 'Less Than', 'Greater Than', 'Less Than or Equal To', 'Greater Than or Equal To'] }, { id: 'value', label: 'Compare To', type: 'string' }] },
-  { id: 'check_original_move_type', label: 'Original Move Type Is', parameters: [isOp, { id: 'value', label: 'Type', type: 'dynamic_list', list_source: 'type' }] },
+  { id: 'check_original_move_type', label: 'Original Move Type Is', parameters: [isOp, { id: 'value', label: 'Type', type: 'ref', ref_kind: 'type' }] },
   { id: 'check_move_is_direct_damage', label: 'Move Is Direct Damage', parameters: [isOp] },
   { id: 'check_target_relationship', label: 'Target Relationship is', parameters: [isOp, { id: 'value', label: 'Relationship', type: 'select', options: ['Self', 'Ally', 'Self or Ally'] }] },
-  { id: 'check_ability', label: 'Entity Has Ability', parameters: [target, isOp, { id: 'value', label: 'Ability ID', type: 'dynamic_list', list_source: 'ability' }] }
+  { id: 'check_ability', label: 'Entity Has Ability', parameters: [target, isOp, { id: 'value', label: 'Ability ID', type: 'ref', ref_kind: 'ability' }] }
 ];
 
 // 1. TRIGGER EVENTS (When does this happen?)
@@ -274,7 +279,7 @@ export const ACTIONS: RuleActionDef[] = [
       { id: 'damage_type', label: 'Damage Type', type: 'select', options: ['Flat HP', 'Percent Max HP', 'Percent of Damage Dealt'] },
       { id: 'amount', label: 'Amount', type: 'dynamic_string' }, // Allows typing '1/16' or '[user.level]'
       { id: 'only_if_status', label: 'Only if Target Status is', type: 'string', placeholder: 'e.g. sleep (optional)' },
-      { id: 'type_effectiveness', label: 'Scaled by This Type\'s Effectiveness (Stealth Rock: Rock)', type: 'dynamic_list', list_source: 'type' },
+      { id: 'type_effectiveness', label: 'Scaled by This Type\'s Effectiveness (Stealth Rock: Rock)', type: 'ref', ref_kind: 'type' },
       { id: 'berry_effect', label: 'Berry Effect (scaled by Ripen-style abilities)', type: 'boolean', default: false },
       { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name] took damage!' }
     ]
@@ -336,7 +341,7 @@ export const ACTIONS: RuleActionDef[] = [
     label: 'Apply Status Condition',
     parameters: [
       { id: 'target', label: 'Target', type: 'target_selector' },
-      { id: 'status_name', label: 'Status', type: 'string', placeholder: 'e.g., Burn, Paralysis, Bleed' },
+      { id: 'status_name', label: 'Status', type: 'ref', ref_kind: 'status', placeholder: 'e.g., Burn, Paralysis, Bleed' },
       { id: 'status_choices', label: 'Or One Of (comma-separated; the table picks: Tri Attack)', type: 'string', placeholder: 'Burned, Paralyzed, Frozen' },
       { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name] was burned by the flames!' },
       { id: 'chance', label: 'Chance (%)', type: 'number', min: 1, max: 100, default: 100 },
@@ -356,7 +361,7 @@ export const ACTIONS: RuleActionDef[] = [
     id: 'set_weather',
     label: 'Set Field Weather (fails if it is already up; PS setWeather)',
     parameters: [
-      { id: 'weather_name', label: 'Weather', type: 'dynamic_list', list_source: 'weather' },
+      { id: 'weather_name', label: 'Weather', type: 'ref', ref_kind: 'weather' },
       { id: 'duration', label: 'Turns (0 = until replaced; rocks make it 8)', type: 'number', min: 0, max: 99, default: 5 },
       { id: 'strong', label: 'Strong weather (only another strong one replaces it; ends when its setter leaves)', type: 'boolean', default: false },
       { id: 'clear', label: 'With Clear: end any weather, strong ones too (Teraform Zero)', type: 'boolean', default: false }
@@ -366,7 +371,7 @@ export const ACTIONS: RuleActionDef[] = [
     id: 'set_terrain',
     label: 'Set Field Terrain (fails if it is already up)',
     parameters: [
-      { id: 'terrain_name', label: 'Terrain', type: 'dynamic_list', list_source: 'terrain' },
+      { id: 'terrain_name', label: 'Terrain', type: 'ref', ref_kind: 'terrain' },
       { id: 'duration', label: 'Turns (0 = until replaced; Terrain Extender makes it 8)', type: 'number', min: 0, max: 99, default: 5 }
     ]
   },
@@ -374,7 +379,7 @@ export const ACTIONS: RuleActionDef[] = [
     id: 'set_room',
     label: 'Set Room (Trick Room style; using it again ends it)',
     parameters: [
-      { id: 'room_name', label: 'Room', type: 'string', placeholder: 'e.g. Trick Room' },
+      { id: 'room_name', label: 'Room', type: 'ref', ref_kind: 'room', placeholder: 'e.g. Trick Room' },
       { id: 'duration', label: 'Turns (0 = until replaced)', type: 'number', min: 0, max: 99, default: 5 }
     ]
   },
@@ -399,7 +404,7 @@ export const ACTIONS: RuleActionDef[] = [
     label: 'Cure Status Condition',
     parameters: [
       { id: 'target', label: 'Target', type: 'target_selector' },
-      { id: 'status_name', label: 'Status ("major" = the one major status, "all" = everything)', type: 'string', placeholder: 'e.g. Burn, Paralysis, major, all' },
+      { id: 'status_name', label: 'Status ("major" = the one major status, "all" = everything)', type: 'ref', ref_kind: 'status', placeholder: 'e.g. Burn, Paralysis, major, all' },
       { id: 'except_abilities', label: "Not Others With These Abilities (Heal Bell: Soundproof)", type: 'string', placeholder: 'soundproof,good-as-gold' },
       { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name] cured status!' }
     ]
@@ -417,7 +422,7 @@ export const ACTIONS: RuleActionDef[] = [
     parameters: [
       { id: 'target', label: 'Target', type: 'target_selector' },
       { id: 'toggle', label: 'Already in that form: change back (Hunger Switch)', type: 'boolean', default: false },
-      { id: 'species_id', label: 'New Form Species ID', type: 'string', placeholder: 'e.g. rotom-heat' },
+      { id: 'species_id', label: 'New Form Species ID', type: 'ref', ref_kind: 'species', placeholder: 'e.g. rotom-heat' },
       { id: 'form_suffix', label: 'Or: Suffix Added to the Base Species', type: 'string', placeholder: 'e.g. -busted' },
       { id: 'revert', label: 'Or: Revert to the Base Form', type: 'select', options: ['False', 'True'] },
       { id: 'revert_on', label: 'Reverts On', type: 'select', options: ['Never', 'Faint', 'Switch Out', 'Faint or Switch Out'] },
@@ -426,7 +431,7 @@ export const ACTIONS: RuleActionDef[] = [
       { id: 'stats', label: 'Base Stat Overrides (JSON)', type: 'string', placeholder: 'e.g. {"speed": 130, "defense": 70}' },
       { id: 'types', label: 'Types (comma-separated)', type: 'string', placeholder: 'e.g. Fire, Electric' },
       { id: 'sprite_url', label: 'Sprite URL', type: 'string', placeholder: '/sprites/...' },
-      { id: 'ability_id', label: 'New Ability (permanent form change, e.g. Tera Shift)', type: 'string', placeholder: 'e.g. tera-shell' },
+      { id: 'ability_id', label: 'New Ability (permanent form change, e.g. Tera Shift)', type: 'ref', ref_kind: 'ability', placeholder: 'e.g. tera-shell' },
       { id: 'log_text', label: 'Log Text Override', type: 'string', placeholder: '[name] transformed!' }
     ]
   },
@@ -589,18 +594,18 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'confusion_self_damage', label: 'Confusion Self-Damage', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }] },
   { id: 'leech_hp', label: 'Drain HP to Whoever Caused This Status (Leech Seed)', parameters: [{ id: 'amount', label: 'Amount (of max HP)', type: 'dynamic_string', default: '1/8' }] },
   { id: 'prevents_switch', label: 'Holder Cannot Switch While Its Source Is In (binding status)', parameters: [] },
-  { id: 'extend_status_duration', label: 'Statuses This Holder Causes Last Longer (Grip Claw)', parameters: [{ id: 'status', label: 'Status', type: 'string', placeholder: 'e.g. partially trapped' }, { id: 'turns', label: 'Turns', type: 'number', default: 8 }] },
-  { id: 'set_status_value', label: 'Statuses This Holder Causes Start With a Number (Binding Band)', parameters: [{ id: 'status', label: 'Status', type: 'string', placeholder: 'e.g. partially trapped' }, { id: 'field', label: 'Field ([status.field] in its rules)', type: 'string', placeholder: 'e.g. divisor' }, { id: 'value', label: 'Value', type: 'number', default: 6 }] },
+  { id: 'extend_status_duration', label: 'Statuses This Holder Causes Last Longer (Grip Claw)', parameters: [{ id: 'status', label: 'Status', type: 'ref', ref_kind: 'status', placeholder: 'e.g. partially trapped' }, { id: 'turns', label: 'Turns', type: 'number', default: 8 }] },
+  { id: 'set_status_value', label: 'Statuses This Holder Causes Start With a Number (Binding Band)', parameters: [{ id: 'status', label: 'Status', type: 'ref', ref_kind: 'status', placeholder: 'e.g. partially trapped' }, { id: 'field', label: 'Field ([status.field] in its rules)', type: 'string', placeholder: 'e.g. divisor' }, { id: 'value', label: 'Value', type: 'number', default: 6 }] },
   { id: 'catch_multiplier', label: 'Poké Ball: Catch Rate Multiplier (on When It Is Thrown; the last one whose conditions hold wins)', parameters: [{ id: 'multiplier', label: 'Multiplier or formula (Great Ball 1.5; Timer Ball min(4, 1 + ([battle.turn] - 1) * 1229/4096); [user] = the wild Pokémon, [target] = the thrower\'s)', type: 'string', default: '1.5' }] },
   { id: 'catch_rate_modifier', label: 'Poké Ball: Add To the Catch Rate (before multipliers; Heavy Ball; all matching rules add up)', parameters: [{ id: 'amount', label: 'Amount or formula (Heavy Ball: -20 * ([user.weight] < 100) + ...)', type: 'string', default: '20' }] },
   { id: 'auto_catch', label: 'Poké Ball: Always Catches (Master Ball)', parameters: [] },
   { id: 'skip_charge_turn', label: 'Two-Turn Moves Skip Their Charge Turn (Power Herb)', parameters: [{ id: 'consume', label: 'Used up (items only)', type: 'boolean', default: true }, { id: 'log_text', label: 'Log ([name], [source])', type: 'string' }] },
-  { id: 'inflicted_status_turns', label: "Move: Statuses It Inflicts Last This Long (Axe Kick confusion 3-5, Psychic Noise Heal Block 2)", parameters: [{ id: 'status', label: 'Status', type: 'dynamic_list', list_source: 'status' }, { id: 'duration', label: 'Turns (fixed)', type: 'number', min: 1, max: 20 }, { id: 'duration_min', label: 'Or the DM rolls from', type: 'number', min: 1, max: 20 }, { id: 'duration_max', label: 'to', type: 'number', min: 1, max: 20 }] },
-  { id: 'status_countdown_multiplier', label: 'A Counting-Down Status Ends Faster (Early Bird: sleep x2)', parameters: [{ id: 'status', label: 'Status (sleep, confusion)', type: 'dynamic_list', list_source: 'status' }, { id: 'multiplier', label: 'Turns Counted Per Move', type: 'number', min: 1, max: 10, default: 2 }] },
+  { id: 'inflicted_status_turns', label: "Move: Statuses It Inflicts Last This Long (Axe Kick confusion 3-5, Psychic Noise Heal Block 2)", parameters: [{ id: 'status', label: 'Status', type: 'ref', ref_kind: 'status' }, { id: 'duration', label: 'Turns (fixed)', type: 'number', min: 1, max: 20 }, { id: 'duration_min', label: 'Or the DM rolls from', type: 'number', min: 1, max: 20 }, { id: 'duration_max', label: 'to', type: 'number', min: 1, max: 20 }] },
+  { id: 'status_countdown_multiplier', label: 'A Counting-Down Status Ends Faster (Early Bird: sleep x2)', parameters: [{ id: 'status', label: 'Status (sleep, confusion)', type: 'ref', ref_kind: 'status' }, { id: 'multiplier', label: 'Turns Counted Per Move', type: 'number', min: 1, max: 10, default: 2 }] },
   { id: 'switch_out_below_hp', label: 'Switch Out When Damage Drops HP to or Below a Line (Emergency Exit, Wimp Out)', parameters: [{ id: 'threshold', label: 'At HP (%)', type: 'number', min: 1, max: 99, default: 50 }] },
   { id: 'cannot_miss', label: "Moves Can't Miss and Reach Semi-Invulnerable Targets (No Guard)", parameters: [{ id: 'applies_to', label: 'Which Moves', type: 'select', options: ['Both', 'Own Moves', 'Moves Against It'], default: 'Both' }] },
-  { id: 'type_guard', label: "Shield Pokémon of a Type on the Holder's Side, Itself Included (Flower Veil)", parameters: [{ id: 'type', label: 'Type', type: 'dynamic_list', list_source: 'type', default: 'Grass' }, { id: 'stat_drops', label: 'From stat drops by others', type: 'boolean', default: true }, { id: 'statuses', label: 'From major statuses and Yawn', type: 'boolean', default: true }] },
-  { id: 'side_stat_multiplier', label: "Multiply a Stat of the Holder and Its Allies (Flower Gift)", parameters: [{ id: 'stat', label: 'Stat', type: 'select', options: ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'] }, { id: 'multiplier', label: 'Multiplier', type: 'number', min: 0.1, max: 10, default: 1.5, step: 0.05 }, { id: 'weather', label: "Only in This Weather (as the boosted Pokémon feels it)", type: 'dynamic_list', list_source: 'weather' }] },
+  { id: 'type_guard', label: "Shield Pokémon of a Type on the Holder's Side, Itself Included (Flower Veil)", parameters: [{ id: 'type', label: 'Type', type: 'ref', ref_kind: 'type', default: 'Grass' }, { id: 'stat_drops', label: 'From stat drops by others', type: 'boolean', default: true }, { id: 'statuses', label: 'From major statuses and Yawn', type: 'boolean', default: true }] },
+  { id: 'side_stat_multiplier', label: "Multiply a Stat of the Holder and Its Allies (Flower Gift)", parameters: [{ id: 'stat', label: 'Stat', type: 'select', options: ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'] }, { id: 'multiplier', label: 'Multiplier', type: 'number', min: 0.1, max: 10, default: 1.5, step: 0.05 }, { id: 'weather', label: "Only in This Weather (as the boosted Pokémon feels it)", type: 'ref', ref_kind: 'weather' }] },
   { id: 'moody_trigger', label: 'Moody Stat Shuffle', parameters: [{ id: 'target', label: 'Target', type: 'target_selector' }] },
   // Passive properties the engine reads (put them on a 'passive' rule)
   { id: 'cannot_be_copied', label: 'Cannot Be Copied (Trace, Receiver...)', parameters: [] },
@@ -608,7 +613,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'secondary_chance_multiplier', label: 'Multiply Secondary Effect Chance (Serene Grace)', parameters: [{ id: 'multiplier', label: 'Multiplier', type: 'number', default: 2 }] },
   { id: 'suppress_field_abilities', label: 'Suppress Other Abilities on the Field (Neutralizing Gas)', parameters: [] },
   { id: 'unsuppressable', label: 'Cannot Be Suppressed or Overwritten (Battle Bond)', parameters: [] },
-  { id: 'modify_priority', label: 'Modify Move Priority (gate with conditions: Prankster, Gale Wings, Triage, Grassy Glide)', parameters: [{ id: 'amount', label: 'Amount', type: 'number', default: 1 }, { id: 'immune_type', label: "Foes of This Type Ignore the Boosted Move (Prankster: Dark; Status moves only)", type: 'dynamic_list', list_source: 'type' }] },
+  { id: 'modify_priority', label: 'Modify Move Priority (gate with conditions: Prankster, Gale Wings, Triage, Grassy Glide)', parameters: [{ id: 'amount', label: 'Amount', type: 'number', default: 1 }, { id: 'immune_type', label: "Foes of This Type Ignore the Boosted Move (Prankster: Dark; Status moves only)", type: 'ref', ref_kind: 'type' }] },
   { id: 'move_override', label: 'Override Move Power / Hits (gate with conditions)', parameters: [{ id: 'base_power', label: 'Base Power (a number or formula, e.g. [move.base_power] * 2)', type: 'dynamic_string' }, { id: 'hits', label: 'Fixed Hits', type: 'number' }] },
   { id: 'multi_hit_min', label: 'Minimum Hits for 2-5 and 10 Hit Moves (Loaded Dice)', parameters: [{ id: 'min_hits', label: 'Min Hits', type: 'number', default: 4 }] },
   { id: 'multi_hit_max', label: 'Multi-Hit Moves Always Hit the Most Times (Skill Link)', parameters: [] },
@@ -621,7 +626,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'boost_critical_stage', label: 'Raise Critical-Hit Stage (Scope Lens, Super Luck; on a status: Focus Energy)', parameters: [{ id: 'stages', label: 'Stages', type: 'number', default: 1 }] },
   { id: 'copied_with_boosts', label: 'Status: Copied Along With Stat Changes (Focus Energy: Psych Up, Transform)', parameters: [] },
   { id: 'focus_critical_rate', label: 'Critical-Hit Stage +2 (Leek, Lucky Punch)', parameters: [] },
-  { id: 'bypass_hazard', label: 'Ignore Entry Hazard', parameters: [{ id: 'hazard', label: 'Hazard', type: 'dynamic_list', list_source: 'hazard' }] },
+  { id: 'bypass_hazard', label: 'Ignore Entry Hazard', parameters: [{ id: 'hazard', label: 'Hazard', type: 'ref', ref_kind: 'hazard' }] },
   { id: 'status_immunity_all', label: 'Immune to All Major Statuses and Yawn', parameters: [{ id: 'protects_allies', label: 'Also protects allies (Aroma Veil, Sweet Veil)', type: 'boolean', default: false }] },
   { id: 'block_status', label: 'Block Status', parameters: [{ id: 'status', label: 'Status (or "all")', type: 'string' }, { id: 'protects_allies', label: 'Also protects allies (Aroma Veil, Sweet Veil)', type: 'boolean', default: false }] },
   { id: 'ignore_stat_drops', label: 'Ignore Stat Drops', parameters: [{ id: 'stat', label: 'Stat (or "all")', type: 'string' }] },
@@ -666,7 +671,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'suppress_held_items', label: 'Suppress Held Items', parameters: [] },
   { id: 'choice_lock', label: 'Lock Into First Move (Choice)', parameters: [] },
   { id: 'swap_defenses', label: 'Swap Defense and Sp. Def', parameters: [] },
-  { id: 'counts_as', label: 'Weather Counts As', parameters: [{ id: 'weather', label: 'Weather', type: 'dynamic_list', list_source: 'weather' }] },
+  { id: 'counts_as', label: 'Weather Counts As', parameters: [{ id: 'weather', label: 'Weather', type: 'ref', ref_kind: 'weather' }] },
   { id: 'lock_move', label: 'Move: Locks the User Into It for Several Turns (Outrage 2-3 then confusion; Rollout 5, [user.lock_hits]); a miss ends it', parameters: [{ id: 'min_turns', label: 'Fewest Turns', type: 'number', default: 2 }, { id: 'max_turns', label: 'Most Turns (the DM rolls between)', type: 'number', default: 3 }, { id: 'confuse_after', label: 'Confused When It Runs Out', type: 'boolean', default: false }] },
   { id: 'locks_move', label: "Status: The Holder Must Keep Using the Move It Started With (the status's move; Uproar) Until the Status Ends; No PP After the First", parameters: [] },
   { id: 'block_status_field', label: 'Status / Ability / Item: Nobody on the Field Can Get This Status While the Holder Is Out (Uproar: sleep, Rest and Yawn included)', parameters: [{ id: 'status', label: 'Status', type: 'string', default: 'sleep' }, { id: 'log_text', label: 'Log ([name] = the one it stops)', type: 'string', placeholder: "😠 [name] can't sleep in the uproar!" }] },
@@ -720,11 +725,11 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'phaze_move', label: 'Force Target to Switch', parameters: [] },
   { id: 'bypass_protection', label: 'Bypasses Protect', parameters: [] },
   { id: 'bypass_semi_invulnerability', label: 'Hits Semi-Invulnerable Targets', parameters: [{ id: 'bypasses', label: 'State (flying, underground...)', type: 'string' }] },
-  { id: 'scatter_hazard_move', label: 'Sets a Hazard on the Foe Side', parameters: [{ id: 'hazard', label: 'Hazard', type: 'dynamic_list', list_source: 'hazard' }, { id: 'max_layers', label: 'Max Layers (Spikes 3, Toxic Spikes 2)', type: 'number', min: 1, max: 9, default: 1 }] },
+  { id: 'scatter_hazard_move', label: 'Sets a Hazard on the Foe Side', parameters: [{ id: 'hazard', label: 'Hazard', type: 'ref', ref_kind: 'hazard' }, { id: 'max_layers', label: 'Max Layers (Spikes 3, Toxic Spikes 2)', type: 'number', min: 1, max: 9, default: 1 }] },
   { id: 'give_item_to_ally', label: 'Pass Own Item To An Ally That Used Up Its Own (Symbiosis)', parameters: [] },
-  { id: 'add_hazard', label: 'Lay A Hazard Layer (Toxic Debris; outside a move)', parameters: [{ id: 'hazard', label: 'Hazard', type: 'dynamic_list', list_source: 'hazard' }, { id: 'max_layers', label: 'Max Layers', type: 'number', min: 1, max: 9, default: 1 }, { id: 'side', label: 'Side', type: 'select', options: ['Foe Side', 'User Side'], default: 'Foe Side' }] },
+  { id: 'add_hazard', label: 'Lay A Hazard Layer (Toxic Debris; outside a move)', parameters: [{ id: 'hazard', label: 'Hazard', type: 'ref', ref_kind: 'hazard' }, { id: 'max_layers', label: 'Max Layers', type: 'number', min: 1, max: 9, default: 1 }, { id: 'side', label: 'Side', type: 'select', options: ['Foe Side', 'User Side'], default: 'Foe Side' }] },
   { id: 'remove_hazards', label: 'Remove Entry Hazards (Rapid Spin, Defog)', parameters: [{ id: 'side', label: 'Side', type: 'select', options: ['User Side', 'Target Side', 'Both Sides'] }, { id: 'hazards', label: 'Which (comma list, or all)', type: 'string', placeholder: 'all' }, { id: 'log_text', label: 'Log Message Override', type: 'string' }] },
-  { id: 'set_side_condition', label: 'Start a Side Condition (Tailwind)', parameters: [{ id: 'condition', label: 'Side Condition', type: 'string', placeholder: 'e.g. Tailwind' }, { id: 'turns', label: 'Turns (this one included)', type: 'number', min: 1, max: 20, default: 4 }, { id: 'side', label: 'Side', type: 'select', options: ['User Side', 'Target Side', 'Both Sides'] }, { id: 'requires_weather', label: 'Fails Unless This Weather Is Up (comma list; Aurora Veil: hail)', type: 'dynamic_list', list_source: 'weather' }, { id: 'value', label: 'Number It Keeps ([condition.value]; Wish: [user.max_hp] / 2)', type: 'dynamic_string' }, { id: 'log_text', label: 'Log Message Override', type: 'string' }] },
+  { id: 'set_side_condition', label: 'Start a Side Condition (Tailwind)', parameters: [{ id: 'condition', label: 'Side Condition', type: 'ref', ref_kind: 'side_condition', placeholder: 'e.g. Tailwind' }, { id: 'turns', label: 'Turns (this one included)', type: 'number', min: 1, max: 20, default: 4 }, { id: 'side', label: 'Side', type: 'select', options: ['User Side', 'Target Side', 'Both Sides'] }, { id: 'requires_weather', label: 'Fails Unless This Weather Is Up (comma list; Aurora Veil: hail)', type: 'ref', ref_kind: 'weather' }, { id: 'value', label: 'Number It Keeps ([condition.value]; Wish: [user.max_hp] / 2)', type: 'dynamic_string' }, { id: 'log_text', label: 'Log Message Override', type: 'string' }] },
   { id: 'remove_side_conditions', label: 'Remove Side Conditions (Brick Break: screens; Defog)', parameters: [{ id: 'side', label: 'Side', type: 'select', options: ['Target Side', 'User Side', 'Both Sides'] }, { id: 'conditions', label: 'Which (comma list, or all)', type: 'string', placeholder: 'Reflect, Light Screen, Aurora Veil' }, { id: 'log_text', label: 'Log Message Override', type: 'string' }] },
   { id: 'move_fails', label: 'The Move Fails (gate with conditions; passive on the move: Belch, Fake Out)', parameters: [{ id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: '❌ But it failed!' }, { id: 'before_pp', label: 'Checked Before PP Is Spent (Focus Punch)', type: 'boolean', default: false }] },
   { id: 'transform', label: 'Transform Into the Target (Transform)', parameters: [{ id: 'target', label: 'Into', type: 'target_selector' }] },
@@ -734,7 +739,7 @@ export const ACTIONS: RuleActionDef[] = [
   { id: 'fling_item', label: "Throw the User's Held Item (Fling: the item's status, or the target eats a Berry)", parameters: [] },
   { id: 'restore_item', label: 'Get Back the Item It Last Used Up (Recycle)', parameters: [{ id: 'target', label: 'Who', type: 'target_selector' }, { id: 'log_text', label: 'Log ([name], [item])', type: 'string' }] },
   { id: 'set_type', label: "Change Types (Soak, Reflect Type, Forest's Curse, Conversion, Conversion 2)", parameters: [{ id: 'target', label: 'Whose', type: 'target_selector' }, { id: 'mode', label: 'How', type: 'select', options: ['Replace', 'Add', 'Copy Target', 'First Move', 'Resist Target Last Move'] }, { id: 'types', label: 'Type(s) (comma list)', type: 'string', placeholder: 'e.g. water' }, { id: 'log_text', label: 'Log Message Override', type: 'string' }] },
-  { id: 'extra_weakness', label: 'Holder: Moves Of A Type Are Twice As Effective (Tar Shot: Fire; not through immunities)', parameters: [{ id: 'move_type', label: 'Move Type', type: 'dynamic_list', list_source: 'type' }] },
+  { id: 'extra_weakness', label: 'Holder: Moves Of A Type Are Twice As Effective (Tar Shot: Fire; not through immunities)', parameters: [{ id: 'move_type', label: 'Move Type', type: 'ref', ref_kind: 'type' }] },
   { id: 'modify_type_effectiveness', label: 'Move: Its Own Type Matchups (Freeze-Dry: super effective on Water; Flying Press: also Flying)', parameters: [{ id: 'defender_type', label: 'On This Defending Type...', type: 'string', placeholder: 'water' }, { id: 'multiplier', label: '...It Counts As (x)', type: 'number', default: 2 }, { id: 'also_type', label: 'Also Count This Type\'s Matchup', type: 'string', placeholder: 'flying' }] },
   { id: 'protect_side', label: 'Protect This Side From the Move (Wide Guard; on a side condition, with conditions)', parameters: [{ id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: '🛡️ Wide Guard protected [name]!' }] },
   { id: 'lets_status_moves_through', label: "Protection: Status Moves Get Through (King's Shield; passive on a '<Move> Protected' status)", parameters: [] },

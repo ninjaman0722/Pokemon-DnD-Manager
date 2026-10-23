@@ -38,6 +38,21 @@ describe('ids, not names (IDS_PLAN phase 1): a rename keeps every reference work
     expect(after.hp('f')).toBe(200 - 37);
   });
 
+  it('a rule naming a homebrew status by id keeps working after the status is renamed (ref params, IDS_PLAN phase 2)', () => {
+    const inflict = { event: { id: 'on_turn_end' }, conditions: [{ id: 'check_status', parameters: { target: 'self', operator: 'No Status' } }],
+      actions: [{ id: 'apply_status', parameters: { target: 'self', status_name: 'hb-bleed' } }] };
+    campaign = openCampaign({
+      conditions: [{ id: 'hb-bleed', name: 'Bleeding', triggers: [tick('12')] }],
+      abilities: [{ id: 'hb-cursed', name: 'Cursed Body Two', triggers: [inflict] }],
+    });
+    const mon = instance('a', 'p1', { ability_id: 'hb-cursed' });
+    const first = runBattle(campaign, { player: [mon], opponent: [instance('f', 'p2')] });
+    expect(first.after('a').status_conditions.map((s: any) => s.type)).toEqual(['hb-bleed']);
+    campaign.save('conditions', { ...campaign.docs('conditions')[0], name: 'Haemorrhage' });
+    const second = runBattle(campaign, { player: [first.after('a')], opponent: [instance('f', 'p2')] });
+    expect(second.hp('a')).toBe(first.hp('a') - 12);
+  });
+
   it('a homebrew entry is found by its id only, never by its name', () => {
     campaign = openCampaign({ items: [{ id: 'hb-item2', name: 'Thorn Orb', category: 'held', triggers: [tick('10')] }] });
     expect(runBattle(campaign, { player: [instance('a', 'p1', { held_item_id: 'thorn-orb' })], opponent: [instance('f', 'p2')] }).hp('a')).toBe(200);

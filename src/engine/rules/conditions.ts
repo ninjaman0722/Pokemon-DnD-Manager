@@ -136,7 +136,7 @@ const CONDITION_CHECKS: Record<string, (c: ConditionArgs) => boolean> = {
 
   check_move_name: ({ params, op, context }) => {
   const move = moveOf(context) || {};
-  return is(op, String(params.value ?? '').split(',').some(v => toPsId(v) === toPsId(move.name || move.id)));
+  return is(op, String(params.value ?? '').split(',').some(v => toPsId(v) === toPsId(move.id || move.name)));
   },
 
   check_weather: ({ params, op, user, context }) => {

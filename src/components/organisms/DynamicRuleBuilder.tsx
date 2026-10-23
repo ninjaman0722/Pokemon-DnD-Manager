@@ -6,6 +6,7 @@ import { Input } from '../atoms/Input';
 import { Button } from '../atoms/Button';
 import { Typography } from '../atoms/Typography';
 import { useDynamicList } from '../../hooks/useDynamicList';
+import { displayName } from '../../utils/slug';
 import { Checkbox } from '../atoms/Checkbox';
 import { Card } from '../atoms/Card';
 
@@ -20,35 +21,25 @@ interface DynamicRuleBuilderProps {
 export default function DynamicRuleBuilder({ rules, onChange, campaignId, owner }: DynamicRuleBuilderProps) {
   const offeredEvents = eventsFor(owner);
 
-  // Retrieve data-driven lists dynamically using our unified hook
-  const weatherList = useDynamicList('weather', campaignId);
-  const statusList = useDynamicList('status', campaignId);
-  const typeList = useDynamicList('type', campaignId);
-  const itemList = useDynamicList('item', campaignId);
-  const hazardList = useDynamicList('hazard', campaignId);
-  const moveCategoryList = useDynamicList('move_category', campaignId);
-  const terrainList = useDynamicList('terrain', campaignId);
-
-  const getDynamicList = (source) => {
-    switch (source) {
-      case 'weather':
-        return weatherList;
-      case 'status':
-        return statusList;
-      case 'type':
-        return typeList;
-      case 'item':
-        return itemList;
-      case 'hazard':
-        return hazardList;
-      case 'move_category':
-        return moveCategoryList;
-      case 'terrain':
-        return terrainList;
-      default:
-        return [];
-    }
+  // Picker options per entity kind: ids, labelled by displayName (IDS_PLAN phase 2)
+  const lists: Record<string, string[]> = {
+    weather: useDynamicList('weather', campaignId),
+    terrain: useDynamicList('terrain', campaignId),
+    room: useDynamicList('room', campaignId),
+    status: useDynamicList('status', campaignId),
+    type: useDynamicList('type', campaignId),
+    item: useDynamicList('item', campaignId),
+    hazard: useDynamicList('hazard', campaignId),
+    side_condition: useDynamicList('side_condition', campaignId),
+    ability: useDynamicList('ability', campaignId),
+    species: useDynamicList('species', campaignId),
+    move: useDynamicList('move', campaignId),
+    skill: useDynamicList('skill', campaignId),
+    move_category: useDynamicList('move_category', campaignId),
   };
+  const typeList = lists.type;
+  const getDynamicList = (source?: string) => (source && lists[source]) || [];
+
 
   const addRule = () => {
     const newRule = {
@@ -206,15 +197,16 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId, owner 
           </div>
         );
 
+      case 'ref':
       case 'dynamic_list': {
-        const listData = getDynamicList(paramDef.list_source);
+        const listData = getDynamicList(paramDef.ref_kind ?? paramDef.list_source);
         return (
           <div className="flex-1 w-full sm:min-w-[9.375rem]">
             <AutocompleteInput 
               value={value || ''}
               onChange={onChangeCallback}
               onSelect={onChangeCallback}
-              placeholder={`Search ${paramDef.list_source}...`}
+              placeholder={`Search ${displayName(paramDef.ref_kind ?? paramDef.list_source)}...`}
               sourceList={listData}
               className="w-full"
             />
@@ -236,7 +228,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId, owner 
             className="w-auto"
           >
             {types.map(t => {
-              const label = t.toLowerCase() === 'all' ? 'All' : t;
+              const label = t.toLowerCase() === 'all' ? 'All' : displayName(t);
               return <option key={t} value={t}>{label}</option>;
             })}
           </Select>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Typography } from './Typography';
+import { displayName, isHomebrewId } from '../../utils/slug';
 
 /** Status names (schema / engine spellings) -> the 3-letter code and its --color-status-* fill (SYSTEM.md §6). */
 const STATUS: Record<string, { code: string; fill: string }> = {
@@ -26,15 +27,17 @@ const STATUS: Record<string, { code: string; fill: string }> = {
  */
 export const StatusTag: React.FC<{ status: string; abbreviation?: string; color?: string; className?: string }> = ({ status, abbreviation, color, className = '' }) => {
   const known = STATUS[status.toLowerCase()];
+  // A homebrew status is stored by id ('hb-…'): show its name ("Missing: hb-…" once deleted)
+  const label = isHomebrewId(status) ? displayName(status) : status;
   const s = {
-    code: abbreviation || known?.code || status.slice(0, 3).toUpperCase(),
+    code: abbreviation || known?.code || label.slice(0, 3).toUpperCase(),
     fill: color || known?.fill || 'var(--color-status-fnt)'
   };
   return (
     <Typography component="span"
       data-testid="status-tag"
-      title={status}
-      aria-label={status}
+      title={label}
+      aria-label={label}
       className={`type-badge inline-flex items-center h-5 px-1.5 rounded-chip text-label tracking-normal ${className}`}
       style={{ '--type-c': s.fill } as React.CSSProperties}
     >
