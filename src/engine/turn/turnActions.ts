@@ -21,6 +21,7 @@ import { toPsId, withShowdownData } from '../psMoves';
 import { getEffectiveSpeed, getInitiativeScore, isSpeedReversed } from '../turnOrder';
 import { getModifiedMovePriority } from '../priorityCrit';
 import { engineContextOf } from '../rules/ruleHelpers';
+import { idList } from '../rules/ruleBasics';
 import { runBagItem } from '../bagItems';
 
 /**
@@ -246,7 +247,8 @@ export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
     const usedMove = withShowdownData({ name: moveName, ...(actor.moves_details?.[moveName] || {}) });
     const here = previewActions.indexOf(preview);
     const laterUse = (names: unknown, allyOnly: boolean) => {
-      const wanted = String(names || moveName).split(',').map(m => toPsId(m.trim()));
+      // the listed moves (none picked = this move itself)
+      const wanted = (idList(names).length ? idList(names) : [moveName]).map(m => toPsId(m.trim()));
       return previewActions.findIndex((o: any, k: number) => k > here && o.type === 'FIGHT' && wanted.includes(toPsId(o.actionDetails?.moveName)) &&
         (findActive(o.pokemonId)?.current_hp ?? 0) > 0 && (!allyOnly || (findActive(o.pokemonId)?.side === actor.side && o.pokemonId !== actor.id)));
     };

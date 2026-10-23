@@ -80,7 +80,7 @@ describe('Round calls the next Round forward and that one doubles (PS data/moves
   });
   it('homebrew: a custom move that calls itself forward and doubles', () => {
     const Chorus = hb('Chorus', 'normal', 60, [
-      passive([], [{ id: 'call_forward', parameters: { move: 'Chorus' } }]),
+      passive([], [{ id: 'call_forward', parameters: { move: ['Chorus'] } }]),
       passive([{ id: 'check_turn_move', parameters: { move: ['chorus'], which: 'Any Earlier', operator: 'Equal To' } }], [{ id: 'move_override', parameters: { base_power: '[move.base_power] * 2' } }])
     ]);
     const md = { moves_details: { ...moves, Chorus } };
@@ -116,7 +116,7 @@ describe('Pledges combine (PS data/moves.ts firepledge / waterpledge / grasspled
   });
   it('homebrew: a custom pair of combo moves', () => {
     const combo = [{ id: 'check_combatant_field', parameters: { target: 'self', field: 'combo_source', operator: 'Equal To', value: 'spark' } }];
-    const Spark = hb('Spark', 'electric', 40, [passive([], [{ id: 'combo_move', parameters: { partners: 'Storm' } }])]);
+    const Spark = hb('Spark', 'electric', 40, [passive([], [{ id: 'combo_move', parameters: { partners: ['Storm'] } }])]);
     const Storm = hb('Storm', 'electric', 40, [passive(combo, [{ id: 'move_override', parameters: { base_power: '150' } }, { id: 'force_stab', parameters: {} }])]);
     const md = { moves_details: { ...moves, Spark, Storm } };
     expect(turn({ a: ['Spark', 'f'], b: ['Storm', 'f'] }, { extra: { a: md, b: md } }).lost('f')).toBe(102);

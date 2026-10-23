@@ -251,7 +251,21 @@ Done (commits on main, unsigned):
   Not checked in the browser: a live battle log line (covered by DamageClamp.test.ts) and the player's Bag tab
   contents (the tab click did not switch in the automation; the stored bag was not touched: no rewrite was needed).
 
+- [x] **3c, second batch: the last comma lists -> multi-ref pickers** (migration **version 6**). `call_forward.move`,
+  `combo_move.partners`, `eject_on_drop.except_moves`, `disable_status_moves.except` (move), `ignore_weather.weathers`,
+  `set_side_condition.requires_weather` (weather), `ignore_type_immunity.move_types`, `set_type.types`, `change_form.types`,
+  `bypass_status_immunity.bypass_type` (type), `remove_hazards.hazards` (hazard), `remove_side_conditions.conditions`
+  (side condition) and `extend_field_duration.name` (its kind follows the Field param: `ref_kind_by`) are
+  `type: 'ref', multiple: true`. **'all'**: the three lists that can name every entry (`all_option`) offer an 'All' chip,
+  stored as `'all'`; no pick means all too (official Rapid Spin / Defog / Terrain Extender keep working). Also turned
+  into refs: `bypass_status_immunity.status`, `check_species` / `check_form` `via_status`. Version 6 runs the shared walk
+  once more: a stored string is split, a typed name becomes its homebrew entry's id (by name; an id-shaped value never
+  does), else the official id (v5 slug rule; fields keep engine names); unknown names are kept and listed. The engine
+  reads lists only (`idList`); official data stores lists (RefParams.test scans every registry). Left as text on
+  purpose (not entities): `average_stats.stats`, `call_own_move.exclude_flags`, `damage_shield.blocked_categories`,
+  formula `choices`.
+
 Not done (next):
-- [ ] Other comma-list params still free text: `call_forward.move`, `combo_move.partners`, `ignore_type_immunity.move_types`,
-  `ignore_weather.weathers`, `eject_on_drop.except_moves`, `disable_status_moves.except`, `set_type`/`types`,
-  `remove_hazards.hazards` / `remove_side_conditions.conditions` (these two also take 'all'). Same treatment when needed.
+- [ ] Single-ref params whose readers still split a comma string for official data that lists several values
+  (`check_ability` 'plus,minus', `check_move_type` 'Bug,Ghost,Dark', `check_move_name`, `check_move_target`, status
+  immunity `status`): they work, but the picker stores one id. Make them `multiple` when a DM needs several.

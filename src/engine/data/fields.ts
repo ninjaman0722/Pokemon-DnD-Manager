@@ -698,7 +698,7 @@ export const HazardMechanics: Record<string, Rule[]> = campaignRegistry({
         { "id": "check_type", "parameters": { "target": "self", "operator": "Equal To", "type_value": "poison" } }
       ],
       "actions": [
-        { "id": "remove_hazards", "parameters": { "side": "User Side", "hazards": "Toxic Spikes", "log_text": "🧪 [name] absorbed the Toxic Spikes!" } }
+        { "id": "remove_hazards", "parameters": { "side": "User Side", "hazards": ["Toxic Spikes"], "log_text": "🧪 [name] absorbed the Toxic Spikes!" } }
       ]
     },
     ...[1, 2].map(layers => ({

@@ -1065,7 +1065,7 @@ export const AbilityMechanics: Record<string, Rule[]> = campaignRegistry({
           "id": "bypass_status_immunity",
           "parameters": {
             "status": "poison",
-            "bypass_type": "steel, poison"
+            "bypass_type": ["steel", "poison"]
           }
         }
       ]
@@ -1723,10 +1723,10 @@ export const AbilityMechanics: Record<string, Rule[]> = campaignRegistry({
   // (on_form_shift: Cloud Nine coming or going)
   "forecast": [
     ...['on_form_shift', 'on_weather_change', 'on_enter_field'].flatMap(id => [
-      {"event": {"id": id, "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "operator": "Equal To", "species_id": "castform", "include_forms": "true"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Equal To", "weather_value": "Sun"}}, {"id": "check_form", "parameters": {"target": "self", "operator": "Not Equal To", "form_suffix": "-sunny"}}], "actions": [{"id": "change_form", "parameters": {"target": "self", "species_id": "castform-sunny", "types": "fire", "revert_on": "Switch Out", "log_text": "🌦️ [name] transformed!"}}]},
-      {"event": {"id": id, "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "operator": "Equal To", "species_id": "castform", "include_forms": "true"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Equal To", "weather_value": "Rain"}}, {"id": "check_form", "parameters": {"target": "self", "operator": "Not Equal To", "form_suffix": "-rainy"}}], "actions": [{"id": "change_form", "parameters": {"target": "self", "species_id": "castform-rainy", "types": "water", "revert_on": "Switch Out", "log_text": "🌦️ [name] transformed!"}}]},
-      {"event": {"id": id, "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "operator": "Equal To", "species_id": "castform", "include_forms": "true"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Equal To", "weather_value": "Snow"}}, {"id": "check_form", "parameters": {"target": "self", "operator": "Not Equal To", "form_suffix": "-snowy"}}], "actions": [{"id": "change_form", "parameters": {"target": "self", "species_id": "castform-snowy", "types": "ice", "revert_on": "Switch Out", "log_text": "🌦️ [name] transformed!"}}]},
-      {"event": {"id": id, "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "operator": "Equal To", "species_id": "castform", "include_forms": "true"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Equal To", "weather_value": "Hail"}}, {"id": "check_form", "parameters": {"target": "self", "operator": "Not Equal To", "form_suffix": "-snowy"}}], "actions": [{"id": "change_form", "parameters": {"target": "self", "species_id": "castform-snowy", "types": "ice", "revert_on": "Switch Out", "log_text": "🌦️ [name] transformed!"}}]},
+      {"event": {"id": id, "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "operator": "Equal To", "species_id": "castform", "include_forms": "true"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Equal To", "weather_value": "Sun"}}, {"id": "check_form", "parameters": {"target": "self", "operator": "Not Equal To", "form_suffix": "-sunny"}}], "actions": [{"id": "change_form", "parameters": {"target": "self", "species_id": "castform-sunny", "types": ["fire"], "revert_on": "Switch Out", "log_text": "🌦️ [name] transformed!"}}]},
+      {"event": {"id": id, "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "operator": "Equal To", "species_id": "castform", "include_forms": "true"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Equal To", "weather_value": "Rain"}}, {"id": "check_form", "parameters": {"target": "self", "operator": "Not Equal To", "form_suffix": "-rainy"}}], "actions": [{"id": "change_form", "parameters": {"target": "self", "species_id": "castform-rainy", "types": ["water"], "revert_on": "Switch Out", "log_text": "🌦️ [name] transformed!"}}]},
+      {"event": {"id": id, "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "operator": "Equal To", "species_id": "castform", "include_forms": "true"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Equal To", "weather_value": "Snow"}}, {"id": "check_form", "parameters": {"target": "self", "operator": "Not Equal To", "form_suffix": "-snowy"}}], "actions": [{"id": "change_form", "parameters": {"target": "self", "species_id": "castform-snowy", "types": ["ice"], "revert_on": "Switch Out", "log_text": "🌦️ [name] transformed!"}}]},
+      {"event": {"id": id, "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "operator": "Equal To", "species_id": "castform", "include_forms": "true"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Equal To", "weather_value": "Hail"}}, {"id": "check_form", "parameters": {"target": "self", "operator": "Not Equal To", "form_suffix": "-snowy"}}], "actions": [{"id": "change_form", "parameters": {"target": "self", "species_id": "castform-snowy", "types": ["ice"], "revert_on": "Switch Out", "log_text": "🌦️ [name] transformed!"}}]},
       {"event": {"id": id, "parameters": {}}, "conditions": [{"id": "check_species", "parameters": {"target": "self", "operator": "Equal To", "species_id": "castform", "include_forms": "true"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Not Equal To", "weather_value": "Sun"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Not Equal To", "weather_value": "Rain"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Not Equal To", "weather_value": "Snow"}}, {"id": "check_weather", "parameters": {"target": "self", "operator": "Not Equal To", "weather_value": "Hail"}}], "actions": [{"id": "change_form", "parameters": {"target": "self", "revert": "True", "log_text": "🌦️ [name] transformed!"}}]}
     ])
   ],
@@ -3074,7 +3074,7 @@ export const AbilityMechanics: Record<string, Rule[]> = campaignRegistry({
         {
           "id": "ignore_type_immunity",
           "parameters": {
-            "move_types": "normal,fighting"
+            "move_types": ["normal", "fighting"]
           }
         }
       ]
@@ -4567,7 +4567,7 @@ export const AbilityMechanics: Record<string, Rule[]> = campaignRegistry({
         {
           "id": "ignore_type_immunity",
           "parameters": {
-            "move_types": "normal,fighting"
+            "move_types": ["normal", "fighting"]
           }
         }
       ]
@@ -4591,7 +4591,7 @@ export const AbilityMechanics: Record<string, Rule[]> = campaignRegistry({
   ],
   // PS data/abilities.ts screencleaner.onStart: Reflect, Light Screen and Aurora Veil end on both sides
   "screen-cleaner": [
-    {"event": {"id": "on_enter_field", "parameters": {}}, "conditions": [], "actions": [{"id": "remove_side_conditions", "parameters": {"side": "Both Sides", "conditions": "Reflect, Light Screen, Aurora Veil", "log_text": "🧽 [name]'s Screen Cleaner removed the [condition]!"}}]}
+    {"event": {"id": "on_enter_field", "parameters": {}}, "conditions": [], "actions": [{"id": "remove_side_conditions", "parameters": {"side": "Both Sides", "conditions": ["reflect", "light screen", "aurora veil"], "log_text": "🧽 [name]'s Screen Cleaner removed the [condition]!"}}]}
   ],
   // PS data/abilities.ts seedsower.onDamagingHit: setTerrain(grassyterrain)
   "seed-sower": [

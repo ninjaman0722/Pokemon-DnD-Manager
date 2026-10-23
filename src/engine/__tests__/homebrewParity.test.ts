@@ -637,7 +637,7 @@ describe('homebrew parity for engine properties', () => {
       expect(isImmuneToStatus(steel, 'poison', { attacker: mon('a') })).toBe(true);
       expect(isImmuneToStatus(steel, 'poison', { attacker: mon('a', { ability_id: 'corrosion' }) })).toBe(false);
       expect(isImmuneToStatus(fire, 'burn', { attacker: mon('a', { ability_id: 'corrosion' }) })).toBe(true);
-      expect(isImmuneToStatus(fire, 'burn', { attacker: brew('bypass_status_immunity', { status: 'burn', bypass_type: 'fire' }) })).toBe(false);
+      expect(isImmuneToStatus(fire, 'burn', { attacker: brew('bypass_status_immunity', { status: 'burn', bypass_type: ['fire'] }) })).toBe(false);
     });
 
     it('status_countdown_multiplier (PS slp.onBeforeMove: Early Bird time--): official sleep x2; a homebrew "Clear Head" for confusion', () => {

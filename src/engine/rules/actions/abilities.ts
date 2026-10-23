@@ -46,9 +46,7 @@ export const ABILITIES_ACTIONS: Record<string, ActionHandler> = {
         console.error("Failed to parse base stats override:", e);
       }
     }
-    const types = params.types
-      ? (typeof params.types === 'string' ? params.types.split(',').map((t: string) => t.trim()) : params.types)
-      : undefined;
+    const types = idList(params.types).length ? idList(params.types) : undefined;
     for (const t of resolveTargets(params.target || 'self', user, context)) {
       if (t.current_hp <= 0) continue;
       result.formChanges = result.formChanges || [];
@@ -191,7 +189,7 @@ export const ABILITIES_ACTIONS: Record<string, ActionHandler> = {
         const pick = options.length ? rollFor(`conversion2_${t.id}`, `${nameOf(t)}'s Conversion 2: which type?`, { choices: options.map(x => ({ value: x, label: x })) }, context.dmOverrides) : null;
         types = pick ? [String(pick)] : [];
       }
-      else types = String(params.types || params.type || '').split(',').map((x: string) => x.trim().toLowerCase()).filter(Boolean);
+      else types = idList(params.types).map(x => x.trim().toLowerCase()).filter(Boolean);
       if (mode === 'add') types = (t.types || []).some((x: string) => norm(x) === norm(types[0])) ? [] : [...own, ...types.slice(0, 1)];
       const same = types.length === (t.types || []).length && types.every(x => (t.types || []).some((y: string) => norm(y) === norm(x)));
       if (types.length === 0 || same) {

@@ -9,6 +9,7 @@ import { evaluateFormula } from './rules/formula';
 import { getAbilityTriggers, getItemTriggers, statusTriggers } from './rules/triggers';
 import { getTypeMultiplier } from './TypeDictionary';
 import { statusRules, weatherMatches, weatherRuleChain } from './rules/ruleHelpers';
+import { idList } from './rules/ruleBasics';
 import { toPsId } from './psMoves';
 
 function isWonderRoomActive(state: any): boolean {
@@ -379,7 +380,7 @@ function auraModifiers(holders: any[], move: any, state: any): number[] {
 /**
  * Type effectiveness of an attacker's move, with PS move.ignoreImmunity (Scrappy, Mind's Eye: Normal and Fighting hit
  * Ghost): a type that would make the move miss counts as neutral, the others still apply. Homebrew:
- * ignore_type_immunity { move_types: 'normal,fighting' }.
+ * ignore_type_immunity { move_types: ['normal', 'fighting'] }.
  */
 export function typeMultiplierIgnoringImmunity(attacker: any, moveType: string, defenderTypes: string[], state: any, customTypes: Record<string, any> = {}, defender?: any): number {
   const mult = moveTypeMultiplier(attacker, moveType, defenderTypes, state, customTypes, defender);
@@ -417,7 +418,7 @@ function moveTypeMultiplier(attacker: any, moveType: string, defenderTypes: stri
   if (defender && checkDynamicProperty(defender, state, 'negate_type_immunity')) return defenderTypes.reduce((m, t) => m * (perType(t) || 1), 1);
   if (!attacker) return mult;
   const ignores = getPassiveActionParameters(attacker, state, 'ignore_type_immunity').some((p: any) =>
-    String(p.parameters?.move_types || '').toLowerCase().split(',').map(s => s.trim()).includes(String(moveType).toLowerCase()));
+    idList(p.parameters?.move_types).map(s => s.trim().toLowerCase()).includes(String(moveType).toLowerCase()));
   if (!ignores) return mult;
   return defenderTypes.reduce((m, t) => m * (perType(t) || 1), 1);
 }

@@ -1,6 +1,6 @@
 // Rule actions: weather, terrain, rooms, hazards and side conditions (evaluateRuleBlock dispatches here by action id).
 
-import { type ActionHandler, engineState, eventTargetOf, fillLog, nameOf, norm, slug } from '../ruleBasics';
+import { type ActionHandler, engineState, eventTargetOf, fillLog, idList, nameOf, norm, slug } from '../ruleBasics';
 import { abilityLabel, getPassiveActionParameters } from '../../CombatantProperties';
 import { evaluateCondition, hazardLayers } from '../conditions';
 import { evaluateFormula } from '../formula';
@@ -54,9 +54,10 @@ function setFieldEffect(kind: 'weather' | 'terrain' | 'room', value: string, set
   let turns = params.duration !== undefined && params.duration !== '' ? Number(params.duration) : 5;
   for (const ext of getPassiveActionParameters(setter, state, 'extend_field_duration')) {
     const p = ext.parameters || {};
-    const names = String(p.name || 'all').split(',').map(norm);
-    const fits = norm(p.field || 'weather') === kind &&
-      names.some(n => n === 'all' || (kind === 'weather' ? weatherMatches(value, n) : n.replace(/ terrain$/, '') === norm(value).replace(/ terrain$/, '')));
+    // no pick or 'all' = every one of that field kind (Terrain Extender)
+    const names = idList(p.name).map(norm);
+    const fits = norm(p.field || 'weather') === kind && (names.length === 0 ||
+      names.some(n => n === 'all' || (kind === 'weather' ? weatherMatches(value, n) : n.replace(/ terrain$/, '') === norm(value).replace(/ terrain$/, ''))));
     if (fits) turns = Number(p.turns) || 8;
   }
   field[`${kind}_turns`] = none(value) || field.weather_strong && kind === 'weather' || !(turns > 0) ? null : turns;
@@ -108,7 +109,9 @@ export const FIELD_ACTIONS: Record<string, ActionHandler> = {
     const which = norm(params.side || 'user side');
     const target = eventTargetOf(context);
     const sides = which === 'both sides' ? ['player', 'opponent'] : [which === 'target side' && target ? target.side : user.side];
-    const wanted = norm(params.hazards || 'all') === 'all' ? null : String(params.hazards).split(',').map(norm);
+    // no pick or 'all' = every hazard (Rapid Spin, Defog)
+    const picked = idList(params.hazards).map(norm);
+    const wanted = picked.length === 0 || picked.includes('all') ? null : picked;
     for (const side of sides) {
       const hazards = field[`${side}Hazards`] || {};
       for (const name of Object.keys(hazards)) {
@@ -131,7 +134,8 @@ export const FIELD_ACTIONS: Record<string, ActionHandler> = {
     const name = String(params.condition);
     const own = field[`${side}SideConditions`] || {};
     // requires_weather: it fails outside that weather (PS auroraveil.onTry: field.isWeather(['hail', 'snowscape']))
-    const weatherOk = !params.requires_weather || String(params.requires_weather).split(',').some(w =>
+    const weathers = idList(params.requires_weather);
+    const weatherOk = weathers.length === 0 || weathers.some(w =>
       evaluateCondition({ id: 'check_weather', parameters: { operator: 'Equal To', value: w.trim() } }, user, context));
     if (own[name] === true || Number(own[name]) > 0 || !weatherOk) {
       result.badges.push('❌ But it failed!');
@@ -141,7 +145,8 @@ export const FIELD_ACTIONS: Record<string, ActionHandler> = {
     let turns = Number(params.turns) > 0 ? Number(params.turns) : 0;
     for (const ext of turns ? getPassiveActionParameters(user, engineState(context), 'extend_field_duration') : []) {
       const p = ext.parameters || {};
-      if (norm(p.field) === 'side condition' && String(p.name || 'all').split(',').some(n => norm(n) === 'all' || norm(n) === norm(name))) turns = Number(p.turns) || 8;
+      const names = idList(p.name).map(norm);
+      if (norm(p.field) === 'side condition' && (names.length === 0 || names.some(n => n === 'all' || n === norm(name)))) turns = Number(p.turns) || 8;
     }
     for (const s of sides) (field[`${s}SideConditions`] = field[`${s}SideConditions`] || {})[name] = turns || true;
     // `value`: a number it keeps from its user ([condition.value] in its rules; PS wish effectState.hp = maxhp / 2)
@@ -160,7 +165,9 @@ export const FIELD_ACTIONS: Record<string, ActionHandler> = {
     if (!field) return;
     const which = norm(params.side || 'target side');
     const sides = which === 'both sides' ? ['player', 'opponent'] : [which === 'target side' && target ? target.side : user.side];
-    const wanted = String(params.conditions || 'all').split(',').map(norm);
+    // no pick or 'all' = every side condition
+    const picked = idList(params.conditions).map(norm);
+    const wanted = picked.length ? picked : ['all'];
     for (const side of sides) {
       const all = field[`${side}SideConditions`] || {};
       for (const name of Object.keys(all)) {

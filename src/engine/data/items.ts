@@ -116,7 +116,7 @@ const speedHalver = (): Rule[] => [
 ];
 
 // The setter's weather / terrain lasts 8 turns instead of 5 (read by setFieldEffect)
-const fieldExtender = (field: string, name: string): Rule[] => [
+const fieldExtender = (field: string, name: string[]): Rule[] => [
   {
     event: { id: "passive", parameters: {} },
     conditions: [],
@@ -343,13 +343,13 @@ export const ItemMechanics: Record<string, Rule[]> = campaignRegistry({
   "eject-button": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "eject_on_hit", parameters: { who: "self" } }] }],
   // PS data/items.ts ejectpack.onAfterBoost / onAnyAfterMove / onResidual: a lowered stat switches the holder out
   // (not after Parting Shot: `this.activeMove?.id === 'partingshot'`)
-  "eject-pack": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "eject_on_drop", parameters: { except_moves: "Parting Shot" } }] }],
+  "eject-pack": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "eject_on_drop", parameters: { except_moves: ["parting-shot"] } }] }],
   "red-card": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "eject_on_hit", parameters: { who: "attacker" } }] }],
   // PS data/items.ts assaultvest: onModifySpD chainModify(1.5); onDisableMove: no Status moves (Me First excepted)
   "assault-vest": [
     { event: { id: "passive", parameters: {} }, conditions: [], actions: [
       { id: "multiply_stat", parameters: { stat: "Sp. Def", multiplier: 1.5 } },
-      { id: "disable_status_moves", parameters: { except: "Me First" } }
+      { id: "disable_status_moves", parameters: { except: ["me-first"] } }
     ] }
   ],
   // PS data/items.ts eviolite onModifyDef / onModifySpD: chainModify(1.5) if pokemon.baseSpecies.nfe
@@ -361,7 +361,7 @@ export const ItemMechanics: Record<string, Rule[]> = campaignRegistry({
   ],
   // PS data/items.ts utilityumbrella + sim/pokemon.ts effectiveWeather: the holder ignores sun and rain (their damage
   // changes on its side, Weather Ball, Solar Beam, Hydration, Rain Dish, Chlorophyll, Swift Swim...)
-  "utility-umbrella": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "ignore_weather", parameters: { weathers: "Sun,Rain" } }] }],
+  "utility-umbrella": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "ignore_weather", parameters: { weathers: ["Sun", "Rain"] } }] }],
   // PS data/items.ts abilityshield: onSetAbility null; Neutralizing Gas / Gastro Acid (sim/pokemon.ts ignoringAbility) and
   // Mold Breaker (sim/battle.ts suppressingAbility) don't reach the holder's ability
   "ability-shield": [{ event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "protect_ability", parameters: {} }] }],
@@ -967,14 +967,14 @@ export const ItemMechanics: Record<string, Rule[]> = campaignRegistry({
   "wepear-berry": [],
   // PS data/conditions.ts raindance / sunnyday / sandstorm / hail / snowscape durationCallback: 8 turns when the setter
   // holds the matching rock; data/moves.ts *terrain durationCallback: Terrain Extender
-  "damp-rock": fieldExtender("Weather", "rain"),
-  "heat-rock": fieldExtender("Weather", "sun"),
-  "smooth-rock": fieldExtender("Weather", "sandstorm"),
-  "icy-rock": fieldExtender("Weather", "hail,snow"),
-  "terrain-extender": fieldExtender("Terrain", "all"),
+  "damp-rock": fieldExtender("Weather", ["rain"]),
+  "heat-rock": fieldExtender("Weather", ["sun"]),
+  "smooth-rock": fieldExtender("Weather", ["sandstorm"]),
+  "icy-rock": fieldExtender("Weather", ["hail", "snow"]),
+  "terrain-extender": fieldExtender("Terrain", ["all"]),
   // PS data/items.ts lightclay (read by reflect / lightscreen / auroraveil condition.durationCallback: 8 turns)
   "light-clay": [
-    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "extend_field_duration", parameters: { field: "Side Condition", name: "Reflect, Light Screen, Aurora Veil", turns: 8 } }] }
+    { event: { id: "passive", parameters: {} }, conditions: [], actions: [{ id: "extend_field_duration", parameters: { field: "Side Condition", name: ["reflect", "light screen", "aurora veil"], turns: 8 } }] }
   ],
   // PS data/items.ts destinyknot.onAttract: the holder's infatuation also infatuates its source
   "destiny-knot": [

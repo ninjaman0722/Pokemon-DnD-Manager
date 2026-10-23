@@ -363,7 +363,7 @@ describe('Form and disguise abilities (PS data/abilities.ts illusion, forecast, 
   });
   it('homebrew: a custom ability toggling a form each turn (change_form toggle)', () => {
     const custom_ability = { name: 'Moody Moon', triggers: [{ event: { id: 'on_turn_end', parameters: {} }, conditions: [],
-      actions: [{ id: 'change_form', parameters: { target: 'self', species_id: 'lunar-new', types: 'dark', toggle: true } }] }] };
+      actions: [{ id: 'change_form', parameters: { target: 'self', species_id: 'lunar-new', types: ['dark'], toggle: true } }] }] };
     const one = turn('Splash', { custom_ability, species_id: 'lunar' }).a;
     expect([one.species_id, one.types]).toEqual(['lunar-new', ['dark']]);
     expect(turn('Splash', { custom_ability, species_id: 'lunar-new', types: ['dark'], form_base: one.form_base }).a.species_id).toBe('lunar');

@@ -9,6 +9,8 @@
 // Version 4 (policy keys): campaign policy maps keyed by a homebrew entry's slugged name are keyed by its id.
 // Version 5 (official spellings -> slugs): official moves, abilities, items and types referenced by an old spelling
 // ('Thunderbolt', 'Static', 'Leftovers') become their PokéAPI slug, through the same reference walk as version 2.
+// Version 6 (the last comma lists): rule params that were free-text comma lists ('Grass Pledge, Water Pledge',
+// 'Sun,Rain', 'Reflect, Light Screen') are id lists; each name becomes its homebrew id or official id.
 // This module is the ONLY code that resolves the legacy shapes; nothing else reads them.
 //
 // Safe to re-run after a crash: the legacy-doc -> id map is saved on the campaign doc before any other write and is
@@ -29,8 +31,9 @@ import { dexNumberOf, isOfficialSpecies, officialFormsOf, officialSpeciesId, off
 import type { CustomKind } from '../db';
 
 /** Campaign data shape version: 1 (or missing) = names, 2 = ids, 3 = species ids instead of dex numbers,
- *  4 = campaign policy maps keyed by id, 5 = official moves / abilities / items / types stored as their slug. */
-export const DATA_VERSION = 5;
+ *  4 = campaign policy maps keyed by id, 5 = official moves / abilities / items / types stored as their slug,
+ *  6 = every list rule param (call_forward, combo_move, ignore_weather, remove_hazards...) is an id list. */
+export const DATA_VERSION = 6;
 
 export const CUSTOM_KINDS: CustomKind[] = ['pokemon', 'items', 'moves', 'abilities', 'types', 'conditions', 'environments', 'hazards', 'skills', 'side_conditions'];
 
@@ -79,13 +82,15 @@ const REF_TO_CUSTOM: Record<RefKind, CustomKind> = {
   hazard: 'hazards', item: 'items', ability: 'abilities', type: 'types', species: 'pokemon', move: 'moves', skill: 'skills',
 };
 
-// rule / condition / action id -> parameter id -> the custom kind it names (and whether it holds a list of ids)
-const REF_PARAMS = new Map<string, Map<string, { kind: CustomKind; multiple: boolean }>>();
-for (const def of [...EVENTS, ...CONDITIONS, ...ACTIONS] as { id: string; parameters?: { id: string; type: string; ref_kind?: RefKind; multiple?: boolean }[] }[]) {
+// rule / condition / action id -> parameter id -> the custom kind it names (and whether it holds a list of ids);
+// `kindBy` = the kind follows another parameter (extend_field_duration's Field)
+type RefParam = { kind: CustomKind; multiple: boolean; kindBy?: { field: string; kinds: Record<string, RefKind> } };
+const REF_PARAMS = new Map<string, Map<string, RefParam>>();
+for (const def of [...EVENTS, ...CONDITIONS, ...ACTIONS] as { id: string; parameters?: { id: string; type: string; ref_kind?: RefKind; multiple?: boolean; ref_kind_by?: RefParam['kindBy'] }[] }[]) {
   for (const p of def.parameters || []) {
     if (p.type !== 'ref' || !p.ref_kind) continue;
     const params = REF_PARAMS.get(def.id) ?? REF_PARAMS.set(def.id, new Map()).get(def.id)!;
-    params.set(p.id, { kind: REF_TO_CUSTOM[p.ref_kind], multiple: !!p.multiple });
+    params.set(p.id, { kind: REF_TO_CUSTOM[p.ref_kind], multiple: !!p.multiple, kindBy: p.ref_kind_by });
   }
 }
 /** A multi-ref param's stored value as a list: the old comma-separated string ('Burned, Paralyzed') is split. */
@@ -137,8 +142,10 @@ const mapRuleRefs = (list: any, ref: (kind: CustomKind, value: any) => any) => A
     const kinds = p && REF_PARAMS.get(p.id);
     if (!kinds || !p.parameters) return p;
     const parameters = { ...p.parameters };
-    for (const [param, { kind, multiple }] of kinds) {
+    for (const [param, { kind: base, multiple, kindBy }] of kinds) {
       if (!(param in parameters)) continue;
+      const by = kindBy && kindBy.kinds[parameters[kindBy.field]];
+      const kind = by ? REF_TO_CUSTOM[by] : base;
       parameters[param] = multiple ? listOf(parameters[param]).map(v => ref(kind, v)) : ref(kind, parameters[param]);
     }
     return { ...p, parameters };
@@ -325,13 +332,37 @@ export function officialSlugOf(kind: CustomKind, value: string): string | undefi
  */
 export function planSpellingMigration(snap: CampaignSnapshot) {
   const unresolved = new Set<string>();
+  const count = { n: 0 };
+  const plan = rewriteReferences(snap, spellingRef(snap, unresolved, count));
+  return { ...plan, spellingsRewritten: count.n, unresolved: [...unresolved].sort() };
+}
+
+/**
+ * A typed name -> the id of the campaign's homebrew entry of that name, per kind (version 2 rewrote names only in the
+ * params it knew as refs; the version 6 lists were free text then). Only a name, never an id-shaped value: a rule
+ * that names official `thunderbolt` keeps it even when a homebrew move is called "thunderbolt".
+ */
+function homebrewByName(snap: CampaignSnapshot) {
+  const byName: Partial<Record<CustomKind, Map<string, string>>> = {};
+  for (const kind of CUSTOM_KINDS) {
+    byName[kind] = new Map((snap.custom[kind] || []).filter(d => isHomebrewId(d.docId) && typeof d.data.name === 'string').map(d => [registryKey(d.data.name), d.docId]));
+  }
+  return (kind: CustomKind, value: unknown) => (typeof value === 'string' && value.trim() && !isHomebrewId(value) && pokeApiSlug(value) !== value
+    ? byName[kind]?.get(registryKey(value)) : undefined);
+}
+
+/** Version 5's rewrite of one reference (shared with version 6): an old official spelling -> its slug. */
+function spellingRef(snap: CampaignSnapshot, unresolved: Set<string>, count: { n: number }): RefFn {
   const customIds = new Set(CUSTOM_KINDS.flatMap(kind => (snap.custom[kind] || []).map(d => `${kind}:${d.docId}`)));
-  let spellingsRewritten = 0;
-  const ref: RefFn = (kind, value, where) => {
+  const named = homebrewByName(snap);
+  return (kind, value, where) => {
+    // a typed name in a list param that was free text before version 6 ('Spark Link'): its homebrew entry's id
+    const hb = named(kind, value);
+    if (hb) return hb;
     // a species id whose default variety PokéAPI renamed ('pyroar' -> 'pyroar-male') becomes the new id
     if (kind === 'pokemon' && typeof value === 'string' && value && !isHomebrewId(value) && !/^\d+$/.test(value) && !isOfficialSpecies(value) && !customIds.has(`pokemon:${value}`)) {
       const id = officialSpeciesId(value);
-      if (id && id !== value) { spellingsRewritten++; return id; }
+      if (id && id !== value) { count.n++; return id; }
       return value;
     }
     if (!SLUG_KINDS.has(kind) || typeof value !== 'string' || !value || isHomebrewId(value) || customIds.has(`${kind}:${value}`)) return value;
@@ -340,11 +371,35 @@ export function planSpellingMigration(snap: CampaignSnapshot) {
     const id = officialSlugOf(kind, value);
     if (id === value) return value;
     if (id === undefined) { unresolved.add(`${kind}: ${value} (${where})`); return value; }
-    spellingsRewritten++;
+    count.n++;
     return id;
   };
+}
+
+/**
+ * Plans version 6 (pure): the last free-text comma-list rule params are multi-ref params (call_forward.move,
+ * combo_move.partners, ignore_weather.weathers, ignore_type_immunity.move_types, eject_on_drop.except_moves,
+ * disable_status_moves.except, remove_hazards.hazards, remove_side_conditions.conditions, extend_field_duration.name,
+ * set_type / change_form types, set_side_condition.requires_weather, bypass_status_immunity.bypass_type). The shared
+ * walk splits a stored string into a list; each name ('Spark Link') becomes its homebrew entry's id, else the
+ * official id (version 5's slug rule for moves and types; fields, hazards and side conditions keep engine names;
+ * 'all' stays). A name that matches nothing is kept and listed. Ids pass through, so a re-run changes nothing.
+ */
+export function planListParamsMigration(snap: CampaignSnapshot) {
+  const unresolved = new Set<string>();
+  const count = { n: 0 };
+  const slugs = spellingRef(snap, unresolved, count);
+  const named = homebrewByName(snap);
+  const ref: RefFn = (kind, value, where) => {
+    if (typeof value !== 'string' || !value.trim() || isHomebrewId(value)) return value;
+    const hb = named(kind, value);
+    if (hb) return hb;
+    if (SLUG_KINDS.has(kind) || kind === 'pokemon') return slugs(kind, value, where);
+    if (!officialIdOf(kind, value) && !KNOWN_WORDS.has(registryKey(value)) && !(snap.custom[kind] || []).some(d => registryKey(d.docId) === registryKey(value))) unresolved.add(`${kind}: ${value} (${where})`);
+    return value;
+  };
   const plan = rewriteReferences(snap, ref);
-  return { ...plan, spellingsRewritten, unresolved: [...unresolved].sort() };
+  return { ...plan, spellingsRewritten: count.n, unresolved: [...unresolved].sort() };
 }
 
 const sameList = (a: unknown, b: unknown) => JSON.stringify((Array.isArray(a) ? a : []).map(t => String(t).toLowerCase())) === JSON.stringify(b);
@@ -574,6 +629,14 @@ export async function migrateCampaignData(io: MigrationIO): Promise<MigrationSum
     summary.notes = bans.notes;
     add(plan);
     add(bans);
+    snap = await io.read();
+  }
+  if (version() < 6) {
+    const plan = planListParamsMigration(snap);
+    for (const ops of chunks(plan.writes)) await io.commit(ops);
+    await io.commit([{ op: 'update', path: campaignPath, data: { data_version: 6 } }]);
+    summary.spellingsRewritten += plan.spellingsRewritten;
+    add(plan);
   }
   return summary;
 }

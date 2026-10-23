@@ -9,6 +9,7 @@ import { calcHp, calcStat, natureInfoOf } from '../utils/pokemonUtils';
 import { rollFor } from './rolls';
 import { getPsMove } from './psMoves';
 import { weatherMatches, weatherRuleChain, statusRules } from './rules/ruleHelpers';
+import { idList } from './rules/ruleBasics';
 import { getPassiveActionParameters } from './CombatantProperties';
 import type { DamageStep } from './damageModifiers';
 
@@ -330,7 +331,7 @@ export function parseMultiplier(value: unknown): number {
 }
 
 /** Whether `holder` doesn't feel `weather` (PS sim/pokemon.ts effectiveWeather: Utility Umbrella ignores sun and rain;
- *  homebrew: ignore_weather { weathers: 'Sun,Rain' }, weathers that count as one included). */
+ *  homebrew: ignore_weather { weathers: ['Sun', 'Rain'] }, weathers that count as one included). */
 let readingIgnoreWeather = false;
 export function weatherIgnoredBy(holder: any, weather: string, state: any): boolean {
   // the holder's own passives may test the weather too (Sand Veil, Solar Power): don't recurse into them
@@ -338,7 +339,7 @@ export function weatherIgnoredBy(holder: any, weather: string, state: any): bool
   readingIgnoreWeather = true;
   try {
     return getPassiveActionParameters(holder, state, 'ignore_weather').some((p: any) =>
-      String(p.parameters?.weathers || '').split(',').some(w => w.trim() !== '' && weatherMatches(weather, w.trim())));
+      idList(p.parameters?.weathers).some(w => w.trim() !== '' && weatherMatches(weather, w.trim())));
   } finally {
     readingIgnoreWeather = false;
   }

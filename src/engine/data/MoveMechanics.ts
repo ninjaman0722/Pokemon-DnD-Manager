@@ -3,7 +3,7 @@ import type { Rule } from '../rules/ruleBasics';
 
 const screenBreak: Rule[] = [
   { event: { id: 'on_try_hit', parameters: {} }, conditions: [], actions: [
-    { id: 'remove_side_conditions', parameters: { side: 'Target Side', conditions: 'Reflect, Light Screen, Aurora Veil', log_text: '💥 [name] shattered the [condition]!' } }
+    { id: 'remove_side_conditions', parameters: { side: 'Target Side', conditions: ['reflect', 'light screen', 'aurora veil'], log_text: '💥 [name] shattered the [condition]!' } }
   ] }
 ];
 // PS data/moves.ts multihit: between `min` and `max` hits
@@ -1914,7 +1914,7 @@ export const MoveMechanics: Record<string, Rule[]> = campaignRegistry({
         { "id": "modify_stat", "parameters": { "target": "target", "stat": "Evasion", "stages": -1 } },
         { "id": "remove_hazards", "parameters": { "side": "Both Sides" } },
         // PS defog onHit: removeTarget = ['reflect', 'lightscreen', 'auroraveil', 'safeguard', 'mist', ...hazards]
-        { "id": "remove_side_conditions", "parameters": { "side": "Target Side", "conditions": "Reflect, Light Screen, Aurora Veil, Safeguard, Mist", "log_text": "🌫️ [name] blew away the [condition]!" } },
+        { "id": "remove_side_conditions", "parameters": { "side": "Target Side", "conditions": ["reflect", "light screen", "aurora veil", "safeguard", "mist"], "log_text": "🌫️ [name] blew away the [condition]!" } },
         { "id": "set_terrain", "parameters": { "terrain_name": "None" } }
       ]
     }
@@ -2039,7 +2039,7 @@ export const MoveMechanics: Record<string, Rule[]> = campaignRegistry({
     { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [
       { "id": "check_species", "parameters": { "target": "target", "operator": "Not Equal To", "species_id": "arceus", "include_forms": true } },
       { "id": "check_species", "parameters": { "target": "target", "operator": "Not Equal To", "species_id": "silvally", "include_forms": true } }
-    ], "actions": [{ "id": "set_type", "parameters": { "target": "target", "mode": "Replace", "types": "water" } }] }
+    ], "actions": [{ "id": "set_type", "parameters": { "target": "target", "mode": "Replace", "types": ["water"] } }] }
   ],
   "flame-charge": [
     {
@@ -2432,26 +2432,26 @@ export const MoveMechanics: Record<string, Rule[]> = campaignRegistry({
   ],
   // PS data/moves.ts round: onTry queue.prioritizeAction (the next Round moves up); basePowerCallback x2 for the Round it called (sourceEffect 'round')
   "round": [
-    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "call_forward", "parameters": {"move": "Round"}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "call_forward", "parameters": {"move": ["round"]}}]},
     { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_turn_move", "parameters": {"move": ["round"], "which": "Any Earlier", "operator": "Equal To"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "[move.base_power] * 2"}}]}
   ],
   // PS data/moves.ts firepledge / waterpledge / grasspledge: onPrepareHit waits for an ally's other Pledge; that one (sourceEffect) is 150 BP (basePowerCallback), forceSTAB, and by pair (onModifyMove): Fire+Grass = Fire, sea of fire on the foes' side; Fire+Water = Water, rainbow on the user's side; Grass+Water = Grass, swamp on the foes' side
   "fire-pledge": [
-    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "combo_move", "parameters": {"partners": "Grass Pledge, Water Pledge"}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "combo_move", "parameters": {"partners": ["grass-pledge", "water-pledge"]}}]},
     { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "grasspledge"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "150"}}, {"id": "force_stab", "parameters": {}}, {"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "fire"}}]},
     { "event": {"id": "on_after_move", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "grasspledge"}}], "actions": [{"id": "set_side_condition", "parameters": {"condition": "Fire Pledge", "turns": 4, "side": "Target Side"}}]},
     { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "waterpledge"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "150"}}, {"id": "force_stab", "parameters": {}}, {"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "water"}}]},
     { "event": {"id": "on_after_move", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "waterpledge"}}], "actions": [{"id": "set_side_condition", "parameters": {"condition": "Water Pledge", "turns": 4, "side": "User Side"}}]}
   ],
   "water-pledge": [
-    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "combo_move", "parameters": {"partners": "Fire Pledge, Grass Pledge"}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "combo_move", "parameters": {"partners": ["fire-pledge", "grass-pledge"]}}]},
     { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "grasspledge"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "150"}}, {"id": "force_stab", "parameters": {}}, {"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "grass"}}]},
     { "event": {"id": "on_after_move", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "grasspledge"}}], "actions": [{"id": "set_side_condition", "parameters": {"condition": "Grass Pledge", "turns": 4, "side": "Target Side"}}]},
     { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "firepledge"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "150"}}, {"id": "force_stab", "parameters": {}}, {"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "water"}}]},
     { "event": {"id": "on_after_move", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "firepledge"}}], "actions": [{"id": "set_side_condition", "parameters": {"condition": "Water Pledge", "turns": 4, "side": "User Side"}}]}
   ],
   "grass-pledge": [
-    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "combo_move", "parameters": {"partners": "Water Pledge, Fire Pledge"}}]},
+    { "event": {"id": "passive", "parameters": {}}, "conditions": [], "actions": [{"id": "combo_move", "parameters": {"partners": ["water-pledge", "fire-pledge"]}}]},
     { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "waterpledge"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "150"}}, {"id": "force_stab", "parameters": {}}, {"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "grass"}}]},
     { "event": {"id": "on_after_move", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "waterpledge"}}], "actions": [{"id": "set_side_condition", "parameters": {"condition": "Grass Pledge", "turns": 4, "side": "Target Side"}}]},
     { "event": {"id": "passive", "parameters": {}}, "conditions": [{"id": "check_combatant_field", "parameters": {"target": "self", "field": "combo_source", "operator": "Equal To", "value": "firepledge"}}], "actions": [{"id": "move_override", "parameters": {"base_power": "150"}}, {"id": "force_stab", "parameters": {}}, {"id": "convert_move_type", "parameters": {"from_type": "any", "to_type": "fire"}}]},
@@ -2642,7 +2642,7 @@ export const MoveMechanics: Record<string, Rule[]> = campaignRegistry({
     { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [
       { "id": "check_species", "parameters": { "target": "target", "operator": "Not Equal To", "species_id": "arceus", "include_forms": true } },
       { "id": "check_species", "parameters": { "target": "target", "operator": "Not Equal To", "species_id": "silvally", "include_forms": true } }
-    ], "actions": [{ "id": "set_type", "parameters": { "target": "target", "mode": "Replace", "types": "psychic" } }] }
+    ], "actions": [{ "id": "set_type", "parameters": { "target": "target", "mode": "Replace", "types": ["psychic"] } }] }
   ],
   "dragon-darts": multiHit(2, 2),
   // PS data/moves.ts freezedry.onEffectiveness: `if (type === 'Water') return 1` (super effective on Water)
@@ -2655,7 +2655,7 @@ export const MoveMechanics: Record<string, Rule[]> = campaignRegistry({
   ],
   // PS data/moves.ts forestscurse.onHit: target.addType('Grass'); fails on a Grass type
   "forests-curse": [
-    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "set_type", "parameters": { "target": "target", "mode": "Add", "types": "grass" } }] }
+    { "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } }, "conditions": [], "actions": [{ "id": "set_type", "parameters": { "target": "target", "mode": "Add", "types": ["grass"] } }] }
   ],
   // PS data/moves.ts conversion.onHit: the user becomes the type of its first move (fails if it has that type)
   "conversion": [
@@ -2738,7 +2738,7 @@ export const MoveMechanics: Record<string, Rule[]> = campaignRegistry({
     { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [
       { "id": "check_species", "parameters": { "target": "self", "operator": "Equal To", "species_id": "meloetta", "include_forms": true } },
       { "id": "check_form", "parameters": { "target": "self", "operator": "Not Equal To", "form_suffix": "pirouette" } }
-    ], "actions": [{ "id": "change_form", "parameters": { "target": "self", "species_id": "meloetta-pirouette", "types": "normal,fighting",
+    ], "actions": [{ "id": "change_form", "parameters": { "target": "self", "species_id": "meloetta-pirouette", "types": ["normal", "fighting"],
       "stats": { "attack": 128, "defense": 90, "special_attack": 77, "special_defense": 77, "speed": 128 }, "revert_on": "Switch Out", "log_text": "[name] changed to Pirouette Forme!" } }] },
     { "event": { "id": "on_after_move", "parameters": {} }, "conditions": [{ "id": "check_form", "parameters": { "target": "self", "operator": "Equal To", "form_suffix": "pirouette" } }],
       "actions": [{ "id": "change_form", "parameters": { "target": "self", "revert": true, "log_text": "[name] changed to Aria Forme!" } }] }

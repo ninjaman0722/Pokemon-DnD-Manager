@@ -138,7 +138,7 @@ describe('Abilities A-H Backlog - Generalized Rules Engine Tests', () => {
             id: 'bypass_status_immunity',
             parameters: {
               status: 'poison',
-              bypass_type: 'steel, poison'
+              bypass_type: ['steel', 'poison']
             }
           }
         ]

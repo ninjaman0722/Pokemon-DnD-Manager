@@ -77,7 +77,7 @@ describe('A Pledge waiting for its partner spends PP (PS sim/battle-actions.ts r
     expect(after(res, 'b').moves_details['Grass Pledge'].pp).toBe(9);
   });
   it('homebrew: a custom combo move that waits loses its PP too', () => {
-    const Spark = hb('Spark Link', 'electric', 60, [passive([], [{ id: 'combo_move', parameters: { partners: 'Spark Link' } }])]);
+    const Spark = hb('Spark Link', 'electric', 60, [passive([], [{ id: 'combo_move', parameters: { partners: ['Spark Link'] } }])]);
     const res = run(team({ a: { moves_details: { ...moves, 'Spark Link': Spark } }, b: { moves_details: { ...moves, 'Spark Link': Spark } } }), { a: ['Spark Link', 'f'], b: ['Spark Link', 'f'] });
     expect(after(res, 'a').moves_details['Spark Link'].pp).toBe(9);
   });

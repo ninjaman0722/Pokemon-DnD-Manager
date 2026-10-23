@@ -115,7 +115,7 @@ describe('Screens: Reflect / Light Screen / Aurora Veil (PS data/moves.ts reflec
     const res = resolveTurn(active, active, { active_pokemon_ids: ['a', 'f'], field_effects: {}, queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Wall', targetIds: ['a'] } } }, {});
     expect(res.sessionUpdates.field_effects.playerSideConditions).toEqual({ Reflect: 7 });
     const smash = { Smash: { name: 'Smash', id: 'smash', custom: true, priority: 0, flags: ['contact', 'protect'], type: 'normal', category: 'physical', power: 40, accuracy: 100,
-      triggers: [{ event: { id: 'on_try_hit', parameters: {} }, conditions: [], actions: [{ id: 'remove_side_conditions', parameters: { side: 'Target Side', conditions: 'Reflect' } }] }] } };
+      triggers: [{ event: { id: 'on_try_hit', parameters: {} }, conditions: [], actions: [{ id: 'remove_side_conditions', parameters: { side: 'Target Side', conditions: ['Reflect'] } }] }] } };
     const get = turn([mon('a', 'opponent', { moves_details: smash }), mon('t', 'player')], { a: ['Smash', 't'] }, {}, { field_effects: { playerSideConditions: { Reflect: 3 } } });
     expect(200 - get('t').current_hp).toBe(28);
   });
@@ -218,7 +218,7 @@ describe("Soak / Magic Powder / Reflect Type change types until switch-out (PS d
     expect(get('a').original_types).toEqual(['normal']);
   });
   it('homebrew: set_type in a custom move', () => {
-    const sap = { Sap: hbMove('Sap', [{ id: 'set_type', parameters: { target: 'target', mode: 'Add', types: 'grass' } }]) };
+    const sap = { Sap: hbMove('Sap', [{ id: 'set_type', parameters: { target: 'target', mode: 'Add', types: ['grass'] } }]) };
     const get = turn([mon('a', 'player', { moves_details: sap }), mon('t', 'opponent', { types: ['fire', 'flying'] })], { a: ['Sap', 't'] });
     expect(get('t').types).toEqual(['fire', 'flying', 'grass']);
   });

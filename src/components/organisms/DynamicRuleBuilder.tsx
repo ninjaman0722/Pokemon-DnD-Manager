@@ -202,13 +202,15 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId, owner 
 
       case 'ref':
       case 'dynamic_list': {
-        const listData = getDynamicList(paramDef.ref_kind ?? paramDef.list_source);
+        // the kind can follow another parameter (extend_field_duration: Field = Side Condition)
+        const refKind = paramDef.ref_kind_by?.kinds[currentValues?.[paramDef.ref_kind_by.field]] ?? paramDef.ref_kind;
+        const listData = getDynamicList(refKind ?? paramDef.list_source);
         // PokéAPI kinds store only a picked id; engine-named kinds (statuses, fields) also take a typed engine name
-        const idsOnly = ID_ONLY_KINDS.has(paramDef.ref_kind);
+        const idsOnly = ID_ONLY_KINDS.has(refKind);
         if (paramDef.multiple) return (
           <div className="flex-1 w-full sm:min-w-[9.375rem]">
-            <MultiRefPicker value={value} onChange={onChangeCallback} idsOnly={idsOnly} sourceList={listData}
-              placeholder={`Add ${displayName(paramDef.ref_kind)}...`} />
+            <MultiRefPicker value={value} onChange={onChangeCallback} idsOnly={idsOnly} sourceList={paramDef.all_option ? ['all', ...listData] : listData}
+              placeholder={`Add ${displayName(refKind)}...`} />
           </div>
         );
         return (

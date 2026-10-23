@@ -9,6 +9,7 @@ import { evaluateFormula } from './rules/formula';
 import { getAbilityTriggers, getItemTriggers, statusTriggers } from './rules/triggers';
 import { getPsMove } from './psMoves';
 import { isMajorStatus, moveHasFlag, statusId, statusMatches, weatherRuleChain } from './rules/ruleHelpers';
+import { idList } from './rules/ruleBasics';
 
 interface TypeInterceptionResult {
   wasAbsorbed: boolean;
@@ -315,7 +316,7 @@ export function isImmuneToStatus(combatantOrAbilityId: any, statusName: string, 
     const bypassActions = getPassiveActionParameters(attacker, state, 'bypass_status_immunity');
     for (const act of bypassActions) {
       if (statusMatches(statusName, act.parameters?.status || '')) {
-        const bypassTypes = String(act.parameters?.bypass_type || '').toLowerCase().split(',').map(t => t.trim());
+        const bypassTypes = idList(act.parameters?.bypass_type).map(t => t.trim().toLowerCase());
         const targetTypes = (combatant.types || []).map((t: string) => t.toLowerCase());
         if (targetTypes.some(t => bypassTypes.includes(t))) {
           bypassesTypeImmunity = true;

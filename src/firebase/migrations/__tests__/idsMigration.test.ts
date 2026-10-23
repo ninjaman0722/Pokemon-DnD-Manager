@@ -180,8 +180,9 @@ describe('names -> ids migration (IDS_PLAN phase 3)', () => {
     store.set(`campaigns/${CAMPAIGN}/custom_abilities/typo`, legacy({ name: 'Typo', triggers: [{ event: { id: 'on_turn_end' }, conditions: [],
       actions: [{ id: 'apply_status', parameters: { target: 'self', status_name: 'Deep Bleeed' } }] }] }));
     const summary = await migrateCampaignData(memoryIO(store));
-    // c keeps its legacy homebrew name (version 2 could not write it), so version 5 lists it too
-    expect(summary.unresolved).toEqual(['abilities: Cursed Touch (Pokémon c)', 'conditions: Deep Bleeed (abilities Typo)']);
+    // c keeps its legacy homebrew name (version 2 could not write it); later versions find the entry by name, and c
+    // is listed as not updated
+    expect(summary.unresolved).toEqual(['conditions: Deep Bleeed (abilities Typo)']);
     expect(summary.skipped).toEqual(['c (owner gone-trainer is not in this campaign)']);
     expect(store.get('pokemon_instances/c')!.ability_id).toBe('Cursed Touch');
   });
@@ -321,7 +322,7 @@ describe('official spellings -> slugs migration (data_version 5, IDS_PLAN 3b)', 
     expect(session.field_effects).toEqual({ weather: 'Rain', playerHazards: { 'Stealth Rock': 1 } });
     expect(summary.unresolved).toEqual(['moves: Thunderbolth (Pokémon a)']);
     expect(summary.spellingsRewritten).toBeGreaterThan(20);
-    expect(doc(store, `campaigns/${CAMPAIGN}`).data_version).toBe(5);
+    expect(doc(store, `campaigns/${CAMPAIGN}`).data_version).toBe(6);
   });
 
   it('is idempotent and survives a crash before the version bump', async () => {
@@ -392,5 +393,79 @@ describe('bans per kind (data_version 5): an official move and item sharing an i
     const blacklist = { items: { metronome: ban } };
     expect(banOf(blacklist, 'items', 'metronome').teamBlocked).toBe(true);
     expect(banOf(blacklist, 'moves', 'metronome').teamBlocked).toBe(false);
+  });
+});
+
+// Version 6 (IDS_PLAN 3c, second batch): a campaign on version 5 whose last comma-list rule params are still text
+function listStore() {
+  const store = new Map<string, Record<string, any>>();
+  const put = (path: string[], data: Record<string, any>) => store.set(path.join('/'), data);
+  put(['campaigns', CAMPAIGN], { id: CAMPAIGN, name: 'Lists', dm_id: 'dm', data_version: 5 });
+  const act = (id: string, parameters: Record<string, any>) => ({ id, parameters });
+  put(['campaigns', CAMPAIGN, 'custom_items', 'hb-kit'], { id: 'hb-kit', name: 'Kit', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [
+    act('call_forward', { move: 'round, Spark Link' }),
+    act('combo_move', { partners: 'Grass Pledge, Water Pledge' }),
+    act('ignore_weather', { weathers: 'Sun,Acid Rain, Sunn' }),
+    act('ignore_type_immunity', { move_types: 'normal,Fighting' }),
+    act('eject_on_drop', { except_moves: 'Parting Shot, Thunderbolth' }),
+    act('disable_status_moves', { except: 'Me First' }),
+    act('remove_hazards', { side: 'Both Sides', hazards: 'all' }),
+    act('remove_hazards', { side: 'User Side', hazards: '' }),
+    act('remove_side_conditions', { conditions: 'Reflect, Light Screen' }),
+    act('extend_field_duration', { field: 'Side Condition', name: 'Reflect, Acid Veil', turns: 8 }),
+    act('extend_field_duration', { field: 'Weather', name: 'rain', turns: 8 }),
+    act('set_type', { target: 'target', mode: 'Replace', types: 'Water' }),
+    act('set_side_condition', { condition: 'hb-veil', requires_weather: 'hail' }),
+    act('bypass_status_immunity', { status: 'poison', bypass_type: 'steel, poison' }),
+  ] }] });
+  put(['campaigns', CAMPAIGN, 'custom_moves', 'hb-spark'], { id: 'hb-spark', name: 'Spark Link', type: 'electric', power: 40 });
+  // a homebrew move named like an official id: an id-shaped value keeps naming the official move
+  put(['campaigns', CAMPAIGN, 'custom_moves', 'hb-fake'], { id: 'hb-fake', name: 'round', type: 'normal', power: 10 });
+  put(['campaigns', CAMPAIGN, 'custom_environments', 'hb-acid'], { id: 'hb-acid', name: 'Acid Rain', type: 'weather' });
+  put(['campaigns', CAMPAIGN, 'custom_side_conditions', 'hb-veil'], { id: 'hb-veil', name: 'Acid Veil' });
+  return store;
+}
+
+describe('the last comma lists -> id lists migration (data_version 6, IDS_PLAN 3c)', () => {
+  const params = (store: Map<string, Record<string, any>>) => store.get(`campaigns/${CAMPAIGN}/custom_items/hb-kit`)!.triggers[0].actions.map((a: any) => a.parameters);
+
+  it('splits each list, names become homebrew or official ids, all stays, and what names nothing is kept and listed', async () => {
+    const store = listStore();
+    const summary = await migrateCampaignData(memoryIO(store));
+    expect(params(store)).toEqual([
+      { move: ['round', 'hb-spark'] },
+      { partners: ['grass-pledge', 'water-pledge'] },
+      { weathers: ['Sun', 'hb-acid', 'Sunn'] },
+      { move_types: ['normal', 'fighting'] },
+      { except_moves: ['parting-shot', 'Thunderbolth'] },
+      { except: ['me-first'] },
+      { side: 'Both Sides', hazards: ['all'] },
+      // an empty string meant all, and so does an empty list
+      { side: 'User Side', hazards: [] },
+      { conditions: ['Reflect', 'Light Screen'] },
+      { field: 'Side Condition', name: ['Reflect', 'hb-veil'], turns: 8 },
+      { field: 'Weather', name: ['rain'], turns: 8 },
+      { target: 'target', mode: 'Replace', types: ['water'] },
+      { condition: 'hb-veil', requires_weather: ['hail'] },
+      { status: 'poison', bypass_type: ['steel', 'poison'] },
+    ]);
+    expect(summary.unresolved).toEqual(['environments: Sunn (items Kit)', 'moves: Thunderbolth (items Kit)']);
+    expect(store.get(`campaigns/${CAMPAIGN}`)!.data_version).toBe(6);
+    expect(DATA_VERSION).toBe(6);
+  });
+
+  it('is idempotent and survives a crash before the version bump', async () => {
+    const clean = listStore();
+    await migrateCampaignData(memoryIO(clean));
+    const done = JSON.stringify([...clean].sort());
+    clean.set(`campaigns/${CAMPAIGN}`, { ...clean.get(`campaigns/${CAMPAIGN}`), data_version: 5 });
+    expect(await migrateCampaignData(memoryIO(clean))).toMatchObject({ updatedDocs: 0 });
+    expect(JSON.stringify([...clean].sort())).toBe(done);
+
+    const store = listStore();
+    await expect(migrateCampaignData(memoryIO(store, { failOn: 2 }))).rejects.toThrow('network lost');
+    expect(store.get(`campaigns/${CAMPAIGN}`)!.data_version).toBe(5);
+    await migrateCampaignData(memoryIO(store));
+    expect(JSON.stringify([...store].sort())).toBe(done);
   });
 });

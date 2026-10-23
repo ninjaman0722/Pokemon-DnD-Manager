@@ -9,6 +9,7 @@ import { formRevertsOn, revertForm } from '../formChange';
 import { applyTransformation, transformationsOf } from '../transformations';
 import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics, SideConditionMechanics, sideConditionsOf } from '../data/fields';
 import { engineContextOf, moveHasFlag, statusId, unmimic } from '../rules/ruleHelpers';
+import { idList } from '../rules/ruleBasics';
 import { toPsId } from '../psMoves';
 
 const isTrue = (v: unknown) => v === true || String(v).toLowerCase() === 'true';
@@ -718,7 +719,7 @@ export function triggerEjectPacks(activeStates: any[], combatantsAll: any[], nex
     if (!pack || holder.current_hp <= 0 || !nextActiveIds.includes(holder.id)) continue;
     // PS ejectpack.onUseItem: not while commanding / commanded
     if ((holder.status_conditions || []).some((st: any) => ['commanding', 'commanded'].includes(statusId(st.type)))) continue;
-    if (moveName && String(pack.parameters?.except_moves || '').split(',').some(m => toPsId(m) && toPsId(m) === toPsId(moveName))) continue;
+    if (moveName && idList(pack.parameters?.except_moves).some(m => toPsId(m) && toPsId(m) === toPsId(moveName))) continue;
     if (pendingPivots.some(p => nextActiveIds.includes(p.pokemonId))) continue;
     const bench = combatantsAll.some(c => c.side === holder.side && c.id !== holder.id && c.current_hp > 0 && !nextActiveIds.includes(c.id));
     if (!bench) continue;

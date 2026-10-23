@@ -390,7 +390,7 @@ describe('runRules', () => {
               species_id: 'mega-pikachu',
               hp_change: 20,
               stats: '{"attack":100}',
-              types: 'Electric,Dragon',
+              types: ['Electric', 'Dragon'],
               sprite_url: 'mega-pika.png',
               log_text: '[name] Mega Evolved!',
             },

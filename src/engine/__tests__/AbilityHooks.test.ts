@@ -161,7 +161,7 @@ describe("Scrappy / Mind's Eye (move.ignoreImmunity Normal and Fighting)", () =>
   });
 
   it('homebrew: ignore_type_immunity', () => {
-    const custom_ability = { id: 'hb', name: 'Ghostbuster', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'ignore_type_immunity', parameters: { move_types: 'normal' } }] }] };
+    const custom_ability = { id: 'hb', name: 'Ghostbuster', triggers: [{ event: { id: 'passive' }, conditions: [], actions: [{ id: 'ignore_type_immunity', parameters: { move_types: ['normal'] } }] }] };
     expect(turn([mon('a', 'player', { ability_id: 'hb', custom_ability }), mon('t', 'opponent', { types: ['ghost'] })], { a: ['Tackle', 't'] })('t').current_hp).toBe(172);
   });
 });

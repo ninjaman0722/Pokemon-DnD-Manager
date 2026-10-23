@@ -95,7 +95,7 @@ export function showdownMoveRules(move: any): Rule[] {
   }
   // PS moveHit: side.addSideCondition(move.sideCondition); Aurora Veil's onTry needs hail / snow
   const side = ps.sideCondition && PS_SIDE[ps.sideCondition];
-  if (side) afterMove.push({ id: 'set_side_condition', parameters: { condition: side[0], turns: side[1], ...(ps.sideCondition === 'auroraveil' ? { requires_weather: 'hail' } : {}) } });
+  if (side) afterMove.push({ id: 'set_side_condition', parameters: { condition: side[0], turns: side[1], ...(ps.sideCondition === 'auroraveil' ? { requires_weather: ['hail'] } : {}) } });
   if (ps.recoil) afterMove.push({ id: 'deal_damage', parameters: { target: 'self', damage_type: 'Percent Damage Dealt', amount: String(percentOf(ps.recoil)), source: 'recoil' } });
 
   const rules: Rule[] = [];

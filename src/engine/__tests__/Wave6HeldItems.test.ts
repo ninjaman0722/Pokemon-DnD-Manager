@@ -164,7 +164,7 @@ describe('Utility Umbrella (PS data/items.ts utilityumbrella, sim/pokemon.ts eff
     expect(turn('Tackle', { ability_id: 'protosynthesis', held_item_id: 'utility-umbrella', base_stats: stats }, {}, sun).dealt).toBe(24);
   });
   it('homebrew: a custom item with ignore_weather Sandstorm keeps Weather Ball Normal in a sandstorm', () => {
-    const charm = item([{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'ignore_weather', parameters: { weathers: 'Sandstorm' } }] }]);
+    const charm = item([{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'ignore_weather', parameters: { weathers: ['Sandstorm'] } }] }]);
     // 24 + the sandstorm's 1/16 chip (12) on the Normal target; without it Rock 100 BP = 46 + 12
     expect(turn('Weather Ball', charm, {}, { session: { field_effects: { weather: 'Sandstorm' } } }).dealt).toBe(36);
     expect(turn('Weather Ball', {}, {}, { session: { field_effects: { weather: 'Sandstorm' } } }).dealt).toBe(58);

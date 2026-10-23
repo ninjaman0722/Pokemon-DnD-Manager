@@ -5,6 +5,7 @@ import { rollFor } from '../rolls';
 import { abilityLabel, holderRules, getMovePassiveParams, lockingStatus, doesCombatantBlockExplosions, formatAbilityName, checkDynamicProperty, resolveCustomAbilityLog, getPassiveActionParameters, getHolderPassives, getModifiedMoveType } from '../CombatantProperties';
 import { partyStrikers } from '../battleSetup';
 import { moveHasFlag, statusId, hasStatus, statusMatches, moveSlug, logName } from '../rules/ruleHelpers';
+import { idList } from '../rules/ruleBasics';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { showdownMoveRules, mergeMoveRules, withInflictedTurns } from '../ShowdownMoveRules';
 import { withShowdownData, getPsMove, toPsId, allPsMoveNames, psMoveDetails } from '../psMoves';
@@ -55,7 +56,7 @@ export function moveIsBlocked(run: MoveRun): boolean {
   // PS data/items.ts assaultvest.onDisableMove: the holder can't use Status moves (Me First excepted); disable_status_moves
   const vest = bouncedMove || isDancerTriggered ? null : getPassiveActionParameters(actor, engineContext, 'disable_status_moves')[0];
   if (vest && String(actor.moves_details?.[moveName]?.category || getPsMove({ name: moveName })?.category || '').toLowerCase() === 'status' &&
-      !String(vest.parameters?.except || '').split(',').some((m: string) => m.trim() && sameMove(m.trim()))) {
+      !idList(vest.parameters?.except).some((m: string) => m.trim() && sameMove(m.trim()))) {
     nextLogs.push(`❌ ${actorLogName} can't use the status move ${logName(moveName)} while holding its ${vest.sourceName}!`);
     return true;
   }

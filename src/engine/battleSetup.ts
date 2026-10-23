@@ -2,6 +2,7 @@ import { MoveMechanics, moveOwnRules } from './data/MoveMechanics';
 import { buildTurnOrder } from './turnOrder';
 import { getMovePassiveParams, getPassiveActionParameters } from './CombatantProperties';
 import { isMajorStatus, moveHasFlag, statusId, statusRules, unmimic } from './rules/ruleHelpers';
+import { idList } from './rules/ruleBasics';
 import { evaluateAllConditions } from './rules/conditions';
 import { evaluateFormula } from './rules/formula';
 import { getPsMove, toPsId, withShowdownData } from './psMoves';
@@ -453,7 +454,7 @@ export function disabledMoveReason(c: any, moveName: string, detail?: any): stri
   }
   const vest = getPassiveActionParameters(c, null, 'disable_status_moves')[0];
   if (vest && String(move.category || '').toLowerCase() === 'status' &&
-      !String(vest.parameters?.except || '').split(',').some((m: string) => same(m.trim()))) return vest.sourceName || 'Assault Vest';
+      !idList(vest.parameters?.except).some((m: string) => same(m.trim()))) return vest.sourceName || 'Assault Vest';
   // The move's own fail check marked disable_move (PS onDisableMove: Stuff Cheeks without a Berry)
   const own = (move as any).custom ? (move as any).triggers || [] : MoveMechanics[moveName.toLowerCase().replace(/ /g, '-')] || [];
   for (const rule of own as any[]) {

@@ -350,7 +350,7 @@ describe('Forecast changes Castform the moment the weather changes (PS forecast.
   });
   it('homebrew: a custom on_weather_change change_form ability (homebrew could already)', () => {
     const custom_ability = { name: 'Sunshade', triggers: [{ event: { id: 'on_weather_change', parameters: {} }, conditions: [{ id: 'check_weather', parameters: { target: 'self', operator: 'Equal To', weather_value: 'Sun' } }],
-      actions: [{ id: 'change_form', parameters: { target: 'self', form_suffix: '-sunny', types: 'fire', log_text: '[name] transformed!' } }] }] };
+      actions: [{ id: 'change_form', parameters: { target: 'self', form_suffix: '-sunny', types: ['fire'], log_text: '[name] transformed!' } }] }] };
     expect(run({ ability_id: 'sunshade', custom_ability }).changedBeforeEmber).toBe(true);
   });
 });
