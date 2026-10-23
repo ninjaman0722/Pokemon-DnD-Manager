@@ -66,6 +66,8 @@ export interface RuleExecutionResult {
 export const norm = (s: unknown) => String(s ?? '').toLowerCase().trim();
 
 export const slug = (s: unknown) => norm(s).replace(/[\s_]+/g, '-');
+/** A multi-`ref` parameter's ids (RuleDictionary `multiple`): a list, never a comma string (campaign data_version 5). */
+export const idList = (v: unknown): string[] => (Array.isArray(v) ? v.filter(x => typeof x === 'string' && x).map(String) : []);
 
 export const nameOf = (c: any) => c?.name || c?.species_id || '';
 

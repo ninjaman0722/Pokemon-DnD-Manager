@@ -270,7 +270,11 @@ function spellingStore() {
   put(['pokemon_instances', 'b'], instance('b', 'wild', { campaign_id: CAMPAIGN, held_item_id: 'hb-orb', ability_id: 'hb-sense' }));
   put(['campaigns', CAMPAIGN, 'custom_abilities', 'hb-sense'], { id: 'hb-sense', name: 'Sense', triggers: [{ event: { id: 'on_turn_end' },
     conditions: [{ id: 'check_held_item', parameters: { target: 'self', item_name: 'Leftovers' } }, { id: 'check_ability', parameters: { target: 'target', value: 'Static' } },
-      { id: 'check_move_name', parameters: { value: 'Thunder Shock' } }, { id: 'check_type', parameters: { target: 'self', type_value: 'Electric' } }], actions: [] }] });
+      { id: 'check_move_name', parameters: { value: 'Thunder Shock' } }, { id: 'check_type', parameters: { target: 'self', type_value: 'Electric' } },
+      { id: 'check_turn_move', parameters: { move: 'Fusion Flare, hb-zap', which: 'Any Earlier', operator: 'Equal To' } }],
+    actions: [{ id: 'apply_status', parameters: { target: 'target', status_choices: 'Burned, Paralyzed, hb-bleed' } },
+      { id: 'cure_status', parameters: { target: 'ally_party', status_name: 'major', except_abilities: 'Soundproof,good-as-gold' } },
+      { id: 'anticipation_shudder', parameters: { custom_move_names: 'Earthquake, Surf', custom_move_types: 'Fire, hb-plasma' } }] }] });
   put(['campaigns', CAMPAIGN, 'custom_pokemon', 'hb-mon'], { id: 'hb-mon', name: 'Sparkmon', types: ['Electric', 'hb-plasma'], abilities: ['Static', 'hb-sense'],
     learnset: { levelUp: [{ name: 'Thunderbolt', level: 30 }, { name: 'hb-zap', level: 1 }] } });
   // an override of official Thunderbolt keeps the official id as its doc id
@@ -298,7 +302,13 @@ describe('official spellings -> slugs migration (data_version 5, IDS_PLAN 3b)', 
     expect(doc(store, 'trainers/t1').inventory).toEqual({
       'kings-rock': { id: 'kings-rock', name: "King's Rock", quantity: 1 }, 'hb-orb': { id: 'hb-orb', name: 'Thorn Orb', quantity: 2 } });
     const conds = doc(store, `campaigns/${CAMPAIGN}/custom_abilities/hb-sense`).triggers[0].conditions.map((c: any) => c.parameters);
-    expect(conds).toEqual([{ target: 'self', item_name: 'leftovers' }, { target: 'target', value: 'static' }, { value: 'thunder-shock' }, { target: 'self', type_value: 'electric' }]);
+    expect(conds.slice(0, 4)).toEqual([{ target: 'self', item_name: 'leftovers' }, { target: 'target', value: 'static' }, { value: 'thunder-shock' }, { target: 'self', type_value: 'electric' }]);
+    // IDS_PLAN 3c: the comma-list params are id lists
+    expect(conds[4].move).toEqual(['fusion-flare', 'hb-zap']);
+    expect(doc(store, `campaigns/${CAMPAIGN}/custom_abilities/hb-sense`).triggers[0].actions.map((a: any) => a.parameters)).toEqual([
+      { target: 'target', status_choices: ['Burned', 'Paralyzed', 'hb-bleed'] },
+      { target: 'ally_party', status_name: 'major', except_abilities: ['soundproof', 'good-as-gold'] },
+      { custom_move_names: ['earthquake', 'surf'], custom_move_types: ['fire', 'hb-plasma'] }]);
     expect(doc(store, `campaigns/${CAMPAIGN}/custom_pokemon/hb-mon`)).toMatchObject({ types: ['electric', 'hb-plasma'], abilities: ['static', 'hb-sense'],
       learnset: { levelUp: [{ name: 'thunderbolt', level: 30 }, { name: 'hb-zap', level: 1 }] } });
     expect(doc(store, `campaigns/${CAMPAIGN}/custom_moves/hb-zap`).type).toBe('electric');

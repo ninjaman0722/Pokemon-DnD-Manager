@@ -9,6 +9,7 @@ import {
   isTrue,
   nameOf,
   norm,
+  idList,
   resolveTargets,
   slug
 } from '../ruleBasics';
@@ -225,19 +226,20 @@ export const ABILITIES_ACTIONS: Record<string, ActionHandler> = {
     const checkSE = params.check_super_effective !== 'False';
     const checkOHKO = params.check_ohko !== 'False';
     const checkSelfDestruct = params.check_self_destruct === 'True';
-    const list = (s: unknown) => String(s || '').split(',').map(x => norm(x)).filter(Boolean);
-    const customNames = list(params.custom_move_names);
-    const customTypes = list(params.custom_move_types);
+    // move and type ids (multi-ref params); a loaded move is keyed by its moveset id
+    const customNames = idList(params.custom_move_names);
+    const customTypes = idList(params.custom_move_types);
     const shudders = combatantsOf(context)
       .filter((c: any) => c.side !== user.side && c.current_hp > 0)
-      .some((opp: any) => Object.values(opp.moves_details || {}).some((move: any) => {
+      .some((opp: any) => Object.entries(opp.moves_details || {}).some(([key, move]: [string, any]) => {
         if (!move?.type) return false;
+        const listed = customNames.includes(move.id ?? key);
         // PS anticipation.onStart: status moves never count (`if (move.category === 'Status') continue`)
-        if (norm(move.category) === 'status' && !customNames.includes(norm(move.name))) return false;
+        if (norm(move.category) === 'status' && !listed) return false;
         return (checkSE && getTypeMultiplier(move.type, user.types) > 1) ||
           (checkOHKO && moveHasFlag(move, 'ohko')) ||
           (checkSelfDestruct && moveHasFlag(move, 'self_destruct')) ||
-          customNames.includes(norm(move.name)) ||
+          listed ||
           customTypes.includes(norm(move.type));
       }));
     if (shudders) result.badges.push((params.log_text || '😰 [name] shuddered with Anticipation!').replace(/\[name\]/g, user.name || ''));

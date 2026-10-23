@@ -11,6 +11,7 @@ import {
   norm,
   numberOps,
   optionalNumber,
+  idList,
   resolveTargets,
   slug
 } from './ruleBasics';
@@ -524,7 +525,8 @@ const CONDITION_CHECKS: Record<string, (c: ConditionArgs) => boolean> = {
   // (round: sourceEffect 'round' once an earlier Round called it forward)
   const list: any[] = context.session?.field_effects?.moves_this_turn || [];
   const before = list.slice(0, context.attacker?.turn_move_index ?? list.length);
-  const wanted = String(params.move || '').split(',').map(m => toPsId(m.trim())).filter(Boolean);
+  // move ids (a multi-ref param); the turn list holds PS ids (recordTurnMove)
+  const wanted = idList(params.move).map(m => toPsId(m));
   const found = norm(params.which) === 'any earlier'
     ? before.some(e => wanted.includes(e.move))
     : wanted.includes([...before].reverse().find(e => e.success)?.move);

@@ -18,6 +18,14 @@ describe('RefParams: entity-naming parameters are ids', () => {
     expect(param(rule, id)).toMatchObject({ type: 'ref', ref_kind: kind });
   });
 
+  // IDS_PLAN 3c: the old comma-list params are multi-ref pickers that store id lists
+  it.each([
+    ['apply_status', 'status_choices', 'status'], ['cure_status', 'except_abilities', 'ability'],
+    ['anticipation_shudder', 'custom_move_names', 'move'], ['anticipation_shudder', 'custom_move_types', 'type'], ['check_turn_move', 'move', 'move'],
+  ])('%s.%s is a list of %s ids', (rule, id, kind) => {
+    expect(param(rule, id)).toMatchObject({ type: 'ref', ref_kind: kind, multiple: true });
+  });
+
   it('no list parameter names an entity kind any more (dynamic_list is only for move categories)', () => {
     expect(all.filter(p => p.type === 'dynamic_list').map(p => p.list_source)).toEqual(expect.arrayContaining(['move_category']));
     expect(all.filter(p => p.type === 'dynamic_list' && p.list_source !== 'move_category')).toEqual([]);

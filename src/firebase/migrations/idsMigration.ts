@@ -77,15 +77,17 @@ const REF_TO_CUSTOM: Record<RefKind, CustomKind> = {
   hazard: 'hazards', item: 'items', ability: 'abilities', type: 'types', species: 'pokemon', move: 'moves', skill: 'skills',
 };
 
-// rule / condition / action id -> parameter id -> the custom kind it names
-const REF_PARAMS = new Map<string, Map<string, CustomKind>>();
-for (const def of [...EVENTS, ...CONDITIONS, ...ACTIONS] as { id: string; parameters?: { id: string; type: string; ref_kind?: RefKind }[] }[]) {
+// rule / condition / action id -> parameter id -> the custom kind it names (and whether it holds a list of ids)
+const REF_PARAMS = new Map<string, Map<string, { kind: CustomKind; multiple: boolean }>>();
+for (const def of [...EVENTS, ...CONDITIONS, ...ACTIONS] as { id: string; parameters?: { id: string; type: string; ref_kind?: RefKind; multiple?: boolean }[] }[]) {
   for (const p of def.parameters || []) {
     if (p.type !== 'ref' || !p.ref_kind) continue;
     const params = REF_PARAMS.get(def.id) ?? REF_PARAMS.set(def.id, new Map()).get(def.id)!;
-    params.set(p.id, REF_TO_CUSTOM[p.ref_kind]);
+    params.set(p.id, { kind: REF_TO_CUSTOM[p.ref_kind], multiple: !!p.multiple });
   }
 }
+/** A multi-ref param's stored value as a list: the old comma-separated string ('Burned, Paralyzed') is split. */
+const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? v : typeof v === 'string' ? v.split(',').map(s => s.trim()).filter(Boolean) : []);
 
 const OFFICIAL_REGISTRIES: Partial<Record<CustomKind, Record<string, unknown>[]>> = {
   abilities: [AbilityMechanics], items: [ItemMechanics], conditions: [StatusMechanics], types: [TypeEffectiveness],
@@ -126,13 +128,17 @@ export function assignIds(snap: CampaignSnapshot, newId: (kind: CustomKind) => s
   return { ids, fresh };
 }
 
-/** Rewrites every entity-naming parameter (the RuleDictionary `ref` params) of a rule list through `ref`. */
+/** Rewrites every entity-naming parameter (the RuleDictionary `ref` params) of a rule list through `ref`; a
+ *  multi-ref param becomes a list of ids (version 5 turns the old comma strings into lists). */
 const mapRuleRefs = (list: any, ref: (kind: CustomKind, value: any) => any) => Array.isArray(list) ? list.map((rule: any) => {
   const part = (p: any) => {
     const kinds = p && REF_PARAMS.get(p.id);
     if (!kinds || !p.parameters) return p;
     const parameters = { ...p.parameters };
-    for (const [param, kind] of kinds) if (param in parameters) parameters[param] = ref(kind, parameters[param]);
+    for (const [param, { kind, multiple }] of kinds) {
+      if (!(param in parameters)) continue;
+      parameters[param] = multiple ? listOf(parameters[param]).map(v => ref(kind, v)) : ref(kind, parameters[param]);
+    }
     return { ...p, parameters };
   };
   return { ...rule, event: part(rule?.event), conditions: (rule?.conditions || []).map(part), actions: (rule?.actions || []).map(part) };

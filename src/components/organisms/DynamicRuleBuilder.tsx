@@ -1,6 +1,7 @@
 import { Plus, X } from 'lucide-react';
 import { EVENTS, CONDITIONS, ACTIONS, TARGETS, VARIABLES, eventsFor, type RuleOwner } from '../../engine/rules/RuleDictionary';
 import AutocompleteInput from '../molecules/AutocompleteInput';
+import MultiRefPicker from '../molecules/MultiRefPicker';
 import { Select } from '../atoms/Select';
 import { Input } from '../atoms/Input';
 import { Button } from '../atoms/Button';
@@ -204,6 +205,12 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId, owner 
         const listData = getDynamicList(paramDef.ref_kind ?? paramDef.list_source);
         // PokéAPI kinds store only a picked id; engine-named kinds (statuses, fields) also take a typed engine name
         const idsOnly = ID_ONLY_KINDS.has(paramDef.ref_kind);
+        if (paramDef.multiple) return (
+          <div className="flex-1 w-full sm:min-w-[9.375rem]">
+            <MultiRefPicker value={value} onChange={onChangeCallback} idsOnly={idsOnly} sourceList={listData}
+              placeholder={`Add ${displayName(paramDef.ref_kind)}...`} />
+          </div>
+        );
         return (
           <div className="flex-1 w-full sm:min-w-[9.375rem]">
             <AutocompleteInput 

@@ -216,6 +216,14 @@ Done (commits on main, unsigned):
   Add/Edit Pokémon held item and moves and the rule builder's move / ability / item / type / species params; the bag
   stores the listed id; type_guard's default is 'grass'.
 
+- [x] **3c Comma lists -> multi-ref pickers** (version 5). `status_choices` (status), `except_abilities` (ability),
+  `custom_move_names` (move), `custom_move_types` (type, same action) and `check_turn_move.move` (move) are
+  `type: 'ref', multiple: true`; the rule builder shows `MultiRefPicker` (search by name, stored ids as removable
+  chips; statuses also take a typed engine name). Version 5 splits the old comma strings into id lists (each id
+  through the same slug rewrite); the engine reads lists only (`idList`, ruleBasics), and official data
+  (Tri Attack, Dire Claw, Heal Bell, Fusion Bolt/Flare, Round) stores lists.
+
 Not done (next):
-- [ ] Remaining free-text params that name lists (`status_choices`, `except_abilities`, `custom_move_names`,
-  `check_turn_move.move`): comma lists, not migrated or pickers yet.
+- [ ] Other comma-list params still free text: `call_forward.move`, `combo_move.partners`, `ignore_type_immunity.move_types`,
+  `ignore_weather.weathers`, `eject_on_drop.except_moves`, `disable_status_moves.except`, `set_type`/`types`,
+  `remove_hazards.hazards` / `remove_side_conditions.conditions` (these two also take 'all'). Same treatment when needed.

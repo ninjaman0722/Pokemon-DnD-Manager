@@ -373,7 +373,7 @@ describe('Abilities A-H Backlog - Generalized Rules Engine Tests', () => {
                 check_super_effective: 'False',
                 check_ohko: 'False',
                 check_self_destruct: 'False',
-                custom_move_types: 'water'
+                custom_move_types: ['water']
               }
             }
           ]

@@ -66,7 +66,7 @@ describe('Fusion Bolt / Fusion Flare double right after the other (PS data/moves
     expect(turn({ a: ['Fusion Flare', 'f'], f: ['Splash', 'f'], b: ['Fusion Bolt', 'f'] }).lost('f')).toBe(46 + 46);
   });
   it('homebrew: a custom move doubled after a named move', () => {
-    const Spark = hb('Spark Chain', 'electric', 100, [passive([{ id: 'check_turn_move', parameters: { move: 'Fusion Flare', which: 'Last Successful', operator: 'Equal To' } }], [{ id: 'multiply_base_power', parameters: { multiplier: 2 } }])]);
+    const Spark = hb('Spark Chain', 'electric', 100, [passive([{ id: 'check_turn_move', parameters: { move: ['fusion-flare'], which: 'Last Successful', operator: 'Equal To' } }], [{ id: 'multiply_base_power', parameters: { multiplier: 2 } }])]);
     expect(turn({ a: ['Fusion Flare', 'f'], b: ['Spark Chain', 'f'] }, { speeds: { f: 10 }, extra: { b: { moves_details: { ...moves, 'Spark Chain': Spark } } } }).lost('f')).toBe(46 + 90);
   });
 });
@@ -81,7 +81,7 @@ describe('Round calls the next Round forward and that one doubles (PS data/moves
   it('homebrew: a custom move that calls itself forward and doubles', () => {
     const Chorus = hb('Chorus', 'normal', 60, [
       passive([], [{ id: 'call_forward', parameters: { move: 'Chorus' } }]),
-      passive([{ id: 'check_turn_move', parameters: { move: 'Chorus', which: 'Any Earlier', operator: 'Equal To' } }], [{ id: 'move_override', parameters: { base_power: '[move.base_power] * 2' } }])
+      passive([{ id: 'check_turn_move', parameters: { move: ['chorus'], which: 'Any Earlier', operator: 'Equal To' } }], [{ id: 'move_override', parameters: { base_power: '[move.base_power] * 2' } }])
     ]);
     const md = { moves_details: { ...moves, Chorus } };
     expect(turn({ a: ['Chorus', 'f'], f: ['Splash', 'f'], b: ['Chorus', 'f'] }, { extra: { a: md, b: md } }).lost('f')).toBe(28 + 54);

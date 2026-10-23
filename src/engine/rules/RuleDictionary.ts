@@ -17,6 +17,9 @@ interface ParameterDef {
   list_source?: 'move_category';
   /** A `ref` parameter names an entity: the builder shows a picker (search by name) and stores its id (IDS_PLAN phase 2). */
   ref_kind?: RefKind;
+  /** A `ref` with `multiple` stores a list of ids (a multi-select picker; campaign data_version 5 turned the old
+   *  comma-separated strings into these lists). */
+  multiple?: boolean;
   min?: number;
   max?: number;
   step?: number;
@@ -192,7 +195,7 @@ const ENGINE_CONDITIONS = [
   { id: 'check_species_tag', label: 'Species Has a Tag (PS: ultrabeast, mythical, restrictedlegendary, sublegendary, paradox; homebrew `tags`)', parameters: [{ id: 'target', label: 'Who', type: 'select', options: ['self', 'target', 'attacker'], default: 'self' }, isOp, { id: 'tag', label: 'Tag', type: 'string', placeholder: 'e.g. ultrabeast' }] },
   { id: 'check_nfe', label: 'Pokémon Can Still Evolve (Eviolite; PS species.nfe, homebrew `nfe: true`)', parameters: [{ id: 'target', label: 'Who', type: 'select', options: ['self', 'target', 'attacker'], default: 'self' }, isOp] },
   { id: 'check_room', label: 'Current Room Is (Trick Room, Magic Room, Wonder Room)', parameters: [isOp, { id: 'value', label: 'Room', type: 'ref', ref_kind: 'room', placeholder: 'Trick Room' }] },
-  { id: 'check_turn_move', label: 'A Move Used Earlier This Turn (Fusion Bolt: the last successful one; Round: any)', parameters: [{ id: 'move', label: 'Move(s), comma-separated', type: 'string' }, { id: 'which', label: 'Which', type: 'select', options: ['Last Successful', 'Any Earlier'], default: 'Last Successful' }, { id: 'operator', label: 'Operator', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
+  { id: 'check_turn_move', label: 'A Move Used Earlier This Turn (Fusion Bolt: the last successful one; Round: any)', parameters: [{ id: 'move', label: 'Move(s)', type: 'ref', ref_kind: 'move', multiple: true }, { id: 'which', label: 'Which', type: 'select', options: ['Last Successful', 'Any Earlier'], default: 'Last Successful' }, { id: 'operator', label: 'Operator', type: 'select', options: ['Equal To', 'Not Equal To'] }] },
   { id: 'check_type_effectiveness', label: 'Move Type Effectiveness Is', parameters: [{ id: 'operator', label: 'Effectiveness', type: 'select', options: ['Super Effective', 'Not Very Effective', 'Immune', 'Normal Effectiveness'] }] },
   { id: 'check_critical', label: 'Hit is Critical', parameters: [isOp] },
   { id: 'check_move_target', label: 'Move Aims At', parameters: [isOp, { id: 'value', label: 'Target', type: 'select', options: ['Spread', 'Self', 'Field', 'Single'] }] },
@@ -342,7 +345,7 @@ export const ACTIONS: RuleActionDef[] = [
     parameters: [
       { id: 'target', label: 'Target', type: 'target_selector' },
       { id: 'status_name', label: 'Status', type: 'ref', ref_kind: 'status', placeholder: 'e.g., Burn, Paralysis, Bleed' },
-      { id: 'status_choices', label: 'Or One Of (comma-separated; the table picks: Tri Attack)', type: 'string', placeholder: 'Burned, Paralyzed, Frozen' },
+      { id: 'status_choices', label: 'Or One Of (the table picks: Tri Attack)', type: 'ref', ref_kind: 'status', multiple: true, placeholder: 'Burned, Paralyzed, Frozen' },
       { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name] was burned by the flames!' },
       { id: 'chance', label: 'Chance (%)', type: 'number', min: 1, max: 100, default: 100 },
       // PS condition `duration`: counts down at each end of turn, the status ends at 0 (empty: the official length)
@@ -405,7 +408,7 @@ export const ACTIONS: RuleActionDef[] = [
     parameters: [
       { id: 'target', label: 'Target', type: 'target_selector' },
       { id: 'status_name', label: 'Status ("major" = the one major status, "all" = everything)', type: 'ref', ref_kind: 'status', placeholder: 'e.g. Burn, Paralysis, major, all' },
-      { id: 'except_abilities', label: "Not Others With These Abilities (Heal Bell: Soundproof)", type: 'string', placeholder: 'soundproof,good-as-gold' },
+      { id: 'except_abilities', label: "Not Others With These Abilities (Heal Bell: Soundproof)", type: 'ref', ref_kind: 'ability', multiple: true },
       { id: 'log_text', label: 'Log Message Override', type: 'string', placeholder: 'e.g. [name] cured status!' }
     ]
   },
@@ -503,8 +506,8 @@ export const ACTIONS: RuleActionDef[] = [
       { id: 'check_super_effective', label: 'Check Super Effective Moves', type: 'select', options: ['True', 'False'], default: 'True' },
       { id: 'check_ohko', label: 'Check OHKO Moves', type: 'select', options: ['True', 'False'], default: 'True' },
       { id: 'check_self_destruct', label: 'Check Self-Destruct/Explosion Moves', type: 'select', options: ['True', 'False'], default: 'False' },
-      { id: 'custom_move_names', label: 'Custom Move Names (comma separated)', type: 'string', placeholder: 'e.g. earthquake, surf' },
-      { id: 'custom_move_types', label: 'Custom Move Types (comma separated)', type: 'string', placeholder: 'e.g. fire, water' }
+      { id: 'custom_move_names', label: 'Also These Moves', type: 'ref', ref_kind: 'move', multiple: true },
+      { id: 'custom_move_types', label: 'Also Moves of These Types', type: 'ref', ref_kind: 'type', multiple: true }
     ]
   },
   {

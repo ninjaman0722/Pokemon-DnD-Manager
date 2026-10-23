@@ -1,6 +1,6 @@
 // Rule actions: inflicting and curing statuses (evaluateRuleBlock dispatches here by action id).
 
-import { type ActionHandler, engineState, fillLog, moveOf, nameOf, norm, slug } from '../ruleBasics';
+import { type ActionHandler, engineState, fillLog, idList, moveOf, nameOf, norm } from '../ruleBasics';
 import { abilityLabel, checkDynamicProperty, getAbilityStatusOverrideKey } from '../../CombatantProperties';
 import { chanceApplies, layerBoostsOf } from './shared';
 import { evaluateFormula } from '../formula';
@@ -11,7 +11,7 @@ import { toPsId } from '../../psMoves';
 export const STATUS_ACTIONS: Record<string, ActionHandler> = {
   apply_status: ({ params, targets, user, userName, context, result }) => {
     // status_choices: one of several, the table picks (PS triattack / direclaw secondary.onHit: this.random(3))
-    const choices = String(params.status_choices || '').split(',').map((s: string) => s.trim()).filter(Boolean);
+    const choices = idList(params.status_choices);
     const status = params.status_name || choices.join(' / ');
     if (!status) return;
     const fromMove = moveOf(context);
@@ -49,10 +49,10 @@ export const STATUS_ACTIONS: Record<string, ActionHandler> = {
     // 'major' = the one major status (PS cureStatus: Lum Berry, Natural Cure); 'any' = everything
     const statusToCure = norm(params.status_name) || 'any';
     // PS healbell.onHit: an ally (not the user) with Soundproof / Good as Gold keeps its status
-    const exceptAbilities = String(params.except_abilities || '').split(',').map(slug).filter(Boolean);
+    const exceptAbilities = idList(params.except_abilities);
     for (const t of targets) {
       if (!t.status_conditions) continue;
-      if (t.id !== user.id && exceptAbilities.includes(slug(t.ability_id))) continue;
+      if (t.id !== user.id && exceptAbilities.includes(String(t.ability_id))) continue;
       const before = t.status_conditions.length;
       const kept = statusToCure === 'any' || statusToCure === 'all'
         ? []

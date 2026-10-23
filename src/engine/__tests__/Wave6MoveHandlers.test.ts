@@ -212,7 +212,7 @@ describe('Special secondaries (PS data/moves.ts triattack / direclaw / burningje
     expect(has(turn('Burning Jealousy').f, /burn/i)).toBe(false);
   });
   it('homebrew: a custom move with status_choices', () => {
-    const Hex = hb('Hexbolt', 'ghost', 40, [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'target', status_choices: 'Paralyzed, Asleep' } }] }], 'special');
+    const Hex = hb('Hexbolt', 'ghost', 40, [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'target', status_choices: ['Paralyzed', 'Asleep'] } }] }], 'special');
     const md = { moves_details: { ...JSON.parse(JSON.stringify(moves)), Hexbolt: Hex } };
     const t = turn('Hexbolt', md, { types: ['psychic'] }, { dm: { statusPick_a_on_f: 'Asleep' } });
     expect(has(t.f, /sleep|asleep/i)).toBe(true);
