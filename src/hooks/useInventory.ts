@@ -132,7 +132,7 @@ export const useInventory = (
             },
           });
         } else {
-          const itemData = await fetchItemData(itemKey);
+          const itemData = await fetchItemData(itemKey, trainer.campaign_id);
           onUpdateInventory({
             ...inventory,
             [itemKey]: {

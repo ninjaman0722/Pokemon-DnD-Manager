@@ -89,7 +89,7 @@ describe('useInventory', () => {
       await result.current.handleAddItem('antidote');
     });
     
-    expect(fetchItemData).toHaveBeenCalledWith('antidote');
+    expect(fetchItemData).toHaveBeenCalledWith('antidote', 'camp1');
     expect(updateInventoryMock).toHaveBeenCalledWith(expect.objectContaining({
       'potion': expect.any(Object),
       'antidote': expect.objectContaining({ quantity: 1 })

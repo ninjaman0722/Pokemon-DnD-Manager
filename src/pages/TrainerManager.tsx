@@ -204,7 +204,7 @@ const TrainerManager: React.FC = () => {
     await updatePokemon(id, updates);
 
     if (consumedItems && selectedTrainer && Object.keys(consumedItems).length > 0) {
-      const newInventory = await applyInventoryDelta(selectedTrainer.inventory, consumedItems);
+      const newInventory = await applyInventoryDelta(selectedTrainer.inventory, consumedItems, campaignId);
       await updateTrainer(selectedTrainer.id, { inventory: newInventory });
     }
   };
@@ -249,7 +249,7 @@ const TrainerManager: React.FC = () => {
     let fallbackItemData: any = null;
     if (oldItemKey && !(selectedTrainer.inventory || {})[oldItemKey]) {
       try {
-        fallbackItemData = await fetchItemData(oldItemKey);
+        fallbackItemData = await fetchItemData(oldItemKey, campaignId);
       } catch (e) {
         console.error("Could not fetch old item data", e);
       }

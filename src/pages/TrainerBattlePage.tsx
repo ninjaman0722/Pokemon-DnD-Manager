@@ -222,7 +222,7 @@ const TrainerBattlePage: React.FC = () => {
           onSave={async (id: string, updates: Partial<PokemonInstance>, consumedItems?: Record<string, number>) => {
             await updatePokemon(id, updates);
             if (consumedItems && Object.keys(consumedItems).length > 0) {
-              const newInventory = await applyInventoryDelta(myTrainer.inventory, consumedItems);
+              const newInventory = await applyInventoryDelta(myTrainer.inventory, consumedItems, campaignId);
               await updateTrainer(myTrainer.id, { inventory: newInventory });
             }
           }}
