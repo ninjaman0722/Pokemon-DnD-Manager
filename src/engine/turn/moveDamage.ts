@@ -204,13 +204,13 @@ export function applyHitDamage(run: MoveRun, plan: MovePlan, loop: HitLoop, res:
       target: target,
       defender: target,
       move: moveData,
-      damage_taken: dmg,
+      damage_taken: hpLost, // PS spreadDamage: DamagingHit gets the HP lost (pokemon.damage clamps to current HP)
       typeMultiplier: res.multiplier,
       isCritical: isCrit,
       dmOverrides,
       actionDetails: {
         moveCategory: moveData.category || 'Any',
-        damageTaken: dmg,
+        damageTaken: hpLost,
         moveName: moveName,
         move: moveData,
         isCritical: isCrit

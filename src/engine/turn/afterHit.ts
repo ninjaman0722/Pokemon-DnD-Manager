@@ -36,6 +36,9 @@ export function runAfterHit(run: MoveRun, plan: MovePlan, loop: HitLoop, res: an
   const { actorPreviousHp } = loop;
   const { index, targetLogName, attackerBypasses } = hit;
   const { previousHp, dmg, hpLost, isCrit, shieldBlocked } = damage;
+  // The HP the target itself lost: PS pokemon.damage clamps to its current HP (`d += this.hp`) and spreadDamage logs and
+  // passes on that (-damage, DamagingHit, drain, totalDamage). A Substitute hit leaves the target's HP alone (dmg 0).
+  const hpTaken = dmg > 0 ? hpLost : 0;
   const mockEngine = { combatants: activeStates };
   // Perish Body check on contact (PS data/abilities.ts perishbody onDamagingHit: checkMoveMakesContact)
   if (dmg > 0 && !attackerBypasses) {
@@ -72,7 +75,7 @@ export function runAfterHit(run: MoveRun, plan: MovePlan, loop: HitLoop, res: an
     const thawRes = runRules('on_hit_taken', Array.from(new Set<any>(targetStatusRules)), {
       attacker: target, target: actor, activeCombatants: activeStates, move: moveData, session, dmOverrides,
       hitResult: shieldBlocked ? 'Blocked' : dmg > 0 ? 'Damaged' : 'None',
-      actionDetails: { moveCategory: moveData.category || 'Any', damageTaken: dmg, moveName, move: moveData }
+      actionDetails: { moveCategory: moveData.category || 'Any', damageTaken: hpTaken, moveName, move: moveData }
     });
     applyRuleUpdates(thawRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
   }
@@ -87,7 +90,7 @@ export function runAfterHit(run: MoveRun, plan: MovePlan, loop: HitLoop, res: an
       session,
       dmOverrides,
       hitResult: shieldBlocked ? 'Blocked' : dmg > 0 ? 'Damaged' : 'None',
-      actionDetails: { moveCategory: moveData.category || 'Any', damageTaken: dmg, moveName, move: moveData }
+      actionDetails: { moveCategory: moveData.category || 'Any', damageTaken: hpTaken, moveName, move: moveData }
     });
     applyRuleUpdates(hitRes, hpUpdates, statusUpdates, statStageUpdates, nextLogs, activeStates);
     if (actorWasUp && actor.current_hp === 0) {
@@ -227,7 +230,7 @@ export function runAfterHit(run: MoveRun, plan: MovePlan, loop: HitLoop, res: an
     }
   }
 
-  let damageLog = `💥 ${targetLogName} took ${dmg} damage.`;
+  let damageLog = `💥 ${targetLogName} took ${hpTaken} damage.`;
   if (isCrit) {
     damageLog = `✨ Critical Hit! ${damageLog}`;
   }
@@ -248,7 +251,7 @@ export function runAfterHit(run: MoveRun, plan: MovePlan, loop: HitLoop, res: an
     move: moveWithTriggers,
     session,
     damage_dealt: hpLost,
-    damage_taken: dmg,
+    damage_taken: hpTaken,
     isCritical: isCrit,
     dmOverrides,
     party: combatantsAll,

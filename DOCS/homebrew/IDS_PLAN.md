@@ -230,6 +230,12 @@ Done (commits on main, unsigned):
   kind that has it (noted in the summary as "one ban became a ban on the move and the item"), an id no list knows to
   items; a ban on a deleted homebrew entry is dropped and listed. Map and version in one write.
 
+- [x] **Damage log = HP lost** (PS sim/pokemon.ts `damage()` clamps `d += this.hp`; sim/battle.ts spreadDamage logs
+  and returns it). "took N damage", `on_damage_taken` / `on_hit_taken` / `on_attack_hit` `[damage_taken]` now carry the HP
+  the target lost. Drain, recoil, Shell Bell (move.totalDamage), Counter / Metal Burst (recordFoeHit) and Innards Out
+  (on_fainting previousHp) already used it; `DamageClamp.test.ts` pins all of them with hand numbers. The turn preview's
+  per-hit number stays the formula damage (it is the damage calc, not an effect input).
+
 Not done (next):
 - [ ] Other comma-list params still free text: `call_forward.move`, `combo_move.partners`, `ignore_type_immunity.move_types`,
   `ignore_weather.weathers`, `eject_on_drop.except_moves`, `disable_status_moves.except`, `set_type`/`types`,
