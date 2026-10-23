@@ -14,7 +14,7 @@ vi.mock('../../../store/zustand/useAuthStore', () => ({ useAuthStore: (sel: any)
 
 import { CampaignDataGate } from '../CampaignDataGate';
 import { campaignIdFromLocation } from '../../../utils/campaignRoute';
-import { migrationSummaryText } from '../../../firebase/migrations/idsMigration';
+import { migrationSummaryText, DATA_VERSION } from '../../../firebase/migrations/idsMigration';
 
 const page = (path: string) => render(<MemoryRouter initialEntries={[path]}><CampaignDataGate><div>the page</div></CampaignDataGate></MemoryRouter>);
 
@@ -50,7 +50,7 @@ describe('CampaignDataGate (IDS_PLAN phase 3)', () => {
   });
 
   it('a migrated campaign shows the page; pages without a campaign are untouched', async () => {
-    campaignDoc.current = { dm_id: 'dm', data_version: 3 };
+    campaignDoc.current = { dm_id: 'dm', data_version: DATA_VERSION };
     page('/dm/battle/c1');
     expect(await screen.findByText('the page')).toBeDefined();
     expect(migrate).not.toHaveBeenCalled();

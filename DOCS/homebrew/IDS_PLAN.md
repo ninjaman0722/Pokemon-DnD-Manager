@@ -84,8 +84,8 @@ Fresh grep of `src` (Oct 23, 2026) on top of HOMEBREW_MAP §4. "W" = writer, "R"
 
 ## The migration (`src/firebase/migrations/idsMigration.ts`)
 
-One-time, client-side, versioned. `campaigns/{c}.data_version`: missing = 1 (names), 2 = ids, **3 = species ids**
-(dex numbers -> slugs, see phase 5). `migrateCampaignData` runs each pending step in order; each step bumps the
+One-time, client-side, versioned. `campaigns/{c}.data_version`: missing = 1 (names), 2 = ids, 3 = species ids
+(dex numbers -> slugs, see phase 5), **4 = policy maps keyed by id**. `migrateCampaignData` runs each pending step in order; each step bumps the
 version only after its writes landed.
 
 1. **Trigger.** `useCampaignData(campaignId)` reads the campaign doc. If `data_version < 2`:
@@ -180,8 +180,11 @@ Not done (next):
   forms (official + homebrew) and a form's base. Bans cover only the row they are set on (lead's call, labelled in
   the editor). The species pickers (`fetchPokemonList`) list ids, so a homebrew species is pickable for a trainer
   again (AddPokemonModal matched names). Migration v2/v3 also map `base_species_id`. Tests: `HomebrewForms.test.ts`.
-- [ ] Policy keys (`blacklist`, `moveRestraints`, `itemEconomics`, `spawnRarities`, `biomeOverrides`, row 41) stay keyed
-  by name/slug; the target is `{kind, id}` keys. Not migrated.
+- [x] **Policy keys by id** (row 41; this commit). The compendium keys `blacklist`, `moveRestraints`, `itemEconomics`,
+  `spawnRarities`, `biomeOverrides` by the entry's id (homebrew `hb-…`, official slug; `mergeById`, compare tab,
+  moderation list labels via `displayName`). Migration **version 4** rekeys a homebrew entry's slugged-name key to its
+  id (a key already on the id wins). Keys stay flat ids, not `{kind, id}`: an official move and item with the same slug
+  (`metronome`) still share a ban key, as before.
 - [ ] Official references keep their stored spelling (`Thunderbolt`, `thunder-shock`): the registry normaliser maps
   them to the slug. A later pass can rewrite them to slugs.
 - [ ] Remaining free-text params that name lists (`status_choices`, `except_abilities`, `custom_move_names`,

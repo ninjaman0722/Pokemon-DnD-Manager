@@ -37,15 +37,15 @@ export const CompendiumCompareTab: React.FC<CompendiumCompareTabProps> = ({
 
   // Get list of selectable Pokemon based on blacklist & role
   const selectablePokemon = useMemo(() => {
-    const combined = [...new Set([...customPokemon.map(p => p.name), ...pokemonList])];
+    // policy (the blacklist) is keyed by id: a homebrew species' 'hb-…' id, an official slug
+    const combined = [...new Set([...customPokemon.map(p => p.id), ...pokemonList])];
     return combined
-      .map(name => {
-        const custom = customPokemon.find(p => p.name.toLowerCase() === name.toLowerCase());
-        const slug = name.toLowerCase().trim().replace(/\s+/g, '-');
-        const isBanned = blacklist[slug]?.teamBlocked || blacklist[slug]?.wildBlocked;
+      .map(id => {
+        const custom = customPokemon.find(p => p.id === id);
+        const isBanned = blacklist[id]?.teamBlocked || blacklist[id]?.wildBlocked;
         return {
-          name: custom ? custom.name : name.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
-          slug,
+          name: custom ? custom.name : id.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
+          slug: id,
           isBanned,
         };
       })
@@ -120,7 +120,7 @@ export const CompendiumCompareTab: React.FC<CompendiumCompareTabProps> = ({
 
     const selected = selectablePokemon.find(p => p.slug === slug);
     if (selected) {
-      const custom = customPokemon.find(p => p.name.toLowerCase() === selected.name.toLowerCase());
+      const custom = customPokemon.find(p => p.id === selected.slug);
       const id = custom ? (custom.id || custom.name.toLowerCase()) : selected.slug;
 
       const newMon = { id, name: selected.name, slug: selected.slug };

@@ -25,8 +25,9 @@ import { isHomebrewId } from '../../utils/slug';
 import { dexNumberOf, officialFormsOf, officialSpeciesId, officialTypesOf, speciesIdOfNumber } from '../../engine/officialSpecies';
 import type { CustomKind } from '../db';
 
-/** Campaign data shape version: 1 (or missing) = names, 2 = ids, 3 = species ids instead of dex numbers. */
-export const DATA_VERSION = 3;
+/** Campaign data shape version: 1 (or missing) = names, 2 = ids, 3 = species ids instead of dex numbers,
+ *  4 = campaign policy maps keyed by id. */
+export const DATA_VERSION = 4;
 
 export const CUSTOM_KINDS: CustomKind[] = ['pokemon', 'items', 'moves', 'abilities', 'types', 'conditions', 'environments', 'hazards', 'skills', 'side_conditions'];
 
@@ -351,6 +352,36 @@ export function planSpeciesMigration(snap: CampaignSnapshot) {
   return { writes, updatedDocs, speciesRewritten, unresolved: [...unresolved].sort(), skipped };
 }
 
+/** The campaign doc's policy maps and the kinds their keys name (blacklist: any picked kind). */
+const POLICY_MAPS: Record<string, CustomKind[]> = {
+  blacklist: ['pokemon', 'items', 'moves', 'abilities'], spawnRarities: ['pokemon'], biomeOverrides: ['pokemon'],
+  itemEconomics: ['items'], moveRestraints: ['moves'],
+};
+
+/**
+ * Plans version 4 (pure): the policy maps were keyed by the slugged name ('kantonian-pikachu'); a homebrew entry's key
+ * becomes its id. Official keys are already their slug id; ids pass through (idempotent).
+ */
+export function planPolicyMigration(snap: CampaignSnapshot) {
+  const byName = new Map<string, string>();
+  const update: Record<string, any> = {};
+  for (const [field, kinds] of Object.entries(POLICY_MAPS)) {
+    const map = snap.campaign[field];
+    if (!map || typeof map !== 'object') continue;
+    const next: Record<string, any> = {};
+    byName.clear();
+    for (const kind of kinds) for (const { docId, data } of snap.custom[kind] || []) {
+      for (const alias of [data.name, docId]) if (typeof alias === 'string') byName.set(registryKey(alias), docId);
+    }
+    for (const [key, value] of Object.entries(map)) {
+      const id = isHomebrewId(key) ? key : byName.get(registryKey(key)) ?? key;
+      if (!(id in next) || id === key) next[id] = value; // a key already on the id wins over its legacy spelling
+    }
+    if (JSON.stringify(next) !== JSON.stringify(map)) update[field] = next;
+  }
+  return { update, updatedDocs: Object.keys(update).length ? 1 : 0, unresolved: [] as string[], skipped: [] as string[] };
+}
+
 /** The DM's result dialog text (IDS_PLAN migration step 8). */
 export function migrationSummaryText(s: MigrationSummary): string {
   const lines: string[] = [];
@@ -395,6 +426,13 @@ export async function migrateCampaignData(io: MigrationIO): Promise<MigrationSum
     for (const ops of chunks(plan.writes)) await io.commit(ops);
     await io.commit([{ op: 'update', path: campaignPath, data: { data_version: 3 } }]);
     summary.speciesRewritten = plan.speciesRewritten;
+    add(plan);
+    snap = await io.read();
+  }
+  if (version() < 4) {
+    const plan = planPolicyMigration(snap);
+    // the maps and the version in one write: Firestore replaces each map field whole
+    await io.commit([{ op: 'update', path: campaignPath, data: { ...plan.update, data_version: 4 } }]);
     add(plan);
   }
   return summary;

@@ -53,12 +53,14 @@ const bannedLast = <T extends { teamBlocked: boolean; wildBlocked: boolean; name
     return then(a, b);
   };
 
-/** Campaign custom entries merged with the official name list (a custom entry overrides the official one of the same name). */
-const mergeByName = <C extends { name: string }>(customs: C[], officialNames: string[], blacklist: Blacklist) =>
-  [...new Set([...customs.map(c => c.name), ...officialNames])].map(name => {
-    const custom = customs.find(c => c.name.toLowerCase() === name.toLowerCase());
-    const slug = slugify(name);
-    return { name: custom ? custom.name : titleCase(name), slug, isCustom: !!custom, custom, ...blockedIn(blacklist, slug) };
+/**
+ * Campaign custom entries merged with the official id list by id (an override keeps the official id). `slug` is the
+ * entry's id: the key of every campaign policy map (blacklist, prices, restraints).
+ */
+const mergeById = <C extends { id: string; name: string }>(customs: C[], officialIds: string[], blacklist: Blacklist) =>
+  [...new Set([...customs.map(c => c.id), ...officialIds])].map(id => {
+    const custom = customs.find(c => c.id === id);
+    return { name: custom ? custom.name : titleCase(id), slug: id, isCustom: !!custom, custom, ...blockedIn(blacklist, id) };
   });
 
 export default function Compendium() {
@@ -312,7 +314,7 @@ export default function Compendium() {
       return custom >= 0 ? 9000 + custom : dexNumberOf(id) ?? 99999;
     };
     const customList = customPokemon.map((cp: any, idx: number) => {
-      const slug = cp.slug || slugify(cp.name);
+      const slug = cp.id;
       return {
         id: cp.base_species_id ? orderOf(cp.base_species_id) + 0.5 : 9000 + idx,
         formOf: cp.base_species_id ? displayName(cp.base_species_id) : undefined,
@@ -341,7 +343,7 @@ export default function Compendium() {
 
   // Master Items processing
   const filteredItems = useMemo(() => {
-    return mergeByName(customItems, itemsList, blacklist)
+    return mergeById(customItems, itemsList, blacklist)
       .map(({ custom, ...entry }) => {
         const econ = campaign?.itemEconomics?.[entry.slug];
         return { ...entry, category: custom ? custom.category : 'official', availability: econ?.availability, cost: econ?.cost };
@@ -354,7 +356,7 @@ export default function Compendium() {
 
   // Master Moves processing
   const filteredMoves = useMemo(() => {
-    return mergeByName(customMoves, movesList, blacklist)
+    return mergeById(customMoves, movesList, blacklist)
       .map(({ custom, ...entry }) => ({ ...entry, type: custom ? custom.type : 'Normal' }))
       .filter(m => m.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
         sourceMatches(m.isCustom, sourceFilter) &&
@@ -364,92 +366,35 @@ export default function Compendium() {
 
   // Master Abilities processing
   const filteredAbilities = useMemo(() => {
-    return mergeByName(customAbilities, abilitiesList, blacklist)
+    return mergeById(customAbilities, abilitiesList, blacklist)
       .map(({ custom: _custom, ...entry }) => entry)
       .filter(a => a.name.toLowerCase().includes(searchQuery.toLowerCase()) && sourceMatches(a.isCustom, sourceFilter))
       .sort(bannedLast(isDM, byName));
   }, [abilitiesList, customAbilities, blacklist, searchQuery, sourceFilter, isDM]);
 
-  // Summary counts of banned elements inside the moderation list
+  // Summary counts of banned elements inside the moderation list (policy maps are keyed by id)
   const bannedList = useMemo(() => {
     const list: BannedEntry[] = [];
-    
+    const has = (docs: any[], id: string) => docs.some((d: any) => d.id === id);
     Object.entries(blacklist).forEach(([slug, rules]: any) => {
       if (rules.teamBlocked || rules.wildBlocked) {
-        const matched = customPokemon.find(p => p.slug === slug || p.name?.toLowerCase() === slug) 
-                     || pokemonList.find(p => p.slug === slug || p.name?.toLowerCase() === slug)
-                     || customItems.find(i => i.slug === slug || i.name?.toLowerCase() === slug)
-                     || customMoves.find(m => m.slug === slug || m.name?.toLowerCase() === slug)
-                     || customAbilities.find(a => a.slug === slug || a.name?.toLowerCase() === slug);
-        const rawName = matched?.name || slug;
-        const niceName = rawName.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-        
         let cat = 'Other';
-        if (customPokemon.some(p => p.name.toLowerCase() === slug || p.slug === slug) || pokemonList.some(p => p.slug === slug || p.name?.toLowerCase() === slug)) cat = 'pokemon';
-        else if (customItems.some(i => i.name.toLowerCase() === slug || i.slug === slug) || itemsList.includes(slug)) cat = 'item';
-        else if (customMoves.some(m => m.name.toLowerCase() === slug || m.slug === slug) || movesList.includes(slug)) cat = 'move';
-        else if (customAbilities.some(a => a.name.toLowerCase() === slug || a.slug === slug) || abilitiesList.includes(slug)) cat = 'ability';
-
-        list.push({
-          name: niceName,
-          category: cat,
-          slug,
-          teamBlocked: rules.teamBlocked,
-          wildBlocked: rules.wildBlocked,
-          rarityOverride: campaign?.spawnRarities?.[slug]
-        });
+        if (has(customPokemon, slug) || pokemonList.some(p => p.slug === slug)) cat = 'pokemon';
+        else if (has(customItems, slug) || itemsList.includes(slug)) cat = 'item';
+        else if (has(customMoves, slug) || movesList.includes(slug)) cat = 'move';
+        else if (has(customAbilities, slug) || abilitiesList.includes(slug)) cat = 'ability';
+        list.push({ name: displayName(slug), category: cat, slug, teamBlocked: rules.teamBlocked, wildBlocked: rules.wildBlocked, rarityOverride: campaign?.spawnRarities?.[slug] });
       }
     });
-
     Object.entries(campaign?.spawnRarities || {}).forEach(([slug, rarity]: any) => {
-      if (rarity && !list.some(item => item.slug === slug)) {
-        const matched = customPokemon.find(p => p.slug === slug || p.name?.toLowerCase() === slug) || pokemonList.find(p => p.slug === slug || p.name?.toLowerCase() === slug);
-        const rawName = matched?.name || slug;
-        const niceName = rawName.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-        list.push({
-          name: niceName,
-          category: 'pokemon',
-          slug,
-          teamBlocked: false,
-          wildBlocked: false,
-          rarityOverride: rarity,
-          type: 'rarity'
-        });
-      }
+      if (rarity && !list.some(item => item.slug === slug)) list.push({ name: displayName(slug), category: 'pokemon', slug, teamBlocked: false, wildBlocked: false, rarityOverride: rarity, type: 'rarity' });
     });
-
     Object.entries(campaign?.itemEconomics || {}).forEach(([slug, econ]: any) => {
-      if (econ && (econ.cost || econ.availability) && !list.some(item => item.slug === slug)) {
-        const matched = customItems.find(i => i.slug === slug || i.name?.toLowerCase() === slug);
-        const rawName = matched?.name || slug;
-        const niceName = rawName.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-        list.push({
-          name: niceName,
-          category: 'item',
-          slug,
-          teamBlocked: false,
-          wildBlocked: false,
-          type: 'itemEconomics'
-        });
-      }
+      if (econ && (econ.cost || econ.availability) && !list.some(item => item.slug === slug)) list.push({ name: displayName(slug), category: 'item', slug, teamBlocked: false, wildBlocked: false, type: 'itemEconomics' });
     });
-
     Object.entries(campaign?.moveRestraints || {}).forEach(([slug, rest]: any) => {
-      if (rest && (rest.restricted || rest.specialTraining) && !list.some(item => item.slug === slug)) {
-        const matched = customMoves.find(m => m.slug === slug || m.name?.toLowerCase() === slug);
-        const rawName = matched?.name || slug;
-        const niceName = rawName.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-        list.push({
-          name: niceName,
-          category: 'move',
-          slug,
-          teamBlocked: false,
-          wildBlocked: false,
-          type: 'moveRestraint'
-        });
-      }
+      if (rest && (rest.restricted || rest.specialTraining) && !list.some(item => item.slug === slug)) list.push({ name: displayName(slug), category: 'move', slug, teamBlocked: false, wildBlocked: false, type: 'moveRestraint' });
     });
-
     return list;
   }, [campaign, blacklist, customPokemon, pokemonList, customItems, itemsList, customMoves, movesList, customAbilities, abilitiesList]);
 
@@ -559,7 +504,7 @@ export default function Compendium() {
 
           {activeTab === 'compare' && (
             <CompendiumCompareTab
-              pokemonList={pokemonList.map(p => p.name)}
+              pokemonList={pokemonList.map(p => p.slug)}
               customPokemon={customPokemon}
               blacklist={blacklist}
               isDM={isDM}

@@ -758,6 +758,14 @@ describe('Compendium E2E Suite', () => {
       });
     });
 
+    it('IDS_PLAN 3a: a homebrew entry is banned under its id, not its slugged name', async () => {
+      render(<Compendium />);
+      const card = (await screen.findByText('CustomPikachu')).closest('[role=button]') as HTMLElement;
+      fireEvent.click(within(card).getByTitle('Ban from player teams'));
+      await waitFor(() => expect(mockCampaignData.blacklist['pikachu-custom']?.teamBlocked).toBe(true));
+      expect(mockCampaignData.blacklist['custompikachu']).toBeUndefined();
+    });
+
     it('T1.26: Moderation Panel button is only visible to DMs', () => {
       render(<Compendium />);
       expect(screen.getByRole('button', { name: /Moderation Panel/i })).toBeDefined();

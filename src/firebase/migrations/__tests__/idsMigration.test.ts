@@ -13,7 +13,10 @@ const CAMPAIGN = 'camp1';
 function legacyStore() {
   const store = new Map<string, Record<string, any>>();
   const put = (path: string[], data: Record<string, any>) => store.set(path.join('/'), data);
-  put(['campaigns', CAMPAIGN], { id: CAMPAIGN, name: 'Legacy', dm_id: 'dm' });
+  // campaign policy keyed by the slugged name (version 4 keys homebrew by id; official slugs already are ids)
+  put(['campaigns', CAMPAIGN], { id: CAMPAIGN, name: 'Legacy', dm_id: 'dm',
+    blacklist: { 'gale-slash': { teamBlocked: true, wildBlocked: false }, thunderbolt: { teamBlocked: true, wildBlocked: true } },
+    itemEconomics: { 'thorn-orb': { cost: 500, availability: 'purchasable' } }, moveRestraints: { 'gale-slash': { restricted: true, specialTraining: false } } });
   const custom: Record<string, Record<string, any>[]> = {
     items: [
       legacy({ name: 'Thorn Orb', category: 'held', triggers: [tick('10')] }),
@@ -127,6 +130,11 @@ describe('names -> ids migration (IDS_PLAN phase 3)', () => {
     expect(store.get(`campaigns/${CAMPAIGN}`)!.migration_ids).toBeUndefined();
     // version 3 ran after version 2: dex numbers are species ids, the number stays as a label
     expect(a).toMatchObject({ species_id: 'pikachu', dex_number: 25 });
+    // version 4: policy keys are ids
+    expect(store.get(`campaigns/${CAMPAIGN}`)).toMatchObject({
+      blacklist: { 'hb-autoid4': { teamBlocked: true, wildBlocked: false }, thunderbolt: { teamBlocked: true, wildBlocked: true } },
+      itemEconomics: { 'hb-autoid1': { cost: 500, availability: 'purchasable' } }, moveRestraints: { 'hb-autoid4': { restricted: true, specialTraining: false } } });
+    expect(store.get(`campaigns/${CAMPAIGN}`)!.blacklist['gale-slash']).toBeUndefined();
     expect(summary.speciesRewritten).toBe(2);
 
     const after = fight(store);
@@ -151,15 +159,15 @@ describe('names -> ids migration (IDS_PLAN phase 3)', () => {
     expect(JSON.stringify([...store].sort())).toBe(once);
   });
 
-  // commits: 1 id map, 2 new docs + references, 3 legacy deletes, 4 version 2, 5 species ids, 6 version 3
-  it.each([2, 3, 4, 5, 6])('survives a crash at commit %i: re-running finishes with the same ids as an uninterrupted run', async (failOn) => {
+  // commits: 1 id map, 2 new docs + references, 3 legacy deletes, 4 version 2, 5 species ids, 6 version 3, 7 policy keys + version 4
+  it.each([2, 3, 4, 5, 6, 7])('survives a crash at commit %i: re-running finishes with the same ids as an uninterrupted run', async (failOn) => {
     const clean = legacyStore();
     await migrateCampaignData(memoryIO(clean));
 
     const store = legacyStore();
     await expect(migrateCampaignData(memoryIO(store, { failOn }))).rejects.toThrow('network lost');
     // not marked done: still version 1 before the version-2 bump, version 2 before the version-3 bump
-    expect(store.get(`campaigns/${CAMPAIGN}`)!.data_version).toBe(failOn <= 4 ? undefined : 2);
+    expect(store.get(`campaigns/${CAMPAIGN}`)!.data_version).toBe(failOn <= 4 ? undefined : failOn <= 6 ? 2 : 3);
     if (failOn <= 4) expect(store.get(`campaigns/${CAMPAIGN}`)!.migration_ids).toBeDefined(); // the id map was saved first
     // the retry may not invent new ids: the saved map gives every legacy doc the id it got before the crash
     await migrateCampaignData(memoryIO(store, { ids: () => { throw new Error('no new ids on a retry'); } }));
@@ -227,7 +235,7 @@ describe('dex numbers -> species ids migration (data_version 3, IDS_PLAN phase 5
     expect(summary).toMatchObject({ alreadyCurrent: false, renamedDocs: 0, speciesRewritten: 7, skipped: [] });
     expect(summary.unresolved).toEqual(['species: 99999 (Pokémon glitch)']);
     expect(mon(store, 'broken').species_id).toBe('99999');
-    expect(store.get(`campaigns/${CAMPAIGN}`)!.data_version).toBe(3);
+    expect(store.get(`campaigns/${CAMPAIGN}`)!.data_version).toBe(DATA_VERSION);
   });
 
   it('is idempotent and survives a crash before the version bump', async () => {
