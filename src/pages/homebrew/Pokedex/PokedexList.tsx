@@ -11,7 +11,7 @@ import { Input } from '../../../components/atoms/Input';
 import { TypeBadge } from '../../../components/atoms/TypeBadge';
 import { Sprite } from '../../../components/atoms/PokemonSprite';
 
-export default function BestiaryDashboard({ campaignId }: { campaignId: string }) {
+export default function PokedexList({ campaignId }: { campaignId: string }) {
   const [view, setView] = useState<'list' | 'editor'>('list');
   const [editingPokemon, setEditingPokemon] = useState<any | null>(null);
   const [customPokemon, setCustomPokemon] = useState<any[]>([]);
@@ -35,7 +35,7 @@ export default function BestiaryDashboard({ campaignId }: { campaignId: string }
   const handleDeleteClick = async (pokemon: any) => {
     if (!campaignId) return;
     const ok = await showConfirm(
-      `Are you sure you want to permanently delete the custom species ${pokemon.name || ''} from this campaign's bestiary? This action cannot be undone.`,
+      `Are you sure you want to permanently delete the custom species ${pokemon.name || ''} from this campaign's Pokédex? This action cannot be undone.`,
       { title: "Delete Custom Species", confirmText: "Delete Species", isDangerous: true },
     );
     if (!ok) return;
@@ -87,7 +87,7 @@ export default function BestiaryDashboard({ campaignId }: { campaignId: string }
     <div className="mt-4 pb-12">
       <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
         <div className="min-w-0">
-          <Typography component="h2" className="text-section text-[var(--text-core)]">Bestiary</Typography>
+          <Typography component="h2" className="text-section text-[var(--text-core)]">Pokédex</Typography>
           <Typography component="p" className="text-body text-[var(--text-subtle)]">Create, edit, and moderate your campaign's custom Pokémon species.</Typography>
         </div>
         <Button variant="primary" onClick={() => openEditor(null)} className="max-sm:w-full">

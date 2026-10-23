@@ -123,7 +123,7 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
       clearCustomPokemonCache(campaignId);
       showAlert(initialPokemon 
         ? `Successfully saved changes to ${pokemon.name}!`
-        : `Successfully published ${pokemon.name} to the campaign bestiary!`
+        : `Successfully published ${pokemon.name} to the campaign Pokédex!`
       );
       if (onClose) onClose();
     } catch (error) {
@@ -405,8 +405,8 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
     <div className="mt-4 pb-12">
       <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
         <div className="min-w-0">
-          <Typography component="h2" className="text-section text-[var(--text-core)]">{initialPokemon ? 'Edit species' : 'New species'}</Typography>
-          <Typography component="p" className="text-body text-[var(--text-subtle)]">A guided pipeline for creating table-ready custom species.</Typography>
+          <Typography component="h2" className="text-section text-[var(--text-core)]">Pokémon editor</Typography>
+          <Typography component="p" className="text-body text-[var(--text-subtle)]">{initialPokemon ? 'Edit this species' : 'A new species'}, step by step.</Typography>
         </div>
         <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
           {onClose && (

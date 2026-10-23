@@ -110,7 +110,7 @@ const itemOffline = (slug: string) => ({
   triggers: ItemMechanics[slug] || []
 });
 
-export default function ItemForge({ campaignId }: { campaignId: string }) {
+export default function ItemEditor({ campaignId }: { campaignId: string }) {
   const ws = useHomebrewWorkspace<ItemDraft>({
     campaignId, kind: 'items', noun: 'item', apiEndpoint: 'item',
     blank: BLANK_ITEM, normalize: normalizeItem, fromApi: itemFromApi, offline: itemOffline,
@@ -119,7 +119,7 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
 
   return (
     <HomebrewWorkspace
-      title="Item Forge"
+      title="Item editor"
       subtitle="Design custom items, consumables and their battle triggers."
       noun="item"
       ws={ws}

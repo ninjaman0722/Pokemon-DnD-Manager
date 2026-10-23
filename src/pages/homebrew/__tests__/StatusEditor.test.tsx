@@ -2,8 +2,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { saveCustom } from '../../../firebase/db';
 import { useDialogStore } from '../../../store/zustand/useDialogStore';
-import ConditionClinic from '../Rulebook/ConditionClinic';
-import TrainerSkillTree from '../Rulebook/TrainerSkillTree';
+import StatusEditor from '../StatusEditor';
+import TrainerSkillEditor from '../TrainerSkillEditor';
 
 vi.mock('../../../firebase/db', () => ({
   saveCustom: vi.fn(async () => {}),
@@ -12,10 +12,10 @@ vi.mock('../../../firebase/db', () => ({
 }));
 vi.mock('../../../components/organisms/DynamicRuleBuilder', () => ({ default: () => <div data-testid="dynamic-rule-builder" /> }));
 
-// CLEANUP_PLAN 3.11: Condition Clinic and Trainer Skill Tree list, clone and save through HomebrewWorkspace
-describe('ConditionClinic', () => {
+// CLEANUP_PLAN 3.11: Status editor and Trainer Skill editor list, clone and save through HomebrewWorkspace
+describe('StatusEditor', () => {
   it('the durations panel saves a fixed length and its end rules', async () => {
-    render(<ConditionClinic campaignId="camp123" />);
+    render(<StatusEditor campaignId="camp123" />);
     fireEvent.change(screen.getByDisplayValue('New Custom Condition'), { target: { value: 'Bleed' } });
     fireEvent.change(screen.getByLabelText('Length'), { target: { value: 'fixed' } });
     fireEvent.click(screen.getByLabelText(/Ends when the holder next uses a move/));
@@ -26,7 +26,7 @@ describe('ConditionClinic', () => {
   });
 
   it('an official condition (confusion) clones with its rules and its rolled length', async () => {
-    render(<ConditionClinic campaignId="camp123" />);
+    render(<StatusEditor campaignId="camp123" />);
     fireEvent.click(screen.getByRole('tab', { name: /Official base/i }));
     fireEvent.click(screen.getByText('Confusion'));
     fireEvent.click(screen.getByRole('button', { name: /Save to Campaign/i }));
@@ -36,9 +36,9 @@ describe('ConditionClinic', () => {
   });
 });
 
-describe('TrainerSkillTree', () => {
+describe('TrainerSkillEditor', () => {
   it('saves a skill through the shared workspace', async () => {
-    render(<TrainerSkillTree campaignId="camp123" />);
+    render(<TrainerSkillEditor campaignId="camp123" />);
     fireEvent.change(screen.getByDisplayValue('New Trainer Skill / Aura'), { target: { value: 'Rallying Cry' } });
     fireEvent.click(screen.getByRole('button', { name: /Save to Campaign/i }));
     await waitFor(() => expect(saveCustom).toHaveBeenCalledWith('camp123', 'skills', expect.objectContaining({ name: 'Rallying Cry', type: 'aura' })));

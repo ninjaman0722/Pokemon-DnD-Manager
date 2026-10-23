@@ -1,15 +1,15 @@
 import { Info } from 'lucide-react';
-import DynamicRuleBuilder from '../../../components/organisms/DynamicRuleBuilder';
-import { HomebrewWorkspace } from '../../../components/organisms/HomebrewWorkspace';
-import { Card } from '../../../components/atoms/Card';
-import { FormSection, FieldGroup } from '../../../components/molecules/FormSection';
-import { Tabs } from '../../../components/molecules/Tabs';
-import { Typography } from '../../../components/atoms/Typography';
-import { Input } from '../../../components/atoms/Input';
-import { Textarea } from '../../../components/atoms/Textarea';
-import { useHomebrewWorkspace } from '../../../hooks/useHomebrewWorkspace';
-import { TrainerSkillMechanics } from '../../../engine/data/skills';
-import { slugify } from '../../../utils/slug';
+import DynamicRuleBuilder from '../../components/organisms/DynamicRuleBuilder';
+import { HomebrewWorkspace } from '../../components/organisms/HomebrewWorkspace';
+import { Card } from '../../components/atoms/Card';
+import { FormSection, FieldGroup } from '../../components/molecules/FormSection';
+import { Tabs } from '../../components/molecules/Tabs';
+import { Typography } from '../../components/atoms/Typography';
+import { Input } from '../../components/atoms/Input';
+import { Textarea } from '../../components/atoms/Textarea';
+import { useHomebrewWorkspace } from '../../hooks/useHomebrewWorkspace';
+import { TrainerSkillMechanics } from '../../engine/data/skills';
+import { slugify } from '../../utils/slug';
 
 const BLANK_SKILL = {
   id: 'new-trainer-skill',
@@ -37,7 +37,7 @@ const EmptyNote = ({ children }: { children: React.ReactNode }) => (
 
 const officialSkill = (slug: string) => ({ id: slugify(slug), name: slug, type: 'aura', description: 'Official skill loaded from the engine data.', triggers: TrainerSkillMechanics[slug] || [] });
 
-export default function TrainerSkillTree({ campaignId }: { campaignId: string }) {
+export default function TrainerSkillEditor({ campaignId }: { campaignId: string }) {
   const ws = useHomebrewWorkspace<SkillDraft>({
     campaignId, kind: 'skills', noun: 'skill',
     blank: BLANK_SKILL, normalize: (raw: any) => ({ ...BLANK_SKILL, ...raw, triggers: raw.triggers || [] }),
@@ -48,8 +48,8 @@ export default function TrainerSkillTree({ campaignId }: { campaignId: string })
 
   return (
     <HomebrewWorkspace
-      title="Trainer Skill Tree"
-      subtitle="Design D&D-style classes, feats, and party synergies for the human players."
+      title="Trainer Skill editor"
+      subtitle="Design trainer skills and party synergies for the human players."
       noun="skill"
       ws={ws}
       blankId={BLANK_SKILL.id}

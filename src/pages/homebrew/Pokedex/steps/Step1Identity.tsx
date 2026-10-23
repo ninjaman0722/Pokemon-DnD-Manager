@@ -212,7 +212,7 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
         </div>
         <div className="mt-6 pt-4 border-t border-[var(--border-subtle)] text-center">
           <Typography component="p" className="text-meta text-[var(--text-subtle)]">
-            Custom types created in the <strong>Type Forge</strong> will automatically appear here.
+            Custom types created in the <strong>Type editor</strong> will automatically appear here.
           </Typography>
         </div>
       </Modal>

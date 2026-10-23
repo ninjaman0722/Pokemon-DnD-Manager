@@ -1,13 +1,13 @@
 import { useId } from 'react';
-import { Typography } from '../../../components/atoms/Typography';
-import { TypeBadge } from '../../../components/atoms/TypeBadge';
-import { FormSection, FieldGroup, ToggleChip } from '../../../components/molecules/FormSection';
-import { Input } from '../../../components/atoms/Input';
-import { HomebrewWorkspace } from '../../../components/organisms/HomebrewWorkspace';
-import { useHomebrewWorkspace } from '../../../hooks/useHomebrewWorkspace';
-import { TypeEffectiveness } from '../../../engine/TypeDictionary';
-import { useTypeOptions } from '../../../hooks/useTypeOptions';
-import { useDynamicList } from '../../../hooks/useDynamicList';
+import { Typography } from '../../components/atoms/Typography';
+import { TypeBadge } from '../../components/atoms/TypeBadge';
+import { FormSection, FieldGroup, ToggleChip } from '../../components/molecules/FormSection';
+import { Input } from '../../components/atoms/Input';
+import { HomebrewWorkspace } from '../../components/organisms/HomebrewWorkspace';
+import { useHomebrewWorkspace } from '../../hooks/useHomebrewWorkspace';
+import { TypeEffectiveness } from '../../engine/TypeDictionary';
+import { useTypeOptions } from '../../hooks/useTypeOptions';
+import { useDynamicList } from '../../hooks/useDynamicList';
 
 
 const BLANK_TYPE = {
@@ -52,7 +52,7 @@ const officialType = (slug: string) => {
   };
 };
 
-export default function TypeForge({ campaignId }: { campaignId: string }) {
+export default function TypeEditor({ campaignId }: { campaignId: string }) {
   const ws = useHomebrewWorkspace<TypeDraft>({
     campaignId, kind: 'types', noun: 'type',
     blank: BLANK_TYPE, normalize: (raw: any) => ({ ...BLANK_TYPE, ...raw }), fromApi: officialType, offline: officialType,
@@ -86,7 +86,7 @@ export default function TypeForge({ campaignId }: { campaignId: string }) {
 
   return (
     <HomebrewWorkspace
-      title="Type Forge"
+      title="Type editor"
       subtitle="Invent new Pokémon Typings and define their combat matchups, or change an official type for this campaign."
       noun="type"
       ws={ws}
@@ -94,7 +94,7 @@ export default function TypeForge({ campaignId }: { campaignId: string }) {
       baseIds={Object.keys(TypeEffectiveness)}
       customSubtitle={(t) => `Weak to ${(t.weak_to || []).length} types`}
       sidebarExtra={<>
-        <FieldGroup title="Preview" description="Appears in the Bestiary and Move Forge dropdowns once saved.">
+        <FieldGroup title="Preview" description="Appears in the Pokédex and Move editor dropdowns once saved.">
           <div className="flex justify-center py-6 bg-[var(--bg-panel)] rounded-control border border-[var(--border-subtle)]">
             <TypeBadge type={type.name || 'Type name'} color={type.color_hex} />
           </div>

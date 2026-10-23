@@ -1,8 +1,8 @@
-// GAPS B2: custom types are first-class in the editors (Move Forge type picker, Type Forge matchups and immunities).
+// GAPS B2: custom types are first-class in the editors (Move editor type picker, Type editor matchups and immunities).
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import MoveForge from '../Spellbook/MoveForge';
-import TypeForge from '../Spellbook/TypeForge';
+import MoveEditor from '../MoveEditor';
+import TypeEditor from '../TypeEditor';
 import { saveCustom } from '../../../firebase/db';
 import { useDialogStore } from '../../../store/zustand/useDialogStore';
 
@@ -20,8 +20,8 @@ vi.mock('../../../hooks/useDynamicList', () => ({
 describe('custom types in the editors', () => {
   beforeEach(() => vi.mocked(saveCustom).mockClear());
 
-  it('Move Forge offers the campaign type (and no placeholder "Cosmic (Example)") and saves it', async () => {
-    render(<MoveForge campaignId="camp123" />);
+  it('Move editor offers the campaign type (and no placeholder "Cosmic (Example)") and saves it', async () => {
+    render(<MoveEditor campaignId="camp123" />);
     const typeSelect = screen.getAllByDisplayValue('Normal').find(e => e.tagName === 'SELECT' && e.querySelector('option[value="Fire"]')) as HTMLSelectElement;
     const options = [...typeSelect.querySelectorAll('option')].map(o => o.textContent);
     expect(options).toContain('Cosmic');
@@ -33,8 +33,8 @@ describe('custom types in the editors', () => {
     useDialogStore.getState().close(null);
   });
 
-  it('Type Forge can set a matchup against a custom type and an immunity to any status', async () => {
-    render(<TypeForge campaignId="camp123" />);
+  it('Type editor can set a matchup against a custom type and an immunity to any status', async () => {
+    render(<TypeEditor campaignId="camp123" />);
     fireEvent.click(screen.getAllByRole('button', { name: 'Cosmic' })[0]); // Weak to (first defensive list)
     fireEvent.click(screen.getByRole('button', { name: 'dazed' }));
     fireEvent.click(screen.getByRole('button', { name: 'confusion' }));

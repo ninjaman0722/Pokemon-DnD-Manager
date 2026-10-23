@@ -1,56 +1,55 @@
 import { vi } from 'vitest';
 
-// Mock routing
+// The open tab is read from and written to the URL (?tab=)
+let params = new URLSearchParams('?campaignId=camp123');
+const setSearchParams = vi.fn((next: URLSearchParams) => { params = next; });
 vi.mock('react-router-dom', () => ({
-  useSearchParams: vi.fn(() => [new URLSearchParams('?campaignId=camp123'), vi.fn()]),
+  useSearchParams: vi.fn(() => [params, setSearchParams]),
 }));
 
-// Mock sub-dashboards with paths relative to this test file location
-vi.mock('../homebrew/Bestiary/BestiaryDashboard', () => ({
-  default: () => <div data-testid="bestiary-dashboard">Bestiary Dashboard</div>
-}));
-vi.mock('../homebrew/ItemForge', () => ({
-  default: () => <div data-testid="armory-dashboard">Armory Dashboard</div>
-}));
-vi.mock('../homebrew/Spellbook/SpellbookDashboard', () => ({
-  default: () => <div data-testid="spellbook-dashboard">Spellbook Dashboard</div>
-}));
-vi.mock('../homebrew/EnvironmentForge', () => ({
-  default: () => <div data-testid="worldmap-dashboard">WorldMap Dashboard</div>
-}));
-vi.mock('../homebrew/Rulebook/RulebookDashboard', () => ({
-  default: () => <div data-testid="rulebook-dashboard">Rulebook Dashboard</div>
-}));
+// Each tab's editor, mocked with paths relative to this test file
+vi.mock('../homebrew/Pokedex/PokedexList', () => ({ default: () => <div data-testid="pokedex">Pokédex list</div> }));
+vi.mock('../homebrew/MoveEditor', () => ({ default: () => <div data-testid="moves">Move editor</div> }));
+vi.mock('../homebrew/AbilityEditor', () => ({ default: () => <div data-testid="abilities">Ability editor</div> }));
+vi.mock('../homebrew/ItemEditor', () => ({ default: () => <div data-testid="items">Item editor</div> }));
+vi.mock('../homebrew/TypeEditor', () => ({ default: () => <div data-testid="types">Type editor</div> }));
+vi.mock('../homebrew/StatusEditor', () => ({ default: () => <div data-testid="status">Status editor</div> }));
+vi.mock('../homebrew/FieldEditor', () => ({ default: () => <div data-testid="field">Field editor</div> }));
+vi.mock('../homebrew/TrainerSkillEditor', () => ({ default: () => <div data-testid="trainers">Trainer Skill editor</div> }));
 
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import HomebrewEngine from '../HomebrewEngine';
 
-describe('HomebrewEngine Integration', () => {
-  it('renders homebrew navigation tabs and defaults to bestiary tab', () => {
+describe('HomebrewEngine', () => {
+  beforeEach(() => { params = new URLSearchParams('?campaignId=camp123'); setSearchParams.mockClear(); });
+
+  it('shows the eight flat tabs in order and opens the Pokédex by default', () => {
     render(<HomebrewEngine />);
-    
-    // Check default dashboard renders
-    expect(screen.getByTestId('bestiary-dashboard')).toBeDefined();
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(
+      ['Pokédex', 'Moves', 'Abilities', 'Items', 'Types', 'Status', 'Field', 'Trainers']);
+    expect(screen.getByTestId('pokedex')).toBeDefined();
   });
 
-  it('navigates to different dashboards when clicking tabs', () => {
+  it('a tab click writes ?tab= and keeps the campaign id', () => {
+    const { rerender } = render(<HomebrewEngine />);
+    for (const [name, id] of [['Moves', 'moves'], ['Abilities', 'abilities'], ['Items', 'items'], ['Types', 'types'],
+      ['Status', 'status'], ['Field', 'field'], ['Trainers', 'trainers'], ['Pokédex', 'pokedex']]) {
+      fireEvent.click(screen.getByRole('tab', { name }));
+      expect(params.get('tab')).toBe(id);
+      expect(params.get('campaignId')).toBe('camp123');
+      rerender(<HomebrewEngine />);
+      expect(screen.getByTestId(id)).toBeDefined();
+    }
+  });
+
+  it('opens the tab named in the URL, and falls back to the Pokédex for an unknown one', () => {
+    params = new URLSearchParams('?campaignId=camp123&tab=field');
+    const { unmount } = render(<HomebrewEngine />);
+    expect(screen.getByTestId('field')).toBeDefined();
+    unmount();
+    params = new URLSearchParams('?campaignId=camp123&tab=constructor');
     render(<HomebrewEngine />);
-    
-    // Switch to Armory Tab
-    fireEvent.click(screen.getByRole('tab', { name: /ARMORY/i }));
-    expect(screen.getByTestId('armory-dashboard')).toBeDefined();
-
-    // Switch to Spellbook Tab
-    fireEvent.click(screen.getByRole('tab', { name: /SPELLBOOK/i }));
-    expect(screen.getByTestId('spellbook-dashboard')).toBeDefined();
-
-    // Switch to World Tab
-    fireEvent.click(screen.getByRole('tab', { name: /WORLD/i }));
-    expect(screen.getByTestId('worldmap-dashboard')).toBeDefined();
-
-    // Switch to Rulebook Tab
-    fireEvent.click(screen.getByRole('tab', { name: /RULEBOOK/i }));
-    expect(screen.getByTestId('rulebook-dashboard')).toBeDefined();
+    expect(screen.getByTestId('pokedex')).toBeDefined();
   });
 });

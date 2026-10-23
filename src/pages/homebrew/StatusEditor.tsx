@@ -1,17 +1,17 @@
 import { useId } from 'react';
-import DynamicRuleBuilder from '../../../components/organisms/DynamicRuleBuilder';
-import { HomebrewWorkspace } from '../../../components/organisms/HomebrewWorkspace';
-import { StatusDurationFields } from '../../../components/molecules/StatusDurationFields';
-import { FormSection, FieldGroup } from '../../../components/molecules/FormSection';
-import { Typography } from '../../../components/atoms/Typography';
-import { Input } from '../../../components/atoms/Input';
-import { Textarea } from '../../../components/atoms/Textarea';
-import { Checkbox } from '../../../components/atoms/Checkbox';
-import { StatusTag } from '../../../components/atoms/StatusTag';
-import { useHomebrewWorkspace } from '../../../hooks/useHomebrewWorkspace';
-import { StatusMechanics, StatusDurations, type StatusDuration } from '../../../engine/data/statuses';
-import { statusId, isVolatileStatus } from '../../../engine/rules/ruleHelpers';
-import { slugify } from '../../../utils/slug';
+import DynamicRuleBuilder from '../../components/organisms/DynamicRuleBuilder';
+import { HomebrewWorkspace } from '../../components/organisms/HomebrewWorkspace';
+import { StatusDurationFields } from '../../components/molecules/StatusDurationFields';
+import { FormSection, FieldGroup } from '../../components/molecules/FormSection';
+import { Typography } from '../../components/atoms/Typography';
+import { Input } from '../../components/atoms/Input';
+import { Textarea } from '../../components/atoms/Textarea';
+import { Checkbox } from '../../components/atoms/Checkbox';
+import { StatusTag } from '../../components/atoms/StatusTag';
+import { useHomebrewWorkspace } from '../../hooks/useHomebrewWorkspace';
+import { StatusMechanics, StatusDurations, type StatusDuration } from '../../engine/data/statuses';
+import { statusId, isVolatileStatus } from '../../engine/rules/ruleHelpers';
+import { slugify } from '../../utils/slug';
 
 const BLANK_CONDITION = {
   id: 'new-custom-condition',
@@ -46,7 +46,7 @@ const officialCondition = (slug: string) => ({
   duration: StatusDurations[statusId(slug)]
 });
 
-export default function ConditionClinic({ campaignId }: { campaignId: string }) {
+export default function StatusEditor({ campaignId }: { campaignId: string }) {
   const ws = useHomebrewWorkspace<ConditionDraft>({
     campaignId, kind: 'conditions', noun: 'condition',
     blank: BLANK_CONDITION, normalize: normalizeCondition, fromApi: officialCondition, offline: officialCondition,
@@ -61,7 +61,7 @@ export default function ConditionClinic({ campaignId }: { campaignId: string }) 
 
   return (
     <HomebrewWorkspace
-      title="Condition Clinic"
+      title="Status editor"
       subtitle="Invent custom status afflictions, or start from an official one (burn, confusion...) and change it for this campaign."
       noun="condition"
       ws={ws}

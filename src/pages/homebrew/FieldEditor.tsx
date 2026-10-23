@@ -44,7 +44,7 @@ const officialEntry = (kind: FieldKind) => (slug: string) => {
   return { id: slugify(key), name: key, type: env?.value || 'weather', description: 'Official entry loaded from the engine data.', triggers: registry[key] || [] };
 };
 
-function FieldEditor({ campaignId, kind }: { campaignId: string; kind: FieldKind }) {
+function FieldKindEditor({ campaignId, kind }: { campaignId: string; kind: FieldKind }) {
   const meta = KINDS.find(k => k.value === kind)!;
   const official = officialEntry(kind);
   const ws = useHomebrewWorkspace<FieldDraft>({
@@ -60,7 +60,7 @@ function FieldEditor({ campaignId, kind }: { campaignId: string; kind: FieldKind
 
   return (
     <HomebrewWorkspace
-      title="Environment Forge"
+      title="Field editor"
       subtitle="Shape the battlefield with custom Weather, Terrain, Rooms, Entry Hazards and Side Conditions, or change an official one."
       noun={meta.noun}
       ws={ws}
@@ -123,7 +123,7 @@ function FieldEditor({ campaignId, kind }: { campaignId: string; kind: FieldKind
   );
 }
 
-export default function EnvironmentForge({ campaignId }: { campaignId: string }) {
+export default function FieldEditor({ campaignId }: { campaignId: string }) {
   const [kind, setKind] = useState<FieldKind>('environments');
   return (
     <div>
@@ -135,7 +135,7 @@ export default function EnvironmentForge({ campaignId }: { campaignId: string })
         onChange={setKind}
         items={KINDS.map(({ value, label }) => ({ value, label }))}
       />
-      <FieldEditor key={kind} campaignId={campaignId} kind={kind} />
+      <FieldKindEditor key={kind} campaignId={campaignId} kind={kind} />
     </div>
   );
 }

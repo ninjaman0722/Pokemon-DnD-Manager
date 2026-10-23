@@ -1,21 +1,21 @@
 import { Minus, Plus } from 'lucide-react';
-import DynamicRuleBuilder from '../../../components/organisms/DynamicRuleBuilder';
-import { HomebrewWorkspace } from '../../../components/organisms/HomebrewWorkspace';
-import { Card } from '../../../components/atoms/Card';
-import { Button } from '../../../components/atoms/Button';
-import { Typography } from '../../../components/atoms/Typography';
-import { Input } from '../../../components/atoms/Input';
-import { Select } from '../../../components/atoms/Select';
-import { NumberInput } from '../../../components/atoms/NumberInput';
-import { Textarea } from '../../../components/atoms/Textarea';
-import { useHomebrewWorkspace } from '../../../hooks/useHomebrewWorkspace';
-import { slugify, titleCase } from '../../../utils/slug';
-import { MoveMechanics } from '../../../engine/data/MoveMechanics';
-import { getPsMove } from '../../../engine/psMoves';
-import { Checkbox } from '../../../components/atoms/Checkbox';
-import { FormSection, FieldGroup } from '../../../components/molecules/FormSection';
-import { Tabs } from '../../../components/molecules/Tabs';
-import { OFFICIAL_TYPES, useTypeOptions } from '../../../hooks/useTypeOptions';
+import DynamicRuleBuilder from '../../components/organisms/DynamicRuleBuilder';
+import { HomebrewWorkspace } from '../../components/organisms/HomebrewWorkspace';
+import { Card } from '../../components/atoms/Card';
+import { Button } from '../../components/atoms/Button';
+import { Typography } from '../../components/atoms/Typography';
+import { Input } from '../../components/atoms/Input';
+import { Select } from '../../components/atoms/Select';
+import { NumberInput } from '../../components/atoms/NumberInput';
+import { Textarea } from '../../components/atoms/Textarea';
+import { useHomebrewWorkspace } from '../../hooks/useHomebrewWorkspace';
+import { slugify, titleCase } from '../../utils/slug';
+import { MoveMechanics } from '../../engine/data/MoveMechanics';
+import { getPsMove } from '../../engine/psMoves';
+import { Checkbox } from '../../components/atoms/Checkbox';
+import { FormSection, FieldGroup } from '../../components/molecules/FormSection';
+import { Tabs } from '../../components/molecules/Tabs';
+import { OFFICIAL_TYPES, useTypeOptions } from '../../hooks/useTypeOptions';
 
 const CATEGORIES = [
   { value: 'physical', label: 'Physical (Uses Attack/Defense)' },
@@ -121,7 +121,7 @@ const CRIT_CHOICES = [
   { value: 'always', label: 'Always Crits (Wicked Blow)' }
 ];
 
-/** PS data/moves.ts protect: priority 4, stallingMove, the user gets '<Move> Protected' (its rules: Condition Clinic). */
+/** PS data/moves.ts protect: priority 4, stallingMove, the user gets '<Move> Protected' (its rules: Status editor). */
 const protectPreset = (draft: MoveDraft): MoveDraft => ({
   ...draft,
   category: 'status',
@@ -195,7 +195,7 @@ const moveOffline = (slug: string) => ({
   triggers: MoveMechanics[slug] || []
 });
 
-export default function MoveForge({ campaignId }: { campaignId: string }) {
+export default function MoveEditor({ campaignId }: { campaignId: string }) {
   const types = useTypeOptions(campaignId);
   const ws = useHomebrewWorkspace<MoveDraft>({
     campaignId, kind: 'moves', noun: 'move', apiEndpoint: 'move',
@@ -209,8 +209,8 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
 
   return (
     <HomebrewWorkspace
-      title="Move Forge"
-      subtitle="Forge custom attacks with raw Pokémon math and tabletop grid mechanics."
+      title="Move editor"
+      subtitle="Build custom moves with raw Pokémon math and tabletop grid mechanics."
       noun="move"
       ws={ws}
       blankId={BLANK_MOVE.id}
@@ -381,7 +381,7 @@ export default function MoveForge({ campaignId }: { campaignId: string }) {
                   Make It a Protect Variant
                 </Button>
                 <Typography component="p" className="text-meta text-[var(--text-subtle)] mt-1">
-                  The user gets "{draft.name} Protected" this turn. Give that status its effects in Condition Clinic
+                  The user gets "{draft.name} Protected" this turn. Give that status its effects in Status editor
                   (When Its Protection Stops a Move; Status Moves Get Through).
                 </Typography>
               </div>

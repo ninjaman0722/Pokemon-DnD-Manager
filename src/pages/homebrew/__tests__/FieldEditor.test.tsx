@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import EnvironmentForge from '../EnvironmentForge';
+import FieldEditor from '../FieldEditor';
 import { saveCustom } from '../../../firebase/db';
 import { useDialogStore } from '../../../store/zustand/useDialogStore';
 
@@ -17,9 +17,9 @@ vi.mock('../../../components/organisms/DynamicRuleBuilder', () => ({
   default: () => <div data-testid="dynamic-rule-builder">Environment Triggers Mock</div>
 }));
 
-describe('EnvironmentForge Template', () => {
-  it('renders EnvironmentForge with initial values and allows setting category', () => {
-    render(<EnvironmentForge campaignId="camp123" />);
+describe('FieldEditor Template', () => {
+  it('renders FieldEditor with initial values and allows setting category', () => {
+    render(<FieldEditor campaignId="camp123" />);
 
     // Name Input by default value
     const nameInput = screen.getByDisplayValue('New Environment Effect');
@@ -34,7 +34,7 @@ describe('EnvironmentForge Template', () => {
   });
 
   it('triggers save callback for custom environment or hazard', async () => {
-    render(<EnvironmentForge campaignId="camp123" />);
+    render(<FieldEditor campaignId="camp123" />);
 
     // Switch Category to Entry Hazard
     const hazardBtn = screen.getByRole('tab', { name: /Entry Hazard/i });
@@ -51,7 +51,7 @@ describe('EnvironmentForge Template', () => {
   });
 
   it('side conditions save to custom_side_conditions; an official one (Tailwind) can be cloned and edited (CLEANUP_PLAN 3.11)', async () => {
-    render(<EnvironmentForge campaignId="camp123" />);
+    render(<FieldEditor campaignId="camp123" />);
     fireEvent.click(screen.getByRole('tab', { name: /Side Condition/i }));
     fireEvent.click(screen.getByRole('tab', { name: /Official base/i }));
     fireEvent.click(screen.getByText('Tailwind'));
@@ -64,7 +64,7 @@ describe('EnvironmentForge Template', () => {
   });
 
   it('an official weather (Rain) clones with its kind and rules into custom_environments', async () => {
-    render(<EnvironmentForge campaignId="camp123" />);
+    render(<FieldEditor campaignId="camp123" />);
     fireEvent.click(screen.getByRole('tab', { name: /Official base/i }));
     fireEvent.click(screen.getByText('Rain'));
     fireEvent.click(screen.getByRole('button', { name: /Save to Campaign/i }));

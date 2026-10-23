@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import PokemonEditor from '../Bestiary/PokemonEditor';
+import PokemonEditor from '../Pokedex/PokemonEditor';
 import { useDialogStore } from '../../../store/zustand/useDialogStore';
 
 // Mock Firebase db save action
@@ -9,7 +9,7 @@ vi.mock('../../../firebase/db', () => ({
 }));
 
 // Mock steps components
-vi.mock('../Bestiary/steps/Step1Identity', () => ({
+vi.mock('../Pokedex/steps/Step1Identity', () => ({
   default: ({ pokemon, setPokemon }: any) => (
     <div data-testid="step1-identity">
       <input 
@@ -20,16 +20,16 @@ vi.mock('../Bestiary/steps/Step1Identity', () => ({
     </div>
   )
 }));
-vi.mock('../Bestiary/steps/Step2Biology', () => ({
+vi.mock('../Pokedex/steps/Step2Biology', () => ({
   default: () => <div data-testid="step2-biology">Biology Content</div>
 }));
-vi.mock('../Bestiary/steps/Step3Stats', () => ({
+vi.mock('../Pokedex/steps/Step3Stats', () => ({
   default: () => <div data-testid="step3-stats">Stats Content</div>
 }));
-vi.mock('../Bestiary/steps/Step4Learnset', () => ({
+vi.mock('../Pokedex/steps/Step4Learnset', () => ({
   default: () => <div data-testid="step4-learnset">Learnset Content</div>
 }));
-vi.mock('../Bestiary/steps/Step5Evolution', () => ({
+vi.mock('../Pokedex/steps/Step5Evolution', () => ({
   default: () => <div data-testid="step5-evolution">Evolution Content</div>
 }));
 

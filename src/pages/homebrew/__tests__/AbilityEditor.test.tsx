@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { saveCustom } from '../../../firebase/db';
 import { useDialogStore } from '../../../store/zustand/useDialogStore';
-import AbilityForge from '../Spellbook/AbilityForge';
+import AbilityEditor from '../AbilityEditor';
 
 const mockSavedAbilities = [
   {
@@ -36,9 +36,9 @@ vi.mock('../../../components/organisms/DynamicRuleBuilder', () => ({
   )
 }));
 
-describe('AbilityForge Template', () => {
-  it('renders AbilityForge form controls and handles state updates', () => {
-    const { container } = render(<AbilityForge campaignId="camp123" />);
+describe('AbilityEditor Template', () => {
+  it('renders AbilityEditor form controls and handles state updates', () => {
+    const { container } = render(<AbilityEditor campaignId="camp123" />);
 
     // Name Input by default value
     const nameInput = screen.getByDisplayValue('New Custom Ability');
@@ -54,7 +54,7 @@ describe('AbilityForge Template', () => {
   });
 
   it('allows saving the ability and alerts user', async () => {
-    render(<AbilityForge campaignId="camp123" />);
+    render(<AbilityEditor campaignId="camp123" />);
 
     const saveBtn = screen.getByRole('button', { name: /Save to Campaign/i });
     fireEvent.click(saveBtn);
@@ -67,7 +67,7 @@ describe('AbilityForge Template', () => {
   });
 
   it('loads an existing custom ability, extracts properties, and locks ID', async () => {
-    render(<AbilityForge campaignId="camp123" />);
+    render(<AbilityEditor campaignId="camp123" />);
 
     // Wait for the custom abilities list to load and render the custom ability
     await waitFor(() => {

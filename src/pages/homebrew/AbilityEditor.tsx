@@ -1,17 +1,17 @@
 import { useMemo, useState } from 'react';
 import { HelpCircle, ChevronDown, ChevronUp } from 'lucide-react';
-import DynamicRuleBuilder from '../../../components/organisms/DynamicRuleBuilder';
-import { HomebrewWorkspace } from '../../../components/organisms/HomebrewWorkspace';
-import { Card } from '../../../components/atoms/Card';
-import { Typography } from '../../../components/atoms/Typography';
-import { Input } from '../../../components/atoms/Input';
-import { Textarea } from '../../../components/atoms/Textarea';
-import { FormSection, FieldGroup } from '../../../components/molecules/FormSection';
-import { AbilityMechanics } from '../../../engine/data/abilities';
-import { CustomAbilitySchema } from '../../../schema';
-import { useHomebrewWorkspace } from '../../../hooks/useHomebrewWorkspace';
-import { slugify, titleCase } from '../../../utils/slug';
-import { extractAbilityProperties, buildAbilityDocument } from '../../../utils/abilityProperties';
+import DynamicRuleBuilder from '../../components/organisms/DynamicRuleBuilder';
+import { HomebrewWorkspace } from '../../components/organisms/HomebrewWorkspace';
+import { Card } from '../../components/atoms/Card';
+import { Typography } from '../../components/atoms/Typography';
+import { Input } from '../../components/atoms/Input';
+import { Textarea } from '../../components/atoms/Textarea';
+import { FormSection, FieldGroup } from '../../components/molecules/FormSection';
+import { AbilityMechanics } from '../../engine/data/abilities';
+import { CustomAbilitySchema } from '../../schema';
+import { useHomebrewWorkspace } from '../../hooks/useHomebrewWorkspace';
+import { slugify, titleCase } from '../../utils/slug';
+import { extractAbilityProperties, buildAbilityDocument } from '../../utils/abilityProperties';
 
 // The engine reads the triggers' rules (with their conditions); the derived properties only pick which battle-log
 // templates to show, so the draft holds only what the form edits.
@@ -95,7 +95,7 @@ const FORMULA_VARIABLES: [string, string][] = [
   ['[user.stat_stage.attack]', 'User Attack stage (-6 to +6)'],
 ];
 
-export default function AbilityForge({ campaignId }: { campaignId: string }) {
+export default function AbilityEditor({ campaignId }: { campaignId: string }) {
   const ws = useHomebrewWorkspace<CustomAbility>({
     campaignId, kind: 'abilities', noun: 'ability', apiEndpoint: 'ability', blank: BLANK_ABILITY, normalize, fromApi, offline, prepareSave
   });
@@ -107,7 +107,7 @@ export default function AbilityForge({ campaignId }: { campaignId: string }) {
 
   return (
     <HomebrewWorkspace
-      title="Ability Forge"
+      title="Ability editor"
       subtitle="Create passive perks, reactive effects, and narrative rules for the VTT."
       noun="ability"
       ws={ws}

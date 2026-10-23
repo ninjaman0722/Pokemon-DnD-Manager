@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { saveCustom } from '../../../firebase/db';
 import { useDialogStore } from '../../../store/zustand/useDialogStore';
-import MoveForge from '../Spellbook/MoveForge';
+import MoveEditor from '../MoveEditor';
 
 // Mock Firebase db save action
 vi.mock('../../../firebase/db', () => ({
@@ -16,9 +16,9 @@ vi.mock('../../../components/organisms/DynamicRuleBuilder', () => ({
   default: () => <div data-testid="dynamic-rule-builder">Move Trigger Rules Mock</div>
 }));
 
-describe('MoveForge Template', () => {
-  it('renders MoveForge form fields and handles changes to core stats', () => {
-    const { container } = render(<MoveForge campaignId="camp123" />);
+describe('MoveEditor Template', () => {
+  it('renders MoveEditor form fields and handles changes to core stats', () => {
+    const { container } = render(<MoveEditor campaignId="camp123" />);
 
     // Name input by default value
     const nameInput = screen.getByDisplayValue('New Custom Move');
@@ -47,7 +47,7 @@ describe('MoveForge Template', () => {
   });
 
   it('triggers save callback successfully', async () => {
-    render(<MoveForge campaignId="camp123" />);
+    render(<MoveEditor campaignId="camp123" />);
 
     const saveBtn = screen.getByRole('button', { name: /Save to Campaign/i });
     fireEvent.click(saveBtn);
@@ -61,7 +61,7 @@ describe('MoveForge Template', () => {
 
   it('sets the PS move fields the engine reads: crit rate, Breaks Protect, and the Protect-variant preset (CLEANUP_PLAN 3.3)', async () => {
     vi.mocked(saveCustom).mockClear();
-    render(<MoveForge campaignId="camp123" />);
+    render(<MoveEditor campaignId="camp123" />);
     fireEvent.change(screen.getByDisplayValue('New Custom Move'), { target: { value: 'Thorn Shield' } });
     fireEvent.click(screen.getByRole('button', { name: /Make It a Protect Variant/i }));
     fireEvent.change(screen.getByLabelText('Critical-Hit Rate'), { target: { value: 'always' } });
@@ -76,9 +76,9 @@ describe('MoveForge Template', () => {
   });
 });
 
-describe('MoveForge target (GAPS B3)', () => {
+describe('MoveEditor target (GAPS B3)', () => {
   it('a Target select saves the PokéAPI target id the battle reads (Earthquake-style spread)', async () => {
-    render(<MoveForge campaignId="camp123" />);
+    render(<MoveEditor campaignId="camp123" />);
     const target = screen.getByLabelText('Target') as HTMLSelectElement;
     expect(target.value).toBe('selected-pokemon');
     fireEvent.change(target, { target: { value: 'all-other-pokemon' } });

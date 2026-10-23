@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { saveCustom } from '../../../firebase/db';
 import { useDialogStore } from '../../../store/zustand/useDialogStore';
-import ItemForge from '../ItemForge';
+import ItemEditor from '../ItemEditor';
 
 // Mock Firebase db save action
 vi.mock('../../../firebase/db', () => ({
@@ -20,9 +20,9 @@ vi.mock('../../../components/organisms/DynamicRuleBuilder', () => ({
   )
 }));
 
-describe('ItemForge Template', () => {
+describe('ItemEditor Template', () => {
   it('saves the battle data: Fling power and effect, berry, can\'t be removed, evolution item (GAPS B5)', async () => {
-    render(<ItemForge campaignId="camp123" />);
+    render(<ItemEditor campaignId="camp123" />);
     const power = screen.getByLabelText('Fling power');
     fireEvent.change(power, { target: { value: '90' } });
     fireEvent.blur(power);
@@ -36,7 +36,7 @@ describe('ItemForge Template', () => {
   });
 
   it('a Poké Ball item gets catch data: the multiplier is saved as an on_catch_attempt rule (CLEANUP_PLAN 3.10)', async () => {
-    const { container } = render(<ItemForge campaignId="camp123" />);
+    const { container } = render(<ItemEditor campaignId="camp123" />);
     fireEvent.change(container.querySelector('select')!, { target: { value: 'standard-balls' } });
     const mult = screen.getByLabelText('Catch rate multiplier');
     fireEvent.change(mult, { target: { value: '3' } });
@@ -46,8 +46,8 @@ describe('ItemForge Template', () => {
       triggers: [{ event: { id: 'on_catch_attempt', parameters: {} }, conditions: [], actions: [{ id: 'catch_multiplier', parameters: { multiplier: 3 } }] }] })));
   });
 
-  it('renders item forge form elements and updates state on input change', () => {
-    const { container } = render(<ItemForge campaignId="camp123" />);
+  it('renders item editor form elements and updates state on input change', () => {
+    const { container } = render(<ItemEditor campaignId="camp123" />);
 
     // Name Input by default value
     const nameInput = screen.getByDisplayValue('New Custom Item');
@@ -69,7 +69,7 @@ describe('ItemForge Template', () => {
   });
 
   it('triggers dynamic rules builder callbacks and allows saving', async () => {
-    render(<ItemForge campaignId="camp123" />);
+    render(<ItemEditor campaignId="camp123" />);
 
     // Rules builder test
     const addRuleBtn = screen.getByRole('button', { name: /Add Rule Mock/i });

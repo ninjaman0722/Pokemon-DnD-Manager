@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import TypeForge from '../Spellbook/TypeForge';
+import TypeEditor from '../TypeEditor';
 import { saveCustom } from '../../../firebase/db';
 import { useDialogStore } from '../../../store/zustand/useDialogStore';
 
@@ -12,9 +12,9 @@ vi.mock('../../../firebase/db', () => ({
   deleteCustom: vi.fn(async () => {})
 }));
 
-describe('TypeForge Template', () => {
-  it('renders TypeForge and handles input changes for name and color hex', () => {
-    const { container } = render(<TypeForge campaignId="camp123" />);
+describe('TypeEditor Template', () => {
+  it('renders TypeEditor and handles input changes for name and color hex', () => {
+    const { container } = render(<TypeEditor campaignId="camp123" />);
 
     // Name Input by default value
     const nameInput = screen.getByDisplayValue('New Type');
@@ -32,7 +32,7 @@ describe('TypeForge Template', () => {
   });
 
   it('handles custom type matchups toggle clicks and saves', async () => {
-    render(<TypeForge campaignId="camp123" />);
+    render(<TypeEditor campaignId="camp123" />);
 
     // Click on Fire as weakness (Weaknesses / Defending Section) - handles duplicate buttons
     const fireWeakBtns = screen.getAllByRole('button', { name: /Fire/i });
@@ -50,7 +50,7 @@ describe('TypeForge Template', () => {
   });
 
   it('an official type (Fire) clones with its chart, offensive side included, and status immunities (CLEANUP_PLAN 3.11)', async () => {
-    render(<TypeForge campaignId="camp123" />);
+    render(<TypeEditor campaignId="camp123" />);
     fireEvent.click(screen.getByRole('tab', { name: /Official base/i }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Fire' })[0]);
     fireEvent.click(screen.getByRole('button', { name: /Save to Campaign/i }));
