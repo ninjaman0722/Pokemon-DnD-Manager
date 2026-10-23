@@ -38,6 +38,10 @@ export function officialSpeciesId(name: unknown): string | undefined {
 /** Whether `id` is an official species id. */
 export const isOfficialSpecies = (id: unknown): boolean => BY_SLUG.has(key(id));
 
+/** The PokéAPI /pokemon/ slug to fetch for a species id or name: a species whose default variety PokéAPI renamed
+ *  ('pyroar' -> 'pyroar-male', Oct 2026) resolves through the snapshot; anything else (homebrew, numbers) as given. */
+export const pokemonSlug = (name: string): string => (isOfficialSpecies(name) ? name : officialSpeciesId(name) ?? name);
+
 /** The National Dex number of an official species id ('raichu-alola' -> 26); undefined for homebrew. */
 export const dexNumberOf = (id: unknown): number | undefined => BY_SLUG.get(key(id))?.dex;
 

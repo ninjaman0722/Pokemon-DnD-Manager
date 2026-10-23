@@ -236,6 +236,12 @@ Done (commits on main, unsigned):
   (on_fainting previousHp) already used it; `DamageClamp.test.ts` pins all of them with hand numbers. The turn preview's
   per-hit number stays the formula damage (it is the damage calc, not an effect input).
 
+- [x] **Migration dialog**: 'Nothing to update' instead of 'Updated 0 records'; a module-level in-flight guard per
+  campaign (CampaignDataGate) so two pages opened quickly run once and show the summary once. **Trainer without
+  `role`**: Step1Settings reads `role ?? ''`. **Species snapshot** rebuilt from live PokéAPI (REST-authoritative,
+  see DATA_SOURCES "Snapshots"): 1351 rows incl. the Legends Z-A Megas; version 5 also rewrites renamed default
+  varieties (`pyroar` -> `pyroar-male`).
+
 Not done (next):
 - [ ] Other comma-list params still free text: `call_forward.move`, `combo_move.partners`, `ignore_type_immunity.move_types`,
   `ignore_weather.weathers`, `eject_on_drop.except_moves`, `disable_status_moves.except`, `set_type`/`types`,

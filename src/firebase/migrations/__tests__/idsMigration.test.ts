@@ -282,7 +282,7 @@ function spellingStore() {
   put(['campaigns', CAMPAIGN, 'custom_moves', 'hb-zap'], { id: 'hb-zap', name: 'Zap', type: 'Electric', power: 40 });
   put(['sessions', CAMPAIGN], { campaign_id: CAMPAIGN, dm_id: 'dm', field_effects: { weather: 'Rain', playerHazards: { 'Stealth Rock': 1 } },
     queued_actions: { a: { pokemonId: 'a', moveName: 'Thunderbolt' }, b: { pokemonId: 'b', type: 'ITEM', itemId: 'Super Potion' } },
-    customOpponents: [{ id: 'wild1', held_item_id: 'Choice Scarf', moveset: ['U-turn'], ability_id: 'Run Away' }] });
+    customOpponents: [{ id: 'wild1', held_item_id: 'Choice Scarf', moveset: ['U-turn'], ability_id: 'Run Away' }, { id: 'wild2', species_id: 'pyroar' }] });
   return store;
 }
 
@@ -315,6 +315,8 @@ describe('official spellings -> slugs migration (data_version 5, IDS_PLAN 3b)', 
     const session = doc(store, `sessions/${CAMPAIGN}`);
     expect(session.queued_actions).toEqual({ a: { pokemonId: 'a', moveName: 'thunderbolt' }, b: { pokemonId: 'b', type: 'ITEM', itemId: 'super-potion' } });
     expect(session.customOpponents[0]).toMatchObject({ held_item_id: 'choice-scarf', moveset: ['u-turn'], ability_id: 'run-away' });
+    // PokéAPI renamed Pyroar's default variety (Oct 2026 snapshot): the stored id follows it
+    expect(session.customOpponents[1].species_id).toBe('pyroar-male');
     // engine-named kinds keep their names (statuses, weather, hazards: IDS_PLAN "The id rules")
     expect(session.field_effects).toEqual({ weather: 'Rain', playerHazards: { 'Stealth Rock': 1 } });
     expect(summary.unresolved).toEqual(['moves: Thunderbolth (Pokémon a)']);

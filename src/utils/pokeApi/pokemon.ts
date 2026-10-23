@@ -3,7 +3,7 @@
 import { calcHp } from '../pokemonUtils';
 import { fetchCached, getCachedCustomPokemonList } from './cache';
 import { getCustomList } from '../../firebase/db';
-import { dexNumberOf, pokeApiSpeciesKey } from '../../engine/officialSpecies';
+import { dexNumberOf, pokemonSlug, pokeApiSpeciesKey } from '../../engine/officialSpecies';
 
 export const fetchAbilityData = async (name: string, campaignId?: string) => {
   try {
@@ -256,7 +256,7 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
       }
     }
 
-    const data = await fetchCached(`https://pokeapi.co/api/v2/pokemon/${cleanName.replace(/\s/g, '-')}`);
+    const data = await fetchCached(`https://pokeapi.co/api/v2/pokemon/${pokemonSlug(cleanName.replace(/\s/g, '-'))}`);
     let gender = Math.random() > 0.5 ? 'Male' : 'Female';
     let gender_rate = -1;
     try {
@@ -383,7 +383,7 @@ export const fetchPokemonLearnset = async (pokemonName: string, campaignId?: str
       }
     }
 
-    const data = await fetchCached(`https://pokeapi.co/api/v2/pokemon/${cleanName.replace(/\s/g, '-')}`);
+    const data = await fetchCached(`https://pokeapi.co/api/v2/pokemon/${pokemonSlug(cleanName.replace(/\s/g, '-'))}`);
 
     let bestVersion = 'red-blue';
     for (const v of VERSION_PRIORITY) {

@@ -2,7 +2,7 @@
 
 import { fetchCached, getCachedCustomPokemonList } from './cache';
 import { fetchSpeciesData } from './pokemon';
-import { dexNumberOf, pokeApiSpeciesKey, speciesIdOfNumber } from '../../engine/officialSpecies';
+import { dexNumberOf, pokemonSlug, pokeApiSpeciesKey, speciesIdOfNumber } from '../../engine/officialSpecies';
 
 /** Shapes one evolution-tree node (`isBase`: the species itself rather than a regional variant or a form). */
 type EvoNodeOf = (id: string | undefined, rawName: string, isBase: boolean, method: string | null, methodType: string | null) => any;
@@ -160,7 +160,7 @@ export const fetchEvolutionOptions = async (speciesIdOrName: string, campaignId?
             };
           } else {
             try {
-              const targetData = await fetchCached(`https://pokeapi.co/api/v2/pokemon/${targetName.toLowerCase().replace(/\s/g, '-')}`);
+              const targetData = await fetchCached(`https://pokeapi.co/api/v2/pokemon/${pokemonSlug(targetName.toLowerCase().replace(/\s/g, '-'))}`);
               if (targetData) {
                 const officialId = targetData.id;
                 sprite_url = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${officialId}.png`;
@@ -331,7 +331,7 @@ const getRootSpeciesName = async (name: string, campaignId?: string, seen = new 
     }
   } catch (e) {
     try {
-      const pokemonData = await fetchCached(`https://pokeapi.co/api/v2/pokemon/${cleanName}`);
+      const pokemonData = await fetchCached(`https://pokeapi.co/api/v2/pokemon/${pokemonSlug(cleanName)}`);
       if (pokemonData && pokemonData.species && pokemonData.species.name !== cleanName) {
         return getRootSpeciesName(pokemonData.species.name, campaignId, seen);
       }
@@ -361,7 +361,7 @@ const buildCustomTreeNode = async (name: string, campaignId?: string, method?: s
 
   if (!customPokemon) {
     try {
-      const data = await fetchCached(`https://pokeapi.co/api/v2/pokemon/${cleanName.replace(/\s/g, '-')}`);
+      const data = await fetchCached(`https://pokeapi.co/api/v2/pokemon/${pokemonSlug(cleanName.replace(/\s/g, '-'))}`);
       if (data) {
         id = data.id.toString();
         displayName = data.name.charAt(0).toUpperCase() + data.name.slice(1);

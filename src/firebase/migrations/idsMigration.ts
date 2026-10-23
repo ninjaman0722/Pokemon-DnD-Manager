@@ -25,7 +25,7 @@ import { getPsItem, getPsMove } from '../../engine/psMoves';
 import { statusId } from '../../engine/rules/ruleHelpers';
 import { EVENTS, CONDITIONS, ACTIONS, type RefKind } from '../../engine/rules/RuleDictionary';
 import { isHomebrewId } from '../../utils/slug';
-import { dexNumberOf, officialFormsOf, officialSpeciesId, officialTypesOf, speciesIdOfNumber } from '../../engine/officialSpecies';
+import { dexNumberOf, isOfficialSpecies, officialFormsOf, officialSpeciesId, officialTypesOf, speciesIdOfNumber } from '../../engine/officialSpecies';
 import type { CustomKind } from '../db';
 
 /** Campaign data shape version: 1 (or missing) = names, 2 = ids, 3 = species ids instead of dex numbers,
@@ -328,6 +328,12 @@ export function planSpellingMigration(snap: CampaignSnapshot) {
   const customIds = new Set(CUSTOM_KINDS.flatMap(kind => (snap.custom[kind] || []).map(d => `${kind}:${d.docId}`)));
   let spellingsRewritten = 0;
   const ref: RefFn = (kind, value, where) => {
+    // a species id whose default variety PokéAPI renamed ('pyroar' -> 'pyroar-male') becomes the new id
+    if (kind === 'pokemon' && typeof value === 'string' && value && !isHomebrewId(value) && !/^\d+$/.test(value) && !isOfficialSpecies(value) && !customIds.has(`pokemon:${value}`)) {
+      const id = officialSpeciesId(value);
+      if (id && id !== value) { spellingsRewritten++; return id; }
+      return value;
+    }
     if (!SLUG_KINDS.has(kind) || typeof value !== 'string' || !value || isHomebrewId(value) || customIds.has(`${kind}:${value}`)) return value;
     // a slug passes; so does every PokéAPI slug that is also a PS id, but PS's 'thundershock' becomes 'thunder-shock'
     if (pokeApiSlug(value) === value && (kind !== 'moves' || value.includes('-') || !getPsMove(value))) return value;

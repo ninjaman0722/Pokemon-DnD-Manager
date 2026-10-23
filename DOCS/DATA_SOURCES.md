@@ -6,6 +6,21 @@ The engine resolves turns synchronously, so PokéAPI data it needs is loaded bef
 
 `npm run check:ps-data` cross-checks moves, battle-only forms and the type chart against PokéAPI and lists every disagreement (current list: SHOWDOWN_REFERENCE "PS vs PokéAPI disagreements").
 
+## Snapshots
+
+| File | Built by | Source | Built |
+|---|---|---|---|
+| `src/engine/data/pokeapiSpecies.json` (every PokéAPI `pokemon` row: slug, id, species dex number, types) | `node scripts/build-pokeapi-species.mjs` | PokéAPI REST `/api/v2/pokemon` decides which rows exist; the GraphQL mirror (`beta.pokeapi.co/graphql/v1beta`) fills the rows it has, REST `/pokemon/{name}` the rest | 2026-10-23: 1351 rows, 326 forms (52 from REST) |
+
+Rebuilt 2026-10-23 because the GraphQL mirror lags REST: it had 1302 rows and none of the Legends Z-A Megas
+(Raichu Mega X/Y, Absol Mega Z, Zygarde-Mega... 49 new rows, ids 10278-10326). REST also renamed three default
+varieties (`pyroar` -> `pyroar-male`, `frillish` -> `frillish-male`, `jellicent` -> `jellicent-male`; `/pokemon/pyroar`
+is a 404 now): fetches go through `pokemonSlug` (officialSpecies.ts) and campaign migration version 5 rewrites stored
+ids. The new forms have stats, types and weight in PokéAPI (checked: Raichu Mega X 60/135/95/90/95/110, Absol Mega Z,
+Magearna-Mega, Tatsugiri-Curly-Mega). Some list no ability (Zygarde, Magearna, Tatsugiri Megas; Raichu Mega X has
+Electric Surge) and Zygarde-Mega has no `front_default` sprite: by the data rule the ability comes from PS where PS
+has the form (transformations.ts already does this per field), and a missing sprite shows the fallback.
+
 ## Audit
 
 | Field | Where it is read | Source before | PokéAPI has it | Action / source now |
