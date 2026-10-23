@@ -318,3 +318,44 @@ describe('D: swap_side_conditions and bulletproof_immunity, official and homebre
     expect(taken('ball-guard')).toBe(0);
   });
 });
+
+describe('B5: a homebrew status built from the More fields works like the official one', () => {
+  // PS data/moves.ts yawn: onTryHit fails if target.status or !runStatusImmunity('slp'); condition duration 2 (counted
+  // down at each end of turn, sim/battle.ts Residual duration--), onEnd trySetStatus('slp'). So: applied on turn 1,
+  // 2 -> 1 at the end of turn 1, 1 -> 0 at the end of turn 2 -> asleep then.
+  const drowsy = { name: 'Drowsy', is_volatile: true, duration: { turns: 2, needs_status: 'Asleep', end_status: 'Asleep' }, triggers: [] };
+  const drowse = {
+    name: 'Drowse', type: 'Normal', category: 'status', power: null, accuracy: null, pp: 10, flags: ['protect'],
+    triggers: [{ event: { id: 'on_attack_hit' }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'target', status_name: 'Drowsy' } }] }]
+  };
+  const yawn = { Yawn: officialMove('Yawn', 'normal', 'status', null, null) };
+  const entry = (c: any, re: RegExp) => (c.status_conditions || []).find((s: any) => re.test(s.type));
+  const twoTurns = (move: string, statusRe: RegExp, target: any = instance('f', 'p2')) => {
+    const first = runBattle(campaign!, { player: [instance('a', 'p1', { moveset: [move] })], opponent: [target], actions: { a: move }, official: yawn });
+    const afterOne = first.after('f');
+    const second = runBattle(campaign!, { player: [instance('a', 'p1')], opponent: [{ ...afterOne }], official: yawn, overrides: { statusTurns_slp_f: 2 } });
+    return { afterOne, afterTwo: second.after('f'), statusRe };
+  };
+
+  it('"Drowsy" with end_status Sleep: 1 turn left after the turn it lands, asleep at the end of the next, as Yawn', () => {
+    campaign = openCampaign({ conditions: [drowsy], moves: [drowse] });
+    const hb = twoTurns('Drowse', /drowsy/i);
+    const official = twoTurns('Yawn', /yawn/i);
+    for (const { afterOne, afterTwo, statusRe } of [hb, official]) {
+      expect(entry(afterOne, statusRe)?.turns_left).toBe(1);
+      expect(entry(afterOne, /asleep/i)).toBeUndefined();
+      expect(entry(afterTwo, statusRe)).toBeUndefined();
+      // statusTurns_slp_f = 2 -> PS slp time 2 + 1 (StatusDurations slp add 1)
+      expect(entry(afterTwo, /asleep/i)?.turns_left).toBe(entry(official.afterTwo, /asleep/i)?.turns_left);
+    }
+    expect(entry(hb.afterTwo, /asleep/i)).toBeDefined();
+  });
+
+  it('needs_status: like Yawn it fails on a Pokémon that already has a status or cannot sleep (Insomnia)', () => {
+    campaign = openCampaign({ conditions: [drowsy], moves: [drowse] });
+    for (const target of [instance('f', 'p2', { status_conditions: [{ type: 'Paralyzed' }] }), instance('f', 'p2', { ability_id: 'insomnia' })]) {
+      const res = runBattle(campaign, { player: [instance('a', 'p1', { moveset: ['Drowse'] })], opponent: [target], actions: { a: 'Drowse' } });
+      expect(entry(res.after('f'), /drowsy/i)).toBeUndefined();
+    }
+  });
+});

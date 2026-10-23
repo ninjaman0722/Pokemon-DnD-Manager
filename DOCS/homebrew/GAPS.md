@@ -194,6 +194,11 @@ traced by reading the code. Tiers:
   homebrew-item test per widened event.
 
 ### B5. Official things homebrew can't do (the rest)
+- **StatusDurations fields: FIXED B5A.** StatusDurationFields has a "More" fold: needs_status, end_status, end_faint,
+  tick_text, removes_type, needs_airborne, max_layers + layer_boosts, if_acted / if_pending, last_move (+ fail flag).
+  `values`, `replace_with` and `cancels` stay data-only. Tests: `StatusDurationFields.test.tsx`; `HomebrewE2E.test.ts` B5
+  (a homebrew "Drowsy", end_status Asleep, matches Yawn turn for turn; needs_status fails on a statused or Insomnia
+  target, as PS yawn.onTryHit).
 - **StatusDurations fields** with no Condition Clinic field: needs_status, end_status / end_faint / tick_text (Yawn, Perish
   Song), removes_type (Roost), needs_airborne, max_layers / layer_boosts (Stockpile), values, if_acted / if_pending,
   last_move. Add them to `StatusDurationFields` (a "More" fold). Test: a homebrew "Drowsy" with end_status Sleep works like
@@ -215,7 +220,7 @@ traced by reading the code. Tiers:
 - **PARTLY FIXED 759f213:** Item Forge stat modifier -> passive `multiply_stat` at sync; species `catch_rate` copied onto
   new Pokémon; ability `description` -> `effect_text`; Environment Forge's Duration field removed (the setter's Turns
   decides, as PS). Skill fields: B1. Move tabletop fields: labelled tabletop only (B3).
-- **FIXED C1-STATUS:** Condition Clinic's abbreviation, colour, cure text and catch DC modifier sync into
+- **FIXED 1bc4fbb:** Condition Clinic's abbreviation, colour, cure text and catch DC modifier sync into
   `CustomStatusDisplay` (`homebrewSync.ts` toStatusDisplay; colour must be a hex colour). StatusTag takes `abbreviation` /
   `color` props, which every caller fills from `utils/statusTag.ts statusTagProps` (the atom has no registry access).
   `catch_dc_modifier` -> `catchFormula.ts statusDcModifier` (CatchAssistantModal sums the Pokémon's conditions; shown as a
