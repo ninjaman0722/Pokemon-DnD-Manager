@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Skeleton, Box } from '@mui/material';
 import { useAuthStore } from '../../store/zustand/useAuthStore';
+import { CampaignDataGate } from './CampaignDataGate';
 
 const SKELETON_SX = { bgcolor: 'var(--border-subtle)', borderRadius: '16px', opacity: 0.15 };
 
@@ -49,8 +50,8 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     return <Navigate to="/login" replace />;
   }
 
-  // User is authenticated, render the protected component view
-  return <>{children}</>;
+  // User is authenticated: a campaign page waits for the campaign's data to be on the current shape (ids)
+  return <CampaignDataGate>{children}</CampaignDataGate>;
 };
 
 export default ProtectedRoute;

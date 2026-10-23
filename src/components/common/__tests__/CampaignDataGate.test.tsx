@@ -1,0 +1,63 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { useDialogStore } from '../../../store/zustand/useDialogStore';
+
+const campaignDoc = { current: null as any };
+vi.mock('../../../hooks/useFirebaseSync', () => ({ useFirebaseSync: () => ({ data: campaignDoc.current, loading: false, error: null }) }));
+const migrate = vi.fn();
+vi.mock('../../../firebase/migrations/idsMigrationFirestore', () => ({ migrateCampaign: (id: string) => migrate(id) }));
+vi.mock('../../../firebase/db', () => ({ getCustomList: vi.fn(async () => []) }));
+vi.mock('../../../firebase/config', () => ({ db: {} }));
+const uid = { current: 'dm' };
+vi.mock('../../../store/zustand/useAuthStore', () => ({ useAuthStore: (sel: any) => sel({ user: { uid: uid.current } }) }));
+
+import { CampaignDataGate } from '../CampaignDataGate';
+import { campaignIdFromLocation } from '../../../utils/campaignRoute';
+import { migrationSummaryText } from '../../../firebase/migrations/idsMigration';
+
+const page = (path: string) => render(<MemoryRouter initialEntries={[path]}><CampaignDataGate><div>the page</div></CampaignDataGate></MemoryRouter>);
+
+describe('CampaignDataGate (IDS_PLAN phase 3)', () => {
+  beforeEach(() => { migrate.mockReset(); useDialogStore.getState().close(null); });
+
+  it('finds the campaign of a route', () => {
+    expect(campaignIdFromLocation('/dm/battle/c1', '')).toBe('c1');
+    expect(campaignIdFromLocation('/trainer/c2', '')).toBe('c2');
+    expect(campaignIdFromLocation('/trainer/manager', '?campaignId=c3')).toBe('c3');
+    expect(campaignIdFromLocation('/trainer/manager', '')).toBe('');
+    expect(campaignIdFromLocation('/settings', '')).toBe('');
+  });
+
+  it("a player of an unmigrated campaign sees a notice, not the page, and nothing is written", () => {
+    campaignDoc.current = { dm_id: 'dm' };
+    uid.current = 'alice';
+    page('/trainer/c1');
+    expect(screen.getByText(/Your DM needs to open the campaign once to update it/)).toBeDefined();
+    expect(screen.queryByText('the page')).toBeNull();
+    expect(migrate).not.toHaveBeenCalled();
+  });
+
+  it('the DM sees "Updating campaign data…" while it runs, then the summary with unresolved references', async () => {
+    campaignDoc.current = { dm_id: 'dm' };
+    uid.current = 'dm';
+    migrate.mockResolvedValue({ alreadyCurrent: false, renamedDocs: 3, updatedDocs: 2, unresolved: ['conditions: Bleeed (abilities Typo)'], skipped: [] });
+    page('/dm/battle/c1');
+    expect(screen.getByText('Updating campaign data…')).toBeDefined();
+    expect(migrate).toHaveBeenCalledWith('c1');
+    await waitFor(() => expect(useDialogStore.getState().dialog?.title).toBe('Campaign data updated'));
+    expect(useDialogStore.getState().dialog?.message).toContain('Bleeed');
+  });
+
+  it('a migrated campaign shows the page; pages without a campaign are untouched', async () => {
+    campaignDoc.current = { dm_id: 'dm', data_version: 2 };
+    page('/dm/battle/c1');
+    expect(await screen.findByText('the page')).toBeDefined();
+    expect(migrate).not.toHaveBeenCalled();
+  });
+
+  it('summary text', () => {
+    expect(migrationSummaryText({ alreadyCurrent: false, renamedDocs: 1, updatedDocs: 0, unresolved: [], skipped: ['c (owner x is not in this campaign)'] }))
+      .toMatch(/1 homebrew entry a permanent ID[\s\S]*c \(owner x/);
+  });
+});

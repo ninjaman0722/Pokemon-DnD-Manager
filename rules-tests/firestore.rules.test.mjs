@@ -3,7 +3,7 @@
 import { test, before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, setDoc, updateDoc, getDoc, deleteDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, getDoc, deleteDoc, arrayUnion, arrayRemove, writeBatch } from 'firebase/firestore';
 
 let env;
 const db = (uid) => env.authenticatedContext(uid).firestore();
@@ -101,6 +101,26 @@ test('custom_side_conditions: only the campaign DM writes homebrew side conditio
   await assertFails(setDoc(doc(db('alice'), 'campaigns/c1/custom_side_conditions/gale-front'), { ...sc, triggers: [] }));
   await assertFails(deleteDoc(doc(db('alice'), 'campaigns/c1/custom_side_conditions/gale-front')));
   await assertFails(setDoc(doc(db('mallory'), 'campaigns/c1/custom_side_conditions/evil'), sc));
+});
+
+test('names -> ids migration (IDS_PLAN): the DM can write every doc it touches; nobody else can mark a campaign migrated', async () => {
+  // One batch as the migration writes it: a homebrew doc under its new id, the legacy doc deleted, a player-owned
+  // Pokémon, the player's trainer and the session rewritten, then the version. All are existing DM writes.
+  await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'campaigns/c1/custom_items/thorn-orb'), { id: 'thorn-orb', name: 'Thorn Orb' }));
+  const dm = db('dm');
+  const batch = writeBatch(dm);
+  batch.update(doc(dm, 'campaigns/c1'), { migration_ids: { items: { 'thorn-orb': 'hb-x1' } } });
+  batch.set(doc(dm, 'campaigns/c1/custom_items/hb-x1'), { id: 'hb-x1', name: 'Thorn Orb' });
+  batch.delete(doc(dm, 'campaigns/c1/custom_items/thorn-orb'));
+  batch.set(doc(dm, 'pokemon_instances/p1'), { id: 'p1', campaign_id: 'c1', owner_id: 'tAlice', level: 10, held_item_id: 'hb-x1' });
+  batch.set(doc(dm, 'trainers/tAlice'), { campaign_id: 'c1', user_id: 'alice', money: 0, inventory: { 'hb-x1': { id: 'hb-x1', quantity: 1 } }, pc_boxes: [], active_party: ['p1'] });
+  batch.set(doc(dm, 'sessions/c1'), { id: 'c1', dm_id: 'dm', queued_actions: {}, active_players: [], field_effects: { weather: 'hb-x2' } });
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(updateDoc(doc(dm, 'campaigns/c1'), { data_version: 2, migration_ids: null }));
+  // a player can't mark the campaign migrated (or un-migrate it), nor rewrite another doc the migration touches
+  await assertFails(updateDoc(doc(db('alice'), 'campaigns/c1'), { data_version: 1 }));
+  await assertFails(setDoc(doc(db('alice'), 'campaigns/c1/custom_items/hb-x1'), { id: 'hb-x1', name: 'Mine now' }));
+  await assertFails(updateDoc(doc(db('alice'), 'sessions/c1'), { field_effects: {} }));
 });
 
 test('users: profiles are owner-only', async () => {

@@ -132,4 +132,4 @@ Rules tests pin the DM writes it needs and that a player can't set `data_version
 
 ## Progress
 
-- [x] 1 (stable ids, no forks) · [x] 2 (ref params + pickers) · [ ] 3 · [ ] 4 · [ ] 5 · [ ] 6 (update this list with each commit)
+- [x] 1 (stable ids, no forks) · [x] 2 (ref params + pickers) · [x] 3 (migration, data_version 2, DM/player gate, rules tests) · [ ] 4 · [ ] 5 · [ ] 6 (update this list with each commit)
