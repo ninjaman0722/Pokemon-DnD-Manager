@@ -152,7 +152,7 @@ Done (commits on main, unsigned):
   numbers; it found and fixed: log lines showing `hb-` ids, the Pokémon panel not loading homebrew moves, `Rain`
   rewritten to `rain` (picker mismatch). QA Kanto Run migrated: 0 homebrew docs, 0 records rewritten, 0 unresolved.
 - [x] Pokédex learnset/ability pickers store ids (`a6c5bad`).
-- [x] **5 Dex numbers -> species ids** (row 25; this commit). `engine/officialSpecies.ts` over
+- [x] **5 Dex numbers -> species ids** (row 25; `25c6ca8`). `engine/officialSpecies.ts` over
   `data/pokeapiSpecies.json` (PokéAPI GraphQL, `scripts/build-pokeapi-species.mjs`: every pokemon slug, its number, its
   species' dex number, its types). `fetchPokemonData` and evolution write `species_id` = the PokéAPI slug
   (`raichu-alola`) and `dex_number` = the National Dex number (a label: compendium #, cry). Readers: check_species /
@@ -170,8 +170,7 @@ Done (commits on main, unsigned):
   QA Kanto Run migrated: 6 Pokémon, 0 unresolved; the player's Charmeleon and Beedrill keep their sprites, bags
   unchanged. Found: the encounter setup crashes on a trainer without `role` (fixture-only; the UI always writes it).
 
-Not done (next):
-- [x] **6 Forms (`base_species_id`)** (this commit; TARGET Decisions 7-8). Official forms are PokéAPI rows
+- [x] **6 Forms (`base_species_id`)** (`9fe8bd5`; TARGET Decisions 7-8). Official forms are PokéAPI rows
   (`officialBaseOf` / `officialFormsOf`); a homebrew form is a Pokédex entry with `base_species_id`, set by the Pokémon
   editor's "Form of" picker (official or homebrew; self links and A -> B -> A loops refused by `speciesLinkProblem`;
   cloning an official form fills it). Instances carry `base_species_id` (fetchPokemonData, evolution);
@@ -180,19 +179,29 @@ Not done (next):
   forms (official + homebrew) and a form's base. Bans cover only the row they are set on (lead's call, labelled in
   the editor). The species pickers (`fetchPokemonList`) list ids, so a homebrew species is pickable for a trainer
   again (AddPokemonModal matched names). Migration v2/v3 also map `base_species_id`. Tests: `HomebrewForms.test.ts`.
-- [x] **Policy keys by id** (row 41; this commit). The compendium keys `blacklist`, `moveRestraints`, `itemEconomics`,
+- [x] **Policy keys by id** (row 41; `9b71cf1`). The compendium keys `blacklist`, `moveRestraints`, `itemEconomics`,
   `spawnRarities`, `biomeOverrides` by the entry's id (homebrew `hb-…`, official slug; `mergeById`, compare tab,
   moderation list labels via `displayName`). Migration **version 4** rekeys a homebrew entry's slugged-name key to its
   id (a key already on the id wins). Keys stay flat ids, not `{kind, id}`: an official move and item with the same slug
   (`metronome`) still share a ban key, as before.
-- [ ] Official references keep their stored spelling (`Thunderbolt`, `thunder-shock`): the registry normaliser maps
-  them to the slug. A later pass can rewrite them to slugs.
-- [ ] Remaining free-text params that name lists (`status_choices`, `except_abilities`, `custom_move_names`,
-  `check_turn_move.move`): comma lists, not migrated or pickers yet.
-- [x] **Pokédex evolution/transformation pickers store ids, pre_evolution cycle guard** (3d + 3e; this commit).
+- [x] Final live check (Oct 23): a throwaway v3 campaign with a homebrew "Kantonian Raichu" (base `raichu`) banned
+  under its slugged name migrated to v4 (ban now on the `hb-` id); the compendium lists it right after Raichu with
+  "Form of Raichu" and Raichu's drawer lists Raichu-Alola and the homebrew form; the Add Pokémon picker finds it by
+  name, shows the ban, and after lifting it the stored instance is `species_id: hb-…, base_species_id: raichu`;
+  deleted. QA Kanto Run migrated to v4 (no policy maps, 0 records); the player's Charmeleon/Beedrill sprites (5/15)
+  and bag (Great Ball, Poké Ball, Potion) unchanged. Noted: a DM opening two campaign routes quickly can see the
+  summary dialog twice (the second run is a no-op), and a step with nothing to do still shows "Updated 0 records".
+
+- [x] **Pokédex evolution/transformation pickers store ids, pre_evolution cycle guard** (3d + 3e; `473b3aa`).
   Step5's pre-evolution, evolution target and transformation species/item/move pickers store only a picked id
   (typing filters, it no longer saves free text); cloning an official species stores `pre_evolution` and evolution
   targets as species ids (`lycanroc-midday`, not 'Lycanroc'). The evolution tree reads homebrew species by id (name
   still matches older docs) and stops on a saved loop. The pre-evolution picker refuses self and A -> B -> A
   (`speciesLinkProblem`, shared with "Form of"). Test: `Step5Evolution.test.tsx`. AddPokemonModal's ability choice
   is ids since phase 4.
+
+Not done (next):
+- [ ] Official references keep their stored spelling (`Thunderbolt`, `thunder-shock`): the registry normaliser maps
+  them to the slug. A later pass can rewrite them to slugs.
+- [ ] Remaining free-text params that name lists (`status_choices`, `except_abilities`, `custom_move_names`,
+  `check_turn_move.move`): comma lists, not migrated or pickers yet.
