@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Typography } from '../atoms/Typography';
 
 export interface TabItem<T extends string> {
@@ -22,8 +22,17 @@ interface TabsProps<T extends string> {
 /** The one tab bar (SYSTEM.md §5): sentence case, 44px targets, two looks. */
 export function Tabs<T extends string>({ items, value, onChange, variant = 'underline', className = '', ...rest }: TabsProps<T>) {
   const segmented = variant === 'segmented';
+  const listRef = useRef<HTMLDivElement>(null);
+  // A phone shows only part of a long underline bar: keep the open tab in view (sideways only, the page doesn't jump).
+  useEffect(() => {
+    const list = listRef.current;
+    const tab = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!list || !tab || segmented || list.scrollWidth <= list.clientWidth) return;
+    list.scrollLeft += tab.getBoundingClientRect().left - list.getBoundingClientRect().left - (list.clientWidth - tab.offsetWidth) / 2;
+  }, [value, segmented]);
   return (
     <div
+      ref={listRef}
       role="tablist"
       aria-label={rest['aria-label']}
       className={segmented
