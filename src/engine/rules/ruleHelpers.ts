@@ -1,6 +1,6 @@
 // Small shared helpers for the rule engine and the turn pipeline. They import only data, so anything can use them.
 import { WeatherMechanics } from '../data/fields';
-import { StatusMechanics, StatusDurations, CustomStatusDurations, CustomStatusKinds, type StatusDuration } from '../data/statuses';
+import { StatusMechanics, StatusDurations, CustomStatusDurations, CustomStatusKinds, CustomStatusDisplay, type StatusDuration, type StatusDisplay } from '../data/statuses';
 import type { Rule } from './ruleBasics';
 import moveGroups from '../data/moveGroups.json';
 import { getPsMove, type PsMove } from '../psMoves';
@@ -93,6 +93,20 @@ export const engineContextOf = (session: any, combatants: any[]) =>
 /** A status's length spec (StatusDurations): a campaign condition's own (by lowercased name) first, else by PS id. */
 export const statusDuration = (s: unknown): StatusDuration | undefined =>
   CustomStatusDurations[String(s ?? '').toLowerCase()] || StatusDurations[statusId(s)];
+
+/** A campaign condition's abbreviation, colour, cure text and catch DC modifier: by its name, else by PS id (a saved
+ *  copy of an official status, e.g. 'brn' for Burned). Undefined for a status the campaign didn't write. */
+export const statusDisplay = (s: unknown): StatusDisplay | undefined => {
+  const name = String(s ?? '').toLowerCase();
+  if (!name) return undefined;
+  for (const k of [name, statusId(name)]) if (Object.hasOwn(CustomStatusDisplay, k)) return CustomStatusDisplay[k];
+  return undefined;
+};
+
+/** What a Pokémon's conditions add to its catch DC: the sum of their campaign catch_dc_modifier (official ones add 0;
+ *  their catch effect is the status multiplier). */
+export const statusCatchDcModifier = (statuses: unknown[] | undefined): number =>
+  (statuses || []).reduce<number>((sum, st: any) => sum + (statusDisplay(st?.type ?? st)?.catch_dc_modifier || 0), 0);
 
 /** A status's StatusMechanics rules: under its lowercased name first (homebrew conditions), else under its PS id. */
 export const statusRules = (s: unknown): Rule[] => {

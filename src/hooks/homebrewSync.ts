@@ -3,7 +3,7 @@
 // (engine/__tests__/helpers/homebrewE2E.ts), so both run this same code.
 import { AbilityMechanics } from '../engine/data/abilities';
 import { ItemMechanics } from '../engine/data/items';
-import { StatusMechanics, CustomStatusDurations, CustomStatusKinds } from '../engine/data/statuses';
+import { StatusMechanics, CustomStatusDurations, CustomStatusKinds, CustomStatusDisplay, type StatusDisplay } from '../engine/data/statuses';
 import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics, SideConditionMechanics } from '../engine/data/fields';
 import { TypeEffectiveness } from '../engine/TypeDictionary';
 import { TrainerSkillMechanics } from '../engine/data/skills';
@@ -41,6 +41,18 @@ const toItemRules = (data: any, official: any) => {
   const multiplier = Number(data.modifiers?.multiplier);
   if (!stat || !Number.isFinite(multiplier) || multiplier <= 0 || multiplier === 1) return rules;
   return [...(rules ?? official ?? []), { event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'multiply_stat', parameters: { stat, multiplier } }] }];
+};
+
+/** Condition Clinic's table fields, checked (stored data is untrusted: the colour must be a hex colour). */
+const toStatusDisplay = (data: any): StatusDisplay | undefined => {
+  const out: StatusDisplay = {};
+  const abbr = typeof data.abbreviation === 'string' ? data.abbreviation.trim().slice(0, 3).toUpperCase() : '';
+  if (abbr) out.abbreviation = abbr;
+  if (typeof data.color_hex === 'string' && /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(data.color_hex)) out.color_hex = data.color_hex;
+  if (typeof data.cure_condition === 'string' && data.cure_condition.trim()) out.cure_condition = data.cure_condition.trim();
+  const dc = Number(data.catch_dc_modifier);
+  if (Number.isFinite(dc) && dc !== 0) out.catch_dc_modifier = Math.trunc(dc);
+  return Object.keys(out).length ? out : undefined;
 };
 
 /** Starts every campaign listener; the returned function stops them and removes what they added. */
@@ -94,6 +106,8 @@ export function startHomebrewSync(subscribe: HomebrewSubscribe, onEnvNames: (nam
   syncRegistry('custom_conditions', into(CustomStatusDurations), (data: any) => data.duration || undefined);
   // Its Volatile box: volatiles clear on switch-out and don't count as the one major status (GAPS A4)
   syncRegistry('custom_conditions', into(CustomStatusKinds), (data: any) => typeof data.is_volatile === 'boolean' ? { is_volatile: data.is_volatile } : undefined);
+  // Its pill abbreviation / colour, cure text and catch DC modifier (GAPS C1)
+  syncRegistry('custom_conditions', into(CustomStatusDisplay), toStatusDisplay);
   syncRegistry('custom_side_conditions', into(SideConditionMechanics));
   syncRegistry('custom_hazards', into(HazardMechanics));
   // custom_moves are NOT mirrored into MoveMechanics: a homebrew move carries its own triggers in moves_details

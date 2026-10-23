@@ -9,10 +9,12 @@ import { Card } from '../../atoms/Card';
 import { Tag } from '../../atoms/Tag';
 import { TypeBadge } from '../../atoms/TypeBadge';
 import { StatusTag } from '../../atoms/StatusTag';
+import { statusTagProps } from '../../../utils/statusTag';
 import { ProgressBar } from '../../atoms/ProgressBar';
 import { ItemSprite } from '../../atoms/ItemSprite';
 import { displayName } from '../../../utils/slug';
 import { calculateCatchMechanics } from '../../../utils/catchFormula';
+import { statusCatchDcModifier } from '../../../engine/rules/ruleHelpers';
 import { ballCatch, ballLabel, ballSituations, catchBalls } from '../../../engine/catching';
 import type { Combatant } from '../PokemonCombatCard';
 
@@ -67,6 +69,8 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
 
   const catchRate = activeCatchAny.catch_rate || (30 - (activeCatchAny.tabletop_mechanics?.catch_dc_base ?? 15)) * 10;
 
+  // Campaign conditions' own catch DC modifier (Condition Clinic), on top of the official status multiplier
+  const statusDc = statusCatchDcModifier(activeCatch.status_conditions);
   const results = calculateCatchMechanics({
     hpMax: activeCatchAny.max_hp || 100,
     hpCurrent: activeCatchAny.current_hp !== undefined ? activeCatchAny.current_hp : (activeCatchAny.max_hp || 100),
@@ -75,6 +79,7 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
     rateModifier: ball.rateModifier,
     autoCatch: ball.autoCatch,
     statusBonus: getStatusBonus(),
+    statusDcModifier: statusDc,
     isShiny: !!activeCatchAny.is_shiny,
     additionalModifier: 0
   });
@@ -91,6 +96,7 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
     ['Base DC (full HP, Poké Ball)', String(results.baseDC)],
     ['HP', `${hpPct}% (x${+((3 - 2 * (activeCatch.current_hp / (activeCatch.max_hp || 1))) / 3).toFixed(2)} rate)`, hpPct < 100],
     ['Status', statusBonus === 1 ? statusName : `${statusName} (x${statusBonus})`, statusBonus > 1],
+    ...(statusDc ? [['Condition DC modifier', statusDc > 0 ? `+${statusDc}` : String(statusDc), statusDc < 0] as [string, string, boolean]] : []),
     ['Ball', ballText, ball.autoCatch || ball.multiplier > 1],
     ...(activeCatchAny.is_shiny ? [['Shiny', 'x3', true] as [string, string, boolean]] : []),
     ['Modifier on the roll', isAuto ? '—' : results.playerModifier >= 0 ? `+${results.playerModifier}` : String(results.playerModifier), results.playerModifier > 0],
@@ -114,7 +120,7 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
             <div className="flex flex-wrap items-center gap-1">
               <Tag className="tabular-nums">Lv {activeCatch.level}</Tag>
               {(activeCatch.types || []).map((t: string) => <TypeBadge key={t} type={t} />)}
-              {status && status !== 'None' && <StatusTag status={status} />}
+              {status && status !== 'None' && <StatusTag status={status} {...statusTagProps(status)} />}
             </div>
             <div>
               <div className="flex justify-between mb-1">

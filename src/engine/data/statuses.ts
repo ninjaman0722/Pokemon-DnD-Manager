@@ -80,6 +80,12 @@ export const CustomStatusDurations: Record<string, StatusDuration | undefined> =
  *  isMajorStatus; useHomebrewSync fills it. */
 export const CustomStatusKinds: Record<string, { is_volatile: boolean }> = campaignRegistry({});
 
+/** A campaign condition's table fields (ConditionClinic): its pill's abbreviation and colour (StatusTag), its cure text
+ *  (the Compendium), and what it adds to a catch DC (utils/catchFormula.ts; negative = easier). useHomebrewSync fills it;
+ *  read through ruleHelpers statusDisplay. */
+export interface StatusDisplay { abbreviation?: string; color_hex?: string; cure_condition?: string; catch_dc_modifier?: number }
+export const CustomStatusDisplay: Record<string, StatusDisplay> = campaignRegistry({});
+
 export const StatusDurations: Record<string, StatusDuration> = {
   // PS data/conditions.ts flinch: duration 1 (it only stops a move later in the same turn)
   flinch: { turns: 1 },

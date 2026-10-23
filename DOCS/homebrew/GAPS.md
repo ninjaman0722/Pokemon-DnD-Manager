@@ -214,8 +214,15 @@ traced by reading the code. Tiers:
 ### C1. Editor fields the engine ignores
 - **PARTLY FIXED 759f213:** Item Forge stat modifier -> passive `multiply_stat` at sync; species `catch_rate` copied onto
   new Pokémon; ability `description` -> `effect_text`; Environment Forge's Duration field removed (the setter's Turns
-  decides, as PS). **Left:** Condition Clinic abbreviation / colour / cure text / catch DC modifier (StatusTag is an atom
-  with no registry access; needs a small design call). Skill fields: B1. Move tabletop fields: labelled tabletop only (B3).
+  decides, as PS). Skill fields: B1. Move tabletop fields: labelled tabletop only (B3).
+- **FIXED C1-STATUS:** Condition Clinic's abbreviation, colour, cure text and catch DC modifier sync into
+  `CustomStatusDisplay` (`homebrewSync.ts` toStatusDisplay; colour must be a hex colour). StatusTag takes `abbreviation` /
+  `color` props, which every caller fills from `utils/statusTag.ts statusTagProps` (the atom has no registry access).
+  `catch_dc_modifier` -> `catchFormula.ts statusDcModifier` (CatchAssistantModal sums the Pokémon's conditions; shown as a
+  row). Cure text: the only place official cure text shows is the Compendium's Conditions tab, which now lists the
+  campaign's conditions too (cure, catch modifier, pill). A saved copy of an official status adds no catch modifier and
+  keeps the official colour unless the DM sets them. Pills read the registry, so they show the custom look only on pages
+  that mount useHomebrewSync (the battle pages, the catch simulator). Test: `HomebrewStatusDisplay.test.tsx`.
 - **Also FIXED ee908f9:** the Environment Forge was listed twice (World tab and Rulebook sub-tab); it is
   now only in World.
 | Field | Editor | Reader | Fix and test |

@@ -17,6 +17,7 @@ import { Tag } from '../../../atoms/Tag';
 import { StatusTag } from '../../../atoms/StatusTag';
 import { Checkbox } from '../../../atoms/Checkbox';
 import { ItemSprite } from '../../../atoms/ItemSprite';
+import { statusTagProps } from '../../../../utils/statusTag';
 import { displayName, pokemonName } from '../../../../utils/slug';
 
 interface EditPokemonProfileProps {
@@ -181,7 +182,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
         <div className="flex flex-wrap items-center gap-1">
           <Tag className="tabular-nums">Lv {level}</Tag>
           {pokemon.types.map(t => <TypeBadge key={t} type={t} />)}
-          {status && status !== 'None' && <StatusTag status={status} />}
+          {status && status !== 'None' && <StatusTag status={status} {...statusTagProps(status)} />}
           {fainted && <Tag className="text-[var(--color-danger)]">Fainted</Tag>}
         </div>
 

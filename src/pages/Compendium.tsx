@@ -104,6 +104,7 @@ export default function Compendium() {
   const [customMoves, setCustomMoves] = useState<any[]>([]);
   const [abilitiesList, setAbilitiesList] = useState<string[]>([]);
   const [customAbilities, setCustomAbilities] = useState<any[]>([]);
+  const [customConditions, setCustomConditions] = useState<any[]>([]);
 
   // Detailed view Cache
   const [selectedEntity, setSelectedEntity] = useState<any | null>(null);
@@ -151,6 +152,7 @@ export default function Compendium() {
           setCustomMoves(cm);
           const ca = await getCustomList(campaignId, 'abilities');
           setCustomAbilities(ca);
+          setCustomConditions(await getCustomList(campaignId, 'conditions'));
         }
       } catch (err) {
         console.error("Failed to load compendium lists", err);
@@ -531,7 +533,7 @@ export default function Compendium() {
           )}
 
           {activeTab === 'conditions' && (
-            <CompendiumConditionsTab />
+            <CompendiumConditionsTab custom={customConditions} />
           )}
 
           {activeTab === 'types' && (

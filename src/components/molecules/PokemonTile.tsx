@@ -7,6 +7,7 @@ import { ItemSprite } from '../atoms/ItemSprite';
 import { ProgressBar } from '../atoms/ProgressBar';
 import { TypeBadge } from '../atoms/TypeBadge';
 import { StatusTag } from '../atoms/StatusTag';
+import { statusTagProps } from '../../utils/statusTag';
 import { Typography } from '../atoms/Typography';
 
 type TilePokemon = Pick<PokemonInstance, 'id' | 'name' | 'level' | 'current_hp' | 'max_hp' | 'types' | 'sprite_url'>
@@ -72,7 +73,7 @@ export const PokemonTile: React.FC<PokemonTileProps> = ({ pokemon, selected = fa
         </div>
         <div className="flex flex-wrap items-center gap-1 mt-1 min-h-5">
           {pokemon.types.map((t) => <TypeBadge key={t} type={t} size="sm" />)}
-          {status && status !== 'None' && <StatusTag status={status} />}
+          {status && status !== 'None' && <StatusTag status={status} {...statusTagProps(status)} />}
         </div>
       </div>
 

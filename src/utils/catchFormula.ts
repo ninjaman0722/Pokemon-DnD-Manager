@@ -18,6 +18,8 @@ interface CatchParams {
   /** The ball always catches (auto_catch: Master Ball). */
   autoCatch?: boolean;
   statusBonus: number;
+  /** Added to the DC: the campaign conditions' catch_dc_modifier (Condition Clinic; -2 = two easier). */
+  statusDcModifier?: number;
   isShiny: boolean;
   additionalModifier: number;
 }
@@ -41,7 +43,7 @@ interface CatchResults {
  */
 export function calculateCatchMechanics(params: CatchParams): CatchResults {
   const {
-    hpMax, hpCurrent, baseCatchRate, ballBonus, rateModifier = 0, autoCatch, statusBonus, isShiny, additionalModifier
+    hpMax, hpCurrent, baseCatchRate, ballBonus, rateModifier = 0, autoCatch, statusBonus, statusDcModifier = 0, isShiny, additionalModifier
   } = params;
 
   // Safety check to prevent divide-by-zero
@@ -91,7 +93,8 @@ export function calculateCatchMechanics(params: CatchParams): CatchResults {
   const currentDC = catchDC(safeACurrent);
 
   // The difference between the static Base DC and the current easier DC becomes their modifier
-  const playerModifier = (baseDC - currentDC) + additionalModifier;
+  // A campaign condition that lowers the DC by 2 is +2 on the roll
+  const playerModifier = (baseDC - currentDC) - (Number(statusDcModifier) || 0) + additionalModifier;
 
   return {
     baseDC: baseDC,

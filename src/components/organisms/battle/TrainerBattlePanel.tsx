@@ -19,6 +19,7 @@ import { AlertCircle, Check, ScrollText, X } from 'lucide-react';
 import type { PokemonInstance, Trainer } from '../../../schema';
 import { buildCombatants, getTargetOptions, movesToLoad, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
 import { HitAllocator } from '../../molecules/HitAllocator';
+import { statusTagProps } from '../../../utils/statusTag';
 import { displayName, pokemonName, titleCase } from '../../../utils/slug';
 import { MovePicker, SwitchPanel, BagPanel, RunPanel } from './TrainerActionTabs';
 
@@ -336,7 +337,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
           {/* Status Conditions & Stat Stages */}
           <div className="flex flex-wrap gap-1 min-h-5">
             {(combatant.types || []).map((t) => <TypeBadge key={t} type={t} size="sm" />)}
-            {(combatant.status_conditions || []).map((status) => <StatusTag key={status.type} status={status.type} />)}
+            {(combatant.status_conditions || []).map((status) => <StatusTag key={status.type} status={status.type} {...statusTagProps(status.type)} />)}
             {Object.entries(combatant.stat_stages || {}).map(([stat, stage]) => {
               if (stage === 0) return null;
               const isPos = stage > 0;

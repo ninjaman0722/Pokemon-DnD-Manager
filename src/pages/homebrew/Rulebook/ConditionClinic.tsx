@@ -7,6 +7,7 @@ import { Typography } from '../../../components/atoms/Typography';
 import { Input } from '../../../components/atoms/Input';
 import { Textarea } from '../../../components/atoms/Textarea';
 import { Checkbox } from '../../../components/atoms/Checkbox';
+import { StatusTag } from '../../../components/atoms/StatusTag';
 import { useHomebrewWorkspace } from '../../../hooks/useHomebrewWorkspace';
 import { StatusMechanics, StatusDurations, type StatusDuration } from '../../../engine/data/statuses';
 import { statusId, isVolatileStatus } from '../../../engine/rules/ruleHelpers';
@@ -36,6 +37,10 @@ const officialCondition = (slug: string) => ({
   name: slug,
   abbreviation: slug.slice(0, 3).toUpperCase(),
   is_volatile: isVolatileStatus(slug),
+  // The official pill colour, cure and catch effect stay unless the DM sets them (a copy adds no catch DC change)
+  color_hex: '',
+  cure_condition: '',
+  catch_dc_modifier: 0,
   description: 'Official condition loaded from the engine data.',
   triggers: StatusMechanics[slug] || [],
   duration: StatusDurations[statusId(slug)]
@@ -66,10 +71,7 @@ export default function ConditionClinic({ campaignId }: { campaignId: string }) 
       sidebarExtra={<>
         <FieldGroup title="Preview">
           <div className="flex justify-center items-center gap-3 p-4 bg-[var(--bg-panel)] rounded-control border border-[var(--border-subtle)]">
-            <Typography component="span" className="inline-flex items-center h-5 px-2 rounded-chip text-label tracking-normal text-[var(--color-on-type)]"
-              style={{ backgroundColor: condition.color_hex }}>
-              {condition.abbreviation || 'CST'}
-            </Typography>
+            <StatusTag status={condition.name || 'Status'} abbreviation={condition.abbreviation} color={condition.color_hex} />
             <Typography component="span" className="text-card text-[var(--text-core)] capitalize">{condition.name || 'Status Name'}</Typography>
           </div>
         </FieldGroup>
@@ -108,7 +110,7 @@ export default function ConditionClinic({ campaignId }: { campaignId: string }) 
               <input
                 id={colorId}
                 type="color"
-                value={condition.color_hex}
+                value={condition.color_hex || '#808080'}
                 onChange={(e) => setCondition({ ...condition, color_hex: e.target.value })}
                 className="size-11 rounded-control cursor-pointer bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1"
               />
@@ -135,7 +137,7 @@ export default function ConditionClinic({ campaignId }: { campaignId: string }) 
               onChange={(e) => setCondition({ ...condition, cure_condition: e.target.value })}
               placeholder="e.g., DC 15 Medicine Check or Full Heal"
             />
-            <Typography component="p" className="mt-1 text-meta text-[var(--text-subtle)]">Visible to the DM as a reminder for how to clear the status.</Typography>
+            <Typography component="p" className="mt-1 text-meta text-[var(--text-subtle)]">Shown on the condition's card in the Compendium, as the official cures are.</Typography>
           </div>
           <div>
             <Typography variant="label" className="mb-1 block">Catch DC Modifier</Typography>
@@ -145,7 +147,7 @@ export default function ConditionClinic({ campaignId }: { campaignId: string }) 
               onChange={(e) => setCondition({ ...condition, catch_dc_modifier: -(parseInt(e.target.value) || 0) })}
               className="w-full tabular-nums"
             />
-            <Typography component="p" className="mt-1 text-meta text-[var(--text-subtle)]">How much this condition lowers a Pokémon's Catch DC (e.g., Sleep is -5).</Typography>
+            <Typography component="p" className="mt-1 text-meta text-[var(--text-subtle)]">How much this condition lowers a Pokémon's Catch DC in the catch assistant (on top of an official status's catch bonus).</Typography>
           </div>
         </div>
 

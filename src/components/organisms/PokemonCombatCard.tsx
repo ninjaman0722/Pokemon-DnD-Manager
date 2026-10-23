@@ -15,6 +15,7 @@ import { Typography } from '../atoms/Typography';
 import { CombatantManagePanel } from './battle/CombatantManagePanel';
 import { CombatantActionMenu } from './battle/CombatantActionMenu';
 import { benchCanReplace } from '../../engine/battleSetup';
+import { statusTagProps } from '../../utils/statusTag';
 import { displayName, pokemonName } from '../../utils/slug';
 
 // This is an extended interface specifically for the VTT Combatant
@@ -275,7 +276,7 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 						onClick={() => toggleStatus(status.type)}
 						className="min-w-11 h-11 px-1"
 					>
-						<StatusTag status={status.type} />
+						<StatusTag status={status.type} {...statusTagProps(status.type)} />
 					</Button>
 				))}
 

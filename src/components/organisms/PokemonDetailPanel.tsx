@@ -13,6 +13,7 @@ import { GenderMark } from '../molecules/PokemonTile';
 import { useMoveData } from '../../hooks/useMoveData';
 import { displayName, pokemonName } from '../../utils/slug';
 import { calculateAllStats } from '../../utils/pokemonUtils';
+import { statusTagProps } from '../../utils/statusTag';
 import { Typography } from '../atoms/Typography';
 
 interface PokemonDetailPanelProps {
@@ -80,7 +81,7 @@ export const PokemonDetailPanel: React.FC<PokemonDetailPanelProps> = ({ pokemon,
           <div className="flex flex-wrap items-center gap-1 mt-2">
             <Tag className="tabular-nums">Lv {pokemon.level}</Tag>
             {pokemon.types.map((t) => <TypeBadge key={t} type={t} />)}
-            {status && status !== 'None' && <StatusTag status={status} />}
+            {status && status !== 'None' && <StatusTag status={status} {...statusTagProps(status)} />}
           </div>
         </div>
 
