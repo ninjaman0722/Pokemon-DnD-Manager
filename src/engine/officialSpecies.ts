@@ -50,6 +50,13 @@ export function officialBaseOf(id: unknown): string | undefined {
   return row && row.pokemonId !== row.dex ? BY_NUMBER.get(row.dex) : undefined;
 }
 
+/**
+ * The base species of a Pokémon or species row: its own `base_species_id` (a homebrew form names its base), else
+ * PokéAPI's ('raichu-alola' -> 'raichu'). undefined for a base species.
+ */
+export const baseSpeciesIdOf = (c: { species_id?: unknown; base_species_id?: unknown } | null | undefined): string | undefined =>
+  (typeof c?.base_species_id === 'string' && c.base_species_id) || officialBaseOf(c?.species_id);
+
 /** The official forms of a base species ('raichu' -> ['raichu-alola']). */
 export const officialFormsOf = (baseId: unknown): string[] => FORMS.get(key(baseId)) || [];
 

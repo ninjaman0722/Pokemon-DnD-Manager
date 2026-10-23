@@ -288,6 +288,19 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
                         {field('Habitat', habitat)}
                       </div>
 
+                      {(selectedEntity.base_species_id || selectedEntity.forms?.length > 0) && (
+                        <Section title="Forms">
+                          <div className="flex flex-wrap gap-2">
+                            {selectedEntity.base_species_id && (
+                              <Button variant="action" size="sm" onClick={() => handlePokemonSelect?.(selectedEntity.base_species_id)}>Form of {displayName(selectedEntity.base_species_id)}</Button>
+                            )}
+                            {(selectedEntity.forms || []).map((f: string) => (
+                              <Button key={f} variant="ghost" size="sm" onClick={() => handlePokemonSelect?.(f)}>{displayName(f)}</Button>
+                            ))}
+                          </div>
+                        </Section>
+                      )}
+
                       {isTreeLoading ? (
                         <Typography component="p" className="text-meta text-[var(--text-subtle)]">Loading evolution tree...</Typography>
                       ) : treeList && treeList.length > 0 ? (

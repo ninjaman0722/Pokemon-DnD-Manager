@@ -13,6 +13,8 @@ interface PokemonItem {
   slug: string;
   sprite: string;
   isCustom: boolean;
+  /** the base species' label when this entry is a form (listed right after its base) */
+  formOf?: string;
   types: string[];
   teamBlocked: boolean;
   wildBlocked: boolean;
@@ -88,6 +90,7 @@ export const CompendiumPokemonTab: React.FC<CompendiumPokemonTabProps> = ({
               <Typography component="span" className="block text-card text-[var(--text-core)] truncate" title={mon.name}>{mon.name}</Typography>
               <div className="flex flex-wrap items-center gap-1 mt-1 min-h-5">
                 {(mon.types || []).map(t => <TypeBadge key={t} type={t} size="sm" />)}
+                {mon.formOf && <Tag>Form of {mon.formOf}</Tag>}
                 {isBanned && <Tag className="text-[var(--color-danger)]">Banned by DM</Tag>}
               </div>
             </div>

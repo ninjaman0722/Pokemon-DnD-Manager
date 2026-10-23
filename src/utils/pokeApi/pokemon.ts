@@ -69,6 +69,7 @@ const fetchPokemonTypeMap = async (): Promise<Record<string, string[]>> => {
   }
 };
 
+/** Species ids to pick from: the campaign's homebrew ids ('hb-…', labelled by displayName) first, then PokéAPI's slugs. */
 export const fetchPokemonList = async (limit = 1025, campaignId?: string) => {
   try {
     const data = await fetchCached(`https://pokeapi.co/api/v2/pokemon?limit=${limit}`);
@@ -77,8 +78,8 @@ export const fetchPokemonList = async (limit = 1025, campaignId?: string) => {
     let list = officialPkmn;
     if (campaignId) {
       const customPkmn = await getCachedCustomPokemonList(campaignId);
-      const customNames = customPkmn.map((p: any) => p.name);
-      list = [...new Set([...customNames, ...officialPkmn])];
+      const customIds = customPkmn.map((p: any) => p.id);
+      list = [...new Set([...customIds, ...officialPkmn])];
     }
     return list;
   } catch (error) {
@@ -206,6 +207,8 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
           id: crypto.randomUUID(),
           nickname: customPokemon.name,
           species_id: customPokemon.id,
+          // a homebrew form names its base species (an official slug or another homebrew id)
+          base_species_id: customPokemon.base_species_id || null,
           name: customPokemon.name,
           sprite_url: customPokemon.sprite_url,
           sprites: {

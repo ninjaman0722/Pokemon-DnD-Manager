@@ -28,6 +28,8 @@ const PokemonInstanceSchema = z.object({
   species_id: z.string(),
   /** The National Dex number, a label only (Pokédex #). */
   dex_number: z.number().nullable().optional(),
+  /** A homebrew form's base species id (official forms get theirs from PokéAPI: officialBaseOf). */
+  base_species_id: z.string().nullable().optional(),
   name: z.string(),
   sprite_url: z.string().url(),
   sprites: z.object({

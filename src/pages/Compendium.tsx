@@ -14,7 +14,8 @@ import { PageHeader } from '../components/molecules/PageHeader';
 import { Tabs } from '../components/molecules/Tabs';
 import type { Campaign } from '../schema';
 
-import { slugify, titleCase } from '../utils/slug';
+import { slugify, titleCase, displayName } from '../utils/slug';
+import { baseSpeciesIdOf, dexNumberOf, officialFormsOf } from '../engine/officialSpecies';
 
 // Import Organism Components
 import { CompendiumPokemonTab } from '../components/organisms/compendium/CompendiumPokemonTab';
@@ -244,6 +245,10 @@ export default function Compendium() {
           const speciesInfo = await fetchSpeciesAndEvolutionChain(data.species_id || data.name);
           data = { ...data, ...speciesInfo };
         }
+        // its forms: PokéAPI's official ones and the campaign's homebrew forms of it; a form names its base
+        const id = data.isCustom ? data.id : data.species_id;
+        data.forms = [...officialFormsOf(id), ...customPokemon.filter((c: any) => c.base_species_id === id).map((c: any) => c.id)];
+        data.base_species_id = baseSpeciesIdOf({ species_id: id, base_species_id: data.base_species_id }) ?? null;
 
         const slug = data.slug || name.toLowerCase().trim().replace(/\s+/g, '-');
         data.slug = slug;
@@ -301,10 +306,16 @@ export default function Compendium() {
 
   // Master Pokémon processing
   const filteredPokemon = useMemo(() => {
+    // A form sorts right after its base (TARGET.md §1: forms are species rows grouped under their base)
+    const orderOf = (id: string): number => {
+      const custom = customPokemon.findIndex((c: any) => c.id === id);
+      return custom >= 0 ? 9000 + custom : dexNumberOf(id) ?? 99999;
+    };
     const customList = customPokemon.map((cp: any, idx: number) => {
       const slug = cp.slug || slugify(cp.name);
       return {
-        id: 9000 + idx,
+        id: cp.base_species_id ? orderOf(cp.base_species_id) + 0.5 : 9000 + idx,
+        formOf: cp.base_species_id ? displayName(cp.base_species_id) : undefined,
         name: cp.name,
         slug,
         sprite: cp.sprite_url || 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png',

@@ -351,4 +351,8 @@ These are the choices this design had to assume. The recommendation comes first 
 3. **Players see homebrew once they've discovered it.** An entry appears in their compendium after they've encountered it, and the DM can override this per entry (listed or hidden).
 4. **Bans stop picking and learning only.** A Pokémon that already knows a banned move can still use it in battle.
 5. **Campaign house rules: YES.** They are a homebrew section of their own, stored as data (for example: no weather, crits ×2, level cap 50). They run through the same rule model, at campaign or battle scope.
-6. Still open: whether homebrew can be shared across campaigns as a DM library, and how saved data moves from names and dex numbers to ids.
+6. Still open: whether homebrew can be shared across campaigns as a DM library. (Saved data moves from names and dex numbers to ids through the versioned campaign migration: IDS_PLAN.md.)
+
+## Decisions (lead, 2026-10-23, IDS_PLAN phase 6)
+7. **Forms are species rows.** An official form is PokéAPI's `pokemon` row (`raichu-alola`, `charizard-mega-x`) and its base is its species' default variety (`officialBaseOf`); a homebrew form is a Pokédex entry with `base_species_id` (an official or homebrew species, picked in the Pokémon editor's "Form of"). Megas, Primals, regional and battle forms keep the existing transformation rows and `change_form` rules; rules with "include its forms" count a form through its base link.
+8. **A ban covers exactly the species row it is set on.** Banning Raichu does not ban Raichu-Alola or a homebrew form of Raichu; each form has its own team/wild ban toggles, and the form editor says so. This keeps bans one-key-one-entry (policy keyed by id) and lets a DM allow only a regional form.

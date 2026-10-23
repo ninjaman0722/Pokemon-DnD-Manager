@@ -171,8 +171,15 @@ Done (commits on main, unsigned):
   unchanged. Found: the encounter setup crashes on a trainer without `role` (fixture-only; the UI always writes it).
 
 Not done (next):
-- [ ] **6 Forms (`base_species_id`)**: deferred until 5. Rows need species ids first (a form row's id is its slug,
-  `charizard-mega-x`, and its base is `charizard`); with dex numbers as ids there is nothing to link.
+- [x] **6 Forms (`base_species_id`)** (this commit; TARGET Decisions 7-8). Official forms are PokéAPI rows
+  (`officialBaseOf` / `officialFormsOf`); a homebrew form is a Pokédex entry with `base_species_id`, set by the Pokémon
+  editor's "Form of" picker (official or homebrew; self links and A -> B -> A loops refused by `speciesLinkProblem`;
+  cloning an official form fills it). Instances carry `base_species_id` (fetchPokemonData, evolution);
+  `check_species include_forms` counts a form through `baseSpeciesIdOf`, the in-battle `form_base` or the id prefix.
+  The compendium lists a homebrew form right after its base with "Form of X", and the detail drawer lists a species'
+  forms (official + homebrew) and a form's base. Bans cover only the row they are set on (lead's call, labelled in
+  the editor). The species pickers (`fetchPokemonList`) list ids, so a homebrew species is pickable for a trainer
+  again (AddPokemonModal matched names). Migration v2/v3 also map `base_species_id`. Tests: `HomebrewForms.test.ts`.
 - [ ] Policy keys (`blacklist`, `moveRestraints`, `itemEconomics`, `spawnRarities`, `biomeOverrides`, row 41) stay keyed
   by name/slug; the target is `{kind, id}` keys. Not migrated.
 - [ ] Official references keep their stored spelling (`Thunderbolt`, `thunder-shock`): the registry normaliser maps

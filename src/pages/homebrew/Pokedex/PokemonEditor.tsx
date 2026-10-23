@@ -14,6 +14,7 @@ import { showAlert } from '../../../store/zustand/useDialogStore';
 import { TypeBadge } from '../../../components/atoms/TypeBadge';
 import { Tag } from '../../../components/atoms/Tag';
 import { Sprite } from '../../../components/atoms/PokemonSprite';
+import { officialBaseOf } from '../../../engine/officialSpecies';
 
 const VERSION_PRIORITY = [
   'scarlet-violet', 'sword-shield', 'ultra-sun-ultra-moon', 'sun-moon', 
@@ -364,6 +365,8 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
       setPokemon({
         ...pokemon,
         name: formattedName,
+        // cloning an official form ('raichu-alola') makes a form of the same base
+        base_species_id: officialBaseOf(data.name) || '',
         types: fetchedTypes,
         sprite_url: defaultFront,
         shiny_sprite_url: defaultShiny,
@@ -489,7 +492,7 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
         <div className="lg:col-span-3 flex flex-col">
           <Card variant="panel" padding="none" className="flex-grow flex flex-col min-h-[60dvh]">
             <div className="flex-grow p-4 sm:p-6">
-              {currentStep === 1 && <Step1Identity pokemon={pokemon} setPokemon={setPokemon} onClone={handleCloneOfficial} isCloning={isCloning} cloneError={cloneError} />}
+              {currentStep === 1 && <Step1Identity pokemon={pokemon} setPokemon={setPokemon} onClone={handleCloneOfficial} isCloning={isCloning} cloneError={cloneError} campaignId={campaignId} />}
               {currentStep === 2 && <Step2Biology pokemon={pokemon} setPokemon={setPokemon} campaignId={campaignId} />}
               {currentStep === 3 && <Step3Stats pokemon={pokemon} setPokemon={setPokemon} />}
               {currentStep === 4 && <Step4Learnset pokemon={pokemon} setPokemon={setPokemon} campaignId={campaignId} />}

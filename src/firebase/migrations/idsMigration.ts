@@ -176,6 +176,7 @@ export function planIdsMigration(snap: CampaignSnapshot, ids: Record<string, Rec
         [k, Array.isArray(list) ? list.map((m: any) => (m && typeof m === 'object' ? { ...m, name: ref('moves', m.name, where) } : ref('moves', m, where))) : list]));
       if (Array.isArray(data.evolutions)) out.evolutions = data.evolutions.map((e: any) => ({ ...e, target_species: ref('pokemon', e.target_species, where) }));
       if (data.pre_evolution !== undefined) out.pre_evolution = ref('pokemon', data.pre_evolution, where);
+      if (data.base_species_id !== undefined) out.base_species_id = ref('pokemon', data.base_species_id, where);
       if (data.transformations !== undefined) out.transformations = transformations(data.transformations, where);
     }
     if (kind === 'moves' && data.type !== undefined) out.type = ref('types', data.type, where);
@@ -323,6 +324,7 @@ export function planSpeciesMigration(snap: CampaignSnapshot) {
       if (kind === 'pokemon') {
         if (Array.isArray(data.evolutions)) out.evolutions = data.evolutions.map((e: any) => (e && typeof e === 'object' ? { ...e, target_species: species(e.target_species, undefined, where) } : e));
         if (data.pre_evolution !== undefined) out.pre_evolution = species(data.pre_evolution, undefined, where);
+        if (data.base_species_id !== undefined) out.base_species_id = species(data.base_species_id, undefined, where);
         if (data.transformations !== undefined) out.transformations = transformations(data.transformations, where);
       }
       if (changed(out, data)) { writes.push({ op: 'set', path: ['campaigns', snap.campaignId, `custom_${kind}`, docId], data: out }); updatedDocs++; }

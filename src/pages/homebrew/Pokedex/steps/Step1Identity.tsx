@@ -7,6 +7,9 @@ import { Input } from '../../../../components/atoms/Input';
 import { Modal } from '../../../../components/atoms/Modal';
 import { Checkbox } from '../../../../components/atoms/Checkbox';
 import { fetchPokemonList } from '../../../../utils/pokeApi/pokemon';
+import { getCachedCustomPokemonList } from '../../../../utils/pokeApi/cache';
+import { speciesLinkProblem } from '../../../../utils/speciesLinks';
+import { isHomebrewId } from '../../../../utils/slug';
 import AutocompleteInput from '../../../../components/molecules/AutocompleteInput';
 import { TypeBadge } from '../../../../components/atoms/TypeBadge';
 import { StepHeader } from './StepHeader';
@@ -25,20 +28,32 @@ const PS_TAGS = [
   { id: 'paradox', label: 'Paradox' },
 ];
 
-export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning, cloneError }: any) {
+export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning, cloneError, campaignId }: any) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isTypeModalOpen, setIsTypeModalOpen] = useState(false);
-  const [officialSpecies, setOfficialSpecies] = useState<string[]>([]);
+  // species ids: the campaign's homebrew first, then PokéAPI's (the clone list is the official part)
+  const [allSpecies, setAllSpecies] = useState<string[]>([]);
+  const [customDocs, setCustomDocs] = useState<any[]>([]);
+  const [baseError, setBaseError] = useState('');
+  const officialSpecies = allSpecies.filter(id => !isHomebrewId(id));
   const tags: string[] = pokemon.tags || [];
   const setTags = (next: string[]) => setPokemon({ ...pokemon, tags: [...new Set(next)] });
   const isPsTag = (t: string) => PS_TAGS.some(p => p.id === t);
   const [otherTags, setOtherTags] = useState(() => tags.filter(t => !isPsTag(t)).join(', '));
 
   useEffect(() => {
-    fetchPokemonList(1500)
-      .then(list => setOfficialSpecies(list))
+    fetchPokemonList(1500, campaignId)
+      .then(list => setAllSpecies(list))
       .catch(err => console.error("Failed to load species list", err));
-  }, []);
+    if (campaignId) getCachedCustomPokemonList(campaignId).then(setCustomDocs).catch(() => setCustomDocs([]));
+  }, [campaignId]);
+
+  // TARGET.md §1: a form is a species row whose base_species_id is its base (official or homebrew)
+  const pickBase = (id: string) => {
+    const problem = speciesLinkProblem(pokemon.id || '', id, 'base_species_id', customDocs);
+    setBaseError(problem);
+    if (!problem) setPokemon({ ...pokemon, base_species_id: id });
+  };
 
   const handleRemoveType = (typeToRemove: string) => {
     setPokemon({ ...pokemon, types: pokemon.types.filter((t: string) => t !== typeToRemove) });
@@ -97,6 +112,30 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
             onChange={(e) => setPokemon({...pokemon, name: e.target.value})}
             className="font-semibold"
           />
+        </div>
+
+        <div>
+          <Typography variant="label" className="mb-1 block">Form of (optional)</Typography>
+          <div className="flex gap-2 items-center">
+            <div className="flex-1 min-w-0">
+              <AutocompleteInput
+                value={pokemon.base_species_id || ''}
+                onSelect={pickBase}
+                placeholder="Base species (e.g. Raichu for a regional Raichu)"
+                sourceList={allSpecies.filter(id => id !== pokemon.id)}
+                className="w-full"
+              />
+            </div>
+            {pokemon.base_species_id && (
+              <Button variant="ghost" onClick={() => { setBaseError(''); setPokemon({ ...pokemon, base_species_id: '' }); }}>
+                <X size={16} /> Clear
+              </Button>
+            )}
+          </div>
+          {baseError && <Typography component="p" role="alert" className="mt-1 text-meta font-semibold text-[var(--color-danger)]">{baseError}</Typography>}
+          <Typography component="p" className="mt-1 text-meta text-[var(--text-subtle)]">
+            A form (regional, battle, Mega) is its own species with its base linked here. The compendium lists it under its base, rules that include forms count it, and a ban covers only this form.
+          </Typography>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

@@ -130,7 +130,8 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
     return str.toLowerCase().replace(/[-\s]+/g, ' ').trim();
   };
 
-  const filteredList = rankedMatches(pokemonList, normalizeString(searchTerm), normalizeString).slice(0, 10);
+  // the list holds species ids; search their labels (a homebrew 'hb-…' id by its name)
+  const filteredList = rankedMatches(pokemonList, normalizeString(searchTerm), id => normalizeString(displayName(id))).slice(0, 10);
 
   const handleSelectSpecies = async (pokemonName: string) => {
     if (availableSlots <= 0) {
@@ -300,7 +301,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                     const normalizedSlug = name.toLowerCase().trim().replace(/\s+/g, '-');
                     const blEntry = blacklist[normalizedSlug];
                     const isBlocked = campaignId && (isWild ? blEntry?.wildBlocked : blEntry?.teamBlocked);
-                    const isCustom = customPokemon.some(p => p.name.toLowerCase() === name.toLowerCase());
+                    const isCustom = customPokemon.some(p => p.id === name);
 
                     return (
                       <div

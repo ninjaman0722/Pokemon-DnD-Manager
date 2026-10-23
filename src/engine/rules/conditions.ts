@@ -33,6 +33,7 @@ import { getModifiedMovePriority } from '../priorityCrit';
 import { evaluateFormula, rolledPower } from './formula';
 import { getPsMove, isBerryItem, toPsId, withShowdownData } from '../psMoves';
 import { hasSpeciesTag, isNfe } from '../pokedex';
+import { baseSpeciesIdOf } from '../officialSpecies';
 import { rollFor } from '../rolls';
 import { weatherIgnoredBy } from '../DamageCalculator';
 
@@ -109,12 +110,14 @@ const CONDITION_CHECKS: Record<string, (c: ConditionArgs) => boolean> = {
   check_species: ({ params, op, user, context }) => {
   const list = viaStatus(resolveTargets(params.target || 'self', user, context), params.via_status, context);
   if (list.length === 0) return false;
-  // include_forms: the species or any of its forms (PS baseSpecies: 'marowak-alola', 'dialga-origin')
+  // include_forms: the species or any of its forms (PS baseSpecies: 'marowak-alola', 'dialga-origin'): a form's
+  // base_species_id (homebrew forms, PokéAPI's official ones), the base it changed from in battle, or the id prefix
   const want = norm(params.species_id);
   const forms = params.include_forms === true || norm(params.include_forms) === 'true';
+  const isFormOf = (r: any) => [baseSpeciesIdOf(r), r.form_base?.species_id, baseSpeciesIdOf(r.form_base)].some(b => b && norm(b) === want)
+    || norm(r.species_id).startsWith(want + '-');
   // another Pokémon counts only while it hasn't fainted (PS ally.fainted: Commander)
-  const speciesOf = (r: any) => norm(r.species_id);
-  return is(op, list.some(r => (r.id === user.id || r.current_hp > 0) && (speciesOf(r) === want || (forms && speciesOf(r).startsWith(want + '-')))));
+  return is(op, list.some(r => (r.id === user.id || r.current_hp > 0) && (norm(r.species_id) === want || (forms && isFormOf(r)))));
   },
 
   check_nature_lowers: ({ params, op, subject }) => {
