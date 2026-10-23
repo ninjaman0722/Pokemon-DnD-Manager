@@ -3,14 +3,14 @@ flowchart LR
     s1["PokemonEditor.tsx:119<br/>saveCustom"] --> s2[("custom_pokemon")] --> s3["getCachedCustomPokemonList<br/>cache.ts:20"] --> s4["fetchPokemonData<br/>pokemon.ts:175-245<br/>copies onto the instance"] --> s5["pokemon_instances doc"] --> s6["buildCombatants<br/>battleSetup.ts:109"]
   end
   subgraph L2["Ability"]
-    a1["AbilityForge.tsx:99"] --> a2[("custom_abilities")]
+    a1["AbilityEditor.tsx:99"] --> a2[("custom_abilities")]
     a2 --> a3["useHomebrewSync :80"] --> a4["AbilityMechanics<br/>(lowercased name)"]
     a2 --> a5["useCustomAbilities :10"] --> a6["custom_ability<br/>battleSetup.ts:131-147"]
     a4 --> a7["getAbilityTriggers<br/>triggers.ts:37"]
     a6 --> a7
   end
   subgraph L3["Move"]
-    m1["MoveForge.tsx:184"] --> m2[("custom_moves")]
+    m1["MoveEditor.tsx:184"] --> m2[("custom_moves")]
     m2 --> m3["useHomebrewSync :87"] --> m4["MoveMechanics<br/>(lowercased name)"]
     m2 --> m5["fetchMoveData moves.ts:28<br/>custom:true + triggers"] --> m6["moves_details<br/>(useMoveDetails)"]
     m4 --> m7["damageModifiers.ts:323 etc.<br/>MoveMechanics[slug] + move.triggers"]
@@ -18,29 +18,29 @@ flowchart LR
     m6 --> m8["RuleEvaluator.ts:458<br/>hitSteps.ts:399"]
   end
   subgraph L4["Item / bag item / ball"]
-    i1["ItemForge.tsx:73"] --> i2[("custom_items")] --> i3["useHomebrewSync :81"] --> i4["ItemMechanics<br/>(lowercased name)"]
+    i1["ItemEditor.tsx:73"] --> i2[("custom_items")] --> i3["useHomebrewSync :81"] --> i4["ItemMechanics<br/>(lowercased name)"]
     i4 --> i5["getItemTriggers triggers.ts:69<br/>held_item_id slug"]
     i4 --> i6["bagItemRules bagItems.ts:18"]
     i4 --> i7["ballCatch catching.ts:24"]
   end
   subgraph L5["Type"]
-    t1["TypeForge.tsx:60"] --> t2[("custom_types")] --> t3["useHomebrewSync :88<br/>toTypeRelation"] --> t4["TypeEffectiveness"] --> t5["getTypeMultiplier :42<br/>immunity.ts:330"]
+    t1["TypeEditor.tsx:60"] --> t2[("custom_types")] --> t3["useHomebrewSync :88<br/>toTypeRelation"] --> t4["TypeEffectiveness"] --> t5["getTypeMultiplier :42<br/>immunity.ts:330"]
   end
   subgraph L6["Status"]
-    c1["ConditionClinic.tsx:45"] --> c2[("custom_conditions")] --> c3["useHomebrewSync :82, :84"]
+    c1["StatusEditor.tsx:45"] --> c2[("custom_conditions")] --> c3["useHomebrewSync :82, :84"]
     c3 --> c4["StatusMechanics"] --> c6["statusRules ruleHelpers.ts:98"]
     c3 --> c5["CustomStatusDurations"] --> c7["statusDuration ruleHelpers.ts:94"]
   end
   subgraph L7["Weather / terrain / room"]
-    e1["EnvironmentForge.tsx:49"] --> e2[("custom_environments")] --> e3["useHomebrewSync :93-133<br/>routed by type"] --> e4["Weather / Terrain / RoomMechanics"] --> e5["fieldRules CP.ts:44<br/>residuals.ts:131, :137"]
+    e1["FieldEditor.tsx:49"] --> e2[("custom_environments")] --> e3["useHomebrewSync :93-133<br/>routed by type"] --> e4["Weather / Terrain / RoomMechanics"] --> e5["fieldRules CP.ts:44<br/>residuals.ts:131, :137"]
   end
   subgraph L8["Hazard"]
-    h1["EnvironmentForge (hazards)"] --> h2[("custom_hazards")] --> h3["useHomebrewSync :86"] --> h4["HazardMechanics"] --> h5["TurnShared.ts:600<br/>on switch-in"]
+    h1["FieldEditor (hazards)"] --> h2[("custom_hazards")] --> h3["useHomebrewSync :86"] --> h4["HazardMechanics"] --> h5["TurnShared.ts:600<br/>on switch-in"]
   end
   subgraph L9["Side condition"]
-    d1["EnvironmentForge (side_conditions)"] --> d2[("custom_side_conditions")] --> d3["useHomebrewSync :85"] --> d4["SideConditionMechanics"] --> d5["sideConditionRules fields.ts:646<br/>TurnShared.ts:616, residuals.ts:241"]
+    d1["FieldEditor (side_conditions)"] --> d2[("custom_side_conditions")] --> d3["useHomebrewSync :85"] --> d4["SideConditionMechanics"] --> d5["sideConditionRules fields.ts:646<br/>TurnShared.ts:616, residuals.ts:241"]
   end
   subgraph L10["Trainer skill"]
-    k1["TrainerSkillTree.tsx:41"] --> k2[("custom_skills")] --> k3["useHomebrewSync :89"] --> k4["TrainerSkillMechanics"] --> k6["perkRules CP.ts:41<br/>turnState.ts:99, residuals.ts:124"]
+    k1["TrainerSkillEditor.tsx:41"] --> k2[("custom_skills")] --> k3["useHomebrewSync :89"] --> k4["TrainerSkillMechanics"] --> k6["perkRules CP.ts:41<br/>turnState.ts:99, residuals.ts:124"]
     k5["trainer.active_perks<br/>NO UI WRITES IT"] -.-> k7["combatant.active_perks<br/>battleSetup.ts:144"] -.-> k6
   end

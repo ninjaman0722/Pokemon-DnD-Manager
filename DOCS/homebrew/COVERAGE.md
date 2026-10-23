@@ -7,7 +7,7 @@ How the test columns were filled:
 - **Homebrew test**: a test that drives a DM-built copy, or the homebrew load path.
 
 Both were found by grepping `src/**/__tests__` for the capability ids, the field names and `homebrew` / `custom` in test
-names. Paths are relative to `src/`, and `:N` is the line of the `it(`. "editor only" means a forge test checks the saved
+names. Paths are relative to `src/`, and `:N` is the line of the `it(`. "editor only" means an editor test checks the saved
 document, not the engine. **none** means no test was found.
 
 Two caveats apply to almost every "homebrew test" cell:
@@ -35,48 +35,48 @@ Two caveats apply to almost every "homebrew test" cell:
 | Species | catch rate | y (`Step2Biology.tsx:188`) | **n**: not copied to the instance; `CatchAssistantModal.tsx:68` falls back to `catch_dc_base` | `Catching.test.ts` | none |
 | Species | tabletop grid speeds, size class | y | n (tabletop only) | n/a | n/a |
 | Species | `forms[]` | removed (GAPS B5: was never edited or read) | n | n/a | n/a |
-| Ability | rules (all events) | y (`AbilityForge.tsx:163`) | y (`triggers.ts:37`) | `engine/__tests__/Abilities*.test.ts`, `Wave4Abilities.test.ts`… | `homebrewParity.test.ts:314-357` (one rule path), `HomebrewProperties.test.ts` |
-| Ability | battle-log overrides (`custom_logs`) | y (`AbilityForge.tsx:222-247`) | y | n/a | `HomebrewProperties.test.ts:763-845` |
+| Ability | rules (all events) | y (`AbilityEditor.tsx:163`) | y (`triggers.ts:37`) | `engine/__tests__/Abilities*.test.ts`, `Wave4Abilities.test.ts`… | `homebrewParity.test.ts:314-357` (one rule path), `HomebrewProperties.test.ts` |
+| Ability | battle-log overrides (`custom_logs`) | y (`AbilityEditor.tsx:222-247`) | y | n/a | `HomebrewProperties.test.ts:763-845` |
 | Ability | breakable / `mold_breaker_immune` | via a rule | y (`isBreakableAbility`) | `MoldBreaker.test.ts` | `homebrewParity.test.ts:139` |
-| Ability | description text | y (`description`) | **n**: `fetchAbilityData` returns `effect_text` (`pokemon.ts:17`), which the forge never writes | n/a | none |
-| Move | type / category / power / accuracy / PP | y (`MoveForge.tsx:230-293`) | y (`moves.ts:39-44`) | `ShowdownMoveData.test.ts` | `utils/__tests__/pokeApi.test.ts:136`; about 38 engine files build `custom: true` moves |
-| Move | custom type | **n**: the type list is the 18 official types plus a fake "Cosmic (Example)" (`MoveForge.tsx:236-239`) | y | n/a | none |
+| Ability | description text | y (`description`) | **n**: `fetchAbilityData` returns `effect_text` (`pokemon.ts:17`), which the editor never writes | n/a | none |
+| Move | type / category / power / accuracy / PP | y (`MoveEditor.tsx:230-293`) | y (`moves.ts:39-44`) | `ShowdownMoveData.test.ts` | `utils/__tests__/pokeApi.test.ts:136`; about 38 engine files build `custom: true` moves |
+| Move | custom type | **n**: the type list is the 18 official types plus a fake "Cosmic (Example)" (`MoveEditor.tsx:236-239`) | y | n/a | none |
 | Move | priority | y | y | `turnOrder.test.ts` | `homebrewParity.test.ts:116` |
-| Move | flags (27 incl. moveGroups) | y (`MoveForge.tsx:74-101`) | y (`moveHasFlag`) | `ShowdownMoveData.test.ts` | `homebrewParity.test.ts:467`; 28 files use custom flags |
-| Move | critRatio / willCrit / breaksProtect / stallingMove / Protect preset | y (`:327-357`) | y | `homebrewParity.test.ts:435` | `homebrewParity.test.ts:435-466`; editor `MoveForge.test.tsx:62` |
+| Move | flags (27 incl. moveGroups) | y (`MoveEditor.tsx:74-101`) | y (`moveHasFlag`) | `ShowdownMoveData.test.ts` | `homebrewParity.test.ts:467`; 28 files use custom flags |
+| Move | critRatio / willCrit / breaksProtect / stallingMove / Protect preset | y (`:327-357`) | y | `homebrewParity.test.ts:435` | `homebrewParity.test.ts:435-466`; editor `MoveEditor.test.tsx:62` |
 | Move | rules (on_attack_hit / on_after_move / on_try_hit / passive) | y (`:425`) | y (`RuleEvaluator.ts:458`, `hitSteps.ts:399`, `damageModifiers.ts:323`) | `MoveMechanics.test.ts`, `ShowdownMoveRules.test.ts` | `CampaignHomebrewIntegration.test.ts:134`; homebrewParity 3.3/3.8 blocks |
 | Move | target (spread / self / ally / field) | **n** (homebrew moves get `'selected-pokemon'`, `moves.ts:48`) | y (`getTargetOptions`) | `ShowdownMoveData.test.ts` | none |
 | Move | tabletop range / AoE | y (`:361-422`) | only `range_type: 'self'` (`priorityCrit.ts:66`) | n/a | none |
 | Move | synced into `MoveMechanics` as well as `moves_details` | n/a | **double-read** for one-word names (GAPS 2) | n/a | none |
-| Held item | rules | y (`ItemForge.tsx:189`) | y (`triggers.ts:69`), **only when the name is one word** (GAPS 1) | `HeldItems.test.ts`, `HeldItemsBacklog.test.ts`, `Wave6HeldItems.test.ts` | `Wave6HeldItems.test.ts:85-304` (through `custom_held_item`, which production never sets) |
+| Held item | rules | y (`ItemEditor.tsx:189`) | y (`triggers.ts:69`), **only when the name is one word** (GAPS 1) | `HeldItems.test.ts`, `HeldItemsBacklog.test.ts`, `Wave6HeldItems.test.ts` | `Wave6HeldItems.test.ts:85-304` (through `custom_held_item`, which production never sets) |
 | Bag item | on_bag_use (incl. `chosen_move`, revive) | y | y (`bagItems.ts:18-78`) | `BagItems.test.ts:61` | `BagItems.test.ts:134, :144`; `components/organisms/battle/__tests__/BagPanel.test.tsx` |
 | Bag item | offered on the player's page | n/a | **n**: `TrainerActionTabs.tsx:157` reads `ItemMechanics`, which only the DM page syncs | n/a | none |
-| Poké Ball | on_catch_attempt (multiplier / auto / modifier / situations) | y (`BallCatchFields.tsx`, rule builder) | y (`catching.ts:24-75`) | `Catching.test.ts:12` | `Catching.test.ts:44, :142`; editor `ItemForge.test.tsx:24` |
-| Item | category / pocket, sprite, text | y | UI only | n/a | editor `ItemForge.test.tsx:35` |
-| Item | "Static math modifiers" (`modifiers.stat_target/multiplier`) | y (`ItemForge.tsx:161-187`) | **n** (no reader) | n/a | none |
+| Poké Ball | on_catch_attempt (multiplier / auto / modifier / situations) | y (`BallCatchFields.tsx`, rule builder) | y (`catching.ts:24-75`) | `Catching.test.ts:12` | `Catching.test.ts:44, :142`; editor `ItemEditor.test.tsx:24` |
+| Item | category / pocket, sprite, text | y | UI only | n/a | editor `ItemEditor.test.tsx:35` |
+| Item | "Static math modifiers" (`modifiers.stat_target/multiplier`) | y (`ItemEditor.tsx:161-187`) | **n** (no reader) | n/a | none |
 | Item | Mega Stone (via the species transformation's `item`) | indirect | y (`transformations.ts:137-145`) | `MegaEvolution.test.ts` | `MegaEvolution.test.ts:142` |
 | Item | Fling power, berry flag, cannot-be-removed | **n** | y (homebrew value, else PS) | `Wave6*`, `KlutzEmbargo.test.ts` | none |
-| Type | defensive matchups | y (official 18 only, `TypeForge.tsx:75`) | y (`TypeDictionary.ts:80-104`) | `TypeDictionary.test.ts` | `CampaignHomebrewIntegration.test.ts:30` |
+| Type | defensive matchups | y (official 18 only, `TypeEditor.tsx:75`) | y (`TypeDictionary.ts:80-104`) | `TypeDictionary.test.ts` | `CampaignHomebrewIntegration.test.ts:30` |
 | Type | offensive matchups | y | y | `TypeDictionary.test.ts` | `CampaignHomebrewIntegration.test.ts:174` |
 | Type | custom ↔ custom matchups | **n** | y | n/a | none |
-| Type | status immunities | y (5 majors, `TypeForge.tsx:15`) | y (`immunity.ts:330`) | `homebrewParity.test.ts:180` | `homebrewParity.test.ts:180, :187` |
+| Type | status immunities | y (5 majors, `TypeEditor.tsx:15`) | y (`immunity.ts:330`) | `homebrewParity.test.ts:180` | `homebrewParity.test.ts:180, :187` |
 | Type | colour | y | UI (`TurnResolutionModal.tsx:66`, Compendium) | n/a | `components/.../CompendiumTypeColours.test.tsx` |
-| Status | rules | y (`ConditionClinic.tsx:167`) | y (`statusRules`) | `StatusConditions.test.ts`, `Sleep.test.ts`, `Confusion.test.ts` | `homebrewParity.test.ts:397` (Thorn Shield), `:588` (Sharpened) |
-| Status | duration panel (turns, rolled range, before_move, ends_with_source, ends_on_own_move, ends_after_move) | y (`StatusDurationFields.tsx:11-16`) | y (`statusDuration`) | `Sleep.test.ts`, `Confusion.test.ts`, `Wave6Volatiles*.test.ts` | `HomebrewFieldAndDurations.test.ts:18, :30`; editor `ConditionClinic.test.tsx:17` |
+| Status | rules | y (`StatusEditor.tsx:167`) | y (`statusRules`) | `StatusConditions.test.ts`, `Sleep.test.ts`, `Confusion.test.ts` | `homebrewParity.test.ts:397` (Thorn Shield), `:588` (Sharpened) |
+| Status | duration panel (turns, rolled range, before_move, ends_with_source, ends_on_own_move, ends_after_move) | y (`StatusDurationFields.tsx:11-16`) | y (`statusDuration`) | `Sleep.test.ts`, `Confusion.test.ts`, `Wave6Volatiles*.test.ts` | `HomebrewFieldAndDurations.test.ts:18, :30`; editor `StatusEditor.test.tsx:17` |
 | Status | other StatusDurations fields (needs_status, end_status, removes_type, needs_airborne, max_layers, layer_boosts, values, if_acted, if_pending, last_move) | **n** | y | `Wave5*.test.ts`, `Wave7Lows*.test.ts` | none |
-| Status | Volatile checkbox (`is_volatile`) | y (`ConditionClinic.tsx:20`) | **n**: `RuleEvaluator.ts:104` uses the fixed `VOLATILE_STATUS_IDS` (`ruleHelpers.ts:108`) | n/a | none |
+| Status | Volatile checkbox (`is_volatile`) | y (`StatusEditor.tsx:20`) | **n**: `RuleEvaluator.ts:104` uses the fixed `VOLATILE_STATUS_IDS` (`ruleHelpers.ts:108`) | n/a | none |
 | Status | abbreviation, colour, cure text, catch DC modifier | y | **n** (nothing outside the editor reads them) | n/a | none |
 | Weather / terrain | rules | y | y (`fieldRules`, `residuals.ts:131, :137`) | `WeatherTerrainDamage.test.ts`, `PsychicTerrain.test.ts` | `CampaignHomebrewIntegration.test.ts:46, :90` |
 | Weather | counts_as | via a rule | y (`weatherRuleChain`) | `homebrewParity.test.ts:68` | `homebrewParity.test.ts:68` |
-| Weather / terrain / room | Duration field | y (`EnvironmentForge.tsx:98-102`) | **n** (the setter's `duration` param, default 5, `actions/field.ts:54`; DM controls set no counter, `DMBattlePage.tsx:320`) | `FieldDuration.test.ts` | none |
+| Weather / terrain / room | Duration field | y (`FieldEditor.tsx:98-102`) | **n** (the setter's `duration` param, default 5, `actions/field.ts:54`; DM controls set no counter, `DMBattlePage.tsx:320`) | `FieldDuration.test.ts` | none |
 | Room | rules | y | passive only (no room `on_turn_end`) | `CampaignHomebrewIntegration.test.ts:290, :320, :345` (official rooms) | none |
 | Weather / terrain / room | an override of an official entry is restored on removal | n/a | **n** (`useHomebrewSync.ts:107, :131` delete the key) | n/a | `useHomebrewSync.test.ts:127` (routing only) |
 | Hazard | on_enter_field rules, layers via add_hazard | y | y (`TurnShared.ts:600`) | `Hazards.test.ts` | `Hazards.test.ts:66` |
-| Side condition | rules (passive, on_turn_end, on_enter_field slot) | y | y | `StallAndTailwind.test.ts`, `Wave5*.test.ts` | `HomebrewFieldAndDurations.test.ts:37`; `homebrewParity.test.ts:414`; editor `EnvironmentForge.test.tsx:53` |
+| Side condition | rules (passive, on_turn_end, on_enter_field slot) | y | y | `StallAndTailwind.test.ts`, `Wave5*.test.ts` | `HomebrewFieldAndDurations.test.ts:37`; `homebrewParity.test.ts:414`; editor `FieldEditor.test.tsx:53` |
 | Side condition | in the rule-builder pickers | **n** (`useDynamicList.ts:8` has no source; free text) | n/a | n/a | none |
-| Trainer skill | rules | y (`TrainerSkillTree.tsx:117`) | y via `active_perks` | n/a (no official skills) | `CampaignHomebrewIntegration.test.ts:194` (slug key `'rallying-cry'`; production keys `'rallying cry'`) |
+| Trainer skill | rules | y (`TrainerSkillEditor.tsx:117`) | y via `active_perks` | n/a (no official skills) | `CampaignHomebrewIntegration.test.ts:194` (slug key `'rallying-cry'`; production keys `'rallying cry'`) |
 | Trainer skill | assign a skill to a trainer | **n** (nothing writes `active_perks`) | y (`battleSetup.ts:144`) | n/a | `battleSetup.test.ts` copies the field |
-| Trainer skill | skill kind (aura / action / passive), requirements | y | **n** (every kind runs as an aura) | n/a | editor only: `ConditionClinic.test.tsx:40` |
+| Trainer skill | skill kind (aura / action / passive), requirements | y | **n** (every kind runs as an aura) | n/a | editor only: `StatusEditor.test.tsx:40` |
 | Sync | registries, rename, cleanup | n/a | y | n/a | `hooks/__tests__/useHomebrewSync.test.ts:41, :114, :127` |
 | Rule builder pickers | dynamic lists | n/a | n/a | n/a | `hooks/__tests__/useDynamicList.test.ts` |
 
@@ -323,7 +323,7 @@ Groups: engine-read passive 133, property (propertyActions.ts) 37, handler: acti
 | `multi_hit_move` | engine-read passive | moves 31 | 4: engine/MoveMechanics.test.ts | engine/homebrewParity.test.ts (double-kick) |
 | `multi_accuracy` | engine-read passive | moves 3 | 1: engine/MoveConditions.test.ts | engine/MoveConditions.test.ts (triple-kick) |
 | `charge_move` | engine-read passive | moves 16 | 1: engine/MoveConditions.test.ts | engine/Wave5Leftovers.test.ts (solar-beam) |
-| `recharge_move` | engine-read passive | moves 10 | **none** | pages/homebrew/MoveForge.test.tsx (hyper-beam) |
+| `recharge_move` | engine-read passive | moves 10 | **none** | pages/homebrew/__tests__/MoveEditor.test.tsx (hyper-beam) |
 | `ohko_move` | engine-read passive | moves 4 | 1: engine/Accuracy.test.ts | engine/SturdyFocusSash.test.ts (fissure) |
 | `fixed_damage_move` | engine-read passive | moves 12 | 4: engine/FinalGambit.test.ts | engine/MoveConditions.test.ts (counter) |
 | `self_destruct_move` | engine-read passive | moves 7 | 2: engine/FinalGambit.test.ts | engine/AbilitiesBatch1.test.ts (self-destruct) |

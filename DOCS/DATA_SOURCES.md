@@ -36,7 +36,7 @@ The engine resolves turns synchronously, so PokéAPI data it needs is loaded bef
 | Ultra Beast / Paradox tags | pokedex.ts `hasSpeciesTag` | PS tags, instance `tags` first | n (PokéAPI has only is_legendary / is_mythical) | kept PS |
 | Not fully evolved (Eviolite) | pokedex.ts `isNfe` | instance `nfe` (homebrew), else PS `nfe` | no field (derivable from evolution-chain) | kept PS; open question for Kendon below |
 | Type chart | TypeDictionary.ts (hardcoded) | hardcoded | y (`damage_relations`) | kept (static and needed synchronously); check:ps-data now compares it with PokéAPI: 0 differences |
-| Move Forge defaults for a homebrew copy of an official move | MoveForge.tsx (flags, critRatio, willCrit, stallingMove, breaksProtect) | PS | n (flags), partly (crit) | kept PS |
+| Move editor defaults for a homebrew copy of an official move | MoveEditor.tsx (flags, critRatio, willCrit, stallingMove, breaksProtect) | PS | n (flags), partly (crit) | kept PS |
 
 ## Open questions for Kendon
 

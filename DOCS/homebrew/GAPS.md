@@ -15,9 +15,9 @@ traced by reading the code. Tiers:
 | 1 | A | A homebrew held item whose name has a space does nothing in battle | `useHomebrewSync.ts:56` vs `triggers.ts:51`, `AddPokemonModal.tsx:510`, `useInventory.ts:107` |
 | 2 | A | Homebrew move passives apply twice when the name is one word or copies an official move | `useHomebrewSync.ts:87` + `damageModifiers.ts:323` |
 | 3 | A | Deleting or changing an override of official weather / terrain / room breaks the official one for the session | `useHomebrewSync.ts:107-115, :131` |
-| 4 | A | Condition Clinic's "Volatile" box is ignored: custom volatiles act as major statuses and survive switching | `RuleEvaluator.ts:104`, `conditions.ts:236`, `turnActions.ts:221` |
+| 4 | A | Status editor's "Volatile" box is ignored: custom volatiles act as major statuses and survive switching | `RuleEvaluator.ts:104`, `conditions.ts:236`, `turnActions.ts:221` |
 | 5 | B | Trainer skills cannot be given to a trainer, and the skill kind is ignored (Kendon's known gap) | `useTrainerManager.ts:120`, `battleSetup.ts:144` |
-| 6 | B | Custom types can't be picked for a move, and can't be matched against other custom types | `MoveForge.tsx:236-239`, `TypeForge.tsx:10, :75` |
+| 6 | B | Custom types can't be picked for a move, and can't be matched against other custom types | `MoveEditor.tsx:236-239`, `TypeEditor.tsx:10, :75` |
 | 7 | B | Homebrew moves can't target anything but one Pokémon (no spread, ally, self or field target) | `utils/pokeApi/moves.ts:48` |
 | 8 | B | The rule builder offers every event to every entity, but most events are read only for abilities; `on_healing` is never read | `DynamicRuleBuilder.tsx:339-361`, HOMEBREW_MAP hook diagram |
 | 9 | C | Editor fields the engine ignores: item stat modifiers, environment duration, species catch rate, ability description, status abbreviation / colour / catch DC (**FIXED** 759f213, 1bc4fbb; skill fields wait for B1) | see C1 |
@@ -80,7 +80,7 @@ traced by reading the code. Tiers:
   volatile clears on switch-out and lets a burn land; an unticked campaign condition is the one major status. Test:
   `HomebrewE2E.test.ts` A4.
 - **What happens:** `newStatusEntry` sets `is_volatile` only from the fixed id list (`RuleEvaluator.ts:104`,
-  `ruleHelpers.ts:108`). The Condition Clinic's `is_volatile` (`ConditionClinic.tsx:20`) is never read.
+  `ruleHelpers.ts:108`). The Status editor's `is_volatile` (`StatusEditor.tsx:20`) is never read.
 - **Result:** a homebrew "Frightened" marked Volatile:
   - counts as the Pokémon's major status (`check_status` Any Status, `conditions.ts:236`), so burn and sleep then fail;
   - is not cleared on switch-out (`turnActions.ts:221`);
@@ -91,11 +91,11 @@ traced by reading the code. Tiers:
   as major.
 
 ### A5. Player-side pages don't see campaign rules
-- **FIXED e756224:** TrainerBattlePage and the Bestiary catch simulator (Step2Biology) mount `useHomebrewSync`. Test:
+- **FIXED e756224:** TrainerBattlePage and the Pokémon editor's catch simulator (Step2Biology) mount `useHomebrewSync`. Test:
   `TrainerBattlePage.test.tsx` (a campaign bag item in the player's Bag).
 - **What happens:** only `DMBattlePage` mounts `useHomebrewSync` (`DMBattlePage.tsx:63`). On `TrainerBattlePage` the Bag
   tab offers only items `isBagItem` finds in `ItemMechanics` (`TrainerActionTabs.tsx:157`), so **campaign bag items never
-  appear for players**. The Bestiary catch simulator (`Step2Biology.tsx:31`) also lists no campaign balls.
+  appear for players**. The Pokémon editor's catch simulator (`Step2Biology.tsx:31`) also lists no campaign balls.
 - **Fix:** mount `useHomebrewSync(campaignId)` in TrainerBattlePage, and in HomebrewEngine for the simulator. Both are
   read-only.
 - **Test:** `pages/__tests__/TrainerBattlePage.test.tsx`: a campaign item with `on_bag_use` is listed in the Bag tab.
@@ -112,7 +112,7 @@ traced by reading the code. Tiers:
 
 **What's missing:**
 1. Nothing writes `active_perks` (only `useTrainerManager.ts:120` sets `[]`), so no skill can be equipped.
-2. The skill kind (aura / action / passive, `TrainerSkillTree.tsx:24-28`) is ignored: every skill runs as an aura on each
+2. The skill kind (aura / action / passive, `TrainerSkillEditor.tsx:24-28`) is ignored: every skill runs as an aura on each
    of the trainer's active Pokémon, even "Narrative passive".
 3. `requirements` is free text.
 4. There is no trainer-level context: no `[trainer.*]` tokens, and no "once per battle" or "trainer action" use.
@@ -149,28 +149,28 @@ traced by reading the code. Tiers:
   - A rules test for the `active_perks` write.
 
 ### B2. Custom types are second-class
-- **FIXED b771382:** Move Forge lists campaign types (no "Cosmic (Example)"); Type Forge matchups list official +
+- **FIXED b771382:** Move editor lists campaign types (no "Cosmic (Example)"); Type editor matchups list official +
   campaign types and immunities list every status; `getTypeMultiplier` compares through `registryKey`. Tests:
   `CustomTypes.test.tsx`, `HomebrewE2E.test.ts` B2.
 - **What happens:**
-  - Move Forge lists the 18 official types plus a hardcoded placeholder "Cosmic (Example)" (`MoveForge.tsx:19-22,
+  - Move editor lists the 18 official types plus a hardcoded placeholder "Cosmic (Example)" (`MoveEditor.tsx:19-22,
     :236-239`). A DM cannot give a move a custom type, except by editing data.
-  - Type Forge matchups list only the official 18 (`TypeForge.tsx:10, :75`), so custom↔custom matchups are impossible.
-  - Its status immunities are 5 hardcoded majors (`TypeForge.tsx:15`): no "immune to confusion" or to a custom status.
+  - Type editor matchups list only the official 18 (`TypeEditor.tsx:10, :75`), so custom↔custom matchups are impossible.
+  - Its status immunities are 5 hardcoded majors (`TypeEditor.tsx:15`): no "immune to confusion" or to a custom status.
 - **Fix:** feed all three from `useDynamicList('type' | 'status', campaignId)`, which already merges custom names
   (`useDynamicList.ts:62-63`).
-- **Test:** a MoveForge test that a campaign type appears and saves; a TypeForge test that toggling a custom type writes
+- **Test:** a MoveEditor test that a campaign type appears and saves; a TypeEditor test that toggling a custom type writes
   it; an engine test for a custom type vs a custom type (×2).
 
 ### B3. Homebrew moves can't change their target
-- **FIXED b9a1be7:** Move Forge has a Target select (PokéAPI target ids, saved as `target`); the tabletop panel is
-  labelled tabletop only. Tests: `MoveForge.test.tsx` target, `HomebrewE2E.test.ts` B3 (spread x0.75).
-- **What happens:** `fetchMoveData` gives homebrew moves `customMove.target || 'selected-pokemon'` (`moves.ts:48`), but Move
-  Forge has no target field. The range / AoE fields are tabletop only; the engine reads only `range_type: 'self'`
+- **FIXED b9a1be7:** Move editor has a Target select (PokéAPI target ids, saved as `target`); the tabletop panel is
+  labelled tabletop only. Tests: `MoveEditor.test.tsx` target, `HomebrewE2E.test.ts` B3 (spread x0.75).
+- **What happens:** `fetchMoveData` gives homebrew moves `customMove.target || 'selected-pokemon'` (`moves.ts:48`), but the Move
+  editor had no target field. The range / AoE fields are tabletop only; the engine reads only `range_type: 'self'`
   (`priorityCrit.ts:66`).
 - **Result:** no homebrew Earthquake (spread, 0.75), Helping Hand (ally) or Swords Dance-like self move. A self move can
   still be faked with `target: self` actions.
-- **Fix:** a Target select in Move Forge with PokéAPI's target ids (`getTargetOptions` reads them).
+- **Fix:** a Target select in Move editor with PokéAPI's target ids (`getTargetOptions` reads them).
 - **Test:** a homebrew `all-other-pokemon` move hits both foes and the ally, each at 0.75 (`calcMove.spreadHit`), in
   doubles, like Earthquake.
 
@@ -200,7 +200,7 @@ traced by reading the code. Tiers:
   `values`, `replace_with` and `cancels` stay data-only. Tests: `StatusDurationFields.test.tsx`; `HomebrewE2E.test.ts` B5
   (a homebrew "Drowsy", end_status Asleep, matches Yawn turn for turn; needs_status fails on a statused or Insomnia
   target, as PS yawn.onTryHit).
-- **StatusDurations fields** with no Condition Clinic field: needs_status, end_status / end_faint / tick_text (Yawn, Perish
+- **StatusDurations fields** with no Status editor field: needs_status, end_status / end_faint / tick_text (Yawn, Perish
   Song), removes_type (Roost), needs_airborne, max_layers / layer_boosts (Stockpile), values, if_acted / if_pending,
   last_move. Add them to `StatusDurationFields` (a "More" fold). Test: a homebrew "Drowsy" with end_status Sleep works like
   Yawn.
@@ -210,8 +210,8 @@ traced by reading the code. Tiers:
   with no new reader; an official copy starts from PS's values. `evolution_item` travels with the inventory record
   (fetchItemData) and makes `applyPokemonItemEffect` record the use for the 'item' evolution condition. The dead
   `held_item.fling_power` read in formula.ts is gone. Tests: `HomebrewE2E.test.ts` B5 items (flung for 90 = 41, as
-  Grip Claw), `ItemForge.test.tsx` battle data.
-- **Item fields** with no Item Forge field: Fling power / effect, berry flag, cannot-be-removed (`takeLocked`), evolution
+  Grip Claw), `ItemEditor.test.tsx` battle data.
+- **Item fields** with no Item editor field: Fling power / effect, berry flag, cannot-be-removed (`takeLocked`), evolution
   item. Test: a homebrew item flung for 90.
 - **Form changes: FIXED 3e738b0.** `engine/formTargets.ts formChangeTargets` walks the ability, held item, moves
   (`moveOwnRules`) and status rules (`statusesInPlay`: the statuses combatants have, plus every status an apply_status in
@@ -234,10 +234,10 @@ traced by reading the code. Tiers:
 ## C: editor data ignored, references that break quietly
 
 ### C1. Editor fields the engine ignores
-- **PARTLY FIXED 759f213:** Item Forge stat modifier -> passive `multiply_stat` at sync; species `catch_rate` copied onto
-  new Pokémon; ability `description` -> `effect_text`; Environment Forge's Duration field removed (the setter's Turns
+- **PARTLY FIXED 759f213:** Item editor stat modifier -> passive `multiply_stat` at sync; species `catch_rate` copied onto
+  new Pokémon; ability `description` -> `effect_text`; Field editor's Duration field removed (the setter's Turns
   decides, as PS). Skill fields: B1. Move tabletop fields: labelled tabletop only (B3).
-- **FIXED 1bc4fbb:** Condition Clinic's abbreviation, colour, cure text and catch DC modifier sync into
+- **FIXED 1bc4fbb:** Status editor's abbreviation, colour, cure text and catch DC modifier sync into
   `CustomStatusDisplay` (`homebrewSync.ts` toStatusDisplay; colour must be a hex colour). StatusTag takes `abbreviation` /
   `color` props, which every caller fills from `utils/statusTag.ts statusTagProps` (the atom has no registry access).
   `catch_dc_modifier` -> `catchFormula.ts statusDcModifier` (CatchAssistantModal sums the Pokémon's conditions; shown as a
@@ -245,22 +245,22 @@ traced by reading the code. Tiers:
   campaign's conditions too (cure, catch modifier, pill). A saved copy of an official status adds no catch modifier and
   keeps the official colour unless the DM sets them. Pills read the registry, so they show the custom look only on pages
   that mount useHomebrewSync (the battle pages, the catch simulator). Test: `HomebrewStatusDisplay.test.tsx`.
-- **Also FIXED ee908f9:** the Environment Forge was listed twice (World tab and Rulebook sub-tab); it is
-  now only in World.
+- **Also FIXED ee908f9:** the Field editor was listed twice (two tabs); it is now
+  only in its own tab, Field (the tabs are flat since the Pokémon rename).
 | Field | Editor | Reader | Fix and test |
 |---|---|---|---|
-| `modifiers.stat_target / multiplier` ("Static math modifiers… passively applied") | `ItemForge.tsx:161-187` | none | Remove the panel, or convert it on save to a passive `multiply_stat` rule. Test: a saved ×1.5 Attack item raises Attack. |
-| Environment `duration` | `EnvironmentForge.tsx:98-102` | none (setters use their `duration` param, `actions/field.ts:54`; DM controls set no counter, `DMBattlePage.tsx:320`) | Use the entry's `duration` as the default in `setFieldEffect` and in the DM controls. Test: a homebrew 3-turn weather set by the DM ends after 3. |
+| `modifiers.stat_target / multiplier` ("Static math modifiers… passively applied") | `ItemEditor.tsx:161-187` | none | Remove the panel, or convert it on save to a passive `multiply_stat` rule. Test: a saved ×1.5 Attack item raises Attack. |
+| Environment `duration` | `FieldEditor.tsx:98-102` | none (setters use their `duration` param, `actions/field.ts:54`; DM controls set no counter, `DMBattlePage.tsx:320`) | Use the entry's `duration` as the default in `setFieldEffect` and in the DM controls. Test: a homebrew 3-turn weather set by the DM ends after 3. |
 | Species `catch_rate` | `Step2Biology.tsx:188` | not copied onto the instance (`pokemon.ts:203-245`); `CatchAssistantModal.tsx:68` falls back | Copy `catch_rate` in `fetchPokemonData`. Test: a homebrew species' rate reaches `ballCatch` / the DC. |
-| Ability `description` | `AbilityForge.tsx:150-157` | `fetchAbilityData` returns `customAbility.effect_text` (`pokemon.ts:17`) | Read `effect_text ?? description`. Test in `pokeApi.test.ts`. |
-| Status `abbreviation`, `color_hex`, `cure_condition`, `catch_dc_modifier` | `ConditionClinic.tsx:15-25` | none outside the editor | `StatusTag` should show abbreviation and colour; feed `catch_dc_modifier` into `utils/catchFormula.ts`. Test each. |
-| Skill `type`, `requirements` | `TrainerSkillTree.tsx:14-28` | none | See B1. |
-| Move `tabletop_mechanics` (range, AoE) | `MoveForge.tsx:361-422` | only `range_type: 'self'` | See B3. Label the rest "tabletop only". |
+| Ability `description` | `AbilityEditor.tsx:150-157` | `fetchAbilityData` returns `customAbility.effect_text` (`pokemon.ts:17`) | Read `effect_text ?? description`. Test in `pokeApi.test.ts`. |
+| Status `abbreviation`, `color_hex`, `cure_condition`, `catch_dc_modifier` | `StatusEditor.tsx:15-25` | none outside the editor | `StatusTag` should show abbreviation and colour; feed `catch_dc_modifier` into `utils/catchFormula.ts`. Test each. |
+| Skill `type`, `requirements` | `TrainerSkillEditor.tsx:14-28` | none | See B1. |
+| Move `tabletop_mechanics` (range, AoE) | `MoveEditor.tsx:361-422` | only `range_type: 'self'` | See B3. Label the rest "tabletop only". |
 
 ### C2. No reference checks; renames fork
 - **What happens:** every reference is a name string, and nothing checks it (HOMEBREW_MAP §4). `saveCustom` derives the
   docId from the **name** and overwrites `id` (`db.ts:199-200`). So renaming any entry writes a new doc and leaves the old
-  one, even in the Ability Forge, which tells the DM the "ID is locked" (`AbilityForge.tsx:134-141`).
+  one, even in the Ability editor, which tells the DM the "ID is locked" (`AbilityEditor.tsx:134-141`).
 - **When an entry is deleted:**
   - ability: no effect, silently (`triggers.ts:40`);
   - type: neutral, with a console warning (`TypeDictionary.ts:62-66`);
@@ -311,8 +311,8 @@ traced by reading the code. Tiers:
   - rooms;
   - species evolutions / pre_evolution / learnset / catch rate / weight;
   - the trainer-skill production path.
-- **Editor round-trips never asserted against the engine** (forge tests stop at `saveCustom`): every forge. The lightest fix
-  is one test per forge that feeds the saved document into the registry shape `useHomebrewSync` builds and runs one rule.
+- **Editor round-trips never asserted against the engine** (editor tests stop at `saveCustom`): every editor. The lightest fix
+  is one test per editor that feeds the saved document into the registry shape `useHomebrewSync` builds and runs one rule.
 
 ## Current vs target (TARGET.md Part 1)
 
