@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { saveCustom, getCustomList, deleteCustom } from '../firebase/db';
+import { saveCustom, getCustomList, deleteCustom, getReferenceSources } from '../firebase/db';
+import { findReferences, deleteMessage } from '../utils/references';
 import { showAlert, showConfirm } from '../store/zustand/useDialogStore';
 import { slugify, isHomebrewId } from '../utils/slug';
 import { registryKey } from '../engine/data/registry';
@@ -140,7 +141,9 @@ export function useHomebrewWorkspace<T extends { id: string; name: string }>(opt
 
   const remove = async (docId: string, name: string) => {
     if (!campaignId) return;
-    if (!await showConfirm(`Delete ${noun} "${name}"? This cannot be undone.`, { title: `Delete ${noun}`, confirmText: 'Delete', isDangerous: true })) return;
+    // "Used by" first (GAPS C2): what refers to this entry goes inert, so the DM decides knowing it
+    const usedBy = findReferences(docId, await getReferenceSources(campaignId).catch(() => ({ custom: {}, pokemon: [], trainers: [] })));
+    if (!await showConfirm(deleteMessage(noun, name, usedBy), { title: `Delete ${noun}`, confirmText: usedBy.length ? 'Delete anyway' : 'Delete', isDangerous: true })) return;
     try {
       await deleteCustom(campaignId, kind, docId);
       refresh();

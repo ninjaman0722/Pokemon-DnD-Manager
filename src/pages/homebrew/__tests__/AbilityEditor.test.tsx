@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { saveCustom } from '../../../firebase/db';
+import { saveCustom, deleteCustom } from '../../../firebase/db';
 import { useDialogStore } from '../../../store/zustand/useDialogStore';
 import AbilityEditor from '../AbilityEditor';
 
@@ -24,7 +24,8 @@ const mockSavedAbilities = [
 vi.mock('../../../firebase/db', () => ({
   saveCustom: vi.fn(async () => {}),
   getCustomList: vi.fn(async () => mockSavedAbilities),
-  deleteCustom: vi.fn(async () => {})
+  deleteCustom: vi.fn(async () => {}),
+  getReferenceSources: vi.fn(async () => ({ custom: { pokemon: [{ id: 'hb-sp1', name: 'Voltmouse', abilities: ['hb-custom-levitate'] }] }, pokemon: [], trainers: [] }))
 }));
 
 // Mock DynamicRuleBuilder
@@ -104,5 +105,18 @@ describe('AbilityEditor Template', () => {
     expect(screen.getByText(/New custom ability \(draft\)/i)).toBeDefined();
     // A duplicate is a new entry: it has no id until saveCustom gives it an 'hb-' one
     expect(screen.queryByText(/ID: hb-custom-levitate/i)).toBeNull();
+  });
+  it('deleting an ability first lists what uses it, and deletes only after confirmation (IDS_PLAN phase 4)', async () => {
+    render(<AbilityEditor campaignId="camp123" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Custom Levitate' }));
+    await waitFor(() => expect(useDialogStore.getState().dialog?.message).toContain('• species Voltmouse'));
+    expect(useDialogStore.getState().dialog?.message).toContain('Missing');
+    useDialogStore.getState().close(false);
+    await new Promise(r => setTimeout(r, 0));
+    expect(deleteCustom).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Custom Levitate' }));
+    await waitFor(() => expect(useDialogStore.getState().dialog?.kind).toBe('confirm'));
+    useDialogStore.getState().close(true);
+    await waitFor(() => expect(deleteCustom).toHaveBeenCalledWith('camp123', 'abilities', 'hb-custom-levitate'));
   });
 });

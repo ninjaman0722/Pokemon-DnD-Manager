@@ -2,6 +2,8 @@ import { collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, getDocs, que
 import { db } from './config';
 import type { PokemonInstance, Trainer, Campaign } from '../schema';
 import { rememberLabels, forgetLabel } from '../utils/slug';
+import type { ReferenceSources } from '../utils/references';
+import { DATA_VERSION } from './migrations/idsMigration';
 
 // --- Campaigns ---
 
@@ -11,7 +13,8 @@ export const createCampaign = async (name: string, dm_id: string) => {
   await setDoc(newDocRef, {
     name,
     dm_id,
-    player_ids: []
+    player_ids: [],
+    data_version: DATA_VERSION // born on ids: no migration to run (DOCS/homebrew/IDS_PLAN.md)
   });
   return newDocRef.id;
 };
@@ -215,6 +218,14 @@ export const getCustomList = async (campaignId: string, kind: CustomKind): Promi
   const list = snap.docs.map(d => d.data());
   rememberLabels(list);
   return list;
+};
+
+/** What can refer to a homebrew entry: the campaign's custom docs, its Pokémon and its trainers (utils/references.ts). */
+export const getReferenceSources = async (campaignId: string): Promise<ReferenceSources> => {
+  const kinds: CustomKind[] = ['pokemon', 'items', 'moves', 'abilities', 'types', 'conditions', 'environments', 'hazards', 'skills', 'side_conditions'];
+  const custom = Object.fromEntries(await Promise.all(kinds.map(async (k) => [k, await getCustomList(campaignId, k)])));
+  const byCampaign = async (name: string) => (await getDocs(query(collection(db, name), where('campaign_id', '==', campaignId)))).docs.map(d => ({ ...d.data(), id: d.id }));
+  return { custom, pokemon: await byCampaign('pokemon_instances'), trainers: await byCampaign('trainers') };
 };
 
 export const deleteCustom = async (campaignId: string, kind: CustomKind, docId: string) => {

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Search, Plus, Edit3, Trash2, Info } from 'lucide-react';
 import PokemonEditor from './PokemonEditor';
-import { getCustomList, deleteCustom } from '../../../firebase/db';
+import { getCustomList, deleteCustom, getReferenceSources } from '../../../firebase/db';
+import { findReferences, deleteMessage } from '../../../utils/references';
 import { clearCustomPokemonCache } from '../../../utils/pokeApi/cache';
 import { Card } from '../../../components/atoms/Card';
 import { Typography } from '../../../components/atoms/Typography';
@@ -34,9 +35,10 @@ export default function PokedexList({ campaignId }: { campaignId: string }) {
 
   const handleDeleteClick = async (pokemon: any) => {
     if (!campaignId) return;
+    const usedBy = findReferences(pokemon.id, await getReferenceSources(campaignId).catch(() => ({ custom: {}, pokemon: [], trainers: [] })));
     const ok = await showConfirm(
-      `Are you sure you want to permanently delete the custom species ${pokemon.name || ''} from this campaign's Pokédex? This action cannot be undone.`,
-      { title: "Delete Custom Species", confirmText: "Delete Species", isDangerous: true },
+      deleteMessage('species', pokemon.name || pokemon.id, usedBy),
+      { title: "Delete Custom Species", confirmText: usedBy.length ? "Delete anyway" : "Delete Species", isDangerous: true },
     );
     if (!ok) return;
     try {
