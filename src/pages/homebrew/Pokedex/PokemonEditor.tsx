@@ -14,7 +14,7 @@ import { showAlert } from '../../../store/zustand/useDialogStore';
 import { TypeBadge } from '../../../components/atoms/TypeBadge';
 import { Tag } from '../../../components/atoms/Tag';
 import { Sprite } from '../../../components/atoms/PokemonSprite';
-import { officialBaseOf } from '../../../engine/officialSpecies';
+import { officialBaseOf, officialSpeciesId } from '../../../engine/officialSpecies';
 
 const VERSION_PRIORITY = [
   'scarlet-violet', 'sword-shield', 'ultra-sun-ultra-moon', 'sun-moon', 
@@ -293,14 +293,15 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
                 // Find parent node
                 const parentNode = findSpeciesParent(evoData.chain, data.name);
                 if (parentNode) {
-                  pre_evolution = parentNode.species.name.charAt(0).toUpperCase() + parentNode.species.name.slice(1);
+                  // species ids (IDS_PLAN): 'lycanroc' -> its default variety 'lycanroc-midday'
+                  pre_evolution = officialSpeciesId(parentNode.species.name) ?? parentNode.species.name;
                 }
                 
                 // Find current node to get next evolutions
                 const currentNode = findSpeciesNode(evoData.chain, data.name);
                 if (currentNode && currentNode.evolves_to) {
                   evolutions = currentNode.evolves_to.map((child: any) => {
-                    const childName = child.species.name.charAt(0).toUpperCase() + child.species.name.slice(1);
+                    const childName = officialSpeciesId(child.species.name) ?? child.species.name;
                     const conditions = parseEvolutionDetails(child.evolution_details);
                     return {
                       target_species: childName,

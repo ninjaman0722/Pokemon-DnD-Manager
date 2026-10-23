@@ -310,28 +310,30 @@ interface EvoTreeNode {
   evolves_to: EvoTreeNode[];
 }
 
-const getRootSpeciesName = async (name: string, campaignId?: string): Promise<string> => {
+const getRootSpeciesName = async (name: string, campaignId?: string, seen = new Set<string>()): Promise<string> => {
   const cleanName = name.toLowerCase().trim();
+  if (seen.has(cleanName)) return name; // a pre_evolution loop saved before the editor refused them
+  seen.add(cleanName);
   if (campaignId) {
     const customList = await getCachedCustomPokemonList(campaignId);
-    const custom = customList.find(p => p.name.toLowerCase() === cleanName);
+    const custom = customList.find(p => p.id === cleanName || p.name.toLowerCase() === cleanName);
     if (custom) {
       if (custom.pre_evolution) {
-        return getRootSpeciesName(custom.pre_evolution, campaignId);
+        return getRootSpeciesName(custom.pre_evolution, campaignId, seen);
       }
-      return custom.name;
+      return custom.id;
     }
   }
   try {
     const spec = await fetchCached(`https://pokeapi.co/api/v2/pokemon-species/${cleanName}`);
     if (spec && spec.evolves_from_species) {
-      return getRootSpeciesName(spec.evolves_from_species.name, campaignId);
+      return getRootSpeciesName(spec.evolves_from_species.name, campaignId, seen);
     }
   } catch (e) {
     try {
       const pokemonData = await fetchCached(`https://pokeapi.co/api/v2/pokemon/${cleanName}`);
       if (pokemonData && pokemonData.species && pokemonData.species.name !== cleanName) {
-        return getRootSpeciesName(pokemonData.species.name, campaignId);
+        return getRootSpeciesName(pokemonData.species.name, campaignId, seen);
       }
     } catch {
       // ignore
@@ -349,7 +351,7 @@ const buildCustomTreeNode = async (name: string, campaignId?: string, method?: s
 
   if (campaignId) {
     const customList = await getCachedCustomPokemonList(campaignId);
-    customPokemon = customList.find(p => p.name.toLowerCase() === cleanName);
+    customPokemon = customList.find(p => p.id === cleanName || p.name.toLowerCase() === cleanName);
     if (customPokemon) {
       id = customPokemon.id;
       displayName = customPokemon.name;
@@ -397,10 +399,10 @@ const buildCustomTreeNode = async (name: string, campaignId?: string, method?: s
   if (campaignId) {
     const customList = await getCachedCustomPokemonList(campaignId);
     customList.forEach((p: any) => {
-      if (p.pre_evolution && p.pre_evolution.toLowerCase() === cleanName) {
-        if (!nextEvolutions.some(ne => ne.target.toLowerCase() === p.name.toLowerCase())) {
+      if (p.pre_evolution && [cleanName, String(id).toLowerCase()].includes(p.pre_evolution.toLowerCase())) {
+        if (!nextEvolutions.some(ne => ne.target.toLowerCase() === p.id.toLowerCase())) {
           nextEvolutions.push({
-            target: p.name,
+            target: p.id,
             method: 'Evolves',
             methodType: 'other'
           });
@@ -522,7 +524,7 @@ export const fetchEvolutionTree = async (speciesName: string, campaignId?: strin
 
     const injectCustomEvolutions = async (node: EvoTreeNode) => {
       const customList = campaignId ? await getCachedCustomPokemonList(campaignId) : [];
-      const custom = customList.find(p => p.name.toLowerCase() === node.rawName.toLowerCase());
+      const custom = customList.find(p => p.id === node.rawName || p.name.toLowerCase() === node.rawName.toLowerCase());
       
       const nextCustom: { target: string; method: string; methodType: string }[] = [];
       if (custom && custom.evolutions) {
@@ -545,8 +547,8 @@ export const fetchEvolutionTree = async (speciesName: string, campaignId?: strin
 
       customList.forEach((p: any) => {
         if (p.pre_evolution && p.pre_evolution.toLowerCase() === node.rawName.toLowerCase()) {
-          if (!nextCustom.some(nc => nc.target.toLowerCase() === p.name.toLowerCase())) {
-            nextCustom.push({ target: p.name, method: 'Evolves', methodType: 'other' });
+          if (!nextCustom.some(nc => nc.target.toLowerCase() === p.id.toLowerCase())) {
+            nextCustom.push({ target: p.id, method: 'Evolves', methodType: 'other' });
           }
         }
       });

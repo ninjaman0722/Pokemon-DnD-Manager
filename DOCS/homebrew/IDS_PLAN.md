@@ -189,5 +189,10 @@ Not done (next):
   them to the slug. A later pass can rewrite them to slugs.
 - [ ] Remaining free-text params that name lists (`status_choices`, `except_abilities`, `custom_move_names`,
   `check_turn_move.move`): comma lists, not migrated or pickers yet.
-- [ ] Other pickers that may still store names for homebrew: Pokédex evolution/transformation targets (Step5),
-  AddPokemonModal's ability choice from `available_abilities` (already ids once the species stores ids).
+- [x] **Pokédex evolution/transformation pickers store ids, pre_evolution cycle guard** (3d + 3e; this commit).
+  Step5's pre-evolution, evolution target and transformation species/item/move pickers store only a picked id
+  (typing filters, it no longer saves free text); cloning an official species stores `pre_evolution` and evolution
+  targets as species ids (`lycanroc-midday`, not 'Lycanroc'). The evolution tree reads homebrew species by id (name
+  still matches older docs) and stops on a saved loop. The pre-evolution picker refuses self and A -> B -> A
+  (`speciesLinkProblem`, shared with "Form of"). Test: `Step5Evolution.test.tsx`. AddPokemonModal's ability choice
+  is ids since phase 4.

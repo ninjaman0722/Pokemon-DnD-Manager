@@ -7,6 +7,8 @@ import { Input } from '../../../../components/atoms/Input';
 import { NumberInput } from '../../../../components/atoms/NumberInput';
 import { Select } from '../../../../components/atoms/Select';
 import { fetchPokemonList } from '../../../../utils/pokeApi/pokemon';
+import { getCachedCustomPokemonList } from '../../../../utils/pokeApi/cache';
+import { speciesLinkProblem } from '../../../../utils/speciesLinks';
 import { fetchItemList } from '../../../../utils/pokeApi/items';
 import { fetchMoveList } from '../../../../utils/pokeApi/moves';
 import AutocompleteInput from '../../../../components/molecules/AutocompleteInput';
@@ -18,6 +20,14 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
   const [allItemsList, setAllItemsList] = useState<string[]>([]);
   const [allMovesList, setAllMovesList] = useState<string[]>([]);
   const [allSpeciesList, setAllSpeciesList] = useState<string[]>([]);
+  const [customDocs, setCustomDocs] = useState<any[]>([]);
+  const [preEvoError, setPreEvoError] = useState('');
+  // no self, no A -> B -> A (the evolution tree recurses through pre_evolution)
+  const pickPreEvolution = (id: string) => {
+    const problem = speciesLinkProblem(pokemon.id || '', id, 'pre_evolution', customDocs);
+    setPreEvoError(problem);
+    if (!problem) setPokemon({ ...pokemon, pre_evolution: id });
+  };
   // Evolution conditions that name an item, a move or a species pick it from a list
   const autocompleteFor = (type: string) =>
     ['item', 'held_item'].includes(type) ? { placeholder: 'Item Name (e.g. Fire Stone)', list: allItemsList }
@@ -37,6 +47,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
     fetchPokemonList(1500, campaignId)
       .then(list => setAllSpeciesList(list))
       .catch(err => console.error("Failed to fetch pokemon list", err));
+    if (campaignId) getCachedCustomPokemonList(campaignId).then(setCustomDocs).catch(() => setCustomDocs([]));
   }, [campaignId]);
 
   const POKEMON_TYPES = [
@@ -119,8 +130,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
             <div className="flex-grow">
               <AutocompleteInput 
                 value={pokemon.pre_evolution || ''}
-                onChange={(val) => setPokemon({ ...pokemon, pre_evolution: val })}
-                onSelect={(val) => setPokemon({ ...pokemon, pre_evolution: val })}
+                onSelect={pickPreEvolution}
                 placeholder="Pre-Evolution Species Name (e.g., Charmander)"
                 sourceList={allSpeciesList}
                 className="w-full capitalize"
@@ -128,11 +138,12 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
             </div>
             {pokemon.pre_evolution && (
               <Button variant="danger"
-                onClick={() => setPokemon({ ...pokemon, pre_evolution: '' })}>
+                onClick={() => { setPreEvoError(''); setPokemon({ ...pokemon, pre_evolution: '' }); }}>
                 <X size={16} /> Clear parent
               </Button>
             )}
           </div>
+          {preEvoError && <Typography component="p" role="alert" className="mt-1 text-meta font-semibold text-[var(--color-danger)]">{preEvoError}</Typography>}
         </FormSection>
 
         <FormSection
@@ -148,7 +159,6 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                   <div className="flex-1 min-w-0">
                   <AutocompleteInput 
                     value={evo.target_species}
-                    onChange={(val) => updateEvolutionPath(idx, 'target_species', val)}
                     onSelect={(val) => updateEvolutionPath(idx, 'target_species', val)}
                     placeholder="Target Species Name (e.g., Charizard)"
                     sourceList={allSpeciesList}
@@ -311,11 +321,11 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
               {t.kind === 'signature' && (
                 <Input value={t.label || ''} onChange={(e: any) => updateTransform(idx, { label: e.target.value })} placeholder="Action name (e.g., Ultra Burst)" />
               )}
-              <AutocompleteInput value={t.into || ''} onChange={(val) => updateTransform(idx, { into: val })} onSelect={(val) => updateTransform(idx, { into: val })}
+              <AutocompleteInput value={t.into || ''} onSelect={(val) => updateTransform(idx, { into: val })}
                 placeholder="Becomes species (e.g., Pyrofox-Mega)" sourceList={allSpeciesList} className="w-full capitalize" />
-              <AutocompleteInput value={t.item || ''} onChange={(val) => updateTransform(idx, { item: val })} onSelect={(val) => updateTransform(idx, { item: val })}
+              <AutocompleteInput value={t.item || ''} onSelect={(val) => updateTransform(idx, { item: val })}
                 placeholder="Required held item (e.g., Pyrofoxite)" sourceList={allItemsList} className="w-full capitalize" />
-              <AutocompleteInput value={t.move || ''} onChange={(val) => updateTransform(idx, { move: val })} onSelect={(val) => updateTransform(idx, { move: val })}
+              <AutocompleteInput value={t.move || ''} onSelect={(val) => updateTransform(idx, { move: val })}
                 placeholder="Required move (optional)" sourceList={allMovesList} className="w-full capitalize" />
             </Card>
           ))}
