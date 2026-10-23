@@ -93,4 +93,28 @@ describe('AutocompleteInput Molecule Component', () => {
 
     expect(onSelect).toHaveBeenCalledWith('Pikachu');
   });
+
+  // IDS_PLAN 3b: reference pickers store ids, never typed text ('Leftovers' typed, 'leftovers' stored)
+  it('idsOnly: typing only filters, Enter stores the matching id, unknown text stores nothing, clearing clears', async () => {
+    const ids = ['leftovers', 'kings-rock', 'hb-x1'];
+    render(<AutocompleteInput value="" idsOnly onSelect={onSelect} onChange={onChange} placeholder="Item" sourceList={ids} />);
+    const input = screen.getByPlaceholderText('Item') as HTMLInputElement;
+    await userEvent.type(input, 'Leftovers');
+    expect(onChange).not.toHaveBeenCalled();
+    // the filtered list offers Leftovers: Enter picks its id
+    await userEvent.keyboard('{Enter}');
+    expect(onSelect).toHaveBeenLastCalledWith('leftovers');
+    onSelect.mockClear();
+    await userEvent.clear(input);
+    expect(onSelect).toHaveBeenLastCalledWith('');
+    onSelect.mockClear();
+    await userEvent.type(input, 'Not An Item');
+    await userEvent.keyboard('{Enter}');
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('idsOnly shows an official id by its label', () => {
+    render(<AutocompleteInput value="kings-rock" idsOnly onSelect={onSelect} placeholder="Item" sourceList={['kings-rock']} />);
+    expect((screen.getByPlaceholderText('Item') as HTMLInputElement).value).toBe("Kings Rock");
+  });
 });

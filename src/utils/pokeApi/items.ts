@@ -3,7 +3,6 @@
 import { fetchCached } from './cache';
 import { getCustomList } from '../../firebase/db';
 import { displayName } from '../slug';
-import { registryKey } from '../../engine/data/registry';
 
 export const fetchItemList = async (limit = 2000, campaignId?: string) => {
   try {
@@ -31,7 +30,7 @@ export const fetchItemData = async (name: string, campaignId?: string) => {
     const cleanName = name.toLowerCase().trim();
     if (campaignId) {
       const customItems = await getCustomList(campaignId, 'items');
-      const customItem = customItems.find((i: any) => registryKey(i.id) === registryKey(name));
+      const customItem = customItems.find((i: any) => i.id === name);
       if (customItem) {
         return {
           id: customItem.id,

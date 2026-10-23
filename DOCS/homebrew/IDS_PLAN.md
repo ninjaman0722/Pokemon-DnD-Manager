@@ -85,7 +85,8 @@ Fresh grep of `src` (Oct 23, 2026) on top of HOMEBREW_MAP §4. "W" = writer, "R"
 ## The migration (`src/firebase/migrations/idsMigration.ts`)
 
 One-time, client-side, versioned. `campaigns/{c}.data_version`: missing = 1 (names), 2 = ids, 3 = species ids
-(dex numbers -> slugs, see phase 5), **4 = policy maps keyed by id**. `migrateCampaignData` runs each pending step in order; each step bumps the
+(dex numbers -> slugs, see phase 5), **4 = policy maps keyed by id**, **5 = official spellings stored as slugs**
+(plus comma lists as id arrays and policy maps keyed by kind, see 'Leftovers' below). `migrateCampaignData` runs each pending step in order; each step bumps the
 version only after its writes landed.
 
 1. **Trigger.** `useCampaignData(campaignId)` reads the campaign doc. If `data_version < 2`:
@@ -200,8 +201,21 @@ Done (commits on main, unsigned):
   (`speciesLinkProblem`, shared with "Form of"). Test: `Step5Evolution.test.tsx`. AddPokemonModal's ability choice
   is ids since phase 4.
 
+- [x] **3b Official spellings -> slugs** (migration **version 5**). Official moves, abilities, items and types stored
+  in an old spelling ('Thunderbolt', 'Static', 'Leftovers', 'Poké Ball', 'Fire', PS's 'thundershock') become their
+  PokéAPI slug in every place version 2 rewrote (one shared walk, `rewriteReferences`: movesets, learned moves,
+  ability_id / available_abilities, held items, Poké Balls, used_items, battle_state incl. `moves_details` keys, bag
+  keys, rule `ref` params, Pokédex learnsets / abilities / types, move types, session opponents and queued actions).
+  Statuses, weather, terrain, rooms, hazards and side conditions keep their engine names (they are engine ids, like
+  statuses). A move / ability / type spelling that names nothing is left and listed; items follow PokéAPI's slug rule
+  (no full item list in the app). Readers compare ids exactly: `customMoveData`, `fetchItemData`, `fetchAbilityData`,
+  `fetchPokemonData`, buildCombatants' custom ability. **The one spelling fold left is `registryKey` inside
+  `campaignRegistry` (engine/data/registry.ts)**, for the engine's own runtime names that are not stored references
+  (registries keyed 'sunny day' / 'laser focus', field and status engine names, move names passed around as 'Snore').
+  Writers: `AutocompleteInput idsOnly` (typing filters; Enter takes the matching id; unknown text stores nothing) on
+  Add/Edit Pokémon held item and moves and the rule builder's move / ability / item / type / species params; the bag
+  stores the listed id; type_guard's default is 'grass'.
+
 Not done (next):
-- [ ] Official references keep their stored spelling (`Thunderbolt`, `thunder-shock`): the registry normaliser maps
-  them to the slug. A later pass can rewrite them to slugs.
 - [ ] Remaining free-text params that name lists (`status_choices`, `except_abilities`, `custom_move_names`,
   `check_turn_move.move`): comma lists, not migrated or pickers yet.

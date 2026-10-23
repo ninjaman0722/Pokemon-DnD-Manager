@@ -8,7 +8,6 @@ import { getPsMove, toPsId, withShowdownData } from './psMoves';
 import { checkDynamicProperty } from './CombatantProperties';
 import { revertForm } from './formChange';
 import { hasKeyStone } from './transformations';
-import { registryKey } from './data/registry';
 import type { PokemonInstance, Trainer } from '../schema';
 import { formatChance, rollFor, type RollChoice } from './rolls';
 
@@ -129,8 +128,7 @@ export function buildCombatants(
       if (m && movesDetails[m]) moves_details[m] = movesDetails[m];
     });
 
-    const abilityKey = registryKey(p.ability_id);
-    const customAbility = (abilityKey && customAbilities.find((a: any) => registryKey(a.id) === abilityKey)) || null;
+    const customAbility = (p.ability_id && customAbilities.find((a: any) => a.id === p.ability_id)) || null;
 
     const { battle_state, ...stored } = p;
     return {

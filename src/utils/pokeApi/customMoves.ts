@@ -1,11 +1,9 @@
 // A campaign's custom move as the battle loads it (fetchMoveData): kept apart from moves.ts so the end-to-end
 // homebrew tests can load a Firestore-shaped move doc without Firestore.
-import { registryKey } from '../../engine/data/registry';
-
 /** The campaign's custom move with this id (its custom_moves doc id), as moves_details data. */
 export function customMoveData(customMoves: any[], id: string) {
-  const key = registryKey(id);
-  const customMove = customMoves.find((m: any) => registryKey(m.id) === key);
+  // stored references are ids (campaign data_version 5): match exactly
+  const customMove = customMoves.find((m: any) => m.id === id);
   if (!customMove) return undefined;
   // Homebrew moves keep their own mechanics. Moves saved before the flags field existed keep the old
   // behaviour: Protect blocks them and physical ones make contact.

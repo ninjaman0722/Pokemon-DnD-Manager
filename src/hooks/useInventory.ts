@@ -104,7 +104,7 @@ export const useInventory = (
     setIsAdding(true);
     setError(null);
     try {
-      const itemKey = itemName.replace(/\s/g, '-').toLowerCase();
+      const itemKey = itemName; // an id from the item list (official slug or homebrew 'hb-…')
       const existing = inventory[itemKey];
 
       if (existing) {

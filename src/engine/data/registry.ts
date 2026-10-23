@@ -1,7 +1,11 @@
 // Engine registries (AbilityMechanics, ItemMechanics, StatusMechanics, the field registries, MoveMechanics,
 // TypeEffectiveness, TrainerSkillMechanics...) are wrapped by `campaignRegistry`:
 // - a lookup works with any spelling of a name: the stored slug ("thorn-orb"), the display name ("Thorn Orb"), the
-//   lowercased name ("thorn orb") or an underscore id ("thorn_orb") all find the same entry (`registryKey`);
+//   lowercased name ("thorn orb") or an underscore id ("thorn_orb") all find the same entry (`registryKey`).
+//   This is the ONE place spellings are folded (IDS_PLAN 3b). Stored references are ids since campaign data_version 5
+//   and are compared exactly everywhere else (fetchers, buildCombatants). The fold stays here for the engine's own
+//   runtime names, which are not stored references: hand-written registries keyed 'sunny day' / 'laser focus', status
+//   and field engine names ('Stealth Rock', 'trick room'), and move names the engine passes around ('Snore').
 // - official entries are never changed. Anything written (useHomebrewSync's campaign entries, a test's fixture) goes
 //   into an overlay that is read first, and deleting it brings the official entry back (Kendon: overrides are
 //   campaign-scoped and partial, TARGET.md Decisions 1).

@@ -505,11 +505,8 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                       {fieldLabel('Held item')}
                       <AutocompleteInput
                         value={stagedPokemon.held_item_id || ''}
-                        onChange={val => updateStagedPokemon({ held_item_id: val || null })}
-                        onSelect={val => {
-                          const slugified = val.toLowerCase().trim().replace(/\s+/g, '-');
-                          updateStagedPokemon({ held_item_id: slugified });
-                        }}
+                        idsOnly
+                        onSelect={val => updateStagedPokemon({ held_item_id: val || null })}
                         placeholder="e.g. leftovers"
                         sourceList={allItemsList}
                         className="w-full"
@@ -538,11 +535,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                           <div key={slotIndex}>
                             <AutocompleteInput
                               value={movesetInputs[slotIndex] || ''}
-                              onChange={val => {
-                                const newMoves = [...movesetInputs];
-                                newMoves[slotIndex] = val;
-                                setMovesetInputs(newMoves);
-                              }}
+                              idsOnly
                               onSelect={val => {
                                 const newMoves = [...movesetInputs];
                                 newMoves[slotIndex] = val;

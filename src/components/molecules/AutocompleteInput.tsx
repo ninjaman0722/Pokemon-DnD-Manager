@@ -5,7 +5,7 @@ import { rankedMatches } from '../../utils/search';
 import { displayName, isHomebrewId } from '../../utils/slug';
 
 // Options are ids (official slugs, homebrew 'hb-…'): show and match their labels, select the id.
-const shown = (v: unknown) => (isHomebrewId(v) ? displayName(String(v)) : String(v ?? ''));
+const shownRaw = (v: unknown) => (isHomebrewId(v) ? displayName(String(v)) : String(v ?? ''));
 
 interface AutocompleteInputProps {
     value: string; // The current display value
@@ -14,6 +14,8 @@ interface AutocompleteInputProps {
     placeholder?: string;
     sourceList: string[];
     className?: string;
+    /** The value is an entry id: typing only filters, and only a listed option (or text matching one's name) is selected. */
+    idsOnly?: boolean;
 }
 
 const AutocompleteInput: React.FC<AutocompleteInputProps> = ({ 
@@ -22,8 +24,10 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
     onSelect, 
     placeholder, 
     sourceList,
-    className = "" 
+    className = "",
+    idsOnly = false
 }) => {
+    const shown = (v: unknown) => (idsOnly && v ? displayName(String(v)) : shownRaw(v));
     const [inputValue, setInputValue] = useState(() => shown(value));
     const [suggestions, setSuggestions] = useState<string[]>([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
@@ -75,7 +79,10 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
             if (showSuggestions && suggestions.length > 0) {
                 handleSelect(suggestions[activeSuggestionIndex]);
             } else if (inputValue.trim() !== '') {
-                handleSelect(inputValue);
+                const typed = inputValue.trim().toLowerCase();
+                const match = idsOnly ? sourceList.find(o => o.toLowerCase() === typed || displayName(o).toLowerCase() === typed) : inputValue;
+                if (match) handleSelect(match);
+                else { setInputValue(shown(value)); setIsFiltering(false); setShowSuggestions(false); }
             }
         } else if (e.key === 'Escape') {
             setShowSuggestions(false);
@@ -95,7 +102,8 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
         setInputValue(e.target.value);
         setIsFiltering(true);
         setShowSuggestions(true);
-        if (onChange) onChange(e.target.value);
+        if (onChange && !idsOnly) onChange(e.target.value);
+        if (idsOnly && e.target.value === '') onSelect(''); // clearing the box clears the value
     };
 
     return (

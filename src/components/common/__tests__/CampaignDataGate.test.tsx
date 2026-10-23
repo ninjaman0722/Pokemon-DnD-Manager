@@ -57,10 +57,10 @@ describe('CampaignDataGate (IDS_PLAN phase 3)', () => {
   });
 
   it('summary text', () => {
-    expect(migrationSummaryText({ alreadyCurrent: false, renamedDocs: 1, updatedDocs: 0, unresolved: [], skipped: ['c (owner x is not in this campaign)'], speciesRewritten: 0 }))
+    expect(migrationSummaryText({ alreadyCurrent: false, renamedDocs: 1, updatedDocs: 0, unresolved: [], skipped: ['c (owner x is not in this campaign)'], speciesRewritten: 0, spellingsRewritten: 0 }))
       .toMatch(/1 homebrew entry a permanent ID[\s\S]*c \(owner x/);
     // a campaign already on ids (version 2) only has its dex numbers rewritten (version 3)
-    const v3 = migrationSummaryText({ alreadyCurrent: false, renamedDocs: 0, updatedDocs: 2, unresolved: [], skipped: [], speciesRewritten: 2 });
+    const v3 = migrationSummaryText({ alreadyCurrent: false, renamedDocs: 0, updatedDocs: 2, unresolved: [], skipped: [], speciesRewritten: 2, spellingsRewritten: 0 });
     expect(v3).not.toMatch(/permanent ID/);
     expect(v3).toMatch(/2 Pokémon now name their species/);
   });

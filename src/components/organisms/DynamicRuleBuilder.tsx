@@ -18,6 +18,8 @@ interface DynamicRuleBuilderProps {
   owner?: RuleOwner;
 }
 
+const ID_ONLY_KINDS = new Set(['move', 'ability', 'item', 'type', 'species']);
+
 export default function DynamicRuleBuilder({ rules, onChange, campaignId, owner }: DynamicRuleBuilderProps) {
   const offeredEvents = eventsFor(owner);
 
@@ -200,10 +202,13 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId, owner 
       case 'ref':
       case 'dynamic_list': {
         const listData = getDynamicList(paramDef.ref_kind ?? paramDef.list_source);
+        // PokéAPI kinds store only a picked id; engine-named kinds (statuses, fields) also take a typed engine name
+        const idsOnly = ID_ONLY_KINDS.has(paramDef.ref_kind);
         return (
           <div className="flex-1 w-full sm:min-w-[9.375rem]">
             <AutocompleteInput 
               value={value || ''}
+              idsOnly={idsOnly}
               onChange={onChangeCallback}
               onSelect={onChangeCallback}
               placeholder={`Search ${displayName(paramDef.ref_kind ?? paramDef.list_source)}...`}

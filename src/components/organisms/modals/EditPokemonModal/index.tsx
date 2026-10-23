@@ -225,8 +225,8 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
 
   const handleSave = () => {
     const finalConsumedItems = { ...consumedItems };
-    const oldItem = pokemon.held_item_id?.toLowerCase().replace(/\s/g, '-');
-    const newItem = heldItem?.toLowerCase().replace(/\s/g, '-');
+    const oldItem = pokemon.held_item_id;
+    const newItem = heldItem;
 
     if (oldItem !== newItem) {
       if (oldItem) finalConsumedItems[oldItem] = (finalConsumedItems[oldItem] || 0) - 1;

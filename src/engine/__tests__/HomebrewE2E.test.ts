@@ -205,20 +205,20 @@ describe('A4: a homebrew condition marked Volatile acts as a volatile', () => {
     conditions: [{ name: 'Frightened Up', is_volatile: true, triggers: [] }, { name: 'Hexed', is_volatile: false, triggers: [] }],
     moves: [statusMove('Spook', 'Frightened Up'), statusMove('Scorch', 'burn'), statusMove('Hex Mark', 'Hexed')]
   });
-  const user = () => instance('a', 'p1', { moveset: ['Spook', 'Scorch', 'Hex Mark'] });
+  const user = () => instance('a', 'p1', { moveset: ['spook', 'scorch', 'hex-mark'] });
   const types = (c: any) => (c.status_conditions || []).map((s: any) => s.type);
 
   it('it lands as a volatile, then a burn still lands beside it', () => {
     campaign = open();
-    const t1 = runBattle(campaign, { player: [user()], opponent: [instance('f', 'p2')], actions: { a: 'Spook' } });
+    const t1 = runBattle(campaign, { player: [user()], opponent: [instance('f', 'p2')], actions: { a: 'spook' } });
     expect(t1.after('f').status_conditions).toEqual([expect.objectContaining({ type: 'Frightened Up', is_volatile: true })]);
-    const t2 = runBattle(campaign, { player: [user()], opponent: [instance('f', 'p2', { status_conditions: t1.after('f').status_conditions })], actions: { a: 'Scorch' } });
+    const t2 = runBattle(campaign, { player: [user()], opponent: [instance('f', 'p2', { status_conditions: t1.after('f').status_conditions })], actions: { a: 'scorch' } });
     expect(types(t2.after('f'))).toEqual(['Frightened Up', 'Burned']);
   });
 
   it('it is cleared when the Pokémon switches out', () => {
     campaign = open();
-    const t1 = runBattle(campaign, { player: [user()], opponent: [instance('f', 'p2')], actions: { a: 'Spook' } });
+    const t1 = runBattle(campaign, { player: [user()], opponent: [instance('f', 'p2')], actions: { a: 'spook' } });
     const frightened = t1.after('f').status_conditions; // as the turn saved it
     const res = runBattle(campaign, {
       player: [user()], opponent: [instance('f', 'p2', { status_conditions: frightened }), instance('g', 'p2')],
@@ -229,9 +229,9 @@ describe('A4: a homebrew condition marked Volatile acts as a volatile', () => {
 
   it('an unticked homebrew condition is the one major status: a burn fails on it, and it fails on a burned Pokémon', () => {
     campaign = open();
-    const t1 = runBattle(campaign, { player: [user()], opponent: [instance('f', 'p2', { status_conditions: [{ type: 'Hexed', turns_active: 1 }] })], actions: { a: 'Scorch' } });
+    const t1 = runBattle(campaign, { player: [user()], opponent: [instance('f', 'p2', { status_conditions: [{ type: 'Hexed', turns_active: 1 }] })], actions: { a: 'scorch' } });
     expect(types(t1.after('f'))).toEqual(['Hexed']);
-    const t2 = runBattle(campaign, { player: [user()], opponent: [instance('f', 'p2', { status_conditions: [{ type: 'Burned', turns_active: 1 }] })], actions: { a: 'Hex Mark' } });
+    const t2 = runBattle(campaign, { player: [user()], opponent: [instance('f', 'p2', { status_conditions: [{ type: 'Burned', turns_active: 1 }] })], actions: { a: 'hex-mark' } });
     expect(types(t2.after('f'))).toEqual(['Burned']);
   });
 });
@@ -250,9 +250,9 @@ describe('B2: custom type vs custom type', () => {
       player: [instance('a', 'p1', { types: ['water'], moveset: [move] })], opponent: [instance('f', 'p2', { types: [foeType] })], actions: { a: move }
     }).hp('f');
     // 40 BP: floor(22*40/50)+2 = 19; x2 = 38
-    expect(hit('Void Ray', 'Cosmic Dust')).toBe(38);
-    expect(hit('Void Ray', 'normal')).toBe(19);
-    expect(hit('Star Shot', 'Void')).toBe(9);
+    expect(hit('void-ray', 'Cosmic Dust')).toBe(38);
+    expect(hit('void-ray', 'normal')).toBe(19);
+    expect(hit('star-shot', 'Void')).toBe(9);
   });
 });
 
@@ -260,8 +260,8 @@ describe('B2: custom type vs custom type', () => {
 describe('B3: homebrew move targets', () => {
   const quake = (target: string) => ({ name: 'Quake', type: 'ground', category: 'physical', power: 100, accuracy: 100, pp: 10, flags: ['protect'], target, triggers: [] });
   const doubles = (c: Campaign) => runBattle(c, {
-    player: [instance('a', 'p1', { types: ['water'], moveset: ['Quake'] }), instance('b', 'p1')],
-    opponent: [instance('f', 'p2'), instance('g', 'p2')], active: ['a', 'b', 'f', 'g'], actions: { a: 'Quake' }
+    player: [instance('a', 'p1', { types: ['water'], moveset: ['quake'] }), instance('b', 'p1')],
+    opponent: [instance('f', 'p2'), instance('g', 'p2')], active: ['a', 'b', 'f', 'g'], actions: { a: 'quake' }
   });
   it('"all-other-pokemon" hits both foes and the ally at 0.75 like Earthquake (PS spreadModifier): 46 -> 34', () => {
     campaign = openCampaign({ moves: [quake('all-other-pokemon')] });
@@ -313,7 +313,7 @@ describe('B4: events per entity kind', () => {
       triggers: [{ event: { id: 'on_after_move' }, conditions: [], actions: [{ id: 'set_weather', parameters: { weather_name: 'Rain', duration: 5 } }] }] };
     campaign = openCampaign({ items: [{ name: 'Storm Charm', triggers: [boost('on_weather_change')] }], moves: [rainCall] });
     const res = runBattle(campaign, {
-      player: [instance('a', 'p1', { moveset: ['Rain Call'] })], opponent: [instance('f', 'p2', { held_item_id: 'storm-charm' })], actions: { a: 'Rain Call' }
+      player: [instance('a', 'p1', { moveset: ['rain-call'] })], opponent: [instance('f', 'p2', { held_item_id: 'storm-charm' })], actions: { a: 'rain-call' }
     });
     expect(String(res.sessionUpdates?.field_effects?.weather ?? '')).toMatch(/rain/i);
     expect(res.after('f').stat_stages.attack).toBe(1);
@@ -344,7 +344,7 @@ describe('D: swap_side_conditions and bulletproof_immunity, official and homebre
       official: { 'court change': officialMove('Court Change', 'normal', 'status', null, 100, { target: 'entire-field' }) },
       field_effects: { playerHazards: { 'Stealth Rock': 1 }, opponentHazards: {} }
     }).sessionUpdates?.field_effects;
-    for (const move of ['court change', 'Field Flip']) {
+    for (const move of ['court change', 'field-flip']) {
       const fe = swapWith(move);
       expect(fe?.opponentHazards?.['Stealth Rock']).toBeTruthy();
       expect(fe?.playerHazards?.['Stealth Rock']).toBeFalsy();
@@ -383,7 +383,7 @@ describe('B5: a homebrew status built from the More fields works like the offici
 
   it('"Drowsy" with end_status Sleep: 1 turn left after the turn it lands, asleep at the end of the next, as Yawn', () => {
     campaign = openCampaign({ conditions: [drowsy], moves: [drowse] });
-    const hb = twoTurns('Drowse', /drowsy/i);
+    const hb = twoTurns('drowse', /drowsy/i);
     const official = twoTurns('Yawn', /yawn/i);
     for (const { afterOne, afterTwo, statusRe } of [hb, official]) {
       expect(entry(afterOne, statusRe)?.turns_left).toBe(1);
@@ -398,7 +398,7 @@ describe('B5: a homebrew status built from the More fields works like the offici
   it('needs_status: like Yawn it fails on a Pokémon that already has a status or cannot sleep (Insomnia)', () => {
     campaign = openCampaign({ conditions: [drowsy], moves: [drowse] });
     for (const target of [instance('f', 'p2', { status_conditions: [{ type: 'Paralyzed' }] }), instance('f', 'p2', { ability_id: 'insomnia' })]) {
-      const res = runBattle(campaign, { player: [instance('a', 'p1', { moveset: ['Drowse'] })], opponent: [target], actions: { a: 'Drowse' } });
+      const res = runBattle(campaign, { player: [instance('a', 'p1', { moveset: ['drowse'] })], opponent: [target], actions: { a: 'drowse' } });
       expect(entry(res.after('f'), /drowsy/i)).toBeUndefined();
     }
   });
@@ -478,8 +478,8 @@ describe('B5: form-change prefetch walks items, moves and statuses, not only abi
   it('an item change_form target is prefetched (DMBattlePage), with move and status ones; ability-only missed them all', () => {
     campaign = openCampaign(docs());
     const { combatants } = runBattle(campaign, {
-      player: [instance('a', 'p1', { species_id: 'shadowmon', held_item_id: 'shadow-orb', moveset: ['Shift Dance'] })],
-      opponent: [instance('f', 'p2', { species_id: 'foe', moveset: ['Moonbeam'] })]
+      player: [instance('a', 'p1', { species_id: 'shadowmon', held_item_id: 'shadow-orb', moveset: ['shift-dance'] })],
+      opponent: [instance('f', 'p2', { species_id: 'foe', moveset: ['moonbeam'] })]
     });
     const statuses = statusesInPlay(combatants);
     expect(statuses).toContain('Moonlit');

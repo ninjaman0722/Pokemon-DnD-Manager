@@ -3,7 +3,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { migrateCampaignData, DATA_VERSION, type CampaignSnapshot, type MigrationIO, type WriteOp } from '../idsMigration';
 import { speciesIdOf } from '../../../engine/pokedex';
-import { openCampaign, instance, runBattle, type Campaign, type HomebrewKind } from '../../../engine/__tests__/helpers/homebrewE2E';
+import { openCampaign, instance, runBattle, officialMove, type Campaign, type HomebrewKind } from '../../../engine/__tests__/helpers/homebrewE2E';
 
 const tick = (amount: string) => ({ event: { id: 'on_turn_end' }, conditions: [], actions: [{ id: 'deal_damage', parameters: { target: 'self', damage_type: 'Flat HP', amount } }] });
 // The old saveCustom: doc id and `id` = the name lowercased with spaces as '-'
@@ -180,7 +180,8 @@ describe('names -> ids migration (IDS_PLAN phase 3)', () => {
     store.set(`campaigns/${CAMPAIGN}/custom_abilities/typo`, legacy({ name: 'Typo', triggers: [{ event: { id: 'on_turn_end' }, conditions: [],
       actions: [{ id: 'apply_status', parameters: { target: 'self', status_name: 'Deep Bleeed' } }] }] }));
     const summary = await migrateCampaignData(memoryIO(store));
-    expect(summary.unresolved).toEqual(['conditions: Deep Bleeed (abilities Typo)']);
+    // c keeps its legacy homebrew name (version 2 could not write it), so version 5 lists it too
+    expect(summary.unresolved).toEqual(['abilities: Cursed Touch (Pokémon c)', 'conditions: Deep Bleeed (abilities Typo)']);
     expect(summary.skipped).toEqual(['c (owner gone-trainer is not in this campaign)']);
     expect(store.get('pokemon_instances/c')!.ability_id).toBe('Cursed Touch');
   });
@@ -252,5 +253,96 @@ describe('dex numbers -> species ids migration (data_version 3, IDS_PLAN phase 5
     expect(store.get(`campaigns/${CAMPAIGN}`)!.data_version).toBe(2);
     await migrateCampaignData(memoryIO(store));
     expect(JSON.stringify([...store].sort())).toBe(done);
+  });
+});
+
+// Version 5 (IDS_PLAN 3b): a campaign on version 4 whose official references still use the old spellings
+function spellingStore() {
+  const store = new Map<string, Record<string, any>>();
+  const put = (path: string[], data: Record<string, any>) => store.set(path.join('/'), data);
+  put(['campaigns', CAMPAIGN], { id: CAMPAIGN, name: 'Spellings', dm_id: 'dm', data_version: 4 });
+  put(['trainers', 't1'], { id: 't1', name: 'Red', campaign_id: CAMPAIGN, inventory: {
+    "King's Rock": { id: "King's Rock", name: "King's Rock", quantity: 1 }, 'hb-orb': { id: 'hb-orb', name: 'Thorn Orb', quantity: 2 } } });
+  put(['pokemon_instances', 'a'], instance('a', 't1', { campaign_id: CAMPAIGN, types: ['Electric'], current_hp: 100,
+    ability_id: 'Static', held_item_id: 'Leftovers', pokeball: 'Poké Ball', moveset: ['Thunderbolt', 'Thunder Shock', 'hb-zap', 'Thunderbolth'],
+    learned_moves: ['Thunderbolt', 'thundershock'], available_abilities: [{ name: 'Static', is_hidden: false }, { name: 'Lightning Rod', is_hidden: true }],
+    battle_state: { held_item_id: 'Sitrus Berry', moves_details: { Thunderbolt: { pp: 3 } } } }));
+  put(['pokemon_instances', 'b'], instance('b', 'wild', { campaign_id: CAMPAIGN, held_item_id: 'hb-orb', ability_id: 'hb-sense' }));
+  put(['campaigns', CAMPAIGN, 'custom_abilities', 'hb-sense'], { id: 'hb-sense', name: 'Sense', triggers: [{ event: { id: 'on_turn_end' },
+    conditions: [{ id: 'check_held_item', parameters: { target: 'self', item_name: 'Leftovers' } }, { id: 'check_ability', parameters: { target: 'target', value: 'Static' } },
+      { id: 'check_move_name', parameters: { value: 'Thunder Shock' } }, { id: 'check_type', parameters: { target: 'self', type_value: 'Electric' } }], actions: [] }] });
+  put(['campaigns', CAMPAIGN, 'custom_pokemon', 'hb-mon'], { id: 'hb-mon', name: 'Sparkmon', types: ['Electric', 'hb-plasma'], abilities: ['Static', 'hb-sense'],
+    learnset: { levelUp: [{ name: 'Thunderbolt', level: 30 }, { name: 'hb-zap', level: 1 }] } });
+  // an override of official Thunderbolt keeps the official id as its doc id
+  put(['campaigns', CAMPAIGN, 'custom_moves', 'thunderbolt'], { id: 'thunderbolt', name: 'Thunderbolt', power: 95 });
+  put(['campaigns', CAMPAIGN, 'custom_moves', 'hb-zap'], { id: 'hb-zap', name: 'Zap', type: 'Electric', power: 40 });
+  put(['sessions', CAMPAIGN], { campaign_id: CAMPAIGN, dm_id: 'dm', field_effects: { weather: 'Rain', playerHazards: { 'Stealth Rock': 1 } },
+    queued_actions: { a: { pokemonId: 'a', moveName: 'Thunderbolt' }, b: { pokemonId: 'b', type: 'ITEM', itemId: 'Super Potion' } },
+    customOpponents: [{ id: 'wild1', held_item_id: 'Choice Scarf', moveset: ['U-turn'], ability_id: 'Run Away' }] });
+  return store;
+}
+
+describe('official spellings -> slugs migration (data_version 5, IDS_PLAN 3b)', () => {
+  const doc = (store: Map<string, Record<string, any>>, path: string) => store.get(path)!;
+
+  it('rewrites old spellings of official moves, abilities, items and types to their ids, and lists what names nothing', async () => {
+    const store = spellingStore();
+    const summary = await migrateCampaignData(memoryIO(store));
+    expect(doc(store, 'pokemon_instances/a')).toMatchObject({
+      types: ['electric'], ability_id: 'static', held_item_id: 'leftovers', pokeball: 'poke-ball',
+      moveset: ['thunderbolt', 'thunder-shock', 'hb-zap', 'Thunderbolth'], learned_moves: ['thunderbolt', 'thunder-shock'],
+      available_abilities: [{ name: 'static' }, { name: 'lightning-rod' }],
+      battle_state: { held_item_id: 'sitrus-berry', moves_details: { thunderbolt: { pp: 3 } } },
+    });
+    expect(doc(store, 'pokemon_instances/b')).toMatchObject({ held_item_id: 'hb-orb', ability_id: 'hb-sense' });
+    expect(doc(store, 'trainers/t1').inventory).toEqual({
+      'kings-rock': { id: 'kings-rock', name: "King's Rock", quantity: 1 }, 'hb-orb': { id: 'hb-orb', name: 'Thorn Orb', quantity: 2 } });
+    const conds = doc(store, `campaigns/${CAMPAIGN}/custom_abilities/hb-sense`).triggers[0].conditions.map((c: any) => c.parameters);
+    expect(conds).toEqual([{ target: 'self', item_name: 'leftovers' }, { target: 'target', value: 'static' }, { value: 'thunder-shock' }, { target: 'self', type_value: 'electric' }]);
+    expect(doc(store, `campaigns/${CAMPAIGN}/custom_pokemon/hb-mon`)).toMatchObject({ types: ['electric', 'hb-plasma'], abilities: ['static', 'hb-sense'],
+      learnset: { levelUp: [{ name: 'thunderbolt', level: 30 }, { name: 'hb-zap', level: 1 }] } });
+    expect(doc(store, `campaigns/${CAMPAIGN}/custom_moves/hb-zap`).type).toBe('electric');
+    const session = doc(store, `sessions/${CAMPAIGN}`);
+    expect(session.queued_actions).toEqual({ a: { pokemonId: 'a', moveName: 'thunderbolt' }, b: { pokemonId: 'b', type: 'ITEM', itemId: 'super-potion' } });
+    expect(session.customOpponents[0]).toMatchObject({ held_item_id: 'choice-scarf', moveset: ['u-turn'], ability_id: 'run-away' });
+    // engine-named kinds keep their names (statuses, weather, hazards: IDS_PLAN "The id rules")
+    expect(session.field_effects).toEqual({ weather: 'Rain', playerHazards: { 'Stealth Rock': 1 } });
+    expect(summary.unresolved).toEqual(['moves: Thunderbolth (Pokémon a)']);
+    expect(summary.spellingsRewritten).toBeGreaterThan(20);
+    expect(doc(store, `campaigns/${CAMPAIGN}`).data_version).toBe(5);
+  });
+
+  it('is idempotent and survives a crash before the version bump', async () => {
+    const clean = spellingStore();
+    await migrateCampaignData(memoryIO(clean));
+    const done = JSON.stringify([...clean].sort());
+    clean.set(`campaigns/${CAMPAIGN}`, { ...clean.get(`campaigns/${CAMPAIGN}`), data_version: 4 });
+    expect(await migrateCampaignData(memoryIO(clean))).toMatchObject({ spellingsRewritten: 0, updatedDocs: 0 });
+    expect(JSON.stringify([...clean].sort())).toBe(done);
+
+    const store = spellingStore();
+    await expect(migrateCampaignData(memoryIO(store, { failOn: 2 }))).rejects.toThrow('network lost');
+    expect(store.get(`campaigns/${CAMPAIGN}`)!.data_version).toBe(4);
+    await migrateCampaignData(memoryIO(store));
+    expect(JSON.stringify([...store].sort())).toBe(done);
+  });
+
+  it('battles the same after the rewrite: Leftovers heals and STAB Thunderbolt hits (hand numbers)', async () => {
+    const mons = (store: Map<string, Record<string, any>>): any[] => ['a', 'b'].map(id => ({ ...store.get(`pokemon_instances/${id}`)!, ability_id: 'none', battle_state: null }));
+    const official = { thunderbolt: officialMove('Thunderbolt', 'electric', 'special', 90) };
+    const fightOnce = (store: Map<string, Record<string, any>>) => {
+      const campaign = openCampaign({});
+      try {
+        const [a, b] = mons(store);
+        const res = runBattle(campaign, { player: [a], opponent: [{ ...b, held_item_id: null }], official, actions: { a: a.moveset[0] } });
+        return [res.hp('a'), res.hp('b')];
+      } finally { campaign.close(); }
+    };
+    const store = spellingStore();
+    const before = fightOnce(store);
+    await migrateCampaignData(memoryIO(store));
+    // 90 BP, L50, 120 SpA vs 120 SpD: floor(22*90/50)+2 = 41, STAB psModify(41, 1.5) = 61; Leftovers floor(200/16) = 12
+    expect(before).toEqual([112, 139]);
+    expect(fightOnce(store)).toEqual(before);
   });
 });

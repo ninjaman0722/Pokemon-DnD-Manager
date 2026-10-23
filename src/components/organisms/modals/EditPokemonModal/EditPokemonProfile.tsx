@@ -249,12 +249,11 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
               {label('Held item')}
               <Select
                 aria-label="Held item"
-                value={heldItem && allItems.includes(heldItem.toLowerCase().replace(/\s/g, '-')) ? heldItem : ''}
+                value={heldItem && allItems.includes(heldItem) ? heldItem : ''}
                 onChange={(e) => {
                   const val = e.target.value;
-                  if (heldItem && allItems.includes(heldItem.toLowerCase().replace(/\s/g, '-')) || heldItem === pokemon.held_item_id) {
-                    const oldItemKey = heldItem.toLowerCase().replace(/\s/g, '-');
-                    consumeItem(oldItemKey, -1);
+                  if (heldItem && allItems.includes(heldItem) || heldItem === pokemon.held_item_id) {
+                    consumeItem(heldItem, -1);
                   }
                   if (val) {
                     setHeldItem(val);
@@ -266,7 +265,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
               >
                 <option value="">Equip from bag…</option>
                 {allItems.map(name => (
-                  <option key={name} value={name.toLowerCase().replace(/\s/g, '-')}>{displayName(name)}</option>
+                  <option key={name} value={name}>{displayName(name)}</option>
                 ))}
               </Select>
             </div>
@@ -320,23 +319,20 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
               <div className="flex flex-col gap-2">
                 <Select
                   aria-label="Held item from the bag"
-                  value={heldItem && allItems.includes(heldItem.toLowerCase().replace(/\s/g, '-')) ? heldItem : ''}
+                  value={heldItem && allItems.includes(heldItem) ? heldItem : ''}
                   onChange={(e) => {
                     setHeldItem(e.target.value);
                   }}
                 >
                   <option value="">Equip from bag…</option>
                   {allItems.map(name => (
-                    <option key={name} value={name.toLowerCase().replace(/\s/g, '-')}>{displayName(name)}</option>
+                    <option key={name} value={name}>{displayName(name)}</option>
                   ))}
                 </Select>
                 <AutocompleteInput
                   value={heldItem}
-                  onChange={(val) => setHeldItem(val)}
-                  onSelect={(val) => {
-                    const slugified = val.toLowerCase().trim().replace(/\s+/g, '-');
-                    setHeldItem(slugified);
-                  }}
+                  idsOnly
+                  onSelect={(val) => setHeldItem(val)}
                   placeholder="or type any item name (override)"
                   sourceList={allItemsList}
                   className="w-full"
