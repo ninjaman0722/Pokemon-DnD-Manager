@@ -242,6 +242,15 @@ Done (commits on main, unsigned):
   see DATA_SOURCES "Snapshots"): 1351 rows incl. the Legends Z-A Megas; version 5 also rewrites renamed default
   varieties (`pyroar` -> `pyroar-male`).
 
+- [x] Live check (v5, Oct 23): a throwaway v4 campaign (moveset 'Thunderbolt'/'Quick Attack', 'Static', 'Leftovers',
+  'Poké Ball', 'Electric', bag key 'Leftovers', a rule with comma lists, a flat `metronome` ban) migrated: 4 records,
+  13 spellings to ids, comma lists to id arrays, the ban split into `items.metronome` + `moves.metronome` with the
+  "worth a look" note; one dialog. The Ability editor shows the lists as removable chips (Fusion Flare, Thunderbolt;
+  Burned, Paralyzed; Soundproof, Good As Gold). Deleted. QA Kanto Run went to v5 with "Nothing to update" (its
+  Pokémon already stored slugs); the player's battle page loads (no update notice; Charmeleon/Beedrill sprites 5/15).
+  Not checked in the browser: a live battle log line (covered by DamageClamp.test.ts) and the player's Bag tab
+  contents (the tab click did not switch in the automation; the stored bag was not touched: no rewrite was needed).
+
 Not done (next):
 - [ ] Other comma-list params still free text: `call_forward.move`, `combo_move.partners`, `ignore_type_immunity.move_types`,
   `ignore_weather.weathers`, `eject_on_drop.except_moves`, `disable_status_moves.except`, `set_type`/`types`,
