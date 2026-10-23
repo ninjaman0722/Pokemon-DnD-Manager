@@ -8,6 +8,7 @@ import { officialEntry } from '../data/registry';
 import { EVENTS, eventsFor } from '../rules/RuleDictionary';
 import { getPsItem, isBerryItem } from '../psMoves';
 import { applyPokemonItemEffect } from '../../utils/pokemonUtils';
+import { formChangeTargets, statusesInPlay } from '../formTargets';
 
 const tick = (amount: string, event = 'on_turn_end') => ({
   event: { id: event }, conditions: [],
@@ -418,5 +419,42 @@ describe('B5: the Item editor\'s battle data (Fling, berry, can\'t be removed, e
     const res = applyPokemonItemEffect(pokemon, { 'dusk-gem': { ...stone, quantity: 1 } as any }, 'dusk-gem', stone);
     expect(res.pokemonUpdates?.used_items).toEqual(['dusk-gem']);
     expect(applyPokemonItemEffect(pokemon, { 'dusk-gem': { ...stone, quantity: 1 } as any }, 'dusk-gem', { ...stone, evolution_item: false }).error).toBeDefined();
+  });
+});
+
+describe('B5: form-change prefetch walks items, moves and statuses, not only abilities', () => {
+  const changeForm = (event: string, parameters: Record<string, any>) => ({ event: { id: event }, conditions: [], actions: [{ id: 'change_form', parameters }] });
+  const docs = () => ({
+    items: [{ name: 'Shadow Orb', category: 'held_item', triggers: [changeForm('on_turn_end', { species_id: 'shadowmon-origin' })] }],
+    moves: [
+      { name: 'Shift Dance', type: 'Normal', category: 'status', power: null, accuracy: null, pp: 10, flags: [], target: 'user', triggers: [changeForm('on_attack_hit', { form_suffix: '-pirouette' })] },
+      { name: 'Moonbeam', type: 'Normal', category: 'status', power: null, accuracy: null, pp: 10, flags: ['protect'],
+        triggers: [{ event: { id: 'on_attack_hit' }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'target', status_name: 'Moonlit' } }] }] }
+    ],
+    conditions: [{ name: 'Moonlit', is_volatile: true, triggers: [changeForm('on_turn_end', { form_suffix: '-midnight' })] }]
+  });
+
+  it('an item change_form target is prefetched (DMBattlePage), with move and status ones; ability-only missed them all', () => {
+    campaign = openCampaign(docs());
+    const { combatants } = runBattle(campaign, {
+      player: [instance('a', 'p1', { species_id: 'shadowmon', held_item_id: 'shadow-orb', moveset: ['Shift Dance'] })],
+      opponent: [instance('f', 'p2', { species_id: 'foe', moveset: ['Moonbeam'] })]
+    });
+    const statuses = statusesInPlay(combatants);
+    expect(statuses).toContain('Moonlit');
+    const a = combatants.find((c: any) => c.id === 'a');
+    expect(formChangeTargets(a, statuses).sort()).toEqual(['shadowmon-midnight', 'shadowmon-origin', 'shadowmon-pirouette']);
+    expect(formChangeTargets(combatants.find((c: any) => c.id === 'f'), statuses)).toEqual(['foe-midnight']);
+  });
+
+  it('with the prefetched form_stats the item\'s change_form switches the form at the end of the turn', () => {
+    campaign = openCampaign(docs());
+    const origin = { name: 'shadowmon-origin', types: ['ghost', 'dragon'], base_stats: { hp: 100, attack: 150, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 } };
+    const res = runBattle(campaign, {
+      player: [instance('a', 'p1', { species_id: 'shadowmon', held_item_id: 'shadow-orb', form_stats: { 'shadowmon-origin': origin } })],
+      opponent: [instance('f', 'p2')]
+    });
+    expect(res.after('a').species_id).toBe('shadowmon-origin');
+    expect(res.after('a').types).toEqual(['ghost', 'dragon']);
   });
 });

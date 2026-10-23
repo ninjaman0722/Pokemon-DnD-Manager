@@ -203,7 +203,7 @@ traced by reading the code. Tiers:
   Song), removes_type (Roost), needs_airborne, max_layers / layer_boosts (Stockpile), values, if_acted / if_pending,
   last_move. Add them to `StatusDurationFields` (a "More" fold). Test: a homebrew "Drowsy" with end_status Sleep works like
   Yawn.
-- **Item fields: FIXED B5B.** The Item editor has a Battle data section: Fling power + effect (brn / par / psn / tox /
+- **Item fields: FIXED 044654d.** The Item editor has a Battle data section: Fling power + effect (brn / par / psn / tox /
   flinch), Berry, Can't be removed, Evolution item. The first four sync into `CustomItemData` in PS's item shape, and
   `getPsItem` lays them over PS's entry (by registry key or PS id), so Fling, isBerryItem and itemLockedTo read homebrew
   with no new reader; an official copy starts from PS's values. `evolution_item` travels with the inventory record
@@ -212,6 +212,12 @@ traced by reading the code. Tiers:
   Grip Claw), `ItemForge.test.tsx` battle data.
 - **Item fields** with no Item Forge field: Fling power / effect, berry flag, cannot-be-removed (`takeLocked`), evolution
   item. Test: a homebrew item flung for 90.
+- **Form changes: FIXED B5C.** `engine/formTargets.ts formChangeTargets` walks the ability, held item, moves
+  (`moveOwnRules`) and status rules (`statusesInPlay`: the statuses combatants have, plus every status an apply_status in
+  any combatant's ability / item / move rules names), plus the special transformations; DMBattlePage's prefetch uses it.
+  TrainerBattlePage has no prefetch and needs none: only the DM page resolves turns (it prefetches for every combatant,
+  player Pokémon included). Test: `HomebrewE2E.test.ts` B5 form-change prefetch (item, move, foe-inflicted status; the
+  item's change_form then switches the form).
 - **Form changes from items, statuses or moves:** `change_form` targets are prefetched only from **ability** triggers
   (`DMBattlePage.tsx:186-189`). A homebrew Griseous-Orb-style item or a move-driven form gets no `form_stats`. Fix: walk
   `getItemTriggers`, the moves' triggers and status rules too. Test: a prefetch test with an item `change_form`.

@@ -29,14 +29,12 @@ import { showAlert } from '../store/zustand/useDialogStore';
 import { Sprite } from '../components/atoms/PokemonSprite';
 import { fetchMoveData } from '../utils/pokeApi/moves';
 import { fetchFormData } from '../utils/pokeApi/forms';
-import { psMoveDetails } from '../engine/psMoves';
-import { transformationOption, transformationsOf } from '../engine/transformations';
-import { getPsForm } from '../engine/pokedex';
+import { transformationOption } from '../engine/transformations';
 import { buildTurnOrder } from '../engine/turnOrder';
 import { allocatedHits, benchCanReplace, buildCombatants, getTargetOptions, hitCountChoices, movesToLoad, passedState, resolveReplacement, SINGLE_TARGET_TYPES } from '../engine/battleSetup';
 import { HitAllocator } from '../components/molecules/HitAllocator';
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
-import { getAbilityTriggers } from '../engine/rules/triggers';
+import { formChangeTargets, formSwapMoves, statusesInPlay } from '../engine/formTargets';
 // removed MUI imports
 
 
@@ -180,23 +178,12 @@ export default function DMBattlePage() {
     const prefetchFormStats = async () => {
       if (combatants.length === 0) return;
       
-      // Every form a change_form rule can move this combatant into: an explicit species, or base species + suffix
-      const getFormChangeTargets = (combatant: any): string[] => {
-        const base = combatant.form_base?.species_id || combatant.species_id || '';
-        const forms = getAbilityTriggers(combatant)
-          .flatMap((trigger: any) => trigger.actions || [])
-          .filter((a: any) => a.id === 'change_form')
-          .map((a: any) => String(a.parameters?.species_id || (a.parameters?.form_suffix ? `${base}${a.parameters.form_suffix}` : '')).toLowerCase().trim())
-          .filter((form: string) => form && form !== base.toLowerCase().trim());
-        // Special transformation targets: PokéAPI's data for official forms (stats, types, ability, weight, sprite and
-        // swapped-in moves win over PS's; Ogerpon's Tera forms have no PokéAPI entry), a homebrew form's own data
-        const transformTargets = transformationsOf(combatant).map(t => getPsForm(t.into)?.name.toLowerCase() || t.into).filter(f => !f.endsWith('-tera'));
-        return [...new Set([...forms, ...transformTargets])];
-      };
-      // The moves a transformation swaps in (Crowned Zacian's Behemoth Blade), by form
-      const formMoves = (combatant: any, form: string): string[] => transformationsOf(combatant)
-        .filter(t => (getPsForm(t.into)?.name.toLowerCase() || t.into) === form)
-        .flatMap(t => Object.values(t.moves || {}).map(to => psMoveDetails(to).name));
+      // Every form a change_form rule (ability, item, move or status: engine/formTargets.ts) or a special transformation
+      // can move each combatant into. PokéAPI's data wins for official forms (stats, types, ability, weight, sprite and
+      // swapped-in moves); a homebrew form has its own. Players never resolve turns, so only this page prefetches.
+      const statuses = statusesInPlay(combatants);
+      const getFormChangeTargets = (combatant: any) => formChangeTargets(combatant, statuses);
+      const formMoves = formSwapMoves;
 
       for (const cbt of combatants) {
         if (!active) break;
