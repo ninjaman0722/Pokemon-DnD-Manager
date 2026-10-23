@@ -20,7 +20,7 @@ traced by reading the code. Tiers:
 | 6 | B | Custom types can't be picked for a move, and can't be matched against other custom types | `MoveForge.tsx:236-239`, `TypeForge.tsx:10, :75` |
 | 7 | B | Homebrew moves can't target anything but one Pokémon (no spread, ally, self or field target) | `utils/pokeApi/moves.ts:48` |
 | 8 | B | The rule builder offers every event to every entity, but most events are read only for abilities; `on_healing` is never read | `DynamicRuleBuilder.tsx:339-361`, HOMEBREW_MAP hook diagram |
-| 9 | C | Editor fields the engine ignores: item stat modifiers, environment duration, species catch rate, ability description, status abbreviation / colour / catch DC | see C1 |
+| 9 | C | Editor fields the engine ignores: item stat modifiers, environment duration, species catch rate, ability description, status abbreviation / colour / catch DC (**FIXED** 759f213, 1bc4fbb; skill fields wait for B1) | see C1 |
 | 10 | C | No reference checks: delete or rename anything and its references go inert; renames silently fork the doc | `db.ts:199-200`, `useHomebrewWorkspace.ts:105` |
 
 ## A: homebrew silently does the wrong thing
@@ -194,6 +194,7 @@ traced by reading the code. Tiers:
   homebrew-item test per widened event.
 
 ### B5. Official things homebrew can't do (the rest)
+- **FIXED** (a3aa31b, 044654d, 3e738b0, c9c3bce): every bullet below is fixed or, for the last, documented only.
 - **StatusDurations fields: FIXED a3aa31b.** StatusDurationFields has a "More" fold: needs_status, end_status, end_faint,
   tick_text, removes_type, needs_airborne, max_layers + layer_boosts, if_acted / if_pending, last_move (+ fail flag).
   `values`, `replace_with` and `cancels` stay data-only. Tests: `StatusDurationFields.test.tsx`; `HomebrewE2E.test.ts` B5
@@ -221,7 +222,7 @@ traced by reading the code. Tiers:
 - **Form changes from items, statuses or moves:** `change_form` targets are prefetched only from **ability** triggers
   (`DMBattlePage.tsx:186-189`). A homebrew Griseous-Orb-style item or a move-driven form gets no `form_stats`. Fix: walk
   `getItemTriggers`, the moves' triggers and status rules too. Test: a prefetch test with an item `change_form`.
-- **Species `forms[]`: FIXED B5D (removed).** The dead field is gone from the Pokédex editor's defaults, and a save
+- **Species `forms[]`: FIXED c9c3bce (removed).** The dead field is gone from the Pokédex editor's defaults, and a save
   drops it from older docs (test: `PokemonEditor.test.tsx`). Forms stay separate species for now. The
   `base_species_id` model (TARGET.md §1) is deliberately left for the later names-to-ids job, not built here.
 - **Species `forms[]`**: no editor, no reader (`PokemonEditor.tsx:171`). Regional or battle forms must be separate
