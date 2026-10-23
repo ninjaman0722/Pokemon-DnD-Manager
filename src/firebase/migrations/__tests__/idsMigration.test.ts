@@ -119,6 +119,8 @@ describe('names -> ids migration (IDS_PLAN phase 3)', () => {
     expect(store.get('pokemon_instances/b')!.held_item_id).toBe('hb-autoid2'); // the old half of the fork
     expect(store.get(`campaigns/${CAMPAIGN}/custom_abilities/hb-autoid5`)!.triggers[0].actions[0].parameters.status_name).toBe('hb-autoid6');
     expect(store.get('trainers/t1')!.inventory).toEqual({ 'hb-autoid1': { id: 'hb-autoid1', name: 'Thorn Orb', quantity: 2 } });
+    // a reference to the Rain override keeps its stored spelling (the official id is 'rain'; the weather picker lists 'Rain')
+    expect(store.get(`sessions/${CAMPAIGN}`)!.field_effects.weather).toBe('Rain');
     expect(store.get(`campaigns/${CAMPAIGN}`)).toMatchObject({ data_version: DATA_VERSION });
     expect(store.get(`campaigns/${CAMPAIGN}`)!.migration_ids).toBeUndefined();
 

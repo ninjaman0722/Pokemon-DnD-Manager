@@ -36,6 +36,19 @@ describe('used by: what refers to a homebrew entry before it is deleted', () => 
   });
 });
 
+describe('the battle log names homebrew entries, not their ids', () => {
+  it('"afflicted with Bleeding", not the hb- id', () => {
+    campaign = openCampaign({
+      conditions: [{ id: 'hb-bleed2', name: 'Bleeding', triggers: [] }],
+      abilities: [{ id: 'hb-ab3', name: 'Hex Touch', triggers: [{ event: { id: 'on_turn_end' }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'self', status_name: 'hb-bleed2' } }] }] }],
+    });
+    const res = runBattle(campaign, { player: [instance('a', 'p1', { ability_id: 'hb-ab3' })], opponent: [instance('f', 'p2')] });
+    const log = JSON.stringify(res);
+    expect(log).toContain('afflicted with Bleeding');
+    expect(log).not.toContain('afflicted with hb-bleed2');
+  });
+});
+
 describe('dangling references after a delete', () => {
   it('show as "Missing: <id>" in editors and on the sheet', () => {
     rememberLabels([{ id: 'hb-kept', name: 'Kept' }]);

@@ -49,7 +49,8 @@ import {
   statusId,
   statusMatches,
   statusRules,
-  storedStatusName
+  storedStatusName,
+  logName
 } from './ruleHelpers';
 import { itemUsedUp, layerBoostsOf, statusTurns } from './actions/shared';
 
@@ -320,7 +321,7 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     const by = app.sourceId ? find(app.sourceId) : undefined;
     res.badges.push(app.params?.log_text
       ? fillLog(app.params.log_text, { '[name]': t.name, '[status]': entry.type, '[ability]': by ? abilityLabel(by) : 'Ability' })
-      : `✨ ${t.name} was afflicted with ${entry.type}!`);
+      : `✨ ${t.name} was afflicted with ${logName(entry.type)}!`);
     // PS stockpile.condition.onStart: boost({def: 1, spd: 1}), counted on the entry (homebrew: apply_status layer_boosts)
     if (app.params?.layer_boosts) entry.layer_boosts = layerBoostsOf(entry.type, app.params);
     if (Object.keys(layerBoostsOf(entry.type, entry)).length) entry.boosted = {};

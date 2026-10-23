@@ -134,7 +134,8 @@ export function planIdsMigration(snap: CampaignSnapshot, ids: Record<string, Rec
   const ref = (kind: CustomKind, value: any, where: string): any => {
     if (typeof value !== 'string' || !value.trim() || isHomebrewId(value)) return value;
     const id = aliases[kind]!.get(registryKey(value));
-    if (id) return id;
+    // an override keeps the official id: the stored spelling ('Rain') already finds it, and the UI matches it as is
+    if (id) return registryKey(id) === registryKey(value) ? value : id;
     if (!OPEN_KINDS.has(kind) && !officialIdOf(kind, value) && !KNOWN_WORDS.has(registryKey(value))) unresolved.add(`${kind}: ${value} (${where})`);
     return value;
   };

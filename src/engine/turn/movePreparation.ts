@@ -4,7 +4,7 @@ import { weatherBlocksMove } from '../DamageCalculator';
 import { rollFor } from '../rolls';
 import { abilityLabel, holderRules, getMovePassiveParams, lockingStatus, doesCombatantBlockExplosions, formatAbilityName, checkDynamicProperty, resolveCustomAbilityLog, getPassiveActionParameters, getHolderPassives, getModifiedMoveType } from '../CombatantProperties';
 import { partyStrikers } from '../battleSetup';
-import { moveHasFlag, statusId, hasStatus, statusMatches, moveSlug } from '../rules/ruleHelpers';
+import { moveHasFlag, statusId, hasStatus, statusMatches, moveSlug, logName } from '../rules/ruleHelpers';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { showdownMoveRules, mergeMoveRules, withInflictedTurns } from '../ShowdownMoveRules';
 import { withShowdownData, getPsMove, toPsId, allPsMoveNames, psMoveDetails } from '../psMoves';
@@ -28,7 +28,7 @@ export function spendMovePP(actor: any, moveName: string, targetIds: string[], a
   if (!(actor.moves_used || []).includes(moveName)) actor.moves_used = [...(actor.moves_used || []), moveName];
   const currentPP = slot.pp !== undefined ? slot.pp : 20;
   if (currentPP <= 0) {
-    nextLogs.push(`⚠️ ${actor.name || actor.species_id} is out of PP for ${moveName.replace(/-/g, ' ')}!`);
+    nextLogs.push(`⚠️ ${actor.name || actor.species_id} is out of PP for ${logName(moveName)}!`);
     return;
   }
   const pressure = targetIds.map(id => activeStates.find((c: any) => c.id === id))
@@ -44,11 +44,11 @@ export function moveIsBlocked(run: MoveRun): boolean {
   // the same move twice in a row)
   const isDisabled = actor.status_conditions?.some((s: any) => statusId(s.type) === 'disable' && sameMove(s.move || s.disabled_move));
   if (isDisabled && !bouncedMove) {
-    nextLogs.push(`❌ ${actorLogName}'s ${moveName.replace(/-/g, ' ')} is disabled and cannot be used!`);
+    nextLogs.push(`❌ ${actorLogName}'s ${logName(moveName)} is disabled and cannot be used!`);
     return true;
   }
   if (!bouncedMove && actor.status_conditions?.some((s: any) => statusId(s.type) === 'torment') && sameMove(actor.last_move_used) && toPsId(moveName) !== 'struggle') {
-    nextLogs.push(`❌ ${actorLogName} can't use ${moveName.replace(/-/g, ' ')} twice in a row because of Torment!`);
+    nextLogs.push(`❌ ${actorLogName} can't use ${logName(moveName)} twice in a row because of Torment!`);
     return true;
   }
 
@@ -56,14 +56,14 @@ export function moveIsBlocked(run: MoveRun): boolean {
   const vest = bouncedMove || isDancerTriggered ? null : getPassiveActionParameters(actor, engineContext, 'disable_status_moves')[0];
   if (vest && String(actor.moves_details?.[moveName]?.category || getPsMove({ name: moveName })?.category || '').toLowerCase() === 'status' &&
       !String(vest.parameters?.except || '').split(',').some((m: string) => m.trim() && sameMove(m.trim()))) {
-    nextLogs.push(`❌ ${actorLogName} can't use the status move ${moveName.replace(/-/g, ' ')} while holding its ${vest.sourceName}!`);
+    nextLogs.push(`❌ ${actorLogName} can't use the status move ${logName(moveName)} while holding its ${vest.sourceName}!`);
     return true;
   }
   // PS imprison.condition.onFoeBeforeMove: a foe holding Imprison that also knows this move stops it (not Struggle)
   const jailer = bouncedMove || toPsId(moveName) === 'struggle' ? null : activeStates.find((o: any) => o.side !== actor.side && o.current_hp > 0 &&
     Object.keys(o.moves_details || {}).some(sameMove) && getHolderPassives(o, engineContext, 'imprison_moves').length > 0);
   if (jailer) {
-    nextLogs.push(`🔒 ${actorLogName} can't use the sealed ${moveName.replace(/-/g, ' ')}! (${jailer.name || jailer.species_id}'s Imprison)`);
+    nextLogs.push(`🔒 ${actorLogName} can't use the sealed ${logName(moveName)}! (${jailer.name || jailer.species_id}'s Imprison)`);
     return true;
   }
   return false;
@@ -82,7 +82,7 @@ export function runCallingMove(run: MoveRun): boolean {
   if (callAction) {
     const p = callAction.parameters || {};
     const ctx = { session, battleEngine: { combatants: activeStates } };
-    const fail = () => { nextLogs.push(`⚔️ ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`, '❌ But it failed!'); return true; };
+    const fail = () => { nextLogs.push(`⚔️ ${actorLogName} used ${logName(moveName)}!`, '❌ But it failed!'); return true; };
     if (p.requires_status && !hasStatus(actor, p.requires_status) && !(statusMatches(p.requires_status, 'slp') && checkDynamicProperty(actor, ctx, 'comatose_status_treatment'))) return fail();
     const excluded = String(p.exclude_flags || '').split(',').map((f: string) => f.trim().toLowerCase()).filter(Boolean);
     const from = String(p.from || 'Own').toLowerCase();
@@ -109,13 +109,13 @@ export function runCallingMove(run: MoveRun): boolean {
         !callsAnother(m, actor.moves_details[m]) && !excluded.some(f => moveHasFlag({ ...actor.moves_details[m], name: m }, f)));
     }
     if (options.length === 0) return fail();
-    const called = String(rollFor(`calledMove_${actor.id}`, `Roll for the move ${actorLogName}'s ${moveName.replace(/-/g, ' ')} uses`,
+    const called = String(rollFor(`calledMove_${actor.id}`, `Roll for the move ${actorLogName}'s ${logName(moveName)} uses`,
       { choices: options.map(m => ({ value: m, label: m.replace(/-/g, ' ') })) }, dmOverrides));
     // A move the user doesn't know comes from PS data (Metronome / Copycat)
     const known = actor.moves_details?.[called];
     const teammate = combatantsAll.find((o: any) => o.side === actor.side && o.moves_details?.[called])?.moves_details?.[called];
     const calledData = withShowdownData({ name: called, ...(known || teammate || psMoveDetails(called)) }) as any;
-    nextLogs.push(`${from === 'own' ? '💤' : '🎲'} ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`);
+    nextLogs.push(`${from === 'own' ? '💤' : '🎲'} ${actorLogName} used ${logName(moveName)}!`);
     runCalledMove(actor, called, calledData, !known);
     return true;
   }
@@ -124,7 +124,7 @@ export function runCallingMove(run: MoveRun): boolean {
   // flags.failinstruct / charge, or it calls another move
   const instruct = !bouncedMove && !isDancerTriggered ? getMoveAction(moveName, 'instruct_target', actor.moves_details?.[moveName]) : null;
   if (instruct) {
-    nextLogs.push(`⚔️ ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`);
+    nextLogs.push(`⚔️ ${actorLogName} used ${logName(moveName)}!`);
     const target = activeStates.find((c: any) => c.id === preview.targetResolutions?.[0]?.targetId);
     const last = target?.last_move_used;
     const lastData = last ? target.moves_details?.[last] : null;
@@ -155,7 +155,7 @@ export function prepareMove(run: MoveRun): MovePlan | null {
     const normMove = moveName.toLowerCase().replace(/[\s_-]+/g, '');
     const normFirst = (actor.first_move_used || '').toLowerCase().replace(/[\s_-]+/g, '');
     if (normFirst && normMove !== normFirst) {
-      nextLogs.push(`⚠️ ${actorLogName} is locked into using ${actor.first_move_used.replace(/-/g, ' ')} and cannot use ${moveName.replace(/-/g, ' ')}!`);
+      nextLogs.push(`⚠️ ${actorLogName} is locked into using ${actor.first_move_used.replace(/-/g, ' ')} and cannot use ${logName(moveName)}!`);
       return null;
     }
     if (!actor.first_move_used) {
@@ -224,8 +224,8 @@ export function prepareMove(run: MoveRun): MovePlan | null {
   }
 
   const firstTargetId = preview.targetResolutions?.[0]?.targetId;
-  if (futureHit) nextLogs.push(`🔮 ${activeStates.find((c: any) => c.id === firstTargetId)?.name || 'The target'} took the ${moveName.replace(/-/g, ' ')} attack!`);
-  else nextLogs.push(`⚔️ ${actorLogName} used ${moveName.replace(/-/g, ' ')}!`);
+  if (futureHit) nextLogs.push(`🔮 ${activeStates.find((c: any) => c.id === firstTargetId)?.name || 'The target'} took the ${logName(moveName)} attack!`);
+  else nextLogs.push(`⚔️ ${actorLogName} used ${logName(moveName)}!`);
   // PS side.totalFainted (Last Respects) and side.faintedLastTurn (Retaliate), read by the move's formulas / conditions
   const fallen = new Set([...combatantsAll, ...activeStates].filter((c: any) => c.side === actor.side && c.current_hp <= 0).map((c: any) => c.id));
   actor.side_fainted = fallen.size;
@@ -304,7 +304,7 @@ export function prepareMove(run: MoveRun): MovePlan | null {
       nextLogs.push('❌ But it failed!');
       return null;
     }
-    const pickedId = String(rollFor(`revive_${actor.id}`, `Which fainted Pokémon does ${actorLogName}'s trainer bring back with ${moveName.replace(/-/g, ' ')}?`,
+    const pickedId = String(rollFor(`revive_${actor.id}`, `Which fainted Pokémon does ${actorLogName}'s trainer bring back with ${logName(moveName)}?`,
       { choices: fallen.map((c: any) => ({ value: c.id, label: c.name || c.species_id })) }, dmOverrides));
     const back = fallen.find((c: any) => c.id === pickedId) || fallen[0];
     const percent = Number(revive.hp_percent ?? 50);
@@ -374,7 +374,7 @@ export function prepareMove(run: MoveRun): MovePlan | null {
       activeStates.some((o: any) => o.id !== actor.id && o.pending_action && o.current_hp > 0);
     const counter = Number(stall?.counter) || 1;
     const works = othersToAct && (!stall || rollFor(`${statusId(counterStatus).replace(/[^a-z0-9]/g, '')}_${actor.id}`,
-      `${actorLogName} uses ${moveName.replace(/-/g, ' ')} again in a row: does it work? (1 in ${counter})`, { chance: 100 / counter }));
+      `${actorLogName} uses ${logName(moveName)} again in a row: does it work? (1 in ${counter})`, { chance: 100 / counter }));
     if (!works) {
       if (stall) actor.status_conditions = actor.status_conditions.filter((s: any) => s !== stall);
       statusUpdates[actor.id] = actor.status_conditions || [];

@@ -56,7 +56,7 @@ const Field: React.FC<{ label: string; value: React.ReactNode }> = ({ label, val
  * bottom sheet.
  */
 export const PokemonDetailPanel: React.FC<PokemonDetailPanelProps> = ({ pokemon, item, onEdit, onMoveToPc, onReorder, onRelease, onClose, emptyText = 'Pick a Pokémon to see its summary.' }) => {
-  const moveData = useMoveData(pokemon?.moveset);
+  const moveData = useMoveData(pokemon?.moveset, pokemon?.campaign_id);
   const title = pokemon ? pokemonName(pokemon) : item ? item.name : 'Summary';
 
   let body: React.ReactNode;

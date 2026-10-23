@@ -4,6 +4,10 @@ import { StatusMechanics, StatusDurations, CustomStatusDurations, CustomStatusKi
 import type { Rule } from './ruleBasics';
 import moveGroups from '../data/moveGroups.json';
 import { getPsMove, type PsMove } from '../psMoves';
+import { displayName, isHomebrewId } from '../../utils/slug';
+
+/** An id as the battle log shows it: a homebrew entry's name ('hb-…' -> "Bleeding"), else the id with spaces. */
+export const logName = (id: unknown): string => (isHomebrewId(id) ? displayName(String(id)) : String(id ?? '').replace(/-/g, ' '));
 
 export const STAT_STAGE_KEYS = ['attack', 'defense', 'special-attack', 'special-defense', 'speed', 'accuracy', 'evasion'];
 
