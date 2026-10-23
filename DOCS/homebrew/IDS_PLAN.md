@@ -132,4 +132,37 @@ Rules tests pin the DM writes it needs and that a player can't set `data_version
 
 ## Progress
 
-- [x] 1 (stable ids, no forks) · [x] 2 (ref params + pickers) · [x] 3 (migration, data_version 2, DM/player gate, rules tests) · [x] 4 (delete warns, Missing labels, inert dangling refs) · [ ] 5 · [ ] 6 (update this list with each commit)
+Done (commits on main, unsigned):
+- [x] **1 Stable ids, no forks** (`5f86247`). `saveCustom` keeps `data.id`, new entries get `hb-<auto id>`; loading an
+  official entry and saving it under its own name is a partial override (official id, changed fields only); renaming
+  it first or Duplicate makes a new entry. Sync, fetchers, buildCombatants match ids. `displayName` labels `hb-` ids.
+  Autocomplete pickers (held item, moves, items) list ids and show labels.
+- [x] **2 `ref` rule params** (`5f5be24`). 37 entity-naming params are `type: 'ref', ref_kind` (rows 11-24, plus
+  `bypass_hazard`, `counts_as`, `scatter_hazard_move`, `extra_weakness`, `modify_priority.immune_type`). The builder
+  offers ability, side condition, room, move, species and skill pickers that were free text. `RefParams.test.ts`.
+- [x] **3 Migration** (`bdce35b`, fix `9daee25`). `src/firebase/migrations/idsMigration.ts` (+ Firestore IO);
+  `CampaignDataGate` in ProtectedRoute. Rules: **no change needed**; a rules test pins the DM batch (custom doc
+  move, player-owned Pokémon, trainer, session, version) and that a player can't set `data_version`.
+- [x] **4 Delete warns, Missing labels** (`01ace4a`). `utils/references.ts` (deep scan for the unique `hb-` id);
+  Item/Ability/... editors and the Pokédex list confirm with the "used by" list. New campaigns start at version 2.
+- [x] Live check (Oct 23): a throwaway legacy campaign migrated (6 docs, 4 records, 0 unresolved), labels on the
+  sheet, rename kept the id, delete listed Pikachu + the trainer's bag, a turn on the live chain matched the hand
+  numbers; it found and fixed: log lines showing `hb-` ids, the Pokémon panel not loading homebrew moves, `Rain`
+  rewritten to `rain` (picker mismatch). QA Kanto Run migrated: 0 homebrew docs, 0 records rewritten, 0 unresolved.
+- [x] Pokédex learnset/ability pickers store ids (this commit).
+
+Not done (next):
+- [ ] **5 Dex numbers -> species ids** (row 25). `species_id` holds the dex number in 43 files (sprites, `speciesIdOf`,
+  evolution, PokéAPI fetches, check_species). It needs its own phase: write the slug at creation
+  (`fetchPokemonData`), keep `dex_number` as a label, migrate (bump to version 3, same module and gate), and update
+  every reader. Homebrew species already store their doc id there (now `hb-…`).
+- [ ] **6 Forms (`base_species_id`)**: deferred until 5. Rows need species ids first (a form row's id is its slug,
+  `charizard-mega-x`, and its base is `charizard`); with dex numbers as ids there is nothing to link.
+- [ ] Policy keys (`blacklist`, `moveRestraints`, `itemEconomics`, `spawnRarities`, `biomeOverrides`, row 41) stay keyed
+  by name/slug; the target is `{kind, id}` keys. Not migrated.
+- [ ] Official references keep their stored spelling (`Thunderbolt`, `thunder-shock`): the registry normaliser maps
+  them to the slug. A later pass can rewrite them to slugs.
+- [ ] Remaining free-text params that name lists (`status_choices`, `except_abilities`, `custom_move_names`,
+  `check_turn_move.move`): comma lists, not migrated or pickers yet.
+- [ ] Other pickers that may still store names for homebrew: Pokédex evolution/transformation targets (Step5),
+  AddPokemonModal's ability choice from `available_abilities` (already ids once the species stores ids).

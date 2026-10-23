@@ -9,6 +9,7 @@ import { Tag } from '../../../../components/atoms/Tag';
 import { FieldGroup } from '../../../../components/molecules/FormSection';
 import { StepHeader } from './StepHeader';
 import { getCustomList } from '../../../../firebase/db';
+import { displayName } from '../../../../utils/slug';
 
 export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) {
   const [newAbility, setNewAbility] = useState('');
@@ -32,11 +33,8 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
         const movesData = await movesRes.json();
         const abilitiesData = await abilitiesRes.json();
 
-        const formatName = (str: string) =>
-          str.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-
-        const officialMoves = movesData.results.map((m: any) => formatName(m.name));
-        const officialAbilities = abilitiesData.results.map((a: any) => formatName(a.name));
+        const officialMoves = movesData.results.map((m: any) => m.name); // ids: PokéAPI slugs (labels: displayName)
+        const officialAbilities = abilitiesData.results.map((a: any) => a.name);
 
         let homebrewMoves: string[] = [];
         let homebrewAbilities: string[] = [];
@@ -46,17 +44,14 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
             getCustomList(campaignId, 'moves'),
             getCustomList(campaignId, 'abilities')
           ]);
-          homebrewMoves = customMoves.map((m: any) => `${formatName(m.name)} [Homebrew]`);
-          homebrewAbilities = customAbilities.map((a: any) => `${formatName(a.name)} [Homebrew]`);
+          homebrewMoves = customMoves.map((m: any) => m.id); // ids ('hb-…'), never names: a rename keeps the learnset working
+          homebrewAbilities = customAbilities.map((a: any) => a.id);
         }
 
         // Merge and sort alphabetically
-        const mergedMoves = [...officialMoves, ...homebrewMoves].sort((a, b) =>
-          a.replace(/\s*\[Homebrew\]$/i, '').localeCompare(b.replace(/\s*\[Homebrew\]$/i, ''))
-        );
-        const mergedAbilities = [...officialAbilities, ...homebrewAbilities].sort((a, b) =>
-          a.replace(/\s*\[Homebrew\]$/i, '').localeCompare(b.replace(/\s*\[Homebrew\]$/i, ''))
-        );
+        const byLabel = (a: string, b: string) => displayName(a).localeCompare(displayName(b));
+        const mergedMoves = [...officialMoves, ...homebrewMoves].sort(byLabel);
+        const mergedAbilities = [...officialAbilities, ...homebrewAbilities].sort(byLabel);
 
         setAllOfficialMoves(mergedMoves);
         setAllOfficialAbilities(mergedAbilities);
@@ -125,8 +120,8 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
       <div className="flex-grow overflow-y-auto custom-scrollbar space-y-1">
         {pokemon.learnset[category].map((m: string, idx: number) => (
           <div key={idx} className="flex justify-between items-center gap-2 pl-3 rounded-control bg-[var(--bg-panel)] border border-[var(--border-subtle)]">
-            <Typography component="span" className="capitalize text-body text-[var(--text-core)] truncate">{m.replace(/-/g, ' ')}</Typography>
-            <Button aria-label={`Remove ${m.replace(/-/g, ' ')}`}
+            <Typography component="span" className="capitalize text-body text-[var(--text-core)] truncate">{displayName(m)}</Typography>
+            <Button aria-label={`Remove ${displayName(m)}`}
               variant="ghost"
               onClick={() => handleRemoveLearnsetMove(category, idx)}
               className="w-11 min-w-11 h-11 p-0 shrink-0 hover:!text-[var(--color-danger)]"
@@ -173,8 +168,8 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
         <div className="flex flex-wrap gap-2">
           {pokemon.abilities.map((ability: string, idx: number) => (
             <div key={idx} className="flex items-center gap-1 pl-3 rounded-control bg-[var(--bg-panel)] border border-[var(--border-subtle)]">
-              <Typography component="span" className="capitalize text-body font-semibold text-[var(--text-core)]">{ability.replace(/-/g, ' ')}</Typography>
-              <Button aria-label={`Remove ${ability}`}
+              <Typography component="span" className="capitalize text-body font-semibold text-[var(--text-core)]">{displayName(ability)}</Typography>
+              <Button aria-label={`Remove ${displayName(ability)}`}
                 variant="ghost"
                 onClick={() => handleRemoveAbility(ability)}
                 className="w-11 min-w-11 h-11 p-0 hover:!text-[var(--color-danger)]"
@@ -224,9 +219,9 @@ export default function Step4Learnset({ pokemon, setPokemon, campaignId }: any) 
               <div key={`${m.level}-${m.name}-${idx}`} className="flex justify-between items-center gap-2 pl-3 rounded-control bg-[var(--bg-panel)] border border-[var(--border-subtle)]">
                 <div className="flex items-center gap-3 min-w-0">
                   <Tag className="tabular-nums w-14 justify-center">Lv {m.level}</Tag>
-                  <Typography component="span" className="capitalize text-body font-semibold text-[var(--text-core)] truncate">{m.name.replace(/-/g, ' ')}</Typography>
+                  <Typography component="span" className="capitalize text-body font-semibold text-[var(--text-core)] truncate">{displayName(m.name)}</Typography>
                 </div>
-                <Button aria-label={`Remove ${m.name.replace(/-/g, ' ')}`}
+                <Button aria-label={`Remove ${displayName(m.name)}`}
                   variant="ghost"
                   onClick={() => handleRemoveLearnsetMove('levelUp', idx)}
                   className="w-11 min-w-11 h-11 p-0 shrink-0 hover:!text-[var(--color-danger)]"

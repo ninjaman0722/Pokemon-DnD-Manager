@@ -258,6 +258,9 @@ traced by reading the code. Tiers:
 | Move `tabletop_mechanics` (range, AoE) | `MoveEditor.tsx:361-422` | only `range_type: 'self'` | See B3. Label the rest "tabletop only". |
 
 ### C2. No reference checks; renames fork
+- **FIXED 5f86247..9daee25 (IDS_PLAN.md phases 1-4):** stable `hb-` ids, renames update the same doc, `ref` rule
+  params with pickers, a one-time campaign migration, delete shows "used by", dangling ids are inert and shown as
+  "Missing". The `pre_evolution` cycle guard and dex-number species ids are still open (IDS_PLAN "Not done").
 - **What happens:** every reference is a name string, and nothing checks it (HOMEBREW_MAP §4). `saveCustom` derives the
   docId from the **name** and overwrites `id` (`db.ts:199-200`). So renaming any entry writes a new doc and leaves the old
   one, even in the Ability editor, which tells the DM the "ID is locked" (`AbilityEditor.tsx:134-141`).
