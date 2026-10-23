@@ -47,6 +47,17 @@ describe('Step1Settings', () => {
     );
   };
 
+  // A trainer doc saved without `role` (a hand-written fixture, an old doc) lists as an NPC instead of crashing
+  it('a trainer without a role is listed, not a crash', () => {
+    render(
+      <Step1Settings battleType="TRAINER" setBattleType={setBattleTypeMock} raidMultiplier={10} setRaidMultiplier={setRaidMultiplierMock}
+        fieldSettings={{ weather: 'Clear', terrain: 'None', trickRoom: false, playerHazards: {}, opponentHazards: {} }} setFieldSettings={setFieldSettingsMock}
+        playerTrainerIds={[]} setPlayerTrainerIds={setPlayerTrainerIdsMock} opponentTrainerIds={[]} setOpponentTrainerIds={setOpponentTrainerIdsMock}
+        trainers={[{ id: 't3', name: 'Roleless Rival', categoryId: 'custom1' }] as any} campaignId="test-campaign-123" />
+    );
+    expect(screen.getAllByText('Roleless Rival').length).toBeGreaterThan(0);
+  });
+
   it('renders encounter types and allows selection', () => {
     renderComponent('TRAINER');
     

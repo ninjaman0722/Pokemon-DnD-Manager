@@ -64,8 +64,8 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
   const allRooms = fieldOptions('room', customRooms);
   const allHazards = [...ENTRY_HAZARDS, ...customHazards];
 
-  const partyMembers = trainers.filter(t => t.categoryId === 'default' || t.role.toLowerCase().includes('player'));
-  const npcTrainers = trainers.filter(t => t.categoryId !== 'default' && !t.role.toLowerCase().includes('player'));
+  const partyMembers = trainers.filter(t => t.categoryId === 'default' || (t.role ?? '').toLowerCase().includes('player'));
+  const npcTrainers = trainers.filter(t => t.categoryId !== 'default' && !(t.role ?? '').toLowerCase().includes('player'));
 
   const handleFieldSettingChange = (e: React.ChangeEvent<HTMLSelectElement | HTMLInputElement>) => {
     const { name, value, type } = e.target;
