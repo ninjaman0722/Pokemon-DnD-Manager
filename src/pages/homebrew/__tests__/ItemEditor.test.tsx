@@ -80,7 +80,7 @@ describe('ItemEditor Template', () => {
     fireEvent.click(saveBtn);
 
     await waitFor(() => {
-      expect(saveCustom).toHaveBeenCalledWith('camp123', 'items', expect.objectContaining({ id: 'new-custom-item', triggers: [expect.objectContaining({ event: { id: 'on_turn_end' } })] }));
+      expect(saveCustom).toHaveBeenCalledWith('camp123', 'items', expect.objectContaining({ id: '', triggers: [expect.objectContaining({ event: { id: 'on_turn_end' } })] }));
       expect(useDialogStore.getState().dialog?.title).toBe('Saved');
     });
     useDialogStore.getState().close(null);

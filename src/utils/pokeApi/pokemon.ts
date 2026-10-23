@@ -3,13 +3,14 @@
 import { calcHp } from '../pokemonUtils';
 import { fetchCached, getCachedCustomPokemonList } from './cache';
 import { getCustomList } from '../../firebase/db';
+import { registryKey } from '../../engine/data/registry';
 
 export const fetchAbilityData = async (name: string, campaignId?: string) => {
   try {
     const cleanName = name.toLowerCase().trim();
     if (campaignId) {
       const customAbilities = await getCustomList(campaignId, 'abilities');
-      const customAbility = customAbilities.find((a: any) => a.name.toLowerCase() === cleanName || a.id.toLowerCase() === cleanName);
+      const customAbility = customAbilities.find((a: any) => registryKey(a.id) === registryKey(name));
       if (customAbility) {
         return {
           id: customAbility.id,
@@ -178,7 +179,7 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
     const cleanName = name.toLowerCase().trim();
     if (campaignId) {
       const customPkmn = await getCachedCustomPokemonList(campaignId);
-      const customPokemon = customPkmn.find((p: any) => p.name.toLowerCase() === cleanName || p.id.toLowerCase() === cleanName);
+      const customPokemon = customPkmn.find((p: any) => registryKey(p.id) === registryKey(name));
       if (customPokemon) {
         const baseStats = {
           hp: customPokemon.base_stats.hp,
@@ -367,7 +368,7 @@ export const fetchPokemonLearnset = async (pokemonName: string, campaignId?: str
     const cleanName = pokemonName.toLowerCase().trim();
     if (campaignId) {
       const customPkmn = await getCachedCustomPokemonList(campaignId);
-      const customPokemon = customPkmn.find((p: any) => p.name.toLowerCase() === cleanName || p.id.toLowerCase() === cleanName);
+      const customPokemon = customPkmn.find((p: any) => registryKey(p.id) === registryKey(name));
       if (customPokemon) {
         return {
           levelUp: customPokemon.learnset?.levelUp || [],

@@ -11,7 +11,7 @@ import { useDynamicList } from '../../hooks/useDynamicList';
 
 
 const BLANK_TYPE = {
-  id: 'new-type',
+  id: '',
   name: 'New Type',
   color_hex: '#ffffff',
   weak_to: [] as string[],

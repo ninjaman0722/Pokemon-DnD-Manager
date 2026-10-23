@@ -1,6 +1,7 @@
 import { collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, getDocs, query, where, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { db } from './config';
 import type { PokemonInstance, Trainer, Campaign } from '../schema';
+import { rememberLabels, forgetLabel } from '../utils/slug';
 
 // --- Campaigns ---
 
@@ -192,23 +193,33 @@ export const deletePokemon = async (pokemonId: string) => {
 
 // --- Homebrew Engine & Custom Collections ---
 
-// Each kind lives in campaigns/{campaignId}/custom_{kind}, keyed by the slugged name.
-type CustomKind = 'pokemon' | 'items' | 'moves' | 'abilities' | 'types' | 'conditions' | 'environments' | 'hazards' | 'skills' | 'side_conditions';
+// Each kind lives in campaigns/{campaignId}/custom_{kind}, keyed by the entry's id (DOCS/homebrew/IDS_PLAN.md):
+// 'hb-<auto id>' for homebrew, the official id for a campaign override. The name is only a label.
+export type CustomKind = 'pokemon' | 'items' | 'moves' | 'abilities' | 'types' | 'conditions' | 'environments' | 'hazards' | 'skills' | 'side_conditions';
 
+/** A new homebrew id: 'hb-' + a Firestore auto-id, lowercased (registry keys are lowercase). Fixed at creation. */
+export const newHomebrewId = (campaignId: string, kind: CustomKind) =>
+  `hb-${doc(collection(db, 'campaigns', campaignId, `custom_${kind}`)).id.toLowerCase()}`;
+
+/** Saves an entry under its id (a rename updates the same doc); an entry without one is new and gets an 'hb-' id. */
 export const saveCustom = async (campaignId: string, kind: CustomKind, data: any) => {
-  const docId = data.name.toLowerCase().replace(/\s+/g, '-');
+  const docId = data.id || newHomebrewId(campaignId, kind);
   await setDoc(doc(db, 'campaigns', campaignId, `custom_${kind}`, docId), { ...data, id: docId });
+  rememberLabels([{ id: docId, name: data.name }]);
   return docId;
 };
 
 export const getCustomList = async (campaignId: string, kind: CustomKind): Promise<any[]> => {
   if (!campaignId) return [];
   const snap = await getDocs(collection(db, 'campaigns', campaignId, `custom_${kind}`));
-  return snap.docs.map(d => d.data());
+  const list = snap.docs.map(d => d.data());
+  rememberLabels(list);
+  return list;
 };
 
 export const deleteCustom = async (campaignId: string, kind: CustomKind, docId: string) => {
   await deleteDoc(doc(db, 'campaigns', campaignId, `custom_${kind}`, docId));
+  forgetLabel(docId);
 };
 
 export const updateCampaignBlacklist = async (

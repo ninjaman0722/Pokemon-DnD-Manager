@@ -2,6 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Input } from '../atoms/Input';
 import { rankedMatches } from '../../utils/search';
+import { displayName, isHomebrewId } from '../../utils/slug';
+
+// Options are ids (official slugs, homebrew 'hb-…'): show and match their labels, select the id.
+const shown = (v: unknown) => (isHomebrewId(v) ? displayName(String(v)) : String(v ?? ''));
 
 interface AutocompleteInputProps {
     value: string; // The current display value
@@ -20,7 +24,7 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
     sourceList,
     className = "" 
 }) => {
-    const [inputValue, setInputValue] = useState(() => String(value ?? ''));
+    const [inputValue, setInputValue] = useState(() => shown(value));
     const [suggestions, setSuggestions] = useState<string[]>([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [isFiltering, setIsFiltering] = useState(false);
@@ -29,7 +33,7 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
 
     // Sync external value changes to local input state
     useEffect(() => {
-        setInputValue(String(value ?? ''));
+        setInputValue(shown(value));
         setIsFiltering(false);
     }, [value]);
 
@@ -38,7 +42,7 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
             setSuggestions(sourceList);
         } else {
             const strVal = String(inputValue ?? '').toLowerCase();
-            const filtered = rankedMatches(sourceList.filter(p => typeof p === 'string'), strVal, p => p.toLowerCase().replace(/-/g, ' '));
+            const filtered = rankedMatches(sourceList.filter(p => typeof p === 'string'), strVal, p => displayName(p).toLowerCase());
             setSuggestions(filtered);
         }
     }, [inputValue, sourceList, isFiltering]);
@@ -76,12 +80,12 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
         } else if (e.key === 'Escape') {
             setShowSuggestions(false);
             setIsFiltering(false);
-            setInputValue(value); // Revert
+            setInputValue(shown(value)); // Revert
         }
     };
 
     const handleSelect = (itemName: string) => {
-        setInputValue(itemName);
+        setInputValue(shown(itemName));
         setIsFiltering(false);
         onSelect(itemName);
         setShowSuggestions(false);
@@ -149,7 +153,7 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
                                     : 'text-[var(--text-core)] hover:bg-[var(--bg-surface)]'
                             }`}
                         >
-                            {itemName.replace(/-/g, ' ')}
+                            {displayName(itemName)}
                         </li>
                     ))}
                 </ul>

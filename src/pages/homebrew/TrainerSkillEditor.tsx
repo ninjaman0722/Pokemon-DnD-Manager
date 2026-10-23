@@ -12,7 +12,7 @@ import { TrainerSkillMechanics } from '../../engine/data/skills';
 import { slugify } from '../../utils/slug';
 
 const BLANK_SKILL = {
-  id: 'new-trainer-skill',
+  id: '',
   name: 'New Trainer Skill / Aura',
   type: 'aura', // aura, action, passive
   requirements: '',
@@ -70,7 +70,7 @@ export default function TrainerSkillEditor({ campaignId }: { campaignId: string 
             <Input
               type="text"
               value={skill.name}
-              onChange={(e) => setSkill({...skill, name: e.target.value, id: e.target.value.toLowerCase().replace(/\s+/g, '-')})}
+              onChange={(e) => setSkill({...skill, name: e.target.value})}
               className="font-semibold"
               placeholder="e.g., Blaze Master, Rallying Cry"
             />

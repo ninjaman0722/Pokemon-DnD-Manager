@@ -45,7 +45,7 @@ const DEFAULT_MECHANICS = {
 };
 
 const BLANK_MOVE = {
-  id: 'new-custom-move',
+  id: '',
   name: 'New Custom Move',
   type: 'Normal',
   category: 'physical',
@@ -239,7 +239,7 @@ export default function MoveEditor({ campaignId }: { campaignId: string }) {
             <Input
               type="text"
               value={draft.name}
-              onChange={(e) => setDraft({ ...draft, name: e.target.value, id: e.target.value.toLowerCase().replace(/\s+/g, '-') })}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               className="font-semibold"
             />
           </div>

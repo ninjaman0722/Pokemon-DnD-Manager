@@ -49,14 +49,25 @@ describe('TypeEditor Template', () => {
     useDialogStore.getState().close(null);
   });
 
-  it('an official type (Fire) clones with its chart, offensive side included, and status immunities (CLEANUP_PLAN 3.11)', async () => {
+  it('an official type (Fire) renamed before saving clones as a new entry with its chart, offensive side included, and status immunities (CLEANUP_PLAN 3.11)', async () => {
     render(<TypeEditor campaignId="camp123" />);
     fireEvent.click(screen.getByRole('tab', { name: /Official base/i }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Fire' })[0]);
+    fireEvent.change(await screen.findByDisplayValue('Fire'), { target: { value: 'Blaze' } });
     fireEvent.click(screen.getByRole('button', { name: /Save to Campaign/i }));
     await waitFor(() => expect(saveCustom).toHaveBeenCalledWith('camp123', 'types', expect.objectContaining({
-      name: 'Fire', weak_to: ['Water', 'Ground', 'Rock'], strong_against: expect.arrayContaining(['Grass', 'Ice', 'Bug', 'Steel']), status_immunities: ['burn']
+      id: '', name: 'Blaze', weak_to: ['Water', 'Ground', 'Rock'], strong_against: expect.arrayContaining(['Grass', 'Ice', 'Bug', 'Steel']), status_immunities: ['burn']
     })));
+    useDialogStore.getState().close(null);
+  });
+
+  it('an official type saved under its own name is a partial override: the official id, only the changed fields (IDS_PLAN phase 1)', async () => {
+    render(<TypeEditor campaignId="camp123" />);
+    fireEvent.click(screen.getByRole('tab', { name: /Official base/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Fire' })[0]);
+    await screen.findByDisplayValue('Fire');
+    fireEvent.click(screen.getByRole('button', { name: /Save to Campaign/i }));
+    await waitFor(() => expect(saveCustom).toHaveBeenCalledWith('camp123', 'types', { id: 'fire', name: 'Fire' }));
     useDialogStore.getState().close(null);
   });
 });

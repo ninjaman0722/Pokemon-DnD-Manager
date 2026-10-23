@@ -25,13 +25,14 @@ describe('StatusEditor', () => {
     useDialogStore.getState().close(null);
   });
 
-  it('an official condition (confusion) clones with its rules and its rolled length', async () => {
+  it('an official condition (confusion) renamed before saving clones as a new entry with its rules and its rolled length', async () => {
     render(<StatusEditor campaignId="camp123" />);
     fireEvent.click(screen.getByRole('tab', { name: /Official base/i }));
     fireEvent.click(screen.getByText('Confusion'));
+    fireEvent.change(screen.getByDisplayValue('confusion'), { target: { value: 'Dizzy' } });
     fireEvent.click(screen.getByRole('button', { name: /Save to Campaign/i }));
     await waitFor(() => expect(saveCustom).toHaveBeenCalledWith('camp123', 'conditions',
-      expect.objectContaining({ name: 'confusion', is_volatile: true, duration: expect.objectContaining({ roll: [2, 5], before_move: true }) })));
+      expect.objectContaining({ id: '', name: 'Dizzy', is_volatile: true, duration: expect.objectContaining({ roll: [2, 5], before_move: true }) })));
     useDialogStore.getState().close(null);
   });
 });

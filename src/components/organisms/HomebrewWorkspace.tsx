@@ -177,10 +177,10 @@ export function HomebrewWorkspace<T extends { id: string; name: string }>({
                 {isEditingExisting
                   ? `Editing campaign ${noun}: ${draft.name}`
                   : isBaseDraft
-                    ? `Customising official ${noun}: ${draft.name} (saved as an override)`
+                    ? `Customising official ${noun}: ${draft.name} (saved as an override; rename it first to make a new ${noun})`
                     : `New custom ${noun} (draft)`}
               </Typography>
-              <Typography component="span" className="font-mono text-meta text-[var(--text-subtle)]">ID: {draft.id}</Typography>
+              <Typography component="span" className="font-mono text-meta text-[var(--text-subtle)]">{draft.id ? `ID: ${draft.id}` : 'ID: given on save'}</Typography>
             </div>
 
             {children}

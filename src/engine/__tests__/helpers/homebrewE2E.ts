@@ -1,13 +1,14 @@
 // End-to-end homebrew harness: runs the PRODUCTION chain the DM battle page runs, so a test sees what the table sees.
 //
-//   Firestore-shaped campaign docs (what saveCustom writes: doc id = slugged name, `id` overwritten)
+//   Firestore-shaped campaign docs (what saveCustom writes: the doc id is the entry's `id`, kept on rename)
 //     -> startHomebrewSync (the code useHomebrewSync runs) fills the engine registries
 //     -> custom moves load through customMoveData (fetchMoveData's homebrew branch) into moves_details
 //     -> buildCombatants (custom abilities = the campaign's custom_abilities docs, as useCustomAbilities loads them)
 //     -> resolveTurn
 //
 // Never inject `custom_held_item`, `custom_ability` or slug registry keys by hand here: production never does, and
-// tests that did hid GAPS A1/A2. Give Pokémon what the UI stores (held_item_id slug, ability_id, moveset names).
+// tests that did hid GAPS A1/A2. Give Pokémon what the UI stores: ids (held_item_id, ability_id, moveset).
+import { registryKey } from '../../data/registry';
 import { startHomebrewSync, type HomebrewDocChange, type EnvNames } from '../../../hooks/homebrewSync';
 import { customMoveData } from '../../../utils/pokeApi/customMoves';
 import { withShowdownData } from '../../psMoves';
@@ -16,11 +17,11 @@ import { resolveTurn } from '../../TurnResolver';
 
 export type HomebrewKind = 'abilities' | 'items' | 'moves' | 'types' | 'conditions' | 'environments' | 'hazards' | 'skills' | 'side_conditions';
 
-/** The doc `saveCustom` writes (firebase/db.ts): doc id and `id` = the name lowercased with spaces as '-'. */
-export const savedDoc = (data: Record<string, any>) => {
-  const id = String(data.name).toLowerCase().replace(/\s+/g, '-');
-  return { ...data, id };
-};
+/**
+ * The doc `saveCustom` writes (firebase/db.ts): doc id = the entry's `id`. Production gives a new entry 'hb-<auto id>';
+ * a fixture without an id gets its name's registry key, so tests can reference it by that id.
+ */
+export const savedDoc = (data: Record<string, any>) => ({ ...data, id: data.id || registryKey(data.name) });
 
 /**
  * A campaign whose homebrew is live in the registries, exactly as while the DM battle page is open.
@@ -45,16 +46,15 @@ export function openCampaign(docs: Partial<Record<HomebrewKind, Record<string, a
   }, (names) => { envNames = names; });
 
   return {
-    /** saveCustom: a new name is a new doc; the same name modifies it */
+    /** saveCustom: a new id is a new doc; the same id modifies it (a rename keeps the doc) */
     save(kind: HomebrewKind, data: Record<string, any>) {
       const doc = savedDoc(data);
       const type = docsOf(coll(kind)).has(doc.id) ? 'modified' : 'added';
       docsOf(coll(kind)).set(doc.id, doc);
       emit(coll(kind), asChange(type, doc));
     },
-    /** deleteCustom by doc id or name */
-    remove(kind: HomebrewKind, nameOrId: string) {
-      const id = String(nameOrId).toLowerCase().replace(/\s+/g, '-');
+    /** deleteCustom by doc id */
+    remove(kind: HomebrewKind, id: string) {
       const doc = docsOf(coll(kind)).get(id);
       if (!doc) throw new Error(`no ${kind} doc ${id}`);
       docsOf(coll(kind)).delete(id);

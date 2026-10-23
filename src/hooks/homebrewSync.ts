@@ -8,6 +8,7 @@ import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics, Sid
 import { TypeEffectiveness } from '../engine/TypeDictionary';
 import { TrainerSkillMechanics } from '../engine/data/skills';
 import { officialEntry, registryKey } from '../engine/data/registry';
+import { rememberLabels, forgetLabel } from '../utils/slug';
 import { CustomItemData, type PsItem } from '../engine/psMoves';
 
 export type EnvType = 'weather' | 'terrain' | 'room';
@@ -76,10 +77,10 @@ export function startHomebrewSync(subscribe: HomebrewSubscribe, onEnvNames: (nam
   // Each cleanup unsubscribes and deletes the keys that listener added to the registries.
   const cleanups: (() => void)[] = [];
 
-  // Mirror one subcollection into a registry, keyed by registryKey(name) ("Thorn Orb" -> "thorn-orb"); every registry
-  // read goes through the same key (engine/data/registry.ts), so slugs, names and ids all find the entry. Registries
-  // keep official entries untouched: a campaign entry named like an official one (an edited copy of Intimidate or
-  // Rain) is laid over it while the campaign is open, and deleting the entry or leaving the page uncovers it again.
+  // Mirror one subcollection into a registry, keyed by the doc id (DOCS/homebrew/IDS_PLAN.md): 'hb-…' for homebrew,
+  // the official id for an override, so a rename changes nothing. Every registry read goes through the same key
+  // (engine/data/registry.ts). Registries keep official entries untouched: an override (Intimidate, Rain) is laid
+  // over the official entry while the campaign is open, and deleting it or leaving the page uncovers it again.
   // `pick` chooses the registry per doc (environments route by data.type); `onDocs` sees the current docs.
   const syncRegistry = (
     subcollection: string,
@@ -95,12 +96,13 @@ export function startHomebrewSync(subscribe: HomebrewSubscribe, onEnvNames: (nam
         if (old) delete old.registry[old.key];
         docKeys.delete(change.doc.id);
         docs.delete(change.doc.id);
-        if (change.type === 'removed') return;
+        if (change.type === 'removed') { forgetLabel(change.doc.id); return; }
         const data = change.doc.data();
         docs.set(change.doc.id, data);
+        rememberLabels([{ id: change.doc.id, name: data.name }]);
         const registry = pick(data);
         if (!registry) return;
-        const key = registryKey(data.name || change.doc.id);
+        const key = registryKey(change.doc.id);
         const value = toValue(data, officialEntry(registry, key));
         if (value === undefined) return;
         registry[key] = value;
@@ -133,11 +135,11 @@ export function startHomebrewSync(subscribe: HomebrewSubscribe, onEnvNames: (nam
   syncRegistry('custom_types', into(TypeEffectiveness), toTypeRelation);
   syncRegistry('custom_skills', into(TrainerSkillMechanics));
 
-  // Environments: data.type routes each doc to the weather, terrain or room registry, and the names feed the
-  // custom weather/terrain/room lists.
+  // Environments: data.type routes each doc to the weather, terrain or room registry, and the ids feed the
+  // custom weather/terrain/room lists (labels: displayName).
   const envRegistries: Record<EnvType, Registry> = { weather: WeatherMechanics, terrain: TerrainMechanics, room: RoomMechanics };
   syncRegistry('custom_environments', (data) => envRegistries[data.type as EnvType], toTriggers, (docs) => {
-    const names = (type: EnvType) => [...docs.values()].filter(d => d.type === type).map(d => d.name);
+    const names = (type: EnvType) => [...docs].filter(([, d]) => d.type === type).map(([id]) => id);
     onEnvNames({ weather: names('weather'), terrain: names('terrain'), room: names('room') });
   });
 

@@ -14,7 +14,7 @@ import { statusId, isVolatileStatus } from '../../engine/rules/ruleHelpers';
 import { slugify } from '../../utils/slug';
 
 const BLANK_CONDITION = {
-  id: 'new-custom-condition',
+  id: '',
   name: 'New Custom Condition',
   color_hex: '#ef4444',
   abbreviation: 'CST',
@@ -89,7 +89,7 @@ export default function StatusEditor({ campaignId }: { campaignId: string }) {
             <Input
               type="text"
               value={condition.name}
-              onChange={(e) => setCondition({ ...condition, name: e.target.value, id: e.target.value.toLowerCase().replace(/\s+/g, '-') })}
+              onChange={(e) => setCondition({ ...condition, name: e.target.value })}
               className="capitalize font-semibold"
               placeholder="e.g., Bleed, Frightened"
             />

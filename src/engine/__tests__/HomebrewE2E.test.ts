@@ -18,6 +18,32 @@ const tick = (amount: string, event = 'on_turn_end') => ({
 let campaign: Campaign | undefined;
 afterEach(() => { campaign?.close(); campaign = undefined; });
 
+describe('ids, not names (IDS_PLAN phase 1): a rename keeps every reference working', () => {
+  it('a renamed homebrew held item, ability and move keep working for the Pokémon that have them, and no second doc appears', () => {
+    campaign = openCampaign({
+      items: [{ id: 'hb-item1', name: 'Thorn Orb', category: 'held', triggers: [tick('10')] }],
+      abilities: [{ id: 'hb-abil1', name: 'Fraying', triggers: [tick('7')] }],
+      moves: [{ id: 'hb-move1', name: 'Gale Slash', type: 'Flying', category: 'physical', power: 80, accuracy: 100, pp: 10, flags: ['protect'], triggers: [] }],
+    });
+    const mon = instance('a', 'p1', { types: ['water'], held_item_id: 'hb-item1', ability_id: 'hb-abil1', moveset: ['hb-move1'] });
+    const before = runBattle(campaign, { player: [mon], opponent: [instance('f', 'p2')], actions: { a: 'hb-move1' } });
+    campaign.save('items', { ...campaign.docs('items')[0], name: 'Spike Orb' });
+    campaign.save('abilities', { ...campaign.docs('abilities')[0], name: 'Unravelling' });
+    campaign.save('moves', { ...campaign.docs('moves')[0], name: 'Gust Cutter' });
+    expect([campaign.docs('items').length, campaign.docs('abilities').length, campaign.docs('moves').length]).toEqual([1, 1, 1]);
+    const after = runBattle(campaign, { player: [mon], opponent: [instance('f', 'p2')], actions: { a: 'hb-move1' } });
+    expect(before.hp('a')).toBe(200 - 10 - 7);
+    expect(after.hp('a')).toBe(before.hp('a'));
+    expect(after.hp('f')).toBe(before.hp('f'));
+    expect(after.hp('f')).toBe(200 - 37);
+  });
+
+  it('a homebrew entry is found by its id only, never by its name', () => {
+    campaign = openCampaign({ items: [{ id: 'hb-item2', name: 'Thorn Orb', category: 'held', triggers: [tick('10')] }] });
+    expect(runBattle(campaign, { player: [instance('a', 'p1', { held_item_id: 'thorn-orb' })], opponent: [instance('f', 'p2')] }).hp('a')).toBe(200);
+  });
+});
+
 describe('the end-to-end harness', () => {
   it('a one-word homebrew held item fires at end of turn, and stops once the campaign closes', () => {
     campaign = openCampaign({ items: [{ name: 'Thornorb', category: 'held', triggers: [tick('10')] }] });
@@ -120,7 +146,7 @@ describe('A3: campaign overrides lay over official entries and never change them
 
     campaign = openCampaign({ environments: [{ name: 'Rain', type: 'weather', triggers: [] }] });
     expect(waterGun(campaign, 'Rain')).toBe(dry); // the campaign's Rain has no rules
-    campaign.remove('environments', 'Rain');
+    campaign.remove('environments', 'rain');
     expect(WeatherMechanics['rain']).toBe(officialRain);
     expect(waterGun(campaign, 'Rain')).toBe(rainy);
 
@@ -134,7 +160,7 @@ describe('A3: campaign overrides lay over official entries and never change them
     campaign = openCampaign({ environments: [{ name: 'Rain', type: 'weather', triggers: [] }] });
     campaign.save('environments', { name: 'Rain', type: 'terrain', triggers: [] });
     expect(WeatherMechanics['rain']).toBe(officialEntry(WeatherMechanics, 'rain'));
-    expect(campaign.envNames()).toEqual({ weather: [], terrain: ['Rain'], room: [] });
+    expect(campaign.envNames()).toEqual({ weather: [], terrain: ['rain'], room: [] }); // ids
   });
 
   it('an override is partial: a Fire type doc that only sets a colour keeps the official matchups', () => {
@@ -150,7 +176,7 @@ describe('A3: campaign overrides lay over official entries and never change them
     expect(ItemMechanics['leftovers']).toBe(official);
     campaign.save('items', { name: 'Leftovers', triggers: [tick('1')] });
     expect(ItemMechanics['leftovers']).toHaveLength(1);
-    campaign.remove('items', 'Leftovers');
+    campaign.remove('items', 'leftovers');
     expect(ItemMechanics['leftovers']).toBe(official);
   });
 });

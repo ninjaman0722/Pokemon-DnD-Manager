@@ -16,7 +16,7 @@ import { extractAbilityProperties, buildAbilityDocument } from '../../utils/abil
 // The engine reads the triggers' rules (with their conditions); the derived properties only pick which battle-log
 // templates to show, so the draft holds only what the form edits.
 const BLANK_ABILITY = {
-  id: 'new-custom-ability',
+  id: '',
   name: 'New Custom Ability',
   description: '',
   triggers: [] as any[],
@@ -99,7 +99,7 @@ export default function AbilityEditor({ campaignId }: { campaignId: string }) {
   const ws = useHomebrewWorkspace<CustomAbility>({
     campaignId, kind: 'abilities', noun: 'ability', apiEndpoint: 'ability', blank: BLANK_ABILITY, normalize, fromApi, offline, prepareSave
   });
-  const { draft: ability, setDraft: setAbility, isEditingExisting } = ws;
+  const { draft: ability, setDraft: setAbility } = ws;
   const [isCheatSheetOpen, setIsCheatSheetOpen] = useState(false);
 
   const activeProps = useMemo(() => extractAbilityProperties(ability.triggers), [ability.triggers]);
@@ -131,20 +131,16 @@ export default function AbilityEditor({ campaignId }: { campaignId: string }) {
               value={ability.name}
               onChange={(e) => {
                 const name = e.target.value;
-                // An existing ability keeps its id so combatant sheets that reference it don't break.
-                setAbility(isEditingExisting ? { ...ability, name } : { ...ability, name, id: slugify(name) });
+                // The id never follows the name (DOCS/homebrew/IDS_PLAN.md): Pokémon that have it keep working.
+                setAbility({ ...ability, name });
               }}
               className="font-semibold"
             />
-            {isEditingExisting ? (
-              <Typography component="p" className="mt-1.5 text-meta text-[var(--text-subtle)]">
-                ID is locked to <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded-chip font-mono text-meta text-[var(--text-core)]">{ability.id}</code> to prevent breaking existing combatant sheets. To change the ID, click <strong>Duplicate as Copy</strong>.
-              </Typography>
-            ) : (
-              <Typography component="p" className="mt-1.5 text-meta text-[var(--text-subtle)]">
-                Generated ID: <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded-chip font-mono text-meta text-[var(--text-core)]">{ability.id}</code> (based on name slug).
-              </Typography>
-            )}
+            <Typography component="p" className="mt-1.5 text-meta text-[var(--text-subtle)]">
+              {ability.id
+                ? <>ID <code className="bg-[var(--bg-surface)] px-1 py-0.5 rounded-chip font-mono text-meta text-[var(--text-core)]">{ability.id}</code>. Renaming keeps it, so Pokémon with this ability keep working.</>
+                : 'A new ability gets its ID when you save; renaming it later keeps that ID.'}
+            </Typography>
           </div>
 
           <div>

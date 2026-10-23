@@ -2,6 +2,7 @@ import { Minus, Plus } from 'lucide-react';
 import { Select } from '../../atoms/Select';
 import { Button } from '../../atoms/Button';
 import { Typography } from '../../atoms/Typography';
+import { displayName } from '../../../utils/slug';
 
 interface FieldControlsProps {
   session: any;
@@ -35,7 +36,7 @@ export function FieldControls({ session, allWeather, allTerrain, allRooms, onCha
           className="max-sm:text-meta"
           startAdornment={prefix('Weather')}
         >
-          {allWeather.map(w => <option key={w} value={w}>{w}</option>)}
+          {allWeather.map(w => <option key={w} value={w}>{displayName(w)}</option>)}
         </Select>
 
         <Select
@@ -46,7 +47,7 @@ export function FieldControls({ session, allWeather, allTerrain, allRooms, onCha
           className="max-sm:text-meta"
           startAdornment={prefix('Terrain')}
         >
-          {allTerrain.map(t => <option key={t} value={t}>{t === 'None' ? 'No terrain' : t}</option>)}
+          {allTerrain.map(t => <option key={t} value={t}>{t === 'None' ? 'No terrain' : displayName(t)}</option>)}
         </Select>
 
         <Select
@@ -57,7 +58,7 @@ export function FieldControls({ session, allWeather, allTerrain, allRooms, onCha
           className="max-sm:text-meta"
           startAdornment={prefix('Room')}
         >
-          {allRooms.map(r => <option key={r} value={r}>{r === 'None' ? 'No room' : r}</option>)}
+          {allRooms.map(r => <option key={r} value={r}>{r === 'None' ? 'No room' : displayName(r)}</option>)}
         </Select>
       </div>
 

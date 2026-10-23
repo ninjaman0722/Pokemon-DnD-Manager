@@ -6,7 +6,7 @@ import AbilityEditor from '../AbilityEditor';
 
 const mockSavedAbilities = [
   {
-    id: 'custom-levitate',
+    id: 'hb-custom-levitate',
     name: 'Custom Levitate',
     description: 'Immune to Ground',
     triggers: [
@@ -60,7 +60,7 @@ describe('AbilityEditor Template', () => {
     fireEvent.click(saveBtn);
 
     await waitFor(() => {
-      expect(saveCustom).toHaveBeenCalledWith('camp123', 'abilities', { id: 'new-custom-ability', name: 'New Custom Ability', description: '', triggers: [] });
+      expect(saveCustom).toHaveBeenCalledWith('camp123', 'abilities', { id: '', name: 'New Custom Ability', description: '', triggers: [] });
       expect(useDialogStore.getState().dialog?.title).toBe('Saved');
     });
     useDialogStore.getState().close(null);
@@ -80,7 +80,7 @@ describe('AbilityEditor Template', () => {
 
     // Verify it enters Edit mode
     expect(screen.getByText(/Editing Campaign.*Ability/i)).toBeDefined();
-    expect(screen.getByText(/ID: custom-levitate/i)).toBeDefined();
+    expect(screen.getByText(/ID: hb-custom-levitate/i)).toBeDefined();
 
     // Verify Name input has been updated
     const nameInput = screen.getByDisplayValue('Custom Levitate') as HTMLInputElement;
@@ -89,7 +89,7 @@ describe('AbilityEditor Template', () => {
     // Verify that editing the name does NOT modify the ID (ID locking)
     fireEvent.change(nameInput, { target: { value: 'Custom Levitate Renamed' } });
     expect(nameInput.value).toBe('Custom Levitate Renamed');
-    expect(screen.getByText(/ID: custom-levitate/i)).toBeDefined();
+    expect(screen.getByText(/ID: hb-custom-levitate/i)).toBeDefined();
 
     // Verify that "Duplicate as Copy" button appears
     const duplicateBtn = screen.getByRole('button', { name: /Duplicate as Copy/i });
@@ -102,6 +102,7 @@ describe('AbilityEditor Template', () => {
 
     // Verify it switched back to Create Mode
     expect(screen.getByText(/New custom ability \(draft\)/i)).toBeDefined();
-    expect(screen.getByText(/ID: custom-levitate-copy/i)).toBeDefined();
+    // A duplicate is a new entry: it has no id until saveCustom gives it an 'hb-' one
+    expect(screen.queryByText(/ID: hb-custom-levitate/i)).toBeNull();
   });
 });

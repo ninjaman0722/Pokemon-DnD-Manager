@@ -29,7 +29,7 @@ const ENV_TYPES = [
 
 // No duration field: how long a weather / terrain / room lasts is set by whatever starts it (the set_weather /
 // set_terrain / set_room action's Turns, as PS: Rain Dance 5, Damp Rock 8), not by the entry (GAPS C1).
-const BLANK = { id: 'new-environment-effect', name: 'New Environment Effect', type: 'weather', description: '', triggers: [] as any[] };
+const BLANK = { id: '', name: 'New Environment Effect', type: 'weather', description: '', triggers: [] as any[] };
 type FieldDraft = typeof BLANK;
 
 const officialIds = (kind: FieldKind): string[] => kind === 'hazards' ? Object.keys(HazardMechanics)
@@ -83,7 +83,7 @@ function FieldKindEditor({ campaignId, kind }: { campaignId: string; kind: Field
             <Input
               type="text"
               value={draft.name}
-              onChange={(e) => setDraft({ ...draft, name: e.target.value, id: e.target.value.toLowerCase().replace(/\s+/g, '-') })}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               className="font-semibold"
               placeholder="e.g., Acid Rain, Caltrops, Tailwind"
             />

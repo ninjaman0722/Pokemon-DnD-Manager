@@ -4,6 +4,7 @@ import { fetchCached } from './cache';
 import { getCustomList } from '../../firebase/db';
 import { withShowdownData } from '../../engine/psMoves';
 import { customMoveData } from './customMoves';
+import { displayName } from '../slug';
 
 export const fetchMoveList = async (limit = 1000, campaignId?: string) => {
   try {
@@ -13,10 +14,11 @@ export const fetchMoveList = async (limit = 1000, campaignId?: string) => {
     let list = officialMoves;
     if (campaignId) {
       const customMoves = await getCustomList(campaignId, 'moves');
-      const customNames = customMoves.map((m: any) => m.name);
-      list = [...new Set([...customNames, ...officialMoves])];
+      const customIds = customMoves.map((m: any) => m.id);
+      list = [...new Set([...customIds, ...officialMoves])];
     }
-    return list.sort((a, b) => a.localeCompare(b));
+    // Ids (official slug, homebrew 'hb-…'); show them with displayName
+    return list.sort((a: string, b: string) => displayName(a).localeCompare(displayName(b)));
   } catch (error) {
     console.error("Failed to fetch move list", error);
     return [];
@@ -28,7 +30,7 @@ export const fetchMoveData = async (name: string, campaignId?: string) => {
     const cleanName = name.toLowerCase().trim();
     if (campaignId) {
       const customMoves = await getCustomList(campaignId, 'moves');
-      const customMove = customMoveData(customMoves, cleanName);
+      const customMove = customMoveData(customMoves, name);
       if (customMove) return customMove;
     }
 

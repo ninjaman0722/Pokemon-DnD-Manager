@@ -2,6 +2,8 @@
 
 import { fetchCached } from './cache';
 import { getCustomList } from '../../firebase/db';
+import { displayName } from '../slug';
+import { registryKey } from '../../engine/data/registry';
 
 export const fetchItemList = async (limit = 2000, campaignId?: string) => {
   try {
@@ -13,10 +15,11 @@ export const fetchItemList = async (limit = 2000, campaignId?: string) => {
     let list = officialItems;
     if (campaignId) {
       const customItems = await getCustomList(campaignId, 'items');
-      const customNames = customItems.map((i: any) => i.name);
-      list = [...new Set([...customNames, ...officialItems])];
+      const customIds = customItems.map((i: any) => i.id);
+      list = [...new Set([...customIds, ...officialItems])];
     }
-    return list.sort((a, b) => a.localeCompare(b));
+    // Ids (official slug, homebrew 'hb-…'); show them with displayName
+    return list.sort((a: string, b: string) => displayName(a).localeCompare(displayName(b)));
   } catch (error) {
     console.error("Failed to fetch item list", error);
     return [];
@@ -28,7 +31,7 @@ export const fetchItemData = async (name: string, campaignId?: string) => {
     const cleanName = name.toLowerCase().trim();
     if (campaignId) {
       const customItems = await getCustomList(campaignId, 'items');
-      const customItem = customItems.find((i: any) => i.name.toLowerCase() === cleanName || i.id.toLowerCase() === cleanName);
+      const customItem = customItems.find((i: any) => registryKey(i.id) === registryKey(name));
       if (customItem) {
         return {
           id: customItem.id,

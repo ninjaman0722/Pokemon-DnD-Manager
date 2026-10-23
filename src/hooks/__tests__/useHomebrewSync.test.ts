@@ -57,7 +57,7 @@ describe('useHomebrewSync Hook', () => {
         {
           type: 'added',
           doc: {
-            id: 'ability_1',
+            id: 'overgrow',
             data: () => ({ name: 'Overgrow', triggers: ['trigger1'] })
           }
         }
@@ -75,7 +75,7 @@ describe('useHomebrewSync Hook', () => {
         {
           type: 'modified',
           doc: {
-            id: 'ability_1',
+            id: 'overgrow',
             data: () => ({ name: 'Overgrow', triggers: ['trigger1', 'trigger2'] })
           }
         }
@@ -91,7 +91,7 @@ describe('useHomebrewSync Hook', () => {
         {
           type: 'removed',
           doc: {
-            id: 'ability_1',
+            id: 'overgrow',
             data: () => ({ name: 'Overgrow' })
           }
         }
@@ -113,32 +113,33 @@ describe('useHomebrewSync Hook', () => {
 
   const snap = (type: string, id: string, data: any) => ({ docChanges: () => [{ type, doc: { id, data: () => data } }] });
 
-  it('maps custom types, follows renames and cleans up on unmount', () => {
+  it('maps custom types by doc id: a rename keeps the same key (IDS_PLAN phase 1), and cleans up on unmount', () => {
     const { unmount } = renderHook(() => useHomebrewSync('room_123'));
-    callbacks['custom_types'](snap('added', 't1', { name: 'Shadow', weak_to: ['Fairy'], strong_against: ['Psychic'], color_hex: '#333', status_immunities: ['Sleep'] }));
-    expect(TypeEffectiveness['shadow']).toMatchObject({ weak_to: ['fairy'], strong_against: ['psychic'], resistant_to: [], color_hex: '#333', status_immunities: ['sleep'] });
-
-    callbacks['custom_types'](snap('modified', 't1', { name: 'Umbra' }));
+    callbacks['custom_types'](snap('added', 'hb-t1', { name: 'Shadow', weak_to: ['Fairy'], strong_against: ['Psychic'], color_hex: '#333', status_immunities: ['Sleep'] }));
+    expect(TypeEffectiveness['hb-t1']).toMatchObject({ weak_to: ['fairy'], strong_against: ['psychic'], resistant_to: [], color_hex: '#333', status_immunities: ['sleep'] });
     expect(TypeEffectiveness['shadow']).toBeUndefined();
-    expect(TypeEffectiveness['umbra']).toBeDefined();
+
+    callbacks['custom_types'](snap('modified', 'hb-t1', { name: 'Umbra', weak_to: ['Fairy'] }));
+    expect(TypeEffectiveness['hb-t1']).toMatchObject({ weak_to: ['fairy'] });
+    expect(TypeEffectiveness['umbra']).toBeUndefined();
 
     unmount();
-    expect(TypeEffectiveness['umbra']).toBeUndefined();
+    expect(TypeEffectiveness['hb-t1']).toBeUndefined();
   });
 
-  it('routes environments by type, returns their names and cleans up on unmount', () => {
+  it('routes environments by type, returns their ids and cleans up on unmount', () => {
     const { result, unmount } = renderHook(() => useHomebrewSync('room_123'));
-    act(() => callbacks['custom_environments'](snap('added', 'e1', { name: 'Acid Rain', type: 'weather', triggers: ['t'] })));
-    expect(WeatherMechanics['acid rain']).toEqual(['t']);
-    expect(result.current.customWeathers).toEqual(['Acid Rain']);
+    act(() => callbacks['custom_environments'](snap('added', 'hb-e1', { name: 'Acid Rain', type: 'weather', triggers: ['t'] })));
+    expect(WeatherMechanics['hb-e1']).toEqual(['t']);
+    expect(result.current.customWeathers).toEqual(['hb-e1']);
 
-    act(() => callbacks['custom_environments'](snap('modified', 'e1', { name: 'Acid Rain', type: 'terrain', triggers: ['t'] })));
-    expect(WeatherMechanics['acid rain']).toBeUndefined();
-    expect(TerrainMechanics['acid rain']).toEqual(['t']);
+    act(() => callbacks['custom_environments'](snap('modified', 'hb-e1', { name: 'Acid Rain', type: 'terrain', triggers: ['t'] })));
+    expect(WeatherMechanics['hb-e1']).toBeUndefined();
+    expect(TerrainMechanics['hb-e1']).toEqual(['t']);
     expect(result.current.customWeathers).toEqual([]);
-    expect(result.current.customTerrains).toEqual(['Acid Rain']);
+    expect(result.current.customTerrains).toEqual(['hb-e1']);
 
     unmount();
-    expect(TerrainMechanics['acid rain']).toBeUndefined();
+    expect(TerrainMechanics['hb-e1']).toBeUndefined();
   });
 });

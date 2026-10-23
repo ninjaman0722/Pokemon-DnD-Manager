@@ -10,6 +10,7 @@ import { SectionHeader } from '../../molecules/PageHeader';
 import { ToggleChip } from '../../molecules/FormSection';
 import type { Trainer } from '../../../schema';
 import { getCustomList } from '../../../firebase/db';
+import { displayName } from '../../../utils/slug';
 import { Select } from '../../atoms/Select';
 import { NumberInput } from '../../atoms/NumberInput';
 
@@ -50,10 +51,10 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
       const envs = await getCustomList(campaignId, 'environments');
       const haz = await getCustomList(campaignId, 'hazards');
       
-      setCustomWeathers(envs.filter(e => e.type === 'weather').map(e => e.name));
-      setCustomTerrains(envs.filter(e => e.type === 'terrain').map(e => e.name));
-      setCustomRooms(envs.filter(e => e.type === 'room').map(e => e.name));
-      setCustomHazards(haz.map(h => h.name));
+      setCustomWeathers(envs.filter(e => e.type === 'weather').map(e => e.id));
+      setCustomTerrains(envs.filter(e => e.type === 'terrain').map(e => e.id));
+      setCustomRooms(envs.filter(e => e.type === 'room').map(e => e.id));
+      setCustomHazards(haz.map(h => h.id));
     };
     fetchCustomData();
   }, [campaignId]);
@@ -199,7 +200,7 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
               value={fieldSettings.weather}
               onChange={(e) => handleFieldSettingChange(e as any)}
             >
-              {allWeather.map(w => <option key={w} value={w}>{w}</option>)}
+              {allWeather.map(w => <option key={w} value={w}>{displayName(w)}</option>)}
             </Select>
           </div>
 
@@ -211,7 +212,7 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
               value={fieldSettings.terrain}
               onChange={(e) => handleFieldSettingChange(e as any)}
             >
-              {allTerrain.map(t => <option key={t} value={t}>{t}</option>)}
+              {allTerrain.map(t => <option key={t} value={t}>{displayName(t)}</option>)}
             </Select>
           </div>
 
@@ -230,7 +231,7 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
                 }));
               }}
             >
-              {allRooms.map(r => <option key={r} value={r}>{r === 'None' ? 'No Room' : r}</option>)}
+              {allRooms.map(r => <option key={r} value={r}>{r === 'None' ? 'No Room' : displayName(r)}</option>)}
             </Select>
           </div>
         </div>
@@ -248,9 +249,9 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
                     <Checkbox
                       checked={!!fieldSettings[side === 'player' ? 'playerHazards' : 'opponentHazards'][hazard]}
                       onChange={(e) => onHazardChange(side, hazard, e.target.checked)}
-                      inputProps={{ 'aria-label': `${hazard} on the ${side} side` }}
+                      inputProps={{ 'aria-label': `${displayName(hazard)} on the ${side} side` }}
                     />
-                    <Typography component="span" className="text-body text-[var(--text-core)]">{hazard}</Typography>
+                    <Typography component="span" className="text-body text-[var(--text-core)]">{displayName(hazard)}</Typography>
                   </label>
                 ))}
               </div>

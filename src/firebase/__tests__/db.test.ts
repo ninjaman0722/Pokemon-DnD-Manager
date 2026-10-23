@@ -6,7 +6,8 @@ const getDocs = vi.fn(async () => ({ docs: [{ data: () => ({ name: 'Shadow' }) }
 
 vi.mock('firebase/firestore', () => ({
   collection: (_db: unknown, ...path: string[]) => path.join('/'),
-  doc: (_db: unknown, ...path: string[]) => path.join('/'),
+  // doc(collection) = a new doc with a Firestore auto-id
+  doc: (_db: unknown, ...path: string[]) => path.length ? path.join('/') : { id: 'AutoId123' },
   setDoc: (...args: unknown[]) => (setDoc as any)(...args),
   deleteDoc: (...args: unknown[]) => (deleteDoc as any)(...args),
   getDocs: (...args: unknown[]) => (getDocs as any)(...args),
@@ -15,14 +16,26 @@ vi.mock('firebase/firestore', () => ({
 vi.mock('../config', () => ({ db: {} }));
 
 import { saveCustom, getCustomList, deleteCustom } from '../db';
+import { displayName } from '../../utils/slug';
 
 describe('custom homebrew collections', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('saves to campaigns/{id}/custom_{kind} under the slugged name', async () => {
+  it('a new entry gets an hb- id from a Firestore auto-id (IDS_PLAN phase 1)', async () => {
     const id = await saveCustom('camp1', 'moves', { name: 'Big Bang Punch' });
-    expect(id).toBe('big-bang-punch');
-    expect(setDoc).toHaveBeenCalledWith('campaigns/camp1/custom_moves/big-bang-punch', { name: 'Big Bang Punch', id: 'big-bang-punch' });
+    expect(id).toBe('hb-autoid123');
+    expect(setDoc).toHaveBeenCalledWith('campaigns/camp1/custom_moves/hb-autoid123', { name: 'Big Bang Punch', id: 'hb-autoid123' });
+  });
+
+  it('a rename saves to the same doc: the id never follows the name (no fork)', async () => {
+    const id = await saveCustom('camp1', 'moves', { id: 'hb-abc', name: 'Bigger Bang Punch' });
+    expect(id).toBe('hb-abc');
+    expect(setDoc).toHaveBeenCalledWith('campaigns/camp1/custom_moves/hb-abc', { name: 'Bigger Bang Punch', id: 'hb-abc' });
+    expect(displayName('hb-abc')).toBe('Bigger Bang Punch');
+  });
+
+  it('an override keeps the official id', async () => {
+    expect(await saveCustom('camp1', 'environments', { id: 'rain', name: 'Rain', type: 'weather' })).toBe('rain');
   });
 
   it('lists a kind, and returns [] without a campaign', async () => {
@@ -32,7 +45,9 @@ describe('custom homebrew collections', () => {
   });
 
   it('deletes by kind and id', async () => {
-    await deleteCustom('camp1', 'pokemon', 'mewthree');
-    expect(deleteDoc).toHaveBeenCalledWith('campaigns/camp1/custom_pokemon/mewthree');
+    await saveCustom('camp1', 'pokemon', { id: 'hb-mew3', name: 'Mewthree' });
+    await deleteCustom('camp1', 'pokemon', 'hb-mew3');
+    expect(deleteDoc).toHaveBeenCalledWith('campaigns/camp1/custom_pokemon/hb-mew3');
+    expect(displayName('hb-mew3')).toBe('Missing: hb-mew3');
   });
 });

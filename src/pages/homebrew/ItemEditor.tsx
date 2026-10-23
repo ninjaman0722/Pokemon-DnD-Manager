@@ -34,7 +34,7 @@ const STAT_TARGETS = [
 ];
 
 const BLANK_ITEM = {
-  id: 'new-custom-item',
+  id: '',
   name: 'New Custom Item',
   category: 'held_item',
   sprite_url: '',
@@ -151,7 +151,7 @@ export default function ItemEditor({ campaignId }: { campaignId: string }) {
               <Input
                 type="text"
                 value={draft.name}
-                onChange={(e) => setDraft({ ...draft, name: e.target.value, id: e.target.value.toLowerCase().replace(/\s+/g, '-') })}
+                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                 className="font-semibold"
               />
             </div>
