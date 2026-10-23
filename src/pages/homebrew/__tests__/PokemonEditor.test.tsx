@@ -78,4 +78,16 @@ describe('PokemonEditor Template', () => {
     });
     useDialogStore.getState().close(null);
   });
+
+  it('drops the dead forms[] field from an older species doc on save (GAPS B5: no editor, no reader)', async () => {
+    const { saveCustom } = await import('../../../firebase/db');
+    vi.mocked(saveCustom).mockClear();
+    render(<PokemonEditor campaignId="camp123" initialPokemon={{ name: 'Oldmon', forms: [{ name: 'oldmon-alt' }] }} />);
+    fireEvent.click(screen.getByRole('button', { name: /Save|Publish/i }));
+    await waitFor(() => expect(saveCustom).toHaveBeenCalled());
+    const doc = vi.mocked(saveCustom).mock.calls[0][2] as any;
+    expect(doc.name).toBe('Oldmon');
+    expect('forms' in doc).toBe(false);
+    useDialogStore.getState().close(null);
+  });
 });

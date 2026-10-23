@@ -212,7 +212,7 @@ traced by reading the code. Tiers:
   Grip Claw), `ItemForge.test.tsx` battle data.
 - **Item fields** with no Item Forge field: Fling power / effect, berry flag, cannot-be-removed (`takeLocked`), evolution
   item. Test: a homebrew item flung for 90.
-- **Form changes: FIXED B5C.** `engine/formTargets.ts formChangeTargets` walks the ability, held item, moves
+- **Form changes: FIXED 3e738b0.** `engine/formTargets.ts formChangeTargets` walks the ability, held item, moves
   (`moveOwnRules`) and status rules (`statusesInPlay`: the statuses combatants have, plus every status an apply_status in
   any combatant's ability / item / move rules names), plus the special transformations; DMBattlePage's prefetch uses it.
   TrainerBattlePage has no prefetch and needs none: only the DM page resolves turns (it prefetches for every combatant,
@@ -221,9 +221,12 @@ traced by reading the code. Tiers:
 - **Form changes from items, statuses or moves:** `change_form` targets are prefetched only from **ability** triggers
   (`DMBattlePage.tsx:186-189`). A homebrew Griseous-Orb-style item or a move-driven form gets no `form_stats`. Fix: walk
   `getItemTriggers`, the moves' triggers and status rules too. Test: a prefetch test with an item `change_form`.
+- **Species `forms[]`: FIXED B5D (removed).** The dead field is gone from the Pokédex editor's defaults, and a save
+  drops it from older docs (test: `PokemonEditor.test.tsx`). Forms stay separate species for now. The
+  `base_species_id` model (TARGET.md §1) is deliberately left for the later names-to-ids job, not built here.
 - **Species `forms[]`**: no editor, no reader (`PokemonEditor.tsx:171`). Regional or battle forms must be separate
   species. Either drop the field, or adopt the `base_species_id` model in TARGET.md §1.
-- **Things homebrew can do that official can't:** tabletop grid fields (moves, species); `custom_logs` on abilities;
+- **Things homebrew can do that official can't** (documented only, by design; no work planned): tabletop grid fields (moves, species); `custom_logs` on abilities;
   arbitrary species tags; transformations of any kind on any species. Official transformations come only from
   psPokedex.json, and a DM can't add one to an official species without cloning it.
 
@@ -317,7 +320,7 @@ only partly there.
 
 | Branch | Exists today | Missing or partial |
 |---|---|---|
-| 1 Species | name, sprites, types, base stats, ability list (incl. hidden by position, `pokemon.ts:194`), weight / height, PS + homebrew tags, catch rate (stored), learnset, evolutions + conditions, nfe (derived), Mega / Primal / signature / item transformations, rule-driven `change_form` (on abilities) | slug id + dex number (homebrew id is the name slug; official instances store the dex number); gender ratio, growth rate, base friendship (homebrew always 50/50, `pokemon.ts:221`); catch rate reaching the DC (C1); forms as rows with `base_species_id` (`forms[]` is dead); species-level innate rules; dangling checks |
+| 1 Species | name, sprites, types, base stats, ability list (incl. hidden by position, `pokemon.ts:194`), weight / height, PS + homebrew tags, catch rate (stored), learnset, evolutions + conditions, nfe (derived), Mega / Primal / signature / item transformations, rule-driven `change_form` (ability, item, move and status rules, all prefetched) | slug id + dex number (homebrew id is the name slug; official instances store the dex number); gender ratio, growth rate, base friendship (homebrew always 50/50, `pokemon.ts:221`); catch rate reaching the DC (C1); forms as rows with `base_species_id` (the dead `forms[]` was removed; the model waits for the ids job); species-level innate rules; dangling checks |
 | 2 Instance | nature, gender, shiny, ball, OT, level, friendship, computed stats, ability, 4 moves + PP, held item, HP, statuses, stages, `battle_state` | ids instead of names / slugs (ability_id and moves are names, held_item_id a slug, species_id a dex number); dangling-reference failure modes |
 | 3 Move | type (official 18 only), category, power, accuracy, PP, priority, flags, crit ratio / always crit, rules (secondaries, field setters, `move_override`, mechanics), rolls, Magic-Missile split | target picking (B3); custom types (B2); drain / recoil / hit count as fields (rules only); max PP separate from PP |
 | 4 Ability | id + name, rules (events, conditions, actions incl. passives), once per battle, copy / suppress properties, breakability via `mold_breaker_immune` | description reaching the UI (C1); a breakable flag as a field rather than a rule action; real id stability on rename (C2) |

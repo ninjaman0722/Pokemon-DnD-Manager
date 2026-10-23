@@ -116,7 +116,10 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
       return;
     }
     try {
-      await saveCustom(campaignId, 'pokemon', pokemon);
+      // `forms` was a dead field (no editor, no reader: GAPS B5); older docs drop it on their next save
+      const doc: Record<string, any> = { ...pokemon };
+      delete doc.forms;
+      await saveCustom(campaignId, 'pokemon', doc);
       clearCustomPokemonCache(campaignId);
       showAlert(initialPokemon 
         ? `Successfully saved changes to ${pokemon.name}!`
@@ -167,8 +170,7 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
       egg: [] as string[],
       tutor: [] as string[]
     },
-    evolutions: [] as { target_species: string; conditions: any[] }[],
-    forms: [] as any[]
+    evolutions: [] as { target_species: string; conditions: any[] }[]
   };
 
   // The Master State Object with safe merge fallbacks

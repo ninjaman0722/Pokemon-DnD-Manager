@@ -34,7 +34,7 @@ Two caveats apply to almost every "homebrew test" cell:
 | Species | weight / height | y (`Step2Biology.tsx:111-124`) | y, weight (`pokemon.ts:230`) | `engine/__tests__/Weight.test.ts` | none |
 | Species | catch rate | y (`Step2Biology.tsx:188`) | **n**: not copied to the instance; `CatchAssistantModal.tsx:68` falls back to `catch_dc_base` | `Catching.test.ts` | none |
 | Species | tabletop grid speeds, size class | y | n (tabletop only) | n/a | n/a |
-| Species | `forms[]` | **n** (default `[]`, `PokemonEditor.tsx:171`; no step edits it) | n | n/a | n/a |
+| Species | `forms[]` | removed (GAPS B5: was never edited or read) | n | n/a | n/a |
 | Ability | rules (all events) | y (`AbilityForge.tsx:163`) | y (`triggers.ts:37`) | `engine/__tests__/Abilities*.test.ts`, `Wave4Abilities.test.ts`… | `homebrewParity.test.ts:314-357` (one rule path), `HomebrewProperties.test.ts` |
 | Ability | battle-log overrides (`custom_logs`) | y (`AbilityForge.tsx:222-247`) | y | n/a | `HomebrewProperties.test.ts:763-845` |
 | Ability | breakable / `mold_breaker_immune` | via a rule | y (`isBreakableAbility`) | `MoldBreaker.test.ts` | `homebrewParity.test.ts:139` |
