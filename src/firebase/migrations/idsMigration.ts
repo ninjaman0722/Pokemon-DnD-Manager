@@ -506,13 +506,13 @@ const displayLabel = (id: string) => id.split('-').map(w => w.charAt(0).toUpperC
 export function migrationSummaryText(s: MigrationSummary): string {
   const lines: string[] = [];
   if (s.renamedDocs) lines.push(`Gave ${s.renamedDocs} homebrew ${s.renamedDocs === 1 ? 'entry' : 'entries'} a permanent ID. Renaming homebrew no longer breaks anything that uses it.`);
-  lines.push(`Updated ${s.updatedDocs} Pokémon, trainer, homebrew and battle ${s.updatedDocs === 1 ? 'record' : 'records'}.`);
+  if (s.updatedDocs) lines.push(`Updated ${s.updatedDocs} Pokémon, trainer, homebrew and battle ${s.updatedDocs === 1 ? 'record' : 'records'}.`);
   if (s.spellingsRewritten) lines.push(`${s.spellingsRewritten} official ${s.spellingsRewritten === 1 ? 'move, ability, item or type is' : 'moves, abilities, items and types are'} now stored by ID ('Thunderbolt' -> thunderbolt).`);
   if (s.speciesRewritten) lines.push(`${s.speciesRewritten} Pokémon now name their species (and form) by its ID instead of a Pokédex number.`);
   if (s.unresolved.length) lines.push(`\nThese references match nothing in the campaign and were left as they were (they do nothing in battle and show as missing):\n${s.unresolved.map(u => `• ${u}`).join('\n')}`);
   if (s.notes?.length) lines.push(`\nWorth a look:\n${s.notes.map(u => `• ${u}`).join('\n')}`);
   if (s.skipped.length) lines.push(`\nNot updated (they belong to a trainer outside this campaign):\n${s.skipped.map(u => `• ${u}`).join('\n')}`);
-  return lines.join('\n');
+  return lines.length ? lines.join('\n') : 'Nothing to update: this campaign\'s data was already in the current shape.';
 }
 
 const BATCH = 400; // Firestore allows 500 writes per batch

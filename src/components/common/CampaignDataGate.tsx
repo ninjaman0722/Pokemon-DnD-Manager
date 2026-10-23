@@ -4,7 +4,7 @@ import { useAuthStore } from '../../store/zustand/useAuthStore';
 import { useFirebaseSync } from '../../hooks/useFirebaseSync';
 import { showAlert } from '../../store/zustand/useDialogStore';
 import { getCustomList } from '../../firebase/db';
-import { CUSTOM_KINDS, DATA_VERSION, migrationSummaryText } from '../../firebase/migrations/idsMigration';
+import { CUSTOM_KINDS, DATA_VERSION, migrationSummaryText, type MigrationSummary } from '../../firebase/migrations/idsMigration';
 import { campaignIdFromLocation } from '../../utils/campaignRoute';
 import { migrateCampaign } from '../../firebase/migrations/idsMigrationFirestore';
 import { Card } from '../atoms/Card';
@@ -18,6 +18,17 @@ const Notice: React.FC<{ title: string; children: React.ReactNode }> = ({ title,
     </Card>
   </div>
 );
+
+// One run per campaign at a time: two campaign pages opened quickly (or a remount) share the run, and only the one
+// that started it shows the summary.
+const running = new Map<string, Promise<MigrationSummary>>();
+function migrateOnce(campaignId: string): { run: Promise<MigrationSummary>; first: boolean } {
+  const existing = running.get(campaignId);
+  if (existing) return { run: existing, first: false };
+  const run = migrateCampaign(campaignId).finally(() => running.delete(campaignId));
+  running.set(campaignId, run);
+  return { run, first: true };
+}
 
 function CampaignDataCheck({ campaignId, children }: { campaignId: string; children: React.ReactNode }) {
   const uid = useAuthStore((s) => s.user?.uid);
@@ -34,8 +45,10 @@ function CampaignDataCheck({ campaignId, children }: { campaignId: string; child
     if (!campaign || current || !isDM || attempted.current) return;
     attempted.current = true;
     setMigrating(true);
-    migrateCampaign(campaignId)
-      .then((summary) => showAlert(migrationSummaryText(summary), 'Campaign data updated'))
+    const { run, first } = migrateOnce(campaignId);
+    run
+      // a run that found the campaign already current (another page finished it) has nothing to tell
+      .then((summary) => { if (first && !summary.alreadyCurrent) showAlert(migrationSummaryText(summary), 'Campaign data updated'); })
       .catch((err) => {
         console.error('Campaign data update failed', err);
         setFailed(true);
