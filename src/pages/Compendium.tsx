@@ -29,13 +29,13 @@ import { CompendiumCompareTab } from '../components/organisms/compendium/Compend
 import { CompendiumDetailDrawer } from '../components/organisms/compendium/CompendiumDetailDrawer';
 import { CompendiumFilters, type CompendiumTab, type SourceFilter } from '../components/organisms/compendium/CompendiumFilters';
 import { CompendiumModerationPanel, type BannedEntry } from '../components/organisms/compendium/CompendiumModerationPanel';
+import { banOf, bansIn, type BanKind, type Blacklist } from '../utils/policy';
 
-type Blacklist = Record<string, { teamBlocked: boolean; wildBlocked: boolean }>;
-
-const blockedIn = (blacklist: Blacklist, slug: string) => {
-  const entry = blacklist[slug] || { teamBlocked: false, wildBlocked: false };
-  return { teamBlocked: entry.teamBlocked, wildBlocked: entry.wildBlocked };
-};
+// Bans are kept per kind (utils/policy.ts): an official move and item sharing an id are banned separately
+const blockedIn = (blacklist: Blacklist, kind: BanKind, slug: string) => banOf(blacklist, kind, slug);
+// The tab a ban toggle sits on names the entry's kind (the compare tab and its drawer show Pokémon)
+const TAB_KIND: Partial<Record<CompendiumTab, BanKind>> = { pokemon: 'pokemon', compare: 'pokemon', items: 'items', moves: 'moves', abilities: 'abilities' };
+const KIND_CATEGORY: Record<BanKind, string> = { pokemon: 'pokemon', items: 'item', moves: 'move', abilities: 'ability' };
 
 const sourceMatches = (isCustom: boolean | undefined, filter: string) =>
   filter === 'all' || (filter === 'homebrew' && !!isCustom) || (filter === 'official' && !isCustom);
@@ -57,10 +57,10 @@ const bannedLast = <T extends { teamBlocked: boolean; wildBlocked: boolean; name
  * Campaign custom entries merged with the official id list by id (an override keeps the official id). `slug` is the
  * entry's id: the key of every campaign policy map (blacklist, prices, restraints).
  */
-const mergeById = <C extends { id: string; name: string }>(customs: C[], officialIds: string[], blacklist: Blacklist) =>
+const mergeById = <C extends { id: string; name: string }>(customs: C[], officialIds: string[], blacklist: Blacklist, kind: BanKind) =>
   [...new Set([...customs.map(c => c.id), ...officialIds])].map(id => {
     const custom = customs.find(c => c.id === id);
-    return { name: custom ? custom.name : titleCase(id), slug: id, isCustom: !!custom, custom, ...blockedIn(blacklist, id) };
+    return { name: custom ? custom.name : titleCase(id), slug: id, isCustom: !!custom, custom, ...blockedIn(blacklist, kind, id) };
   });
 
 export default function Compendium() {
@@ -165,28 +165,27 @@ export default function Compendium() {
   }, [campaignId]);
 
   // Read Blacklist from real-time campaign configuration
-  const blacklist = useMemo(() => {
-    return campaign?.blacklist || {};
-  }, [campaign]);
+  const blacklist = useMemo((): Blacklist => campaign?.blacklist || {}, [campaign]);
 
   // Quick Action Toggles
-  const handleToggleBlacklist = async (name: string, type: 'team' | 'wild') => {
-    if (!campaignId || !isDM) return;
-    const normalizedName = name.toLowerCase().trim().replace(/\s+/g, '-');
-    const existing = blacklist[normalizedName] || { teamBlocked: false, wildBlocked: false };
+  // `id` is the entry's id; its kind is the tab the toggle sits on
+  const handleToggleBlacklist = async (id: string, type: 'team' | 'wild') => {
+    const kind = TAB_KIND[activeTab];
+    if (!campaignId || !isDM || !kind) return;
+    const existing = banOf(blacklist, kind, id);
     
     const newRules = {
       teamBlocked: type === 'team' ? !existing.teamBlocked : existing.teamBlocked,
       wildBlocked: type === 'wild' ? !existing.wildBlocked : existing.wildBlocked
     };
 
-    setSelectedEntity(prev => (prev && (prev.slug === normalizedName || prev.name?.toLowerCase().trim().replace(/\s+/g, '-') === normalizedName)) 
+    setSelectedEntity(prev => (prev && prev.slug === id) 
       ? { ...prev, teamBlocked: newRules.teamBlocked, wildBlocked: newRules.wildBlocked } 
       : prev
     );
 
     try {
-      await updateCampaignBlacklist(campaignId, normalizedName, newRules);
+      await updateCampaignBlacklist(campaignId, kind, id, newRules);
     } catch (err) {
       console.error("Failed to update blacklist", err);
     }
@@ -323,13 +322,13 @@ export default function Compendium() {
         sprite: cp.sprite_url || 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png',
         types: cp.types || ['normal'],
         isCustom: true,
-        ...blockedIn(blacklist, slug)
+        ...blockedIn(blacklist, 'pokemon', slug)
       };
     });
 
     const officialList = pokemonList.map(item => {
       const slug = item.slug || slugify(item.name);
-      return { ...item, slug, ...blockedIn(blacklist, slug) };
+      return { ...item, slug, ...blockedIn(blacklist, 'pokemon', slug) };
     });
 
     const combined = [...customList, ...officialList.filter(o => !customList.some(c => c.slug === o.slug))];
@@ -343,7 +342,7 @@ export default function Compendium() {
 
   // Master Items processing
   const filteredItems = useMemo(() => {
-    return mergeById(customItems, itemsList, blacklist)
+    return mergeById(customItems, itemsList, blacklist, 'items')
       .map(({ custom, ...entry }) => {
         const econ = campaign?.itemEconomics?.[entry.slug];
         return { ...entry, category: custom ? custom.category : 'official', availability: econ?.availability, cost: econ?.cost };
@@ -356,7 +355,7 @@ export default function Compendium() {
 
   // Master Moves processing
   const filteredMoves = useMemo(() => {
-    return mergeById(customMoves, movesList, blacklist)
+    return mergeById(customMoves, movesList, blacklist, 'moves')
       .map(({ custom, ...entry }) => ({ ...entry, type: custom ? custom.type : 'Normal' }))
       .filter(m => m.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
         sourceMatches(m.isCustom, sourceFilter) &&
@@ -366,7 +365,7 @@ export default function Compendium() {
 
   // Master Abilities processing
   const filteredAbilities = useMemo(() => {
-    return mergeById(customAbilities, abilitiesList, blacklist)
+    return mergeById(customAbilities, abilitiesList, blacklist, 'abilities')
       .map(({ custom: _custom, ...entry }) => entry)
       .filter(a => a.name.toLowerCase().includes(searchQuery.toLowerCase()) && sourceMatches(a.isCustom, sourceFilter))
       .sort(bannedLast(isDM, byName));
@@ -375,17 +374,9 @@ export default function Compendium() {
   // Summary counts of banned elements inside the moderation list (policy maps are keyed by id)
   const bannedList = useMemo(() => {
     const list: BannedEntry[] = [];
-    const has = (docs: any[], id: string) => docs.some((d: any) => d.id === id);
-    Object.entries(blacklist).forEach(([slug, rules]: any) => {
-      if (rules.teamBlocked || rules.wildBlocked) {
-        let cat = 'Other';
-        if (has(customPokemon, slug) || pokemonList.some(p => p.slug === slug)) cat = 'pokemon';
-        else if (has(customItems, slug) || itemsList.includes(slug)) cat = 'item';
-        else if (has(customMoves, slug) || movesList.includes(slug)) cat = 'move';
-        else if (has(customAbilities, slug) || abilitiesList.includes(slug)) cat = 'ability';
-        list.push({ name: displayName(slug), category: cat, slug, teamBlocked: rules.teamBlocked, wildBlocked: rules.wildBlocked, rarityOverride: campaign?.spawnRarities?.[slug] });
-      }
-    });
+    for (const { kind, id: slug, rule } of bansIn(blacklist)) {
+      if (rule.teamBlocked || rule.wildBlocked) list.push({ name: displayName(slug), category: KIND_CATEGORY[kind], kind, slug, teamBlocked: rule.teamBlocked, wildBlocked: rule.wildBlocked, rarityOverride: kind === 'pokemon' ? campaign?.spawnRarities?.[slug] : undefined });
+    }
     Object.entries(campaign?.spawnRarities || {}).forEach(([slug, rarity]: any) => {
       if (rarity && !list.some(item => item.slug === slug)) list.push({ name: displayName(slug), category: 'pokemon', slug, teamBlocked: false, wildBlocked: false, rarityOverride: rarity, type: 'rarity' });
     });
@@ -396,7 +387,7 @@ export default function Compendium() {
       if (rest && (rest.restricted || rest.specialTraining) && !list.some(item => item.slug === slug)) list.push({ name: displayName(slug), category: 'move', slug, teamBlocked: false, wildBlocked: false, type: 'moveRestraint' });
     });
     return list;
-  }, [campaign, blacklist, customPokemon, pokemonList, customItems, itemsList, customMoves, movesList, customAbilities, abilitiesList]);
+  }, [campaign, blacklist]);
 
   const tabs: { value: CompendiumTab; label: string }[] = [
     { value: 'pokemon', label: 'Pokémon' },

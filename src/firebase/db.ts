@@ -3,6 +3,7 @@ import { db } from './config';
 import type { PokemonInstance, Trainer, Campaign } from '../schema';
 import { rememberLabels, forgetLabel } from '../utils/slug';
 import type { ReferenceSources } from '../utils/references';
+import type { BanKind } from '../utils/policy';
 import { DATA_VERSION } from './migrations/idsMigration';
 
 // --- Campaigns ---
@@ -233,14 +234,16 @@ export const deleteCustom = async (campaignId: string, kind: CustomKind, docId: 
   forgetLabel(docId);
 };
 
+/** One entry's ban, kept per kind (`blacklist.<kind>.<id>`, utils/policy.ts; campaign data_version 5). */
 export const updateCampaignBlacklist = async (
-  campaignId: string, 
-  entityName: string, 
+  campaignId: string,
+  kind: BanKind,
+  id: string,
   rules: { teamBlocked: boolean; wildBlocked: boolean }
 ) => {
   const campaignRef = doc(db, 'campaigns', campaignId);
   await updateDoc(campaignRef, {
-    [`blacklist.${entityName}`]: rules
+    [`blacklist.${kind}.${id}`]: rules
   });
 };
 

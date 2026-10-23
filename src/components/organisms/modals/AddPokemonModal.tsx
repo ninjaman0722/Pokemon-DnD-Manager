@@ -1,3 +1,4 @@
+import { banOf } from '../../../utils/policy';
 import React, { useState, useEffect } from 'react';
 import { Search, Loader2, Plus, ChevronDown, ChevronRight, ArrowLeft } from 'lucide-react';
 import { fetchPokemonList, fetchPokemonData, fetchNatures } from '../../../utils/pokeApi/pokemon';
@@ -298,8 +299,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                   <Typography component="p" className="px-3 py-3 text-body text-[var(--text-subtle)]">No Pokémon found.</Typography>
                 ) : (
                   filteredList.map(name => {
-                    const normalizedSlug = name.toLowerCase().trim().replace(/\s+/g, '-');
-                    const blEntry = blacklist[normalizedSlug];
+                    const blEntry = banOf(blacklist, 'pokemon', name);
                     const isBlocked = campaignId && (isWild ? blEntry?.wildBlocked : blEntry?.teamBlocked);
                     const isCustom = customPokemon.some(p => p.id === name);
 

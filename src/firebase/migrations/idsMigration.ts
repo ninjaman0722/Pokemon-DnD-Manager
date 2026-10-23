@@ -21,7 +21,7 @@ import { WeatherMechanics, TerrainMechanics, RoomMechanics, HazardMechanics, Sid
 import { TypeEffectiveness } from '../../engine/TypeDictionary';
 import { TrainerSkillMechanics } from '../../engine/data/skills';
 import { MoveMechanics } from '../../engine/data/MoveMechanics';
-import { getPsMove } from '../../engine/psMoves';
+import { getPsItem, getPsMove } from '../../engine/psMoves';
 import { statusId } from '../../engine/rules/ruleHelpers';
 import { EVENTS, CONDITIONS, ACTIONS, type RefKind } from '../../engine/rules/RuleDictionary';
 import { isHomebrewId } from '../../utils/slug';
@@ -70,6 +70,8 @@ export interface MigrationSummary {
   speciesRewritten: number;
   /** official references stored in an old spelling ('Thunderbolt') that became their id (version 5) */
   spellingsRewritten: number;
+  /** things the DM may want to look at that are not errors ("metronome: one ban became a move ban and an item ban") */
+  notes: string[];
 }
 
 const REF_TO_CUSTOM: Record<RefKind, CustomKind> = {
@@ -457,6 +459,49 @@ export function planPolicyMigration(snap: CampaignSnapshot) {
   return { update, updatedDocs: Object.keys(update).length ? 1 : 0, unresolved: [] as string[], skipped: [] as string[] };
 }
 
+const BAN_KINDS = ['pokemon', 'items', 'moves', 'abilities'] as const;
+const isBanRule = (v: unknown) => !!v && typeof v === 'object' && ('teamBlocked' in v || 'wildBlocked' in v);
+
+/**
+ * Plans version 5, part 2 (pure): the blacklist was one map keyed by id for every kind, so an official move and item
+ * sharing an id ('metronome') shared one ban. It becomes one map per kind (`blacklist.moves.metronome`). A homebrew
+ * id goes to the kind of its doc; an official id to every kind that has it (listed when that is more than one: the
+ * ban covered all of them before); an id no list in the app knows is an item (the one kind whose full list is
+ * PokéAPI's). A ban on a homebrew entry that no longer exists did nothing and is dropped (listed). Already nested
+ * maps pass through (idempotent).
+ */
+export function planBanKindsMigration(snap: CampaignSnapshot) {
+  const map = snap.campaign.blacklist;
+  const notes: string[] = [];
+  const unresolved: string[] = [];
+  if (!map || typeof map !== 'object' || !Object.values(map).some(isBanRule)) return { update: {}, updatedDocs: 0, unresolved, skipped: [] as string[], notes };
+  const next: Record<string, Record<string, any>> = {};
+  for (const [key, value] of Object.entries(map)) if (!isBanRule(value) && (BAN_KINDS as readonly string[]).includes(key) && value && typeof value === 'object') next[key] = { ...(value as object) };
+  const homebrewKind = (id: string) => BAN_KINDS.find(kind => (snap.custom[kind] || []).some(d => d.docId === id));
+  for (const [key, rule] of Object.entries(map)) {
+    if (!isBanRule(rule)) continue;
+    const id = isHomebrewId(key) || pokeApiSlug(key) === key ? key : pokeApiSlug(key);
+    let kinds: string[];
+    if (isHomebrewId(id)) {
+      const kind = homebrewKind(id);
+      if (!kind) { unresolved.push(`ban: ${key} (no such homebrew entry; the ban did nothing and was dropped)`); continue; }
+      kinds = [kind];
+    } else {
+      kinds = [
+        ...(dexNumberOf(id) !== undefined || homebrewKind(id) === 'pokemon' ? ['pokemon'] : []),
+        ...(officialIdOf('moves', id) !== undefined || homebrewKind(id) === 'moves' ? ['moves'] : []),
+        ...(officialIdOf('abilities', id) !== undefined || homebrewKind(id) === 'abilities' ? ['abilities'] : []),
+        ...(officialIdOf('items', id) !== undefined || getPsItem(id) || homebrewKind(id) === 'items' ? ['items'] : []),
+      ];
+      if (!kinds.length) kinds = ['items'];
+      if (kinds.length > 1) notes.push(`${displayLabel(id)}: one ban became a ban on the ${kinds.map(k => k.replace(/s$/, '')).join(' and the ')} (lift the one you don't want)`);
+    }
+    for (const kind of kinds) (next[kind] ??= {})[id] ??= rule;
+  }
+  return { update: { blacklist: next }, updatedDocs: 1, unresolved, skipped: [] as string[], notes };
+}
+const displayLabel = (id: string) => id.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+
 /** The DM's result dialog text (IDS_PLAN migration step 8). */
 export function migrationSummaryText(s: MigrationSummary): string {
   const lines: string[] = [];
@@ -465,6 +510,7 @@ export function migrationSummaryText(s: MigrationSummary): string {
   if (s.spellingsRewritten) lines.push(`${s.spellingsRewritten} official ${s.spellingsRewritten === 1 ? 'move, ability, item or type is' : 'moves, abilities, items and types are'} now stored by ID ('Thunderbolt' -> thunderbolt).`);
   if (s.speciesRewritten) lines.push(`${s.speciesRewritten} Pokémon now name their species (and form) by its ID instead of a Pokédex number.`);
   if (s.unresolved.length) lines.push(`\nThese references match nothing in the campaign and were left as they were (they do nothing in battle and show as missing):\n${s.unresolved.map(u => `• ${u}`).join('\n')}`);
+  if (s.notes?.length) lines.push(`\nWorth a look:\n${s.notes.map(u => `• ${u}`).join('\n')}`);
   if (s.skipped.length) lines.push(`\nNot updated (they belong to a trainer outside this campaign):\n${s.skipped.map(u => `• ${u}`).join('\n')}`);
   return lines.join('\n');
 }
@@ -476,7 +522,7 @@ const chunks = <T>(list: T[]) => Array.from({ length: Math.ceil(list.length / BA
 export async function migrateCampaignData(io: MigrationIO): Promise<MigrationSummary> {
   let snap = await io.read();
   const version = () => Number(snap.campaign.data_version ?? 1);
-  const summary: MigrationSummary = { alreadyCurrent: version() >= DATA_VERSION, renamedDocs: 0, updatedDocs: 0, unresolved: [], skipped: [], speciesRewritten: 0, spellingsRewritten: 0 };
+  const summary: MigrationSummary = { alreadyCurrent: version() >= DATA_VERSION, renamedDocs: 0, updatedDocs: 0, unresolved: [], skipped: [], speciesRewritten: 0, spellingsRewritten: 0, notes: [] };
   if (summary.alreadyCurrent) return summary;
   const campaignPath = ['campaigns', snap.campaignId];
   const add = (plan: { updatedDocs: number; unresolved: string[]; skipped: string[] }) => {
@@ -515,9 +561,13 @@ export async function migrateCampaignData(io: MigrationIO): Promise<MigrationSum
   if (version() < 5) {
     const plan = planSpellingMigration(snap);
     for (const ops of chunks(plan.writes)) await io.commit(ops);
-    await io.commit([{ op: 'update', path: campaignPath, data: { data_version: 5 } }]);
+    // the bans per kind and the version in one write (Firestore replaces the blacklist field whole)
+    const bans = planBanKindsMigration(snap);
+    await io.commit([{ op: 'update', path: campaignPath, data: { ...bans.update, data_version: 5 } }]);
     summary.spellingsRewritten = plan.spellingsRewritten;
+    summary.notes = bans.notes;
     add(plan);
+    add(bans);
   }
   return summary;
 }

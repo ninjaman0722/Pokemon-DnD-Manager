@@ -4,9 +4,10 @@ import { Button } from '../../atoms/Button';
 import { Tag } from '../../atoms/Tag';
 import { displayName } from '../../../utils/slug';
 import { updateCampaignBlacklist, updateCampaignSpawnRarity, updateCampaignItemEconomics, updateCampaignMoveRestraint } from '../../../firebase/db';
+import type { BanKind } from '../../../utils/policy';
 
 /** One restricted entry in the campaign (a ban, a spawn rarity, an item economics or move restraint override). */
-export interface BannedEntry { name: string; category: string; slug: string; teamBlocked: boolean; wildBlocked: boolean; rarityOverride?: string; type?: string }
+export interface BannedEntry { name: string; category: string; slug: string; kind?: BanKind; teamBlocked: boolean; wildBlocked: boolean; rarityOverride?: string; type?: string }
 
 interface CompendiumModerationPanelProps {
   bannedList: BannedEntry[];
@@ -67,7 +68,7 @@ export function CompendiumModerationPanel({ bannedList, campaignId, onClose }: C
                       } else if (item.type === 'moveRestraint') {
                         await updateCampaignMoveRestraint(campaignId, item.slug, false, false);
                       } else {
-                        await updateCampaignBlacklist(campaignId, item.slug, { teamBlocked: false, wildBlocked: false });
+                        if (item.kind) await updateCampaignBlacklist(campaignId, item.kind, item.slug, { teamBlocked: false, wildBlocked: false });
                       }
                     } catch (e) {
                       console.error(e);

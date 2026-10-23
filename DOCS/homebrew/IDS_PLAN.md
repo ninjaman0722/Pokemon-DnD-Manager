@@ -223,6 +223,13 @@ Done (commits on main, unsigned):
   through the same slug rewrite); the engine reads lists only (`idList`, ruleBasics), and official data
   (Tri Attack, Dire Claw, Heal Bell, Fusion Bolt/Flare, Round) stores lists.
 
+- [x] **Policy keyed by kind** (version 5). The blacklist is one map per kind (`blacklist.<pokemon|items|moves|abilities>.<id>`,
+  `utils/policy.ts banOf / bansIn`), so the item Metronome and the move Metronome have separate bans (the other policy
+  maps already name one kind each). The compendium toggles write the kind of the tab they sit on; the moderation list
+  lifts a ban by its kind. Version 5 splits the flat map: a homebrew id goes to its doc's kind, an official id to every
+  kind that has it (noted in the summary as "one ban became a ban on the move and the item"), an id no list knows to
+  items; a ban on a deleted homebrew entry is dropped and listed. Map and version in one write.
+
 Not done (next):
 - [ ] Other comma-list params still free text: `call_forward.move`, `combo_move.partners`, `ignore_type_immunity.move_types`,
   `ignore_weather.weathers`, `eject_on_drop.except_moves`, `disable_status_moves.except`, `set_type`/`types`,

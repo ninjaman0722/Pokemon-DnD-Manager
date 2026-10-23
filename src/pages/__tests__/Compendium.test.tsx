@@ -399,11 +399,12 @@ vi.mock('../../firebase/db', () => ({
     { id: 'custom-hazard', name: 'Custom Hazard', description: 'Custom Hazard effect' }
   ]
   } as Record<string, any[]>)[kind] || [])),
-  updateCampaignBlacklist: vi.fn(async (campId, slug, rules) => {
+  updateCampaignBlacklist: vi.fn(async (campId, kind, slug, rules) => {
     if (mockDbOverrides.updateCampaignBlacklist) {
-      return mockDbOverrides.updateCampaignBlacklist(campId, slug, rules);
+      return mockDbOverrides.updateCampaignBlacklist(campId, kind, slug, rules);
     }
-    mockCampaignData.blacklist = { ...mockCampaignData.blacklist, [slug]: rules };
+    // bans are kept per kind (blacklist.<kind>.<id>)
+    mockCampaignData.blacklist = { ...mockCampaignData.blacklist, [kind]: { ...mockCampaignData.blacklist[kind], [slug]: rules } };
     triggerSyncUpdate();
   }),
   updateCampaignSpawnRarity: vi.fn(async (campId, slug, rarity) => {
@@ -754,7 +755,7 @@ describe('Compendium E2E Suite', () => {
       const teamToggle = screen.getAllByTitle('Ban from player teams')[0];
       fireEvent.click(teamToggle);
       await waitFor(() => {
-        expect(mockCampaignData.blacklist['bulbasaur'].teamBlocked).toBe(true);
+        expect(mockCampaignData.blacklist.pokemon['bulbasaur'].teamBlocked).toBe(true);
       });
     });
 
@@ -762,8 +763,23 @@ describe('Compendium E2E Suite', () => {
       render(<Compendium />);
       const card = (await screen.findByText('CustomPikachu')).closest('[role=button]') as HTMLElement;
       fireEvent.click(within(card).getByTitle('Ban from player teams'));
-      await waitFor(() => expect(mockCampaignData.blacklist['pikachu-custom']?.teamBlocked).toBe(true));
-      expect(mockCampaignData.blacklist['custompikachu']).toBeUndefined();
+      await waitFor(() => expect(mockCampaignData.blacklist.pokemon?.['pikachu-custom']?.teamBlocked).toBe(true));
+      expect(mockCampaignData.blacklist.pokemon?.['custompikachu']).toBeUndefined();
+    });
+
+    it('policy by kind: banning the item Metronome writes the item ban only; the move Metronome stays allowed', async () => {
+      mockPokeApiOverrides.fetchItemList = async () => ['metronome'];
+      mockPokeApiOverrides.fetchMoveList = async () => ['metronome'];
+      render(<Compendium />);
+      await screen.findByText('Bulbasaur');
+      fireEvent.click(screen.getByRole('tab', { name: /Items/i }));
+      const item = (await screen.findByText('Metronome')).closest('[role=button]') as HTMLElement;
+      fireEvent.click(within(item).getByTitle('Ban from player inventories'));
+      await waitFor(() => expect(mockCampaignData.blacklist.items?.metronome?.teamBlocked).toBe(true));
+      expect(mockCampaignData.blacklist.moves?.metronome).toBeUndefined();
+      fireEvent.click(screen.getByRole('tab', { name: /Moves/i }));
+      const move = (await screen.findByText('Metronome')).closest('[role=button]') as HTMLElement;
+      expect(within(move).getByTitle('Ban from player pools').getAttribute('aria-pressed')).toBe('false');
     });
 
     it('T1.26: Moderation Panel button is only visible to DMs', () => {
@@ -1101,7 +1117,7 @@ describe('Compendium E2E Suite', () => {
       mockUser.uid = 'player1';
       mockUser.displayName = 'Trainer Red';
       mockUser.email = 'red@example.com';
-      mockCampaignData.blacklist['bulbasaur'] = { teamBlocked: true, wildBlocked: false };
+      mockCampaignData.blacklist = { pokemon: { bulbasaur: { teamBlocked: true, wildBlocked: false } } };
 
       render(<Compendium />);
       await screen.findByText('Pikachu');
@@ -1523,7 +1539,7 @@ describe('Compendium E2E Suite', () => {
     });
 
     it('T4.3: DM restricts Self-Destruct and bans Mew. Player sees Mew banned and Geodude learnset restricted', async () => {
-      mockCampaignData.blacklist['mew'] = { teamBlocked: true, wildBlocked: false };
+      mockCampaignData.blacklist = { pokemon: { mew: { teamBlocked: true, wildBlocked: false } } };
       mockCampaignData.moveRestraints['self-destruct'] = { restricted: false, specialTraining: true };
       
       mockUser.uid = 'player1';
@@ -1572,7 +1588,7 @@ describe('Compendium E2E Suite', () => {
     });
 
     it('T4.5: DM uses Moderation Summary Panel to review and delete Pikachu rarity override', async () => {
-      mockCampaignData.blacklist['mew'] = { teamBlocked: true, wildBlocked: false };
+      mockCampaignData.blacklist = { pokemon: { mew: { teamBlocked: true, wildBlocked: false } } };
       mockCampaignData.spawnRarities['pikachu'] = 'Epic';
       mockCampaignData.itemEconomics['ultra-ball'] = { cost: 1200, availability: 'Loot-Only' };
 

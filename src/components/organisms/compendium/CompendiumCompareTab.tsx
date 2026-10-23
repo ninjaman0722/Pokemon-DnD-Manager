@@ -1,3 +1,4 @@
+import { banOf, type Blacklist } from '../../../utils/policy';
 import React, { useState, useEffect, useMemo } from 'react';
 import { displayName } from '../../../utils/slug';
 import { Card } from '../../atoms/Card';
@@ -12,7 +13,7 @@ import { Sprite } from '../../atoms/PokemonSprite';
 interface CompendiumCompareTabProps {
   pokemonList: string[];
   customPokemon: any[];
-  blacklist: Record<string, { teamBlocked: boolean; wildBlocked: boolean }>;
+  blacklist: Blacklist;
   isDM: boolean;
   onSelectType: (type: string) => void;
   campaignId: string;
@@ -42,7 +43,8 @@ export const CompendiumCompareTab: React.FC<CompendiumCompareTabProps> = ({
     return combined
       .map(id => {
         const custom = customPokemon.find(p => p.id === id);
-        const isBanned = blacklist[id]?.teamBlocked || blacklist[id]?.wildBlocked;
+        const ban = banOf(blacklist, 'pokemon', id);
+        const isBanned = ban.teamBlocked || ban.wildBlocked;
         return {
           name: custom ? custom.name : id.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
           slug: id,

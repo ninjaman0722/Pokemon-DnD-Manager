@@ -130,11 +130,11 @@ describe('names -> ids migration (IDS_PLAN phase 3)', () => {
     expect(store.get(`campaigns/${CAMPAIGN}`)!.migration_ids).toBeUndefined();
     // version 3 ran after version 2: dex numbers are species ids, the number stays as a label
     expect(a).toMatchObject({ species_id: 'pikachu', dex_number: 25 });
-    // version 4: policy keys are ids
+    // version 4: policy keys are ids; version 5: the blacklist is one map per kind
+    expect(store.get(`campaigns/${CAMPAIGN}`)!.blacklist).toEqual({
+      moves: { 'hb-autoid4': { teamBlocked: true, wildBlocked: false }, thunderbolt: { teamBlocked: true, wildBlocked: true } } });
     expect(store.get(`campaigns/${CAMPAIGN}`)).toMatchObject({
-      blacklist: { 'hb-autoid4': { teamBlocked: true, wildBlocked: false }, thunderbolt: { teamBlocked: true, wildBlocked: true } },
       itemEconomics: { 'hb-autoid1': { cost: 500, availability: 'purchasable' } }, moveRestraints: { 'hb-autoid4': { restricted: true, specialTraining: false } } });
-    expect(store.get(`campaigns/${CAMPAIGN}`)!.blacklist['gale-slash']).toBeUndefined();
     expect(summary.speciesRewritten).toBe(2);
 
     const after = fight(store);
@@ -354,5 +354,41 @@ describe('official spellings -> slugs migration (data_version 5, IDS_PLAN 3b)', 
     // 90 BP, L50, 120 SpA vs 120 SpD: floor(22*90/50)+2 = 41, STAB psModify(41, 1.5) = 61; Leftovers floor(200/16) = 12
     expect(before).toEqual([112, 139]);
     expect(fightOnce(store)).toEqual(before);
+  });
+});
+
+describe('bans per kind (data_version 5): an official move and item sharing an id are banned separately', () => {
+  const banStore = (blacklist: Record<string, any>) => {
+    const store = new Map<string, Record<string, any>>();
+    store.set(`campaigns/${CAMPAIGN}`, { id: CAMPAIGN, name: 'Bans', dm_id: 'dm', data_version: 4, blacklist });
+    store.set(`campaigns/${CAMPAIGN}/custom_moves/hb-m1`, { id: 'hb-m1', name: 'Zap' });
+    store.set(`campaigns/${CAMPAIGN}/custom_pokemon/hb-p1`, { id: 'hb-p1', name: 'Sparkmon' });
+    return store;
+  };
+  const ban = { teamBlocked: true, wildBlocked: false };
+
+  it('splits the shared map by kind; a shared official id keeps its ban on each kind and is noted; a dead homebrew ban is dropped', async () => {
+    const store = banStore({ metronome: ban, pikachu: ban, potion: ban, static: ban, 'hb-m1': ban, 'hb-p1': ban, 'hb-gone': ban, "King's Rock": ban });
+    const summary = await migrateCampaignData(memoryIO(store));
+    expect(store.get(`campaigns/${CAMPAIGN}`)!.blacklist).toEqual({
+      pokemon: { pikachu: ban, 'hb-p1': ban },
+      moves: { metronome: ban, 'hb-m1': ban },
+      abilities: { static: ban },
+      items: { metronome: ban, potion: ban, 'kings-rock': ban },
+    });
+    expect(summary.notes).toEqual(["Metronome: one ban became a ban on the move and the item (lift the one you don't want)"]);
+    expect(summary.unresolved).toEqual(['ban: hb-gone (no such homebrew entry; the ban did nothing and was dropped)']);
+    // idempotent: a forced re-run leaves the per-kind maps as they are
+    const once = JSON.stringify([...store].sort());
+    store.set(`campaigns/${CAMPAIGN}`, { ...store.get(`campaigns/${CAMPAIGN}`), data_version: 4 });
+    expect((await migrateCampaignData(memoryIO(store))).notes).toEqual([]);
+    expect(JSON.stringify([...store].sort())).toBe(once);
+  });
+
+  it('banning the item Metronome does not ban the move Metronome', async () => {
+    const { banOf } = await import('../../../utils/policy');
+    const blacklist = { items: { metronome: ban } };
+    expect(banOf(blacklist, 'items', 'metronome').teamBlocked).toBe(true);
+    expect(banOf(blacklist, 'moves', 'metronome').teamBlocked).toBe(false);
   });
 });

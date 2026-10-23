@@ -140,10 +140,11 @@ const CampaignSchema = z.object({
   permissions: z.object({
     canOrganizeBox: z.boolean().default(true)
   }).default({ canOrganizeBox: true }),
-  blacklist: z.record(z.string(), z.object({
+  /** Bans per kind (`blacklist.<kind>.<id>`, utils/policy.ts; campaign data_version 5) */
+  blacklist: z.record(z.string(), z.record(z.string(), z.object({
     teamBlocked: z.boolean().default(false),
     wildBlocked: z.boolean().default(false)
-  })).optional(),
+  }))).optional(),
   spawnRarities: z.record(z.string(), z.enum(['common', 'uncommon', 'rare', 'epic', 'legendary'])).optional(),
   biomeOverrides: z.record(z.string(), z.array(z.string())).optional(),
   itemEconomics: z.record(z.string(), z.object({ cost: z.number(), availability: z.enum(['purchasable', 'loot-only', 'unobtainable']) })).optional(),
