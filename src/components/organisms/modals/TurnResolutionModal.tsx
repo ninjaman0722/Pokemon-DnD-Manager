@@ -169,10 +169,11 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                       {action.targetResolutions && action.targetResolutions.length > 0 && (
                         <ul className="flex flex-col gap-2 shrink-0 w-full md:w-1/2">
                           {action.targetResolutions.map((res, rIdx) => {
+                            // the HP it takes (capped at the target's HP, like the log), and whether it knocks out
                             const damageText = res.minDamage !== undefined && res.minDamage !== res.expectedDamage
                               ? `${res.minDamage}–${res.expectedDamage} HP`
                               : `${res.expectedDamage} HP`;
-                            const isFaint = res.resolutionText?.includes('FAINTED');
+                            const isFaint = !!res.ko || !!res.resolutionText?.includes('FAINTED');
                             return (
                               <li key={`res-${res.targetId}-${rIdx}`} className="flex flex-col justify-center gap-1 min-h-11 px-3 py-2.5 rounded-control bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -186,11 +187,10 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                                     ) : res.multiplier === 0 ? (
                                       <Tag>Immune</Tag>
                                     ) : null}
-                                    {isFaint ? (
-                                      <Tag className="text-[var(--color-danger)]">Faints</Tag>
-                                    ) : (
-                                      <Typography component="span" className="text-body font-semibold tabular-nums text-[var(--text-core)]">{damageText}</Typography>
+                                    {isFaint && (
+                                      <Tag className="text-[var(--color-danger)]">{res.ko === 'possible' ? 'KO at high rolls' : 'KO'}</Tag>
                                     )}
+                                    <Typography component="span" className="text-body font-semibold tabular-nums text-[var(--text-core)]">{damageText}</Typography>
                                   </div>
                                 </div>
                                 {res.resolutionText && !isFaint && (

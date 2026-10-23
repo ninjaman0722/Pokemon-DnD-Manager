@@ -234,7 +234,9 @@ Done (commits on main, unsigned):
   and returns it). "took N damage", `on_damage_taken` / `on_hit_taken` / `on_attack_hit` `[damage_taken]` now carry the HP
   the target lost. Drain, recoil, Shell Bell (move.totalDamage), Counter / Metal Burst (recordFoeHit) and Innards Out
   (on_fainting previousHp) already used it; `DamageClamp.test.ts` pins all of them with hand numbers. The turn preview's
-  per-hit number stays the formula damage (it is the damage calc, not an effect input).
+  per-hit number is now the same HP lost (the formula damage capped at the target's HP; Substitute / Sturdy / Sash as
+  the log says), with a KO tag ('KO', or 'KO at high rolls' when only the top of the 85-100 range knocks out);
+  `PreviewTarget.rawDamage` keeps the formula number. Pinned in TurnPreviewDisplay.test.ts and the modal test.
 
 - [x] **Migration dialog**: 'Nothing to update' instead of 'Updated 0 records'; a module-level in-flight guard per
   campaign (CampaignDataGate) so two pages opened quickly run once and show the summary once. **Trainer without

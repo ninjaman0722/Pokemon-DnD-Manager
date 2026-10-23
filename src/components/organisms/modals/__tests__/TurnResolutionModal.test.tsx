@@ -118,6 +118,18 @@ describe('TurnResolutionModal', () => {
     expect(onExecuteMock).toHaveBeenCalled();
   });
 
+  it('a knockout shows the HP the target has left, capped like the log, with KO (or KO at high rolls) next to it', () => {
+    const ko = (res: Record<string, any>) => [{ ...samplePreviewActions[0], targetResolutions: [{ ...samplePreviewActions[0].targetResolutions[0], ...res }] }];
+    const { unmount } = renderModal({}, { previewActions: ko({ minDamage: 12, expectedDamage: 12, rawDamage: 45, ko: 'always', resolutionText: '💥 FAINTED!' }) });
+    expect(screen.getByText('12 HP')).toBeDefined();
+    expect(screen.getByText('KO')).toBeDefined();
+    expect(screen.queryByText('45 HP')).toBeNull();
+    unmount();
+    renderModal({}, { previewActions: ko({ minDamage: 38, expectedDamage: 40, rawDamage: 45, ko: 'possible', resolutionText: '💥 FAINTED!' }) });
+    expect(screen.getByText('38–40 HP')).toBeDefined();
+    expect(screen.getByText('KO at high rolls')).toBeDefined();
+  });
+
   it('shows what happened to each target (a delayed attack, a miss)', () => {
     const delayed = [{ ...samplePreviewActions[0], targetResolutions: [{ ...samplePreviewActions[0].targetResolutions[0], expectedDamage: 0, minDamage: 0, resolutionText: '🔮 Hits this slot in 2 turns' }] }];
     renderModal({}, { previewActions: delayed });

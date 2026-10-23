@@ -71,6 +71,18 @@ describe('turn preview displays (pinned)', () => {
     expect(kick.multiHit).toMatchObject({ hits: 2, allocation: { f: 2 }, key: 'hitAllocation_a_Double_Kick' });
   });
 
+  it('a hit that meets or passes the target\'s HP shows the HP it takes (as the log does) and KO; a range that KOs only at high rolls says so', () => {
+    // 10 HP left: 16-19 at every roll -> 10, always a KO
+    const sure = show(duo({}, { current_hp: 10 }), { a: ['Tackle', 'f'] }).of('a').targetResolutions[0];
+    expect([sure.minDamage, sure.expectedDamage, sure.rawDamage, sure.ko]).toEqual([10, 10, 19, 'always']);
+    // 18 HP left: 16 at roll 85 (survives), 19 -> 18 at roll 100 (KO)
+    const maybe = show(duo({}, { current_hp: 18 }), { a: ['Tackle', 'f'] }).of('a').targetResolutions[0];
+    expect([maybe.minDamage, maybe.expectedDamage, maybe.ko]).toEqual([16, 18, 'possible']);
+    // the full 200 HP: no cap, no KO
+    const plain = show(duo(), { a: ['Tackle', 'f'] }).of('a').targetResolutions[0];
+    expect([plain.minDamage, plain.expectedDamage, plain.ko]).toEqual([16, 19, undefined]);
+  });
+
   it('a delayed attack hits the slot later; extreme weather stops the move', () => {
     expect(hits(show(duo(), { a: ['Future Sight', 'f'] }).of('a'))).toEqual([['f', 0, 0, '🔮 Hits this slot in 2 turns']]);
     const ember = show(duo(), { a: ['Ember', 'f'] }, {}, { weather: 'Heavy Rain' }).of('a').targetResolutions[0];

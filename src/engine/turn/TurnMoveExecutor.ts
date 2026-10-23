@@ -167,7 +167,7 @@ export function executeMoveAction(
         continue;
       }
       const damage = applyHitDamage(run, plan, loop, res, target, hit);
-      res.outcome = { targetName: hit.targetLogName, damage: damage.rawDamage, isCrit: damage.isCrit, isStab,
+      res.outcome = { targetName: hit.targetLogName, damage: damage.rawDamage, hpLost: damage.hpLost, ko: target.current_hp === 0, isCrit: damage.isCrit, isStab,
         text: target.current_hp === 0 ? '💥 FAINTED!' : damage.isCrit ? '✨ Critical Hit!' : res.drawnBy ? `🎯 Drawn by ${res.drawnBy}` : undefined };
       runAfterHit(run, plan, loop, res, target, hit, damage);
       if (loop.skipResolutions) break;

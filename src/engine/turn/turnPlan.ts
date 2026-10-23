@@ -30,7 +30,11 @@ export interface PlannedTarget {
   targetName: string;
   multiplier: number;
   /** What happened, written by the resolver (shown by the turn preview) */
-  outcome?: { targetName: string; damage: number; isCrit: boolean; isStab: boolean; text?: string };
+  outcome?: { targetName: string; damage: number; isCrit: boolean; isStab: boolean; text?: string;
+    /** the HP the target (or its Substitute) actually lost, as the log says (PS pokemon.damage clamps to current HP) */
+    hpLost?: number;
+    /** the hit knocked the target out */
+    ko?: boolean };
   [k: string]: any;
 }
 

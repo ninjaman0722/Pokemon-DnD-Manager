@@ -110,10 +110,15 @@ export interface PreviewTarget {
   multiplier: number;
   isStab: boolean;
   isCrit: boolean;
-  /** Damage at the DM's damage roll, or at the top of the range (100) until it is answered */
+  /** HP the hit takes at the DM's damage roll, or at the top of the range (100) until it is answered: the formula
+   *  damage capped at the HP the target has, so it matches the log (PS pokemon.damage clamps to current HP) */
   expectedDamage: number;
-  /** Damage at the bottom of the range (85), or the answered damage */
+  /** The same at the bottom of the range (85), or the answered damage */
   minDamage: number;
+  /** The formula damage at the top of the range, before the cap */
+  rawDamage?: number;
+  /** 'always': it knocks the target out at every roll; 'possible': only at the top of the range */
+  ko?: 'always' | 'possible';
   resolutionText?: string;
 }
 
@@ -152,8 +157,12 @@ export function previewTurn(activeCombatants: any[], combatantsAll: any[], sessi
       if (!r.outcome) return [];
       const lowOutcome = lowAction?.targetResolutions[i]?.targetId === r.targetId ? lowAction.targetResolutions[i].outcome : undefined;
       const { damage, targetName, isStab, isCrit, text } = r.outcome;
-      return [{ targetId: r.targetId, targetName, multiplier: r.multiplier, isStab, isCrit, expectedDamage: damage,
-        minDamage: Math.min(damage, lowOutcome?.damage ?? damage), resolutionText: text }];
+      // the HP it actually takes (the log's number): the formula damage stops at the target's HP
+      const high = r.outcome.hpLost ?? damage;
+      const low = lowOutcome ? lowOutcome.hpLost ?? lowOutcome.damage : high;
+      const ko = r.outcome.ko ? ((lowOutcome?.ko ?? true) ? 'always' : 'possible') : undefined;
+      return [{ targetId: r.targetId, targetName, multiplier: r.multiplier, isStab, isCrit, expectedDamage: high,
+        minDamage: Math.min(high, low), rawDamage: damage, ...(ko ? { ko } : {}), resolutionText: text }];
     });
     return { ...shown, resolutionText, targetResolutions };
   });
