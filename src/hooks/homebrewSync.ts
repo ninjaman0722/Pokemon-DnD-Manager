@@ -8,6 +8,7 @@ import { WeatherMechanics, TerrainMechanics, HazardMechanics, RoomMechanics, Sid
 import { TypeEffectiveness } from '../engine/TypeDictionary';
 import { TrainerSkillMechanics } from '../engine/data/skills';
 import { officialEntry, registryKey } from '../engine/data/registry';
+import { CustomItemData, type PsItem } from '../engine/psMoves';
 
 export type EnvType = 'weather' | 'terrain' | 'room';
 
@@ -41,6 +42,21 @@ const toItemRules = (data: any, official: any) => {
   const multiplier = Number(data.modifiers?.multiplier);
   if (!stat || !Number.isFinite(multiplier) || multiplier <= 0 || multiplier === 1) return rules;
   return [...(rules ?? official ?? []), { event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'multiply_stat', parameters: { stat, multiplier } }] }];
+};
+
+/** The Item editor's Battle data in PS's item shape (getPsItem): Fling power and effect, berry, can't be removed. */
+const FLING_STATUSES = ['brn', 'par', 'psn', 'tox'];
+const toItemData = (data: any): PsItem | undefined => {
+  const out: PsItem = {};
+  const power = Number(data.fling_power);
+  if (Number.isFinite(power) && power > 0) {
+    out.fling = { basePower: Math.trunc(power) };
+    if (FLING_STATUSES.includes(data.fling_effect)) out.fling.status = data.fling_effect;
+    else if (data.fling_effect === 'flinch') out.fling.volatileStatus = 'flinch';
+  }
+  if (data.is_berry === true) out.isBerry = true;
+  if (data.cannot_be_removed === true) out.takeLocked = 'always';
+  return Object.keys(out).length ? out : undefined;
 };
 
 /** Condition Clinic's table fields, checked (stored data is untrusted: the colour must be a hex colour). */
@@ -101,6 +117,8 @@ export function startHomebrewSync(subscribe: HomebrewSubscribe, onEnvNames: (nam
 
   syncRegistry('custom_abilities', into(AbilityMechanics));
   syncRegistry('custom_items', into(ItemMechanics), toItemRules);
+  // Its Fling power / effect, berry flag and "can't be removed" (GAPS B5)
+  syncRegistry('custom_items', into(CustomItemData), toItemData);
   syncRegistry('custom_conditions', into(StatusMechanics));
   // A condition's length (ConditionClinic durations panel), read through ruleHelpers statusDuration
   syncRegistry('custom_conditions', into(CustomStatusDurations), (data: any) => data.duration || undefined);

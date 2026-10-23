@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { AbilityMechanics } from '../data/abilities';
+import { CustomItemData } from '../psMoves';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const status = (name: string, extra: Record<string, any> = {}) => ({ name, type: 'normal', category: 'status', power: 0, accuracy: null, ...extra });
@@ -304,13 +305,16 @@ describe("Fling throws the held item (PS data/moves.ts fling.onPrepareHit; data/
   it('official: a flung Sitrus Berry (10 BP: 6) is eaten by the target: +50', () => {
     expect(run({ held_item_id: 'sitrus-berry' }, { current_hp: 100 })('t').current_hp).toBe(100 - 6 + 50);
   });
-  it('homebrew: a custom item with fling_power and a custom move using [user.fling_power] + fling_item', () => {
+  it('homebrew: a custom item with a fling power (CustomItemData, as useHomebrewSync writes it) and a custom move using [user.fling_power] + fling_item', () => {
     const toss = { Toss: { name: 'Toss', id: 'toss', custom: true, priority: 0, flags: ['protect'], type: 'dark', category: 'physical', power: 0, accuracy: 100, triggers: [
       { event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'move_override', parameters: { base_power: '[user.fling_power]' } }] },
       { event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'fling_item', parameters: {} }] }] } };
-    const get = turn([mon('a', 'player', { moves_details: toss, held_item_id: 'rock', held_item: { name: 'Rock', fling_power: 130 } }), mon('t', 'opponent')], { a: ['Toss', 't'] });
-    expect(200 - get('t').current_hp).toBe(59);
-    expect(get('a').held_item_id).toBeFalsy();
+    CustomItemData['rock'] = { fling: { basePower: 130 } };
+    try {
+      const get = turn([mon('a', 'player', { moves_details: toss, held_item_id: 'rock' }), mon('t', 'opponent')], { a: ['Toss', 't'] });
+      expect(200 - get('t').current_hp).toBe(59);
+      expect(get('a').held_item_id).toBeFalsy();
+    } finally { delete CustomItemData['rock']; }
   });
 });
 

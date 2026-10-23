@@ -194,7 +194,7 @@ traced by reading the code. Tiers:
   homebrew-item test per widened event.
 
 ### B5. Official things homebrew can't do (the rest)
-- **StatusDurations fields: FIXED B5A.** StatusDurationFields has a "More" fold: needs_status, end_status, end_faint,
+- **StatusDurations fields: FIXED a3aa31b.** StatusDurationFields has a "More" fold: needs_status, end_status, end_faint,
   tick_text, removes_type, needs_airborne, max_layers + layer_boosts, if_acted / if_pending, last_move (+ fail flag).
   `values`, `replace_with` and `cancels` stay data-only. Tests: `StatusDurationFields.test.tsx`; `HomebrewE2E.test.ts` B5
   (a homebrew "Drowsy", end_status Asleep, matches Yawn turn for turn; needs_status fails on a statused or Insomnia
@@ -203,6 +203,13 @@ traced by reading the code. Tiers:
   Song), removes_type (Roost), needs_airborne, max_layers / layer_boosts (Stockpile), values, if_acted / if_pending,
   last_move. Add them to `StatusDurationFields` (a "More" fold). Test: a homebrew "Drowsy" with end_status Sleep works like
   Yawn.
+- **Item fields: FIXED B5B.** The Item editor has a Battle data section: Fling power + effect (brn / par / psn / tox /
+  flinch), Berry, Can't be removed, Evolution item. The first four sync into `CustomItemData` in PS's item shape, and
+  `getPsItem` lays them over PS's entry (by registry key or PS id), so Fling, isBerryItem and itemLockedTo read homebrew
+  with no new reader; an official copy starts from PS's values. `evolution_item` travels with the inventory record
+  (fetchItemData) and makes `applyPokemonItemEffect` record the use for the 'item' evolution condition. The dead
+  `held_item.fling_power` read in formula.ts is gone. Tests: `HomebrewE2E.test.ts` B5 items (flung for 90 = 41, as
+  Grip Claw), `ItemForge.test.tsx` battle data.
 - **Item fields** with no Item Forge field: Fling power / effect, berry flag, cannot-be-removed (`takeLocked`), evolution
   item. Test: a homebrew item flung for 90.
 - **Form changes from items, statuses or moves:** `change_form` targets are prefetched only from **ability** triggers

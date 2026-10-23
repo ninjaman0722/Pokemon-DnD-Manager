@@ -179,7 +179,8 @@ export const applyPokemonItemEffect = (
   }
 
   if (!healAmount && !isRevive && !tmUsed && !mintUsed && !abilityUsed && !lowerName.includes('heal') && !lowerName.includes('antidote') && !lowerName.includes('awakening') && !lowerName.includes('burn') && !lowerName.includes('ice')) {
-    if (['evolution', 'vitamins', 'status-cures', 'healing'].includes(item.category)) {
+    // An evolution item (PokéAPI category 'evolution', or the Item editor's flag) is recorded for the 'item' evolution condition
+    if (['evolution', 'vitamins', 'status-cures', 'healing'].includes(item.category) || item.evolution_item === true) {
       newUpdates.used_items = [...(pokemon.used_items || []), itemKey];
     }
   }

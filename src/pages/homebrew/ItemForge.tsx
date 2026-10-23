@@ -11,6 +11,9 @@ import { BallCatchFields } from '../../components/molecules/BallCatchFields';
 import { useHomebrewWorkspace } from '../../hooks/useHomebrewWorkspace';
 import { slugify, titleCase } from '../../utils/slug';
 import { ItemMechanics } from '../../engine/data/items';
+import { getPsItem } from '../../engine/psMoves';
+import { NumberInput } from '../../components/atoms/NumberInput';
+import { Checkbox } from '../../components/atoms/Checkbox';
 
 const CATEGORIES = [
   { value: 'held_item', label: 'Held Item (Combat)' },
@@ -37,6 +40,12 @@ const BLANK_ITEM = {
   sprite_url: '',
   effect_text: '',
   modifiers: { stat_target: 'none', multiplier: 1 },
+  // Battle data (PS item fields, read through getPsItem): Fling's power (0 = Fling fails) and effect, berry, take lock
+  fling_power: 0,
+  fling_effect: '',
+  is_berry: false,
+  cannot_be_removed: false,
+  evolution_item: false,
   triggers: [] as any[]
 };
 type ItemDraft = typeof BLANK_ITEM;
@@ -50,8 +59,38 @@ const normalizeItem = (raw: any): ItemDraft => ({
   sprite_url: raw.sprite_url || '',
   effect_text: raw.effect_text || '',
   modifiers: raw.modifiers || { stat_target: 'none', multiplier: 1 },
+  fling_power: Number(raw.fling_power) || 0,
+  fling_effect: raw.fling_effect || '',
+  is_berry: raw.is_berry === true,
+  cannot_be_removed: raw.cannot_be_removed === true,
+  evolution_item: raw.evolution_item === true,
   triggers: raw.triggers || []
 });
+
+/** An official item's PS battle data as editor fields, so a copy starts from the official values. */
+const officialBattleData = (slug: string) => {
+  const ps = getPsItem(slug);
+  return {
+    fling_power: ps?.fling?.basePower || 0,
+    fling_effect: ps?.fling?.status || (ps?.fling?.volatileStatus === 'flinch' ? 'flinch' : ''),
+    is_berry: !!ps?.isBerry,
+    cannot_be_removed: ps?.takeLocked === 'always'
+  };
+};
+
+const FLING_EFFECTS = [
+  { value: '', label: 'None' },
+  { value: 'brn', label: 'Burns (Flame Orb)' },
+  { value: 'par', label: 'Paralyzes (Light Ball)' },
+  { value: 'psn', label: 'Poisons (Poison Barb)' },
+  { value: 'tox', label: 'Badly poisons (Toxic Orb)' },
+  { value: 'flinch', label: "Flinches (King's Rock)" }
+];
+const FLAGS: { key: 'is_berry' | 'cannot_be_removed' | 'evolution_item'; label: string }[] = [
+  { key: 'is_berry', label: 'Berry (eaten when flung, Bug Bite / Pluck take it, Harvest, Belch)' },
+  { key: 'cannot_be_removed', label: "Can't be removed (Knock Off, Trick and Thief fail, as with a Mega Stone)" },
+  { key: 'evolution_item', label: "Evolution item (using it counts for a species' Use Item evolution)" }
+];
 
 const itemFromApi = (data: any, slug: string) => ({
   id: data.name,
@@ -59,6 +98,7 @@ const itemFromApi = (data: any, slug: string) => ({
   category: data.category?.name || 'held_item',
   sprite_url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${data.name}.png`,
   effect_text: data.effect_entries?.find((e: any) => e.language.name === 'en')?.short_effect || "",
+  ...officialBattleData(data.name),
   triggers: ItemMechanics[slug] || ItemMechanics[data.name] || []
 });
 
@@ -66,6 +106,7 @@ const itemOffline = (slug: string) => ({
   id: slugify(slug),
   name: titleCase(slug),
   effect_text: 'Base item loaded offline from predefined database.',
+  ...officialBattleData(slug),
   triggers: ItemMechanics[slug] || []
 });
 
@@ -157,6 +198,27 @@ export default function ItemForge({ campaignId }: { campaignId: string }) {
           <BallCatchFields triggers={draft.triggers} onChange={(triggers) => setDraft({ ...draft, triggers })} />
         </FormSection>
       )}
+
+      <FormSection title="Battle data" description="What Fling does with it, and how moves that take or eat items treat it.">
+        <div className="flex flex-wrap items-end gap-4">
+          <label className="flex flex-col gap-1">
+            <Typography variant="label">Fling power (0 = Fling fails)</Typography>
+            <NumberInput value={draft.fling_power} min={0} max={250} onChange={(fling_power) => setDraft({ ...draft, fling_power })} aria-label="Fling power" className="w-24" />
+          </label>
+          <label className="flex flex-col gap-1">
+            <Typography variant="label">Fling effect on the target</Typography>
+            <Select value={draft.fling_effect} onChange={(e) => setDraft({ ...draft, fling_effect: e.target.value })} aria-label="Fling effect" fullWidth={false}>
+              {FLING_EFFECTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </Select>
+          </label>
+        </div>
+        {FLAGS.map(({ key, label }) => (
+          <label key={key} className="flex items-center gap-1 min-h-[44px]">
+            <Checkbox checked={draft[key]} onChange={(e) => setDraft({ ...draft, [key]: e.target.checked })} inputProps={{ 'aria-label': label }} />
+            <Typography component="span" className="text-sm">{label}</Typography>
+          </label>
+        ))}
+      </FormSection>
 
       <FormSection title="Static math modifiers" description="While held, the stat is multiplied (like Choice Band's 1.5× Attack).">
         <Card variant="well" padding="md" className="flex flex-col sm:flex-row gap-4 sm:items-end">

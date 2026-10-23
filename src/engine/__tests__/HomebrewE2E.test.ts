@@ -6,6 +6,8 @@ import { WeatherMechanics } from '../data/fields';
 import { TypeEffectiveness } from '../TypeDictionary';
 import { officialEntry } from '../data/registry';
 import { EVENTS, eventsFor } from '../rules/RuleDictionary';
+import { getPsItem, isBerryItem } from '../psMoves';
+import { applyPokemonItemEffect } from '../../utils/pokemonUtils';
 
 const tick = (amount: string, event = 'on_turn_end') => ({
   event: { id: event }, conditions: [],
@@ -357,5 +359,64 @@ describe('B5: a homebrew status built from the More fields works like the offici
       const res = runBattle(campaign, { player: [instance('a', 'p1', { moveset: ['Drowse'] })], opponent: [target], actions: { a: 'Drowse' } });
       expect(entry(res.after('f'), /drowsy/i)).toBeUndefined();
     }
+  });
+});
+
+describe('B5: the Item editor\'s battle data (Fling, berry, can\'t be removed, evolution item)', () => {
+  // PS data/moves.ts fling: Dark, physical, onPrepareHit basePower = item.fling.basePower, the target gets
+  // item.fling.status, the item is lost. L50 base 100 (Atk = Def = 120), no STAB (Normal user):
+  // floor(floor(22 * 90 * 120 / 120) / 50) + 2 = floor(1980 / 50) + 2 = 41 at the max roll.
+  const fling = { Fling: officialMove('Fling', 'dark', 'physical', null, 100) };
+  const flingWith = (held: string, extra: Record<string, any> = {}) => runBattle(campaign!, {
+    player: [instance('a', 'p1', { moveset: ['Fling'], held_item_id: held })], opponent: [instance('f', 'p2', extra)],
+    actions: { a: 'Fling' }, official: fling, overrides: { damageRoll_a_with_Fling_on_f: 100 }
+  });
+
+  it('a homebrew item flung for 90 deals 41 like an official 90-power item (Grip Claw), paralyzes, and is gone', () => {
+    campaign = openCampaign({ items: [{ name: 'Iron Plum', category: 'held_item', fling_power: 90, fling_effect: 'par', triggers: [] }] });
+    const hb = flingWith('iron-plum');
+    expect(200 - hb.hp('f')).toBe(41);
+    expect(hb.after('f').status_conditions.map((s: any) => s.type)).toContain('Paralyzed');
+    expect(hb.after('a').held_item_id).toBeNull();
+    expect(getPsItem('grip-claw')?.fling?.basePower).toBe(90);
+    expect(200 - flingWith('grip-claw').hp('f')).toBe(41);
+  });
+
+  it('without a fling power the homebrew item deals nothing; closing the campaign drops the data', () => {
+    campaign = openCampaign({ items: [{ name: 'Iron Plum', category: 'held_item', triggers: [] }] });
+    expect(flingWith('iron-plum').hp('f')).toBe(200);
+    campaign.close();
+    campaign = openCampaign({ items: [{ name: 'Iron Plum', category: 'held_item', fling_power: 90, triggers: [] }] });
+    expect(getPsItem('Iron Plum')?.fling?.basePower).toBe(90);
+    campaign.close();
+    expect(getPsItem('iron-plum')).toBeUndefined();
+    campaign = undefined;
+  });
+
+  it('the berry flag makes isBerryItem true (Bug Bite, Fling, Harvest read it); a non-berry name stays false', () => {
+    campaign = openCampaign({ items: [{ name: 'Sweet Plum', category: 'berries', is_berry: true, triggers: [] }, { name: 'Iron Plum', category: 'held_item', triggers: [] }] });
+    expect(isBerryItem('sweet-plum')).toBe(true);
+    expect(isBerryItem('iron-plum')).toBe(false);
+  });
+
+  it("can't be removed: Knock Off leaves it on the target (PS knockoff.onAfterHit target.takeItem fails on onTakeItem false)", () => {
+    const knock = { 'Knock Off': officialMove('Knock Off', 'dark', 'physical', 65) };
+    const knockOff = () => runBattle(campaign!, {
+      player: [instance('a', 'p1', { moveset: ['Knock Off'] })], opponent: [instance('f', 'p2', { held_item_id: 'iron-plum' })],
+      actions: { a: 'Knock Off' }, official: knock
+    }).after('f');
+    campaign = openCampaign({ items: [{ name: 'Iron Plum', category: 'held_item', triggers: [] }] });
+    expect(knockOff().held_item_id).toBeFalsy();
+    campaign.close();
+    campaign = openCampaign({ items: [{ name: 'Iron Plum', category: 'held_item', cannot_be_removed: true, triggers: [] }] });
+    expect(knockOff().held_item_id).toBe('iron-plum');
+  });
+
+  it("an evolution item is recorded on the Pokémon when used (the 'item' evolution condition reads used_items)", () => {
+    const pokemon: any = { id: 'p', name: 'eevee', current_hp: 50, max_hp: 50, used_items: [] };
+    const stone = { id: 'dusk-gem', name: 'Dusk Gem', category: 'key-items', effect_text: 'A dark gem.', evolution_item: true };
+    const res = applyPokemonItemEffect(pokemon, { 'dusk-gem': { ...stone, quantity: 1 } as any }, 'dusk-gem', stone);
+    expect(res.pokemonUpdates?.used_items).toEqual(['dusk-gem']);
+    expect(applyPokemonItemEffect(pokemon, { 'dusk-gem': { ...stone, quantity: 1 } as any }, 'dusk-gem', { ...stone, evolution_item: false }).error).toBeDefined();
   });
 });

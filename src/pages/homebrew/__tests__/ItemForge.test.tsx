@@ -21,6 +21,20 @@ vi.mock('../../../components/organisms/DynamicRuleBuilder', () => ({
 }));
 
 describe('ItemForge Template', () => {
+  it('saves the battle data: Fling power and effect, berry, can\'t be removed, evolution item (GAPS B5)', async () => {
+    render(<ItemForge campaignId="camp123" />);
+    const power = screen.getByLabelText('Fling power');
+    fireEvent.change(power, { target: { value: '90' } });
+    fireEvent.blur(power);
+    fireEvent.change(screen.getByLabelText('Fling effect'), { target: { value: 'par' } });
+    fireEvent.click(screen.getByLabelText(/^Berry/));
+    fireEvent.click(screen.getByLabelText(/^Can't be removed/));
+    fireEvent.click(screen.getByLabelText(/^Evolution item/));
+    fireEvent.click(screen.getByRole('button', { name: /Save to Campaign/i }));
+    await waitFor(() => expect(saveCustom).toHaveBeenCalledWith('camp123', 'items', expect.objectContaining({
+      fling_power: 90, fling_effect: 'par', is_berry: true, cannot_be_removed: true, evolution_item: true })));
+  });
+
   it('a Poké Ball item gets catch data: the multiplier is saved as an on_catch_attempt rule (CLEANUP_PLAN 3.10)', async () => {
     const { container } = render(<ItemForge campaignId="camp123" />);
     fireEvent.change(container.querySelector('select')!, { target: { value: 'standard-balls' } });

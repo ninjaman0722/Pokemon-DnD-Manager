@@ -1,6 +1,7 @@
 // Official move mechanics from Pokémon Showdown (src/engine/data/psMoves.json, built by `npm run build:ps-data`).
 import psMovesJson from './data/psMoves.json';
 import psItemsJson from './data/psItems.json';
+import { campaignRegistry } from './data/registry';
 
 /** The mechanics fields scripts/build-ps-data.mjs keeps from PS data/moves.ts. */
 export interface PsMove {
@@ -53,7 +54,7 @@ export interface PsEffect {
 const PS_MOVES = psMovesJson as unknown as Record<string, PsMove>;
 
 /** PS item data (src/engine/data/psItems.json): Fling's power and effect, isBerry. */
-interface PsItem {
+export interface PsItem {
   fling?: { basePower: number; status?: string; volatileStatus?: string; effect?: boolean };
   isBerry?: boolean;
   /** Mega Stone: base species -> Mega form (PS ids) */
@@ -64,10 +65,22 @@ interface PsItem {
 }
 const PS_ITEMS = psItemsJson as unknown as Record<string, PsItem>;
 
-/** The PS data of an official item by id ('king-s-rock' / "King's Rock" -> kingsrock), undefined if PS has none. */
-export const getPsItem = (id: unknown): PsItem | undefined => PS_ITEMS[toPsId(id)];
+/** A campaign item's Fling power / effect, berry flag and take lock (the Item editor's Battle data), in PS's shape;
+ *  useHomebrewSync fills it, by registryKey. getPsItem lays it over PS's own entry (a partial override). */
+export const CustomItemData: Record<string, PsItem> = campaignRegistry({});
 
-/** PS item.isBerry; a homebrew item counts when its id ends in 'berry'. */
+/** The PS data of an item by id ('king-s-rock' / "King's Rock" -> kingsrock), with a campaign item's own fields laid
+ *  over it; undefined if neither has any. */
+export const getPsItem = (id: unknown): PsItem | undefined => {
+  const psId = toPsId(id);
+  const ps = PS_ITEMS[psId];
+  // By registry key, or by PS id ('ironplum' from transformations' itemId) among the campaign's few items
+  const key = typeof id === 'string' && id && Object.hasOwn(CustomItemData, id) ? id : Object.keys(CustomItemData).find(k => toPsId(k) === psId);
+  const custom = key !== undefined ? CustomItemData[key] : undefined;
+  return custom ? { ...ps, ...custom } : ps;
+};
+
+/** PS item.isBerry (a campaign item's Berry box, via getPsItem); a homebrew item also counts when its id ends in 'berry'. */
 export const isBerryItem = (id: unknown): boolean => !!getPsItem(id)?.isBerry || /berry$/i.test(String(id ?? ''));
 
 /** PS toID: our ids ('close-combat', "King's Shield", 'u_turn') -> PS ids ('closecombat', 'kingsshield', 'uturn'). */

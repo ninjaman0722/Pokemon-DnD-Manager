@@ -37,7 +37,8 @@ export const fetchItemData = async (name: string, campaignId?: string) => {
           category: customItem.category,
           effect_text: customItem.effect_text,
           modifiers: customItem.modifiers,
-          triggers: customItem.triggers
+          triggers: customItem.triggers,
+          evolution_item: customItem.evolution_item === true
         };
       }
     }

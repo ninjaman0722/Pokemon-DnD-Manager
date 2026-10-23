@@ -87,10 +87,10 @@ export function evaluateFormula(formula: string, user: CombatantState, target?: 
   parsed = parsed.replace(/\[turns_on_field\]/g, String(user?.turns_on_field || 0));
   // The battle's round (session.round, 1 on the first turn: Quick Ball, Timer Ball)
   parsed = parsed.replace(/\[battle\.turn\]/g, String(Number(session?.round) || 1));
-  // Fling's power from the user's held item (a homebrew item's fling_power, else PS item.fling.basePower; none: 0)
+  // Fling's power from the user's held item (getPsItem: a campaign item's fling power, else PS item.fling.basePower; none: 0)
   if (parsed.includes('[user.fling_power]')) {
     const item = user?.held_item_consumed ? null : user?.held_item_id;
-    parsed = parsed.split('[user.fling_power]').join(String(item ? Number(user?.held_item?.fling_power ?? getPsItem(item)?.fling?.basePower ?? 0) : 0));
+    parsed = parsed.split('[user.fling_power]').join(String(item ? Number(getPsItem(item)?.fling?.basePower ?? 0) : 0));
   }
 
   // A field counter's value (PS echoedvoice pseudoWeather multiplier; field_counter action), 0 when it isn't up
