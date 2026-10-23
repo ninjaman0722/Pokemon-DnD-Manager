@@ -34,7 +34,7 @@ const toTypeRelation = (data: any, official: any) => {
   return { weak_to: [], resistant_to: [], immune_to: [], ...official, ...own };
 };
 
-/** Item Forge's "Static math modifiers" panel: a held-item stat multiplier, as the passive rule Choice Band uses. */
+/** Item editor's "Static math modifiers" panel: a held-item stat multiplier, as the passive rule Choice Band uses. */
 const STAT_NAMES: Record<string, string> = { attack: 'Attack', defense: 'Defense', 'special-attack': 'Sp. Atk', 'special-defense': 'Sp. Def', speed: 'Speed' };
 const toItemRules = (data: any, official: any) => {
   const rules = toTriggers(data, official);
@@ -59,7 +59,7 @@ const toItemData = (data: any): PsItem | undefined => {
   return Object.keys(out).length ? out : undefined;
 };
 
-/** Condition Clinic's table fields, checked (stored data is untrusted: the colour must be a hex colour). */
+/** Status editor's table fields, checked (stored data is untrusted: the colour must be a hex colour). */
 const toStatusDisplay = (data: any): StatusDisplay | undefined => {
   const out: StatusDisplay = {};
   const abbr = typeof data.abbreviation === 'string' ? data.abbreviation.trim().slice(0, 3).toUpperCase() : '';
@@ -120,7 +120,7 @@ export function startHomebrewSync(subscribe: HomebrewSubscribe, onEnvNames: (nam
   // Its Fling power / effect, berry flag and "can't be removed" (GAPS B5)
   syncRegistry('custom_items', into(CustomItemData), toItemData);
   syncRegistry('custom_conditions', into(StatusMechanics));
-  // A condition's length (ConditionClinic durations panel), read through ruleHelpers statusDuration
+  // A condition's length (StatusEditor durations panel), read through ruleHelpers statusDuration
   syncRegistry('custom_conditions', into(CustomStatusDurations), (data: any) => data.duration || undefined);
   // Its Volatile box: volatiles clear on switch-out and don't count as the one major status (GAPS A4)
   syncRegistry('custom_conditions', into(CustomStatusKinds), (data: any) => typeof data.is_volatile === 'boolean' ? { is_volatile: data.is_volatile } : undefined);

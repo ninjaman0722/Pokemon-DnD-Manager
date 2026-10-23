@@ -312,7 +312,7 @@ describe('homebrew parity for engine properties', () => {
   });
 
   describe('one rule path for homebrew and official abilities (CLEANUP_PLAN 3.1, Kendon answer 1)', () => {
-    // What the Ability Forge used to save: the triggers plus flat flags derived from them, flags that ignored the
+    // What the Ability editor used to save: the triggers plus flat flags derived from them, flags that ignored the
     // rule's conditions (a rain-only Magic Guard was always on)
     const rainOnly = (action: string, parameters: Record<string, any> = {}): Rule =>
       ({ event: { id: 'passive' }, conditions: [{ id: 'check_weather', parameters: { weather_value: 'Rain' } }], actions: [{ id: action, parameters }] });
@@ -419,7 +419,7 @@ describe('homebrew parity for engine properties', () => {
     });
   });
 
-  describe('Move Forge reaches the PS-only move fields (CLEANUP_PLAN 3.3)', () => {
+  describe('Move editor reaches the PS-only move fields (CLEANUP_PLAN 3.3)', () => {
     const custom = (extra: Record<string, any>) => ({ id: 'homebrew-move', name: 'Homebrew Move', custom: true, type: 'normal', category: 'physical', power: 40, accuracy: 100, flags: ['contact', 'protect'], triggers: [], ...extra });
     const fighter = (id: string, side: 'player' | 'opponent', extra: Record<string, any> = {}) => mon(id, {
       side, name: id.toUpperCase(), ability_id: 'none', current_hp: 200, max_hp: 200, stat_stages: {},

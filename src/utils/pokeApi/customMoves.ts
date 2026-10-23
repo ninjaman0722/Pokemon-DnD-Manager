@@ -23,7 +23,7 @@ export function customMoveData(customMoves: any[], name: string) {
     flags: customMove.flags ?? legacyFlags,
     effect_text: customMove.effect_text ?? customMove.description,
     target: customMove.target || 'selected-pokemon',
-    // The PS move fields Move Forge sets (critRatio, willCrit, stallingMove, breaksProtect)
+    // The PS move fields Move editor sets (critRatio, willCrit, stallingMove, breaksProtect)
     critRatio: customMove.critRatio,
     willCrit: customMove.willCrit,
     stallingMove: customMove.stallingMove,

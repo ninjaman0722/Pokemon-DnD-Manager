@@ -155,7 +155,7 @@ describe('A3: campaign overrides lay over official entries and never change them
   });
 });
 
-// GAPS A4: the Condition Clinic's Volatile box was never read, so a homebrew volatile counted as the major status and
+// GAPS A4: the Status editor's Volatile box was never read, so a homebrew volatile counted as the major status and
 // survived switching out.
 describe('A4: a homebrew condition marked Volatile acts as a volatile', () => {
   const applies = (status: string) => ({ event: { id: 'on_attack_hit' }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'target', status_name: status } }] });
@@ -215,7 +215,7 @@ describe('B2: custom type vs custom type', () => {
   });
 });
 
-// GAPS B3: a homebrew move's target (Move Forge's Target field) decides who it hits, spread moves included.
+// GAPS B3: a homebrew move's target (Move editor's Target field) decides who it hits, spread moves included.
 describe('B3: homebrew move targets', () => {
   const quake = (target: string) => ({ name: 'Quake', type: 'ground', category: 'physical', power: 100, accuracy: 100, pp: 10, flags: ['protect'], target, triggers: [] });
   const doubles = (c: Campaign) => runBattle(c, {
@@ -279,7 +279,7 @@ describe('B4: events per entity kind', () => {
   });
 });
 
-// GAPS C1: Item Forge's static modifier panel was saved and never read.
+// GAPS C1: Item editor's static modifier panel was saved and never read.
 describe('C1: a held item\'s static stat modifier applies', () => {
   it('a homebrew "Power Band" with Attack x1.5 hits like Choice Band: 40 BP Tackle 19 -> 28', () => {
     campaign = openCampaign({ items: [{ name: 'Power Band', triggers: [], modifiers: { stat_target: 'attack', multiplier: 1.5 } }] });

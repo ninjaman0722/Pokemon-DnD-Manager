@@ -1,4 +1,4 @@
-// GAPS C1 (Condition Clinic's table fields), production-shaped: a custom_conditions doc -> startHomebrewSync -> the
+// GAPS C1 (Status editor's table fields), production-shaped: a custom_conditions doc -> startHomebrewSync -> the
 // pill (StatusTag props from statusTagProps), the catch DC (utils/catchFormula.ts) and the Compendium's cure text.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';

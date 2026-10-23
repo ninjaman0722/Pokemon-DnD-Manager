@@ -8,7 +8,7 @@ import { STATIC_CONDITIONS } from '../../../constants/compendium';
 
 type ConditionCard = (typeof STATIC_CONDITIONS)[number] & { isCustom?: boolean };
 
-/** A campaign's Condition Clinic doc as a card: its abbreviation, colour, cure text and catch DC modifier. */
+/** A campaign's Status editor doc as a card: its abbreviation, colour, cure text and catch DC modifier. */
 const customConditionCard = (d: any): ConditionCard => ({
   id: `custom-${d.id || d.name}`,
   name: String(d.name || ''),

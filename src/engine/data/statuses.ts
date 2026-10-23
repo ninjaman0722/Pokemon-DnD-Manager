@@ -71,16 +71,16 @@ export const BATON_PASS_NO_COPY = ['attract', 'counter', 'defensecurl', 'destiny
   'syrupbomb', 'torment', 'yawn', 'trapped', 'trapper', 'choicelock', 'commanded', 'commanding', 'flashfire', 'protosynthesis',
   'quarkdrive'];
 
-/** The campaign's own conditions' lengths (ConditionClinic's durations panel), by lowercased name; useHomebrewSync
+/** The campaign's own conditions' lengths (StatusEditor's durations panel), by lowercased name; useHomebrewSync
  *  fills it. Read through ruleHelpers statusDuration, which tries these first, so a homebrew status never overwrites an
  *  official entry. */
 export const CustomStatusDurations: Record<string, StatusDuration | undefined> = campaignRegistry({});
 
-/** The campaign's own conditions' kind (ConditionClinic's Volatile box), read by ruleHelpers isVolatileStatus /
+/** The campaign's own conditions' kind (StatusEditor's Volatile box), read by ruleHelpers isVolatileStatus /
  *  isMajorStatus; useHomebrewSync fills it. */
 export const CustomStatusKinds: Record<string, { is_volatile: boolean }> = campaignRegistry({});
 
-/** A campaign condition's table fields (ConditionClinic): its pill's abbreviation and colour (StatusTag), its cure text
+/** A campaign condition's table fields (StatusEditor): its pill's abbreviation and colour (StatusTag), its cure text
  *  (the Compendium), and what it adds to a catch DC (utils/catchFormula.ts; negative = easier). useHomebrewSync fills it;
  *  read through ruleHelpers statusDisplay. */
 export interface StatusDisplay { abbreviation?: string; color_hex?: string; cure_condition?: string; catch_dc_modifier?: number }

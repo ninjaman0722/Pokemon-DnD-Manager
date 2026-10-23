@@ -14,7 +14,7 @@ export const fetchAbilityData = async (name: string, campaignId?: string) => {
         return {
           id: customAbility.id,
           name: customAbility.name,
-          // Ability Forge saves the text as `description`
+          // Ability editor saves the text as `description`
           effect_text: customAbility.effect_text ?? customAbility.description
         };
       }
@@ -232,9 +232,9 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
           ...(customPokemon.transformations?.length ? { transformations: customPokemon.transformations } : {}),
           // PS species.nfe (Eviolite): a homebrew species with an evolution can still evolve
           ...(customPokemon.evolutions?.length ? { nfe: true } : {}),
-          // Species tags the DM set in the Bestiary (Ultra Beast, Paradox...: check_species_tag)
+          // Species tags the DM set in the Pokédex (Ultra Beast, Paradox...: check_species_tag)
           ...(customPokemon.tags?.length ? { tags: customPokemon.tags } : {}),
-          // The Bestiary's catch rate (the catch DC reads it: CatchAssistantModal)
+          // The Pokédex entry's catch rate (the catch DC reads it: CatchAssistantModal)
           ...(Number(customPokemon.catch_rate) > 0 ? { catch_rate: Number(customPokemon.catch_rate) } : {}),
           original_trainer: 'Unknown',
           moveset: [],

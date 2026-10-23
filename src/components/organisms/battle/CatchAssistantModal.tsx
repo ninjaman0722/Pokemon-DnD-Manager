@@ -69,7 +69,7 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
 
   const catchRate = activeCatchAny.catch_rate || (30 - (activeCatchAny.tabletop_mechanics?.catch_dc_base ?? 15)) * 10;
 
-  // Campaign conditions' own catch DC modifier (Condition Clinic), on top of the official status multiplier
+  // Campaign conditions' own catch DC modifier (Status editor), on top of the official status multiplier
   const statusDc = statusCatchDcModifier(activeCatch.status_conditions);
   const results = calculateCatchMechanics({
     hpMax: activeCatchAny.max_hp || 100,

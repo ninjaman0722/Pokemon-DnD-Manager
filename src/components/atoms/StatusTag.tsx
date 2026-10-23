@@ -21,7 +21,7 @@ const STATUS: Record<string, { code: string; fill: string }> = {
 
 /**
  * The status pill: 20px, 3-letter code, status fill. The full name is the tooltip and accessible label.
- * A campaign condition's own abbreviation and colour (Condition Clinic) come in as props from callers that read the
+ * A campaign condition's own abbreviation and colour (Status editor) come in as props from callers that read the
  * registry (utils/statusTag.ts statusTagProps); they win over the built-in table.
  */
 export const StatusTag: React.FC<{ status: string; abbreviation?: string; color?: string; className?: string }> = ({ status, abbreviation, color, className = '' }) => {

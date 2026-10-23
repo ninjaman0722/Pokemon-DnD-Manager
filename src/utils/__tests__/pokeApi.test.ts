@@ -133,7 +133,7 @@ describe('pokeApi cache and evolution tree construction', () => {
     });
   });
 
-  it('a homebrew move keeps the PS fields Move Forge sets (CLEANUP_PLAN 3.3)', async () => {
+  it('a homebrew move keeps the PS fields Move editor sets (CLEANUP_PLAN 3.3)', async () => {
     vi.mocked(getCustomList).mockResolvedValueOnce([{ id: 'thorn-shield', name: 'Thorn Shield', category: 'status', critRatio: 2, willCrit: false, stallingMove: true, breaksProtect: true }] as any);
     const m: any = await fetchMoveData('thorn-shield', 'camp');
     expect(m).toMatchObject({ custom: true, critRatio: 2, willCrit: false, stallingMove: true, breaksProtect: true });
@@ -174,20 +174,20 @@ describe('pokeApi cache and evolution tree construction', () => {
     expect(Object.values(f.moves.behemothblade).includes(undefined)).toBe(false);
   });
 
-  it('a homebrew species\' Bestiary tags reach the new Pokémon (check_species_tag)', async () => {
+  it('a homebrew species\' Pokédex tags reach the new Pokémon (check_species_tag)', async () => {
     vi.mocked(getCustomList).mockResolvedValueOnce([{ id: 'voidling', name: 'Voidling', types: ['Dark'], tags: ['ultrabeast'],
       base_stats: { hp: 50, attack: 50, defense: 50, 'special-attack': 50, 'special-defense': 50, speed: 50 } }] as any);
     const p: any = await fetchPokemonData('Voidling', 10, 'tags-camp');
     expect(p.tags).toEqual(['ultrabeast']);
   });
-  it("a homebrew species' Bestiary catch rate reaches the new Pokémon (GAPS C1)", async () => {
+  it("a homebrew species' Pokédex catch rate reaches the new Pokémon (GAPS C1)", async () => {
     vi.mocked(getCustomList).mockResolvedValueOnce([{ id: 'rarelet', name: 'Rarelet', types: ['Normal'], catch_rate: 3,
       base_stats: { hp: 50, attack: 50, defense: 50, 'special-attack': 50, 'special-defense': 50, speed: 50 } }] as any);
     const p: any = await fetchPokemonData('Rarelet', 10, 'rate-camp');
     expect(p.catch_rate).toBe(3);
   });
 
-  it("a homebrew ability's Ability Forge description is its effect text (GAPS C1)", async () => {
+  it("a homebrew ability's Ability editor description is its effect text (GAPS C1)", async () => {
     vi.mocked(getCustomList).mockResolvedValueOnce([{ id: 'thorny-hide', name: 'Thorny Hide', description: 'Hurts attackers.' }] as any);
     const a: any = await fetchAbilityData('Thorny Hide', 'desc-camp');
     expect(a.effect_text).toBe('Hurts attackers.');

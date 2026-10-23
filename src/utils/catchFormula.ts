@@ -18,7 +18,7 @@ interface CatchParams {
   /** The ball always catches (auto_catch: Master Ball). */
   autoCatch?: boolean;
   statusBonus: number;
-  /** Added to the DC: the campaign conditions' catch_dc_modifier (Condition Clinic; -2 = two easier). */
+  /** Added to the DC: the campaign conditions' catch_dc_modifier (Status editor; -2 = two easier). */
   statusDcModifier?: number;
   isShiny: boolean;
   additionalModifier: number;

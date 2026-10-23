@@ -1,4 +1,4 @@
-// CLEANUP_PLAN 3.11: a campaign condition's own length (ConditionClinic durations panel) and a campaign side condition
+// CLEANUP_PLAN 3.11: a campaign condition's own length (StatusEditor durations panel) and a campaign side condition
 // (custom_side_conditions) work through the same engine paths as the official ones.
 import { describe, it, expect, afterEach } from 'vitest';
 import { runRules } from '../rules/RuleEvaluator';

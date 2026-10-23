@@ -24,7 +24,7 @@ interface HomebrewWorkspaceOptions<T> {
   prepareSave?: (draft: T) => any;
 }
 
-/** State and actions shared by the homebrew editors (Item / Move / Ability / Type Forge, Environment Forge, Condition Clinic, Trainer Skill Tree). */
+/** State and actions shared by the homebrew editors (the Move, Ability, Item, Type, Status, Field and Trainer Skill editors). */
 export function useHomebrewWorkspace<T extends { id: string; name: string }>(opts: HomebrewWorkspaceOptions<T>) {
   const { campaignId, kind, noun, apiEndpoint, blank, normalize, fromApi, offline, prepareSave } = opts;
   const [draft, setDraft] = useState<T>(blank);

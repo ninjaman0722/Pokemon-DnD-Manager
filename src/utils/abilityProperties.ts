@@ -1,5 +1,5 @@
 // Derives the engine properties (critical_immunity, magic_guard, ...) that a custom ability's passive rules imply.
-// The Ability Forge uses them only to show the matching battle-log templates: the engine reads the rules themselves
+// The Ability editor uses them only to show the matching battle-log templates: the engine reads the rules themselves
 // (with their conditions), so nothing derived here is saved (CLEANUP_PLAN 3.1).
 
 const ALL_STATS = ['attack', 'defense', 'special-attack', 'special-defense', 'speed', 'accuracy', 'evasion'];

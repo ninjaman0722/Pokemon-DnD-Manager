@@ -121,7 +121,7 @@ const MAJOR_STATUS_NAMES: Record<string, string> = {
 /** Volatile conditions the engine stores (cleared on switch-out). */
 const VOLATILE_STATUS_IDS = ['confusion', 'flinch', 'attract', 'disable', 'taunt', 'encore', 'torment', 'healblock', 'focus energy', 'dragon cheer', 'leechseed', 'partiallytrapped', 'protect', 'stall', 'protosynthesis', 'quarkdrive', 'gastroacid', 'magiccoat', 'embargo', 'yawn', 'perishsong', 'curse', 'roost', 'smackdown', 'trapped', 'octolock', 'endure', 'grudge', 'commanding', 'commanded', 'aquaring', 'ingrain', 'magnetrise', 'destinybond', 'helpinghand', 'defensecurl', 'minimize', 'glaiverush', 'followme', 'ragepowder', 'imprison', 'lockedmove', 'doubleshock', 'burnup', 'saltcure', 'syrupbomb', 'throatchop', 'beakblast', 'lockon', 'charge', 'stockpile', 'tarshot', 'nightmare', 'uproar', 'allyswitch'];
 
-/** A campaign condition's Volatile box (ConditionClinic), when the status is one; undefined otherwise. */
+/** A campaign condition's Volatile box (StatusEditor), when the status is one; undefined otherwise. */
 const customKind = (s: unknown) => (typeof s === 'string' && s && Object.hasOwn(CustomStatusKinds, s) ? CustomStatusKinds[s] : undefined);
 /** One of the six major statuses, or a campaign condition not marked Volatile (it is the Pokémon's one major status). */
 export const isMajorStatus = (s: unknown) => statusId(s) in MAJOR_STATUS_NAMES || customKind(s)?.is_volatile === false;
