@@ -1,0 +1,135 @@
+# Names to ids: plan and progress
+
+Closes GAPS C2 (renames fork, nothing checks references) and the `species_id`/forms notes under B5d, following
+TARGET.md §A and its Decisions. Status per phase is at the bottom; keep it current.
+
+## The id rules (binding)
+
+| Entry | Id | Doc id in `campaigns/{c}/custom_<kind>` | Changes on rename? |
+|---|---|---|---|
+| Official | its PokéAPI slug (`thunderbolt`, `charizard-mega-x`, `kings-rock`); `registryKey(name)` gives it for every official name we store | none | n/a |
+| Homebrew | `hb-` + a Firestore auto-id, lowercased (`hb-3fk2…`), generated once at creation | the id | **never**; `name` is only a label |
+| Campaign override of an official entry | the official id | the official id; stores only the fields the DM changed | never |
+
+- A reference is that id. Where the kind isn't implied by the field, it is `{kind, id}`.
+- Official **statuses** keep their engine names (`Burned`, `Confused`…). They are not homebrew references, and every
+  comparison already goes through `statusId` (any spelling -> PS id). A homebrew status is referenced by its `hb-` id.
+- Labels: `displayName(id)` (utils/slug.ts, the one label rule) returns a homebrew entry's `name` from the campaign's
+  docs (recorded whenever the app reads them: `getCustomList`, the sync, `useDynamicList`), `Missing: <id>` for an
+  `hb-` id the campaign doesn't have, and the title-cased slug for official ids.
+- The registries (`campaignRegistry`) are keyed by id. The sync writes each doc under its doc id, not its name.
+
+## Reference inventory
+
+Fresh grep of `src` (Oct 23, 2026) on top of HOMEBREW_MAP §4. "W" = writer, "R" = reader. Shapes: today -> target.
+**43 reference sites.** Every row is either converted by a phase below (column P) or listed as deferred.
+
+### Homebrew docs (`campaigns/{c}/custom_*`)
+
+| # | Field | W | R | Today | Target | P |
+|---|---|---|---|---|---|---|
+| 1 | every custom doc's id | `saveCustom` db.ts | sync, editors, fetchers | slug of `name`, re-derived on every save (rename = fork) | `hb-<auto>` or official id, kept on save | 1 |
+| 2 | sync registry key | homebrewSync.ts `syncRegistry` | every engine registry read | `registryKey(name)` | `registryKey(doc.id)` | 1 |
+| 3 | `custom_pokemon.abilities[]` | Step4Learnset.tsx | fetchPokemonData -> `available_abilities[].name` / `ability_id` | display names | ability ids | 3 (migration), 4 (picker) |
+| 4 | `custom_pokemon.learnset.{levelUp,machine,egg,tutor}[].name` | Step4Learnset.tsx | `pokemon.ts` learnset, AddPokemonModal random moves | names | move ids | 3 |
+| 5 | `custom_pokemon.types[]` | Step1Identity.tsx | instance `types`, TypeDictionary | display names | type ids | 3 |
+| 6 | `custom_pokemon.evolutions[].target_species` | Pokémon editor | evolution.ts | name | species id | 3 |
+| 7 | `custom_pokemon.pre_evolution` | Pokémon editor | evolution.ts (recursive, no cycle guard) | name | species id | 3 |
+| 8 | `custom_pokemon.transformations[].into / item / move` | Pokémon editor | transformations.ts, DMBattlePage prefetch | names / ids | species / item / move ids | 3 |
+| 9 | `custom_moves.type` | MoveEditor.tsx | getTypeMultiplier | display name | type id | 3 |
+| 10 | `custom_types.*` matchup lists, `status_immunities` | TypeEditor.tsx | TypeDictionary, immunity.ts | lowercased names | type / status ids | 3 |
+| 11 | rule param `apply_status.status_name`, `status_choices` | DynamicRuleBuilder | actions/status.ts | free text name | `ref` status | 2 |
+| 12 | `cure_status.status_name` (also `major`/`all`) | builder | actions/status.ts | free text | `ref` status (+ the two keywords) | 2 |
+| 13 | `check_status.status_value`, `check_status_value.status_value` | builder | conditions.ts | dynamic list / free text name | `ref` status | 2 |
+| 14 | `inflicted_status_turns`, `status_countdown_multiplier`, `extend_status_duration`, `set_status_value`, `status_immunity`-style `status` params | builder | engine passives | names | `ref` status | 2 |
+| 15 | `set_weather.weather_name`, `check_weather.weather_value`, `side_stat_multiplier.weather` | builder | fields / conditions | dynamic list name | `ref` weather | 2 |
+| 16 | `set_terrain.terrain_name`, `check_terrain.value` | builder | fields / conditions | dynamic list name | `ref` terrain | 2 |
+| 17 | `set_room.room_name`, `check_room.value` | builder | fields / conditions | free text | `ref` room | 2 |
+| 18 | `set_side_condition` / `check_side_condition.condition`, `on_side_condition_start.condition` | builder | turnActions.ts, conditions | free text | `ref` side_condition | 2 |
+| 19 | `add_hazard` / `check_hazard.hazard_type` | builder | TurnShared.ts, conditions | dynamic list name | `ref` hazard | 2 |
+| 20 | `check_held_item.item_name`, item params (`item`) | builder | conditions / items actions | dynamic list name | `ref` item | 2 |
+| 21 | `check_ability.value`, `change_form.ability_id`, `except_abilities` | builder | conditions / formChange | free text | `ref` ability | 2 |
+| 22 | `check_type.type_value`, `check_move_type.value`, `type_guard.type`, `damage.type_effectiveness` | builder | conditions / actions | dynamic list display name | `ref` type | 2 |
+| 23 | `check_species.species_id`, `change_form.species_id` | builder | conditions / formChange | free text slug | `ref` species | 2 |
+| 24 | `check_move_name.value`, `check_turn_move.move`, `custom_move_names` | builder | conditions | free text names | `ref` move (lists stay comma ids) | 2 |
+
+### Pokémon instances (`pokemon_instances`)
+
+| # | Field | W | R | Today | Target | P |
+|---|---|---|---|---|---|---|
+| 25 | `species_id` | fetchPokemonData, evolution, AddPokemonModal | `speciesIdOf`, check_species, sprites | dex number (`'746'`) for official, name slug for homebrew | species id (slug / `hb-`) | 5 |
+| 26 | `ability_id` | AddPokemonModal, EditPokemonModal, evolution | getAbilityTriggers, buildCombatants (`custom_ability` by id **or name**) | name or slug | ability id | 1 (readers by id), 3 |
+| 27 | `available_abilities[].name` | fetchPokemonData | Add/Edit modals, evolution slot | names | ability ids (field kept, value is the id) | 3 |
+| 28 | `held_item_id` | AddPokemonModal, useInventory, pokemonUtils | getItemTriggers, PokemonTile | slug of name | item id | 1, 3 |
+| 29 | `moveset[]`, `learned_moves[]` | Add/Edit modals, PokemonMovesTab, evolution | customMoveData (by id **or name**), moves_details keys | names / slugs | move ids | 1, 3 |
+| 30 | `types[]` | fetchPokemonData | TypeDictionary | names | type ids | 3 |
+| 31 | `status_conditions[].type` | engine apply_status, EditPokemon | statusRules | engine name / homebrew name | official engine name / homebrew id | 3 |
+| 32 | `transformations[]` (copied from species) | fetchPokemonData | transformations.ts | names | ids | 3 |
+| 33 | `pokeball` | catch flow | sheet, catch DC | ball slug | item id | 3 |
+| 34 | `battle_state.*` (statuses, `ability_id`, `held_item_id` during battle) | turnUpdates | buildCombatants | as instance | as instance | 3 |
+
+### Trainers, sessions, campaign
+
+| # | Field | W | R | Today | Target | P |
+|---|---|---|---|---|---|---|
+| 35 | `trainers.inventory` keys and `.id` | useInventory, bag spend | BagPanel, bagItems.ts | slug of name | item id | 3 |
+| 36 | `trainers.active_perks[]` | (nothing in the UI) | perkRules, turnState | names | skill ids | 3 |
+| 37 | `sessions.field_effects.weather / terrain / room` | BattleSetup, set_* actions | fieldRules | names | field ids | 3 |
+| 38 | `sessions.field_effects.<side>Hazards / <side>SideConditions` keys | BattleSetup, actions | TurnShared, residuals | names | ids | 3 |
+| 39 | `sessions.customOpponents[]` | BattleSetup | buildCombatants | instance shape | as rows 25-34 | 3 |
+| 40 | `sessions.queued_actions[].moveName` / `item` | player + DM pages | resolveTurn | move name / item slug | move / item id | 3 |
+| 41 | `campaigns.blacklist`, `moveRestraints`, `itemEconomics`, `spawnRarities`, `biomeOverrides` keys | Compendium | Compendium, pickers | names / slugs | ids (policy keyed `{kind,id}` stays a follow-up) | 3 |
+| 42 | `custom_skills` -> trainer (`active_perks`) | Trainer Skill editor | as 36 | name | id | 3 |
+| 43 | editor "used by" before delete | none | none | nothing checks | `findReferences(kind, id)` over the campaign's docs + instances + trainers | 4 |
+
+## The migration (`src/firebase/migrations/idsMigration.ts`)
+
+One-time, client-side, versioned. `campaigns/{c}.data_version`: missing = 1 (names), **2 = ids**.
+
+1. **Trigger.** `useCampaignData(campaignId)` reads the campaign doc. If `data_version < 2`:
+   - the DM sees "Updating campaign data…" while it runs, then a summary dialog (docs rewritten, references remapped,
+     the ones it couldn't resolve);
+   - a player sees "Your DM needs to open the campaign once to update it" instead of the page.
+2. **Read** every `custom_*` doc, the campaign's trainers, its Pokémon instances and its session.
+3. **Ids.** Each legacy custom doc gets its new id:
+   - a doc whose name (or doc id) is an official entry of that kind is an **override** and keeps the official id;
+   - otherwise `hb-<auto id>`.
+   The map (`legacy doc id -> new id` per kind) is written to `campaigns/{c}.migration_ids` **before** anything else.
+   A re-run after a crash reads that map instead of generating new ids, so no entry is created twice.
+4. **Alias map** per kind: `registryKey(name)` and `registryKey(legacy doc id)` -> new id for the campaign's homebrew,
+   then any official name -> its slug (`registryKey`). A forked rename keeps both docs (both had references).
+5. **Rewrite** with `remap(kind, value)`: a value that is already a new id passes through unchanged (idempotent);
+   an alias resolves; anything else is reported as unresolved and left as it is (inert at runtime, shown as missing).
+   Applied to rows 3-42 above: the custom docs (new doc at the new id), rule params by the RuleDictionary `ref` kinds,
+   instances, trainers, the session.
+6. **Write** in `writeBatch`es of ≤ 400 ops: new custom docs, updated instances / trainers / session.
+7. **Delete** the legacy custom docs whose id changed.
+8. **Finish**: `data_version: 2`, delete `migration_ids`. Only this step marks the campaign done.
+
+The legacy name resolution lives only in this module. After it, nothing reads names: the fetchers, buildCombatants
+and the sync match ids only.
+
+**Firestore rules:** the DM may write every doc the migration touches (campaign doc, `custom_*`, the campaign's
+trainers, its Pokémon including player-owned ones, the session whose id is the campaign id). A Pokémon whose
+`owner_id` points at a deleted trainer fails `ownerInCampaign`, so the migration skips those and lists them.
+Rules tests pin the DM writes it needs and that a player can't set `data_version`.
+
+## Phases (one commit each, each with tests that fail on the old code)
+
+1. **Stable ids, no forks.** `saveCustom` keeps `data.id`, a new entry gets `hb-<auto>`; an override saves only its
+   changed fields; Duplicate makes a new `hb-` entry. The sync, the harness and the fetchers (`customMoveData`,
+   `fetchAbilityData`, `fetchItemData`, `fetchPokemonData`, buildCombatants' custom ability) key and match by id.
+   `displayName` labels `hb-` ids.
+2. **`ref` rule params.** RuleDictionary `type: 'ref', ref_kind`. The builder shows a picker (search by name,
+   stores the id) fed by `useDynamicList` options `{id, label}`. The engine already compares through registries
+   keyed by `registryKey`, so ids work; `statusId` keeps official spellings.
+3. **Migration** + `data_version` + DM/player states + the legacy fixture test (migrate, battle, compare with the
+   un-migrated battle; run twice; crash halfway).
+4. **Delete warns, dangling is visible.** `findReferences` + confirm with the list; `Missing: <id>` labels; engine
+   tests that an unknown id is inert, never a crash.
+5. **Dex numbers -> species ids** (row 25) for new instances and in the migration.
+6. **Forms (`base_species_id`)**: decide after 5; write down why if it doesn't fit.
+
+## Progress
+
+- [ ] 1 · [ ] 2 · [ ] 3 · [ ] 4 · [ ] 5 · [ ] 6 (update this list with each commit)
