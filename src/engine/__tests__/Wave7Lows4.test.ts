@@ -216,7 +216,7 @@ describe('Flower Gift is Cherrim\'s, in the boosted Pokémon\'s own weather (PS 
   };
   it('official: a Cherrim ally\'s Flower Gift: Attack 180, floor(floor(22 * 40 * 180 / 120) / 50) + 2 = 28; not from a non-Cherrim holder, not under a Utility Umbrella', () => {
     expect(tackle({ ability_id: 'flower-gift', species_id: 'cherrim' })).toBe(28);
-    expect(tackle({ ability_id: 'flower-gift', species_id: '421', name: 'Cherrim-Sunshine' })).toBe(28);
+    expect(tackle({ ability_id: 'flower-gift', species_id: 'cherrim', name: 'Cherrim-Sunshine' })).toBe(28);
     expect(tackle({ ability_id: 'flower-gift', species_id: 'bulbasaur' })).toBe(19);
     expect(tackle({ ability_id: 'flower-gift', species_id: 'cherrim' }, { held_item_id: 'utility-umbrella' })).toBe(19);
   });

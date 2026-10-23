@@ -1,7 +1,7 @@
 // Firestore side of the names -> ids migration (idsMigration.ts holds the logic and is tested without Firestore).
 import { collection, doc, getDoc, getDocs, query, where, writeBatch } from 'firebase/firestore';
 import { db } from '../config';
-import { CUSTOM_KINDS, migrateCampaignIds, type CampaignSnapshot, type MigrationIO } from './idsMigration';
+import { CUSTOM_KINDS, migrateCampaignData, type CampaignSnapshot, type MigrationIO } from './idsMigration';
 
 export function firestoreMigrationIO(campaignId: string): MigrationIO {
   return {
@@ -36,4 +36,4 @@ export function firestoreMigrationIO(campaignId: string): MigrationIO {
   };
 }
 
-export const migrateCampaign = (campaignId: string) => migrateCampaignIds(firestoreMigrationIO(campaignId));
+export const migrateCampaign = (campaignId: string) => migrateCampaignData(firestoreMigrationIO(campaignId));

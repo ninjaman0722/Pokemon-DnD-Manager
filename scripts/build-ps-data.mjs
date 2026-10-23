@@ -122,8 +122,7 @@ const itemsDest = join(dirname(fileURLToPath(import.meta.url)), '../src/engine/d
 writeFileSync(itemsDest, JSON.stringify(items) + '\n');
 console.log(`psItems.json: ${Object.keys(items).length} items`);
 
-// PS data/pokedex.ts: every species' weight (weightkg; the base forms also by National Dex number, for instances saved
-// with PokéAPI's numeric species id), and the full data of the battle-only forms the special transformations move into
+// PS data/pokedex.ts: every species' weight (weightkg), and the full data of the battle-only forms the special transformations move into
 // (Mega Evolution, Primal Reversion, Ultra Burst, Ogerpon / Terapagos Terastallization) plus Ogerpon's mask forms.
 const { Pokedex } = await import(pathToFileURL(join(psRoot, 'data/pokedex.ts')).href);
 const { FormatsData } = await import(pathToFileURL(join(psRoot, 'data/formats-data.ts')).href);
@@ -149,7 +148,6 @@ const formData = s => ({
 for (const [id, s] of Object.entries(Pokedex)) {
   if (s.isNonstandard === 'CAP' || s.num <= 0) continue;
   weights[id] = s.weightkg;
-  if (!s.forme && !(s.num in weights)) weights[s.num] = s.weightkg;
   if (SKIP.has(s.isNonstandard)) continue;
   if (/^(Mega|Primal)/.test(s.forme || '') || ['Ultra', 'Terastal', 'Stellar', 'Crowned', 'Complete'].includes(s.forme) || s.baseSpecies === 'Ogerpon') forms[id] = formData(s);
 }

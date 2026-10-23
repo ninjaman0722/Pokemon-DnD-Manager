@@ -192,4 +192,20 @@ describe('pokeApi cache and evolution tree construction', () => {
     const a: any = await fetchAbilityData('Thorny Hide', 'desc-camp');
     expect(a.effect_text).toBe('Hurts attackers.');
   });
+
+  it('a new official Pokémon stores its species id (PokéAPI slug, the form for a form) and the dex number as a label (IDS_PLAN phase 5)', async () => {
+    const stat = (name: string, base_stat: number) => ({ stat: { name }, base_stat });
+    routeFetch({
+      '/pokemon/raichu-alola': { id: 10100, name: 'raichu-alola', species: { url: 'https://pokeapi.co/api/v2/pokemon-species/26/' }, moves: [], height: 7, weight: 210,
+        stats: [stat('hp', 60), stat('attack', 85), stat('defense', 50), stat('special-attack', 95), stat('special-defense', 85), stat('speed', 110)],
+        types: [{ type: { name: 'electric' } }, { type: { name: 'psychic' } }], abilities: [{ ability: { name: 'surge-surfer' }, is_hidden: false }],
+        sprites: { front_default: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10100.png' } },
+      '/pokemon-species/26/': { gender_rate: 4 },
+      '/nature?limit=100': { results: [{ name: 'hardy' }] },
+    });
+    const p: any = await fetchPokemonData('raichu-alola', 10);
+    expect(p).toMatchObject({ species_id: 'raichu-alola', dex_number: 26, name: 'raichu-alola' });
+    // the classic pixel sprite is unchanged
+    expect(p.sprites.front_default).toBe('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10100.png');
+  });
 });

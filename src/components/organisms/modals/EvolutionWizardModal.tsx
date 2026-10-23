@@ -54,6 +54,7 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
 
       const evolvedUpdates: Partial<PokemonInstance> = {
         species_id: newData.species_id,
+        dex_number: (newData as any).dex_number ?? null,
         name: newData.name,
         nickname: isCustomNickname ? pokemon.nickname : newData.name,
         sprite_url: newData.sprite_url,

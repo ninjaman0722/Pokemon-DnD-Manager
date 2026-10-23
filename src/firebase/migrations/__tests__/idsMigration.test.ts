@@ -1,7 +1,8 @@
 // The names -> ids migration (IDS_PLAN phase 3): a legacy campaign as the old code wrote it goes through the
 // migration, then through a battle on the production chain, and must behave exactly as it did before.
 import { describe, it, expect, afterEach } from 'vitest';
-import { migrateCampaignIds, DATA_VERSION, type CampaignSnapshot, type MigrationIO, type WriteOp } from '../idsMigration';
+import { migrateCampaignData, DATA_VERSION, type CampaignSnapshot, type MigrationIO, type WriteOp } from '../idsMigration';
+import { speciesIdOf } from '../../../engine/pokedex';
 import { openCampaign, instance, runBattle, type Campaign, type HomebrewKind } from '../../../engine/__tests__/helpers/homebrewE2E';
 
 const tick = (amount: string) => ({ event: { id: 'on_turn_end' }, conditions: [], actions: [{ id: 'deal_damage', parameters: { target: 'self', damage_type: 'Flat HP', amount } }] });
@@ -31,8 +32,9 @@ function legacyStore() {
   };
   for (const [kind, docs] of Object.entries(custom)) for (const d of docs) put(['campaigns', CAMPAIGN, `custom_${kind}`, d.id], d);
   put(['trainers', 't1'], { id: 't1', name: 'Red', campaign_id: CAMPAIGN, inventory: { 'thorn-orb': { id: 'thorn-orb', name: 'Thorn Orb', quantity: 2 } }, active_perks: [] });
-  put(['pokemon_instances', 'a'], instance('a', 't1', { campaign_id: CAMPAIGN, types: ['water'], held_item_id: 'thorn-orb', ability_id: 'Cursed Touch', moveset: ['Gale Slash'] }));
-  put(['pokemon_instances', 'b'], instance('b', 'wild', { campaign_id: CAMPAIGN, held_item_id: 'fire-orb' }));
+  // the old fetchPokemonData stored PokéAPI's number as species_id (version 3 rewrites it)
+  put(['pokemon_instances', 'a'], instance('a', 't1', { campaign_id: CAMPAIGN, species_id: '25', name: 'pikachu', types: ['water'], held_item_id: 'thorn-orb', ability_id: 'Cursed Touch', moveset: ['Gale Slash'] }));
+  put(['pokemon_instances', 'b'], instance('b', 'wild', { campaign_id: CAMPAIGN, species_id: '26', name: 'raichu', held_item_id: 'fire-orb' }));
   put(['sessions', CAMPAIGN], { campaign_id: CAMPAIGN, dm_id: 'dm', field_effects: { weather: 'Rain' } });
   return store;
 }
@@ -107,7 +109,7 @@ describe('names -> ids migration (IDS_PLAN phase 3)', () => {
     const before = fight(store);
     open.forEach(c => c.close()); open = [];
 
-    const summary = await migrateCampaignIds(memoryIO(store));
+    const summary = await migrateCampaignData(memoryIO(store));
     expect(summary).toMatchObject({ alreadyCurrent: false, renamedDocs: 6, unresolved: [], skipped: [] });
 
     // ids: homebrew docs are 'hb-…' (both halves of the fork), the Rain override keeps the official id
@@ -123,6 +125,9 @@ describe('names -> ids migration (IDS_PLAN phase 3)', () => {
     expect(store.get(`sessions/${CAMPAIGN}`)!.field_effects.weather).toBe('Rain');
     expect(store.get(`campaigns/${CAMPAIGN}`)).toMatchObject({ data_version: DATA_VERSION });
     expect(store.get(`campaigns/${CAMPAIGN}`)!.migration_ids).toBeUndefined();
+    // version 3 ran after version 2: dex numbers are species ids, the number stays as a label
+    expect(a).toMatchObject({ species_id: 'pikachu', dex_number: 25 });
+    expect(summary.speciesRewritten).toBe(2);
 
     const after = fight(store);
     const names: Record<string, string> = { 'hb-autoid6': 'Deep Bleed' };
@@ -135,27 +140,29 @@ describe('names -> ids migration (IDS_PLAN phase 3)', () => {
 
   it('is idempotent: a second run changes nothing, and so does a forced re-run of every rewrite', async () => {
     const store = legacyStore();
-    await migrateCampaignIds(memoryIO(store));
+    await migrateCampaignData(memoryIO(store));
     const once = JSON.stringify([...store].sort());
-    expect(await migrateCampaignIds(memoryIO(store))).toMatchObject({ alreadyCurrent: true });
+    expect(await migrateCampaignData(memoryIO(store))).toMatchObject({ alreadyCurrent: true });
     expect(JSON.stringify([...store].sort())).toBe(once);
     // as if the version write had been lost: every id maps to itself, no new docs, nothing deleted
     store.set(`campaigns/${CAMPAIGN}`, { ...store.get(`campaigns/${CAMPAIGN}`), data_version: 1 });
-    const rerun = await migrateCampaignIds(memoryIO(store, { ids: () => { throw new Error('no new ids on a re-run'); } }));
+    const rerun = await migrateCampaignData(memoryIO(store, { ids: () => { throw new Error('no new ids on a re-run'); } }));
     expect(rerun).toMatchObject({ renamedDocs: 0, unresolved: [] });
     expect(JSON.stringify([...store].sort())).toBe(once);
   });
 
-  it.each([2, 3, 4])('survives a crash at commit %i: re-running finishes with the same ids as an uninterrupted run', async (failOn) => {
+  // commits: 1 id map, 2 new docs + references, 3 legacy deletes, 4 version 2, 5 species ids, 6 version 3
+  it.each([2, 3, 4, 5, 6])('survives a crash at commit %i: re-running finishes with the same ids as an uninterrupted run', async (failOn) => {
     const clean = legacyStore();
-    await migrateCampaignIds(memoryIO(clean));
+    await migrateCampaignData(memoryIO(clean));
 
     const store = legacyStore();
-    await expect(migrateCampaignIds(memoryIO(store, { failOn }))).rejects.toThrow('network lost');
-    expect(store.get(`campaigns/${CAMPAIGN}`)!.data_version).toBeUndefined(); // not marked done
-    expect(store.get(`campaigns/${CAMPAIGN}`)!.migration_ids).toBeDefined(); // the id map was saved first
+    await expect(migrateCampaignData(memoryIO(store, { failOn }))).rejects.toThrow('network lost');
+    // not marked done: still version 1 before the version-2 bump, version 2 before the version-3 bump
+    expect(store.get(`campaigns/${CAMPAIGN}`)!.data_version).toBe(failOn <= 4 ? undefined : 2);
+    if (failOn <= 4) expect(store.get(`campaigns/${CAMPAIGN}`)!.migration_ids).toBeDefined(); // the id map was saved first
     // the retry may not invent new ids: the saved map gives every legacy doc the id it got before the crash
-    await migrateCampaignIds(memoryIO(store, { ids: () => { throw new Error('no new ids on a retry'); } }));
+    await migrateCampaignData(memoryIO(store, { ids: () => { throw new Error('no new ids on a retry'); } }));
     expect(JSON.stringify([...store].sort())).toBe(JSON.stringify([...clean].sort()));
   });
 
@@ -164,9 +171,78 @@ describe('names -> ids migration (IDS_PLAN phase 3)', () => {
     store.set('pokemon_instances/c', instance('c', 'gone-trainer', { campaign_id: CAMPAIGN, ability_id: 'Cursed Touch' }));
     store.set(`campaigns/${CAMPAIGN}/custom_abilities/typo`, legacy({ name: 'Typo', triggers: [{ event: { id: 'on_turn_end' }, conditions: [],
       actions: [{ id: 'apply_status', parameters: { target: 'self', status_name: 'Deep Bleeed' } }] }] }));
-    const summary = await migrateCampaignIds(memoryIO(store));
+    const summary = await migrateCampaignData(memoryIO(store));
     expect(summary.unresolved).toEqual(['conditions: Deep Bleeed (abilities Typo)']);
     expect(summary.skipped).toEqual(['c (owner gone-trainer is not in this campaign)']);
     expect(store.get('pokemon_instances/c')!.ability_id).toBe('Cursed Touch');
+  });
+});
+
+// Version 3 (IDS_PLAN phase 5): a campaign already on ids, whose Pokémon still store PokéAPI's number as species_id
+function dexStore() {
+  const store = new Map<string, Record<string, any>>();
+  const put = (path: string[], data: Record<string, any>) => store.set(path.join('/'), data);
+  put(['campaigns', CAMPAIGN], { id: CAMPAIGN, name: 'Dex', dm_id: 'dm', data_version: 2 });
+  put(['trainers', 't1'], { id: 't1', name: 'Red', campaign_id: CAMPAIGN, inventory: {} });
+  const mon = (id: string, extra: Record<string, any>) => put(['pokemon_instances', id], instance(id, 't1', { campaign_id: CAMPAIGN, ...extra }));
+  mon('charmeleon', { species_id: '5', name: 'charmeleon', types: ['fire'] });
+  // an Alolan Raichu saved by its form's own number, and one saved by the base number whose name shows the form
+  mon('alola1', { species_id: '10100', name: 'raichu-alola', types: ['electric', 'psychic'] });
+  mon('alola2', { species_id: '26', name: 'raichu-alola', types: ['electric', 'psychic'] });
+  // only the stored types show the form (one form of Raichu is Electric/Psychic)
+  mon('alola3', { species_id: '26', name: 'Sparky', types: ['electric', 'psychic'] });
+  mon('raichu', { species_id: '26', name: 'raichu', types: ['electric'] });
+  // a Charizard that Mega Evolved last battle: the battle state holds the form and the base it reverts to
+  mon('zard', { species_id: '6', name: 'charizard', types: ['fire', 'flying'],
+    battle_state: { species_id: 'charizard-mega-x', types: ['fire', 'dragon'], form_base: { species_id: '6', types: ['fire', 'flying'] } } });
+  mon('homebrew', { species_id: 'hb-abc', name: 'Sparkmon' });
+  mon('broken', { species_id: '99999', name: 'glitch' });
+  put(['campaigns', CAMPAIGN, 'custom_pokemon', 'hb-abc'], { id: 'hb-abc', name: 'Sparkmon', pre_evolution: '4',
+    evolutions: [{ target_species: 'Charmeleon', conditions: [] }], transformations: [{ kind: 'mega', into: 'Charizard-Mega-X', item: 'charizardite-x' }] });
+  put(['campaigns', CAMPAIGN, 'custom_abilities', 'hb-ab'], { id: 'hb-ab', name: 'Mouse Sense', triggers: [{ event: { id: 'on_turn_end' },
+    conditions: [{ id: 'check_species', parameters: { target: 'self', operator: 'Equal To', species_id: 'Pikachu' } }], actions: [] }] });
+  put(['sessions', CAMPAIGN], { campaign_id: CAMPAIGN, dm_id: 'dm', customOpponents: [{ id: 'wild1', species_id: '25', name: 'pikachu', types: ['electric'] }] });
+  return store;
+}
+
+describe('dex numbers -> species ids migration (data_version 3, IDS_PLAN phase 5)', () => {
+  const mon = (store: Map<string, Record<string, any>>, id: string) => store.get(`pokemon_instances/${id}`)!;
+
+  it('rewrites dex numbers to species ids, picks the form the stored Pokémon shows, and keeps the number as a label', async () => {
+    const store = dexStore();
+    const summary = await migrateCampaignData(memoryIO(store));
+    expect(mon(store, 'charmeleon')).toMatchObject({ species_id: 'charmeleon', dex_number: 5 });
+    for (const id of ['alola1', 'alola2', 'alola3']) expect(mon(store, id)).toMatchObject({ species_id: 'raichu-alola', dex_number: 26 });
+    expect(mon(store, 'raichu')).toMatchObject({ species_id: 'raichu', dex_number: 26 });
+    expect(mon(store, 'zard').species_id).toBe('charizard');
+    expect(mon(store, 'zard').battle_state).toMatchObject({ species_id: 'charizard-mega-x', form_base: { species_id: 'charizard' } });
+    expect(mon(store, 'zard').battle_state.dex_number).toBeUndefined();
+    expect(mon(store, 'homebrew').species_id).toBe('hb-abc');
+    const hb = store.get(`campaigns/${CAMPAIGN}/custom_pokemon/hb-abc`)!;
+    expect(hb).toMatchObject({ pre_evolution: 'charmander', evolutions: [{ target_species: 'charmeleon' }], transformations: [{ into: 'charizard-mega-x' }] });
+    expect(store.get(`campaigns/${CAMPAIGN}/custom_abilities/hb-ab`)!.triggers[0].conditions[0].parameters.species_id).toBe('pikachu');
+    expect(store.get(`sessions/${CAMPAIGN}`)!.customOpponents[0]).toMatchObject({ species_id: 'pikachu', dex_number: 25 });
+    // the engine reads the species from the id now (PS data: Pikachu's weight, Raichu-Alola's species)
+    expect(speciesIdOf(mon(store, 'alola2'))).toBe('raichualola');
+    expect(summary).toMatchObject({ alreadyCurrent: false, renamedDocs: 0, speciesRewritten: 7, skipped: [] });
+    expect(summary.unresolved).toEqual(['species: 99999 (Pokémon glitch)']);
+    expect(mon(store, 'broken').species_id).toBe('99999');
+    expect(store.get(`campaigns/${CAMPAIGN}`)!.data_version).toBe(3);
+  });
+
+  it('is idempotent and survives a crash before the version bump', async () => {
+    const clean = dexStore();
+    await migrateCampaignData(memoryIO(clean));
+    const done = JSON.stringify([...clean].sort());
+    // forced re-run as if the version write was lost: every species id maps to itself
+    clean.set(`campaigns/${CAMPAIGN}`, { ...clean.get(`campaigns/${CAMPAIGN}`), data_version: 2 });
+    expect(await migrateCampaignData(memoryIO(clean))).toMatchObject({ speciesRewritten: 0 });
+    expect(JSON.stringify([...clean].sort())).toBe(done);
+
+    const store = dexStore();
+    await expect(migrateCampaignData(memoryIO(store, { failOn: 2 }))).rejects.toThrow('network lost');
+    expect(store.get(`campaigns/${CAMPAIGN}`)!.data_version).toBe(2);
+    await migrateCampaignData(memoryIO(store));
+    expect(JSON.stringify([...store].sort())).toBe(done);
   });
 });

@@ -4,6 +4,7 @@ import { calcHp } from '../pokemonUtils';
 import { fetchCached, getCachedCustomPokemonList } from './cache';
 import { getCustomList } from '../../firebase/db';
 import { registryKey } from '../../engine/data/registry';
+import { dexNumberOf, pokeApiSpeciesKey } from '../../engine/officialSpecies';
 
 export const fetchAbilityData = async (name: string, campaignId?: string) => {
   try {
@@ -160,7 +161,7 @@ export const fetchTypes = async (campaignId?: string) => {
 
 export const fetchSpeciesData = async (speciesIdOrName: string) => {
   try {
-    const data = await fetchCached(`https://pokeapi.co/api/v2/pokemon-species/${speciesIdOrName.toLowerCase()}`);
+    const data = await fetchCached(`https://pokeapi.co/api/v2/pokemon-species/${pokeApiSpeciesKey(speciesIdOrName)}`);
     return {
       id: data.id,
       name: data.name,
@@ -310,7 +311,8 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
     return {
       id: crypto.randomUUID(),
       nickname: data.name,
-      species_id: data.id.toString(),
+      species_id: data.name,
+      dex_number: dexNumberOf(data.name) ?? data.id,
       name: data.name,
       sprite_url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${data.id}.png`,
       sprites: {
@@ -368,7 +370,7 @@ export const fetchPokemonLearnset = async (pokemonName: string, campaignId?: str
     const cleanName = pokemonName.toLowerCase().trim();
     if (campaignId) {
       const customPkmn = await getCachedCustomPokemonList(campaignId);
-      const customPokemon = customPkmn.find((p: any) => registryKey(p.id) === registryKey(name));
+      const customPokemon = customPkmn.find((p: any) => registryKey(p.id) === registryKey(pokemonName));
       if (customPokemon) {
         return {
           levelUp: customPokemon.learnset?.levelUp || [],

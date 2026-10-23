@@ -13,6 +13,7 @@ import { fetchEvolutionTree } from '../../../utils/pokeApi/evolution';
 import { displayName } from '../../../utils/slug';
 import { Checkbox } from '../../atoms/Checkbox';
 import { Sprite } from '../../atoms/PokemonSprite';
+import { dexNumberOf } from '../../../engine/officialSpecies';
 
 const playAudioCry = (e: React.MouseEvent, id: string | number) => {
   e.stopPropagation();
@@ -195,9 +196,10 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
 
   if (!isOpen || !selectedEntity) return null;
 
-  const rawId = selectedEntity.species_id || selectedEntity.id || '1';
-  const idStr = selectedEntity.isCustom ? 'Custom' : `#${rawId.toString().padStart(3, '0')}`;
-  const spriteUrl = selectedEntity.sprite_url || selectedEntity.sprites?.front_default || `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${rawId}.png`;
+  // the Pokédex number is a label (dex_number); species_id is the species' slug id
+  const dexNo = selectedEntity.dex_number ?? dexNumberOf(selectedEntity.species_id) ?? selectedEntity.id ?? 1;
+  const idStr = selectedEntity.isCustom ? 'Custom' : `#${String(dexNo).padStart(3, '0')}`;
+  const spriteUrl = selectedEntity.sprite_url || selectedEntity.sprites?.front_default || `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${dexNo}.png`;
   const entitySlug = selectedEntity.slug || selectedEntity.name?.toLowerCase().trim().replace(/\s+/g, '-');
   const learnset: any[] = selectedEntity.learnset
     ? [...(selectedEntity.learnset.level || []), ...(selectedEntity.learnset.tm || []), ...(selectedEntity.learnset.tutor || [])]
@@ -228,7 +230,7 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
             <div className="flex items-center gap-1">
               <Typography component="h2" className="text-title max-sm:text-2xl text-[var(--text-core)] truncate">{displayName(selectedEntity.name)}</Typography>
               {selectedEntity.typeCategory === 'pokemon' && (
-                <Button variant="ghost" size="sm" aria-label="Play Cry" title="Play cry" className="w-11 min-w-11 h-11 p-0 shrink-0" onClick={(e) => playAudioCry(e, rawId)}>
+                <Button variant="ghost" size="sm" aria-label="Play Cry" title="Play cry" className="w-11 min-w-11 h-11 p-0 shrink-0" onClick={(e) => playAudioCry(e, dexNo)}>
                   <Volume2 size={18} />
                 </Button>
               )}

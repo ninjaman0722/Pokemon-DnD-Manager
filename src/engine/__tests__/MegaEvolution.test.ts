@@ -17,7 +17,7 @@ const mon = (id: string, side: string, extra: Record<string, any> = {}): any => 
   base_stats: base(100), stat_stages: {}, status_conditions: [], turns_on_field: 1, moves_details: moves, ...extra
 });
 const beedrill = (extra: Record<string, any> = {}) => mon('b', 'player', {
-  name: 'beedrill', species_id: '15', types: ['bug', 'poison'], ability_id: 'swarm', weight: 29.5, base_stats: base(75),
+  name: 'beedrill', species_id: 'beedrill', types: ['bug', 'poison'], ability_id: 'swarm', weight: 29.5, base_stats: base(75),
   held_item_id: 'beedrillite', has_key_stone: true, ...extra
 });
 const act = (move: string, target: string, extra: Record<string, any> = {}) => ({ type: 'FIGHT', moveName: move, targetIds: [target], ...extra });
@@ -53,26 +53,26 @@ describe('Mega Evolution (PS sim/battle-actions.ts canMegaEvo / runMegaEvo; sim/
     expect(transformationOption(beedrill(), { transformations_used: { gary: ['mega'] } })?.into).toBe('beedrillmega');
   });
   it('official: two of one trainer\'s Pokémon toggle Mega in the same turn: only the faster one Mega Evolves', () => {
-    const zard = mon('z', 'player', { name: 'charizard', species_id: '6', types: ['fire', 'flying'], ability_id: 'blaze', held_item_id: 'charizardite-y', has_key_stone: true, base_stats: base(100) });
+    const zard = mon('z', 'player', { name: 'charizard', species_id: 'charizard', types: ['fire', 'flying'], ability_id: 'blaze', held_item_id: 'charizardite-y', has_key_stone: true, base_stats: base(100) });
     const get = turn([beedrill(), zard, mon('f', 'opponent')], { b: act('Splash', 'b', { transform: true }), z: act('Splash', 'z', { transform: true }), f: act('Splash', 'f') });
     expect(get('z').species_id).toBe('charizard-mega-y');
     expect(get('b').species_id).not.toBe('beedrill-mega');
   });
   it('official: the new ability starts at once: Mega Charizard Y\'s Drought sets the sun (PS setAbility -> Start)', () => {
-    const zard = mon('z', 'player', { name: 'charizard', species_id: '6', types: ['fire', 'flying'], ability_id: 'blaze', held_item_id: 'charizardite-y', has_key_stone: true });
+    const zard = mon('z', 'player', { name: 'charizard', species_id: 'charizard', types: ['fire', 'flying'], ability_id: 'blaze', held_item_id: 'charizardite-y', has_key_stone: true });
     const get = turn([zard, mon('f', 'opponent')], { z: act('Splash', 'z', { transform: true }), f: act('Splash', 'f') }, { field_effects: {} });
     expect(get('z').ability_id).toBe('drought');
     expect(String(get.res.sessionUpdates.field_effects.weather).toLowerCase()).toMatch(/sun/);
   });
   it('official: Rayquaza Mega Evolves with Dragon Ascent and no stone (PS canMegaEvo requiredMove)', () => {
-    const ray = mon('r', 'player', { name: 'rayquaza', species_id: '384', types: ['dragon', 'flying'], ability_id: 'air-lock', has_key_stone: true, moveset: ['dragon-ascent'] });
+    const ray = mon('r', 'player', { name: 'rayquaza', species_id: 'rayquaza', types: ['dragon', 'flying'], ability_id: 'air-lock', has_key_stone: true, moveset: ['dragon-ascent'] });
     expect(transformationOption(ray, {})?.into).toBe('rayquazamega');
     expect(transformationOption({ ...ray, moveset: [], moves_details: { Splash: moves.Splash } }, {})).toBeUndefined();
   });
   it('official: it lasts the battle and the battle-start cleanup restores Beedrill (ability, weight, stats)', () => {
     const get = turn([beedrill(), mon('f', 'opponent')], { b: act('Splash', 'b', { transform: true }), f: act('Splash', 'f') });
     const reset = launchResetUpdates(get('b'))!;
-    expect(reset.species_id).toBe('15');
+    expect(reset.species_id).toBe('beedrill');
     expect(reset.ability_id).toBe('swarm');
     expect(reset.weight).toBe(29.5);
     expect(reset.base_stats.speed).toBe(75);
@@ -113,7 +113,7 @@ describe('Key Stone: a trainer inventory item (buildCombatants has_key_stone)', 
 
 describe('Primal Reversion on switch-in (PS data/items.ts blueorb.onSwitchIn, onSwitchInPriority -1)', () => {
   it('official: Kyogre holding the Blue Orb enters as Primal Kyogre, and Primordial Sea starts', () => {
-    const kyogre = mon('k', 'player', { name: 'kyogre', species_id: '382', types: ['water'], ability_id: 'drizzle', held_item_id: 'blue-orb', turns_on_field: undefined, base_stats: { hp: 100, attack: 100, defense: 90, 'special-attack': 150, 'special-defense': 140, speed: 90 } });
+    const kyogre = mon('k', 'player', { name: 'kyogre', species_id: 'kyogre', types: ['water'], ability_id: 'drizzle', held_item_id: 'blue-orb', turns_on_field: undefined, base_stats: { hp: 100, attack: 100, defense: 90, 'special-attack': 150, 'special-defense': 140, speed: 90 } });
     const get = turn([kyogre, mon('f', 'opponent')], { k: act('Splash', 'k'), f: act('Splash', 'f') }, { field_effects: {} });
     const k = get('k');
     expect(k.species_id).toBe('kyogre-primal');
@@ -133,11 +133,11 @@ describe('Primal Reversion on switch-in (PS data/items.ts blueorb.onSwitchIn, on
 describe('Mega Stones can\'t be knocked off their own species (PS data/items.ts megastone onTakeItem)', () => {
   const knock = (holder: any) => turn([mon('a', 'player', { types: ['dark'] }), holder], { a: act('Knock Off', 'h'), h: act('Splash', 'h') });
   it('official: Charizardite X stays on Charizard; it is knocked off a Blastoise', () => {
-    expect(knock(mon('h', 'opponent', { name: 'charizard', species_id: '6', held_item_id: 'charizardite-x' }))('h').held_item_id).toBe('charizardite-x');
-    expect(knock(mon('h', 'opponent', { name: 'blastoise', species_id: '9', held_item_id: 'charizardite-x' }))('h').held_item_id).toBeNull();
+    expect(knock(mon('h', 'opponent', { name: 'charizard', species_id: 'charizard', held_item_id: 'charizardite-x' }))('h').held_item_id).toBe('charizardite-x');
+    expect(knock(mon('h', 'opponent', { name: 'blastoise', species_id: 'blastoise', held_item_id: 'charizardite-x' }))('h').held_item_id).toBeNull();
   });
   it('official: Ultranecrozium Z can never be removed (onTakeItem: false)', () => {
-    expect(knock(mon('h', 'opponent', { name: 'pikachu', species_id: '25', held_item_id: 'ultranecrozium-z--held' }))('h').held_item_id).toBe('ultranecrozium-z--held');
+    expect(knock(mon('h', 'opponent', { name: 'pikachu', species_id: 'pikachu', held_item_id: 'ultranecrozium-z--held' }))('h').held_item_id).toBe('ultranecrozium-z--held');
   });
   it('homebrew: the item a homebrew species\' transformation needs stays on it', () => {
     const pyro = mon('h', 'opponent', { species_id: 'pyrofox', held_item_id: 'pyrofoxite', transformations: [{ kind: 'mega', label: 'Mega Evolve', item: 'pyrofoxite', into: 'pyrofox-mega' }] });

@@ -56,7 +56,7 @@ function CampaignDataCheck({ campaignId, children }: { campaignId: string; child
   if (loading || !campaign) return <>{children}</>;
   if (!current && !isDM) return <Notice title="This campaign needs an update">Your DM needs to open the campaign once to update it. Then reload this page.</Notice>;
   if (failed) return <Notice title="Campaign data update failed">Open the campaign again to retry: the update picks up where it stopped.</Notice>;
-  if (!current || migrating) return <Notice title="Updating campaign data…">Giving every homebrew entry a permanent ID. This happens once and takes a few seconds.</Notice>;
+  if (!current || migrating) return <Notice title="Updating campaign data…">Moving saved Pokémon and homebrew to permanent IDs. This happens once and takes a few seconds.</Notice>;
   if (!labelsReady) return null;
   return <>{children}</>;
 }

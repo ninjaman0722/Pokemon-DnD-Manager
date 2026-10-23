@@ -6,7 +6,7 @@ import { hasSpeciesTag } from '../pokedex';
 import { ItemMechanics } from '../data/items';
 import { calculateCatchMechanics } from '../../utils/catchFormula';
 
-const wild = (extra: Record<string, any> = {}) => ({ id: 'w', name: 'Pikachu', species_id: '25', types: ['Electric'], current_hp: 50, max_hp: 100, status_conditions: [], ...extra });
+const wild = (extra: Record<string, any> = {}) => ({ id: 'w', name: 'Pikachu', species_id: 'pikachu', types: ['Electric'], current_hp: 50, max_hp: 100, status_conditions: [], ...extra });
 
 describe('official balls (the multipliers the catch assistant always used)', () => {
   it('Poké x1, Great x1.5, Ultra x2, Master auto-catch; Beast x5 on an Ultra Beast (PS pokedex tag), x0.1 otherwise', () => {
@@ -16,7 +16,7 @@ describe('official balls (the multipliers the catch assistant always used)', () 
     expect(ballCatch('master-ball', wild()).autoCatch).toBe(true);
     expect(ballCatch('beast-ball', wild()).multiplier).toBe(0.1);
     // a PokéAPI instance stores the Dex number: the tag is found by name (the old list compared species_id)
-    expect(ballCatch('beast-ball', wild({ name: 'Nihilego', species_id: '793' })).multiplier).toBe(5);
+    expect(ballCatch('beast-ball', wild({ name: 'Nihilego', species_id: 'nihilego' })).multiplier).toBe(5);
   });
 
   it('the catch assistant offers every official ball; any ball can hold a Pokémon', () => {
@@ -87,12 +87,12 @@ describe('official balls with conditions', () => {
 
   it('Love x8 on the same species and the opposite gender; Moon x4 on a Moon Stone species (PS evoItem)', () => {
     const pika = (gender: string) => wild({ gender });
-    const thrower = (gender: string, name = 'Pikachu') => ({ thrower: { id: 't', name, species_id: '25', gender, side: 'player' } });
+    const thrower = (gender: string, name = 'Pikachu') => ({ thrower: { id: 't', name, species_id: 'pikachu', gender, side: 'player' } });
     expect(m('love-ball', pika('Female'), thrower('Male'))).toBe(8);
     expect(m('love-ball', pika('Male'), thrower('Male'))).toBe(1);
-    expect(m('love-ball', pika('Female'), { thrower: { id: 't', name: 'Raichu', species_id: '26', gender: 'Male' } })).toBe(1);
-    expect(m('moon-ball', wild({ name: 'Clefairy', species_id: '35' }))).toBe(4);
-    expect(m('moon-ball', wild({ name: 'Munna', species_id: '517' }))).toBe(4);
+    expect(m('love-ball', pika('Female'), { thrower: { id: 't', name: 'Raichu', species_id: 'raichu', gender: 'Male' } })).toBe(1);
+    expect(m('moon-ball', wild({ name: 'Clefairy', species_id: 'clefairy' }))).toBe(4);
+    expect(m('moon-ball', wild({ name: 'Munna', species_id: 'munna' }))).toBe(4);
     expect(m('moon-ball', wild())).toBe(1);
   });
 

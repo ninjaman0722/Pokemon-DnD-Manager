@@ -24,10 +24,10 @@ const turn = (active: any[], queued: Record<string, any>, session: Record<string
   const res = resolveTurn(active, active, { active_pokemon_ids: active.map(c => c.id), queued_actions: Object.fromEntries(Object.entries(queued).map(([id, a]) => [id, { pokemonId: id, ...a }])), ...session }, {});
   return Object.assign((id: string) => res.updatedCombatants!.find((c: any) => c.id === id), { res });
 };
-const wellspring = (extra: Record<string, any> = {}) => mon('o', 'player', { name: 'ogerpon-wellspring-mask', species_id: '10273', types: ['grass', 'water'], ability_id: 'water-absorb', held_item_id: 'wellspring-mask', base_stats: ogerStats, weight: 39.8, ...extra });
+const wellspring = (extra: Record<string, any> = {}) => mon('o', 'player', { name: 'ogerpon-wellspring-mask', species_id: 'ogerpon-wellspring-mask', types: ['grass', 'water'], ability_id: 'water-absorb', held_item_id: 'wellspring-mask', base_stats: ogerStats, weight: 39.8, ...extra });
 
 describe('Ultra Burst (PS sim/battle-actions.ts canUltraBurst: Dusk Mane / Dawn Wings Necrozma + Ultranecrozium Z)', () => {
-  const dusk = (extra: Record<string, any> = {}) => mon('n', 'player', { name: 'necrozma-dusk', species_id: '10155', types: ['psychic', 'steel'], ability_id: 'prism-armor', held_item_id: 'ultranecrozium-z--held', weight: 460, ...extra });
+  const dusk = (extra: Record<string, any> = {}) => mon('n', 'player', { name: 'necrozma-dusk', species_id: 'necrozma-dusk', types: ['psychic', 'steel'], ability_id: 'prism-armor', held_item_id: 'ultranecrozium-z--held', weight: 460, ...extra });
   it('official: no Key Stone needed; becomes Ultra Necrozma (Psychic / Dragon, Neuroforce, 129 Speed, 230 kg) before moves', () => {
     expect(transformationOption(dusk(), {})?.label).toBe('Ultra Burst');
     const n = turn([dusk(), mon('f', 'opponent')], { n: act('Splash', 'n', { transform: true }), f: act('Splash', 'f') })('n');
@@ -35,7 +35,7 @@ describe('Ultra Burst (PS sim/battle-actions.ts canUltraBurst: Dusk Mane / Dawn 
   });
   it('official: only Dusk Mane / Dawn Wings with the Z-Crystal; once per trainer per battle', () => {
     expect(transformationOption(dusk({ held_item_id: 'life-orb' }), {})).toBeUndefined();
-    expect(transformationOption(dusk({ name: 'necrozma', species_id: '800' }), {})).toBeUndefined();
+    expect(transformationOption(dusk({ name: 'necrozma', species_id: 'necrozma' }), {})).toBeUndefined();
     expect(transformationOption(dusk(), { transformations_used: { ash: ['ultraburst'] } })).toBeUndefined();
     expect(transformationOption(dusk(), { transformations_used: { ash: ['mega'] } })?.label).toBe('Ultra Burst');
   });
@@ -44,7 +44,7 @@ describe('Ultra Burst (PS sim/battle-actions.ts canUltraBurst: Dusk Mane / Dawn 
 describe('Ogerpon Terastallizes (PS terastallize: ogerpon<mask>tera; embodyaspect*.onStart; modifyDamage Tera STAB)', () => {
   it('official: only Ogerpon is offered Terastallize; Pikachu has no transformation', () => {
     expect(transformationOption(wellspring(), {})?.label).toBe('Terastallize');
-    expect(transformationOption(mon('p', 'player', { name: 'pikachu', species_id: '25' }), {})).toBeUndefined();
+    expect(transformationOption(mon('p', 'player', { name: 'pikachu', species_id: 'pikachu' }), {})).toBeUndefined();
   });
   it('official: Wellspring Mask -> Ogerpon-Wellspring-Tera, pure Water, Embody Aspect (Wellspring) +1 Sp. Def', () => {
     const o = turn([wellspring(), mon('f', 'opponent')], { o: act('Splash', 'o', { transform: true }), f: act('Splash', 'f') })('o');
@@ -63,7 +63,7 @@ describe('Ogerpon Terastallizes (PS terastallize: ogerpon<mask>tera; embodyaspec
     expect(hit(true)).toBe(52);
   });
   it('official: plain Ogerpon (Teal) -> Ogerpon-Teal-Tera, Grass, +1 Speed', () => {
-    const o = turn([mon('o', 'player', { name: 'ogerpon', species_id: '1017', types: ['grass'], ability_id: 'defiant', base_stats: ogerStats }), mon('f', 'opponent')],
+    const o = turn([mon('o', 'player', { name: 'ogerpon', species_id: 'ogerpon', types: ['grass'], ability_id: 'defiant', base_stats: ogerStats }), mon('f', 'opponent')],
       { o: act('Splash', 'o', { transform: true }), f: act('Splash', 'f') })('o');
     expect([o.species_id, o.types, o.ability_id, o.stat_stages.speed]).toEqual(['ogerpon-teal-tera', ['grass'], 'embody-aspect-teal', 1]);
   });
@@ -75,7 +75,7 @@ describe('Ogerpon Terastallizes (PS terastallize: ogerpon<mask>tera; embodyaspec
 });
 
 describe('Terapagos (PS terashift.onSwitchIn, terashell.onEffectiveness, terastallize -> Stellar, teraformzero, terastarstorm)', () => {
-  const pagos = (extra: Record<string, any> = {}) => mon('t', 'player', { name: 'terapagos', species_id: '1024', types: ['normal'], ability_id: 'tera-shift', weight: 6.5, max_hp: 165, current_hp: 165,
+  const pagos = (extra: Record<string, any> = {}) => mon('t', 'player', { name: 'terapagos', species_id: 'terapagos', types: ['normal'], ability_id: 'tera-shift', weight: 6.5, max_hp: 165, current_hp: 165,
     base_stats: { hp: 90, attack: 65, defense: 85, 'special-attack': 65, 'special-defense': 85, speed: 60 }, turns_on_field: undefined, ...extra });
   it('official: check_species reads a PokéAPI instance by name (species_id is its Dex number, 1024)', () => {
     expect(turn([pagos(), mon('f', 'opponent')], { t: act('Splash', 't'), f: act('Splash', 'f') })('t').species_id).toBe('terapagos-terastal');

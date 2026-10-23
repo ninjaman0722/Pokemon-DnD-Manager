@@ -4,8 +4,8 @@ import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { CatchAssistantModal } from '../CatchAssistantModal';
 
-const wild: any = { id: 'w', name: 'Magikarp', species_id: '129', types: ['Water'], level: 10, current_hp: 20, max_hp: 20, status_conditions: [], side: 'opponent' };
-const mine: any = { id: 'm', name: 'Pikachu', species_id: '25', level: 45, owner_id: 'ash', side: 'player', current_hp: 50, max_hp: 50 };
+const wild: any = { id: 'w', name: 'Magikarp', species_id: 'magikarp', types: ['Water'], level: 10, current_hp: 20, max_hp: 20, status_conditions: [], side: 'opponent' };
+const mine: any = { id: 'm', name: 'Pikachu', species_id: 'pikachu', level: 45, owner_id: 'ash', side: 'player', current_hp: 50, max_hp: 50 };
 
 const renderWith = (ball: string, round = 1) => render(
   <CatchAssistantModal isOpen activeCatch={wild} onClose={() => {}} selectedBall={ball} setSelectedBall={() => {}}

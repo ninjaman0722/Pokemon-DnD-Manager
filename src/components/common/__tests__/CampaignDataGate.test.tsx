@@ -41,7 +41,7 @@ describe('CampaignDataGate (IDS_PLAN phase 3)', () => {
   it('the DM sees "Updating campaign data…" while it runs, then the summary with unresolved references', async () => {
     campaignDoc.current = { dm_id: 'dm' };
     uid.current = 'dm';
-    migrate.mockResolvedValue({ alreadyCurrent: false, renamedDocs: 3, updatedDocs: 2, unresolved: ['conditions: Bleeed (abilities Typo)'], skipped: [] });
+    migrate.mockResolvedValue({ alreadyCurrent: false, renamedDocs: 3, updatedDocs: 2, unresolved: ['conditions: Bleeed (abilities Typo)'], skipped: [], speciesRewritten: 0 });
     page('/dm/battle/c1');
     expect(screen.getByText('Updating campaign data…')).toBeDefined();
     expect(migrate).toHaveBeenCalledWith('c1');
@@ -50,14 +50,18 @@ describe('CampaignDataGate (IDS_PLAN phase 3)', () => {
   });
 
   it('a migrated campaign shows the page; pages without a campaign are untouched', async () => {
-    campaignDoc.current = { dm_id: 'dm', data_version: 2 };
+    campaignDoc.current = { dm_id: 'dm', data_version: 3 };
     page('/dm/battle/c1');
     expect(await screen.findByText('the page')).toBeDefined();
     expect(migrate).not.toHaveBeenCalled();
   });
 
   it('summary text', () => {
-    expect(migrationSummaryText({ alreadyCurrent: false, renamedDocs: 1, updatedDocs: 0, unresolved: [], skipped: ['c (owner x is not in this campaign)'] }))
+    expect(migrationSummaryText({ alreadyCurrent: false, renamedDocs: 1, updatedDocs: 0, unresolved: [], skipped: ['c (owner x is not in this campaign)'], speciesRewritten: 0 }))
       .toMatch(/1 homebrew entry a permanent ID[\s\S]*c \(owner x/);
+    // a campaign already on ids (version 2) only has its dex numbers rewritten (version 3)
+    const v3 = migrationSummaryText({ alreadyCurrent: false, renamedDocs: 0, updatedDocs: 2, unresolved: [], skipped: [], speciesRewritten: 2 });
+    expect(v3).not.toMatch(/permanent ID/);
+    expect(v3).toMatch(/2 Pokémon now name their species/);
   });
 });

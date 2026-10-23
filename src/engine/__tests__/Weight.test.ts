@@ -27,10 +27,10 @@ const lowKick = (target: any) => {
 };
 
 describe('PS species weights (data/pokedex.ts weightkg, generated into psPokedex.json)', () => {
-  it('by name, PokéAPI form name and National Dex number', () => {
+  it('by species id and PokéAPI form name; a dex number is not a species id', () => {
     expect(speciesWeight('charizard')).toBe(90.5);
     expect(speciesWeight('charizard-mega-x')).toBe(110.5);
-    expect(speciesWeight('6')).toBe(90.5);
+    expect(speciesWeight('6')).toBeUndefined();
     expect(speciesWeight('wishiwashi-school')).toBe(78.6);
     expect(psSpeciesId('aegislash-shield')).toBe('aegislash');
     expect(psSpeciesId('necrozma-dusk')).toBe('necrozmaduskmane');

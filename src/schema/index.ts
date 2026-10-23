@@ -24,7 +24,10 @@ const PokemonInstanceSchema = z.object({
   owner_id: z.string(),
   campaign_id: z.string(),
   nickname: z.string().optional(),
+  /** The species id: the PokéAPI slug ('raichu-alola') for official species, `hb-…` for homebrew. Never a dex number. */
   species_id: z.string(),
+  /** The National Dex number, a label only (Pokédex #). */
+  dex_number: z.number().nullable().optional(),
   name: z.string(),
   sprite_url: z.string().url(),
   sprites: z.object({

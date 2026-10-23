@@ -29,7 +29,7 @@ const ALIASES: Record<string, string> = {
 /** The PS species id of a species name / id ('Charizard-Mega-X', 'charizard-mega-x' -> 'charizardmegax'); '' if PS has none. */
 export function psSpeciesId(name: unknown): string {
   const raw = String(name ?? '').toLowerCase().trim();
-  if (!raw || /^\d+$/.test(raw)) return '';
+  if (!raw) return '';
   const id = ALIASES[toPsId(raw)] || toPsId(raw);
   if (id in WEIGHTS) return id;
   // PokéAPI's default-form names carry a form word PS leaves off ('aegislash-shield', 'mimikyu-disguised')
@@ -66,14 +66,9 @@ export const getPsForm = (id: unknown): PsForm | undefined => FORMS[ALIASES[toPs
 /** The base species of a PS species id ('charizardmegax' -> 'charizard', 'ogerponwellspring' -> 'ogerpon'). */
 export const baseSpeciesOf = (id: string): string => FORMS[id]?.base || id;
 
-/**
- * A species' weight in kg (PS weightkg), by species name or id, or a numeric National Dex id for the base form.
- * undefined for homebrew species.
- */
+/** A species' weight in kg (PS weightkg), by species name or id; undefined for homebrew species. */
 export function speciesWeight(species: unknown): number | undefined {
-  const raw = String(species ?? '').trim();
-  if (/^\d+$/.test(raw)) return WEIGHTS[raw];
-  const id = psSpeciesId(raw);
+  const id = psSpeciesId(species);
   return id ? WEIGHTS[id] : undefined;
 }
 

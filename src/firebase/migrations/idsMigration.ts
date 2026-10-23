@@ -1,12 +1,15 @@
-// The one-time names -> ids migration of a campaign (DOCS/homebrew/IDS_PLAN.md, "The migration").
+// The one-time, versioned migrations of a campaign's saved data (DOCS/homebrew/IDS_PLAN.md, "The migration").
 //
-// Campaign data before `data_version: 2` keyed homebrew docs by their slugged name and referenced every entry by
-// name. This module gives each homebrew doc a stable id ('hb-<auto id>', or the official id when the doc overrides an
-// official entry), then rewrites every reference in the campaign to that id. It is the ONLY code that resolves the
-// legacy name shapes; nothing else reads them.
+// Version 2 (names -> ids): campaign data before it keyed homebrew docs by their slugged name and referenced every
+// entry by name. Each homebrew doc gets a stable id ('hb-<auto id>', or the official id when the doc overrides an
+// official entry), then every reference in the campaign is rewritten to that id.
+// Version 3 (dex numbers -> species ids): Pokémon stored PokéAPI's number as `species_id` ('26', '10100'); it becomes
+// the species id ('raichu', 'raichu-alola'), the form the stored name / types show, with the number kept as the
+// `dex_number` label. Official species named by name elsewhere (evolutions, transformations, rule params) get their id.
+// This module is the ONLY code that resolves the legacy shapes; nothing else reads them.
 //
 // Safe to re-run after a crash: the legacy-doc -> id map is saved on the campaign doc before any other write and is
-// reused by a re-run, every rewrite maps an id to itself, and the version is bumped only at the very end.
+// reused by a re-run, every rewrite maps an id to itself, and each version is bumped only after its writes landed.
 import { registryKey, officialEntry } from '../../engine/data/registry';
 import { AbilityMechanics } from '../../engine/data/abilities';
 import { ItemMechanics } from '../../engine/data/items';
@@ -19,10 +22,11 @@ import { getPsMove } from '../../engine/psMoves';
 import { statusId } from '../../engine/rules/ruleHelpers';
 import { EVENTS, CONDITIONS, ACTIONS, type RefKind } from '../../engine/rules/RuleDictionary';
 import { isHomebrewId } from '../../utils/slug';
+import { dexNumberOf, officialFormsOf, officialSpeciesId, officialTypesOf, speciesIdOfNumber } from '../../engine/officialSpecies';
 import type { CustomKind } from '../db';
 
-/** Campaign data shape version: 1 (or missing) = names, 2 = ids. */
-export const DATA_VERSION = 2;
+/** Campaign data shape version: 1 (or missing) = names, 2 = ids, 3 = species ids instead of dex numbers. */
+export const DATA_VERSION = 3;
 
 export const CUSTOM_KINDS: CustomKind[] = ['pokemon', 'items', 'moves', 'abilities', 'types', 'conditions', 'environments', 'hazards', 'skills', 'side_conditions'];
 
@@ -58,6 +62,8 @@ export interface MigrationSummary {
   unresolved: string[];
   /** Pokémon left untouched because the DM can't write them (owner is not one of the campaign's trainers) */
   skipped: string[];
+  /** Pokémon (instances and battle opponents) whose dex number became a species id (version 3) */
+  speciesRewritten: number;
 }
 
 const REF_TO_CUSTOM: Record<RefKind, CustomKind> = {
@@ -114,7 +120,19 @@ export function assignIds(snap: CampaignSnapshot, newId: (kind: CustomKind) => s
   return { ids, fresh };
 }
 
-/** Plans every write (pure). `ids` comes from assignIds. */
+/** Rewrites every entity-naming parameter (the RuleDictionary `ref` params) of a rule list through `ref`. */
+const mapRuleRefs = (list: any, ref: (kind: CustomKind, value: any) => any) => Array.isArray(list) ? list.map((rule: any) => {
+  const part = (p: any) => {
+    const kinds = p && REF_PARAMS.get(p.id);
+    if (!kinds || !p.parameters) return p;
+    const parameters = { ...p.parameters };
+    for (const [param, kind] of kinds) if (param in parameters) parameters[param] = ref(kind, parameters[param]);
+    return { ...p, parameters };
+  };
+  return { ...rule, event: part(rule?.event), conditions: (rule?.conditions || []).map(part), actions: (rule?.actions || []).map(part) };
+}) : list;
+
+/** Plans every write of version 2 (pure). `ids` comes from assignIds. */
 export function planIdsMigration(snap: CampaignSnapshot, ids: Record<string, Record<string, string>>) {
   const unresolved = new Set<string>();
   // alias (registryKey of a legacy name or doc id) -> id, per kind
@@ -141,16 +159,7 @@ export function planIdsMigration(snap: CampaignSnapshot, ids: Record<string, Rec
   };
   const refs = (kind: CustomKind, list: any, where: string) => (Array.isArray(list) ? list.map(v => ref(kind, v, where)) : list);
 
-  const rules = (list: any, where: string) => Array.isArray(list) ? list.map((rule: any) => {
-    const part = (p: any) => {
-      const kinds = p && REF_PARAMS.get(p.id);
-      if (!kinds || !p.parameters) return p;
-      const parameters = { ...p.parameters };
-      for (const [param, kind] of kinds) if (param in parameters) parameters[param] = ref(kind, parameters[param], where);
-      return { ...p, parameters };
-    };
-    return { ...rule, event: part(rule?.event), conditions: (rule?.conditions || []).map(part), actions: (rule?.actions || []).map(part) };
-  }) : list;
+  const rules = (list: any, where: string) => mapRuleRefs(list, (kind, value) => ref(kind, value, where));
 
   const transformations = (list: any, where: string) => Array.isArray(list)
     ? list.map((t: any) => ({ ...t, ...(t.into !== undefined ? { into: ref('pokemon', t.into, where) } : {}), ...(t.item !== undefined ? { item: ref('items', t.item, where) } : {}), ...(t.move !== undefined ? { move: ref('moves', t.move, where) } : {}) }))
@@ -189,7 +198,7 @@ export function planIdsMigration(snap: CampaignSnapshot, ids: Record<string, Rec
     if (Array.isArray(p.types)) out.types = refs('types', p.types, where);
     if (Array.isArray(p.status_conditions)) out.status_conditions = p.status_conditions.map((s: any) => (s && typeof s === 'object' ? { ...s, type: ref('conditions', s.type, where) } : ref('conditions', s, where)));
     if (p.transformations) out.transformations = transformations(p.transformations, where);
-    // a homebrew species' instance stored its species doc id (the slugged name); dex numbers are phase 5
+    // a homebrew species' instance stored its species doc id (the slugged name); dex numbers are version 3
     if (typeof p.species_id === 'string' && !/^\d+$/.test(p.species_id) && aliases.pokemon!.has(registryKey(p.species_id))) out.species_id = ref('pokemon', p.species_id, where);
     if (p.battle_state && typeof p.battle_state === 'object') out.battle_state = pokemonRefs(p.battle_state, where);
     return out;
@@ -253,9 +262,99 @@ export function planIdsMigration(snap: CampaignSnapshot, ids: Record<string, Rec
   return { writes, deletes, renamedDocs, updatedDocs, unresolved: [...unresolved].sort(), skipped };
 }
 
+const sameList = (a: unknown, b: unknown) => JSON.stringify((Array.isArray(a) ? a : []).map(t => String(t).toLowerCase())) === JSON.stringify(b);
+
+/**
+ * The species id a stored species reference stands for (version 3). A PokéAPI number becomes its species id, and a
+ * base species number becomes the form `hint` (the stored Pokémon) shows: its name ('raichu-alola'), else its types
+ * when exactly one form has them. An official name becomes its id ('Charmeleon' -> 'charmeleon'). Ids pass through.
+ */
+export function speciesIdFor(value: any, hint?: Record<string, any>): { id: any; unresolved?: boolean } {
+  const raw = typeof value === 'number' ? String(value) : value;
+  if (typeof raw !== 'string' || !raw.trim() || isHomebrewId(raw)) return { id: value };
+  if (!/^\d+$/.test(raw.trim())) return { id: officialSpeciesId(raw) ?? value };
+  const base = speciesIdOfNumber(raw.trim());
+  if (!base) return { id: value, unresolved: true };
+  const forms = officialFormsOf(base);
+  if (!forms.length || !hint) return { id: base };
+  const named = officialSpeciesId(hint.name);
+  if (named && forms.includes(named)) return { id: named };
+  if (Array.isArray(hint.types) && hint.types.length && !sameList(hint.types, officialTypesOf(base))) {
+    const match = forms.filter(f => sameList(hint.types, officialTypesOf(f)));
+    if (match.length === 1) return { id: match[0] };
+  }
+  return { id: base };
+}
+
+/** Plans every write of version 3, dex numbers -> species ids (pure). */
+export function planSpeciesMigration(snap: CampaignSnapshot) {
+  const unresolved = new Set<string>();
+  const species = (value: any, hint: Record<string, any> | undefined, where: string) => {
+    const r = speciesIdFor(value, hint);
+    if (r.unresolved) unresolved.add(`species: ${value} (${where})`);
+    return r.id;
+  };
+  const transformations = (list: any, where: string) => Array.isArray(list)
+    ? list.map((t: any) => (t && t.into !== undefined ? { ...t, into: species(t.into, undefined, where) } : t)) : list;
+  const rules = (list: any, where: string) => mapRuleRefs(list, (kind, value) => (kind === 'pokemon' ? species(value, undefined, where) : value));
+
+  /** A stored Pokémon: its species (from its own name / types), the base form it keeps in battle, its battle state. */
+  const pokemon = (p: Record<string, any>, where: string, hint: Record<string, any> = p, top = true): Record<string, any> => {
+    const out: Record<string, any> = { ...p };
+    if (p.species_id !== undefined) out.species_id = species(p.species_id, hint, where);
+    if (top && dexNumberOf(out.species_id) !== undefined) out.dex_number = dexNumberOf(out.species_id);
+    if (p.form_base && typeof p.form_base === 'object') out.form_base = pokemon(p.form_base, where, p.form_base, false);
+    // battle_state holds in-battle changes (a Soak'd type); the stored Pokémon says which form it is
+    if (p.battle_state && typeof p.battle_state === 'object') out.battle_state = pokemon(p.battle_state, where, p, false);
+    if (p.transformations !== undefined) out.transformations = transformations(p.transformations, where);
+    return out;
+  };
+
+  const changed = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
+  const writes: WriteOp[] = [];
+  const skipped: string[] = [];
+  let updatedDocs = 0;
+  let speciesRewritten = 0;
+  for (const kind of CUSTOM_KINDS) {
+    for (const { docId, data } of snap.custom[kind] || []) {
+      const where = `${kind} ${data.name ?? docId}`;
+      const out: Record<string, any> = { ...data };
+      if (Array.isArray(data.triggers)) out.triggers = rules(data.triggers, where);
+      if (kind === 'pokemon') {
+        if (Array.isArray(data.evolutions)) out.evolutions = data.evolutions.map((e: any) => (e && typeof e === 'object' ? { ...e, target_species: species(e.target_species, undefined, where) } : e));
+        if (data.pre_evolution !== undefined) out.pre_evolution = species(data.pre_evolution, undefined, where);
+        if (data.transformations !== undefined) out.transformations = transformations(data.transformations, where);
+      }
+      if (changed(out, data)) { writes.push({ op: 'set', path: ['campaigns', snap.campaignId, `custom_${kind}`, docId], data: out }); updatedDocs++; }
+    }
+  }
+  const trainerIds = new Set(snap.trainers.map(t => t.id));
+  for (const p of snap.pokemon) {
+    const name = p.nickname || p.name || p.id;
+    const next = pokemon(p, `Pokémon ${name}`);
+    if (!changed(next, p)) continue;
+    if (p.owner_id && p.owner_id !== 'wild' && !trainerIds.has(p.owner_id)) { skipped.push(`${name} (owner ${p.owner_id} is not in this campaign)`); continue; }
+    writes.push({ op: 'set', path: ['pokemon_instances', p.id], data: next });
+    updatedDocs++;
+    if (next.species_id !== p.species_id) speciesRewritten++;
+  }
+  if (snap.session && Array.isArray(snap.session.customOpponents)) {
+    const customOpponents = snap.session.customOpponents.map((p: any) => (p && typeof p === 'object' ? pokemon(p, `opponent ${p.name || p.id}`) : p));
+    if (changed(customOpponents, snap.session.customOpponents)) {
+      speciesRewritten += customOpponents.filter((p: any, i: number) => p?.species_id !== snap.session!.customOpponents[i]?.species_id).length;
+      writes.push({ op: 'set', path: ['sessions', snap.campaignId], data: { ...snap.session, customOpponents } });
+      updatedDocs++;
+    }
+  }
+  return { writes, updatedDocs, speciesRewritten, unresolved: [...unresolved].sort(), skipped };
+}
+
 /** The DM's result dialog text (IDS_PLAN migration step 8). */
 export function migrationSummaryText(s: MigrationSummary): string {
-  const lines = [`Gave ${s.renamedDocs} homebrew ${s.renamedDocs === 1 ? 'entry' : 'entries'} a permanent ID and updated ${s.updatedDocs} Pokémon, trainer and battle records. Renaming homebrew no longer breaks anything that uses it.`];
+  const lines: string[] = [];
+  if (s.renamedDocs) lines.push(`Gave ${s.renamedDocs} homebrew ${s.renamedDocs === 1 ? 'entry' : 'entries'} a permanent ID. Renaming homebrew no longer breaks anything that uses it.`);
+  lines.push(`Updated ${s.updatedDocs} Pokémon, trainer, homebrew and battle ${s.updatedDocs === 1 ? 'record' : 'records'}.`);
+  if (s.speciesRewritten) lines.push(`${s.speciesRewritten} Pokémon now name their species (and form) by its ID instead of a Pokédex number.`);
   if (s.unresolved.length) lines.push(`\nThese references match nothing in the campaign and were left as they were (they do nothing in battle and show as missing):\n${s.unresolved.map(u => `• ${u}`).join('\n')}`);
   if (s.skipped.length) lines.push(`\nNot updated (they belong to a trainer outside this campaign):\n${s.skipped.map(u => `• ${u}`).join('\n')}`);
   return lines.join('\n');
@@ -264,18 +363,37 @@ export function migrationSummaryText(s: MigrationSummary): string {
 const BATCH = 400; // Firestore allows 500 writes per batch
 const chunks = <T>(list: T[]) => Array.from({ length: Math.ceil(list.length / BATCH) }, (_, i) => list.slice(i * BATCH, (i + 1) * BATCH));
 
-/** Runs the migration for one campaign (the DM's browser). Idempotent; resumes after a crash. */
-export async function migrateCampaignIds(io: MigrationIO): Promise<MigrationSummary> {
-  const snap = await io.read();
-  if (Number(snap.campaign.data_version ?? 1) >= DATA_VERSION) return { alreadyCurrent: true, renamedDocs: 0, updatedDocs: 0, unresolved: [], skipped: [] };
+/** Runs every pending migration step for one campaign (the DM's browser). Idempotent; resumes after a crash. */
+export async function migrateCampaignData(io: MigrationIO): Promise<MigrationSummary> {
+  let snap = await io.read();
+  const version = () => Number(snap.campaign.data_version ?? 1);
+  const summary: MigrationSummary = { alreadyCurrent: version() >= DATA_VERSION, renamedDocs: 0, updatedDocs: 0, unresolved: [], skipped: [], speciesRewritten: 0 };
+  if (summary.alreadyCurrent) return summary;
   const campaignPath = ['campaigns', snap.campaignId];
-  const { ids, fresh } = assignIds(snap, io.newId);
-  // 1. the id map first, so a re-run after a crash gives every doc the same id
-  if (fresh) await io.commit([{ op: 'update', path: campaignPath, data: { migration_ids: ids } }]);
-  const plan = planIdsMigration(snap, ids);
-  // 2. new docs and rewritten references, 3. then the legacy docs, 4. then the version (only when all of it landed)
-  for (const ops of chunks(plan.writes)) await io.commit(ops);
-  for (const ops of chunks(plan.deletes)) await io.commit(ops);
-  await io.commit([{ op: 'update', path: campaignPath, data: { data_version: DATA_VERSION, migration_ids: null } }]);
-  return { alreadyCurrent: false, renamedDocs: plan.renamedDocs, updatedDocs: plan.updatedDocs, unresolved: plan.unresolved, skipped: plan.skipped };
+  const add = (plan: { updatedDocs: number; unresolved: string[]; skipped: string[] }) => {
+    summary.updatedDocs += plan.updatedDocs;
+    summary.unresolved = [...new Set([...summary.unresolved, ...plan.unresolved])].sort();
+    summary.skipped = [...new Set([...summary.skipped, ...plan.skipped])];
+  };
+  if (version() < 2) {
+    const { ids, fresh } = assignIds(snap, io.newId);
+    // 1. the id map first, so a re-run after a crash gives every doc the same id
+    if (fresh) await io.commit([{ op: 'update', path: campaignPath, data: { migration_ids: ids } }]);
+    const plan = planIdsMigration(snap, ids);
+    // 2. new docs and rewritten references, 3. then the legacy docs, 4. then the version (only when all of it landed)
+    for (const ops of chunks(plan.writes)) await io.commit(ops);
+    for (const ops of chunks(plan.deletes)) await io.commit(ops);
+    await io.commit([{ op: 'update', path: campaignPath, data: { data_version: 2, migration_ids: null } }]);
+    summary.renamedDocs = plan.renamedDocs;
+    add(plan);
+    snap = await io.read();
+  }
+  if (version() < 3) {
+    const plan = planSpeciesMigration(snap);
+    for (const ops of chunks(plan.writes)) await io.commit(ops);
+    await io.commit([{ op: 'update', path: campaignPath, data: { data_version: 3 } }]);
+    summary.speciesRewritten = plan.speciesRewritten;
+    add(plan);
+  }
+  return summary;
 }

@@ -113,8 +113,7 @@ const CONDITION_CHECKS: Record<string, (c: ConditionArgs) => boolean> = {
   const want = norm(params.species_id);
   const forms = params.include_forms === true || norm(params.include_forms) === 'true';
   // another Pokémon counts only while it hasn't fainted (PS ally.fainted: Commander)
-  // PokéAPI instances store the National Dex number as species_id ('746'); their species name is `name`
-  const speciesOf = (r: any) => norm(/^\d+$/.test(String(r.species_id ?? '').trim()) ? r.name : r.species_id);
+  const speciesOf = (r: any) => norm(r.species_id);
   return is(op, list.some(r => (r.id === user.id || r.current_hp > 0) && (speciesOf(r) === want || (forms && speciesOf(r).startsWith(want + '-')))));
   },
 
@@ -129,9 +128,8 @@ const CONDITION_CHECKS: Record<string, (c: ConditionArgs) => boolean> = {
   check_form: ({ params, op, user, context }) => {
   const list = viaStatus(resolveTargets(params.target || 'self', user, context), params.via_status, context);
   if (list.length === 0 || !params.form_suffix) return false;
-  // PokéAPI instances keep the Dex number as species_id; the form is in the species name ('tatsugiri-droopy')
-  const speciesOf = (r: any) => norm(/^\d+$/.test(String(r.species_id ?? '').trim()) ? r.name : r.species_id);
-  return is(op, list.some(r => speciesOf(r).endsWith(norm(params.form_suffix))));
+  // the form is in the species id ('tatsugiri-droopy')
+  return is(op, list.some(r => norm(r.species_id).endsWith(norm(params.form_suffix))));
   },
 
   check_move_name: ({ params, op, context }) => {
@@ -382,10 +380,9 @@ const CONDITION_CHECKS: Record<string, (c: ConditionArgs) => boolean> = {
   },
 
   check_same_species: ({ params, op, user, context }) => {
-  // Love Ball (gen 7+): the thrower's Pokémon is the same species. PokéAPI instances store the Dex number as
-  // species_id; their species name is `name`.
+  // Love Ball (gen 7+): the thrower's Pokémon is the same species
   const other = resolveTargets(params.target || 'target', user, context)[0];
-  const speciesOf = (r: any) => norm(/^\d+$/.test(String(r?.species_id ?? '').trim()) ? r?.name : r?.species_id);
+  const speciesOf = (r: any) => norm(r?.species_id);
   if (!other || other.id === user.id) return false;
   return is(op, speciesOf(user) !== '' && speciesOf(user) === speciesOf(other));
   },

@@ -84,7 +84,9 @@ Fresh grep of `src` (Oct 23, 2026) on top of HOMEBREW_MAP §4. "W" = writer, "R"
 
 ## The migration (`src/firebase/migrations/idsMigration.ts`)
 
-One-time, client-side, versioned. `campaigns/{c}.data_version`: missing = 1 (names), **2 = ids**.
+One-time, client-side, versioned. `campaigns/{c}.data_version`: missing = 1 (names), 2 = ids, **3 = species ids**
+(dex numbers -> slugs, see phase 5). `migrateCampaignData` runs each pending step in order; each step bumps the
+version only after its writes landed.
 
 1. **Trigger.** `useCampaignData(campaignId)` reads the campaign doc. If `data_version < 2`:
    - the DM sees "Updating campaign data…" while it runs, then a summary dialog (docs rewritten, references remapped,
@@ -149,13 +151,26 @@ Done (commits on main, unsigned):
   sheet, rename kept the id, delete listed Pikachu + the trainer's bag, a turn on the live chain matched the hand
   numbers; it found and fixed: log lines showing `hb-` ids, the Pokémon panel not loading homebrew moves, `Rain`
   rewritten to `rain` (picker mismatch). QA Kanto Run migrated: 0 homebrew docs, 0 records rewritten, 0 unresolved.
-- [x] Pokédex learnset/ability pickers store ids (this commit).
+- [x] Pokédex learnset/ability pickers store ids (`a6c5bad`).
+- [x] **5 Dex numbers -> species ids** (row 25; this commit). `engine/officialSpecies.ts` over
+  `data/pokeapiSpecies.json` (PokéAPI GraphQL, `scripts/build-pokeapi-species.mjs`: every pokemon slug, its number, its
+  species' dex number, its types). `fetchPokemonData` and evolution write `species_id` = the PokéAPI slug
+  (`raichu-alola`) and `dex_number` = the National Dex number (a label: compendium #, cry). Readers: check_species /
+  check_form / check_same_species read `species_id` only (no name fallback); species/evolution fetches go through
+  `pokeApiSpeciesKey` (a form uses its base's dex number); `speciesWeight` no longer takes numbers (numeric weights
+  dropped from psPokedex.json). A suffix form change now builds `castform-sunny` (it built `351-sunny`).
+  Migration **version 3**: instances, `form_base`, `battle_state`, session `customOpponents`, custom species
+  evolutions / pre_evolution / transformations and `ref species` rule params. A number becomes its species id; a base
+  number becomes the form the stored name shows, else the one form whose types match the stored types. Unknown
+  numbers are listed as unresolved and left. Tests: `idsMigration.test.ts` (v1 -> v3 chain, v2 -> v3, idempotent,
+  crash at each of the 6 commits).
+- [x] Live check (phase 5): a throwaway v2 campaign with dex-number Pokémon (Raichu-Alola stored as `26` + its
+  name, Charizard `6` with Charizardite X, Pikachu `25`) migrated (3 records), sheet sprites unchanged (10100/6/25),
+  compendium #026 and Raichu's evolution line, battle: switch, then Mega Charizard X with STAB Dragon Claw; deleted.
+  QA Kanto Run migrated: 6 Pokémon, 0 unresolved; the player's Charmeleon and Beedrill keep their sprites, bags
+  unchanged. Found: the encounter setup crashes on a trainer without `role` (fixture-only; the UI always writes it).
 
 Not done (next):
-- [ ] **5 Dex numbers -> species ids** (row 25). `species_id` holds the dex number in 43 files (sprites, `speciesIdOf`,
-  evolution, PokéAPI fetches, check_species). It needs its own phase: write the slug at creation
-  (`fetchPokemonData`), keep `dex_number` as a label, migrate (bump to version 3, same module and gate), and update
-  every reader. Homebrew species already store their doc id there (now `hb-…`).
 - [ ] **6 Forms (`base_species_id`)**: deferred until 5. Rows need species ids first (a form row's id is its slug,
   `charizard-mega-x`, and its base is `charizard`); with dex numbers as ids there is nothing to link.
 - [ ] Policy keys (`blacklist`, `moveRestraints`, `itemEconomics`, `spawnRarities`, `biomeOverrides`, row 41) stay keyed

@@ -558,9 +558,9 @@ describe('Lock-On and Present (PS data/moves.ts lockon.onHit + condition.onSourc
 describe('Order Up (PS data/moves.ts orderup.onAfterMoveSecondarySelf: the commanding Tatsugiri\'s form)', () => {
   const om = { ...JSON.parse(JSON.stringify(moves)), 'Order Up': mv('Order Up', 'dragon', 'physical', 80) };
   const commanded = (tatsu: Record<string, any>, moveName = 'Order Up', extraMoves: Record<string, any> = {}) => {
-    const d = mon('d', 'player', { name: 'Dondozo', species_id: '977', moves_details: { ...om, ...extraMoves },
+    const d = mon('d', 'player', { name: 'Dondozo', species_id: 'dondozo', moves_details: { ...om, ...extraMoves },
       status_conditions: [{ type: 'Commanded', is_volatile: true, turns_active: 0, source_id: 't', source_side: 'player' }] });
-    const t = mon('t', 'player', { species_id: '978', ...tatsu, status_conditions: [{ type: 'Commanding', is_volatile: true, turns_active: 0 }] });
+    const t = mon('t', 'player', { species_id: 'tatsugiri-curly', ...tatsu, status_conditions: [{ type: 'Commanding', is_volatile: true, turns_active: 0 }] });
     const f = mon('f', 'opponent');
     const res = resolveTurn([d, t, f], [d, t, f], { active_pokemon_ids: ['d', 't', 'f'],
       queued_actions: { d: { pokemonId: 'd', type: 'FIGHT', moveName, targetIds: ['f'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, {});
@@ -569,8 +569,8 @@ describe('Order Up (PS data/moves.ts orderup.onAfterMoveSecondarySelf: the comma
   };
   it('official: Curly (tatsugiri) +1 Atk, Droopy +1 Def, Stretchy +1 Spe; nothing without a commander', () => {
     expect(commanded({ name: 'tatsugiri' })).toEqual([1, 0, 0]);
-    expect(commanded({ name: 'tatsugiri-droopy' })).toEqual([0, 1, 0]);
-    expect(commanded({ name: 'tatsugiri-stretchy' })).toEqual([0, 0, 1]);
+    expect(commanded({ name: 'tatsugiri-droopy', species_id: 'tatsugiri-droopy' })).toEqual([0, 1, 0]);
+    expect(commanded({ name: 'tatsugiri-stretchy', species_id: 'tatsugiri-stretchy' })).toEqual([0, 0, 1]);
     const lone = mon('d', 'player', { moves_details: om });
     const f = mon('f', 'opponent');
     const res = resolveTurn([lone, f], [lone, f], { active_pokemon_ids: ['d', 'f'], queued_actions: { d: { pokemonId: 'd', type: 'FIGHT', moveName: 'Order Up', targetIds: ['f'] } } }, {});
@@ -580,7 +580,7 @@ describe('Order Up (PS data/moves.ts orderup.onAfterMoveSecondarySelf: the comma
     const Rally = hb('Rally', 'normal', 40, [{ event: { id: 'on_after_move', parameters: {} }, conditions: [
       { id: 'check_form', parameters: { target: 'self', via_status: 'Commanded', operator: 'Equal To', form_suffix: 'stretchy' } }],
     actions: [{ id: 'modify_stat', parameters: { target: 'self', stat: 'Speed', stages: 2 } }] }]);
-    expect(commanded({ name: 'tatsugiri-stretchy' }, 'Rally', { Rally })).toEqual([0, 0, 2]);
-    expect(commanded({ name: 'tatsugiri-droopy' }, 'Rally', { Rally })).toEqual([0, 0, 0]);
+    expect(commanded({ name: 'tatsugiri-stretchy', species_id: 'tatsugiri-stretchy' }, 'Rally', { Rally })).toEqual([0, 0, 2]);
+    expect(commanded({ name: 'tatsugiri-droopy', species_id: 'tatsugiri-droopy' }, 'Rally', { Rally })).toEqual([0, 0, 0]);
   });
 });

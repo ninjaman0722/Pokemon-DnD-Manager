@@ -2,6 +2,7 @@
 
 import { fetchCached, getCachedCustomPokemonList } from './cache';
 import { fetchSpeciesData } from './pokemon';
+import { dexNumberOf, pokeApiSpeciesKey, speciesIdOfNumber } from '../../engine/officialSpecies';
 
 /** Shapes one evolution-tree node (`isBase`: the species itself rather than a regional variant or a form). */
 type EvoNodeOf = (id: string | undefined, rawName: string, isBase: boolean, method: string | null, methodType: string | null) => any;
@@ -91,7 +92,7 @@ const listEvoNode: EvoNodeOf = (id, rawName, isBase, method, methodType) =>
 export const fetchSpeciesAndEvolutionChain = async (speciesIdOrName: string) => {
   try {
     const cleanName = speciesIdOrName.toLowerCase().trim().replace(/\s+/g, '-');
-    const specData = await fetchCached(`https://pokeapi.co/api/v2/pokemon-species/${cleanName}`);
+    const specData = await fetchCached(`https://pokeapi.co/api/v2/pokemon-species/${pokeApiSpeciesKey(cleanName)}`);
     if (!specData) return { genus: 'Pokémon', catchRate: 45, habitat: 'Unknown', evolutionTrees: [] };
 
     const catchRate = specData.capture_rate || 45;
@@ -273,9 +274,12 @@ export const fetchEvolutionOptions = async (speciesIdOrName: string, campaignId?
       const femaleSprite = speciesInfo?.has_gender_differences ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/female/${speciesId}.png` : defaultSprite;
       const shinyFemaleSprite = speciesInfo?.has_gender_differences ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/female/${speciesId}.png` : shinySprite;
 
+      // the species' default variety ('lycanroc' -> 'lycanroc-midday') is the species id an evolved Pokémon gets
+      const evolvedId = speciesIdOfNumber(speciesId) ?? speciesName;
       return {
-        species: speciesName,
-        species_id: speciesId,
+        species: evolvedId,
+        species_id: evolvedId,
+        dex_number: dexNumberOf(evolvedId),
         sprite_url: defaultSprite,
         sprites: {
           front_default: defaultSprite,
