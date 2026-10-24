@@ -110,7 +110,7 @@ export const fetchPokemonListWithIds = async (limit = 1025, campaignId?: string)
       const customPkmn = await getCachedCustomPokemonList(campaignId);
       const customItems = customPkmn.map((p: any, idx: number) => ({
         name: p.name,
-        slug: p.name.toLowerCase().replace(/\s+/g, '-'),
+        slug: p.id, // the species id ('hb-…'), as Compendium keys it (a name slug listed every homebrew species twice)
         id: 9000 + idx,
         sprite: p.sprite_url || 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png',
         types: p.types || ['normal'],
