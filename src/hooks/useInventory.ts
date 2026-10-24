@@ -5,6 +5,7 @@ import { fetchPokemonLearnset } from '../utils/pokeApi/pokemon';
 import { TM_DICTIONARY } from '../constants/tms';
 import type { InventoryItem, PokemonInstance, Trainer } from '../schema';
 import { rankedMatches } from '../utils/search';
+import { displayName } from '../utils/slug';
 
 export const useInventory = (
   trainer: Trainer,
@@ -38,7 +39,7 @@ export const useInventory = (
     Promise.all([
       fetchItemPockets(),
       fetchItemCategories(),
-      fetchItemList()
+      fetchItemList(2000, trainer.campaign_id) // the campaign's homebrew items too (UI_AUDIT #3)
     ]).then(([fetchedPockets, categories, list]) => {
       if (!mounted) return;
       
@@ -63,7 +64,7 @@ export const useInventory = (
     });
 
     return () => { mounted = false; };
-  }, []);
+  }, [trainer.campaign_id]);
 
   const inventory = trainer.inventory || {};
 
@@ -118,7 +119,7 @@ export const useInventory = (
       } else {
         if (itemKey.startsWith('tm-')) {
           const moveKey = itemKey.replace('tm-', '');
-          const moveData = await fetchMoveData(moveKey);
+          const moveData = await fetchMoveData(moveKey, trainer.campaign_id);
           onUpdateInventory({
             ...inventory,
             [itemKey]: {
@@ -186,7 +187,7 @@ export const useInventory = (
     onUpdateInventory(newInventory);
   };
 
-  const filteredSearchList = rankedMatches(itemList, searchTerm.toLowerCase().replace(/\s/g, '-'), name => name).slice(0, 10);
+  const filteredSearchList = rankedMatches(itemList, searchTerm.toLowerCase().replace(/\s/g, '-'), id => displayName(id).toLowerCase().replace(/\s/g, '-')).slice(0, 10);
 
   const resetAction = () => {
     setUsingItemKey(null);

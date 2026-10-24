@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useInventory } from '../useInventory';
 import { fetchItemList, fetchItemData, fetchItemCategories, fetchItemPockets } from '../../utils/pokeApi/items';
 import type { Trainer, PokemonInstance } from '../../schema';
+import { rememberLabels } from '../../utils/slug';
 
 vi.mock('../../utils/pokeApi/items', () => ({
   fetchItemList: vi.fn(),
@@ -53,6 +54,16 @@ describe('useInventory', () => {
       { name: 'machines', pocket: 'machines' }
     ]);
     (fetchItemList as any).mockResolvedValue(['potion', 'antidote']);
+  });
+
+  // UI_AUDIT #3: the bag's add-item search lists the campaign's homebrew items, found by name
+  it("searches the campaign's homebrew items by name", async () => {
+    rememberLabels([{ id: 'hb-comet1', name: 'Comet Ball' }]);
+    (fetchItemList as any).mockImplementation(async (_limit: number, campaignId?: string) => (campaignId === 'camp1' ? ['hb-comet1', 'potion'] : ['potion']));
+    const { result } = renderHook(() => useInventory(dummyTrainer as unknown as Trainer, dummyParty as unknown as PokemonInstance[], updateInventoryMock));
+    await waitFor(() => expect(result.current.isFetchingList).toBe(false));
+    act(() => result.current.setSearchTerm('comet'));
+    expect(result.current.filteredSearchList).toContain('hb-comet1');
   });
 
   it('initializes and fetches API data correctly', async () => {
