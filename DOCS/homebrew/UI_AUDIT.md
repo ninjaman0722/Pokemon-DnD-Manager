@@ -133,7 +133,7 @@ Legend for the matrix: **in?** = the campaign's homebrew is offered; **name?** =
 | 14 | Bag TM use loads the move without the campaign (homebrew TM) | move | hooks/useInventory.ts:121 | FIXED 475425d |
 | 15 | Rule builder `type_selector` falls back to a hardcoded 18-type list | type | DynamicRuleBuilder.tsx:232 | FIXED 976f3bb |
 | 16 | Trainer skills can't be assigned to a trainer anywhere | skill | – | open: needs Kendon (TARGET Decision 2) |
-| 17 | Player compendium lists all homebrew, not only what the player has encountered | all | Compendium.tsx | open: feature (TARGET Decision 3), not a picker bug |
+| 17 | Player compendium lists all homebrew, not only what the player has encountered | all | Compendium.tsx | FIXED 17dc365: utils/discovery.ts. Discovered = owned/held/known by the player's Pokémon, in their bag, or seen in a battle they took part in (the DM battle page writes `trainers/<id>.discovered.<hb-id>`); DM override per entry in `campaigns/<id>.homebrew_visibility` ('listed' / 'hidden'; none = discovered), set from every homebrew editor (Pokédex included) and the compendium moderation panel. No rules change (DM-only fields under the existing rules); rules test 'homebrew discovery' pins it. Live: before a battle the player saw only what Astra's Pokémon carried; after the DM opened the battle, Meteor Shower and Nebula Veil appeared; Star Charm set to listed appeared, Comet Strike set to hidden disappeared although owned |
 | 18 | No battle-setup picker for side conditions (official or homebrew) | side condition | Step1Settings.tsx | FIXED 505e019; live: Nebula Veil + Reflect on the player side and Tailwind on the opponent side reached the battle (field line, Tailwind doubled the opponent's Speed in the turn order) |
 | 19 | Player Items tab showed Comet Ball but not Star Charm | item | Compendium.tsx | not reproducible at 7d632df: live, the player's Items tab lists both a custom held item and a custom ball (All, Homebrew, and each one under its own category). Likely cause of the audit observation: with the Pokéball category picked only the ball shows, by design. Found while tracing: picking any category hides every official item (official items carry category `official`), see #20 |
 | 20 | Compendium Items category filter hides every official item (official entries are given category `official`, so only homebrew matches a category) | item | pages/Compendium.tsx filteredItems | open: needs each official item's PokéAPI category |
@@ -152,3 +152,16 @@ After the fixes the Pokémon editor's Typing modal listed Cosmic after the 18 of
 footer. The throwaway campaign was then deleted with all its custom docs (13), Pokémon, trainer and session; the
 player is still in QA Kanto Run. Not re-checked live (unit tests only): setup field, bag search, status pickers,
 ball labels, compendium duplicates.
+
+## Second pass (Oct 23 2026, #7 #8 #12 #13 #17 #18 #19)
+
+Throwaway campaign `ZZ Homebrew UI 2` (`2Ia32Xx9nPLDjQkYRhBy`): weather Meteor Shower, hazard Star Shards, side condition
+Nebula Veil, ability Starborn, move Comet Strike (80 BP, 90%), held item Star Charm, ball Comet Ball, species Astrolux
+(Starborn; Comet Strike and Tackle at Lv 1), all made through the editors; trainer Astra linked to the player, holding
+Astrolux; a wild battle against a second Astrolux with side conditions picked at setup. Screenshots `07-`, `08-`, `12-`,
+`13-`, `17-`, `18-`, `19-` in `DOCS/design/screens/audit-homebrew-ui/`. Afterwards the campaign, its 8 custom docs,
+Pokémon, trainer and session were deleted; the player is still in QA Kanto Run.
+
+Test-only (not exercised live): the guard for fetcher calls missing their campaign argument, the bag TM and form-move
+fetches (#8), every engine log string other than the hit/crit/damage prompts (#13), the Pokédex editor's visibility
+select (same component as the other editors, which was checked live), types/statuses in the player compendium (#17).
