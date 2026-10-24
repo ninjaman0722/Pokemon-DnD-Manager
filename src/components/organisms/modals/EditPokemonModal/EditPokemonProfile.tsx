@@ -19,6 +19,7 @@ import { Checkbox } from '../../../atoms/Checkbox';
 import { ItemSprite } from '../../../atoms/ItemSprite';
 import { statusTagProps } from '../../../../utils/statusTag';
 import { displayName, pokemonName } from '../../../../utils/slug';
+import { useStatusOptions } from '../../../../hooks/useStatusOptions';
 
 interface EditPokemonProfileProps {
   pokemon: PokemonInstance;
@@ -56,9 +57,8 @@ interface EditPokemonProfileProps {
   setConsumedItems: React.Dispatch<React.SetStateAction<Record<string, number>>>;
 }
 
-const MANUAL_STATUSES: [string, string][] = [
-  ['Burned', 'BRN'], ['Frozen', 'FRZ'], ['Paralyzed', 'PAR'], ['Poisoned', 'PSN'], ['Badly Poisoned', 'TOX'], ['Asleep', 'SLP'],
-];
+// Abbreviations of the official majors; a campaign status shows its name (useStatusOptions)
+const STATUS_ABBR: Record<string, string> = { Burned: 'BRN', Frozen: 'FRZ', Paralyzed: 'PAR', Poisoned: 'PSN', 'Badly Poisoned': 'TOX', Asleep: 'SLP' };
 
 /** Status picker: curing items from the bag, plus (DM only) a manual override. */
 const StatusSelect: React.FC<{
@@ -67,7 +67,9 @@ const StatusSelect: React.FC<{
   onChange: (status: string) => void;
   onUseItem: (itemKey: string) => void;
   allowManual?: boolean;
-}> = ({ value, cures, onChange, onUseItem, allowManual }) => (
+  /** Manual choices: the official majors and the campaign's own statuses. */
+  manual?: string[];
+}> = ({ value, cures, onChange, onUseItem, allowManual, manual = [] }) => (
   <Select
     value={value}
     onChange={(e) => {
@@ -83,7 +85,7 @@ const StatusSelect: React.FC<{
     aria-label="Status"
   >
     <option value="None">Healthy</option>
-    {value !== 'None' && <option value={value}>Current: {value}</option>}
+    {value !== 'None' && <option value={value}>Current: {displayName(value)}</option>}
     {cures.length > 0 && (
       <optgroup label="Use a bag item">
         {cures.map(item => (
@@ -93,7 +95,7 @@ const StatusSelect: React.FC<{
     )}
     {allowManual && (
       <optgroup label="Manual override">
-        {MANUAL_STATUSES.map(([s, abbr]) => <option key={s} value={s}>{s} ({abbr})</option>)}
+        {manual.filter(s => s !== 'Confused').map(s => <option key={s} value={s}>{displayName(s)}{STATUS_ABBR[s] ? ` (${STATUS_ABBR[s]})` : ''}</option>)}
       </optgroup>
     )}
   </Select>
@@ -106,6 +108,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
   heldItem, setHeldItem, currentHp, setCurrentHp, currentStats,
   hpHealers, statusCures, allItems, allItemsList, consumedItems, setConsumedItems
 }) => {
+  const manualStatuses = useStatusOptions(pokemon.campaign_id).all;
   const consumeItem = (key: string, delta = 1) => setConsumedItems(prev => ({ ...prev, [key]: (prev[key] || 0) + delta }));
   const hpColor = currentHp < currentStats.hp * 0.2 ? 'text-[var(--color-hp-low)]' : currentHp < currentStats.hp * 0.5 ? 'text-[var(--color-hp-med)]' : 'text-[var(--color-hp-high)]';
   const hpBg = currentHp < currentStats.hp * 0.2 ? 'var(--color-hp-low)' : currentHp < currentStats.hp * 0.5 ? 'var(--color-hp-med)' : 'var(--color-hp-high)';
@@ -311,7 +314,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
 
             <div>
               {label('Status')}
-              <StatusSelect value={status} cures={statusCures} onChange={setStatus} onUseItem={consumeItem} allowManual />
+              <StatusSelect value={status} cures={statusCures} onChange={setStatus} onUseItem={consumeItem} allowManual manual={manualStatuses} />
             </div>
 
             <div>

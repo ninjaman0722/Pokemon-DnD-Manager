@@ -5,8 +5,9 @@ import { Typography } from '../../atoms/Typography';
 import { NumberInput } from '../../atoms/NumberInput';
 import { Slider } from '../../atoms/Slider';
 import { ConditionToggle } from '../../molecules/ConditionToggle';
+import { useStatusOptions } from '../../../hooks/useStatusOptions';
+import { displayName } from '../../../utils/slug';
 
-const STATUSES = ['Burned', 'Paralyzed', 'Poisoned', 'Badly Poisoned', 'Asleep', 'Frozen', 'Confused'];
 const STATS = ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'];
 
 interface CombatantManagePanelProps {
@@ -20,6 +21,7 @@ interface CombatantManagePanelProps {
 
 /** The combat card's Manage popover: HP, the major statuses and confusion, and stat stages, set by hand. */
 export function CombatantManagePanel({ combatant, hp, onHpChange, onToggleStatus, onModifyStage }: CombatantManagePanelProps) {
+	const statuses = useStatusOptions(combatant.campaign_id).all;
 	return (
 		<Card variant="pop"
 			padding="md"
@@ -58,10 +60,10 @@ export function CombatantManagePanel({ combatant, hp, onHpChange, onToggleStatus
 			<div className="space-y-4 border-b md:border-b-0 md:border-r border-[var(--border-subtle)]/40 pb-4 md:pb-0 md:pr-2">
 				<Typography component="h4" className="text-label uppercase text-[var(--text-subtle)]">Conditions</Typography>
 				<div className="flex flex-wrap gap-1 max-h-40 overflow-y-auto custom-scrollbar">
-					{STATUSES.map((s) => (
+					{statuses.map((s) => (
 						<ConditionToggle
 							key={s}
-							condition={s}
+							condition={displayName(s)}
 							isActive={(combatant.status_conditions || []).some(
 								(cond) => cond.type === s,
 							)}

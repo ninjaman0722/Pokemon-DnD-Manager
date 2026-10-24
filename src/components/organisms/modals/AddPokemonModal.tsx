@@ -19,6 +19,7 @@ import { Sprite } from '../../atoms/PokemonSprite';
 import { Card } from '../../atoms/Card';
 import { Tag } from '../../atoms/Tag';
 import { displayName } from '../../../utils/slug';
+import { useStatusOptions } from '../../../hooks/useStatusOptions';
 import { rankedMatches } from '../../../utils/search';
 import { calculateMaxHp } from '../../../utils/pokemonUtils';
 
@@ -62,6 +63,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
 
   // Randomization Form States
   const [natureMode, setNatureMode] = useState<string>('Random');
+  const statusOptions = useStatusOptions(campaignId).all;
   const [abilityMode, setAbilityMode] = useState<string>('Random');
   const [genderMode, setGenderMode] = useState<string>('Random');
   const [shinyMode, setShinyMode] = useState<string>('Random');
@@ -492,13 +494,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                         }}
                       >
                         <option value="None">None</option>
-                        <option value="Burned">Burned</option>
-                        <option value="Paralyzed">Paralyzed</option>
-                        <option value="Poisoned">Poisoned</option>
-                        <option value="Badly Poisoned">Badly Poisoned</option>
-                        <option value="Asleep">Asleep</option>
-                        <option value="Frozen">Frozen</option>
-                        <option value="Confused">Confused</option>
+                        {statusOptions.map(s => <option key={s} value={s}>{displayName(s)}</option>)}
                       </Select>
                     </div>
                     <div className="col-span-2">

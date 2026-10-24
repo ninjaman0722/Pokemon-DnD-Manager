@@ -87,7 +87,7 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
   const rollTarget = Math.max(1, results.baseDC - results.playerModifier);
   const isAuto = results.isAutoCatch;
   const hpPct = activeCatch.max_hp ? Math.round((activeCatch.current_hp / activeCatch.max_hp) * 100) : 100;
-  const statusName = activeCatch.status_conditions?.[0]?.type || 'None';
+  const statusName = displayName(activeCatch.status_conditions?.[0]?.type || 'None');
   const statusBonus = getStatusBonus();
   const ballText = ball.autoCatch ? 'Auto-Catch' : `x${+ball.multiplier.toFixed(2)}${ball.rateModifier ? ` (rate ${ball.rateModifier > 0 ? '+' : ''}${ball.rateModifier})` : ''} (${ballLabel(selectedBall)})`;
   // What goes into the DC (utils/catchFormula.ts): the base DC is the Pokémon's at full HP, no status, in a Poké Ball;
