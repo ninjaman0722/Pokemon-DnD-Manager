@@ -8,7 +8,7 @@ import { getTypeMultiplier } from './TypeDictionary';
 import { calcHp, calcStat, natureInfoOf } from '../utils/pokemonUtils';
 import { rollFor } from './rolls';
 import { getPsMove } from './psMoves';
-import { weatherMatches, weatherRuleChain, statusRules } from './rules/ruleHelpers';
+import { weatherMatches, weatherRuleChain, statusRules, logName } from './rules/ruleHelpers';
 import { idList } from './rules/ruleBasics';
 import { getPassiveActionParameters } from './CombatantProperties';
 import type { DamageStep } from './damageModifiers';
@@ -376,7 +376,7 @@ export function weatherBlocksMove(attacker: any, move: any, state: any): string 
     if (block) {
       return String(block.parameters?.log_text || "❌ [attacker]'s [move] failed because of the weather!")
         .replace(/\[attacker\]/g, attacker?.name || attacker?.species_id || '')
-        .replace(/\[move\]/g, String(move?.name || move?.id || 'move').replace(/-/g, ' '));
+        .replace(/\[move\]/g, logName(move?.name || move?.id || 'move'));
     }
   }
   return null;

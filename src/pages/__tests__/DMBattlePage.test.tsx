@@ -179,7 +179,7 @@ describe('DMBattlePage Integration', () => {
     render(<DMBattlePage />);
     await act(async () => { fireEvent.click(screen.getByText('Use Triple Dive')); });
     const dialog = useDialogStore.getState().dialog;
-    expect(dialog?.message).toContain("Couldn't load the data for triple dive");
+    expect(dialog?.message).toContain("Couldn't load the data for Triple Dive");
     expect(dialog?.message).toContain('PokéAPI is down');
     expect(screen.queryByText(/Targeting Mode/)).toBeNull();
     await act(async () => { useDialogStore.getState().close(true); });

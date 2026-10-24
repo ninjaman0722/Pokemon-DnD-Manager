@@ -89,7 +89,7 @@ export default function DMBattlePage() {
       targetType = moveData.target || 'selected-pokemon';
     } catch (e) {
       // No stand-in move or default target (CLEANUP_PLAN answer 4): the DM sees why the move can't be used
-      await showAlert(`Couldn't load the data for ${moveName.replace(/-/g, ' ')}, so it can't be used yet. ${e instanceof Error ? e.message : ''}`.trim(), 'Move failed to load');
+      await showAlert(`Couldn't load the data for ${displayName(moveName)}, so it can't be used yet. ${e instanceof Error ? e.message : ''}`.trim(), 'Move failed to load');
       return;
     }
 
@@ -343,7 +343,7 @@ export default function DMBattlePage() {
       });
     } catch (error) {
       // No stand-in 80-power move (CLEANUP_PLAN answer 4)
-      await showAlert(`Couldn't load the data for ${moveName.replace(/-/g, ' ')}, so it can't be used yet. ${error instanceof Error ? error.message : ''}`.trim(), 'Move failed to load');
+      await showAlert(`Couldn't load the data for ${displayName(moveName)}, so it can't be used yet. ${error instanceof Error ? error.message : ''}`.trim(), 'Move failed to load');
     }
   };
 

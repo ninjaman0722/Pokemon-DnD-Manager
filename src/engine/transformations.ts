@@ -7,6 +7,7 @@ import PS_POKEDEX from './data/psPokedex.json';
 import { applyFormChange } from './formChange';
 import { abilityIdOf, baseSpeciesOf, getPsForm, speciesIdOf } from './pokedex';
 import { getPsItem, getPsMove, psMoveDetails, toPsId } from './psMoves';
+import { logName } from './rules/ruleHelpers';
 
 export interface Transformation {
   /** mega: one per trainer per battle and needs a Key Stone; primal: automatic on switch-in; signature: a
@@ -120,7 +121,7 @@ export function applyTransformation(c: any, t: Transformation): string {
   const into = ps?.name || t.into;
   if (t.kind === 'mega') return `💎 ${name} has Mega Evolved into ${into}!`;
   if (t.kind === 'primal') return `🌋 ${name}'s Primal Reversion! It reverted to its primal form!`;
-  if (t.kind === 'item') return `👑 ${name} holds its ${String(t.item || 'item').replace(/-/g, ' ')} and is ${into}!`;
+  if (t.kind === 'item') return `👑 ${name} holds its ${logName(t.item || 'item')} and is ${into}!`;
   return `✨ ${name} used ${t.label} and became ${into}!`;
 }
 

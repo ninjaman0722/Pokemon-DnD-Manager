@@ -13,7 +13,7 @@ import {
 import { abilityLabel } from '../../CombatantProperties';
 import { isImmuneToStatus } from '../../immunity';
 import { getPsMove, toPsId } from '../../psMoves';
-import { hasStatus, moveHasFlag, statusId } from '../ruleHelpers';
+import { hasStatus, moveHasFlag, statusId, logName } from '../ruleHelpers';
 import { statusTurns } from './shared';
 
 export const MOVES_ACTIONS: Record<string, ActionHandler> = {
@@ -21,7 +21,7 @@ export const MOVES_ACTIONS: Record<string, ActionHandler> = {
     const attackerName = nameOf(context.attacker);
     result.badges.push(fillLog(params.log_text || "[attacker]'s [move] was blocked by [name]'s [ability]!", {
       '[attacker]': attackerName,
-      '[move]': (context.move?.name || context.move?.id || 'Move').replace(/-/g, ' '),
+      '[move]': logName(context.move?.name || context.move?.id || 'Move'),
       '[name]': userName,
       '[ability]': abilityLabel(user)
     }));
@@ -55,7 +55,7 @@ export const MOVES_ACTIONS: Record<string, ActionHandler> = {
         : slots.find(([, m]) => Number(m.pp) === 0) || slots.find(([n, m]) => (m.pp ?? maxPP(n, m)) < maxPP(n, m));
       if (!slot || (slot[1].pp ?? maxPP(slot[0], slot[1])) >= maxPP(slot[0], slot[1])) continue;
       slot[1].pp = Math.min(maxPP(slot[0], slot[1]), Number(slot[1].pp ?? 0) + amount!);
-      result.badges.push(fillLog(params.log_text || `✨ ${nameOf(t)} restored PP to ${slot[0].replace(/-/g, ' ')}!`, { '[name]': nameOf(t) }));
+      result.badges.push(fillLog(params.log_text || `✨ ${nameOf(t)} restored PP to ${logName(slot[0])}!`, { '[name]': nameOf(t) }));
     }
     for (const t of amount ? [] : targets) {
       let restored = false;

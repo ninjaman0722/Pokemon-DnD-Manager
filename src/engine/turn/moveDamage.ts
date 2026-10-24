@@ -5,7 +5,7 @@ import { calculateBaseRawDamage, isFixedDamageMove } from '../DamageCalculator';
 import { rollFor, moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 import { abilityLabel, getMovePassiveParams, formatAbilityName, checkDynamicProperty, resolveCustomAbilityLog, getPassiveActionParameters } from '../CombatantProperties';
 import { getCritChance } from '../priorityCrit';
-import { moveHasFlag } from '../rules/ruleHelpers';
+import { moveHasFlag, logName } from '../rules/ruleHelpers';
 import { SideConditionMechanics } from '../data/fields';
 import { getPsMove } from '../psMoves';
 import { applyRuleUpdates } from './TurnShared';
@@ -111,7 +111,7 @@ export function applyHitDamage(run: MoveRun, plan: MovePlan, loop: HitLoop, res:
     checkDynamicProperty(withoutAbility(target), engineContext, 'survive_fatal_hit');
   if (abilityHolds || survivedViaItem) {
     dmg = target.current_hp - 1;
-    const targetItemName = String(target.held_item_id || '').replace(/-/g, ' ');
+    const targetItemName = logName(target.held_item_id || '');
 
     // Focus Sash is used up (PS useItem); Focus Band is not (survive_fatal_hit consume: false)
     const consumes = getPassiveActionParameters(withoutAbility(target), engineContext, 'survive_fatal_hit')

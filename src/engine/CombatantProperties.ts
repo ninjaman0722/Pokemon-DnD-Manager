@@ -9,6 +9,7 @@ import { abilityHas, getAbilityTriggers, getItemTriggers, statusTriggers } from 
 import { evaluateAllConditions } from './rules/conditions';
 import { isMajorStatus, moveHasFlag, statusId, statusMatches, statusRules } from './rules/ruleHelpers';
 import { toPsId } from './psMoves';
+import { displayName, isHomebrewId } from '../utils/slug';
 
 const PS_BREAKABLE = new Set<string>(psAbilities.breakable);
 
@@ -439,6 +440,7 @@ export function isCombatantLevitating(combatant: any, state?: any): boolean {
 
 export function formatAbilityName(nameOrId: string | undefined): string {
   if (!nameOrId) return 'Ability';
+  if (isHomebrewId(nameOrId)) return displayName(nameOrId);
   return nameOrId
     .replace(/-/g, ' ')
     .replace(/\b\w/g, (char) => char.toUpperCase());

@@ -16,7 +16,7 @@ import { checkImmobilization } from './TurnImmobilization';
 import { executeMoveAction } from './TurnMoveExecutor';
 import { getAbilityTriggers } from '../rules/triggers';
 import { spendMovePP } from './movePreparation';
-import { statusDuration, statusId, statusRules } from '../rules/ruleHelpers';
+import { statusDuration, statusId, statusRules, logName } from '../rules/ruleHelpers';
 import { toPsId, withShowdownData } from '../psMoves';
 import { getEffectiveSpeed, getInitiativeScore, isSpeedReversed } from '../turnOrder';
 import { getModifiedMovePriority } from '../priorityCrit';
@@ -73,7 +73,7 @@ export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
   preview.speed = getEffectiveSpeed(actor, engineContextOf(session, activeStates));
   const startItem = t.itemsAtStart[actor.id] || '';
   if (/-berry$/i.test(startItem) && actor.ate_berry && (actor.held_item_id !== startItem || actor.held_item_consumed)) {
-    preview.resolutionText = `🍓 Ate held ${startItem.toLowerCase().replace(/-/g, ' ')}!`;
+    preview.resolutionText = `🍓 Ate held ${logName(startItem.toLowerCase())}!`;
   }
   // A Bag item (engine/bagItems.ts): its own on_bag_use rules on its target; it takes the turn
   if (preview.type === 'ITEM') { runBagItem(t, actor, preview); return; }
@@ -82,7 +82,7 @@ export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
   // Encore (PS encore.condition onOverrideAction): the Pokémon uses the encored move instead
   const encore = actor.status_conditions?.find((s: any) => statusId(s.type) === 'encore' && s.move);
   if (preview.type === 'FIGHT' && encore && preview.actionDetails?.moveName !== encore.move && actor.moves_details?.[encore.move]) {
-    nextLogs.push(`🎶 ${actorLogName} must use ${encore.move.replace(/-/g, ' ')} because of Encore!`);
+    nextLogs.push(`🎶 ${actorLogName} must use ${logName(encore.move)} because of Encore!`);
     preview.actionDetails = { ...preview.actionDetails, moveName: encore.move };
   }
 
@@ -91,7 +91,7 @@ export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
   // (PS uproar.condition.onLockMove too: a locks_move status)
   const lock = preview.type === 'FIGHT' ? lockingStatus(actor) : null;
   if (lock) {
-    if (preview.actionDetails?.moveName !== lock.move) nextLogs.push(`😤 ${actorLogName} is locked into ${String(lock.move).replace(/-/g, ' ')}!`);
+    if (preview.actionDetails?.moveName !== lock.move) nextLogs.push(`😤 ${actorLogName} is locked into ${logName(lock.move)}!`);
     const foe = (findActive(lock.target_id)?.current_hp ?? 0) > 0 ? findActive(lock.target_id) : activeStates.find((c: any) => c.side !== actor.side && c.current_hp > 0);
     preview.actionDetails = { ...preview.actionDetails, moveName: lock.move };
     if (foe) preview.targetResolutions = [{ targetId: foe.id, targetName: foe.name || foe.species_id, multiplier: 1, resolutionText: '' }];

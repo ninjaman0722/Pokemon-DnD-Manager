@@ -20,6 +20,7 @@ import { getPsItem, isBerryItem } from '../../psMoves';
 import { itemLockedTo } from '../../transformations';
 import { itemUsedUp } from './shared';
 import { rollFor } from '../../rolls';
+import { logName } from '../ruleHelpers';
 
 /**
  * `eater` eats `item` now (PS pokemon.eatItem(true) / Fling / Teatime): the Berry's own rules run for it without
@@ -46,7 +47,7 @@ export const ITEMS_ACTIONS: Record<string, ActionHandler> = {
       t.held_item_consumed = true;
       t.item_lost = true; // Unburden (PS unburden.onAfterUseItem)
       if (/berry$/i.test(String(prevItem || ''))) t.ate_berry = true; // PS pokemon.ateBerry (Belch), for the battle
-      result.badges.push(`🍓 ${nameOf(t)} consumed their held ${prevItem ? prevItem.replace(/-/g, ' ') : 'item'}!`);
+      result.badges.push(`🍓 ${nameOf(t)} consumed their held ${prevItem ? logName(prevItem) : 'item'}!`);
       result.badges.push(...itemUsedUp(t, prevItem, combatantsOf(context), engineState(context)));
     }
   },
@@ -131,7 +132,7 @@ export const ITEMS_ACTIONS: Record<string, ActionHandler> = {
     for (const t of targets) {
       const item = t.held_item_consumed ? null : t.held_item_id;
       if (!item || t.current_hp <= 0 || !isBerryItem(item)) continue;
-      result.badges.push(`🍵 ${nameOf(t)} ate its ${String(item).replace(/-/g, ' ')}!`);
+      result.badges.push(`🍵 ${nameOf(t)} ate its ${logName(item)}!`);
       eatBerry(evaluateRuleBlock, item, t, context, result);
       t.held_item_id = null;
       t.held_item_consumed = true;
@@ -152,7 +153,7 @@ export const ITEMS_ACTIONS: Record<string, ActionHandler> = {
       Object.assign(t, { held_item_id: last, held_item_consumed: false, item_lost: false });
       delete t.last_item;
       result.badges.push(fillLog(params.log_text || '♻️ [name] found one [item]!', {
-        '[name]': nameOf(t), '[item]': String(last).replace(/-/g, ' '), '[Item]': formatAbilityName(String(last)), '[ability]': abilityLabel(t)
+        '[name]': nameOf(t), '[item]': logName(last), '[Item]': formatAbilityName(String(last)), '[ability]': abilityLabel(t)
       }));
     }
   },
@@ -192,7 +193,7 @@ export const ITEMS_ACTIONS: Record<string, ActionHandler> = {
       if (status) result.statusApplications.push({ targetId: t.id, status, sourceId: user.id, params: {} });
       if (ps?.isBerry || /berry$/i.test(String(item))) eatBerry(evaluateRuleBlock, item, t, context, result);
     }
-    result.badges.push(`🤾 ${userName} flung its ${String(item).replace(/-/g, ' ')}!`);
+    result.badges.push(`🤾 ${userName} flung its ${logName(item)}!`);
     user.held_item_id = null;
     user.held_item_consumed = true;
     user.item_lost = true;

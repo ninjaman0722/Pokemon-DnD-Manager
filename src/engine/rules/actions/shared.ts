@@ -17,7 +17,7 @@ import { evaluateFormula } from '../formula';
 import { getAbilityTriggers } from '../triggers';
 import { itemLockedTo } from '../../transformations';
 import { rollFor, secondaryRollKey } from '../../rolls';
-import { statusDuration, statusId, statusMatches, statusRules } from '../ruleHelpers';
+import { statusDuration, statusId, statusMatches, statusRules, logName } from '../ruleHelpers';
 
 /** Multiplier from t's own on_damage_calculation rules for indirect damage (0 = blocked, e.g. Magic Guard). */
 /** PS magicguard onDamage: the Pokémon takes no damage except a move's direct hit (contact recoil, Mind Blown...). */
@@ -91,7 +91,7 @@ export function chanceApplies(params: Record<string, any>, chance: number, user:
   // One roll per secondary and per hit (secondaryRollKey); the target is the move's target, also for a `self` part
   const rollTarget = eventTargetOf(context) || t;
   const effectKey = secondaryRollKey(user.id, moveName, rollTarget.id, Number(params.secondary_index) || 0, Number(context.actionDetails?.hitIndex) || 0);
-  return rollFor(effectKey, `${nameOf(user)}'s ${moveName.replace(/-/g, ' ')}: ${what}?`, { chance: finalChance }, context.dmOverrides);
+  return rollFor(effectKey, `${nameOf(user)}'s ${logName(moveName)}: ${what}?`, { chance: finalChance }, context.dmOverrides);
 }
 
 /**

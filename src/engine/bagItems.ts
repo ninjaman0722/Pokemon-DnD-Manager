@@ -8,6 +8,7 @@ import { getPsMove } from './psMoves';
 import { runRules } from './rules/RuleEvaluator';
 import { applyRuleUpdates } from './turn/TurnShared';
 import type { TurnState } from './turn/turnState';
+import { logName } from './rules/ruleHelpers';
 
 /** One item used from a trainer's Bag this turn: the page takes one off that trainer's inventory. */
 export interface BagItemUse { trainerId: string; itemKey: string }
@@ -53,8 +54,8 @@ const revives = (r: Rule) => (r.actions || []).some(a => a.id === 'revive');
 export function runBagItem(t: TurnState, actor: any, preview: any): void {
   const { activeStates, combatantsAll, dmOverrides, hpUpdates, nextLogs, session, statStageUpdates, statusUpdates } = t;
   const itemKey = preview.actionDetails?.itemKey;
-  const itemName = slug(itemKey).replace(/-/g, ' ') || 'an item';
-  const itemMove = preview.actionDetails?.itemMove ? String(preview.actionDetails.itemMove).replace(/-/g, ' ') : '';
+  const itemName = logName(slug(itemKey)) || 'an item';
+  const itemMove = preview.actionDetails?.itemMove ? logName(preview.actionDetails.itemMove) : '';
   const actorName = actor.name || actor.species_id;
   const targetId = preview.actionDetails?.targetId || actor.id;
   let target = activeStates.find((c: any) => c.id === targetId);

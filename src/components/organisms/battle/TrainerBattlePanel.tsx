@@ -178,7 +178,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
       setActiveTab(null);
     } catch (e) {
       // No stand-in move (CLEANUP_PLAN answer 4): say why the move can't be used
-      await showAlert(`Couldn't load the data for ${moveName.replace(/-/g, ' ')}, so it can't be used yet. ${e instanceof Error ? e.message : ''}`.trim(), 'Move failed to load');
+      await showAlert(`Couldn't load the data for ${displayName(moveName)}, so it can't be used yet. ${e instanceof Error ? e.message : ''}`.trim(), 'Move failed to load');
     } finally {
       setIsLoadingMove(false);
     }
@@ -315,7 +315,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                 <Typography component="span" className="sr-only">Queued:</Typography>
                 <Check size={14} className="text-[var(--color-success)] shrink-0" aria-hidden="true" />
                 <Typography component="span" className="capitalize truncate min-w-0 flex-1 text-left">
-                  {queuedAction.type === 'FIGHT' ? queuedAction.moveName?.replace(/-/g, ' ') : queuedAction.type === 'ITEM' ? `${queuedAction.itemKey?.replace(/-/g, ' ')}${queuedAction.itemMove ? ` (${queuedAction.itemMove.replace(/-/g, ' ')})` : ''}` : queuedAction.type.toLowerCase()}
+                  {queuedAction.type === 'FIGHT' ? displayName(queuedAction.moveName) : queuedAction.type === 'ITEM' ? `${displayName(queuedAction.itemKey)}${queuedAction.itemMove ? ` (${displayName(queuedAction.itemMove)})` : ''}` : queuedAction.type.toLowerCase()}
                 </Typography>
                 {isYours && (
                   <button
@@ -528,11 +528,11 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
                       </Typography>
                       <Typography component="span" className="capitalize text-body font-semibold truncate block text-[var(--text-core)]">
                         {queuedAction.type === 'FIGHT' 
-                          ? `Fight: ${queuedAction.moveName?.replace(/-/g, ' ')}` 
+                          ? `Fight: ${displayName(queuedAction.moveName)}` 
                           : queuedAction.type === 'SWITCH' 
                           ? `Switch to ${combatants.find(c => c.id === queuedAction.newPokemonId)?.name || 'teammate'}` 
                           : queuedAction.type === 'ITEM' 
-                          ? `Use Item: ${queuedAction.itemKey?.replace(/-/g, ' ')}${queuedAction.itemMove ? ` (${queuedAction.itemMove.replace(/-/g, ' ')})` : ''}` 
+                          ? `Use Item: ${displayName(queuedAction.itemKey)}${queuedAction.itemMove ? ` (${displayName(queuedAction.itemMove)})` : ''}` 
                           : `Run`}
                       </Typography>
                     </div>

@@ -224,7 +224,7 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     if (stages < 0 && !abilityIgnored && isOpponentCaused) {
       // the cause is the attacker the immunities see (Mist: PS mist.onTryBoost `source && target !== source`)
       const reduction = evaluateStatStageReduction(t, stat, mod.source === 'intimidate', { battleEngine: state, session: (state as any).session, attacker: cause });
-      const abName = t.ability?.name || t.custom_ability?.name || t.ability_id?.replace(/-/g, ' ') || 'Ability';
+      const abName = t.ability?.name || t.custom_ability?.name || (t.ability_id ? logName(t.ability_id) : '') || 'Ability';
       if (reduction.isBlocked) {
         res.badges.push(`🛡️ ${t.name}'s ${abName} blocked the stat reduction!`);
         continue;
@@ -279,7 +279,7 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
     // Mold Breaker drops only breakable ability immunities (Limber, Insomnia...), never type ones (isAbilityBypassedFor)
     // the attacker is the one the immunities see (Safeguard: PS `target !== source`)
     if (isImmuneToStatus(t, app.status, attacker && attacker.id !== t.id ? { ...state, battleEngine: state, attacker } : state)) {
-      const abName = t.ability?.name || t.custom_ability?.name || t.ability_id?.replace(/-/g, ' ') || 'Ability';
+      const abName = t.ability?.name || t.custom_ability?.name || (t.ability_id ? logName(t.ability_id) : '') || 'Ability';
       res.badges.push(`🛡️ ${t.name}'s ${abName} prevented ${app.status}!`);
       continue;
     }
@@ -360,7 +360,7 @@ function applyRuleResult(res: RuleExecutionResult, state: { combatants: any[] },
   applyStatMods();
   // PS mirrorherb.onUse: the herb is used up once it has copied (all of one effect's rises)
   for (const c of herbsUsed) {
-    res.badges.push(`🌿 ${nameOf(c)} used up its ${String(c.held_item_id || 'item').replace(/-/g, ' ')}!`);
+    res.badges.push(`🌿 ${nameOf(c)} used up its ${logName(c.held_item_id || 'item')}!`);
     const herb = c.held_item_id;
     c.held_item_id = null;
     c.held_item_consumed = true;

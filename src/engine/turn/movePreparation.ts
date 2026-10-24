@@ -111,7 +111,7 @@ export function runCallingMove(run: MoveRun): boolean {
     }
     if (options.length === 0) return fail();
     const called = String(rollFor(`calledMove_${actor.id}`, `Roll for the move ${actorLogName}'s ${logName(moveName)} uses`,
-      { choices: options.map(m => ({ value: m, label: m.replace(/-/g, ' ') })) }, dmOverrides));
+      { choices: options.map(m => ({ value: m, label: logName(m) })) }, dmOverrides));
     // A move the user doesn't know comes from PS data (Metronome / Copycat)
     const known = actor.moves_details?.[called];
     const teammate = combatantsAll.find((o: any) => o.side === actor.side && o.moves_details?.[called])?.moves_details?.[called];
@@ -149,14 +149,14 @@ export function prepareMove(run: MoveRun): MovePlan | null {
   const { actor, moveName, preview, activeStates, combatantsAll, session, dmOverrides, nextActiveIds, pendingFaints,
     hpUpdates, statusUpdates, statStageUpdates, nextLogs, isDancerTriggered, bouncedMove, futureHit, actorLogName,
     engineContext, sameMove, findActive } = run;
-  const titleMove = moveName.replace(/-/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
+  const titleMove = logName(moveName).replace(/\b\w/g, ch => ch.toUpperCase());
   const isChoiceLocked = checkDynamicProperty(actor, engineContext, 'choice_lock');
 
   if (isChoiceLocked && !bouncedMove) {
     const normMove = moveName.toLowerCase().replace(/[\s_-]+/g, '');
     const normFirst = (actor.first_move_used || '').toLowerCase().replace(/[\s_-]+/g, '');
     if (normFirst && normMove !== normFirst) {
-      nextLogs.push(`⚠️ ${actorLogName} is locked into using ${actor.first_move_used.replace(/-/g, ' ')} and cannot use ${logName(moveName)}!`);
+      nextLogs.push(`⚠️ ${actorLogName} is locked into using ${logName(actor.first_move_used)} and cannot use ${logName(moveName)}!`);
       return null;
     }
     if (!actor.first_move_used) {

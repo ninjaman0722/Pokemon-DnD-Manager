@@ -12,7 +12,8 @@ import {
   setStatStageValue,
   statusId,
   statusRules,
-  pivotPasses
+  pivotPasses,
+  logName
 } from '../rules/ruleHelpers';
 import {
   getMoveAction,
@@ -291,7 +292,7 @@ export function runAfterHit(run: MoveRun, plan: MovePlan, loop: HitLoop, res: an
     if (target.status_conditions?.some((s: any) => statusId(s.type) === 'grudge') && actor.id !== target.id && actor.current_hp > 0 &&
       !moveHasFlag({ ...moveData, name: moveName }, 'futuremove') && actor.moves_details?.[moveName]) {
       actor.moves_details[moveName].pp = 0;
-      nextLogs.push(`👻 ${actorLogName}'s ${moveName.replace(/-/g, ' ')} lost all its PP due to the grudge!`);
+      nextLogs.push(`👻 ${actorLogName}'s ${logName(moveName)} lost all its PP due to the grudge!`);
     }
 
     handleFaintAbilities(actor, target, activeStates, statStageUpdates, nextLogs, previousHp, hpUpdates, moveWithTriggers, combatantsAll);

@@ -2,7 +2,7 @@ import { rollFor } from '../rolls';
 import { abilityLabel, doesAttackerBypassAbilities, getMovePassiveParams, isBreakableAbility, checkDynamicProperty, getPassiveActionParameters, getModifiedMoveType } from '../CombatantProperties';
 import { isCombatantSemiInvulnerable } from '../immunity';
 import { getMultiHitRange, parentalBondModifier, rollHitTargets } from '../battleSetup';
-import { moveHasFlag, getStatStageValue, setStatStageValue } from '../rules/ruleHelpers';
+import { moveHasFlag, getStatStageValue, setStatStageValue, logName } from '../rules/ruleHelpers';
 import { getPsMove } from '../psMoves';
 import { getMoveAction } from './TurnShared';
 import { createMoveRun, getMoveTypeMultiplier, noDamageOutcome, withoutAbility, type HitLoop } from './moveRun';
@@ -52,7 +52,7 @@ export function executeMoveAction(
       ['user', 'users-field', 'entire-field', 'user-and-allies'].includes(calledData.target);
     const foes = activeStates.filter((c: any) => c.side !== user.side && c.current_hp > 0);
     // PS useMove with no target: a random foe (the table rolls when there is more than one)
-    const targetId = toSelf || foes.length === 0 ? user.id : String(rollFor(`calledMoveTarget_${user.id}`, `Roll for the target of ${userName}'s ${called.replace(/-/g, ' ')}`,
+    const targetId = toSelf || foes.length === 0 ? user.id : String(rollFor(`calledMoveTarget_${user.id}`, `Roll for the target of ${userName}'s ${logName(called)}`,
       { choices: foes.map((f: any) => ({ value: f.id, label: f.name || f.species_id })) }, dmOverrides));
     const calledType = getModifiedMoveType(user, calledData.type || 'Normal', engineContext, calledData).toLowerCase();
     const target = activeStates.find((c: any) => c.id === targetId);
@@ -78,7 +78,7 @@ export function executeMoveAction(
   const rerollsHits = !!multiAccuracy && getMovePassiveParams(actor, moveData, null, 'multi_hit_max').length === 0 &&
     getMovePassiveParams(actor, moveData, null, 'multi_hit_min').length === 0;
   const stoppedTargets = new Set<string>();
-  const moveLabel = `${actorLogName}'s ${moveName.replace(/-/g, ' ')}`;
+  const moveLabel = `${actorLogName}'s ${logName(moveName)}`;
   const actorPreviousHp = actor.current_hp;
 
   const targetInitialHp: Record<string, number> = {};
@@ -112,7 +112,7 @@ export function executeMoveAction(
   };
   const bounceBack = (holder: any) => {
     const holderName = holder.name || holder.species_id;
-    nextLogs.push(`🪞 ${holderName} bounced the ${moveName.replace(/-/g, ' ')} back!`);
+    nextLogs.push(`🪞 ${holderName} bounced the ${logName(moveName)} back!`);
     const moveType = getModifiedMoveType(holder, moveData.type || 'Normal', engineContext, moveData).toLowerCase();
     const backPreview = { targetResolutions: [{
       targetId: actor.id, targetName: actorLogName, resolutionText: '',

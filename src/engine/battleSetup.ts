@@ -1,7 +1,7 @@
 import { MoveMechanics, moveOwnRules } from './data/MoveMechanics';
 import { buildTurnOrder } from './turnOrder';
 import { getMovePassiveParams, getPassiveActionParameters } from './CombatantProperties';
-import { isMajorStatus, moveHasFlag, statusId, statusRules, unmimic } from './rules/ruleHelpers';
+import { isMajorStatus, moveHasFlag, statusId, statusRules, unmimic, logName } from './rules/ruleHelpers';
 import { idList } from './rules/ruleBasics';
 import { evaluateAllConditions } from './rules/conditions';
 import { evaluateFormula } from './rules/formula';
@@ -383,7 +383,7 @@ export function rollHitTargets(actor: any, moveName: string, targetIds: string[]
   const range = getMultiHitRange(moveName, actor);
   if (!range.isMultiHit || targetIds.length === 0) return targetIds;
   const hits = range.minHits >= range.maxHits ? range.maxHits : Number(rollFor(`hitCount_${actor.id}_${moveName.replace(/ /g, '_')}`,
-    `Roll for the number of hits of ${actor.name || actor.species_id || 'the user'}'s ${moveName.replace(/-/g, ' ')}`,
+    `Roll for the number of hits of ${actor.name || actor.species_id || 'the user'}'s ${logName(moveName)}`,
     { choices: hitCountChoices(range.minHits, range.maxHits) }, answers));
   const resplit = answers?.[hitAllocationKey(actor.id, moveName)];
   const fitted = resplit && allocatedHits(resplit) === hits ? resplit : fitHitAllocation(targetIds, allocation, hits);

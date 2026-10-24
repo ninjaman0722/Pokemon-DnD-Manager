@@ -14,6 +14,7 @@ import { customMoveData } from '../../../utils/pokeApi/customMoves';
 import { withShowdownData } from '../../psMoves';
 import { buildCombatants, getTargetOptions } from '../../battleSetup';
 import { resolveTurn } from '../../TurnResolver';
+import { rememberLabels } from '../../../utils/slug';
 
 export type HomebrewKind = 'abilities' | 'items' | 'moves' | 'types' | 'conditions' | 'environments' | 'hazards' | 'skills' | 'side_conditions';
 
@@ -100,6 +101,7 @@ export function runBattle(campaign: Campaign, input: BattleInput) {
   const all = [...input.player, ...input.opponent];
   const active = input.active ?? [input.player[0]?.id, input.opponent[0]?.id].filter(Boolean);
   const customMoves = campaign.docs('moves');
+  rememberLabels(customMoves); // fetchMoveData reads them through getCustomList, which records their names
   const official = { splash: officialMove('Splash', 'normal', 'status', null, null, { target: 'user' }), ...input.official };
   const movesDetails: Record<string, any> = {};
   for (const name of new Set(all.flatMap(p => p.moveset || []))) {

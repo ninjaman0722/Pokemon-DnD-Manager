@@ -52,7 +52,7 @@ export function CombatantActionMenu({
 				<div className="space-y-3">
 					<Typography component="p" className="text-body text-[var(--text-subtle)]">
 						Queued: <strong className="font-semibold text-[var(--text-core)] capitalize">
-							{queuedAction.type === 'FIGHT' ? `FIGHT (${queuedAction.moveName?.replace(/-/g, ' ')})` : queuedAction.type === 'SWITCH' ? `SWITCH` : queuedAction.type === 'ITEM' && queuedAction.itemKey ? `ITEM (${String(queuedAction.itemKey).replace(/-/g, ' ')}${queuedAction.itemMove ? `: ${String(queuedAction.itemMove).replace(/-/g, ' ')}` : ''})` : queuedAction.type}
+							{queuedAction.type === 'FIGHT' ? `FIGHT (${displayName(queuedAction.moveName)})` : queuedAction.type === 'SWITCH' ? `SWITCH` : queuedAction.type === 'ITEM' && queuedAction.itemKey ? `ITEM (${displayName(String(queuedAction.itemKey))}${queuedAction.itemMove ? `: ${displayName(String(queuedAction.itemMove))}` : ''})` : queuedAction.type}
 							{queuedAction.transform && transformLabel ? ` + ${transformLabel}` : ''}
 						</strong>
 					</Typography>
