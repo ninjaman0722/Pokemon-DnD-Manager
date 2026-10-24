@@ -43,7 +43,7 @@ describe('EditPokemonProfile', () => {
     onCloseMock = vi.fn();
   });
 
-  const renderComponent = (isPlayerView = true) => {
+  const renderComponent = (isPlayerView = true, hpHealers: any[] = []) => {
     return render(
       <EditPokemonProfile
         pokemon={dummyPokemon}
@@ -71,7 +71,7 @@ describe('EditPokemonProfile', () => {
         currentHp={35}
         setCurrentHp={setCurrentHpMock}
         currentStats={currentStats}
-        hpHealers={[]}
+        hpHealers={hpHealers}
         statusCures={[]}
         allItems={['leftovers', 'oran-berry']}
         allItemsList={['leftovers', 'oran-berry']}
@@ -110,4 +110,9 @@ describe('EditPokemonProfile', () => {
     fireEvent.click(evolveButton);
     expect(setIsEvolutionWizardOpenMock).toHaveBeenCalledWith(true);
   });
-});
+  it('lists healing items by display name, not their id', () => {
+    renderComponent(true, [{ id: 'potion', name: 'potion', quantity: 1 }, { id: 'super-potion', name: 'super-potion', quantity: 2 }]);
+    expect(screen.getByRole('option', { name: 'Potion (x1)' })).toBeDefined();
+    expect(screen.getByRole('option', { name: 'Super Potion (x2)' })).toBeDefined();
+  });
+});

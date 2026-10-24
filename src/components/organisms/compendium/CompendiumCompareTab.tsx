@@ -46,7 +46,7 @@ export const CompendiumCompareTab: React.FC<CompendiumCompareTabProps> = ({
         const ban = banOf(blacklist, 'pokemon', id);
         const isBanned = ban.teamBlocked || ban.wildBlocked;
         return {
-          name: custom ? custom.name : id.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
+          name: custom ? custom.name : displayName(id),
           slug: id,
           isBanned,
         };

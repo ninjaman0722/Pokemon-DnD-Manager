@@ -216,7 +216,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
               <option value="">Use a healing item…</option>
               {hpHealers.map(item => (
                 <option key={item.id} value={item.id}>
-                  {item.name} (x{item.quantity - (consumedItems[item.id] || 0)})
+                  {displayName(item.name)} (x{item.quantity - (consumedItems[item.id] || 0)})
                 </option>
               ))}
             </Select>
