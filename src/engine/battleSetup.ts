@@ -162,10 +162,13 @@ export function buildCombatants(
  */
 /**
  * The session's starting field from Battle Setup's step 1 (DOCS/homebrew/UI_AUDIT.md #2): weather, terrain, room
- * and each side's hazards (`true` = one layer). Only the DM page's `field_effects` is read in battle; the picks used
+ * and each side's hazards (`true` = one layer) and side conditions. Only the DM page's `field_effects` is read in battle; the picks used
  * to be saved as `fieldSettings`, which nothing reads, so every battle started clear.
  */
-export function setupFieldEffects(settings: { weather?: string; terrain?: string; room?: string; playerHazards?: Record<string, boolean>; opponentHazards?: Record<string, boolean> }) {
+export function setupFieldEffects(settings: {
+  weather?: string; terrain?: string; room?: string; playerHazards?: Record<string, boolean>; opponentHazards?: Record<string, boolean>;
+  playerSideConditions?: Record<string, boolean>; opponentSideConditions?: Record<string, boolean>;
+}) {
   const room = settings.room || 'None';
   return {
     weather: settings.weather || 'Clear',
@@ -174,6 +177,9 @@ export function setupFieldEffects(settings: { weather?: string; terrain?: string
     trickRoom: room === 'Trick Room',
     playerHazards: { ...(settings.playerHazards || {}) },
     opponentHazards: { ...(settings.opponentHazards || {}) },
+    // side conditions picked at setup (UI_AUDIT #18): `true` = no countdown, the DM ends them
+    playerSideConditions: { ...(settings.playerSideConditions || {}) },
+    opponentSideConditions: { ...(settings.opponentSideConditions || {}) },
   };
 }
 

@@ -1,6 +1,12 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Step1Settings from '../Step1Settings';
+import { rememberLabels } from '../../../../utils/slug';
+
+// The shared side-condition list: official registry keys, then the campaign's own ids
+vi.mock('../../../../hooks/useDynamicList', () => ({
+  useDynamicList: (source: string) => (source === 'side_condition' ? ['light screen', 'tailwind', 'hb-nebula'] : []),
+}));
 
 describe('Step1Settings', () => {
   let setBattleTypeMock: any;
@@ -120,5 +126,17 @@ describe('Step1Settings', () => {
     // Room select
     fireEvent.change(selects[2], { target: { value: 'Trick Room', name: 'room' } });
     expect(setFieldSettingsMock).toHaveBeenCalled();
+  });
+
+  // UI_AUDIT #18: setup had no side-condition picker (official or homebrew)
+  it('offers official and homebrew side conditions per side and stores the pick', () => {
+    rememberLabels([{ id: 'hb-nebula', name: 'Nebula Veil' }]);
+    renderComponent();
+    fireEvent.click(screen.getByLabelText('Nebula Veil on the opponent side'));
+    fireEvent.click(screen.getByLabelText('Light Screen on the player side'));
+    const apply = (prev: any) => setFieldSettingsMock.mock.calls.reduce((s: any, [fn]: any) => (typeof fn === 'function' ? fn(s) : fn), prev);
+    const next = apply({ playerHazards: {}, opponentHazards: {} });
+    expect(next.opponentSideConditions).toEqual({ 'hb-nebula': true });
+    expect(next.playerSideConditions).toEqual({ 'Light Screen': true });
   });
 });

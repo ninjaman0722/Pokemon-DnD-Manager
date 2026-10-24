@@ -10,7 +10,8 @@ import { SectionHeader } from '../../molecules/PageHeader';
 import { ToggleChip } from '../../molecules/FormSection';
 import type { Trainer } from '../../../schema';
 import { getCustomList } from '../../../firebase/db';
-import { displayName } from '../../../utils/slug';
+import { displayName, isHomebrewId } from '../../../utils/slug';
+import { useDynamicList } from '../../../hooks/useDynamicList';
 import { Select } from '../../atoms/Select';
 import { NumberInput } from '../../atoms/NumberInput';
 
@@ -26,6 +27,8 @@ interface Step1SettingsProps {
     trickRoom: boolean;
     playerHazards: Record<string, boolean>;
     opponentHazards: Record<string, boolean>;
+    playerSideConditions?: Record<string, boolean>;
+    opponentSideConditions?: Record<string, boolean>;
   };
   setFieldSettings: React.Dispatch<React.SetStateAction<any>>;
   playerTrainerIds: string[];
@@ -63,6 +66,9 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
   const allTerrain = fieldOptions('terrain', customTerrains);
   const allRooms = fieldOptions('room', customRooms);
   const allHazards = [...ENTRY_HAZARDS, ...customHazards];
+  // Official side conditions (Tailwind, Reflect...) and the campaign's own, from the shared list (UI_AUDIT #18). An
+  // official one is stored the way moves set it ('Light Screen'), a homebrew one by its id.
+  const allSideConditions = useDynamicList('side_condition', campaignId).map(id => (isHomebrewId(id) ? id : displayName(id)));
 
   const partyMembers = trainers.filter(t => t.categoryId === 'default' || (t.role ?? '').toLowerCase().includes('player'));
   const npcTrainers = trainers.filter(t => t.categoryId !== 'default' && !(t.role ?? '').toLowerCase().includes('player'));
@@ -76,17 +82,13 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
     }));
   };
 
-  const onHazardChange = (side: 'player' | 'opponent', hazard: string, isChecked: boolean) => {
+  // One side's hazards or side conditions: `true` = one layer / no countdown (setupFieldEffects)
+  const onSideFieldChange = (key: string, entry: string, isChecked: boolean) => {
     setFieldSettings((prev: any) => {
-      const newState = { ...prev };
-      if (side === 'player') {
-        if (isChecked) newState.playerHazards[hazard] = true;
-        else delete newState.playerHazards[hazard];
-      } else {
-        if (isChecked) newState.opponentHazards[hazard] = true;
-        else delete newState.opponentHazards[hazard];
-      }
-      return newState;
+      const next = { ...(prev[key] || {}) };
+      if (isChecked) next[entry] = true;
+      else delete next[entry];
+      return { ...prev, [key]: next };
     });
   };
 
@@ -237,28 +239,33 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
         </div>
       </Card>
 
-      <Card variant="panel" padding="lg">
-        <SectionHeader title="Entry hazards" />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {(['player', 'opponent'] as const).map(side => (
-            <div key={side}>
-              <Typography component="h3" className="text-card text-[var(--text-core)] mb-1">{side === 'player' ? 'Player side' : 'Opponent side'}</Typography>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
-                {allHazards.map(hazard => (
-                  <label key={`${side}-${hazard}`} className="flex items-center gap-1 min-h-11 cursor-pointer">
-                    <Checkbox
-                      checked={!!fieldSettings[side === 'player' ? 'playerHazards' : 'opponentHazards'][hazard]}
-                      onChange={(e) => onHazardChange(side, hazard, e.target.checked)}
-                      inputProps={{ 'aria-label': `${displayName(hazard)} on the ${side} side` }}
-                    />
-                    <Typography component="span" className="text-body text-[var(--text-core)]">{displayName(hazard)}</Typography>
-                  </label>
-                ))}
+      {([
+        { title: 'Entry hazards', entries: allHazards, keyOf: (side: string) => `${side}Hazards` },
+        { title: 'Side conditions', entries: allSideConditions, keyOf: (side: string) => `${side}SideConditions` },
+      ]).map(group => (
+        <Card key={group.title} variant="panel" padding="lg">
+          <SectionHeader title={group.title} />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {(['player', 'opponent'] as const).map(side => (
+              <div key={side}>
+                <Typography component="h3" className="text-card text-[var(--text-core)] mb-1">{side === 'player' ? 'Player side' : 'Opponent side'}</Typography>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+                  {group.entries.map(entry => (
+                    <label key={`${side}-${entry}`} className="flex items-center gap-1 min-h-11 cursor-pointer">
+                      <Checkbox
+                        checked={!!(fieldSettings as any)[group.keyOf(side)]?.[entry]}
+                        onChange={(e) => onSideFieldChange(group.keyOf(side), entry, e.target.checked)}
+                        inputProps={{ 'aria-label': `${displayName(entry)} on the ${side} side` }}
+                      />
+                      <Typography component="span" className="text-body text-[var(--text-core)]">{displayName(entry)}</Typography>
+                    </label>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      </Card>
+            ))}
+          </div>
+        </Card>
+      ))}
     </div>
   );
 };

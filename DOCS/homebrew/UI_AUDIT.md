@@ -128,14 +128,15 @@ Legend for the matrix: **in?** = the campaign's homebrew is offered; **name?** =
 | 9 | Compendium lists every homebrew species twice | species | utils/pokeApi/pokemon.ts:119 | FIXED c3100d7 |
 | 10 | Compendium Types tab and type filters omit custom types (and would print `Hb-…`) | type | constants/compendium.ts:38; CompendiumFilters.tsx; CompendiumTypesTab.tsx | FIXED 976f3bb |
 | 11 | Catch modal shows a custom status as its raw id | status | CatchAssistantModal.tsx | FIXED dcc4b46 |
-| 12 | Compendium Environments tab omits custom weather / terrain / room / hazards / side conditions | weather, hazard, side condition | CompendiumWeatherTab.tsx | open |
-| 13 | Roll prompts name a homebrew move by its raw id ("hb jjouaylepybwzsezvsvk lands a critical hit") | move | engine/turn/TurnMoveExecutor.ts:81 | open: use `logName(moveName)` in TurnMoveExecutor.ts:81 |
+| 12 | Compendium Environments tab omits custom weather / terrain / room / hazards / side conditions | weather, hazard, side condition | CompendiumWeatherTab.tsx | FIXED 7d632df (live: player sees Meteor Shower, Star Shards and Nebula Veil under Weather / Entry Hazards / Side Conditions) |
+| 13 | Roll prompts name a homebrew move by its raw id ("hb jjouaylepybwzsezvsvk lands a critical hit") | move | engine/turn/TurnMoveExecutor.ts:81 | FIXED a8faae3 (every user-facing id in engine prompts and logs now goes through logName: hit/crit/damage/hit-count/lock-in prompts, grudge, encore, berries, fling, bag items, transformations; the battle UI's queued-action text uses displayName) |
 | 14 | Bag TM use loads the move without the campaign (homebrew TM) | move | hooks/useInventory.ts:121 | FIXED 475425d |
 | 15 | Rule builder `type_selector` falls back to a hardcoded 18-type list | type | DynamicRuleBuilder.tsx:232 | FIXED 976f3bb |
 | 16 | Trainer skills can't be assigned to a trainer anywhere | skill | – | open: needs Kendon (TARGET Decision 2) |
 | 17 | Player compendium lists all homebrew, not only what the player has encountered | all | Compendium.tsx | open: feature (TARGET Decision 3), not a picker bug |
 | 18 | No battle-setup picker for side conditions (official or homebrew) | side condition | Step1Settings.tsx | open (low) |
-| 19 | Player Items tab showed Comet Ball but not Star Charm | item | Compendium.tsx | open, not traced |
+| 19 | Player Items tab showed Comet Ball but not Star Charm | item | Compendium.tsx | not reproducible at 7d632df: live, the player's Items tab lists both a custom held item and a custom ball (All, Homebrew, and each one under its own category). Likely cause of the audit observation: with the Pokéball category picked only the ball shows, by design. Found while tracing: picking any category hides every official item (official items carry category `official`), see #20 |
+| 20 | Compendium Items category filter hides every official item (official entries are given category `official`, so only homebrew matches a category) | item | pages/Compendium.tsx filteredItems | open: needs each official item's PokéAPI category |
 
 ## Guard
 

@@ -42,12 +42,12 @@ import { formChangeTargets, formSwapMoves, statusesInPlay } from '../engine/form
 /** "Stealth Rock, Spikes ×2": a side's hazards with their layers (`true` from setup = 1 layer). */
 const hazardList = (hazards?: Record<string, boolean | number>) =>
   Object.entries(hazards || {}).filter(([, v]) => v === true || Number(v) > 0)
-    .map(([h, v]) => (Number(v) > 1 ? `${h} ×${v}` : h)).join(', ') || 'None';
+    .map(([h, v]) => (Number(v) > 1 ? `${displayName(h)} ×${v}` : displayName(h))).join(', ') || 'None';
 
 /** " · Tailwind (3 turns)": a side's side conditions with turns left. */
 const sideList = (conditions?: Record<string, boolean | number>) =>
   Object.entries(conditions || {}).filter(([, v]) => v === true || Number(v) > 0)
-    .map(([c, v]) => ` · ${c}${typeof v === 'number' ? ` (${v} turn${v === 1 ? '' : 's'})` : ''}`).join('');
+    .map(([c, v]) => ` · ${displayName(c)}${typeof v === 'number' ? ` (${v} turn${v === 1 ? '' : 's'})` : ''}`).join('');
 
 export default function DMBattlePage() {
   const navigate = useNavigate();

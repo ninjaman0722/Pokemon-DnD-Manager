@@ -34,7 +34,9 @@ const BattleSetup: React.FC = () => {
     room: 'None',
     trickRoom: false,
     playerHazards: {},
-    opponentHazards: {}
+    opponentHazards: {},
+    playerSideConditions: {},
+    opponentSideConditions: {}
   });
 
   const [playerTrainerIds, setPlayerTrainerIds] = useState<string[]>([]);
