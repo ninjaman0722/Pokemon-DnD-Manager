@@ -117,22 +117,37 @@ Legend for the matrix: **in?** = the campaign's homebrew is offered; **name?** =
 
 | # | Failure | Kind | Where | Status |
 |---|---|---|---|---|
-| 1 | Custom types can't be given to a Pokémon: the Typing modal lists only the 18 official types and claims customs appear automatically; the evolution type conditions are hardcoded too; the editor stores display names ('Psychic') instead of type ids | type | Step1Identity.tsx:17,237,279; Step5Evolution.tsx:53 | open |
-| 2 | Battle setup's weather / terrain / room / hazards never reach the battle: BattleSetup writes `fieldSettings`, nothing reads it, DM page reads `field_effects` (official and homebrew) | weather, hazard | pages/BattleSetup.tsx:133 | open |
-| 3 | Homebrew items can't be put in a bag: the bag's add-item search lists only PokéAPI items | item | hooks/useInventory.ts:41 | open |
-| 4 | Custom statuses can't be set by the DM: battle Manage conditions, Edit Pokémon status and Add Pokémon status are hardcoded lists | status | CombatantManagePanel.tsx:9; EditPokemonProfile.tsx:59; AddPokemonModal.tsx | open |
-| 5 | Custom type ids shown raw everywhere a type pill is drawn ("Hb-kfmisy…"): Move editor select, MoveRow, detail panel, compendium, Resolve round | type | atoms/TypeBadge.tsx:15; MoveEditor.tsx:255 | open |
-| 6 | Homebrew balls missing from the Poké Ball pickers outside battle, and shown as "Hb Vuytgf…" where they appear (catch modal, Step2Biology) | item (ball) | molecules/PokeballSelect.tsx; engine/catching.ts:79 | open |
-| 7 | Trainer Manager's overworld weather never lists custom weather (`e.category` vs the stored `type`) | weather | hooks/useTrainerManager.ts:67 | open |
-| 8 | Edit Pokémon: a homebrew move stays "Loading…" and a homebrew ability says "No description found." (fetchers called without the campaign) | move, ability | EditPokemonModal/index.tsx:177,189 | open |
-| 9 | Compendium lists every homebrew species twice | species | utils/pokeApi/pokemon.ts:119 | open |
-| 10 | Compendium Types tab and type filters omit custom types (and would print `Hb-…`) | type | constants/compendium.ts:38; CompendiumFilters.tsx; CompendiumTypesTab.tsx | open |
-| 11 | Catch modal shows a custom status as its raw id | status | CatchAssistantModal.tsx | open |
+| 1 | Custom types can't be given to a Pokémon: the Typing modal lists only the 18 official types and claims customs appear automatically; the evolution type conditions are hardcoded too; the editor stores display names ('Psychic') instead of type ids | type | Step1Identity.tsx:17,237,279; Step5Evolution.tsx:53 | FIXED 976f3bb (live: Cosmic listed in the Typing modal) |
+| 2 | Battle setup's weather / terrain / room / hazards never reach the battle: BattleSetup writes `fieldSettings`, nothing reads it, DM page reads `field_effects` (official and homebrew) | weather, hazard | pages/BattleSetup.tsx:133 | FIXED 2810b3a |
+| 3 | Homebrew items can't be put in a bag: the bag's add-item search lists only PokéAPI items | item | hooks/useInventory.ts:41 | FIXED 475425d |
+| 4 | Custom statuses can't be set by the DM: battle Manage conditions, Edit Pokémon status and Add Pokémon status are hardcoded lists | status | CombatantManagePanel.tsx:9; EditPokemonProfile.tsx:59; AddPokemonModal.tsx | FIXED dcc4b46 |
+| 5 | Custom type ids shown raw everywhere a type pill is drawn ("Hb-kfmisy…"): Move editor select, MoveRow, detail panel, compendium, Resolve round | type | atoms/TypeBadge.tsx:15; MoveEditor.tsx:255 | FIXED 976f3bb |
+| 6 | Homebrew balls missing from the Poké Ball pickers outside battle, and shown as "Hb Vuytgf…" where they appear (catch modal, Step2Biology) | item (ball) | molecules/PokeballSelect.tsx; engine/catching.ts:79 | FIXED 6897053 |
+| 7 | Trainer Manager's overworld weather never lists custom weather (`e.category` vs the stored `type`) | weather | hooks/useTrainerManager.ts:67 | open: fix is `e.type === 'weather'` in useTrainerManager.ts:67 (needs a test) |
+| 8 | Edit Pokémon: a homebrew move stays "Loading…" and a homebrew ability says "No description found." (fetchers called without the campaign) | move, ability | EditPokemonModal/index.tsx:177,189 | open: pass `pokemon.campaign_id` to fetchAbilityData / fetchMoveData, and `species_id` + campaign to fetchPokemonLearnset (EditPokemonModal/index.tsx:177,189,202; useInventory.ts:167) |
+| 9 | Compendium lists every homebrew species twice | species | utils/pokeApi/pokemon.ts:119 | FIXED c3100d7 |
+| 10 | Compendium Types tab and type filters omit custom types (and would print `Hb-…`) | type | constants/compendium.ts:38; CompendiumFilters.tsx; CompendiumTypesTab.tsx | FIXED 976f3bb |
+| 11 | Catch modal shows a custom status as its raw id | status | CatchAssistantModal.tsx | FIXED dcc4b46 |
 | 12 | Compendium Environments tab omits custom weather / terrain / room / hazards / side conditions | weather, hazard, side condition | CompendiumWeatherTab.tsx | open |
-| 13 | Roll prompts name a homebrew move by its raw id ("hb jjouaylepybwzsezvsvk lands a critical hit") | move | engine/turn/TurnMoveExecutor.ts:81 | open |
-| 14 | Bag TM use loads the move without the campaign (homebrew TM) | move | hooks/useInventory.ts:121 | open |
-| 15 | Rule builder `type_selector` falls back to a hardcoded 18-type list | type | DynamicRuleBuilder.tsx:232 | open |
+| 13 | Roll prompts name a homebrew move by its raw id ("hb jjouaylepybwzsezvsvk lands a critical hit") | move | engine/turn/TurnMoveExecutor.ts:81 | open: use `logName(moveName)` in TurnMoveExecutor.ts:81 |
+| 14 | Bag TM use loads the move without the campaign (homebrew TM) | move | hooks/useInventory.ts:121 | FIXED 475425d |
+| 15 | Rule builder `type_selector` falls back to a hardcoded 18-type list | type | DynamicRuleBuilder.tsx:232 | FIXED 976f3bb |
 | 16 | Trainer skills can't be assigned to a trainer anywhere | skill | – | open: needs Kendon (TARGET Decision 2) |
 | 17 | Player compendium lists all homebrew, not only what the player has encountered | all | Compendium.tsx | open: feature (TARGET Decision 3), not a picker bug |
 | 18 | No battle-setup picker for side conditions (official or homebrew) | side condition | Step1Settings.tsx | open (low) |
 | 19 | Player Items tab showed Comet Ball but not Star Charm | item | Compendium.tsx | open, not traced |
+
+## Guard
+
+`src/utils/__tests__/homebrewListGuards.test.tsx` fails when: a hand-written list of official types (three in a row as
+string literals) appears outside `hooks/useTypeOptions.ts`; any file says custom entries "will automatically appear
+here"; an `<option>` uses its own value as its label (`value={x}>{x}<`, an id shown raw); or TypeBadge prints a
+homebrew type's id. Shared sources now: types `useTypeOptions`, hand statuses `useStatusOptions`, everything else
+`useDynamicList` / the `fetch*List(…, campaignId)` fetchers.
+
+## Live re-check and cleanup
+
+After the fixes the Pokémon editor's Typing modal listed Cosmic after the 18 official types, with the corrected
+footer. The throwaway campaign was then deleted with all its custom docs (13), Pokémon, trainer and session; the
+player is still in QA Kanto Run. Not re-checked live (unit tests only): setup field, bag search, status pickers,
+ball labels, compendium duplicates.
