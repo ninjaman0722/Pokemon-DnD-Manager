@@ -24,7 +24,7 @@ import { CompendiumMovesTab } from '../components/organisms/compendium/Compendiu
 import { CompendiumAbilitiesTab } from '../components/organisms/compendium/CompendiumAbilitiesTab';
 import { CompendiumConditionsTab } from '../components/organisms/compendium/CompendiumConditionsTab';
 import { CompendiumTypesTab } from '../components/organisms/compendium/CompendiumTypesTab';
-import { CompendiumWeatherTab } from '../components/organisms/compendium/CompendiumWeatherTab';
+import { CompendiumWeatherTab, type CustomFieldDocs } from '../components/organisms/compendium/CompendiumWeatherTab';
 import { CompendiumCompareTab } from '../components/organisms/compendium/CompendiumCompareTab';
 import { CompendiumDetailDrawer } from '../components/organisms/compendium/CompendiumDetailDrawer';
 import { CompendiumFilters, type CompendiumTab, type SourceFilter } from '../components/organisms/compendium/CompendiumFilters';
@@ -113,6 +113,7 @@ export default function Compendium() {
   const [abilitiesList, setAbilitiesList] = useState<string[]>([]);
   const [customAbilities, setCustomAbilities] = useState<any[]>([]);
   const [customConditions, setCustomConditions] = useState<any[]>([]);
+  const [customFields, setCustomFields] = useState<CustomFieldDocs>({});
 
   // Detailed view Cache
   const [selectedEntity, setSelectedEntity] = useState<any | null>(null);
@@ -161,6 +162,8 @@ export default function Compendium() {
           const ca = await getCustomList(campaignId, 'abilities');
           setCustomAbilities(ca);
           setCustomConditions(await getCustomList(campaignId, 'conditions'));
+          const [environments, hazards, side_conditions] = await Promise.all((['environments', 'hazards', 'side_conditions'] as const).map(k => getCustomList(campaignId, k)));
+          setCustomFields({ environments, hazards, side_conditions });
         }
       } catch (err) {
         console.error("Failed to load compendium lists", err);
@@ -496,7 +499,7 @@ export default function Compendium() {
           )}
 
           {activeTab === 'weather' && (
-            <CompendiumWeatherTab />
+            <CompendiumWeatherTab custom={customFields} />
           )}
 
           {activeTab === 'compare' && (
