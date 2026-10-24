@@ -4,9 +4,16 @@ import { useTrainerManager } from '../useTrainerManager';
 import { useFirebaseCollection } from '../useFirebaseCollection';
 import { createTrainerCategory, createTrainer } from '../../firebase/db';
 import { useDialogStore } from '../../store/zustand/useDialogStore';
+import { rememberLabels } from '../../utils/slug';
 
 vi.mock('../useFirebaseCollection', () => ({
   useFirebaseCollection: vi.fn(() => ({ data: [], loading: false }))
+}));
+
+// The campaign's live weather list (official names, then custom_environments docs of type 'weather')
+vi.mock('../useDynamicList', () => ({
+  useDynamicList: vi.fn((source: string, campaignId?: string) =>
+    source === 'weather' && campaignId === 'campaign123' ? ['Clear', 'Rain', 'hb-meteor'] : [])
 }));
 
 vi.mock('../useFirebaseSync', () => ({
@@ -92,5 +99,16 @@ describe('useTrainerManager', () => {
 
     expect(createTrainer).toHaveBeenCalled();
     expect(result.current.selectedTrainerId).toBe('new-trainer-id');
+  });
+
+  // UI_AUDIT #7: the overworld Weather select read a top-level 'environments' collection by `category`, so a
+  // campaign's custom weather (custom_environments, `type: 'weather'`) never showed.
+  it('lists the campaign\'s custom weather by name after the overworld weathers', () => {
+    rememberLabels([{ id: 'hb-meteor', name: 'Meteor Shower' }]);
+    const { result } = renderHook(() => useTrainerManager('campaign123'));
+    const opts = result.current.availableWeatherOptions;
+    expect(opts[0]).toEqual({ value: 'clear', label: 'Clear' });
+    expect(opts).toContainEqual({ value: 'hb-meteor', label: 'Meteor Shower' });
+    expect(opts.filter(o => o.value.toLowerCase() === 'rain')).toHaveLength(1);
   });
 });

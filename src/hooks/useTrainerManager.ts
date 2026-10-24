@@ -1,6 +1,8 @@
 import { useState, useMemo } from 'react';
 import { useFirebaseCollection } from './useFirebaseCollection';
 import { useFirebaseSync } from './useFirebaseSync';
+import { useDynamicList } from './useDynamicList';
+import { displayName, isHomebrewId } from '../utils/slug';
 import type { TrainerCategory, Trainer, PokemonInstance, Campaign } from '../schema';
 import { DEFAULT_TIME_OPTIONS, DEFAULT_WEATHER_OPTIONS } from '../constants/trainer';
 import { showAlert, showConfirm, showPrompt } from '../store/zustand/useDialogStore';
@@ -38,13 +40,8 @@ export const useTrainerManager = (campaignId: string) => {
     campaignId ? { field: 'campaign_id', operator: '==', value: campaignId } : undefined
   );
 
-  // Fetch Homebrew Environments for custom weather
-  // Assuming they will be stored in 'environments' collection
-  const { data: homebrewEnvironments } = useFirebaseCollection<any>(
-    'environments',
-    undefined,
-    campaignId ? { field: 'campaign_id', operator: '==', value: campaignId } : undefined
-  );
+  // The campaign's custom weather (custom_environments docs of type 'weather'), live.
+  const weatherIds = useDynamicList('weather', campaignId);
 
   const displayCategories = useMemo(() => {
     const categories = [...rawCategories].sort((a, b) => a.order - b.order);
@@ -61,21 +58,11 @@ export const useTrainerManager = (campaignId: string) => {
       .filter((p): p is PokemonInstance => p !== undefined);
   }, [selectedTrainer, pokemonInstances]);
 
-  // Combine Default Weather with Custom Homebrew Weather
-  const availableWeatherOptions = useMemo(() => {
-    const customWeathers = homebrewEnvironments
-      .filter(e => e.category === 'weather')
-      .map(e => ({ value: e.id, label: e.name }));
-    
-    // Merge without duplicates (by value)
-    const allWeathers = [...DEFAULT_WEATHER_OPTIONS];
-    customWeathers.forEach(cw => {
-      if (!allWeathers.some(aw => aw.value === cw.value)) {
-        allWeathers.push(cw);
-      }
-    });
-    return allWeathers;
-  }, [homebrewEnvironments]);
+  // The overworld weathers (their values feed evolution checks), then the campaign's custom ones by name.
+  const availableWeatherOptions = useMemo(() => [
+    ...DEFAULT_WEATHER_OPTIONS,
+    ...weatherIds.filter(isHomebrewId).map(id => ({ value: id, label: displayName(id) })),
+  ], [weatherIds]);
 
   const toggleCategory = (categoryId: string) => {
     setExpandedCategories(prev => ({
