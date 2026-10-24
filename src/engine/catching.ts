@@ -5,6 +5,7 @@ import { ItemMechanics, POKE_BALLS } from './data/items';
 import { evaluateAllConditions } from './rules/conditions';
 import { evaluateFormula } from './rules/formula';
 import type { Rule } from './rules/ruleBasics';
+import { displayName, isHomebrewId } from '../utils/slug';
 
 interface BallCatch {
   multiplier: number;
@@ -76,5 +77,5 @@ export function ballCatch(ballId: string, target: any, combatants: any[] = [], s
 }
 
 /** A ball's display name: 'poke-ball' -> 'Poké Ball', 'dream catcher' -> 'Dream Catcher'. */
-export const ballLabel = (id: string): string => (id === 'poke-ball' ? 'Poké Ball'
+export const ballLabel = (id: string): string => (id === 'poke-ball' ? 'Poké Ball' : isHomebrewId(id) ? displayName(id)
   : String(id).split(/[-\s]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' '));

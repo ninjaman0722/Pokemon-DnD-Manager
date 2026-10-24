@@ -31,6 +31,7 @@ import { showAlert, showConfirm } from '../store/zustand/useDialogStore';
 import { restUpdates } from '../utils/rest';
 import { usePokemonSlotMove } from '../hooks/usePokemonSlotMove';
 import { useTrainerManager } from '../hooks/useTrainerManager';
+import { useHomebrewSync } from '../hooks/useHomebrewSync';
 import { useDragStore } from '../store/zustand/useDragStore';
 
 /**
@@ -165,6 +166,8 @@ const TrainerManager: React.FC = () => {
     handleNewTrainer,
     handleDeleteTrainer
   } = useTrainerManager(campaignId);
+  // The campaign's homebrew in the engine registries: its balls in the Poké Ball pickers (UI_AUDIT #6)
+  useHomebrewSync(campaignId || undefined);
 
 
 
