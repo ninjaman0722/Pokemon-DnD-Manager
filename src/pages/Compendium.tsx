@@ -533,6 +533,7 @@ export default function Compendium() {
         onUpdateBiomeOverride={handleUpdateBiomeOverride}
         onUpdateMoveRestraint={handleUpdateMoveRestraint}
         moveRestraints={campaign?.moveRestraints || {}}
+        campaignId={campaignId}
       />
 
       {isModPanelOpen && isDM && (

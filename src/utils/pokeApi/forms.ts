@@ -26,7 +26,7 @@ export async function fetchFormData(form: string, level: number, campaignId?: st
     entry.moves = {};
     for (const move of moves) {
       try {
-        const m: any = await fetchMoveData(pokeApiSlug(move));
+        const m: any = await fetchMoveData(pokeApiSlug(move), campaignId);
         entry.moves[toPsId(move)] = Object.fromEntries(MOVE_FIELDS.filter(k => m[k] !== undefined).map(k => [k, m[k]]));
       } catch (e) {
         console.error('Failed to prefetch move data for', move, e);

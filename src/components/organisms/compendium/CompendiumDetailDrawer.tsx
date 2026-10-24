@@ -143,6 +143,7 @@ interface CompendiumDetailDrawerProps {
   onToggleBlacklist?: (name: string, type: 'team' | 'wild') => void;
   onSelectPokemonByName?: (name: string) => void;
   onSelectPokemon?: (name: string) => void;
+  campaignId?: string;
   [key: string]: any;
 }
 
@@ -159,7 +160,8 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
   onUpdateMoveRestraint,
   onSelectPokemonByName,
   onSelectPokemon,
-  moveRestraints = {}
+  moveRestraints = {},
+  campaignId
 }) => {
   const handlePokemonSelect = onSelectPokemonByName || onSelectPokemon;
   const [activeTab, setActiveTab] = useState<'bio' | 'stats' | 'abilities' | 'moves'>('bio');
@@ -177,7 +179,7 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
       let active = true;
       setIsTreeLoading(true);
       const targetId = selectedEntity.species_id || selectedEntity.id || selectedEntity.name;
-      fetchEvolutionTree(targetId)
+      fetchEvolutionTree(targetId, campaignId)
         .then((res: any) => {
           if (active) {
             setTreeList(res || []);
@@ -192,7 +194,7 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
       setTreeList([]);
       setIsTreeLoading(false);
     }
-  }, [selectedEntity]);
+  }, [selectedEntity, campaignId]);
 
   if (!isOpen || !selectedEntity) return null;
 

@@ -164,7 +164,7 @@ export const useInventory = (
         const moveName = itemKey.replace('tm-', '');
         const compatibility: Record<string, boolean> = {};
         for (const p of partyPokemon) {
-          const learnset = await fetchPokemonLearnset(p.name);
+          const learnset = await fetchPokemonLearnset(p.species_id || p.name, trainer.campaign_id);
           compatibility[p.id] = learnset.machine.includes(moveName);
         }
         setTmCompatibility(compatibility);

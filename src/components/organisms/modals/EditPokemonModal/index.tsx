@@ -174,11 +174,11 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
 
   useEffect(() => {
     if (abilityId) {
-      fetchAbilityData(abilityId).then(data => setAbilityDesc(data.effect_text)).catch(() => setAbilityDesc(''));
+      fetchAbilityData(abilityId, pokemon.campaign_id).then(data => setAbilityDesc(data.effect_text)).catch(() => setAbilityDesc(''));
     } else {
       setAbilityDesc('');
     }
-  }, [abilityId]);
+  }, [abilityId, pokemon.campaign_id]);
 
   useEffect(() => {
     const fetchMoves = async () => {
@@ -186,7 +186,7 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
         moveset.map(async (m) => {
           if (!m) return null;
           try {
-            return await fetchMoveData(m);
+            return await fetchMoveData(m, pokemon.campaign_id);
           } catch {
             return null;
           }
@@ -195,15 +195,15 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
       setMoveDetails(details);
     };
     fetchMoves();
-  }, [moveset]);
+  }, [moveset, pokemon.campaign_id]);
 
   useEffect(() => {
     setIsFetchingLearnset(true);
-    fetchPokemonLearnset(pokemon.name).then((data: any) => {
+    fetchPokemonLearnset(pokemon.species_id || pokemon.name, pokemon.campaign_id).then((data: any) => {
       setLearnset(data);
       setIsFetchingLearnset(false);
     });
-  }, [pokemon.name]);
+  }, [pokemon.species_id, pokemon.name, pokemon.campaign_id]);
 
   const prevLevelRef = useRef(pokemon.level);
   useEffect(() => {

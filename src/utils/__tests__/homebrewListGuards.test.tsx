@@ -28,6 +28,45 @@ describe('one source per kind', () => {
   });
 });
 
+// Every fetch that can return homebrew must be given the campaign id, or it falls back to PokéAPI and never finds the
+// campaign doc (UI_AUDIT #8: Edit Pokémon's move stuck on "Loading…"). The number is the campaign argument's index.
+const CAMPAIGN_ARG: Record<string, number> = {
+  fetchMoveData: 1, fetchAbilityData: 1, fetchItemData: 1, fetchPokemonLearnset: 1, fetchEvolutionOptions: 1,
+  fetchEvolutionTree: 1, fetchPokemonData: 2, fetchFormData: 2, fetchMoveList: 1, fetchItemList: 1,
+  fetchPokemonList: 1, fetchPokemonListWithIds: 1,
+};
+// Lists that load official ids only on purpose: the campaign's own come from a Firestore listener next to them.
+const OFFICIAL_ONLY = ['hooks/useDynamicList.ts'];
+
+/** The top-level argument count of each call to `name(` in `text` (skips declarations and imports). */
+const callArgCounts = (text: string, name: string): number[] => {
+  const counts: number[] = [];
+  const re = new RegExp(`(?<![\\w.])${name}\\(`, 'g');
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    const before = text.slice(Math.max(0, m.index - 30), m.index);
+    if (/(const|function|async)\s*$/.test(before)) continue;
+    let depth = 1, args = 0, sawArg = false;
+    for (let i = m.index + m[0].length; i < text.length && depth > 0; i++) {
+      const c = text[i];
+      if ('([{'.includes(c)) depth++;
+      else if (')]}'.includes(c)) depth--;
+      else if (c === ',' && depth === 1) args++;
+      if (depth === 1 && !/\s|,/.test(c)) sawArg = true;
+    }
+    counts.push(sawArg ? args + 1 : 0);
+  }
+  return counts;
+};
+
+describe('homebrew fetchers get the campaign', () => {
+  it('every call of a fetcher that can return homebrew passes the campaign id', () => {
+    const offenders = files.filter((f) => !OFFICIAL_ONLY.includes(f.path))
+      .flatMap((f) => Object.entries(CAMPAIGN_ARG).flatMap(([name, idx]) =>
+        callArgCounts(f.text, name).filter((n) => n <= idx).map(() => `${f.path}: ${name}`)));
+    expect(offenders).toEqual([]);
+  });
+});
+
 describe('ids are never shown as labels', () => {
   it('no <option> uses its value as its label (`value={x}>{x}<`): an id needs displayName', () => {
     const rawOption = /value=\{(\w+)\}>\{\1\}<\/option>/;
