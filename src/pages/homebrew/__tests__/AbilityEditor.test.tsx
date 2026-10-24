@@ -38,6 +38,11 @@ vi.mock('../../../components/organisms/DynamicRuleBuilder', () => ({
 }));
 
 describe('AbilityEditor Template', () => {
+  it('pluralises its noun properly (abilities, not abilitys)', async () => {
+    render(<AbilityEditor campaignId="camp123" />);
+    expect((await screen.findAllByLabelText('Filter custom abilities')).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/abilitys/)).toBeNull();
+  });
   it('renders AbilityEditor form controls and handles state updates', () => {
     const { container } = render(<AbilityEditor campaignId="camp123" />);
 

@@ -48,6 +48,7 @@ export function HomebrewWorkspace<T extends { id: string; name: string }>({
   title, subtitle, noun, ws, blankId, baseIds, customSubtitle, sidebarExtra, children,
 }: HomebrewWorkspaceProps<T>) {
   const { draft, isEditingExisting, customList, isLoadingList, isFetchingBase } = ws;
+  const nouns = noun.endsWith('y') ? `${noun.slice(0, -1)}ies` : `${noun}s`;
   const [sidebarTab, setSidebarTab] = useState<'custom' | 'base'>('custom');
   const [customSearch, setCustomSearch] = useState('');
   const [baseSearch, setBaseSearch] = useState('');
@@ -97,7 +98,7 @@ export function HomebrewWorkspace<T extends { id: string; name: string }>({
             </Button>
             <Tabs<'custom' | 'base'>
               variant="segmented"
-              aria-label={`Custom or official ${noun}s`}
+              aria-label={`Custom or official ${nouns}`}
               className="w-full [&>button]:flex-1"
               value={sidebarTab}
               onChange={setSidebarTab}
@@ -109,10 +110,10 @@ export function HomebrewWorkspace<T extends { id: string; name: string }>({
 
             {sidebarTab === 'custom' ? (
               <>
-                <SearchBox label={`Filter custom ${noun}s`} value={customSearch} onChange={setCustomSearch} placeholder={`Filter custom ${noun}s...`} />
+                <SearchBox label={`Filter custom ${nouns}`} value={customSearch} onChange={setCustomSearch} placeholder={`Filter custom ${nouns}...`} />
                 <div className="flex flex-col gap-1 max-h-[21.875rem] overflow-y-auto">
-                  {isLoadingList ? listEmpty(`Loading custom ${noun}s...`)
-                    : filteredCustom.length === 0 ? listEmpty(customSearch ? `No matching custom ${noun}s.` : `No custom ${noun}s yet.`)
+                  {isLoadingList ? listEmpty(`Loading custom ${nouns}...`)
+                    : filteredCustom.length === 0 ? listEmpty(customSearch ? `No matching custom ${nouns}.` : `No custom ${nouns} yet.`)
                     : filteredCustom.map((entry) => (
                       <div key={entry.id} role="button" tabIndex={0} onClick={() => ws.load(entry)}
                         onKeyDown={(e) => { if (e.key === 'Enter') ws.load(entry); }}
@@ -136,7 +137,7 @@ export function HomebrewWorkspace<T extends { id: string; name: string }>({
               </>
             ) : (
               <>
-                <SearchBox label={`Search official ${noun}s`} value={baseSearch} onChange={setBaseSearch} placeholder={`Search official ${noun}s...`} />
+                <SearchBox label={`Search official ${nouns}`} value={baseSearch} onChange={setBaseSearch} placeholder={`Search official ${nouns}...`} />
                 <div className="flex flex-col gap-1 max-h-[21.875rem] overflow-y-auto">
                   {filteredBase.map((slug) => (
                     <div key={slug} role="button" tabIndex={0} onClick={() => ws.loadBase(slug)}
