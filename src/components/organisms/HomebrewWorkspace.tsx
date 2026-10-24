@@ -1,11 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useContext, useMemo, useState } from 'react';
 import { Search, Save, Copy, Trash2, Plus } from 'lucide-react';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
 import { Typography } from '../atoms/Typography';
 import { Input } from '../atoms/Input';
 import type { HomebrewWorkspaceState } from '../../hooks/useHomebrewWorkspace';
-import { displayName, slugify } from '../../utils/slug';
+import { displayName, isHomebrewId, slugify } from '../../utils/slug';
+import { HomebrewVisibilitySelect } from './HomebrewVisibilitySelect';
+import { HomebrewVisibilityContext } from '../../hooks/homebrewVisibilityContext';
 import { Tabs } from '../molecules/Tabs';
 
 interface HomebrewWorkspaceProps<T extends { id: string; name: string }> {
@@ -52,6 +54,8 @@ export function HomebrewWorkspace<T extends { id: string; name: string }>({
   const [sidebarTab, setSidebarTab] = useState<'custom' | 'base'>('custom');
   const [customSearch, setCustomSearch] = useState('');
   const [baseSearch, setBaseSearch] = useState('');
+  // Player visibility lives on the campaign (homebrew_visibility), not on the entry, so saving the entry can't drop it
+  const visibility = useContext(HomebrewVisibilityContext);
 
   const filteredCustom = customList.filter((e) => {
     const q = customSearch.toLowerCase();
@@ -183,6 +187,11 @@ export function HomebrewWorkspace<T extends { id: string; name: string }>({
               </Typography>
               <Typography component="span" className="font-mono text-meta text-[var(--text-subtle)]">{draft.id ? `ID: ${draft.id}` : 'ID: given on save'}</Typography>
             </div>
+            {visibility && isEditingExisting && isHomebrewId(draft.id) && (
+              <div className="mb-6">
+                <HomebrewVisibilitySelect campaignId={ws.campaignId} id={draft.id} value={visibility[draft.id]} name={draft.name} />
+              </div>
+            )}
 
             {children}
           </Card>

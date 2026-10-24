@@ -130,6 +130,8 @@ const TrainerSchema = z.object({
   active_party: z.array(z.string().nullable()).max(6),
   pc_boxes: z.array(PCBoxSchema).default([]),
   active_perks: z.array(z.string()).default([]),
+  /** Homebrew ids this trainer's player has seen in battle (utils/discovery.ts; DM-written) */
+  discovered: z.record(z.string(), z.boolean()).optional(),
 });
 
 const CampaignSchema = z.object({
@@ -148,7 +150,9 @@ const CampaignSchema = z.object({
   spawnRarities: z.record(z.string(), z.enum(['common', 'uncommon', 'rare', 'epic', 'legendary'])).optional(),
   biomeOverrides: z.record(z.string(), z.array(z.string())).optional(),
   itemEconomics: z.record(z.string(), z.object({ cost: z.number(), availability: z.enum(['purchasable', 'loot-only', 'unobtainable']) })).optional(),
-  moveRestraints: z.record(z.string(), z.object({ restricted: z.boolean(), specialTraining: z.boolean() })).optional()
+  moveRestraints: z.record(z.string(), z.object({ restricted: z.boolean(), specialTraining: z.boolean() })).optional(),
+  /** Per homebrew entry: 'listed' (players always see it) or 'hidden' (never); none = once discovered (utils/discovery.ts) */
+  homebrew_visibility: z.record(z.string(), z.enum(['listed', 'hidden'])).optional()
 });
 
 export type BaseStats = z.infer<typeof BaseStatsSchema>;

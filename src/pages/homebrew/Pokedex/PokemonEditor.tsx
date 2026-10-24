@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useContext } from 'react';
 import { Save, AlertTriangle, ChevronRight, ChevronLeft } from 'lucide-react';
 import Step1Identity from './steps/Step1Identity';
 import Step2Biology from './steps/Step2Biology';
@@ -8,6 +8,9 @@ import Step5Evolution from './steps/Step5Evolution';
 import { Card } from '../../../components/atoms/Card';
 import { Typography } from '../../../components/atoms/Typography';
 import { Button } from '../../../components/atoms/Button';
+import { isHomebrewId } from '../../../utils/slug';
+import { HomebrewVisibilitySelect } from '../../../components/organisms/HomebrewVisibilitySelect';
+import { HomebrewVisibilityContext } from '../../../hooks/homebrewVisibilityContext';
 import { saveCustom } from '../../../firebase/db';
 import { clearCustomPokemonCache } from '../../../utils/pokeApi/cache';
 import { showAlert } from '../../../store/zustand/useDialogStore';
@@ -108,6 +111,7 @@ function parseEvolutionDetails(details: any): any[] {
 
 export default function PokemonEditor({ campaignId, initialPokemon, onClose }: { campaignId: string; initialPokemon?: any; onClose?: () => void }) {
   const [currentStep, setCurrentStep] = useState(1);
+  const visibility = useContext(HomebrewVisibilityContext);
   const [isCloning, setIsCloning] = useState(false);
   const [cloneError, setCloneError] = useState('');
   
@@ -424,6 +428,12 @@ export default function PokemonEditor({ campaignId, initialPokemon, onClose }: {
           </Button>
         </div>
       </div>
+
+      {visibility && isHomebrewId(initialPokemon?.id) && (
+        <div className="mb-6">
+          <HomebrewVisibilitySelect campaignId={campaignId} id={initialPokemon.id} value={visibility[initialPokemon.id]} name={initialPokemon.name} />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         <div className="flex flex-col gap-4">

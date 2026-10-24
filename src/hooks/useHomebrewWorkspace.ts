@@ -154,7 +154,7 @@ export function useHomebrewWorkspace<T extends { id: string; name: string }>(opt
     }
   };
 
-  return { draft, setDraft, isEditingExisting, isOverride: !!base, customList, isLoadingList, isFetchingBase, load, startNew, loadBase, duplicate, save, remove };
+  return { campaignId, draft, setDraft, isEditingExisting, isOverride: !!base, customList, isLoadingList, isFetchingBase, load, startNew, loadBase, duplicate, save, remove };
 }
 
 export type HomebrewWorkspaceState<T extends { id: string; name: string }> = ReturnType<typeof useHomebrewWorkspace<T>>;

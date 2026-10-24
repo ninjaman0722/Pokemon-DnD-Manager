@@ -5,6 +5,8 @@ import { Tag } from '../../atoms/Tag';
 import { displayName } from '../../../utils/slug';
 import { updateCampaignBlacklist, updateCampaignSpawnRarity, updateCampaignItemEconomics, updateCampaignMoveRestraint } from '../../../firebase/db';
 import type { BanKind } from '../../../utils/policy';
+import { SectionHeader } from '../../molecules/PageHeader';
+import { HomebrewVisibilitySelect } from '../HomebrewVisibilitySelect';
 
 /** One restricted entry in the campaign (a ban, a spawn rarity, an item economics or move restraint override). */
 export interface BannedEntry { name: string; category: string; slug: string; kind?: BanKind; teamBlocked: boolean; wildBlocked: boolean; rarityOverride?: string; type?: string }
@@ -13,10 +15,14 @@ interface CompendiumModerationPanelProps {
   bannedList: BannedEntry[];
   campaignId: string;
   onClose: () => void;
+  /** Every homebrew entry of the campaign, for its player-visibility select (TARGET Decision 3) */
+  homebrew?: { id: string; name: string; kind: string }[];
+  /** The campaign's homebrew_visibility map */
+  visibility?: Record<string, string>;
 }
 
 /** The DM's moderation drawer: every restriction in the campaign, each with a button that lifts it. */
-export function CompendiumModerationPanel({ bannedList, campaignId, onClose }: CompendiumModerationPanelProps) {
+export function CompendiumModerationPanel({ bannedList, campaignId, onClose, homebrew = [], visibility = {} }: CompendiumModerationPanelProps) {
   return (
     <div className="fixed inset-0 z-50 overflow-hidden flex justify-end" role="dialog" aria-modal="true" aria-label="Moderation Summary">
       <div className="absolute inset-0 bg-black/60" onClick={() => onClose()} />
@@ -81,6 +87,22 @@ export function CompendiumModerationPanel({ bannedList, campaignId, onClose }: C
                 </Button>
               </div>
             ))
+          )}
+
+          {homebrew.length > 0 && (
+            <section className="mt-4 flex flex-col gap-2">
+              <SectionHeader title="Player visibility" count={homebrew.length} />
+              <Typography component="p" className="text-meta text-[var(--text-subtle)]">Players see a homebrew entry once they have met it (their Pokémon or bag has it, or it was in their battle). Always list it or hide it here.</Typography>
+              {homebrew.map(entry => (
+                <div key={entry.id} className="flex flex-wrap items-center justify-between gap-3 p-card-sm rounded-control bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+                  <div className="min-w-0 flex items-baseline gap-2">
+                    <Typography component="span" className="text-card text-[var(--text-core)] truncate">{entry.name}</Typography>
+                    <Typography component="span" className="text-meta text-[var(--text-subtle)]">{entry.kind}</Typography>
+                  </div>
+                  <HomebrewVisibilitySelect campaignId={campaignId} id={entry.id} value={visibility[entry.id]} labelled={false} name={entry.name} />
+                </div>
+              ))}
+            </section>
           )}
         </div>
       </div>

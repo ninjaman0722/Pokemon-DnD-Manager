@@ -10,6 +10,9 @@ import FieldEditor from './homebrew/FieldEditor';
 import TrainerSkillEditor from './homebrew/TrainerSkillEditor';
 import { PageHeader } from '../components/molecules/PageHeader';
 import { Tabs } from '../components/molecules/Tabs';
+import { useFirebaseSync } from '../hooks/useFirebaseSync';
+import type { Campaign } from '../schema';
+import { HomebrewVisibilityContext } from '../hooks/homebrewVisibilityContext';
 
 type Tab = 'pokedex' | 'moves' | 'abilities' | 'items' | 'types' | 'status' | 'field' | 'trainers';
 const TABS: { value: Tab; label: string }[] = [
@@ -45,6 +48,8 @@ const HomebrewEngine: React.FC = () => {
     setSearchParams(next, { replace: true });
   };
   const Editor = EDITORS[activeTab];
+  // Each editor's player-visibility control reads the campaign's map (TARGET Decision 3)
+  const { data: campaign } = useFirebaseSync<Campaign>('campaigns', campaignId);
 
   return (
     <div className="max-w-7xl mx-auto pt-6 px-4 md:px-6 pb-12">
@@ -52,7 +57,9 @@ const HomebrewEngine: React.FC = () => {
       <Tabs aria-label="Homebrew sections" items={TABS} value={activeTab} onChange={setActiveTab} className="mb-6" />
 
       <div className="w-full">
-        <Editor key={activeTab} campaignId={campaignId} />
+        <HomebrewVisibilityContext.Provider value={campaign?.homebrew_visibility || {}}>
+          <Editor key={activeTab} campaignId={campaignId} />
+        </HomebrewVisibilityContext.Provider>
       </div>
     </div>
   );

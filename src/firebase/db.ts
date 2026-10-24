@@ -1,10 +1,11 @@
-import { collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, getDocs, query, where, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, getDocs, query, where, arrayUnion, arrayRemove, deleteField } from 'firebase/firestore';
 import { db } from './config';
 import type { PokemonInstance, Trainer, Campaign } from '../schema';
 import { rememberLabels, forgetLabel } from '../utils/slug';
 import type { ReferenceSources } from '../utils/references';
 import type { BanKind } from '../utils/policy';
 import { DATA_VERSION } from './migrations/idsMigration';
+import type { HomebrewVisibility } from '../utils/discovery';
 
 // --- Campaigns ---
 
@@ -36,6 +37,12 @@ export const leaveCampaign = async (campaignId: string, playerId: string) => {
 
 export const updateCampaign = async (campaignId: string, updates: Partial<Campaign>) => {
   await updateDoc(doc(db, 'campaigns', campaignId), updates);
+};
+
+/** A homebrew entry's player visibility (utils/discovery.ts): 'listed' / 'hidden' are stored, 'discovered' (the
+ *  default) removes the override. */
+export const setHomebrewVisibility = async (campaignId: string, id: string, value: HomebrewVisibility) => {
+  await updateDoc(doc(db, 'campaigns', campaignId), { [`homebrew_visibility.${id}`]: value === 'discovered' ? deleteField() : value });
 };
 
 export const deleteCampaign = async (campaignId: string) => {

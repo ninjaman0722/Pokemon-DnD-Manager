@@ -23,6 +23,7 @@ import { SessionLoadError } from '../components/molecules/SessionLoadError';
 import { MoveLoadError } from '../components/molecules/MoveLoadError';
 import { useMoveDetails } from '../hooks/useMoveDetails';
 import { useTurnExecution } from '../hooks/useTurnExecution';
+import { useBattleDiscovery } from '../hooks/useBattleDiscovery';
 import { useTargeting } from '../hooks/useTargeting';
 import { useCustomAbilities } from '../hooks/useCustomAbilities';
 import { showAlert } from '../store/zustand/useDialogStore';
@@ -167,6 +168,8 @@ export default function DMBattlePage() {
   // Resolving the round: the modal, the DM's roll answers, the dry run and the save
   const { showResolutionModal, setShowResolutionModal, dmOverrides, setDmOverrides, isExecutingTurn, handleExecuteSimulatedTurn, turnPreview } =
     useTurnExecution({ roomId, session, activeCombatants, combatants, allPokemon, customOpponents, trainers, queuedMovesUnloaded, setActionLog });
+  // The homebrew on the field reaches the players' compendium (utils/discovery.ts)
+  useBattleDiscovery(session, activeCombatants, trainers);
 
   const turnOrderList = (session?.turn_order || [])
     .map((t: any) => combatants.find(c => c.id === t.id))

@@ -127,3 +127,15 @@ test('users: profiles are owner-only', async () => {
   await assertSucceeds(getDoc(doc(db('alice'), 'users/alice')));
   await assertFails(getDoc(doc(db('mallory'), 'users/alice')));
 });
+
+// Homebrew discovery (UI_AUDIT #17, utils/discovery.ts): the DM's battle page records what a player has seen on their
+// trainer (`discovered`), and the DM's per-entry overrides live on the campaign (`homebrew_visibility`). Players may
+// write neither, so they can't reveal homebrew the DM hasn't shown them. No rules change: both fall under the
+// existing "DM edits anything / player edits bag, PC and party only" rules; these cases pin that.
+test('homebrew discovery: only the DM records discoveries and visibility', async () => {
+  await assertSucceeds(updateDoc(doc(db('dm'), 'trainers/tAlice'), { 'discovered.hb-comet': true }));
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { 'discovered.hb-secret': true }));
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { inventory: { potion: 1 }, 'discovered.hb-secret': true }));
+  await assertSucceeds(updateDoc(doc(db('dm'), 'campaigns/c1'), { 'homebrew_visibility.hb-comet': 'listed' }));
+  await assertFails(updateDoc(doc(db('alice'), 'campaigns/c1'), { 'homebrew_visibility.hb-secret': 'listed' }));
+});

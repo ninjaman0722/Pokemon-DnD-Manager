@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
 import { useAuthStore } from '../store/zustand/useAuthStore';
@@ -32,6 +32,10 @@ import { CompendiumModerationPanel, type BannedEntry } from '../components/organ
 import { banOf, bansIn, type BanKind, type Blacklist } from '../utils/policy';
 import { useTypeOptions } from '../hooks/useTypeOptions';
 import { useHomebrewSync } from '../hooks/useHomebrewSync';
+import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
+import { playerDiscoveries, visibleToPlayer } from '../utils/discovery';
+import type { Trainer, PokemonInstance } from '../schema';
+import { isHomebrewId } from '../utils/slug';
 
 // Bans are kept per kind (utils/policy.ts): an official move and item sharing an id are banned separately
 const blockedIn = (blacklist: Blacklist, kind: BanKind, slug: string) => banOf(blacklist, kind, slug);
@@ -78,6 +82,16 @@ export default function Compendium() {
   const isDM = useMemo(() => {
     return !!(user && campaign && (campaign.dm_id === user.uid || campaign.dm_id === user.displayName || campaign.dm_id === user.email));
   }, [user, campaign]);
+
+  // Homebrew a player has discovered (TARGET Decision 3, utils/discovery.ts): their trainers' battle sightings and
+  // bags, and what their Pokémon carry; the DM's homebrew_visibility overrides it per entry. The DM sees everything.
+  const byCampaign = campaignId ? { field: 'campaign_id', operator: '==', value: campaignId } : undefined;
+  const { data: campaignTrainers } = useFirebaseCollection<Trainer>('trainers', undefined, byCampaign);
+  const { data: campaignPokemon } = useFirebaseCollection<PokemonInstance>('pokemon_instances', undefined, byCampaign);
+  const discovered = useMemo(() => playerDiscoveries(campaignTrainers.filter(t => user && t.user_id === user.uid), campaignPokemon),
+    [campaignTrainers, campaignPokemon, user]);
+  const sees = useCallback((id: string) => isDM || visibleToPlayer(id, campaign?.homebrew_visibility, discovered),
+    [isDM, campaign?.homebrew_visibility, discovered]);
 
   // Tab State
   const [activeTab, setActiveTab] = useState<CompendiumTab>('pokemon');
@@ -342,15 +356,16 @@ export default function Compendium() {
     const combined = [...customList, ...officialList.filter(o => !customList.some(c => c.slug === o.slug))];
 
     return combined
+      .filter(p => sees(p.slug)) // the species list carries homebrew ids too
       .filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase().trim()) &&
         sourceMatches(p.isCustom, sourceFilter) &&
         (typeFilter === 'All' || p.types.some((t: string) => t.toLowerCase() === typeFilter.toLowerCase())))
       .sort(bannedLast(isDM, (a, b) => (a.id || 0) - (b.id || 0)));
-  }, [pokemonList, customPokemon, blacklist, searchQuery, sourceFilter, typeFilter, isDM]);
+  }, [pokemonList, customPokemon, blacklist, searchQuery, sourceFilter, typeFilter, isDM, sees]);
 
   // Master Items processing
   const filteredItems = useMemo(() => {
-    return mergeById(customItems, itemsList, blacklist, 'items')
+    return mergeById(customItems, itemsList, blacklist, 'items').filter(i => sees(i.slug))
       .map(({ custom, ...entry }) => {
         const econ = campaign?.itemEconomics?.[entry.slug];
         return { ...entry, category: custom ? custom.category : 'official', availability: econ?.availability, cost: econ?.cost };
@@ -359,25 +374,25 @@ export default function Compendium() {
         sourceMatches(i.isCustom, sourceFilter) &&
         (categoryFilter === 'All' || i.category === categoryFilter))
       .sort(bannedLast(isDM, byName));
-  }, [itemsList, customItems, blacklist, campaign?.itemEconomics, searchQuery, sourceFilter, categoryFilter, isDM]);
+  }, [itemsList, customItems, blacklist, campaign?.itemEconomics, searchQuery, sourceFilter, categoryFilter, isDM, sees]);
 
   // Master Moves processing
   const filteredMoves = useMemo(() => {
-    return mergeById(customMoves, movesList, blacklist, 'moves')
+    return mergeById(customMoves, movesList, blacklist, 'moves').filter(m => sees(m.slug))
       .map(({ custom, ...entry }) => ({ ...entry, type: custom ? custom.type : 'Normal' }))
       .filter(m => m.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
         sourceMatches(m.isCustom, sourceFilter) &&
         (typeFilter === 'All' || m.type === typeFilter))
       .sort(bannedLast(isDM, byName));
-  }, [movesList, customMoves, blacklist, searchQuery, sourceFilter, typeFilter, isDM]);
+  }, [movesList, customMoves, blacklist, searchQuery, sourceFilter, typeFilter, isDM, sees]);
 
   // Master Abilities processing
   const filteredAbilities = useMemo(() => {
-    return mergeById(customAbilities, abilitiesList, blacklist, 'abilities')
+    return mergeById(customAbilities, abilitiesList, blacklist, 'abilities').filter(a => sees(a.slug))
       .map(({ custom: _custom, ...entry }) => entry)
       .filter(a => a.name.toLowerCase().includes(searchQuery.toLowerCase()) && sourceMatches(a.isCustom, sourceFilter))
       .sort(bannedLast(isDM, byName));
-  }, [abilitiesList, customAbilities, blacklist, searchQuery, sourceFilter, isDM]);
+  }, [abilitiesList, customAbilities, blacklist, searchQuery, sourceFilter, isDM, sees]);
 
   // Summary counts of banned elements inside the moderation list (policy maps are keyed by id)
   const bannedList = useMemo(() => {
@@ -396,6 +411,27 @@ export default function Compendium() {
     });
     return list;
   }, [campaign, blacklist]);
+
+  // What a player may see of the Environments tab and the type list (custom types are 'hb-…' ids)
+  const visibleFields = useMemo(() => ({
+    environments: (customFields.environments || []).filter(d => sees(d.id)),
+    hazards: (customFields.hazards || []).filter(d => sees(d.id)),
+    side_conditions: (customFields.side_conditions || []).filter(d => sees(d.id)),
+  }), [customFields, sees]);
+  const visibleTypes = useMemo(() => typeList.filter(t => sees(t)), [typeList, sees]);
+
+  // Every homebrew entry, for the moderation panel's visibility list
+  const homebrewEntries = useMemo(() => [
+    ...customPokemon.map((d: any) => ({ id: d.id, name: d.name, kind: 'Pokémon' })),
+    ...customItems.map((d: any) => ({ id: d.id, name: d.name, kind: 'Item' })),
+    ...customMoves.map((d: any) => ({ id: d.id, name: d.name, kind: 'Move' })),
+    ...customAbilities.map((d: any) => ({ id: d.id, name: d.name, kind: 'Ability' })),
+    ...customConditions.map((d: any) => ({ id: d.id, name: d.name, kind: 'Status' })),
+    ...(customFields.environments || []).map((d: any) => ({ id: d.id, name: d.name, kind: displayName(d.type || 'weather') })),
+    ...(customFields.hazards || []).map((d: any) => ({ id: d.id, name: d.name, kind: 'Hazard' })),
+    ...(customFields.side_conditions || []).map((d: any) => ({ id: d.id, name: d.name, kind: 'Side condition' })),
+    ...typeList.filter(isHomebrewId).map(t => ({ id: t, name: displayName(t), kind: 'Type' })),
+  ].filter(e => isHomebrewId(e.id)), [customPokemon, customItems, customMoves, customAbilities, customConditions, customFields, typeList]);
 
   const tabs: { value: CompendiumTab; label: string }[] = [
     { value: 'pokemon', label: 'Pokémon' },
@@ -443,7 +479,7 @@ export default function Compendium() {
           activeTab={activeTab} isDM={isDM} searchQuery={searchQuery} setSearchQuery={setSearchQuery}
           typeFilter={typeFilter} setTypeFilter={setTypeFilter} categoryFilter={categoryFilter} setCategoryFilter={setCategoryFilter}
           sourceFilter={sourceFilter} setSourceFilter={setSourceFilter}
-          selectedAttackType={selectedAttackType} setSelectedAttackType={setSelectedAttackType} typeList={typeList}
+          selectedAttackType={selectedAttackType} setSelectedAttackType={setSelectedAttackType} typeList={visibleTypes}
         />
 
         {/* Right Search Grid (List Column) */}
@@ -488,24 +524,24 @@ export default function Compendium() {
           )}
 
           {activeTab === 'conditions' && (
-            <CompendiumConditionsTab custom={customConditions} />
+            <CompendiumConditionsTab custom={customConditions.filter(c => sees(c.id))} />
           )}
 
           {activeTab === 'types' && (
             <CompendiumTypesTab
               selectedAttackType={selectedAttackType}
-              typeList={typeList}
+              typeList={visibleTypes}
             />
           )}
 
           {activeTab === 'weather' && (
-            <CompendiumWeatherTab custom={customFields} />
+            <CompendiumWeatherTab custom={visibleFields} />
           )}
 
           {activeTab === 'compare' && (
             <CompendiumCompareTab
               pokemonList={pokemonList.map(p => p.slug)}
-              customPokemon={customPokemon}
+              customPokemon={customPokemon.filter((cp: any) => sees(cp.id))}
               blacklist={blacklist}
               isDM={isDM}
               onSelectType={(type) => {
@@ -540,7 +576,8 @@ export default function Compendium() {
       />
 
       {isModPanelOpen && isDM && (
-        <CompendiumModerationPanel bannedList={bannedList} campaignId={campaignId} onClose={() => setIsModPanelOpen(false)} />
+        <CompendiumModerationPanel bannedList={bannedList} campaignId={campaignId} onClose={() => setIsModPanelOpen(false)}
+          homebrew={homebrewEntries} visibility={campaign?.homebrew_visibility || {}} />
       )}
 
     </div>

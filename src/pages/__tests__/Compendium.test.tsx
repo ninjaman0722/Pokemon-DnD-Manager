@@ -36,6 +36,10 @@ const mockCampaignData: any = {
   moveRestraints: {}
 };
 
+// Extra homebrew docs per kind, trainers and Pokémon of the campaign (discovery tests, UI_AUDIT #17)
+const mockExtraCustom: Record<string, any[]> = {};
+const mockCollections: Record<string, any[]> = { trainers: [], pokemon_instances: [] };
+
 // A simulated Firebase Realtime Sync trigger
 let triggerSyncUpdate: () => void = () => {};
 
@@ -74,6 +78,10 @@ beforeEach(() => {
   mockCampaignData.biomeOverrides = {};
   mockCampaignData.itemEconomics = {};
   mockCampaignData.moveRestraints = {};
+  delete mockCampaignData.homebrew_visibility;
+  for (const k of Object.keys(mockExtraCustom)) delete mockExtraCustom[k];
+  mockCollections.trainers = [];
+  mockCollections.pokemon_instances = [];
 });
 
 // Mock routing
@@ -116,6 +124,7 @@ vi.mock('../../hooks/useFirebaseSync', () => {
 // The page's live homebrew listeners (registry sync, type options) stay off Firestore here
 vi.mock('../../hooks/useHomebrewSync', () => ({ useHomebrewSync: () => ({ customWeathers: [], customTerrains: [], customRooms: [] }) }));
 vi.mock('../../hooks/useDynamicList', () => ({ useDynamicList: () => [] }));
+vi.mock('../../hooks/useFirebaseCollection', () => ({ useFirebaseCollection: (name: string) => ({ data: mockCollections[name] || [], loading: false }) }));
 
 vi.mock('../../utils/pokeApi/pokemon', () => ({
   // the type pickers' official list (useTypeOptions -> useDynamicList)
@@ -404,7 +413,11 @@ vi.mock('../../firebase/db', () => ({
     hazards: [
     { id: 'custom-hazard', name: 'Custom Hazard', description: 'Custom Hazard effect' }
   ]
-  } as Record<string, any[]>)[kind] || [])),
+  } as Record<string, any[]>)[kind] || []).concat(mockExtraCustom[kind] || [])),
+  setHomebrewVisibility: vi.fn(async (_campId: string, id: string, value: string) => {
+    mockCampaignData.homebrew_visibility = { ...(mockCampaignData.homebrew_visibility || {}), [id]: value };
+    triggerSyncUpdate();
+  }),
   updateCampaignBlacklist: vi.fn(async (campId, kind, slug, rules) => {
     if (mockDbOverrides.updateCampaignBlacklist) {
       return mockDbOverrides.updateCampaignBlacklist(campId, kind, slug, rules);
@@ -1615,6 +1628,61 @@ describe('Compendium E2E Suite', () => {
         expect(mockCampaignData.spawnRarities['pikachu']).toBe('');
       });
     });
+  });
+});
+
+// UI_AUDIT #17 / TARGET Decision 3: a player sees homebrew once discovered; the DM can list or hide each entry
+describe('Compendium homebrew discovery', () => {
+  const items = ['Star Charm', 'Comet Ball', 'Listed Orb', 'Hidden Orb', 'Unseen Orb'];
+  const setup = () => {
+    mockExtraCustom.items = [
+      { id: 'hb-charm', name: 'Star Charm', category: 'held_item' },
+      { id: 'hb-ball', name: 'Comet Ball', category: 'standard-balls' },
+      { id: 'hb-listed', name: 'Listed Orb', category: 'held_item' },
+      { id: 'hb-hidden', name: 'Hidden Orb', category: 'held_item' },
+      { id: 'hb-unseen', name: 'Unseen Orb', category: 'held_item' },
+    ];
+    // Star Charm is held by the player's Pokémon; Comet Ball (and Hidden Orb) were seen in their battle
+    mockCollections.trainers = [{ id: 't1', user_id: 'p1', campaign_id: 'camp123', inventory: {}, discovered: { 'hb-ball': true, 'hb-hidden': true } }];
+    mockCollections.pokemon_instances = [{ id: 'pk1', owner_id: 't1', campaign_id: 'camp123', held_item_id: 'hb-charm', moveset: [] }];
+    mockCampaignData.homebrew_visibility = { 'hb-listed': 'listed', 'hb-hidden': 'hidden' };
+  };
+  const openItems = async () => {
+    render(<Compendium />);
+    await screen.findByText('Bulbasaur');
+    fireEvent.click(screen.getByRole('tab', { name: /Items/i }));
+    await screen.findByText('Poke Ball');
+  };
+
+  it('a player sees discovered and listed homebrew only; official items stay', async () => {
+    setup();
+    mockUser.uid = 'p1'; mockUser.displayName = 'Player'; mockUser.email = 'p@example.com';
+    await openItems();
+    expect(items.filter(n => screen.queryByText(n))).toEqual(['Star Charm', 'Comet Ball', 'Listed Orb']);
+    expect(screen.getByText('Custom Ball')).toBeDefined(); // not a homebrew id: unaffected
+  });
+
+  it("a player doesn't see an undiscovered homebrew species, even though the species list carries it", async () => {
+    mockUser.uid = 'p1'; mockUser.displayName = 'Player'; mockUser.email = 'p@example.com';
+    // fetchPokemonListWithIds returns the campaign's species by id next to the official ones
+    mockPokeApiOverrides.fetchPokemonListWithIds = async () => [
+      { name: 'Bulbasaur', slug: 'bulbasaur', id: 1, sprite: '', types: ['grass'], isCustom: false },
+      { name: 'Astrolux', slug: 'hb-astro', id: 9000, sprite: '', types: ['normal'], isCustom: true },
+    ];
+    render(<Compendium />);
+    await screen.findByText('Bulbasaur');
+    expect(screen.queryByText('Astrolux')).toBeNull();
+  });
+
+  it('the DM sees every homebrew entry and sets its visibility from the moderation panel', async () => {
+    setup();
+    await openItems();
+    expect(items.filter(n => screen.queryByText(n))).toEqual(items);
+    fireEvent.click(screen.getByRole('button', { name: /Moderation Panel/i }));
+    const select = await screen.findByLabelText('Who sees Unseen Orb') as HTMLSelectElement;
+    expect(select.value).toBe('discovered');
+    fireEvent.change(select, { target: { value: 'listed' } });
+    await waitFor(() => expect(mockCampaignData.homebrew_visibility['hb-unseen']).toBe('listed'));
   });
 });
 
