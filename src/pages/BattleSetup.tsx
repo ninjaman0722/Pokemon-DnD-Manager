@@ -13,7 +13,7 @@ import Step4Review from '../components/organisms/BattleSetup/Step4Review';
 import { Typography } from '../components/atoms/Typography';
 import { Button } from '../components/atoms/Button';
 import { PageHeader } from '../components/molecules/PageHeader';
-import { launchResetUpdates } from '../engine/battleSetup';
+import { launchResetUpdates, setupFieldEffects } from '../engine/battleSetup';
 
 const STEPS = ['Trainers & Field', 'Player Roster', 'Opponent Roster', 'Review'];
 // Sentence case for display (SYSTEM.md §4): "Player roster".
@@ -131,6 +131,7 @@ const BattleSetup: React.FC = () => {
         opponentTrainerIds,
         customOpponents,
         fieldSettings,
+        field_effects: setupFieldEffects(fieldSettings),
         combat_active: true,
         battle_type: battleType,
         total_team_size: Math.max(playerTeamIds.length, opponentTeamIds.length + customOpponents.length),

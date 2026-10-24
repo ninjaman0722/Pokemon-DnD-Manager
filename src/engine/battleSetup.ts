@@ -160,6 +160,23 @@ export function buildCombatants(
  * At battle launch: the update that undoes a Pokémon's leftovers from its last battle (copied ability, Imposter
  * stats/types/sprite, a form change, once-per-battle rules and the engine's battle_state), or null if clean.
  */
+/**
+ * The session's starting field from Battle Setup's step 1 (DOCS/homebrew/UI_AUDIT.md #2): weather, terrain, room
+ * and each side's hazards (`true` = one layer). Only the DM page's `field_effects` is read in battle; the picks used
+ * to be saved as `fieldSettings`, which nothing reads, so every battle started clear.
+ */
+export function setupFieldEffects(settings: { weather?: string; terrain?: string; room?: string; playerHazards?: Record<string, boolean>; opponentHazards?: Record<string, boolean> }) {
+  const room = settings.room || 'None';
+  return {
+    weather: settings.weather || 'Clear',
+    terrain: settings.terrain || 'None',
+    room,
+    trickRoom: room === 'Trick Room',
+    playerHazards: { ...(settings.playerHazards || {}) },
+    opponentHazards: { ...(settings.opponentHazards || {}) },
+  };
+}
+
 export function launchResetUpdates(pkmn: Record<string, any>): Record<string, any> | null {
   // Volatile conditions (flinch, confusion, Leech Seed, Taunt...) end with the battle, and a major status starts its
   // counters afresh (sleep's length is rolled at its first move, the toxic stage is 0: PS a fresh battle)
