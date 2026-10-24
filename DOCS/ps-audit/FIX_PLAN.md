@@ -254,6 +254,8 @@ FIXED, 0 open. The untagged `- [low]` lines of moves.md Part 3: 2 FIXED (Acupres
 Revival Blessing done (git log), the four Past moves WONTFIX.
 
 ## Not in scope without Kendon
+
+- Parked idea (Kendon, 2026-10-23): per-campaign "Battle mechanics" switches that also give gimmick items their own bag pocket. See DOCS/homebrew/TARGET.md, "Deferred: battle-mechanic switches and gimmick pockets".
 Kendon's decisions (Oct 2026):
 - **Megas: YES, like the games.**
   - Each trainer gets one Mega Evolution per battle.

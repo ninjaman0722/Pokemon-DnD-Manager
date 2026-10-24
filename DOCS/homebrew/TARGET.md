@@ -356,3 +356,21 @@ These are the choices this design had to assume. The recommendation comes first 
 ## Decisions (lead, 2026-10-23, IDS_PLAN phase 6)
 7. **Forms are species rows.** An official form is PokéAPI's `pokemon` row (`raichu-alola`, `charizard-mega-x`) and its base is its species' default variety (`officialBaseOf`); a homebrew form is a Pokédex entry with `base_species_id` (an official or homebrew species, picked in the Pokémon editor's "Form of"). Megas, Primals, regional and battle forms keep the existing transformation rows and `change_form` rules; rules with "include its forms" count a form through its base link.
 8. **A ban covers exactly the species row it is set on.** Banning Raichu does not ban Raichu-Alola or a homebrew form of Raichu; each form has its own team/wild ban toggles, and the form editor says so. This keeps bans one-key-one-entry (policy keyed by id) and lets a DM allow only a regional form.
+
+## Decisions (Kendon, 2026-10-23): item filter groups
+9. **Item filter groups follow the in-game bag pockets** (`src/utils/itemGroups.ts`, one module for the compendium filter and the Item editor). Two placements were confirmed:
+   - **Z-Crystals go under Held item.** A Pokémon must hold one, like a Mega Stone, even though PokéAPI files them in its key pocket.
+   - **Resist berries (Occa etc.) go under Berry.** That is their in-game pocket, and every berry can be held.
+   - An item belongs to one group only.
+
+## Deferred (Kendon, 2026-10-23): battle-mechanic switches and gimmick pockets
+Parked for later; not being built now. The idea, recorded so it isn't lost:
+- **A "Battle mechanics" house rule per campaign** (part of Decision 5), with an on/off switch per gimmick: Mega Evolution, Z-Moves, Dynamax, general Terastallization.
+- **One switch controls everything about its gimmick:**
+  - the bag gets that gimmick's own pocket (a Mega Stones pocket and a Z-Crystals pocket, as Sun/Moon had a Z-Crystals pocket);
+  - its items show in pickers and the compendium only when it is on;
+  - its battle button (Mega Evolve) shows only when it is on;
+  - what it needs to work (a Key Stone for Megas, a Z-Ring for Z-Moves).
+- **Order:** Mega Evolution first, since it already works (it would default to on). Z-Moves, Dynamax and general Tera get a switch only once their mechanic is built. Today they are out of scope (`DOCS/ps-audit/FIX_PLAN.md`, "Not in scope without Kendon"); only the per-species gimmicks exist (Megas, Primal, Ultra Burst, Crowned forms, Ogerpon/Terapagos Tera).
+- **If Z-Moves are built:** follow Showdown (crystal → move, the Z-power table, status Z-Move effects, signature Z-Moves) under the usual PS-parity rules.
+
