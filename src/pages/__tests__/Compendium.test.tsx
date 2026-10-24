@@ -113,7 +113,13 @@ vi.mock('../../hooks/useFirebaseSync', () => {
 });
 
 // Mock API utilities
+// The page's live homebrew listeners (registry sync, type options) stay off Firestore here
+vi.mock('../../hooks/useHomebrewSync', () => ({ useHomebrewSync: () => ({ customWeathers: [], customTerrains: [], customRooms: [] }) }));
+vi.mock('../../hooks/useDynamicList', () => ({ useDynamicList: () => [] }));
+
 vi.mock('../../utils/pokeApi/pokemon', () => ({
+  // the type pickers' official list (useTypeOptions -> useDynamicList)
+  fetchTypes: vi.fn(async () => ['normal', 'fire', 'water']),
   fetchPokemonList: vi.fn(async (limit, campaignId) => {
     if (mockPokeApiOverrides.fetchPokemonList) {
       return mockPokeApiOverrides.fetchPokemonList(limit, campaignId);

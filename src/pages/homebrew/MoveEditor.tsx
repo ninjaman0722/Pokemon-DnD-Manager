@@ -9,7 +9,7 @@ import { Select } from '../../components/atoms/Select';
 import { NumberInput } from '../../components/atoms/NumberInput';
 import { Textarea } from '../../components/atoms/Textarea';
 import { useHomebrewWorkspace } from '../../hooks/useHomebrewWorkspace';
-import { slugify, titleCase } from '../../utils/slug';
+import { displayName, slugify, titleCase } from '../../utils/slug';
 import { MoveMechanics } from '../../engine/data/MoveMechanics';
 import { getPsMove } from '../../engine/psMoves';
 import { Checkbox } from '../../components/atoms/Checkbox';
@@ -249,14 +249,14 @@ export default function MoveEditor({ campaignId }: { campaignId: string }) {
               value={draft.type}
               onChange={(e) => setDraft({ ...draft, type: e.target.value })}
             >
-              {types.official.map(t => <option key={t} value={t}>{t}</option>)}
+              {types.official.map(t => <option key={t} value={t}>{displayName(t)}</option>)}
               {types.custom.length > 0 && (
                 <optgroup label="Campaign types">
-                  {types.custom.map(t => <option key={t} value={t}>{t}</option>)}
+                  {types.custom.map(t => <option key={t} value={t}>{displayName(t)}</option>)}
                 </optgroup>
               )}
               {draft.type && ![...types.official, ...types.custom].some(t => t.toLowerCase() === String(draft.type).toLowerCase()) && (
-                <option value={draft.type}>{draft.type} (missing type)</option>
+                <option value={draft.type}>{displayName(draft.type)} (missing type)</option>
               )}
             </Select>
           </div>

@@ -9,15 +9,11 @@ import { Checkbox } from '../../../../components/atoms/Checkbox';
 import { fetchPokemonList } from '../../../../utils/pokeApi/pokemon';
 import { getCachedCustomPokemonList } from '../../../../utils/pokeApi/cache';
 import { speciesLinkProblem } from '../../../../utils/speciesLinks';
-import { isHomebrewId } from '../../../../utils/slug';
+import { displayName, isHomebrewId } from '../../../../utils/slug';
 import AutocompleteInput from '../../../../components/molecules/AutocompleteInput';
 import { TypeBadge } from '../../../../components/atoms/TypeBadge';
 import { StepHeader } from './StepHeader';
-
-const POKEMON_TYPES = [
-  'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 
-  'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
-];
+import { useTypeOptions } from '../../../../hooks/useTypeOptions';
 
 // Species tags rules can test (check_species_tag: Beast Ball, homebrew abilities...): the PS pokedex tags, plus any of the DM's own
 const PS_TAGS = [
@@ -30,6 +26,7 @@ const PS_TAGS = [
 
 export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning, cloneError, campaignId }: any) {
   const [searchQuery, setSearchQuery] = useState('');
+  const typeOptions = useTypeOptions(campaignId);
   const [isTypeModalOpen, setIsTypeModalOpen] = useState(false);
   // species ids: the campaign's homebrew first, then PokéAPI's (the clone list is the official part)
   const [allSpecies, setAllSpecies] = useState<string[]>([]);
@@ -234,13 +231,13 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
 
       <Modal isOpen={isTypeModalOpen} onClose={() => setIsTypeModalOpen(false)} title="Select Type" maxWidth="md">
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-          {POKEMON_TYPES.map(type => {
-            const isSelected = pokemon.types.includes(type);
+          {typeOptions.all.map(type => {
+            const isSelected = pokemon.types.some((t: string) => t.toLowerCase() === type.toLowerCase());
             return (
               <Button
                 key={type}
                 variant="action"
-                aria-label={type}
+                aria-label={displayName(type)}
                 onClick={() => handleAddType(type)}
                 disabled={isSelected}
               >
@@ -251,7 +248,9 @@ export default function Step1Identity({ pokemon, setPokemon, onClone, isCloning,
         </div>
         <div className="mt-6 pt-4 border-t border-[var(--border-subtle)] text-center">
           <Typography component="p" className="text-meta text-[var(--text-subtle)]">
-            Custom types created in the <strong>Type editor</strong> will automatically appear here.
+            {typeOptions.custom.length > 0
+              ? <>The campaign's own types (from the <strong>Type editor</strong>) come after the official ones.</>
+              : <>Make a new type in the <strong>Type editor</strong> and it is listed here.</>}
           </Typography>
         </div>
       </Modal>

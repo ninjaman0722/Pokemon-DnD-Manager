@@ -3,9 +3,9 @@ import { Card } from '../../atoms/Card';
 import { Typography } from '../../atoms/Typography';
 import { Input } from '../../atoms/Input';
 import { Select } from '../../atoms/Select';
-import { getTypeList } from '../../../constants/compendium';
 import { TypeBadge } from '../../atoms/TypeBadge';
 import { Tabs } from '../../molecules/Tabs';
+import { displayName } from '../../../utils/slug';
 
 export type CompendiumTab = 'pokemon' | 'items' | 'moves' | 'abilities' | 'conditions' | 'types' | 'weather' | 'compare';
 export type SourceFilter = 'all' | 'official' | 'homebrew';
@@ -23,12 +23,14 @@ interface CompendiumFiltersProps {
   setSourceFilter: (s: SourceFilter) => void;
   selectedAttackType: string;
   setSelectedAttackType: (t: string) => void;
+  /** Type options: official then the campaign's own (useTypeOptions). */
+  typeList: string[];
 }
 
 /** The Compendium's left column: search and filters for the list tabs, the attack-type picker for Types, the DM note. */
 export function CompendiumFilters({
   activeTab, isDM, searchQuery, setSearchQuery, typeFilter, setTypeFilter, categoryFilter, setCategoryFilter,
-  sourceFilter, setSourceFilter, selectedAttackType, setSelectedAttackType
+  sourceFilter, setSourceFilter, selectedAttackType, setSelectedAttackType, typeList
 }: CompendiumFiltersProps) {
   const showSearch = activeTab !== 'types' && activeTab !== 'weather';
   return (
@@ -54,7 +56,7 @@ export function CompendiumFilters({
               <Typography variant="label" className="mb-1 block">Type</Typography>
               <Select aria-label="Type" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
                 <option value="All">All Types</option>
-                {getTypeList().map(t => <option key={t} value={t}>{t}</option>)}
+                {typeList.map(t => <option key={t} value={t}>{displayName(t)}</option>)}
               </Select>
             </div>
           )}
@@ -92,7 +94,7 @@ export function CompendiumFilters({
         <Card variant="panel" padding="md" className="flex flex-col gap-3">
           <Typography component="h2" className="text-card text-[var(--text-core)]">Attacking type</Typography>
           <div className="grid grid-cols-3 lg:grid-cols-2 gap-1.5" role="group" aria-label="Attacking type">
-            {getTypeList().map(t => (
+            {typeList.map(t => (
               <button
                 key={t}
                 type="button"

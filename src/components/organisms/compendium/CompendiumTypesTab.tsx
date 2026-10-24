@@ -3,6 +3,7 @@ import { Card } from '../../atoms/Card';
 import { Typography } from '../../atoms/Typography';
 import { Select } from '../../atoms/Select';
 import { getMatchups, getTypeList } from '../../../constants/compendium';
+import { displayName } from '../../../utils/slug';
 import { getTypeMultiplier } from '../../../engine/TypeDictionary';
 import { Button } from '../../atoms/Button';
 import { SectionHeader } from '../../molecules/PageHeader';
@@ -17,10 +18,13 @@ const MATCHUP_ROWS = [
 
 interface CompendiumTypesTabProps {
   selectedAttackType: string;
+  /** Type options: official then the campaign's own (useTypeOptions). */
+  typeList?: string[];
 }
 
 export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
   selectedAttackType,
+  typeList = getTypeList(),
 }) => {
   const [type1, setType1] = useState(selectedAttackType || 'Normal');
   const [type2, setType2] = useState('None');
@@ -31,8 +35,8 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
     }
   }, [selectedAttackType]);
 
-  const typeList = getTypeList();
-  const selectedTypeMatchups = useMemo(() => getMatchups(type1), [type1]);
+  // typeList changes when the campaign's types arrive (their matchups come from the synced registry)
+  const selectedTypeMatchups = useMemo(() => getMatchups(type1), [type1, typeList]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Incoming damage multiplier from each attacking type against type1 (/ type2).
   const defenderTypes = type2 && type2 !== 'None' ? [type1, type2] : [type1];
@@ -53,20 +57,20 @@ export const CompendiumTypesTab: React.FC<CompendiumTypesTabProps> = ({
         <div>
           {label('Primary type')}
           <Select aria-label="Primary type" value={type1} onChange={(e) => setType1(e.target.value)} native>
-            {typeList.map(t => <option key={t} value={t}>{t}</option>)}
+            {typeList.map(t => <option key={t} value={t}>{displayName(t)}</option>)}
           </Select>
         </div>
         <div>
           {label('Secondary type')}
           <Select aria-label="Secondary type" value={type2} onChange={(e) => setType2(e.target.value)} native>
             <option value="None">None</option>
-            {typeList.map(t => <option key={t} value={t}>{t}</option>)}
+            {typeList.map(t => <option key={t} value={t}>{displayName(t)}</option>)}
           </Select>
         </div>
       </div>
 
       <section className="flex flex-col gap-3">
-        <Typography component="h3" className="text-card text-[var(--text-core)]">Attacking as {type1}</Typography>
+        <Typography component="h3" className="text-card text-[var(--text-core)]">Attacking as {displayName(type1)}</Typography>
         {MATCHUP_ROWS.map(([text, key]) => (
           <div key={key}>
             {label(text)}

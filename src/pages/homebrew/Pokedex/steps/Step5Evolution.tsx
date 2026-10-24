@@ -14,6 +14,8 @@ import { fetchMoveList } from '../../../../utils/pokeApi/moves';
 import AutocompleteInput from '../../../../components/molecules/AutocompleteInput';
 import { FormSection } from '../../../../components/molecules/FormSection';
 import { StepHeader } from './StepHeader';
+import { useTypeOptions } from '../../../../hooks/useTypeOptions';
+import { displayName } from '../../../../utils/slug';
 
 export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any) {
   
@@ -50,10 +52,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
     if (campaignId) getCachedCustomPokemonList(campaignId).then(setCustomDocs).catch(() => setCustomDocs([]));
   }, [campaignId]);
 
-  const POKEMON_TYPES = [
-    'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 
-    'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
-  ];
+  const typeOptions = useTypeOptions(campaignId);
   
   const transforms: any[] = pokemon.transformations || [];
   const setTransforms = (list: any[]) => setPokemon({ ...pokemon, transformations: list });
@@ -232,7 +231,7 @@ export default function Step5Evolution({ pokemon, setPokemon, campaignId }: any)
                               onChange={(e: any) => updateCondition(idx, condIdx, 'value', e.target.value)}
                               className="w-full"
                             >
-                              {POKEMON_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                              {typeOptions.all.map(t => <option key={t} value={t}>{displayName(t)}</option>)}
                             </Select>
                           )}
 

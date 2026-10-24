@@ -2,6 +2,7 @@ import {
   Sun, CloudRain, Wind, Snowflake, Zap, Sparkles, Eye, ShieldAlert, AlertTriangle
 } from 'lucide-react';
 import { TypeEffectiveness, getTypeMultiplier } from '../engine/TypeDictionary';
+import { isHomebrewId } from '../utils/slug';
 
 export const STATIC_CONDITIONS = [
   { id: 'burn', name: 'Burn', abbr: 'BRN', color: 'var(--color-condition-burn)', isVolatile: false, cure: 'Medicine / Full Heal', catchModifier: -2, desc: 'Halves physical Attack damage. Deals 1/16th of maximum HP at the end of each combat round.' },
@@ -35,7 +36,8 @@ export const ENVIRONMENTS = [
 ];
 
 // Every type the engine knows (official plus any synced custom types), TitleCased for display.
-export const getTypeList = () => Object.keys(TypeEffectiveness).map(t => t.charAt(0).toUpperCase() + t.slice(1));
+// A homebrew type keeps its 'hb-…' id (show it with displayName).
+export const getTypeList = () => Object.keys(TypeEffectiveness).map(t => (isHomebrewId(t) ? t : t.charAt(0).toUpperCase() + t.slice(1)));
 
 // What one attacking type does to each single defending type, read from the engine's type chart.
 export const getMatchups = (attackType: string) => {

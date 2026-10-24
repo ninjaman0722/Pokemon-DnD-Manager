@@ -7,6 +7,7 @@ import { Input } from '../atoms/Input';
 import { Button } from '../atoms/Button';
 import { Typography } from '../atoms/Typography';
 import { useDynamicList } from '../../hooks/useDynamicList';
+import { OFFICIAL_TYPES } from '../../hooks/useTypeOptions';
 import { displayName } from '../../utils/slug';
 import { Checkbox } from '../atoms/Checkbox';
 import { Card } from '../atoms/Card';
@@ -229,7 +230,7 @@ export default function DynamicRuleBuilder({ rules, onChange, campaignId, owner 
       }
 
       case 'type_selector': {
-        let types = typeList.length > 0 ? typeList : ['Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'];
+        let types = typeList.length > 0 ? typeList : OFFICIAL_TYPES;
         if (paramDef.id === 'target_aura_type' || paramDef.id === 'move_type') {
           types = ['all', ...types];
         }

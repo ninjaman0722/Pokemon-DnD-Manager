@@ -6,6 +6,7 @@ import { Select } from '../atoms/Select';
 import { Input } from '../atoms/Input';
 import { Button } from '../atoms/Button';
 import type { StatusDuration } from '../../engine/data/statuses';
+import { displayName } from '../../utils/slug';
 
 type Length = 'none' | 'fixed' | 'rolled';
 
@@ -92,7 +93,7 @@ export const StatusDurationFields: React.FC<{ value: StatusDuration | undefined;
               <Typography variant="label">Only starts if this status could (Yawn)</Typography>
               <Select value={d.needs_status || ''} onChange={(e) => set({ needs_status: e.target.value })} aria-label="Needs status">
                 <option value="">Always</option>
-                {MAJORS.map(m => <option key={m} value={m}>{m}</option>)}
+                {MAJORS.map(m => <option key={m} value={m}>{displayName(m)}</option>)}
               </Select>
             </label>
             <label className="flex flex-col gap-1">

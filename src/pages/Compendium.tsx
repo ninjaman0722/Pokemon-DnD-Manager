@@ -30,6 +30,8 @@ import { CompendiumDetailDrawer } from '../components/organisms/compendium/Compe
 import { CompendiumFilters, type CompendiumTab, type SourceFilter } from '../components/organisms/compendium/CompendiumFilters';
 import { CompendiumModerationPanel, type BannedEntry } from '../components/organisms/compendium/CompendiumModerationPanel';
 import { banOf, bansIn, type BanKind, type Blacklist } from '../utils/policy';
+import { useTypeOptions } from '../hooks/useTypeOptions';
+import { useHomebrewSync } from '../hooks/useHomebrewSync';
 
 // Bans are kept per kind (utils/policy.ts): an official move and item sharing an id are banned separately
 const blockedIn = (blacklist: Blacklist, kind: BanKind, slug: string) => banOf(blacklist, kind, slug);
@@ -66,6 +68,9 @@ const mergeById = <C extends { id: string; name: string }>(customs: C[], officia
 export default function Compendium() {
   const [searchParams] = useSearchParams();
   const campaignId = searchParams.get('campaignId') || '';
+  // The campaign's homebrew in the engine registries (custom type matchups, balls) and every type picker's options
+  useHomebrewSync(campaignId || undefined);
+  const typeList = useTypeOptions(campaignId || undefined).all;
   const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
   // Load Campaign via Firestore listener hook
@@ -435,7 +440,7 @@ export default function Compendium() {
           activeTab={activeTab} isDM={isDM} searchQuery={searchQuery} setSearchQuery={setSearchQuery}
           typeFilter={typeFilter} setTypeFilter={setTypeFilter} categoryFilter={categoryFilter} setCategoryFilter={setCategoryFilter}
           sourceFilter={sourceFilter} setSourceFilter={setSourceFilter}
-          selectedAttackType={selectedAttackType} setSelectedAttackType={setSelectedAttackType}
+          selectedAttackType={selectedAttackType} setSelectedAttackType={setSelectedAttackType} typeList={typeList}
         />
 
         {/* Right Search Grid (List Column) */}
@@ -486,6 +491,7 @@ export default function Compendium() {
           {activeTab === 'types' && (
             <CompendiumTypesTab
               selectedAttackType={selectedAttackType}
+              typeList={typeList}
             />
           )}
 
