@@ -1,7 +1,7 @@
 import React from 'react';
 import { ItemSprite } from '../../atoms/ItemSprite';
 import { Tag } from '../../atoms/Tag';
-import { displayName } from '../../../utils/slug';
+import { itemCategoryLabel } from '../../../utils/itemGroups';
 import { BanToggles, EntryRow, MetaText } from './CompendiumEntryParts';
 
 interface ItemEntry {
@@ -40,7 +40,7 @@ export const CompendiumItemsTab: React.FC<CompendiumItemsTabProps> = ({
         onSelect={() => handleSelectEntity(i.slug, 'item')}
         icon={<ItemSprite id={i.isCustom ? 'poke-ball' : i.slug} name={i.name} size="md" />}
         meta={<>
-          <MetaText>{displayName(i.category)}</MetaText>
+          <MetaText>{itemCategoryLabel(i.category)}</MetaText>
           {i.isCustom && <Tag>Custom</Tag>}
           {i.availability && <Tag>{i.availability}</Tag>}
           {i.cost !== undefined && i.cost > 0 && <Tag className="tabular-nums">{`₽ ${i.cost}`}</Tag>}

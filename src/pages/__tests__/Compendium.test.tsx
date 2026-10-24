@@ -273,6 +273,8 @@ vi.mock('../../utils/pokeApi/pokemon', () => ({
   })
 }));
 vi.mock('../../utils/pokeApi/items', () => ({
+  // official item -> PokéAPI category (from the /item-category docs)
+  fetchItemCategoryMap: vi.fn(async () => ({ 'poke-ball': 'standard-balls', 'great-ball': 'standard-balls', 'ultra-ball': 'standard-balls', potion: 'healing', leftovers: 'held-items' })),
   fetchItemList: vi.fn(async () => {
     if (mockPokeApiOverrides.fetchItemList) {
       return mockPokeApiOverrides.fetchItemList();
@@ -1691,3 +1693,29 @@ function fightingCharToNormal(text: string | null | undefined): string {
   if (!text) return '';
   return text.replace('½', '0.5').replace('¼', '0.25');
 }
+
+// UI_AUDIT #20: a category matches official items (their PokéAPI category) and homebrew alike
+describe('Compendium item category filter', () => {
+  const pick = async (label: RegExp) => {
+    mockPokeApiOverrides.fetchItemList = async () => ['poke-ball', 'potion', 'leftovers'];
+    mockExtraCustom.items = [{ id: 'hb-charm', name: 'Star Charm', category: 'held_item' }]; // an old-style value
+    render(<Compendium />);
+    await screen.findByText('Bulbasaur');
+    fireEvent.click(screen.getByRole('tab', { name: /Items/i }));
+    await screen.findByText('Potion');
+    const select = screen.getByRole('combobox', { name: 'Category' }) as HTMLSelectElement;
+    const option = [...select.options].find(o => label.test(o.text))!;
+    fireEvent.change(select, { target: { value: option.value } });
+  };
+  const shown = (names: string[]) => names.filter(n => screen.queryByText(n));
+
+  it('Poké Ball shows the official Poké Ball and a homebrew ball, and hides a Potion', async () => {
+    await pick(/ball/i);
+    await waitFor(() => expect(shown(['Poke Ball', 'Custom Ball', 'Potion', 'Leftovers', 'Star Charm'])).toEqual(['Poke Ball', 'Custom Ball']));
+  });
+
+  it('Held item shows official held items and a homebrew item saved as the old held_item', async () => {
+    await pick(/held/i);
+    await waitFor(() => expect(shown(['Poke Ball', 'Custom Ball', 'Potion', 'Leftovers', 'Star Charm'])).toEqual(['Leftovers', 'Star Charm']));
+  });
+});

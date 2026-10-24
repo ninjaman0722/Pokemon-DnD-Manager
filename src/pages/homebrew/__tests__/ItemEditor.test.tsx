@@ -37,7 +37,7 @@ describe('ItemEditor Template', () => {
 
   it('a Poké Ball item gets catch data: the multiplier is saved as an on_catch_attempt rule (CLEANUP_PLAN 3.10)', async () => {
     const { container } = render(<ItemEditor campaignId="camp123" />);
-    fireEvent.change(container.querySelector('select')!, { target: { value: 'standard-balls' } });
+    fireEvent.change(container.querySelector('select')!, { target: { value: 'ball' } }); // the Poké Ball group saves 'standard-balls'
     const mult = screen.getByLabelText('Catch rate multiplier');
     fireEvent.change(mult, { target: { value: '3' } });
     fireEvent.blur(mult);

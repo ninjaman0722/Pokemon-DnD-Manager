@@ -6,7 +6,8 @@ import { useFirebaseSync } from '../hooks/useFirebaseSync';
 import { getCustomList, updateCampaignBlacklist, updateCampaignSpawnRarity, updateCampaignItemEconomics, updateCampaignBiomeOverride, updateCampaignMoveRestraint } from '../firebase/db';
 import { fetchPokemonListWithIds, fetchPokemonData, fetchAbilityData } from '../utils/pokeApi/pokemon';
 import { fetchSpeciesAndEvolutionChain } from '../utils/pokeApi/evolution';
-import { fetchItemList, fetchItemData } from '../utils/pokeApi/items';
+import { fetchItemList, fetchItemData, fetchItemCategoryMap } from '../utils/pokeApi/items';
+import { itemGroupOf } from '../utils/itemGroups';
 import { fetchMoveList, fetchMoveData } from '../utils/pokeApi/moves';
 import { Typography } from '../components/atoms/Typography';
 import { Button } from '../components/atoms/Button';
@@ -121,6 +122,7 @@ export default function Compendium() {
   const [pokemonList, setPokemonList] = useState<any[]>([]);
   const [customPokemon, setCustomPokemon] = useState<any[]>([]);
   const [itemsList, setItemsList] = useState<string[]>([]);
+  const [itemCategories, setItemCategories] = useState<Record<string, string>>({});
   const [customItems, setCustomItems] = useState<any[]>([]);
   const [movesList, setMovesList] = useState<string[]>([]);
   const [customMoves, setCustomMoves] = useState<any[]>([]);
@@ -155,6 +157,7 @@ export default function Compendium() {
 
         const items = await fetchItemList(2000, campaignId);
         setItemsList(items);
+        fetchItemCategoryMap().then(setItemCategories);
 
         const moves = await fetchMoveList(1000, campaignId);
         setMovesList(moves);
@@ -368,13 +371,14 @@ export default function Compendium() {
     return mergeById(customItems, itemsList, blacklist, 'items').filter(i => sees(i.slug))
       .map(({ custom, ...entry }) => {
         const econ = campaign?.itemEconomics?.[entry.slug];
-        return { ...entry, category: custom ? custom.category : 'official', availability: econ?.availability, cost: econ?.cost };
+        // official items carry their PokéAPI category; a homebrew doc (or an override that sets one) its own
+        return { ...entry, category: custom?.category || itemCategories[entry.slug] || '', availability: econ?.availability, cost: econ?.cost };
       })
       .filter(i => i.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
         sourceMatches(i.isCustom, sourceFilter) &&
-        (categoryFilter === 'All' || i.category === categoryFilter))
+        (categoryFilter === 'All' || itemGroupOf(i.category)?.id === categoryFilter))
       .sort(bannedLast(isDM, byName));
-  }, [itemsList, customItems, blacklist, campaign?.itemEconomics, searchQuery, sourceFilter, categoryFilter, isDM, sees]);
+  }, [itemsList, itemCategories, customItems, blacklist, campaign?.itemEconomics, searchQuery, sourceFilter, categoryFilter, isDM, sees]);
 
   // Master Moves processing
   const filteredMoves = useMemo(() => {

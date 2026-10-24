@@ -6,6 +6,7 @@ import { Select } from '../../atoms/Select';
 import { TypeBadge } from '../../atoms/TypeBadge';
 import { Tabs } from '../../molecules/Tabs';
 import { displayName } from '../../../utils/slug';
+import { ITEM_GROUPS } from '../../../utils/itemGroups';
 
 export type CompendiumTab = 'pokemon' | 'items' | 'moves' | 'abilities' | 'conditions' | 'types' | 'weather' | 'compare';
 export type SourceFilter = 'all' | 'official' | 'homebrew';
@@ -66,12 +67,7 @@ export function CompendiumFilters({
               <Typography variant="label" className="mb-1 block">Category</Typography>
               <Select aria-label="Category" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
                 <option value="All">All Categories</option>
-                <option value="held_item">Held Item</option>
-                <option value="healing">Medicine (Healing)</option>
-                <option value="status-cures">Medicine (Status Cure)</option>
-                <option value="standard-balls">Pokéball</option>
-                <option value="berries">Berry</option>
-                <option value="key-items">Key Item</option>
+                {ITEM_GROUPS.map(g => <option key={g.id} value={g.id}>{g.label}</option>)}
               </Select>
             </div>
           )}

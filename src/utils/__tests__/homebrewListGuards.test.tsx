@@ -6,6 +6,7 @@ import { join, relative } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { TypeBadge } from '../../components/atoms/TypeBadge';
 import { rememberLabels } from '../slug';
+import { ITEM_GROUPS } from '../itemGroups';
 
 const SRC = join(__dirname, '..', '..');
 const sources = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
@@ -21,6 +22,16 @@ describe('one source per kind', () => {
     const typeArray = /['"]normal['"]\s*,\s*['"]fire['"]\s*,\s*['"]water['"]/i;
     const offenders = files.filter((f) => typeArray.test(f.text)).map((f) => f.path);
     expect(offenders).toEqual(['hooks/useTypeOptions.ts']);
+  });
+
+  it('item categories are offered only from utils/itemGroups.ts (ITEM_GROUPS), never as a hand-written option list', () => {
+    // two option values (`value="…"` / `value: '…'`) that are item categories or old homebrew values = a second list
+    const known = new Set([...ITEM_GROUPS.flatMap((g) => g.categories), 'held_item', 'berries', 'key-items']);
+    const optionValue = /value\s*[:=]\s*\{?\s*['"]([\w-]+)['"]/g;
+    const offenders = files.filter((f) => f.path !== 'utils/itemGroups.ts')
+      .filter((f) => new Set([...f.text.matchAll(optionValue)].map((m) => m[1]).filter((v) => known.has(v))).size >= 2)
+      .map((f) => f.path);
+    expect(offenders).toEqual([]);
   });
 
   it('no picker says custom entries "automatically appear" (it must be true or not said)', () => {

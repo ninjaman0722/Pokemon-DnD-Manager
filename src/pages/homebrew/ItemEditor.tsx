@@ -9,20 +9,13 @@ import { ItemSprite } from '../../components/atoms/ItemSprite';
 import { FormSection, FieldGroup } from '../../components/molecules/FormSection';
 import { BallCatchFields } from '../../components/molecules/BallCatchFields';
 import { useHomebrewWorkspace } from '../../hooks/useHomebrewWorkspace';
-import { slugify, titleCase } from '../../utils/slug';
+import { slugify, titleCase, displayName } from '../../utils/slug';
 import { ItemMechanics } from '../../engine/data/items';
 import { getPsItem } from '../../engine/psMoves';
 import { NumberInput } from '../../components/atoms/NumberInput';
 import { Checkbox } from '../../components/atoms/Checkbox';
+import { ITEM_GROUPS, itemGroupOf, itemCategoryLabel } from '../../utils/itemGroups';
 
-const CATEGORIES = [
-  { value: 'held_item', label: 'Held Item (Combat)' },
-  { value: 'healing', label: 'Medicine (Healing)' },
-  { value: 'status-cures', label: 'Medicine (Status Cure)' },
-  { value: 'standard-balls', label: 'Pokéball' },
-  { value: 'berries', label: 'Berry' },
-  { value: 'key-items', label: 'Key Item / Narrative' }
-];
 
 const STAT_TARGETS = [
   { value: 'none', label: 'None' },
@@ -36,7 +29,7 @@ const STAT_TARGETS = [
 const BLANK_ITEM = {
   id: '',
   name: 'New Custom Item',
-  category: 'held_item',
+  category: ITEM_GROUPS[0].categories[0],
   sprite_url: '',
   effect_text: '',
   modifiers: { stat_target: 'none', multiplier: 1 },
@@ -55,7 +48,7 @@ const BASE_IDS = Object.keys(ItemMechanics);
 const normalizeItem = (raw: any): ItemDraft => ({
   id: raw.id || '',
   name: raw.name || '',
-  category: raw.category || 'held_item',
+  category: raw.category || ITEM_GROUPS[0].categories[0],
   sprite_url: raw.sprite_url || '',
   effect_text: raw.effect_text || '',
   modifiers: raw.modifiers || { stat_target: 'none', multiplier: 1 },
@@ -95,7 +88,7 @@ const FLAGS: { key: 'is_berry' | 'cannot_be_removed' | 'evolution_item'; label: 
 const itemFromApi = (data: any, slug: string) => ({
   id: data.name,
   name: titleCase(data.name),
-  category: data.category?.name || 'held_item',
+  category: data.category?.name || ITEM_GROUPS[0].categories[0],
   sprite_url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${data.name}.png`,
   effect_text: data.effect_entries?.find((e: any) => e.language.name === 'en')?.short_effect || "",
   ...officialBattleData(data.name),
@@ -125,7 +118,7 @@ export default function ItemEditor({ campaignId }: { campaignId: string }) {
       ws={ws}
       blankId={BLANK_ITEM.id}
       baseIds={BASE_IDS}
-      customSubtitle={(i) => i.category}
+      customSubtitle={(i) => itemCategoryLabel(i.category)}
       sidebarExtra={
         <FieldGroup title="Bag integration">
           <Typography component="p" className="text-body text-[var(--text-subtle)]">
@@ -159,13 +152,16 @@ export default function ItemEditor({ campaignId }: { campaignId: string }) {
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex-1">
                 <Typography variant="label" className="mb-1 block">Category / Bag Pocket</Typography>
+                {/* A group keeps the item's own category (Choice Band stays 'choice'); picking a group saves its first */}
                 <Select
-                  value={draft.category}
-                  onChange={(e) => setDraft({ ...draft, category: e.target.value })}
+                  value={itemGroupOf(draft.category)?.id ?? draft.category}
+                  onChange={(e) => {
+                    const group = ITEM_GROUPS.find(g => g.id === e.target.value);
+                    setDraft({ ...draft, category: group ? group.categories[0] : e.target.value });
+                  }}
                 >
-                  {CATEGORIES.map(cat => (
-                    <option key={cat.value} value={cat.value}>{cat.label}</option>
-                  ))}
+                  {ITEM_GROUPS.map(g => <option key={g.id} value={g.id}>{g.label}</option>)}
+                  {!itemGroupOf(draft.category) && <option value={draft.category}>{displayName(draft.category)}</option>}
                 </Select>
               </div>
               <div className="flex-1">
@@ -193,7 +189,7 @@ export default function ItemEditor({ campaignId }: { campaignId: string }) {
       </FormSection>
 
       {/* Poké Ball catch data (on_catch_attempt rules; catching stays the d20 roll) */}
-      {(draft.category === 'standard-balls' || draft.triggers.some((r: any) => r.event?.id === 'on_catch_attempt')) && (
+      {(itemGroupOf(draft.category)?.id === 'ball' || draft.triggers.some((r: any) => r.event?.id === 'on_catch_attempt')) && (
         <FormSection title="Poké Ball catch data">
           <BallCatchFields triggers={draft.triggers} onChange={(triggers) => setDraft({ ...draft, triggers })} />
         </FormSection>

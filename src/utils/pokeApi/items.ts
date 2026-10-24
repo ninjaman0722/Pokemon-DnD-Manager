@@ -77,11 +77,23 @@ export const fetchItemCategories = async () => {
       const catData = await fetchCached(c.url);
       return {
         name: catData.name,
-        pocket: catData.pocket.name
+        pocket: catData.pocket.name,
+        items: (catData.items || []).map((i: { name: string }) => i.name) as string[]
       };
     }));
   } catch (error) {
     console.error("Error fetching item categories:", error);
     return [];
   }
+};
+
+// Official item id -> its PokéAPI category, from the /item-category docs (each lists its items); built once
+let itemCategoryMap: Promise<Record<string, string>> | undefined;
+export const fetchItemCategoryMap = (): Promise<Record<string, string>> => {
+  itemCategoryMap ??= fetchItemCategories().then(cats => {
+    const map: Record<string, string> = Object.fromEntries(cats.flatMap(c => c.items.map(item => [item, c.name])));
+    if (!cats.length) itemCategoryMap = undefined; // failed fetch: try again next time
+    return map;
+  });
+  return itemCategoryMap;
 };
