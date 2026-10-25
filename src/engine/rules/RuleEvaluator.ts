@@ -32,7 +32,7 @@ import { MOVES_ACTIONS } from './actions/moves';
 import { STATS_ACTIONS } from './actions/stats';
 import { STATUS_ACTIONS } from './actions/status';
 import { TrainerSkillMechanics } from '../data/skills';
-import { abilityLabel, berryScaledParams, checkDynamicProperty, doesAttackerBypassAbilities, formatAbilityName, getHolderPassives, getPassiveActionParameters, isAbilityBypassedFor, isBreakableAbility, isCombatantLevitating } from '../CombatantProperties';
+import { abilityLabel, berryScaledParams, checkDynamicProperty, doesAttackerBypassAbilities, formatAbilityName, getHolderPassives, getPassiveActionParameters, isAbilityBypassedFor, isAbilitySuppressed, isBreakableAbility, isCombatantLevitating } from '../CombatantProperties';
 import { evaluateStatStageReduction, isImmuneToStatus } from '../immunity';
 import { adjustedThreshold, evaluateAllConditions } from './conditions';
 import { applyFormChange } from '../formChange';
@@ -445,7 +445,10 @@ export function broadcastBattleEvent(
   // Majesty...: PS sim/battle.ts suppressingAbility needs an activeMove)
   const duringMove = eventName === 'on_before_move_execution' || eventName === 'on_attack_hit';
   for (const combatant of engine.combatants) {
-    const ignored = duringMove && isAbilityBypassedFor(combatant, { battleEngine: engine, attacker: eventContext.attacker });
+    // A suppressed ability does nothing (PS pokemon.ignoringAbility: Neutralizing Gas, Gastro Acid), switch-ins included
+    // (neutralizinggas.onSwitchInPriority 2 starts it before Intimidate's onStart)
+    const ignored = isAbilitySuppressed(combatant, { battleEngine: engine }) ||
+      (duringMove && isAbilityBypassedFor(combatant, { battleEngine: engine, attacker: eventContext.attacker }));
     for (const rule of ownedRules(combatant, ignored)) {
       if (rule.event?.id !== eventName || !ownsEventRule(rule, combatant, eventName, fullContext)) continue;
       if (!checkEventParameters(rule.event, fullContext, combatant)) continue;

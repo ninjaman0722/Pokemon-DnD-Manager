@@ -12,7 +12,8 @@ const moves: Record<string, any> = {
   Splash: mv('Splash', 'normal', 'status', 0, null), Tackle: mv('Tackle', 'normal', 'physical', 40),
   'Knock Off': mv('Knock Off', 'dark', 'physical', 65), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90),
   Fly: mv('Fly', 'flying', 'physical', 90, 95), 'Solar Beam': mv('Solar Beam', 'grass', 'special', 120),
-  'U-turn': mv('U-turn', 'bug', 'physical', 70), 'Baton Pass': mv('Baton Pass', 'normal', 'status', 0, null),
+  'U-turn': mv('U-turn', 'bug', 'physical', 70), 'Close Combat': mv('Close Combat', 'fighting', 'physical', 120),
+  'Shell Smash': mv('Shell Smash', 'normal', 'status', 0, null), 'Draco Meteor': mv('Draco Meteor', 'dragon', 'special', 130, 90), 'Baton Pass': mv('Baton Pass', 'normal', 'status', 0, null),
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -157,3 +158,27 @@ describe('G1: pivots switch out right after their action (PS sim/battle.ts runAc
     expect([t.ids, 200 - t.get('b').current_hp, t.get('a').current_hp]).toEqual([['b', 'f'], 28, 200]);
   });
 });
+
+describe('G7: Neutralizing Gas stops an entering Intimidate (PS data/abilities.ts neutralizinggas, onSwitchInPriority 2; pokemon.ignoringAbility)', () => {
+  /** a (player) and f (opponent) enter together (turns_on_field unset); f's Intimidate vs a's ability */
+  const leads = (aExtra: Record<string, any>) => {
+    const a = mon('a', 'player', { turns_on_field: undefined, ...aExtra }), f = mon('f', 'opponent', { ability_id: 'intimidate', turns_on_field: undefined });
+    const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'], queued_actions: {} }, {});
+    return res.updatedCombatants!.find((c: any) => c.id === 'a');
+  };
+  it('official: both leads enter; the Gas holder\'s Attack is unchanged (test/sim/abilities/neutralizinggas.js); without Gas, -1', () => {
+    expect(leads({ ability_id: 'neutralizing-gas' }).stat_stages.attack || 0).toBe(0);
+    expect(leads({}).stat_stages.attack).toBe(-1);
+  });
+  it('official: the Gas holder is already out and an Intimidate Pokémon switches in: still nothing', () => {
+    const a = mon('a', 'player', { ability_id: 'neutralizing-gas' }), f = mon('f', 'opponent'), g = mon('g', 'opponent', { ability_id: 'intimidate' });
+    const res = resolveTurn([a, f], [a, f, g], { active_pokemon_ids: ['a', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Splash', targetIds: ['a'] }, f: { pokemonId: 'f', type: 'SWITCH', newPokemonId: 'g' } } }, {});
+    expect(res.updatedCombatants!.find((c: any) => c.id === 'a').stat_stages.attack || 0).toBe(0);
+  });
+  it('homebrew: a custom ability with suppress_field_abilities does the same', () => {
+    const custom_ability = { name: 'Smog Cloud', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'suppress_field_abilities', parameters: {} }] }] };
+    expect(leads({ ability_id: 'smog-cloud', custom_ability }).stat_stages.attack || 0).toBe(0);
+  });
+});
+
