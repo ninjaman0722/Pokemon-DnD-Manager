@@ -10,7 +10,12 @@ export function restUpdates(p: PokemonInstance, kind: 'full' | 'short') {
   const maxHp = p.max_hp || 100;
   const moves: Record<string, any> = (p as any).moves_details || {};
   const moves_details = Object.fromEntries(
-    Object.entries(moves).map(([key, m]) => [key, m ? { ...m, current_pp: m.max_pp || 15 } : m]),
+    // PP back to the move's max (the engine reads `pp`: OUTSIDE.md 3.4); unknown max: dropped, so it loads full
+    Object.entries(moves).map(([key, m]) => {
+      if (!m) return [key, m];
+      const { current_pp: _old, pp: _pp, ...rest } = m;
+      return [key, Number(m.max_pp) > 0 ? { ...rest, pp: Number(m.max_pp) } : rest];
+    }),
   );
   return kind === 'full'
     ? { current_hp: maxHp, status_conditions: [], moves_details, stat_stages: { ...CLEAR_STAGES } }

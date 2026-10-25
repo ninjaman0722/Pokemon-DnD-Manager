@@ -3,7 +3,7 @@ import { restUpdates } from '../rest';
 
 const mon = () => ({
   id: 'p1', max_hp: 40, current_hp: 10, status_conditions: ['burn'],
-  moves_details: { tackle: { current_pp: 1, max_pp: 35 }, growl: { current_pp: 0 } },
+  moves_details: { tackle: { pp: 1, max_pp: 35 }, growl: { pp: 0 } },
 }) as any;
 
 describe('restUpdates', () => {
@@ -11,7 +11,8 @@ describe('restUpdates', () => {
     const u = restUpdates(mon(), 'full');
     expect(u.current_hp).toBe(40);
     expect(u.status_conditions).toEqual([]);
-    expect(u.moves_details).toEqual({ tackle: { current_pp: 35, max_pp: 35 }, growl: { current_pp: 15 } });
+    // the engine reads `pp` (OUTSIDE.md 3.4); with no known max the PP is dropped and loads full
+    expect(u.moves_details).toEqual({ tackle: { pp: 35, max_pp: 35 }, growl: {} });
   });
 
   it('short rest heals half max HP, capped, and keeps status', () => {
@@ -24,6 +25,6 @@ describe('restUpdates', () => {
   it('does not mutate the Pokémon it reads from', () => {
     const p = mon();
     restUpdates(p, 'full');
-    expect(p.moves_details.tackle.current_pp).toBe(1);
+    expect(p.moves_details.tackle.pp).toBe(1);
   });
 });

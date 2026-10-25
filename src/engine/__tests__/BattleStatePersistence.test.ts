@@ -97,4 +97,40 @@ describe('battle_state: engine state persists between turns and is cleared at la
     expect(Object.keys(stored[1].battle_state).sort()).toEqual(['shell_cracked', 'times_attacked', 'turns_on_field']);
     expect(Object.keys(stored[0].battle_state).some(k => ['current_hp', 'stat_stages', 'status_conditions', 'side', 'moves_details'].includes(k))).toBe(false);
   });
+
+  // Bulbapedia "Held item" (Mechanics): "Prior to Generation IX, single-use held items used outside of battle facilities
+  // and link battles were consumed permanently. In Generation IX, this only applies to Berries." (OUTSIDE.md 7.1)
+  it('a Berry the holder ate stays eaten after the battle; a used-up non-Berry (Focus Sash) comes back at launch', () => {
+    const stored = [mon('a'), mon('t', { held_item_id: 'sitrus-berry', current_hp: 110 })];
+    const { turn } = battle(stored);
+    turn(); // Tackle: 28 damage -> 82/200, below half: Sitrus Berry is eaten
+    expect(stored[1].held_item_id).toBeNull();
+    const reset = launchResetUpdates(stored[1]) || {};
+    expect({ ...stored[1], ...reset }.held_item_id).toBeNull();
+
+    const sash = { ...mon('s', { held_item_id: 'focus-sash' }), battle_state: { held_item_id: null, held_item_consumed: true, last_item: 'focus-sash' } };
+    const after = { ...sash, ...launchResetUpdates(sash) };
+    expect(after.held_item_id).toBe('focus-sash');
+  });
+
+  it('a Berry knocked off (not eaten) comes back after the battle', () => {
+    const stored = [mon('t', { held_item_id: 'sitrus-berry' })];
+    const knocked = { ...stored[0], held_item_id: null, item_lost: true };
+    const updates = turnUpdates({ hpUpdates: {}, statusUpdates: {}, statStageUpdates: {}, updatedCombatants: [knocked] }, stored).t;
+    expect(updates.held_item_id).toBeUndefined();
+    expect(updates.battle_state.held_item_id).toBeNull(); // only for this battle
+  });
+
+  // Bulbapedia "Power point": "PP can be fully restored by healing one's Pokémon at a Pokémon Center" (OUTSIDE.md 3.4)
+  it('PP spent in one battle is still spent in the next; two Pokémon with the same move keep their own PP', () => {
+    const loaded = { Tackle: { ...moves.Tackle, pp: 35, max_pp: 35 } };
+    const a = mon('a', { moves_details: { Tackle: { name: 'Tackle', pp: 30, max_pp: 35 } } });
+    const b = mon('b');
+    const [ca, cb] = buildCombatants({ playerTeamIds: ['a'], opponentTeamIds: ['b'] }, [a, b], [], [], loaded);
+    expect(ca.moves_details!.Tackle.pp).toBe(30);
+    expect(cb.moves_details!.Tackle.pp).toBe(35);
+    ca.moves_details!.Tackle.pp = 29;
+    expect(cb.moves_details!.Tackle.pp).toBe(35);
+    expect(loaded.Tackle.pp).toBe(35);
+  });
 });

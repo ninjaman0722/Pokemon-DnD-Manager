@@ -5,7 +5,7 @@ import { isMajorStatus, moveHasFlag, statusId, statusRules, unmimic, logName } f
 import { idList } from './rules/ruleBasics';
 import { evaluateAllConditions } from './rules/conditions';
 import { evaluateFormula } from './rules/formula';
-import { getPsMove, toPsId, withShowdownData } from './psMoves';
+import { getPsMove, isBerryItem, toPsId, withShowdownData } from './psMoves';
 import { checkDynamicProperty, lockingStatus } from './CombatantProperties';
 import { revertForm } from './formChange';
 import { hasKeyStone } from './transformations';
@@ -71,7 +71,14 @@ export function turnUpdates(result: { hpUpdates: Record<string, number>; statusU
       illusion_active: c.illusion_active !== undefined ? c.illusion_active : null,
       just_switched_in: c.just_switched_in !== undefined ? c.just_switched_in : null
     };
-    const battle_state = battleStateOf(c, stored.find(p => p.id === c.id), ['current_hp', 'status_conditions', 'stat_stages', ...Object.keys(saved)]);
+    const storedMon = stored.find(p => p.id === c.id);
+    // A Berry the holder ate stays eaten after the battle; other used-up items come back (Bulbapedia "Held item":
+    // "Prior to Generation IX, single-use held items ... were consumed permanently. In Generation IX, this only applies
+    // to Berries"). Knocked off or stolen Berries are not eaten, so they come back too (OUTSIDE.md 7.1).
+    const ateOwnBerry = !!storedMon?.held_item_id && isBerryItem(storedMon.held_item_id) && c.ate_berry && !c.held_item_id
+      && c.last_item === storedMon.held_item_id;
+    if (ateOwnBerry) (saved as Record<string, any>).held_item_id = null;
+    const battle_state = battleStateOf(c, storedMon, ['current_hp', 'status_conditions', 'stat_stages', ...Object.keys(saved)]);
     add(c.id, { ...saved, battle_state });
   }
   return updatesById;
@@ -142,8 +149,16 @@ export function buildCombatants(
 
     const battleMoves = battleMovesOf(p);
     const moves_details: Record<string, any> = battleMoves ? { ...battleMoves } : {};
+    // PP lasts until restored (Bulbapedia "Power point": "PP can be fully restored by healing one's Pokémon at a
+    // Pokémon Center"): the saved PP (turnUpdates writes moves_details) is laid over the loaded move data, on a copy,
+    // so two Pokémon that know the same move never share one PP count (OUTSIDE.md 3.4)
     if (!battleMoves) (p.moveset || []).forEach(m => {
-      if (m && movesDetails[m]) moves_details[m] = movesDetails[m];
+      if (!m || !movesDetails[m]) return;
+      const savedPp = Number((p as any).moves_details?.[m]?.pp);
+      const max = Number(movesDetails[m].max_pp ?? movesDetails[m].pp);
+      moves_details[m] = Number.isFinite(savedPp) && (p as any).moves_details[m].pp !== null
+        ? { ...movesDetails[m], pp: Number.isFinite(max) && max > 0 ? Math.max(0, Math.min(savedPp, max)) : savedPp }
+        : { ...movesDetails[m] };
     });
 
     const customAbility = (p.ability_id && customAbilities.find((a: any) => a.id === p.ability_id)) || null;

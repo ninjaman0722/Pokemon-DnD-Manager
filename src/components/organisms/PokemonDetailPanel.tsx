@@ -122,7 +122,7 @@ export const PokemonDetailPanel: React.FC<PokemonDetailPanelProps> = ({ pokemon,
           <Label className="mb-2">Moves</Label>
           <div className="flex flex-col gap-2">
             {(pokemon.moveset || []).filter(Boolean).map((m, i) => (
-              <MoveRow key={`${m}-${i}`} moveId={m} moveData={moveData[m!]} currentPp={details[m!]?.current_pp} />
+              <MoveRow key={`${m}-${i}`} moveId={m} moveData={moveData[m!]} currentPp={details[m!]?.pp} />
             ))}
             {(pokemon.moveset || []).filter(Boolean).length === 0 && <MoveRow moveId={null} />}
           </div>
