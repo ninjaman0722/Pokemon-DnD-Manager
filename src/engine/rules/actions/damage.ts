@@ -62,6 +62,9 @@ export const DAMAGE_ACTIONS: Record<string, ActionHandler> = {
         result.badges.push(fillLog(params.log_text, { '[name]': nameOf(t), '[amount]': String(amount), '[ability]': abName || 'Ability' }));
       } else if (modified.source) {
         result.badges.push(`💥 ${nameOf(t)} took ${amount} damage from its ${kind}! (${modified.source})`);
+      } else if (context.effect_source) {
+        // a residual from the weather, a status or an item names that, not the holder's ability
+        result.badges.push(`💥 ${nameOf(t)} took ${amount} damage from ${context.effect_source}!`);
       } else if (userName && abName) {
         result.badges.push(`💥 ${nameOf(t)} took ${amount} damage from ${userName}'s ${abName}!`);
       } else {

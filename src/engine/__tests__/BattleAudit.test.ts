@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn, resolveReplacementEntries } from '../TurnResolver';
 import { MoveMechanics } from '../data/MoveMechanics';
+import { StatusMechanics } from '../data/statuses';
 import { isOfficialSpecies } from '../officialSpecies';
 import { applyFormChange, suffixedSpecies } from '../formChange';
 import { formChangeTargets } from '../formTargets';
@@ -339,5 +340,23 @@ describe('G13: form changes land on real PokéAPI species rows (PS data/abilitie
     const c: any = { species_id: 'hb-abc', base_stats: {}, types: ['normal'] };
     applyFormChange(c, { suffix: '-angry' });
     expect(c.species_id).toBe('hb-abc-angry');
+  });
+});
+
+describe('G15: residual damage is logged with its own source, not the holder\'s ability', () => {
+  it('official: sandstorm chip names the sandstorm, not Speed Boost; poison names the poison', () => {
+    const sand = turn('Splash', { ability_id: 'speed-boost', types: ['water'] }, {}, { field_effects: { weather: 'Sandstorm', weather_turns: 5 } });
+    const line = sand.logs.find(l => /a took 12 damage/.test(l));
+    expect(line).toBeDefined();
+    expect(line).not.toMatch(/Speed Boost/);
+    const psn = turn('Splash', { status_conditions: [{ type: 'Poisoned' }] });
+    expect(psn.logs.find(l => /a took 25 damage/.test(l))).not.toMatch(/None/);
+  });
+  it('homebrew: a custom status with an end-of-turn deal_damage names the status', () => {
+    StatusMechanics['smoggy'] = [{ event: { id: 'on_turn_end', parameters: {} }, conditions: [],
+      actions: [{ id: 'deal_damage', parameters: { target: 'self', damage_type: 'Flat HP', amount: '10' } }] }] as any;
+    const r = turn('Splash', { status_conditions: [{ type: 'Smoggy', is_volatile: true }], ability_id: 'speed-boost' });
+    delete StatusMechanics['smoggy'];
+    expect(r.logs.find(l => /a took 10 damage/.test(l))).toMatch(/smoggy/i);
   });
 });

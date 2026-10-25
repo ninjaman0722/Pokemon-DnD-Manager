@@ -5,7 +5,7 @@ import { TrainerSkillMechanics } from '../data/skills';
 import { type TurnState } from './turnState';
 import { abilityLabel, doesCombatantSuppressWeather, formatAbilityName, heldItemRules, isAbilitySuppressed, resolveCustomAbilityLog } from '../CombatantProperties';
 import { applyRuleUpdates, maintainStrongWeather, runEatBerryRules, tickFieldEffect } from './TurnShared';
-import { engineContextOf, statusDuration, statusId, statusRules } from '../rules/ruleHelpers';
+import { engineContextOf, logName as entityLabel, statusDuration, statusId, statusRules } from '../rules/ruleHelpers';
 import { evaluateAllConditions } from '../rules/conditions';
 import { executeMoveAction } from './TurnMoveExecutor';
 import { getAbilityTriggers, getItemTriggers } from '../rules/triggers';
@@ -118,7 +118,7 @@ export function runResiduals(t: TurnState, runUpdate: () => void): ResidualResul
     // Item rules, one slot per rule (Leftovers 5.4, Black Sludge 5.4, Flame / Toxic Orb 28.3...)
     // under Magic Room the item does nothing (PS sim/pokemon.ts ignoringItem: pseudoWeather magicroom)
     for (const rule of turnEndRules(heldItemRules(c, { session }))) {
-      addResidual(residualOrderOf('item', c.held_item_id, rule), c, () => runFor(c, [rule]));
+      addResidual(residualOrderOf('item', c.held_item_id, rule), c, () => runFor(c, [rule], { effect_source: `its ${entityLabel(String(c.held_item_id || 'item'))}` }));
     }
 
     // Trainer skills / perks
@@ -130,7 +130,7 @@ export function runResiduals(t: TurnState, runUpdate: () => void): ResidualResul
 
     // The weather's damage (PS onFieldResidualOrder 1: eachEvent('Weather'))
     for (const rule of turnEndRules(effectiveWeather !== 'clear' ? WeatherMechanics[effectiveWeather] : undefined)) {
-      addResidual(residualOrderOf('weather', 'any', rule), c, () => runFor(c, [rule]));
+      addResidual(residualOrderOf('weather', 'any', rule), c, () => runFor(c, [rule], { effect_source: `the ${session.field_effects?.weather || effectiveWeather}` }));
     }
 
     // The terrain's effect (Grassy Terrain heal: PS onResidualOrder 5, sub 2)
@@ -202,7 +202,7 @@ export function runResiduals(t: TurnState, runUpdate: () => void): ResidualResul
         // turns_active counts its end-of-turn ticks ([status.turns_active]: the toxic stage, PS tox.onResidual stage++)
         if (c.current_hp > 0) cond.turns_active = (cond.turns_active || 0) + 1;
         if (rules.length > 0 && c.current_hp > 0) {
-          runFor(c, rules, { statusEntry: cond, actionDetails: { turnsActive: cond.turns_active || 0 } });
+          runFor(c, rules, { statusEntry: cond, actionDetails: { turnsActive: cond.turns_active || 0 }, effect_source: `its ${String(cond.type).toLowerCase()}` });
         }
       });
     }
