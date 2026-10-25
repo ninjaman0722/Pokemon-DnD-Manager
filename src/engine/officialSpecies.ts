@@ -45,6 +45,9 @@ export const pokemonSlug = (name: string): string => (isOfficialSpecies(name) ? 
 /** The National Dex number of an official species id ('raichu-alola' -> 26); undefined for homebrew. */
 export const dexNumberOf = (id: unknown): number | undefined => BY_SLUG.get(key(id))?.dex;
 
+/** PokéAPI's pokemon number of an official species id ('raichu-alola' -> 10100): its sprite file. */
+export const pokemonIdOf = (id: unknown): number | undefined => BY_SLUG.get(key(id))?.pokemonId;
+
 /** PokéAPI's types of an official species id. */
 export const officialTypesOf = (id: unknown): string[] => BY_SLUG.get(key(id))?.types || [];
 

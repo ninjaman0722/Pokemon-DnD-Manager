@@ -2,7 +2,8 @@
 
 import { fetchCached, getCachedCustomPokemonList } from './cache';
 import { fetchSpeciesData } from './pokemon';
-import { dexNumberOf, pokemonSlug, pokeApiSpeciesKey, speciesIdOfNumber } from '../../engine/officialSpecies';
+import { dexNumberOf, officialSpeciesId, pokemonIdOf, pokemonSlug, pokeApiSpeciesKey, speciesIdOfNumber } from '../../engine/officialSpecies';
+import { evolutionPathsOf, pathFitsForm, type EvoCondition } from '../evolutionRules';
 
 /** Shapes one evolution-tree node (`isBase`: the species itself rather than a regional variant or a form). */
 type EvoNodeOf = (id: string | undefined, rawName: string, isBase: boolean, method: string | null, methodType: string | null) => any;
@@ -236,62 +237,42 @@ export const fetchEvolutionOptions = async (speciesIdOrName: string, campaignId?
     const targetNode = findNode(currentNode, speciesData.name);
     if (!targetNode || !targetNode.evolves_to || targetNode.evolves_to.length === 0) return [];
 
-    const evolutions = await Promise.all(targetNode.evolves_to.map(async (evolution: any) => {
-      const speciesName = evolution.species.name;
-      const speciesId = evolution.species.url.split('/').filter(Boolean).pop();
-
-      const speciesInfo = await fetchSpeciesData(speciesId);
-
-      const details = evolution.evolution_details.map((d: any) => {
-        const conds: any[] = [];
-        if (d.trigger?.name) conds.push({ type: 'trigger', value: d.trigger.name.replace(/-/g, ' ') });
-        if (d.min_level) conds.push({ type: 'min_level', value: d.min_level });
-        if (d.item?.name) conds.push({ type: 'item', value: d.item.name.replace(/-/g, ' ') });
-        if (d.held_item?.name) conds.push({ type: 'held_item', value: d.held_item.name.replace(/-/g, ' ') });
-        if (d.time_of_day) conds.push({ type: 'time_of_day', value: d.time_of_day });
-        if (d.known_move?.name) conds.push({ type: 'known_move', value: d.known_move.name.replace(/-/g, ' ') });
-        if (d.known_move_type?.name) conds.push({ type: 'known_move_type', value: d.known_move_type.name });
-        if (d.location?.name) conds.push({ type: 'location', value: d.location.name.replace(/-/g, ' ') });
-        if (d.min_happiness) conds.push({ type: 'min_happiness', value: d.min_happiness });
-        if (d.min_beauty) conds.push({ type: 'min_beauty', value: d.min_beauty });
-        if (d.min_affection) conds.push({ type: 'min_affection', value: d.min_affection });
-        if (d.needs_overworld_rain) conds.push({ type: 'needs_overworld_rain', value: true });
-        if (d.party_species?.name) conds.push({ type: 'party_species', value: d.party_species.name.replace(/-/g, ' ') });
-        if (d.party_type?.name) conds.push({ type: 'party_type', value: d.party_type.name });
-        if (d.relative_physical_stats !== null && d.relative_physical_stats !== undefined) {
-          conds.push({ type: 'relative_physical_stats', value: d.relative_physical_stats });
-        }
-        if (d.turn_upside_down) conds.push({ type: 'turn_upside_down', value: true });
-        if (d.trade_species?.name) conds.push({ type: 'trade_species', value: d.trade_species.name.replace(/-/g, ' ') });
-        if (d.gender === 1) conds.push({ type: 'gender', value: 'Female' });
-        if (d.gender === 2) conds.push({ type: 'gender', value: 'Male' });
-
-        return conds;
+    // Only the rows for this Pokémon's form (Alolan Vulpix: the Ice Stone row), each into its own form (Ninetales-Alola);
+    // a row with no required form is the default form's (OUTSIDE.md 4.2). One option per form it can become.
+    const ownId = officialSpeciesId(speciesIdOrName) ?? speciesIdOrName;
+    const defaultForm = speciesIdOfNumber(speciesData.id) ?? speciesData.name;
+    const evolutions = (await Promise.all(targetNode.evolves_to.map(async (evolution: any) => {
+      const speciesNumber = evolution.species.url.split('/').filter(Boolean).pop();
+      const speciesInfo = await fetchSpeciesData(speciesNumber);
+      // the species' default variety ('lycanroc' -> 'lycanroc-midday') when a row names no form
+      const defaultInto = speciesIdOfNumber(speciesNumber) ?? evolution.species.name;
+      const paths = evolutionPathsOf(evolution.evolution_details || []).filter(path => pathFitsForm(path, ownId, defaultForm));
+      const byForm = new Map<string, EvoCondition[][]>();
+      for (const path of paths) {
+        const into = path.into ?? defaultInto;
+        byForm.set(into, [...(byForm.get(into) || []), path.conditions]);
+      }
+      return [...byForm].map(([evolvedId, conditions]) => {
+        const pokemonId = pokemonIdOf(evolvedId) ?? speciesNumber;
+        const sprite = (dir: string) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${dir}${pokemonId}.png`;
+        const gendered = !!speciesInfo?.has_gender_differences && pokemonId === Number(speciesNumber);
+        return {
+          species: evolvedId,
+          species_id: evolvedId,
+          dex_number: dexNumberOf(evolvedId),
+          sprite_url: sprite(''),
+          sprites: {
+            front_default: sprite(''),
+            front_shiny: sprite('shiny/'),
+            front_female: gendered ? sprite('female/') : sprite(''),
+            front_shiny_female: gendered ? sprite('shiny/female/') : sprite('shiny/'),
+          },
+          gender_rate: speciesInfo?.gender_rate ?? -1,
+          has_gender_differences: speciesInfo?.has_gender_differences ?? false,
+          conditions
+        };
       });
-
-      const defaultSprite = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${speciesId}.png`;
-      const shinySprite = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${speciesId}.png`;
-      const femaleSprite = speciesInfo?.has_gender_differences ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/female/${speciesId}.png` : defaultSprite;
-      const shinyFemaleSprite = speciesInfo?.has_gender_differences ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/female/${speciesId}.png` : shinySprite;
-
-      // the species' default variety ('lycanroc' -> 'lycanroc-midday') is the species id an evolved Pokémon gets
-      const evolvedId = speciesIdOfNumber(speciesId) ?? speciesName;
-      return {
-        species: evolvedId,
-        species_id: evolvedId,
-        dex_number: dexNumberOf(evolvedId),
-        sprite_url: defaultSprite,
-        sprites: {
-          front_default: defaultSprite,
-          front_shiny: shinySprite,
-          front_female: femaleSprite,
-          front_shiny_female: shinyFemaleSprite,
-        },
-        gender_rate: speciesInfo?.gender_rate ?? -1,
-        has_gender_differences: speciesInfo?.has_gender_differences ?? false,
-        conditions: details
-      };
-    }));
+    }))).flat();
 
     return evolutions;
   } catch (error) {

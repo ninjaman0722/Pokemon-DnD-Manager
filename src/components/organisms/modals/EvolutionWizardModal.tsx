@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Loader2, Info, CheckCircle } from 'lucide-react';
+import { Loader2, Info, CheckCircle, HelpCircle } from 'lucide-react';
 import type { PokemonInstance } from '../../../schema';
 import { fetchEvolutionOptions } from '../../../utils/pokeApi/evolution';
 import { fetchPokemonData } from '../../../utils/pokeApi/pokemon';
@@ -10,6 +10,8 @@ import { Button } from '../../atoms/Button';
 import { Card } from '../../atoms/Card';
 import { showAlert } from '../../../store/zustand/useDialogStore';
 import { displayName } from '../../../utils/slug';
+import { Checkbox } from '../../atoms/Checkbox';
+import { evaluatePath, sameAbilitySlot } from '../../../utils/evolutionRules';
 
 interface EvolutionWizardModalProps {
   pokemon: PokemonInstance;
@@ -20,22 +22,21 @@ interface EvolutionWizardModalProps {
   onEvolve: (evolvedData: Partial<PokemonInstance>) => void;
   gender: 'Male' | 'Female' | 'Genderless';
   isShiny: boolean;
+  /** Only the DM ticks requirements the table checks (a trade, a location...); players see "Ask your DM". */
+  isDM?: boolean;
 }
 
-/** The evolved species' ability in the same slot as the current one (slot = index in available_abilities). */
-function sameAbilitySlot(pokemon: Partial<PokemonInstance>, evolved: { ability_id?: string; available_abilities?: { name: string }[] }): string {
-  const slot = (pokemon.available_abilities || []).findIndex((a: any) => a?.name === pokemon.ability_id);
-  return (slot >= 0 && evolved.available_abilities?.[slot]?.name) || evolved.ability_id || '';
-}
-
-const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, timeOfDay, weather, isOpen, onClose, onEvolve, gender, isShiny }) => {
+const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, timeOfDay, weather, isOpen, onClose, onEvolve, gender, isShiny, isDM = true }) => {
   const [options, setOptions] = useState<any[]>([]);
+  // The DM's ticks on requirements the table checks, per option and path ('<species>:<path>:<row>')
+  const [confirmed, setConfirmed] = useState<Record<string, boolean>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [evolvingTo, setEvolvingTo] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       setIsLoading(true);
+      setConfirmed({});
       fetchEvolutionOptions(pokemon.species_id, pokemon.campaign_id).then(opts => {
         setOptions(opts);
         setIsLoading(false);
@@ -92,60 +93,17 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
 
   const petName = displayName(pokemon.nickname || pokemon.name);
 
-  // Requirement text, sentence case (SYSTEM.md §4); slugs through displayName
-  const renderConditionText = (c: any) => {
-    const v = typeof c.value === 'string' ? displayName(c.value) : c.value;
-    switch (c.type) {
-      case 'trigger': return `Trigger: ${v}`;
-      case 'min_level': return `Level ${v} or higher`;
-      case 'item': return `Use ${v}`;
-      case 'held_item': return `Holding ${v}`;
-      case 'time_of_day': return `Time of day: ${v}`;
-      case 'known_move': return `Knows ${v}`;
-      case 'known_move_type': return `Knows a ${v}-type move`;
-      case 'location': return `Location: ${v}`;
-      case 'min_happiness': return `Friendship ${v} or higher`;
-      case 'min_beauty': return `Beauty ${v} or higher`;
-      case 'min_affection': return `Affection ${v} or higher`;
-      case 'needs_overworld_rain': return 'Raining';
-      case 'party_species': return `${v} in the party`;
-      case 'party_type': return `A ${v}-type in the party`;
-      case 'relative_physical_stats':
-        return c.value === 1 ? 'Attack > Defense' : c.value === -1 ? 'Attack < Defense' : 'Attack = Defense';
-      case 'turn_upside_down': return 'Turn the device upside down';
-      case 'trade_species': return `Trade for ${v}`;
-      case 'gender': return `Gender: ${v}`;
-      default: return 'Unknown condition';
-    }
-  };
-
-  const evaluateConditionSet = (conds: any[]) => {
-    for (const c of conds) {
-      if (c.type === 'location') return false;
-      if (c.type === 'min_level' && pokemon.level < c.value) return false;
-      if (c.type === 'item' && !pokemon.used_items?.includes(c.value.replace(/\s/g, '-'))) return false;
-      if (c.type === 'held_item' && pokemon.held_item_id !== c.value.replace(/\s/g, '-')) return false;
-      if (c.type === 'min_happiness' && (pokemon.friendship || 0) < c.value) return false;
-      if (c.type === 'known_move') {
-        const moveKey = c.value.replace(/\s/g, '-');
-        if (!pokemon.moveset.includes(moveKey) && !pokemon.learned_moves?.includes(moveKey)) return false;
-      }
-      if (c.type === 'gender' && pokemon.gender !== c.value) return false;
-      if (c.type === 'time_of_day' && timeOfDay !== c.value) return false;
-      if (c.type === 'needs_overworld_rain' && weather !== 'rain') return false;
-    }
-    return true;
-  };
-
+  // Requirements, one shared check (utils/evolutionRules.ts, also EditPokemonModal's Evolve button): met, unmet, or
+  // one the DM confirms (OUTSIDE.md 4.1). A path is offered when nothing is unmet; it can evolve once the DM ticks the rest.
+  const ctx = { pokemon, timeOfDay, weather };
   const validOptions = options.map((opt) => {
-    const evaluatedConditionSets = opt.conditions
-      .filter((condSet: any[]) => !condSet.some((c: any) => c.type === 'location' || c.type === 'min_affection'))
-      .map((condSet: any[]) => ({
-        condSet: condSet.filter((c: any) => c.type !== 'trigger'),
-        met: evaluateConditionSet(condSet)
-      }));
-    const canEvolve = evaluatedConditionSets.length > 0 && evaluatedConditionSets.some((st: any) => st.met);
-    return { ...opt, evaluatedConditionSets, canEvolve };
+    const evaluatedConditionSets = (opt.conditions || []).map((conditions: any[], pathIdx: number) => {
+      const path = evaluatePath({ conditions }, ctx);
+      const key = (rowIdx: number) => `${opt.species}:${pathIdx}:${rowIdx}`;
+      const ready = path.possible && path.rows.every((r, i) => r.state !== 'dm' || confirmed[key(i)]);
+      return { ...path, key, ready };
+    }).filter((set: any) => set.possible);
+    return { ...opt, evaluatedConditionSets, canEvolve: evaluatedConditionSets.length > 0, ready: evaluatedConditionSets.some((st: any) => st.ready) };
   }).filter(opt => opt.canEvolve);
 
   const emptyNote = (title: string, text: string) => (
@@ -202,13 +160,30 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
                         {opt.evaluatedConditionSets.length > 1 ? `Path ${setIdx + 1}` : 'Requirements'}
                       </Typography>
                       <ul className="flex flex-col gap-1">
-                        {set.condSet.map((c: any, cIdx: number) => (
+                        {set.rows.map((c: any, cIdx: number) => (
                           <li key={cIdx} className="flex items-start gap-2">
-                            <CheckCircle size={16} className="shrink-0 mt-0.5 text-[var(--color-success)]" aria-hidden />
-                            <Typography component="span" className="text-body text-[var(--text-core)]">{renderConditionText(c)}</Typography>
+                            {c.state === 'dm' ? (
+                              isDM ? (
+                                <label className="flex items-center gap-1 min-h-11 cursor-pointer -my-3">
+                                  <Checkbox checked={!!confirmed[set.key(cIdx)]} inputProps={{ 'aria-label': `DM confirms: ${c.text}` }}
+                                    onChange={(e) => setConfirmed(prev => ({ ...prev, [set.key(cIdx)]: e.target.checked }))} />
+                                  <Typography component="span" className="text-body text-[var(--text-core)]">{c.text}</Typography>
+                                </label>
+                              ) : (
+                                <>
+                                  <HelpCircle size={16} className="shrink-0 mt-0.5 text-[var(--text-subtle)]" aria-hidden />
+                                  <Typography component="span" className="text-body text-[var(--text-core)]">{c.text} (ask your DM)</Typography>
+                                </>
+                              )
+                            ) : (
+                              <>
+                                <CheckCircle size={16} className="shrink-0 mt-0.5 text-[var(--color-success)]" aria-hidden />
+                                <Typography component="span" className="text-body text-[var(--text-core)]">{c.text}</Typography>
+                              </>
+                            )}
                           </li>
                         ))}
-                        {set.condSet.length === 0 && (
+                        {set.rows.length === 0 && (
                           <li><Typography component="span" className="text-body text-[var(--text-subtle)]">No requirements</Typography></li>
                         )}
                       </ul>
@@ -219,7 +194,7 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
                     fullWidth
                     variant="primary"
                     onClick={() => handleEvolve(opt.species)}
-                    disabled={evolvingTo !== null}
+                    disabled={evolvingTo !== null || !opt.ready}
                     className="mt-auto"
                   >
                     {evolvingTo === opt.species ? (

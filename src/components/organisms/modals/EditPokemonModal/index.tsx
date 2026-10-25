@@ -1,4 +1,5 @@
 import { isBagItem } from '../../../../engine/bagItems';
+import { evaluatePath } from '../../../../utils/evolutionRules';
 import React, { useState, useEffect, useRef } from 'react';
 import { Save } from 'lucide-react';
 import type { PokemonInstance, Trainer } from '../../../../schema';
@@ -114,31 +115,10 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
       return;
     }
 
-    let anyValid = false;
-    for (const opt of evolutionOptions) {
-      const evaluatedConditionSets = opt.conditions
-        .filter((condSet: any[]) => !condSet.some((c: any) => c.type === 'location' || c.type === 'min_affection'))
-        .map((condSet: any[]) => {
-          const validSet = condSet.filter((c: any) => c.type !== 'trigger');
-          // evaluate
-          for (const c of validSet) {
-            if (c.type === 'min_level' && level < c.value) return false;
-            if (c.type === 'item' && !pokemon.used_items?.includes(c.value.replace(/\s/g, '-'))) return false;
-            if (c.type === 'held_item' && heldItem !== c.value.replace(/\s/g, '-')) return false;
-            if (c.type === 'min_happiness' && (friendship || 0) < c.value) return false;
-            if (c.type === 'known_move' && !moveset.includes(c.value.replace(/\s/g, '-')) && !learnedMoves?.includes(c.value.replace(/\s/g, '-'))) return false;
-            if (c.type === 'gender' && gender !== c.value) return false;
-            if (c.type === 'time_of_day' && timeOfDay !== c.value) return false;
-            if (c.type === 'needs_overworld_rain' && weather !== 'rain') return false;
-          }
-          return true;
-        });
-
-      if (evaluatedConditionSets.some((met: boolean) => met)) {
-        anyValid = true;
-        break;
-      }
-    }
+    // The same requirement check as the Evolve wizard (utils/evolutionRules.ts): an option whose path has no unmet
+    // requirement (ones the DM confirms, such as a trade, still count as possible)
+    const ctx = { pokemon: { ...pokemon, level, held_item_id: heldItem, friendship, moveset, learned_moves: learnedMoves, gender }, timeOfDay, weather };
+    const anyValid = evolutionOptions.some(opt => (opt.conditions || []).some((conditions: any[]) => evaluatePath({ conditions }, ctx).possible));
     setCanEvolve(anyValid);
   }, [evolutionOptions, level, heldItem, friendship, moveset, learnedMoves, gender, timeOfDay, weather, pokemon.used_items]);
 
@@ -295,6 +275,7 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
         weather={weather}
         isOpen={isEvolutionWizardOpen}
         onClose={() => setIsEvolutionWizardOpen(false)}
+        isDM={!isPlayerView}
         onEvolve={handleEvolve}
         gender={gender as 'Male' | 'Female' | 'Genderless'}
         isShiny={isShiny}

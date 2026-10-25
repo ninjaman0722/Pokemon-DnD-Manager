@@ -16,7 +16,9 @@ const StatusConditionSchema = z.object({
 
 const AbilitySchema = z.object({
   name: z.string(),
-  is_hidden: z.boolean()
+  is_hidden: z.boolean(),
+  /** PokéAPI's ability slot: 1, 2, or 3 (hidden). Evolution keeps it (EvolutionWizardModal sameAbilitySlot). */
+  slot: z.number().optional()
 });
 
 const PokemonInstanceSchema = z.object({

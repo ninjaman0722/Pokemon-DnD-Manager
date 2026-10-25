@@ -321,9 +321,11 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
       console.warn("Could not fetch natures");
     }
 
+    // PokéAPI's slot (1, 2, 3 = hidden) travels with each ability: evolution keeps the slot (OUTSIDE.md 8.1)
     const available_abilities = data.abilities.map((a: any) => ({
       name: a.ability.name,
-      is_hidden: a.is_hidden
+      is_hidden: a.is_hidden,
+      ...(Number(a.slot) > 0 ? { slot: Number(a.slot) } : {})
     }));
 
     return {

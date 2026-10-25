@@ -132,10 +132,26 @@ describe('EvolutionWizardModal', () => {
     (fetchPokemonData as any).mockResolvedValue({ species_id: 'raichu', name: 'raichu', sprite_url: '', sprites: {}, types: ['Electric'],
       base_stats: { hp: 60 }, ability_id: 'static', height: 8, weight: 30, max_hp: 100,
       available_abilities: [{ name: 'static', is_hidden: false }, { name: 'lightning-rod', is_hidden: true }] });
-    const hidden = { ...dummyPokemon, ability_id: 'lightning-rod', available_abilities: [{ name: 'static' }, { name: 'lightning-rod' }] };
+    const hidden = { ...dummyPokemon, ability_id: 'lightning-rod', available_abilities: [{ name: 'static', is_hidden: false }, { name: 'lightning-rod', is_hidden: true }] };
     render(<EvolutionWizardModal isOpen={true} onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={hidden} timeOfDay="day" weather="clear" gender="Male" isShiny={false} />);
     fireEvent.click(await screen.findByRole('button', { name: /Evolve into/i }));
     await waitFor(() => expect(onEvolveMock).toHaveBeenCalled());
     expect(onEvolveMock.mock.calls[0][0]).toMatchObject({ weight: 30, height: 8, max_hp: 100, current_hp: 100, ability_id: 'lightning-rod' });
+  });
+
+  it('a trade evolution shows "Traded" for the DM to tick; Evolve waits for it, and players are told to ask the DM (OUTSIDE.md 4.1)', async () => {
+    (fetchEvolutionOptions as any).mockResolvedValue([{ species: 'machamp', species_id: 'machamp', sprite_url: '', gender_rate: 2, has_gender_differences: false,
+      conditions: [[{ type: 'trigger', value: 'trade' }]] }]);
+    const machoke = { ...dummyPokemon, species_id: 'machoke', name: 'machoke', nickname: 'machoke' };
+    const { unmount } = render(<EvolutionWizardModal isOpen onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={machoke} timeOfDay="day" weather="clear" gender="Male" isShiny={false} />);
+    const button = await screen.findByRole('button', { name: /Evolve into Machamp/ });
+    expect(screen.queryByText('No requirements')).toBeNull();
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText('DM confirms: Traded'));
+    expect((button as HTMLButtonElement).disabled).toBe(false);
+    unmount();
+    render(<EvolutionWizardModal isOpen isDM={false} onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={machoke} timeOfDay="day" weather="clear" gender="Male" isShiny={false} />);
+    expect(await screen.findByText('Traded (ask your DM)')).toBeDefined();
+    expect((screen.getByRole('button', { name: /Evolve into Machamp/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
