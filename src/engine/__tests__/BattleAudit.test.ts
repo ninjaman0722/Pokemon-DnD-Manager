@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { MoveMechanics } from '../data/MoveMechanics';
-import { disabledMoveReason } from '../battleSetup';
+import { disabledMoveReason, getTargetOptions } from '../battleSetup';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100, extra: Record<string, any> = {}) =>
@@ -13,7 +13,7 @@ const moves: Record<string, any> = {
   'Knock Off': mv('Knock Off', 'dark', 'physical', 65), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90),
   Fly: mv('Fly', 'flying', 'physical', 90, 95), 'Solar Beam': mv('Solar Beam', 'grass', 'special', 120),
   'U-turn': mv('U-turn', 'bug', 'physical', 70), 'Close Combat': mv('Close Combat', 'fighting', 'physical', 120),
-  'Shell Smash': mv('Shell Smash', 'normal', 'status', 0, null), 'Draco Meteor': mv('Draco Meteor', 'dragon', 'special', 130, 90), 'Baton Pass': mv('Baton Pass', 'normal', 'status', 0, null),
+  'Pollen Puff': mv('Pollen Puff', 'bug', 'special', 90), 'Shell Smash': mv('Shell Smash', 'normal', 'status', 0, null), 'Draco Meteor': mv('Draco Meteor', 'dragon', 'special', 130, 90), 'Baton Pass': mv('Baton Pass', 'normal', 'status', 0, null),
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -202,5 +202,21 @@ describe('G8: White Herb undoes the holder\'s own drops (PS data/items.ts whiteh
       conditions: [{ id: 'check_stat_stage', parameters: { target: 'self', stat: 'any', operator: 'Less Than', stage: 0 } }],
       actions: [{ id: 'restore_lowered_stats', parameters: { target: 'self' } }] }] } };
     expect(turn('Close Combat', charm).a.stat_stages.defense || 0).toBe(0);
+  });
+});
+
+describe('G12: a single-target move can be aimed at the ally (PS target normal / any: data/moves.ts healpulse, pollenpuff)', () => {
+  const field = [mon('a', 'player'), mon('b', 'player'), mon('f', 'opponent'), mon('g', 'opponent')];
+  it('official: getTargetOptions(selected-pokemon) lists the foes first, then the ally, never the user', () => {
+    expect(getTargetOptions('selected-pokemon', field[0], field).potentialIds).toEqual(['f', 'g', 'b']);
+  });
+  it('official: Pollen Puff on the ally heals floor(200 / 2) = 100 and deals no damage (pollenpuff.onTryHit / onHit)', () => {
+    const b = { ...field[1], current_hp: 80 };
+    const res = resolveTurn([field[0], b, field[2], field[3]], [field[0], b, field[2], field[3]], { active_pokemon_ids: ['a', 'b', 'f', 'g'],
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Pollen Puff', targetIds: ['b'] } } }, {});
+    expect(res.updatedCombatants!.find((c: any) => c.id === 'b').current_hp).toBe(180);
+  });
+  it('homebrew: a custom selected-pokemon move can pick the ally too', () => {
+    expect(getTargetOptions('selected-pokemon', field[1], field).potentialIds).toContain('a');
   });
 });

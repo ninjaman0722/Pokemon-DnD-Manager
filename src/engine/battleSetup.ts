@@ -252,6 +252,11 @@ export function getTargetOptions(targetType: string, attacker: { id: string; sid
   let potentialIds = opponents;
   let initialSelected: string[] = [];
   switch (targetType) {
+    // PS target 'normal' / 'any' (PokéAPI selected-pokemon): any other Pokémon, the user's ally included (Heal Pulse,
+    // Pollen Puff, Instruct, Decorate, Skill Swap on the partner); foes are listed first
+    case 'selected-pokemon':
+      potentialIds = [...opponents, ...allies.filter(id => id !== attacker.id)];
+      break;
     case 'user-or-ally':
       potentialIds = allies;
       break;

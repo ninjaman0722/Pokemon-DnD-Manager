@@ -74,8 +74,8 @@ describe('getTargetOptions', () => {
   const faintedFoe = mon('down', { side: 'opponent', current_hp: 0 });
   const active = [attacker, ally, foe, faintedFoe];
 
-  it('offers only conscious opponents on the field for single-target moves', () => {
-    expect(getTargetOptions('selected-pokemon', attacker, active)).toEqual({ selfOrField: false, potentialIds: ['foe'], initialSelected: [] });
+  it('offers conscious opponents, then the ally, for single-target moves (PS target normal / any; BATTLE.md G12)', () => {
+    expect(getTargetOptions('selected-pokemon', attacker, active)).toEqual({ selfOrField: false, potentialIds: ['foe', 'ally'], initialSelected: [] });
   });
 
   it('pre-selects everyone a spread move hits', () => {
