@@ -98,6 +98,7 @@ describe('pokemonUtils', () => {
 
     it('allows using Revive on fainted Pokemon to restore 50% HP', () => {
       mockPokemon.current_hp = 0;
+      mockPokemon.status_conditions = [{ type: 'Burned', turns_active: 0 }] as any;
       const result = applyPokemonItemEffect(mockPokemon, mockInventory, 'revive', mockInventory.revive);
       expect(result.pokemonUpdates?.current_hp).toBe(50);
       expect(result.pokemonUpdates?.status_conditions).toEqual([]);
@@ -126,6 +127,35 @@ describe('pokemonUtils', () => {
       const patchItem = { id: 'ability-patch', name: 'Ability Patch', category: 'other', effect_text: 'Swaps to hidden ability' };
       const result = applyPokemonItemEffect(mockPokemon, {}, 'ability-patch', patchItem);
       expect(result.pokemonUpdates?.ability_id).toBe('Lightning Rod');
+    });
+
+    // OUTSIDE.md 6.1: the bag runs the items' on_bag_use rules (data/items.ts, Gen 7+ values), the same data as in battle
+    it('heals by the item data, not the name: Super Potion 60, Hyper Potion 120, Fresh Water 30', () => {
+      mockPokemon.current_hp = 10; mockPokemon.max_hp = 200;
+      const use = (id: string) => applyPokemonItemEffect(mockPokemon, { [id]: { id, name: id, quantity: 1, category: 'healing', effect_text: 'Restores 20 HP', sprite_url: '' } }, id, { id, name: id, category: 'healing', effect_text: 'Restores 20 HP' });
+      expect(use('super-potion').pokemonUpdates?.current_hp).toBe(70);
+      expect(use('hyper-potion').pokemonUpdates?.current_hp).toBe(130);
+      expect(use('fresh-water').pokemonUpdates?.current_hp).toBe(40);
+    });
+
+    it('Max Ether, PP Max and Super Repel never heal HP; an item with no rules is kept ("It won\'t have any effect")', () => {
+      mockPokemon.current_hp = 10; mockPokemon.max_hp = 200;
+      for (const id of ['max-ether', 'pp-max', 'super-repel']) {
+        const inv = { [id]: { id, name: id.replace('-', ' '), quantity: 1, category: 'other', effect_text: '', sprite_url: '' } };
+        const res = applyPokemonItemEffect(mockPokemon, inv, id, inv[id]);
+        expect(res.pokemonUpdates?.current_hp).toBeUndefined();
+        expect(res.inventoryUpdates).toBeUndefined();
+      }
+    });
+
+    it('Ether restores PP out of battle; Antidote on a sleeping Pokémon has no effect and is kept', () => {
+      (mockPokemon as any).moves_details = { thunderbolt: { name: 'thunderbolt', pp: 3, max_pp: 15 } };
+      const ether = applyPokemonItemEffect(mockPokemon, {}, 'ether', { name: 'Ether', category: 'pp-recovery', effect_text: '' }, 'thunderbolt');
+      expect((ether.pokemonUpdates as any)?.moves_details?.thunderbolt.pp).toBe(13);
+      mockPokemon.status_conditions = [{ type: 'Asleep', turns_active: 0 }] as any;
+      const antidote = applyPokemonItemEffect(mockPokemon, mockInventory, 'antidote', mockInventory.antidote);
+      expect(antidote.error?.title).toBe('No Effect');
+      expect(antidote.inventoryUpdates).toBeUndefined();
     });
   });
 

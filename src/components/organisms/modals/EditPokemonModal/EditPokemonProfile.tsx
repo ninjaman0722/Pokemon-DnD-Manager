@@ -8,7 +8,6 @@ import { Select } from '../../../atoms/Select';
 import { NumberInput } from '../../../atoms/NumberInput';
 import { Card } from '../../../atoms/Card';
 import { Button } from '../../../atoms/Button';
-import { showAlert } from '../../../../store/zustand/useDialogStore';
 import { Slider } from '../../../atoms/Slider';
 import AutocompleteInput from '../../../molecules/AutocompleteInput';
 import { PokeballSelect } from '../../../molecules/PokeballSelect';
@@ -20,6 +19,7 @@ import { ItemSprite } from '../../../atoms/ItemSprite';
 import { statusTagProps } from '../../../../utils/statusTag';
 import { displayName, pokemonName } from '../../../../utils/slug';
 import { useStatusOptions } from '../../../../hooks/useStatusOptions';
+import { applyBagItemOutOfBattle } from '../../../../engine/bagItems';
 
 interface EditPokemonProfileProps {
   pokemon: PokemonInstance;
@@ -75,9 +75,7 @@ const StatusSelect: React.FC<{
     onChange={(e) => {
       const val = e.target.value;
       if (val.startsWith('item:')) {
-        const [, itemKey, newStatus] = val.split(':');
-        onChange(newStatus);
-        onUseItem(itemKey);
+        onUseItem(val.split(':')[1]);
       } else if (allowManual) {
         onChange(val);
       }
@@ -89,7 +87,7 @@ const StatusSelect: React.FC<{
     {cures.length > 0 && (
       <optgroup label="Use a bag item">
         {cures.map(item => (
-          <option key={item.id} value={`item:${item.id}:None`}>Use {item.name} (Heal)</option>
+          <option key={item.id} value={`item:${item.id}`}>Use {displayName(item.name)}</option>
         ))}
       </optgroup>
     )}
@@ -113,45 +111,27 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
   const hpColor = currentHp < currentStats.hp * 0.2 ? 'text-[var(--color-hp-low)]' : currentHp < currentStats.hp * 0.5 ? 'text-[var(--color-hp-med)]' : 'text-[var(--color-hp-high)]';
   const hpBg = currentHp < currentStats.hp * 0.2 ? 'var(--color-hp-low)' : currentHp < currentStats.hp * 0.5 ? 'var(--color-hp-med)' : 'var(--color-hp-high)';
 
-  // Healing items from the bag (unchanged rules: revives only on a fainted Pokémon, the rest only on a conscious one)
+  // Bag items run their on_bag_use rules, the same data as in battle (engine/bagItems.ts; OUTSIDE.md 6.1). The HP list
+  // offers the items that would change HP right now (revives only when fainted), the status list only the items that
+  // cure the current status (an Antidote doesn't cure sleep: OUTSIDE.md 6.2).
+  const sheet = { ...pokemon, current_hp: currentHp, max_hp: currentStats.hp, status_conditions: status && status !== 'None' ? [{ type: status, turns_active: 0 }] : [] };
+  const effectOf = (itemId: string) => applyBagItemOutOfBattle(sheet, itemId)?.updates;
+  const left = (i: any) => i.quantity - (consumedItems[i.id] || 0) > 0;
+  const healers = hpHealers.filter(i => left(i) && effectOf(i.id)?.current_hp !== undefined);
+  const cures = statusCures.filter(i => left(i) && effectOf(i.id)?.status_conditions !== undefined);
   const applyHealer = (val: string) => {
-    if (val) {
-      const item = hpHealers.find(i => i.id === val);
-      if (item) {
-        let healAmount = 0;
-        const name = item.name.toLowerCase();
-        const desc = item.effect_text.toLowerCase();
-
-        const isRevive = name.includes('revive') || desc.includes('revives');
-        const isFainted = currentHp === 0;
-
-        if (isFainted && !isRevive) {
-          showAlert("This item cannot be used on a fainted Pokémon.", "Cannot Use Item");
-          return;
-        }
-        if (!isFainted && isRevive) {
-          showAlert("It had no effect. The Pokémon is not fainted.", "No Effect");
-          return;
-        }
-
-        const healMatch = desc.match(/heals?\s*(\d+)\s*hp/i);
-
-        if (isRevive) {
-          healAmount = name.includes('max') || desc.includes('fully') ? currentStats.hp : Math.floor(currentStats.hp / 2);
-        } else if (healMatch) {
-          healAmount = parseInt(healMatch[1]);
-        } else if (name.includes('potion')) healAmount = 20;
-        else if (name.includes('super')) healAmount = 60;
-        else if (name.includes('hyper')) healAmount = 120;
-
-        if (name.includes('max') || name.includes('full restore') || desc.includes('fully restore')) {
-          if (!isRevive) healAmount = 9999;
-        }
-
-        setCurrentHp(prev => Math.min(prev + healAmount, currentStats.hp));
-        consumeItem(val);
-      }
-    }
+    const updates = val ? effectOf(val) : undefined;
+    if (!updates) return;
+    if (updates.current_hp !== undefined) setCurrentHp(updates.current_hp);
+    if (updates.status_conditions) setStatus(updates.status_conditions[0]?.type || 'None');
+    consumeItem(val);
+  };
+  const applyCure = (val: string) => {
+    const updates = effectOf(val);
+    if (!updates?.status_conditions) return;
+    setStatus(updates.status_conditions[0]?.type || 'None');
+    if (updates.current_hp !== undefined) setCurrentHp(updates.current_hp);
+    consumeItem(val);
   };
 
   const label = (text: string, htmlFor?: string) => (
@@ -214,10 +194,10 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
             thickness={10}
             aria-label="Current HP"
           />
-          {hpHealers.length > 0 && (
+          {healers.length > 0 && (
             <Select value="" aria-label="Use a healing item" onChange={(e) => { if (e.target.value) applyHealer(e.target.value); }}>
               <option value="">Use a healing item…</option>
-              {hpHealers.map(item => (
+              {healers.map(item => (
                 <option key={item.id} value={item.id}>
                   {displayName(item.name)} (x{item.quantity - (consumedItems[item.id] || 0)})
                 </option>
@@ -246,7 +226,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
             </div>
             <div>
               {label('Status')}
-              <StatusSelect value={status} cures={statusCures} onChange={setStatus} onUseItem={consumeItem} />
+              <StatusSelect value={status} cures={cures} onChange={setStatus} onUseItem={applyCure} />
             </div>
             <div>
               {label('Held item')}
@@ -314,7 +294,7 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
 
             <div>
               {label('Status')}
-              <StatusSelect value={status} cures={statusCures} onChange={setStatus} onUseItem={consumeItem} allowManual manual={manualStatuses} />
+              <StatusSelect value={status} cures={cures} onChange={setStatus} onUseItem={applyCure} allowManual manual={manualStatuses} />
             </div>
 
             <div>

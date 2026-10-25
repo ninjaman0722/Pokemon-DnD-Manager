@@ -8,7 +8,7 @@ import { getPsMove } from './psMoves';
 import { runRules } from './rules/RuleEvaluator';
 import { applyRuleUpdates } from './turn/TurnShared';
 import type { TurnState } from './turn/turnState';
-import { logName } from './rules/ruleHelpers';
+import { isMajorStatus, logName } from './rules/ruleHelpers';
 
 /** One item used from a trainer's Bag this turn: the page takes one off that trainer's inventory. */
 export interface BagItemUse { trainerId: string; itemKey: string }
@@ -93,4 +93,35 @@ export function runBagItem(t: TurnState, actor: any, preview: any): void {
   if (actor.owner_id && actor.owner_id !== 'wild') t.bagItemsUsed.push({ trainerId: actor.owner_id, itemKey: String(itemKey) });
   const said = nextLogs.slice(logsFrom + 1);
   preview.resolutionText = `🎒 ${itemName} on ${targetName}${said.length ? `: ${said.join(' ')}` : ''}`;
+}
+
+/** What a bag item changed on a Pokémon outside battle: the fields saved on its record. */
+export interface OutOfBattleItemResult {
+  updates: { current_hp?: number; status_conditions?: any[]; moves_details?: Record<string, any> };
+  logs: string[];
+}
+
+/**
+ * A bag item used between battles (the trainer's bag, the summary's HP and status pickers): the SAME on_bag_use rules
+ * as in battle (OUTSIDE.md 6.1), run on a copy of the Pokémon. Only what lasts outside battle counts: HP, major
+ * statuses and PP (stat stages, volatiles like confusion or Focus Energy, and side conditions only exist in battle, so
+ * X items, Dire Hit and Guard Spec. do nothing here). A fainted Pokémon only takes reviving rules, a conscious one only
+ * the others. Returns null when the item has no rules or would change nothing ("It won't have any effect"; not used up).
+ */
+export function applyBagItemOutOfBattle(pokemon: Record<string, any>, itemKey: unknown, chosenMove?: string): OutOfBattleItemResult | null {
+  const fainted = !(Number(pokemon.current_hp) > 0);
+  const rules = bagItemRules(itemKey).filter(r => revives(r) === fainted);
+  if (!rules.length) return null;
+  const majors = (c: any) => (c.status_conditions || []).filter((s: any) => isMajorStatus(s?.type ?? s));
+  const target = JSON.parse(JSON.stringify({ ...pokemon, stat_stages: {}, status_conditions: majors(pokemon) }));
+  const session = { field_effects: {} };
+  const res = runRules('on_bag_use', rules, { attacker: target, target, user: target, activeCombatants: [target], session, dmOverrides: {},
+    item: slug(itemKey), chosen_move: chosenMove });
+  const updates: OutOfBattleItemResult['updates'] = {};
+  const hp = Math.max(0, Math.min(Number(target.max_hp) || 0, Number(res.hpUpdates[target.id] ?? target.current_hp)));
+  if (hp !== Number(pokemon.current_hp)) updates.current_hp = hp;
+  const statuses = majors({ status_conditions: res.statusUpdates[target.id] ?? target.status_conditions });
+  if (JSON.stringify(statuses) !== JSON.stringify(majors(pokemon))) updates.status_conditions = statuses;
+  if (JSON.stringify(target.moves_details ?? {}) !== JSON.stringify(pokemon.moves_details ?? {})) updates.moves_details = target.moves_details;
+  return Object.keys(updates).length ? { updates, logs: res.logs } : null;
 }

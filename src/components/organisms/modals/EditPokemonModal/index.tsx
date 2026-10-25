@@ -1,3 +1,4 @@
+import { isBagItem } from '../../../../engine/bagItems';
 import React, { useState, useEffect, useRef } from 'react';
 import { Save } from 'lucide-react';
 import type { PokemonInstance, Trainer } from '../../../../schema';
@@ -143,8 +144,10 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
 
   // Inventories
   const inventoryItems = Object.values(trainer?.inventory || {});
-  const statusCures = inventoryItems.filter(i => ['status-cures'].includes(i.category) || i.name.toLowerCase().includes('heal'));
-  const hpHealers = inventoryItems.filter(i => ['healing', 'revives'].includes(i.category) && !i.name.toLowerCase().includes('heal'));
+  // Items with bag rules (on_bag_use, the same as in battle); the profile offers each where it would do something
+  const bagUsable = inventoryItems.filter(i => isBagItem(i.id) && i.quantity > 0);
+  const statusCures = bagUsable;
+  const hpHealers = bagUsable;
   const tmMoves = inventoryItems.filter(i => ['tm', 'tr', 'hm'].includes(i.category));
   const mintItems = inventoryItems.filter(i => i.name.toLowerCase().includes('mint'));
   const availableMovesFromTMs = tmMoves.map(i => {

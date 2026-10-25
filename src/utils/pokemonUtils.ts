@@ -7,6 +7,7 @@ export const natureInfoOf = (nature?: string | null): { up: string; down: string
   return (key && NATURE_MODIFIERS[key]) || { up: 'none', down: 'none' };
 };
 import type { BaseStats, PokemonInstance, InventoryItem } from '../schema';
+import { applyBagItemOutOfBattle, bagItemRules, isBagItem } from '../engine/bagItems';
 
 // The app's one stat formula: the main-series formula with 31 IVs and no EVs.
 // Stored numbers may be strings (Firestore); anything non-numeric gives 0.
@@ -61,57 +62,34 @@ interface ItemEffectResult {
   infoMessage?: string;
 }
 
+/**
+ * A bag item used on a Pokémon between battles (TrainerManager's and TrainerBattlePage's bag). Healing, curing,
+ * reviving and PP items run their on_bag_use rules, the same data as in battle (engine/bagItems.ts
+ * applyBagItemOutOfBattle; OUTSIDE.md 6.1). TMs, Mints, Ability Capsule / Patch and evolution items have their own
+ * steps below. Anything else, or a use that changes nothing, "won't have any effect" and the item is kept.
+ */
 export const applyPokemonItemEffect = (
   pokemon: PokemonInstance,
   inventory: Record<string, InventoryItem>,
   itemKey: string,
-  item: any
+  item: any,
+  chosenMove?: string
 ): ItemEffectResult => {
   const newUpdates: Partial<PokemonInstance> = {};
-  const lowerName = item.name.toLowerCase();
-  const desc = item.effect_text.toLowerCase();
+  const lowerName = String(item?.name || itemKey).toLowerCase();
 
-  const healMatch = desc.match(/heals?\s*(\d+)\s*hp/i);
-  let healAmount = 0;
-
-  const isRevive = lowerName.includes('revive') || desc.includes('revives');
-  const isFainted = pokemon.current_hp === 0;
-
-  if (isFainted && !isRevive) {
+  if (isBagItem(itemKey)) {
+    const used = applyBagItemOutOfBattle(pokemon, itemKey, chosenMove);
+    if (!used) {
+      const fainted = !(pokemon.current_hp > 0);
+      const revives = bagItemRules(itemKey).some(r => (r.actions || []).some(a => a.id === 'revive'));
+      if (fainted && !revives) return { error: { title: "Cannot Use Item", message: "This item cannot be used on a fainted Pokémon." } };
+      return { error: { title: "No Effect", message: "It won't have any effect." } };
+    }
+    Object.assign(newUpdates, used.updates);
+  } else if (pokemon.current_hp === 0) {
     return { error: { title: "Cannot Use Item", message: "This item cannot be used on a fainted Pokémon." } };
   }
-  if (!isFainted && isRevive) {
-    return { error: { title: "No Effect", message: "It had no effect. The Pokémon is not fainted." } };
-  }
-
-  if (isRevive) {
-    healAmount = lowerName.includes('max') || desc.includes('fully') ? pokemon.max_hp : Math.floor(pokemon.max_hp / 2);
-  } else if (healMatch) {
-    healAmount = parseInt(healMatch[1]);
-  } else if (lowerName.includes('potion')) {
-    healAmount = 20;
-  } else if (lowerName.includes('super')) {
-    healAmount = 60;
-  } else if (lowerName.includes('hyper')) {
-    healAmount = 120;
-  }
-
-  if (lowerName.includes('max') || lowerName.includes('full restore') || desc.includes('fully restore')) {
-    if (!isRevive) healAmount = 9999;
-  }
-
-  if (healAmount > 0) {
-    newUpdates.current_hp = Math.min(pokemon.current_hp + healAmount, pokemon.max_hp);
-  }
-
-  if (lowerName.includes('antidote') && (pokemon.status_conditions?.[0]?.type === 'Poisoned' || pokemon.status_conditions?.[0]?.type === 'Badly Poisoned')) newUpdates.status_conditions = [];
-  if (lowerName.includes('paralyze') && pokemon.status_conditions?.[0]?.type === 'Paralyzed') newUpdates.status_conditions = [];
-  if (lowerName.includes('awakening') && pokemon.status_conditions?.[0]?.type === 'Asleep') newUpdates.status_conditions = [];
-  if (lowerName.includes('burn') && pokemon.status_conditions?.[0]?.type === 'Burned') newUpdates.status_conditions = [];
-  if (lowerName.includes('ice') && pokemon.status_conditions?.[0]?.type === 'Frozen') newUpdates.status_conditions = [];
-  if (lowerName.includes('full heal') || lowerName.includes('full restore')) newUpdates.status_conditions = [];
-
-  if (isRevive) newUpdates.status_conditions = [];
 
   let tmUsed = false;
   let infoMessage: string | undefined;
@@ -178,9 +156,9 @@ export const applyPokemonItemEffect = (
     if (abilityUsed) newUpdates.ability_id = nextAbility;
   }
 
-  if (!healAmount && !isRevive && !tmUsed && !mintUsed && !abilityUsed && !lowerName.includes('heal') && !lowerName.includes('antidote') && !lowerName.includes('awakening') && !lowerName.includes('burn') && !lowerName.includes('ice')) {
+  if (!isBagItem(itemKey) && !tmUsed && !mintUsed && !abilityUsed) {
     // An evolution item (PokéAPI category 'evolution', or the Item editor's flag) is recorded for the 'item' evolution condition
-    if (['evolution', 'vitamins', 'status-cures', 'healing'].includes(item.category) || item.evolution_item === true) {
+    if (item?.category === 'evolution' || item?.evolution_item === true) {
       newUpdates.used_items = [...(pokemon.used_items || []), itemKey];
     }
   }

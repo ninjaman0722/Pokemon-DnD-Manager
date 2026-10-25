@@ -43,7 +43,7 @@ describe('EditPokemonProfile', () => {
     onCloseMock = vi.fn();
   });
 
-  const renderComponent = (isPlayerView = true, hpHealers: any[] = []) => {
+  const renderComponent = (isPlayerView = true, hpHealers: any[] = [], opts: { hp?: number; maxHp?: number; status?: string; cures?: any[] } = {}) => {
     return render(
       <EditPokemonProfile
         pokemon={dummyPokemon}
@@ -64,15 +64,15 @@ describe('EditPokemonProfile', () => {
         setIsShiny={setIsShinyMock}
         pokeball="poke-ball"
         setPokeball={setPokeballMock}
-        status="None"
+        status={opts.status ?? "None"}
         setStatus={setStatusMock}
         heldItem=""
         setHeldItem={setHeldItemMock}
-        currentHp={35}
+        currentHp={opts.hp ?? 35}
         setCurrentHp={setCurrentHpMock}
-        currentStats={currentStats}
+        currentStats={opts.maxHp ? { hp: opts.maxHp } : currentStats}
         hpHealers={hpHealers}
-        statusCures={[]}
+        statusCures={opts.cures ?? []}
         allItems={['leftovers', 'oran-berry']}
         allItemsList={['leftovers', 'oran-berry']}
         consumedItems={{}}
@@ -111,8 +111,39 @@ describe('EditPokemonProfile', () => {
     expect(setIsEvolutionWizardOpenMock).toHaveBeenCalledWith(true);
   });
   it('lists healing items by display name, not their id', () => {
-    renderComponent(true, [{ id: 'potion', name: 'potion', quantity: 1 }, { id: 'super-potion', name: 'super-potion', quantity: 2 }]);
+    renderComponent(true, [{ id: 'potion', name: 'potion', quantity: 1 }, { id: 'super-potion', name: 'super-potion', quantity: 2 }], { hp: 10 });
     expect(screen.getByRole('option', { name: 'Potion (x1)' })).toBeDefined();
     expect(screen.getByRole('option', { name: 'Super Potion (x2)' })).toBeDefined();
+  });
+  // OUTSIDE.md 6.1-6.3: the summary runs the items' on_bag_use rules (data/items.ts, Gen 7+ values), as in battle
+  it('heals by the item data: Super Potion 60, Hyper Potion 120; PP and repel items are not offered as healers', () => {
+    const bag = ['super-potion', 'hyper-potion', 'max-ether', 'pp-max', 'super-repel'].map(id => ({ id, name: id, quantity: 1 }));
+    renderComponent(true, bag, { hp: 10, maxHp: 200 });
+    const options = screen.getAllByRole('option').map(o => o.textContent);
+    expect(options).toEqual(expect.arrayContaining(['Super Potion (x1)', 'Hyper Potion (x1)']));
+    expect(options.some(o => /Ether|Pp Max|PP Max|Repel/i.test(o || ''))).toBe(false);
+    fireEvent.change(screen.getByLabelText('Use a healing item'), { target: { value: 'super-potion' } });
+    expect(setCurrentHpMock).toHaveBeenCalledWith(70);
+    fireEvent.change(screen.getByLabelText('Use a healing item'), { target: { value: 'hyper-potion' } });
+    expect(setCurrentHpMock).toHaveBeenCalledWith(130);
+  });
+
+  it('offers Revive (PokéAPI category revival) on a fainted Pokémon', () => {
+    renderComponent(true, [{ id: 'revive', name: 'revive', quantity: 1, category: 'revival' }, { id: 'potion', name: 'potion', quantity: 1 }], { hp: 0, maxHp: 200 });
+    expect(screen.getByRole('option', { name: 'Revive (x1)' })).toBeDefined();
+    expect(screen.queryByRole('option', { name: 'Potion (x1)' })).toBeNull();
+    fireEvent.change(screen.getByLabelText('Use a healing item'), { target: { value: 'revive' } });
+    expect(setCurrentHpMock).toHaveBeenCalledWith(100);
+  });
+
+  it('the status picker offers only the items that cure the current status (an Antidote does not cure sleep)', () => {
+    const cures = ['antidote', 'awakening', 'full-heal'].map(id => ({ id, name: id, quantity: 1, category: 'status-cures' }));
+    renderComponent(true, [], { hp: 20, maxHp: 35, status: 'Asleep', cures });
+    const options = screen.getAllByRole('option').map(o => o.textContent);
+    expect(options).toEqual(expect.arrayContaining(['Use Awakening', 'Use Full Heal']));
+    expect(options).not.toContain('Use Antidote');
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'item:awakening' } });
+    expect(setStatusMock).toHaveBeenCalledWith('None');
+    expect(setConsumedItemsMock).toHaveBeenCalled();
   });
 });
