@@ -8,6 +8,7 @@ export const natureInfoOf = (nature?: string | null): { up: string; down: string
 };
 import type { BaseStats, PokemonInstance, InventoryItem } from '../schema';
 import { applyBagItemOutOfBattle, bagItemRules, isBagItem } from '../engine/bagItems';
+import { levelUpTo } from './levelUp';
 
 // The app's one stat formula: the main-series formula with 31 IVs and no EVs.
 // Stored numbers may be strings (Firestore); anything non-numeric gives 0.
@@ -59,6 +60,8 @@ export const calculateMaxHp = (baseHp: number, level: number): number => {
 export interface ItemUseGuards {
   canLearn?: (move: string) => boolean;
   isBanned?: (kind: 'items' | 'moves' | 'pokemon' | 'abilities', id: string) => boolean;
+  /** The species' level-up moves (Rare Candy offers the ones it reaches). */
+  levelUpMoves?: { level: number; name: string }[];
 }
 
 interface ItemEffectResult {
@@ -100,8 +103,19 @@ export const applyPokemonItemEffect = (
     return { error: { title: "Cannot Use Item", message: "This item cannot be used on a fainted Pokémon." } };
   }
 
-  let tmUsed = false;
+  // Rare Candy: +1 level through the shared level-up step (utils/levelUp.ts, which XP and milestone levelling will
+  // call too; OUTSIDE.md 2.2). PokéAPI rare-candy: "Causes a level-up". At level 100 it has no effect and is kept.
+  let levelled = false;
   let infoMessage: string | undefined;
+  if (itemKey === 'rare-candy') {
+    const up = levelUpTo(pokemon, (Number(pokemon.level) || 1) + 1, guards.levelUpMoves);
+    if (!up) return { error: { title: "No Effect", message: "It won't have any effect." } };
+    Object.assign(newUpdates, up.updates);
+    levelled = true;
+    infoMessage = `${pokemon.nickname || pokemon.name} grew to level ${up.updates.level}!${up.newMoves.length ? ` It learned ${up.newMoves.map(m => m.replace(/-/g, ' ')).join(', ')} (swap moves in its summary).` : ''} Open its summary to see whether it can evolve.`;
+  }
+
+  let tmUsed = false;
   if (['tm', 'tr', 'hm', 'machines'].includes(item.category)) {
     const moveName = itemKey.replace('tm-', '');
     // A TM teaches only a move in the Pokémon's machine learnset (OUTSIDE.md 3.2), and never a banned move
@@ -168,7 +182,7 @@ export const applyPokemonItemEffect = (
     if (abilityUsed) newUpdates.ability_id = nextAbility;
   }
 
-  if (!isBagItem(itemKey) && !tmUsed && !mintUsed && !abilityUsed) {
+  if (!isBagItem(itemKey) && !tmUsed && !mintUsed && !abilityUsed && !levelled) {
     // An evolution item (PokéAPI category 'evolution', or the Item editor's flag) is recorded for the 'item' evolution condition
     if (item?.category === 'evolution' || item?.evolution_item === true) {
       newUpdates.used_items = [...(pokemon.used_items || []), itemKey];

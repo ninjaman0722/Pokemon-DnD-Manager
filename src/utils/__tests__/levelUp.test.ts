@@ -1,0 +1,38 @@
+// The shared level-up step (TARGET.md Decision 10) and Rare Candy on it (OUTSIDE.md 2.2)
+import { describe, it, expect } from 'vitest';
+import { levelUpTo } from '../levelUp';
+import { applyPokemonItemEffect } from '../pokemonUtils';
+import { calcHp } from '../pokemonUtils';
+
+const pikachu: any = { id: 'p', name: 'pikachu', species_id: 'pikachu', level: 9, base_stats: { hp: 35 }, max_hp: calcHp(35, 9), current_hp: calcHp(35, 9),
+  moveset: ['thunder-shock', 'growl', null, null], learned_moves: ['thunder-shock', 'growl'], used_items: [] };
+const moves = [{ level: 1, name: 'thunder-shock' }, { level: 10, name: 'quick-attack' }, { level: 10, name: 'thunder-wave' }, { level: 12, name: 'double-team' }];
+
+describe('levelUpTo', () => {
+  it('raises the level, recalculates max HP, and offers the moves learned on the way (empty slots first)', () => {
+    const up = levelUpTo(pikachu, 10, moves)!;
+    expect(up.updates).toMatchObject({ level: 10, max_hp: calcHp(35, 10), current_hp: calcHp(35, 10) });
+    expect(up.newMoves).toEqual(['quick-attack', 'thunder-wave']);
+    expect(up.updates.moveset).toEqual(['thunder-shock', 'growl', 'quick-attack', 'thunder-wave']);
+  });
+  it('several levels at once take every move in (old, new]; level 100 is the cap', () => {
+    expect(levelUpTo(pikachu, 12, moves)!.newMoves).toEqual(['quick-attack', 'thunder-wave', 'double-team']);
+    expect(levelUpTo({ ...pikachu, level: 100 }, 101, moves)).toBeNull();
+  });
+});
+
+describe('Rare Candy (PokéAPI rare-candy: "Causes a level-up")', () => {
+  const candy = { id: 'rare-candy', name: 'rare-candy', quantity: 2, category: 'vitamins', effect_text: '', sprite_url: '' };
+  it('is +1 level through the shared step, and is spent', () => {
+    const res = applyPokemonItemEffect(pikachu, { 'rare-candy': candy }, 'rare-candy', candy, undefined, { levelUpMoves: moves });
+    expect(res.pokemonUpdates).toMatchObject({ level: 10, max_hp: calcHp(35, 10) });
+    expect(res.pokemonUpdates?.used_items).toBeUndefined();
+    expect(res.inventoryUpdates?.['rare-candy'].quantity).toBe(1);
+    expect(res.infoMessage).toMatch(/level 10.*quick attack, thunder wave/);
+  });
+  it('has no effect at level 100 and is kept; EXP Candy (needs the XP system) is refused, not spent', () => {
+    expect(applyPokemonItemEffect({ ...pikachu, level: 100 }, { 'rare-candy': candy }, 'rare-candy', candy).inventoryUpdates).toBeUndefined();
+    const exp = { ...candy, id: 'exp-candy-m', name: 'exp-candy-m' };
+    expect(applyPokemonItemEffect(pikachu, { 'exp-candy-m': exp }, 'exp-candy-m', exp).inventoryUpdates).toBeUndefined();
+  });
+});

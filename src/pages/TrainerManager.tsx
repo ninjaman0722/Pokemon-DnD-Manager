@@ -232,7 +232,7 @@ const TrainerManager: React.FC = () => {
     }
 
     if (result.infoMessage) {
-      showAlert(result.infoMessage, "Learned Move");
+      showAlert(result.infoMessage, 'Item used');
     }
 
     if (result.pokemonUpdates) {

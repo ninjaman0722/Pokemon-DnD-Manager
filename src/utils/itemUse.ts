@@ -10,6 +10,10 @@ const isMachine = (item: any) => ['tm', 'tr', 'hm', 'machines'].includes(String(
 /** The guards for using `item` on `pokemon`: the TM learnset (loaded only for a TM) and the campaign's team bans. */
 export async function itemUseGuards(pokemon: PokemonInstance, item: any, blacklist: unknown, campaignId?: string): Promise<ItemUseGuards> {
   const isBanned = (kind: BanKind, id: string) => banOf(blacklist, kind, id).teamBlocked;
+  if (item?.id === 'rare-candy') {
+    const learnset = await fetchPokemonLearnset(pokemon.species_id, campaignId);
+    return { isBanned, levelUpMoves: learnset?.levelUp || [] };
+  }
   if (!isMachine(item)) return { isBanned };
   const learnset = await fetchPokemonLearnset(pokemon.species_id, campaignId);
   // A learnset that failed to load (empty everywhere) can't refuse anything
