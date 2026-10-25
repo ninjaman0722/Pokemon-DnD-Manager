@@ -19,7 +19,7 @@ const stats = { hp: 50, attack: 50, defense: 50, 'special-attack': 50, 'special-
 vi.mock('../../hooks/useFirebaseCollection', () => ({
   useFirebaseCollection: vi.fn((name: string) => {
     if (name === 'pokemon_instances') return { data: [{ id: 'p1', owner_id: 't1', campaign_id: 'room123', name: 'pikachu', level: 25, current_hp: 40, max_hp: 40, types: ['electric'], status_conditions: [], base_stats: stats, moveset: [] }], loading: false };
-    if (name === 'trainers') return { data: [{ id: 't1', name: 'Ash', campaign_id: 'room123', inventory: {}, active_party: party.ids, pc_boxes: [{ boxID: 'b1', boxName: 'Box 1', pokemon: ['x', ...Array(29).fill(null)] }] }], loading: false };
+    if (name === 'trainers') return { data: [{ id: 't1', name: 'Ash', campaign_id: 'room123', inventory: { 'great-ball': { id: 'great-ball', name: 'great-ball', quantity: 2 }, 'master-ball': { id: 'master-ball', name: 'master-ball', quantity: 0 } }, active_party: party.ids, pc_boxes: [{ boxID: 'b1', boxName: 'Box 1', pokemon: ['x', ...Array(29).fill(null)] }] }], loading: false };
     return { data: [], loading: false };
   })
 }));
@@ -70,7 +70,11 @@ describe('DMBattlePage: Caught it (OUTSIDE.md 5.1)', () => {
     expect(record.status_conditions).toEqual([{ type: 'Asleep', turns_active: 1 }]);
     expect(record.stat_stages.attack).toBe(0);
     for (const key of ['id', 'battle_state', '_meta', 'side', 'moves_details']) expect(record).not.toHaveProperty(key);
-    await waitFor(() => expect(updateTrainer).toHaveBeenCalledWith('t1', { active_party: ['p1', 'new-id'] }));
+    await waitFor(() => expect(updateTrainer).toHaveBeenCalledTimes(1));
+    const trainerWrite: any = vi.mocked(updateTrainer).mock.calls[0][1];
+    expect(trainerWrite.active_party).toEqual(['p1', 'new-id']);
+    // the thrown Great Ball left the bag (OUTSIDE.md 5.3)
+    expect(trainerWrite.inventory['great-ball'].quantity).toBe(1);
     const sessionWrite = vi.mocked(updateSession).mock.calls.find(c => 'customOpponents' in c[1])![1];
     expect(sessionWrite.customOpponents).toEqual([]);
     expect(sessionWrite.active_pokemon_ids).toEqual(['p1']);
@@ -84,5 +88,16 @@ describe('DMBattlePage: Caught it (OUTSIDE.md 5.1)', () => {
     expect(update.active_party).toBeUndefined();
     expect(update.pc_boxes[0].pokemon.slice(0, 2)).toEqual(['x', 'new-id']);
     expect((vi.mocked(createPokemon).mock.calls[0][0] as any).nickname).toBe('vulpix-alola');
+  });
+
+  it('only balls in the bag can be thrown; a ball that breaks free is used up too (OUTSIDE.md 5.3)', async () => {
+    render(<DMBattlePage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Catch vulpix-alola' }));
+    fireEvent.change(screen.getByLabelText('Capturer'), { target: { value: 't1' } });
+    const balls = screen.getAllByRole('radio').map(r => r.textContent);
+    expect(balls).toEqual([expect.stringContaining('Great Ball (x2)')]);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'It broke free' })); });
+    expect(updateTrainer).toHaveBeenCalledWith('t1', { inventory: expect.objectContaining({ 'great-ball': expect.objectContaining({ quantity: 1 }) }) });
+    expect(createPokemon).not.toHaveBeenCalled();
   });
 });

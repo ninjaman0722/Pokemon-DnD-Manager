@@ -18,6 +18,7 @@ import { statusCatchDcModifier } from '../../../engine/rules/ruleHelpers';
 import { ballCatch, ballLabel, ballSituations, catchBalls } from '../../../engine/catching';
 import type { Combatant } from '../PokemonCombatCard';
 import { fetchCaptureRate } from '../../../utils/pokeApi/pokemon';
+import { bagCount } from '../../../utils/capture';
 import { isOfficialSpecies } from '../../../engine/officialSpecies';
 
 interface CatchAssistantModalProps {
@@ -30,6 +31,10 @@ interface CatchAssistantModalProps {
   setSelectedCapturer: (capturer: string) => void;
   combatants: Combatant[];
   handleCaptureSuccess: (activeCatch: Combatant, selectedCapturer: string) => void;
+  /** A thrown ball that missed: it is used up all the same (OUTSIDE.md 5.3). */
+  handleCaptureMiss?: (activeCatch: Combatant, selectedCapturer: string) => void;
+  /** The trainers in the battle: only balls in the capturer's bag can be thrown. */
+  trainers?: { id: string; name?: string; inventory?: Record<string, any> }[];
   /** The battle's round (Quick Ball, Timer Ball). */
   round?: number;
 }
@@ -44,6 +49,8 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
   setSelectedCapturer,
   combatants,
   handleCaptureSuccess,
+  handleCaptureMiss,
+  trainers,
   round = 1,
 }) => {
   // Situations the app doesn't track, ticked by the DM (Dive Ball: In or On Water; check_catch_situation)
@@ -58,6 +65,13 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
     fetchCaptureRate(speciesId).then(rate => { if (live && rate) setLoadedRate({ species: speciesId, rate }); });
     return () => { live = false; };
   }, [needsRate, speciesId]);
+  // Only the balls in the capturer's bag can be thrown (OUTSIDE.md 5.3); without the trainer list, every ball
+  const capturerBag = trainers?.find(t => t.id === selectedCapturer)?.inventory;
+  const throwable = catchBalls().filter(id => !trainers || bagCount(capturerBag, id) > 0);
+  const ballReady = throwable.includes(selectedBall);
+  useEffect(() => {
+    if (!ballReady && throwable.length) setSelectedBall(throwable[0]);
+  }, [ballReady, throwable.join(','), setSelectedBall]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!activeCatch) return null;
 
   const getStatusBonus = () => {
@@ -189,14 +203,17 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
         <div>
           <Typography component="p" className="text-label uppercase text-[var(--text-subtle)] mb-1" id="catch-ball-label">Poké Ball</Typography>
           <div role="radiogroup" aria-labelledby="catch-ball-label" className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1 custom-scrollbar">
-            {catchBalls().map(id => {
+            {selectedCapturer && throwable.length === 0 && (
+              <Typography component="p" className="text-body text-[var(--text-subtle)]">No Poké Balls in this trainer's bag.</Typography>
+            )}
+            {(selectedCapturer || !trainers ? throwable : []).map(id => {
               const b = ballCatch(id, activeCatch, combatants, throwSituation);
               const on = id === selectedBall;
               return (
                 <button key={id} type="button" role="radio" aria-checked={on} onClick={() => setSelectedBall(id)}
                   className={`min-h-11 flex items-center gap-2 px-3 rounded-control border text-left cursor-pointer transition-colors text-[var(--text-core)] ${on ? 'border-[var(--color-primary)] bg-[var(--bg-raised)]' : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)]'}`}>
                   <ItemSprite id={id} name={ballLabel(id)} />
-                  <Typography component="span" className={`flex-1 truncate text-body ${on ? 'font-semibold' : ''}`}>{ballLabel(id)}</Typography>
+                  <Typography component="span" className={`flex-1 truncate text-body ${on ? 'font-semibold' : ''}`}>{ballLabel(id)}{trainers ? ` (x${bagCount(capturerBag, id)})` : ''}</Typography>
                   <Typography component="span" className="text-meta tabular-nums text-[var(--text-subtle)] shrink-0">{b.autoCatch ? 'Auto' : `x${+b.multiplier.toFixed(2)}`}</Typography>
                 </button>
               );
@@ -218,7 +235,12 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
 
         <div className="flex gap-2 pt-4 border-t border-[var(--border-subtle)]">
           <Button variant="action" onClick={onClose} className="flex-1">Cancel</Button>
-          <Button variant="primary" disabled={!selectedCapturer} onClick={() => handleCaptureSuccess(activeCatch, selectedCapturer)} className="flex-1">
+          {handleCaptureMiss && (
+            <Button variant="action" disabled={!selectedCapturer || !ballReady} onClick={() => handleCaptureMiss(activeCatch, selectedCapturer)} className="flex-1">
+              It broke free
+            </Button>
+          )}
+          <Button variant="primary" disabled={!selectedCapturer || !ballReady} onClick={() => handleCaptureSuccess(activeCatch, selectedCapturer)} className="flex-1">
             Caught it
           </Button>
         </div>

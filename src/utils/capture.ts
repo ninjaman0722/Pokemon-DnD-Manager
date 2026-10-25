@@ -81,3 +81,20 @@ export function placeCaughtPokemon(trainer: Pick<Trainer, 'active_party' | 'pc_b
   boxes.push({ boxID: crypto.randomUUID(), boxName, pokemon: [pokemonId, ...Array(BOX_SIZE - 1).fill(null)] });
   return { updates: { pc_boxes: boxes }, where: boxName };
 }
+
+/** How many of an item a bag holds (keyed by item id; an entry's own id counts too). */
+export const bagCount = (inventory: Record<string, any> | undefined, itemId: string): number => {
+  const inv = inventory || {};
+  const key = Object.keys(inv).find(k => k === itemId || inv[k]?.id === itemId);
+  return key ? Math.max(0, Number(inv[key]?.quantity) || 0) : 0;
+};
+
+/** The bag after throwing one ball (OUTSIDE.md 5.3): a throw uses the ball up, caught or not. Null when there's none. */
+export function spendBall(inventory: Record<string, any> | undefined, ball: string): Record<string, any> | null {
+  const inv = structuredClone(inventory || {});
+  const key = Object.keys(inv).find(k => k === ball || inv[k]?.id === ball);
+  if (!key || !(Number(inv[key]?.quantity) > 0)) return null;
+  inv[key] = { ...inv[key], quantity: Number(inv[key].quantity) - 1 };
+  if (inv[key].quantity <= 0) delete inv[key];
+  return inv;
+}

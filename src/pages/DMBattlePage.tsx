@@ -3,7 +3,8 @@ import ErrorBoundary from '../components/common/ErrorBoundary';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ChevronRight, Loader2 } from 'lucide-react';
 import { subscribeToDocument, updateSession, updatePokemon, createPokemon, updateTrainer } from '../firebase/db';
-import { caughtPokemonRecord, placeCaughtPokemon } from '../utils/capture';
+import { caughtPokemonRecord, placeCaughtPokemon, spendBall } from '../utils/capture';
+import { ballLabel } from '../engine/catching';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
 import type { PokemonInstance, Trainer } from '../schema';
 import { fieldOptions } from '../engine/fieldOptions';
@@ -391,6 +392,11 @@ export default function DMBattlePage() {
       await showAlert('Pick the trainer who threw the ball.', 'No catcher');
       return;
     }
+    const inventory = spendBall(trainer.inventory, ball);
+    if (!inventory) {
+      await showAlert(`${trainer.name} has no ${ballLabel(ball)} left.`, 'No ball');
+      return;
+    }
     const species = displayName(pokemon.name || pokemon.species_id);
     const nickname = await showPrompt(`Give the caught ${species} a nickname? (leave empty to keep ${species})`, species);
     const wild = customOpponents.find(c => c.id === pokemon.id);
@@ -404,7 +410,8 @@ export default function DMBattlePage() {
         await updatePokemon(pokemon.id, { ...record, battle_state: null } as Partial<PokemonInstance>);
       }
       const { updates, where } = placeCaughtPokemon(trainer, newId);
-      await updateTrainer(trainer.id, updates);
+      // the ball thrown leaves the bag (OUTSIDE.md 5.3)
+      await updateTrainer(trainer.id, { ...updates, inventory });
       const logText = `🎉 ${trainer.name} caught the wild ${species}! It went to ${where === 'party' ? 'the party' : `the PC (${where})`}.`;
       setActionLog(prev => [{ time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}), text: logText }, ...prev]);
     } catch (err) {
@@ -419,6 +426,17 @@ export default function DMBattlePage() {
       turn_order: turnOrder.filter((t: any) => t.id !== pokemon.id)
     });
 
+    setActiveCatch(null);
+  };
+
+  // A throw that missed still uses the ball up (OUTSIDE.md 5.3)
+  const handleCaptureMiss = async (pokemon: Combatant, trainerId: string) => {
+    const trainer = trainers.find(t => t.id === trainerId);
+    const inventory = trainer && spendBall(trainer.inventory, selectedBall);
+    if (!trainer || !inventory) return;
+    await updateTrainer(trainer.id, { inventory });
+    const logText = `${trainer.name} threw a ${ballLabel(selectedBall)}, but the wild ${displayName(pokemon.name || pokemon.species_id)} broke free!`;
+    setActionLog(prev => [{ time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}), text: logText }, ...prev]);
     setActiveCatch(null);
   };
 
@@ -712,6 +730,8 @@ export default function DMBattlePage() {
         setSelectedCapturer={setSelectedCapturer}
         combatants={combatants}
         handleCaptureSuccess={handleCaptureSuccess}
+        handleCaptureMiss={handleCaptureMiss}
+        trainers={trainers}
         round={session.round || 1}
       />
 
