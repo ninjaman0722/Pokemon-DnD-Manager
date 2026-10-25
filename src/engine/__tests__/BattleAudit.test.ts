@@ -1,7 +1,7 @@
 // Battle-mechanics audit fixes (DOCS/ps-audit/2026-10/BATTLE.md G1-G16). L50, base 100 everywhere (stat 120): a Water
 // user vs a Normal target, so a neutral non-STAB hit deals floor(22 * BP / 50) + 2 (unanswered damage rolls take 100).
 import { describe, it, expect } from 'vitest';
-import { resolveTurn } from '../TurnResolver';
+import { resolveTurn, resolveReplacementEntries } from '../TurnResolver';
 import { MoveMechanics } from '../data/MoveMechanics';
 import { disabledMoveReason, getTargetOptions, mustStruggle } from '../battleSetup';
 
@@ -272,5 +272,32 @@ describe('G5: speed ties are rolled (PS sim/battle.ts speedSort shuffles tied ac
   it('homebrew: a custom ability that leaves Speed alone still gets the tie roll', () => {
     const custom_ability = { name: 'Drag', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'modify_stat_multiplier', parameters: { stat: 'speed', multiplier: 1 } }] }] };
     expect(tied({}, { ability_id: 'drag', custom_ability }).rolls.some((r: any) => r.key === 'speedTie_a_f')).toBe(true);
+  });
+});
+
+describe('G10: faint replacements enter before the next turn\'s choices (PS sim/battle.ts checkFainted + runSwitch)', () => {
+  it('official: an Intimidate replacement drops the foe\'s Attack in the saved state, before the next turn', () => {
+    const a = mon('a', 'player'), g = mon('g', 'opponent', { ability_id: 'intimidate', turns_on_field: undefined });
+    const r = resolveReplacementEntries([a, g], [a, g], { active_pokemon_ids: ['a', 'g'], field_effects: {} });
+    expect(r!.updatedCombatants.find((c: any) => c.id === 'a').stat_stages.attack).toBe(-1);
+    expect(r!.statStageUpdates.a.attack).toBe(-1);
+    // and it has entered: the next resolve doesn't run its entry again
+    expect(r!.updatedCombatants.find((c: any) => c.id === 'g').turns_on_field).toBe(0);
+  });
+  it('official: a Drought replacement sets Sun; Stealth Rock hits it on the way in (1/8 of 200 = 25, neutral)', () => {
+    const a = mon('a', 'player'), g = mon('g', 'opponent', { ability_id: 'drought', turns_on_field: undefined });
+    const r = resolveReplacementEntries([a, g], [a, g], { active_pokemon_ids: ['a', 'g'], field_effects: { opponentHazards: { 'Stealth Rock': 1 } } });
+    expect(String(r!.sessionUpdates.field_effects.weather)).toMatch(/sun/i);
+    expect(r!.hpUpdates.g).toBe(175);
+  });
+  it('official: nothing waiting -> null (nothing to save)', () => {
+    expect(resolveReplacementEntries([mon('a', 'player'), mon('f', 'opponent')], [], { active_pokemon_ids: ['a', 'f'] })).toBeNull();
+  });
+  it('homebrew: a custom on_enter_field ability runs at the replacement too', () => {
+    const custom_ability = { name: 'Glare', triggers: [{ event: { id: 'on_enter_field', parameters: {} }, conditions: [],
+      actions: [{ id: 'modify_stat', parameters: { target: 'all_enemies', stat: 'Speed', stages: -1 } }] }] };
+    const a = mon('a', 'player'), g = mon('g', 'opponent', { ability_id: 'glare', custom_ability, turns_on_field: undefined });
+    const r = resolveReplacementEntries([a, g], [a, g], { active_pokemon_ids: ['a', 'g'], field_effects: {} });
+    expect(r!.updatedCombatants.find((c: any) => c.id === 'a').stat_stages.speed).toBe(-1);
   });
 });

@@ -34,7 +34,8 @@ import { fetchMoveData } from '../utils/pokeApi/moves';
 import { fetchFormData } from '../utils/pokeApi/forms';
 import { transformationOption } from '../engine/transformations';
 import { buildTurnOrder } from '../engine/turnOrder';
-import { allocatedHits, benchCanReplace, buildCombatants, getTargetOptions, hitCountChoices, movesToLoad, passedState, resolveReplacement, SINGLE_TARGET_TYPES } from '../engine/battleSetup';
+import { allocatedHits, benchCanReplace, buildCombatants, getTargetOptions, hitCountChoices, movesToLoad, passedState, resolveReplacement, SINGLE_TARGET_TYPES, turnUpdates } from '../engine/battleSetup';
+import { resolveReplacementEntries } from '../engine/TurnResolver';
 import { HitAllocator } from '../components/molecules/HitAllocator';
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
 import { formChangeTargets, formSwapMoves, statusesInPlay } from '../engine/formTargets';
@@ -480,12 +481,36 @@ export default function DMBattlePage() {
     const passed = passedState(session, custom || allPokemon.find(p => p.id === newPokemonId));
     if (passed && custom) (updates as any).customOpponents = customOpponents.map(c => c.id === newPokemonId ? { ...c, ...passed } : c);
     else if (passed) await updatePokemon(newPokemonId, passed as Partial<PokemonInstance>);
-    await updateSession(roomId, updates);
+    // The last replacement is in: their switch-ins (hazards, Intimidate, weather, Primal Reversion) happen now, before
+    // the next turn's choices (PS sim/battle.ts checkFainted + runSwitch; BATTLE.md G10)
+    const entryLogs: string[] = [];
+    if (updates.phase === 'ACTION_SELECTION') {
+      const everyone = [...combatants, ...customOpponents.filter(c => !combatants.some(x => x.id === c.id))];
+      const actives = (updates.active_pokemon_ids as string[]).map(id => everyone.find(c => c.id === id)).filter(Boolean)
+        .map((c: any) => (c.id === newPokemonId && passed ? { ...c, ...passed, ...(passed.battle_state || {}) } : c));
+      const entry = resolveReplacementEntries(actives, everyone, { ...session, ...updates });
+      if (entry) {
+        const byId = turnUpdates(entry, [...allPokemon, ...customOpponents]);
+        const customIds = new Set(customOpponents.map(c => c.id));
+        for (const [id, fields] of Object.entries(byId)) if (!customIds.has(id)) await updatePokemon(id, fields as Partial<PokemonInstance>);
+        if (Object.keys(byId).some(id => customIds.has(id))) {
+          const base = (updates as any).customOpponents || customOpponents;
+          (updates as any).customOpponents = base.map((c: any) => (byId[c.id] ? { ...c, ...byId[c.id] } : c));
+        }
+        Object.assign(updates, entry.sessionUpdates);
+        entryLogs.push(...entry.logs);
+      }
+    }
+    await updateSession(roomId, entryLogs.length ? { ...updates, last_round_log: [...(session.last_round_log || []), ...entryLogs] } : updates);
 
     setActionLog(prev => [{
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       text: `🚀 ${combatants.find(c => c.id === newPokemonId)?.name || 'Teammate'} was sent out to replace ${currentFaint.name}!`
     }, ...prev]);
+    if (entryLogs.length) {
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setActionLog(prev => [...entryLogs.map(text => ({ time, text })), ...prev]);
+    }
   };
 
   const activeTimelineList = turnOrderList;

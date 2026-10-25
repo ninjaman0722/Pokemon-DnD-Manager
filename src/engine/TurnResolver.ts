@@ -1,5 +1,5 @@
 import { planTurnActions, type PlannedAction } from './turn/turnPlan';
-import { getEffectiveSpeed, isSpeedReversed } from './turnOrder';
+import { buildTurnOrder, getEffectiveSpeed, isSpeedReversed } from './turnOrder';
 
 import { runRules } from './rules/RuleEvaluator';
 
@@ -97,6 +97,26 @@ function resolveQueuedTransformations(actives: any[], session: any, out: EntryRe
 }
 
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v ?? null));
+
+/**
+ * The faint replacements' switch-ins once the last one is picked, before the next turn's choices (PS sim/battle.ts
+ * checkFainted + runSwitch after the residuals): hazards, Intimidate, weather / terrain setters, Primal Reversion. On
+ * copies; returns the updates to save (the shape resolveTurn returns, plus the new turn_order from post-entry Speeds),
+ * or null when nothing is waiting, when an entry needs a roll (left to the next turn's preview, which asks it), or when
+ * a replacement faints on the way in (the next resolve handles it as before).
+ */
+export function resolveReplacementEntries(activeCombatants: any[], combatantsAll: any[], session: any, answers: Record<string, any> = {}) {
+  const entered = copy(activeCombatants);
+  if (!entered.some((c: any) => c.current_hp > 0 && c.turns_on_field === undefined)) return null;
+  const s = copy(session);
+  const { result, rolls } = recordRolls(answers, () => resolvePendingEntries(entered, s, copy(combatantsAll)));
+  if (unansweredRolls(rolls, answers).length > 0 || entered.some((c: any) => c.current_hp <= 0)) return null;
+  return {
+    ...result,
+    updatedCombatants: entered,
+    sessionUpdates: { field_effects: s.field_effects || {}, turn_order: buildTurnOrder(entered, s) }
+  };
+}
 
 /** resolveTurn on copies, so nothing on the page changes: use its `rolls` to ask the DM before executing. */
 export function dryRunTurn(activeCombatants: any[], combatantsAll: any[], session: any, dmOverrides: Record<string, any>): Roll[] {
