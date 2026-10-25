@@ -68,6 +68,7 @@ Not covered in depth: the player-side permission paths (what `firestore.rules` l
 - [missing] [med] **IVs and EVs don't exist, and the items that train them are used up for nothing.** The schema has no IV or EV fields (`schema/index.ts:22-80`); the comment at `pokemonUtils.ts:11` fixes IV 31 / EV 0. This simplification isn't recorded as deliberate in SHOWDOWN_REFERENCE. Probe: HP Up (and every vitamin) goes through `applyPokemonItemEffect`, which only appends it to `used_items` (`pokemonUtils.ts:181-186`) and still takes one off the bag. PP Up does the same (see 3.5).
   - games: Stat formula, IV 0-31, EV 0-252 per stat / 510 total (Bulbapedia "Stat", "Effort values"; vitamins give +10 EV, PokéAPI hp-up effect "Raises HP effort").
   - fix: either record "fixed IV 31 / EV 0" as a deliberate difference and refuse vitamins ("It won't have any effect") without spending them, or add `ivs` / `evs` to the instance and to `calcStat`.
+  - PARTLY f6cb037: vitamins, PP Up and other items with no effect are refused and kept, not spent. IVs/EVs are still not modelled (Kendon to decide).
 - [wrong] [low] **Shedinja's HP isn't fixed at 1.** `calcHp(1, L)` gives `floor(33L/100)+L+10` (36 at L20).
   - games: Shedinja's max HP is always 1 (Bulbapedia "Stat" HP formula note). PokéAPI base HP is 1 (`/pokemon/shedinja`).
   - fix: in `calcHp`, return 1 when the base HP is 1.
@@ -87,6 +88,7 @@ Not covered in depth: the player-side permission paths (what `firestore.rules` l
 - [wrong] [high] **Rare Candy and EXP Candies are used up and do nothing.** Probe: `rare-candy` and `exp-candy-m` (category `vitamins`) return `{used_items: ['rare-candy']}` and take one off the bag (`pokemonUtils.ts:181-198`).
   - games: +1 level, plus friendship (PokéAPI rare-candy "Causes a level-up and raises happiness"). EXP Candy gives a fixed amount of EXP (Bulbapedia "Exp. Candy").
   - fix: give Rare Candy a `level_up` bag rule that goes through the same level-up flow. Refuse items with no handler instead of spending them.
+  - FIXED fa60240: Rare Candy runs the shared level-up step utils/levelUp.ts levelUpTo (level, max HP, new level-up moves; Evolve re-checks), which XP and milestone levelling will reuse. EXP Candy is refused and kept until the XP system exists. Friendship gain not added (amounts not verified).
 - [missing] [med] **No level-up flow.** A level change doesn't offer the new level-up moves, doesn't check evolution, and doesn't change friendship (EditPokemonModal only rescales HP, `:208-222`). The Evolve button appears only once the conditions are met (`EditPokemonProfile.tsx:171`).
   - games: on each level gained, the game offers that level's moves (with forget-a-move at 4), then checks the level-up evolutions; levelling up also raises friendship (Bulbapedia "Level", "Friendship". The per-band amounts weren't re-fetched; take them from the Friendship page when building this).
   - fix: a `levelUp(p, toLevel)` helper used by XP, Rare Candy and the DM input. It returns the moves learned at levels in (old, new], whether an evolution is now available, and the friendship delta. The summary then walks the DM through them.
@@ -99,15 +101,18 @@ Not covered in depth: the player-side permission paths (what `firestore.rules` l
 - [wrong] [med] **Level-up moves above the Pokémon's level can be picked, by the DM and by players.** They are only greyed (`PokemonMovesTab.tsx:145`, `muted`, still clickable), and the "Remember" tab offers any move ever learned (`:178`).
   - games: a level-up move is learnable at its level; the Move Reminder offers level-up moves at or below the current level (Bulbapedia "Move Reminder").
   - fix: disable rows with `m.level > level` for players. Keep a DM override, as the TM tab already does (`:159`).
+  - FIXED 7bb7695: players can no longer pick level-up moves above the level (DM still can). The Remember tab is unchanged.
 - [wrong] [med] **A TM used from the bag teaches any move to any Pokémon.** Probe: `tm-surf` on Pikachu → `learned_moves: ['surf']` (`pokemonUtils.ts:118-135`). The summary's TM tab does filter by learnset (`PokemonMovesTab.tsx:78`), so the two paths disagree. When the four slots are full, the move only lands in `learned_moves` with an "equip it" message.
   - games: the TM fails with "can't learn" when the move isn't in the Pokémon's machine learnset (PokéAPI `pokemon.moves[].version_group_details.move_learn_method = machine`).
   - fix: check `fetchPokemonLearnset(...).machine` in the bag path and don't spend the TM when it fails.
+  - FIXED 7bb7695: the bag TM checks the machine learnset (utils/itemUse.ts) and is kept on "can't learn".
 - [wrong] [low] **The TM list is hardcoded and doesn't match PokéAPI item ids.** `constants/tms.ts:1` is a hand list of moves turned into synthetic `tm-<move>` items (`hooks/useInventory.ts:55,120-131`). PokéAPI's real ids (`tm01`, category `all-machines`) are filtered out of the item list (`utils/pokeApi/items.ts:12`).
   - fix (data rule): build the TM list from PokéAPI `/machine` for one version group, or record the synthetic list as deliberate.
 - [wrong] [med] **PP doesn't persist between battles, and the rest restores a field nothing reads.** Probe: a Pokémon saved with `moves_details.tackle.pp = 30` comes back at 35 in the next `buildCombatants`. `moves_details` is rebuilt from the page's freshly loaded move cache unless Transform or Mimic replaced it (`engine/battleSetup.ts:126-130`). `restUpdates` writes `current_pp` (`utils/rest.ts:13`), but the engine reads `pp` (`engine/turn/movePreparation.ts:37`). `PokemonDetailPanel.tsx:125` displays that never-written `current_pp`.
   - games: PP persists until restored (Pokémon Center, Ether, Leppa).
   - fix: in `buildCombatants`, lay the stored `moves_details[m].pp` over the loaded data. Make `restUpdates` write `pp = max_pp`.
   - [cross-ref] Inside one battle, `resolveTurn` gets the live combatants (`hooks/useTurnExecution.ts:55`), whose `moves_details` entries are the shared objects of `useMoveDetails`. If the executor's in-place `slot.pp = …` reaches those objects, two Pokémon that know the same move would share PP until reload. Not probed; for BATTLE.md to confirm.
+  - FIXED 6f69d8d: buildCombatants lays saved PP over the loaded data on a per-Pokémon copy (also removes the shared-object cross-ref); rest writes pp = max_pp; the detail panel reads pp.
 - [missing] [low] **No PP Up / PP Max.** There's no per-move PP-up count; `max_pp` is PokéAPI's base PP (`utils/pokeApi/moves.ts:54-55`). Probe: PP Up is used up for nothing, and PP Max *fully heals HP*, because the name contains "max" (`pokemonUtils.ts:99-101`; see 6.1).
   - games: each PP Up adds 20% of base PP, up to 3 (+60%) (PokéAPI pp-up / pp-max effect text).
   - fix: a `pp_ups` count per move slot; `max_pp = base + floor(base/5) * ups`.
@@ -116,6 +121,7 @@ Not covered in depth: the player-side permission paths (what `firestore.rules` l
 - [wrong] [med] **Campaign bans aren't applied to learning moves, equipping or using items, or evolving.** `banOf` / `blacklist` is read only by AddPokemonModal (`AddPokemonModal.tsx:303-304`), Compendium and the compare tab. `PokemonMovesTab`, the bag and `EvolutionWizardModal` never check it.
   - TARGET.md Decisions: "Bans stop picking and learning only."
   - fix: filter learnable moves (and disable held/bag picks) with `banOf(campaign.blacklist, kind, id)?.teamBlocked`. Decide whether evolving into a team-banned species counts as "picking".
+  - FIXED 7bb7695: team bans block learning banned moves (move picker), using or giving banned items, equipping them in the summary, and evolving into a banned species.
 
 Tutor and egg moves: listed together in one DM-only tab (`PokemonMovesTab.tsx:169-174`); players can't pick them (`disabled`). Acceptable.
 
@@ -173,6 +179,7 @@ Findings:
 - [wrong] [med] **Trade and special triggers show "No requirements" and are always offered** (53 pairs). Probe (`fetchEvolutionOptions`): Machoke → `trigger=trade` only, Gimmighoul → `trigger=gimmighoul coins`, Primeape → `trigger=use move`, Bisharp → `trigger=three defeated bisharp`, Kubfu → `tower of darkness / waters`. The wizard filters the trigger out (`EvolutionWizardModal.tsx:144`), so the remaining set is empty and "met".
   - games: PokéAPI `evolution_details[].trigger` (trade, gimmighoul-coins: 999 coins, use-move: Rage Fist ×20, three-defeated-bisharp…).
   - fix: show every unmodelled trigger or condition as a requirement the DM ticks ("Traded?", "Used Rage Fist 20 times?"). Keep the DM in charge but don't hide it. Extract used_move / min_move_count / min_steps / min_damage_taken / needs_multiplayer so the text is right.
+  - FIXED 2e459b4: every PokéAPI condition is extracted (utils/evolutionRules.ts); unmodelled triggers/conditions are listed for the DM to tick (players see "ask your DM"), never "No requirements".
 - [wrong] [med] **Regional and form-specific evolutions ignore the form** (56 pairs, plus Ursaluna's time). `fetchEvolutionOptions` looks up by species (`pokeApiSpeciesKey`) and always returns the species' default variety (`evolution.ts:278`). It never reads `required_pokemon_form` / `evolved_pokemon_form` / `region`. Probe:
   - `meowth-galar` is offered Persian at L28 and Perrserker, and Kanto Meowth is offered Perrserker.
   - Pikachu only reaches `raichu`.
@@ -182,9 +189,11 @@ Findings:
   - Others affected: Paldean Wooper → Clodsire (Johto Wooper also offered), Hisuian Growlithe, Voltorb, Zorua, Sneasel, Qwilfish, Galarian Ponyta, Slowpoke, Farfetch'd, Linoone, Corsola, Mr. Mime, Yamask, and the cosmetic forms Burmy, Shellos, Deerling, Flabébé, Pumpkaboo, Sinistea, Poltchageist, Scatterbug / Spewpa, Espurr (female → `meowstic-male`), Lechonk, Basculin.
   - source: PokéAPI `evolution_details[].required_pokemon_form`, `.evolved_pokemon_form`, `.region` (live, e.g. `/evolution-chain/10` Pikachu → raichu-alola with region alola).
   - fix: keep only rows whose `required_pokemon_form` matches the instance's `species_id` (or that have none). Evolve into `evolved_pokemon_form` when it's set. For `region`, add a campaign region setting or let the DM pick the variant.
+  - FIXED 2e459b4: rows apply only to their required form (none = the default form) and evolve into evolved_pokemon_form; region is a DM-confirmed requirement; is_default rows replace old-game rows. Coverage over 485 pairs: 480 faithful (was 385); left: Shedinja (4.4), Scatterbug/Spewpa/Milcery cosmetic patterns that are not species rows, Phione (no rows).
 - [wrong] [low] **Random and nature splits don't happen.** Toxel is always Amped (`allowed_natures` ignored). Dudunsparce is always two-segment and Maushold always four (the 1% three-segment / family-of-three is unreachable). Wurmple offers both Silcoon and Cascoon at L7 (a 50% split in the games). Milcery (63 rows) collapses to one `alcremie` option.
   - source: PokéAPI `condition_expression.percentage_chance` (99 / 1, 50 / 50) and `allowed_natures`.
   - fix: Toxtricity from the nature list. For the chance splits, a `rollFor` with the exact % at evolution time (the app never rolls). Alcremie: let the DM pick the sweet and cream (held_item + time are in the rows).
+  - PARTLY 2e459b4: Toxel by nature and Tyrogue by Attack vs Defense are checked; chance splits (Wurmple, Dudunsparce, Maushold) show the exact % for the table to roll and the DM ticks the result. Alcremie still lands on the default form.
 - [wrong] [low] **Nincada → Shedinja replaces Nincada.** It should add a Shedinja: in the games, Nincada becomes Ninjask, and a Shedinja "appears unsought in a Poké Ball after a Nincada evolves" (Bulbapedia "Shedinja", Sapphire Pokédex entry; PokéAPI trigger `shed`). The free-slot and spare-Poké-Ball requirement wasn't re-verified.
   - fix: when Nincada evolves into Ninjask, offer "also create a Shedinja" (it uses up one Poké Ball).
 - [wrong] [low] **Item evolutions spend the item whether or not it can evolve anything.** A bag item with category `evolution` is always taken off the bag and appended to `used_items` (`pokemonUtils.ts:181-186`; probe: a Moon Stone on Pikachu is used up). `used_items` is never cleared after evolving.
@@ -203,15 +212,20 @@ Findings:
   - no `pokeball` stored, no `original_trainer` = catcher, no nickname prompt;
   - HP is set to full (`:394`), where the games keep the caught Pokémon's HP and status (except the Heal Ball).
   - fix: create the instance from the session copy (`owner_id`, `campaign_id`, `pokeball` = the thrown ball, `original_trainer` = catcher name, `friendship` = species `base_happiness`, or the Friend Ball's value, battle_state cleared). Put it in the first empty party slot, else the first free PC box slot. Prompt for a nickname.
+  - FIXED cc856a6: Caught it creates a catcher-owned pokemon_instances record (party, else PC, else a new box) with ball, OT, nickname prompt, HP and major status kept (Heal Ball heals, Friend Ball friendship 150). Live-checked in a throwaway campaign.
 - [wrong] [high] **Official species have no catch rate; every one uses 150.** `fetchPokemonData` sets `catch_rate` only for homebrew (`utils/pokeApi/pokemon.ts:242`), so `CatchAssistantModal.tsx:70` falls back to `(30 - catch_dc_base 15) × 10 = 150`. Probe (`calculateCatchMechanics`, Poké Ball, full HP): fallback 150 → **DC 8** for every official species. With the real rate it would be Mewtwo (3) DC 16, Caterpie (255) DC 6.
   - source: PokéAPI `pokemon-species.capture_rate` (Mewtwo 3, Pikachu 190); the app already fetches it for the Compendium (`evolution.ts:98`).
   - fix: store `catch_rate` from `pokemon-species.capture_rate` in `fetchPokemonData` (the same call already loads the species for gender, `:263`).
+  - FIXED a850c7b: catch_rate stored from capture_rate; older records get it on read in the catch assistant (no stored record had a wrong value, so no migration).
 - [wrong] [med] **Thrown balls are never spent.** The modal reads `catchBalls()` (all ball types), not the capturer's bag, and neither "Caught it" nor a miss takes a ball (`CatchAssistantModal.tsx:174-190,206`).
   - fix: list only the balls in the capturer's inventory; take one per throw (miss included).
+  - FIXED 41ba55b: only balls in the capturer's bag are listed; Caught it and "It broke free" each take one. Live-checked.
 - [wrong] [med] **The Compendium shows a different catch DC from the battle.** The Compendium uses `30 - floor(rate/10)` (`CompendiumDetailDrawer.tsx:289`; Mewtwo DC 30, Caterpie DC 5), while battle uses `catchDC(rate/3)` (Mewtwo DC 16). Homebrew pages use the battle formula (`PokemonEditor.tsx:215`).
   - fix: show `calculateCatchMechanics(...).baseDC` everywhere.
+  - FIXED c916860: Compendium uses catchFormula baseCatchDC.
 - [wrong] [low] **The status multiplier reads `status_conditions[0]` only** (`CatchAssistantModal.tsx:53`), so a confused-then-burned Pokémon gets ×1. A shiny gets ×3 (`catchFormula.ts:67`), which the games don't do; it isn't listed as a deliberate difference.
   - fix: find the first `isMajorStatus` entry (`rules/ruleHelpers.ts`). Either record the shiny bonus in SHOWDOWN_REFERENCE "Deliberate differences" or drop it.
+  - PARTLY c916860: the status bonus reads the major status anywhere in the list. The shiny x3 is left for Kendon (keep and record as deliberate, or drop).
 
 ## 6. Healing and restoring between battles
 
@@ -228,10 +242,13 @@ Findings:
   - **Wrongly refused:** Ether and Elixir report "No effect", because there's no PP restore out of battle. Oran and Sitrus Berry can't be used from the bag.
   - games: Gen 7+ values Potion 20, Super Potion 60, Hyper Potion 120 (the app's own `engine/data/items.ts:845-847`). PokéAPI's short_effect for Super / Hyper Potion still carries the old 50 / 200, so the text can't be parsed anyway.
   - fix: run the same `on_bag_use` rules out of battle (`engine/bagItems.ts runBagItem` on a party copy), delete both name parsers, and refuse items with no rules.
+  - FIXED f6cb037: out-of-battle items run the same on_bag_use rules (engine/bagItems.ts applyBagItemOutOfBattle); both name parsers deleted. Oran/Sitrus from the bag are still not bag items.
 - [wrong] [med] **The summary's status picker cures any status with any cure item.** Every `status-cures` item, and any item whose name contains "heal" (Heal Ball included), is offered as `item:<id>:None`, which sets the status to None (`EditPokemonProfile.tsx:89-93`, `EditPokemonModal/index.tsx:146`). Antidote cures sleep this way. The bag path checks correctly (`pokemonUtils.ts:107-112`; probe: Antidote on a sleeping Pokémon → No Effect).
   - fix: offer only the items whose rules cure the current status (same rules as above).
+  - FIXED f6cb037: the status picker offers only items whose rules cure the current status.
 - [wrong] [med] **Revive isn't offered in the summary's healing list.** The filter expects category `revives`, but PokéAPI's is `revival` (`EditPokemonModal/index.tsx:147`; PokéAPI `/item/revive` category `revival`), so a fainted Pokémon can't be revived from its summary. The bag path works by name (probe: Revive on 0 HP → 100/200).
   - fix: falls out of the shared bag path above.
+  - FIXED f6cb037: healing/revive lists come from the item rules, so Revive is offered on a fainted Pokémon.
 - [ux] [low] **Pokémon Center / rest heals every Pokémon in the campaign**, every trainer and NPC included (`TrainerManager.tsx:100-104` loops `pokemonInstances`). Long Rest and Pokémon Center are the same `'full'` rest. "Long Rest / Short Rest" are D&D terms; the homebrew naming decision covers only homebrew tabs, so this is for Kendon to decide.
   - fix: scope to the selected trainer (or the party), and drop the duplicate.
 
@@ -242,6 +259,7 @@ Findings:
 - [wrong] [med] **Items consumed in battle come back.** A consumed `held_item_id: null` isn't one of the instance keys `turnUpdates` saves, so it goes into `battle_state` (`battleSetup.ts:56-75`), and the next launch clears `battle_state` (`:214`). Probe: Sitrus Berry eaten → `battle_state.held_item_id = null` → after the next launch reset the instance still holds `sitrus-berry`.
   - games: "Prior to Generation IX, single-use held items used outside of battle facilities and link battles were consumed permanently. In Generation IX, this only applies to Berries" (Bulbapedia "Held item", Mechanics). So restoring Gems, Sash, Air Balloon and similar matches Gen 9, but **Berries must stay eaten**. Items taken by Knock Off are restored after battle (Gen V+).
   - fix: at battle end (or in `turnUpdates`), write `held_item_id: null` to the instance when `isBerryItem(old)` was consumed (not knocked off or stolen).
+  - FIXED 6f69d8d: turnUpdates writes held_item_id null when the holder ate its own Berry; knocked-off Berries and non-Berries come back.
 - [missing] [med] **Friendship never changes and ignores the species base.** There's no gain on level-up, vitamins or walking, and no loss on fainting. Creation always uses 70, while PokéAPI `pokemon-species.base_happiness` varies (Mewtwo 0; Gen 8+ default 50). Friendship evolutions (Pichu 220; Eevee, Golbat, Chansey and others 160) depend entirely on the DM typing a number.
   - games: Bulbapedia "Friendship" (levelling up, vitamins and walking raise it; fainting lowers it; the Friend Ball and Soothe Bell modify it). Take the exact amounts from that page's per-generation tables when building this.
   - fix: `friendship` = `base_happiness` at creation. Apply the friendship delta in the level-up helper (2.3) and in bag items (vitamins / Rare Candy +, bitter herbs −). Show "friendship ≥ N" progress in the Evolve wizard.
@@ -255,6 +273,7 @@ Findings:
 - [wrong] [med] **Evolution keeps the ability by array index, not by PokéAPI slot.** `sameAbilitySlot` uses `available_abilities.findIndex` (`EvolutionWizardModal.tsx:26-29`). PokéAPI lists only the slots a species has: Eevee is [run-away (1), adaptability (2), anticipation (3, hidden)] and Vaporeon is [water-absorb (1), hydration (3, hidden)]. An Adaptability Eevee (index 1) therefore becomes a **Hydration** Vaporeon, its Hidden Ability.
   - games: the ability slot follows the personality value; slot 2 goes to slot 1 when the evolution has one regular ability, and only a hidden ability stays hidden (Bulbapedia "Ability" §Mechanics: Eevee's first / second non-Hidden slot).
   - fix: store `slot` with each `available_abilities` entry (PokéAPI `abilities[].slot`) and map by slot, falling back to slot 1.
+  - FIXED 2e459b4: abilities carry PokéAPI slot; evolution maps by slot (slot 2 -> 1 when missing); old records derive the slot from is_hidden and order.
 
 ## 9. Wild encounters and spawns
 
