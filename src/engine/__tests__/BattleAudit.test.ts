@@ -12,6 +12,7 @@ const moves: Record<string, any> = {
   Splash: mv('Splash', 'normal', 'status', 0, null), Tackle: mv('Tackle', 'normal', 'physical', 40),
   'Knock Off': mv('Knock Off', 'dark', 'physical', 65), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90),
   Fly: mv('Fly', 'flying', 'physical', 90, 95), 'Solar Beam': mv('Solar Beam', 'grass', 'special', 120),
+  'U-turn': mv('U-turn', 'bug', 'physical', 70), 'Baton Pass': mv('Baton Pass', 'normal', 'status', 0, null),
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -108,5 +109,51 @@ describe('G2: a two-turn move locks the user in (PS data/conditions.ts twoturnmo
     const t = twoTurns('Burrow', { type: 'FIGHT', moveName: 'Tackle', targetIds: ['f'] }, { moves_details: { ...moves, Burrow } });
     // 80 BP Ground, no STAB: floor(22 * 80 / 50) + 2 = 37
     expect([200 - t.f.current_hp, t.a.status_conditions.length]).toEqual([37, 0]);
+  });
+});
+
+describe('G1: pivots switch out right after their action (PS sim/battle.ts runAction: switchFlag -> mid-turn switch request)', () => {
+  const fight = (id: string, moveName: string, target: string) => ({ pokemonId: id, type: 'FIGHT', moveName, targetIds: [target] });
+  const run = (active: any[], bench: any[], actions: Record<string, any>, answers: Record<string, any> = {}) => {
+    const res = resolveTurn(active, [...active, ...bench], { active_pokemon_ids: active.map(c => c.id), queued_actions: actions }, answers);
+    const get = (id: string) => res.updatedCombatants!.find((c: any) => c.id === id);
+    return { res, get, ids: res.sessionUpdates.active_pokemon_ids, logs: res.logs as string[] };
+  };
+  it('official: fast U-turn (data/moves.ts uturn selfSwitch) -> the replacement is in before the foe\'s Tackle and takes it', () => {
+    const t = run([mon('a', 'player'), mon('f', 'opponent')], [mon('b', 'player')], { a: fight('a', 'U-turn', 'f'), f: fight('f', 'Tackle', 'a') });
+    // U-turn 70 BP, no STAB: floor(22 * 70 / 50) + 2 = 32; f's STAB Tackle on b: psModify(19, 1.5) = 28
+    expect([200 - t.get('f').current_hp, t.get('a').current_hp, 200 - t.get('b').current_hp]).toEqual([32, 200, 28]);
+    expect([t.ids, t.res.sessionUpdates.phase]).toEqual([['b', 'f'], 'ACTION_SELECTION']);
+  });
+  it('official: with two on the bench the trainer\'s pick is asked (pivotSwitch_<id>) and the answer comes in', () => {
+    const active = [mon('a', 'player'), mon('f', 'opponent')], bench = [mon('b', 'player'), mon('c', 'player')];
+    const acts = { a: fight('a', 'U-turn', 'f'), f: fight('f', 'Tackle', 'a') };
+    const roll = run(active, bench, acts).res.rolls.find((r: any) => r.key === 'pivotSwitch_a');
+    expect(roll?.choices?.map((c: any) => c.value)).toEqual(['b', 'c']);
+    const t = run(active, bench, acts, { pivotSwitch_a: 'c' });
+    expect([t.ids, 200 - t.get('c').current_hp]).toEqual([['c', 'f'], 28]);
+  });
+  it('official: Eject Button in doubles (data/items.ts ejectbutton): the replacement takes the second Tackle', () => {
+    const t = run([mon('a', 'player'), mon('b', 'player'), mon('f', 'opponent', { held_item_id: 'eject-button' }), mon('g', 'opponent')], [mon('h', 'opponent')],
+      { a: fight('a', 'Tackle', 'f'), b: fight('b', 'Tackle', 'f'), f: fight('f', 'Splash', 'f'), g: fight('g', 'Splash', 'g') });
+    // a Water user's Tackle on a Normal foe, no STAB: 19 each
+    expect([200 - t.get('f').current_hp, 200 - t.get('h').current_hp]).toEqual([19, 19]);
+    expect(t.ids).toEqual(['a', 'b', 'h', 'g']);
+  });
+  it('official: Baton Pass +2 Atk arrives before the foe moves; the receiver takes the Tackle', () => {
+    const t = run([mon('a', 'player', { stat_stages: { attack: 2 } }), mon('f', 'opponent')], [mon('b', 'player')], { a: fight('a', 'Baton Pass', 'a'), f: fight('f', 'Tackle', 'a') });
+    expect([t.get('b').stat_stages.attack, 200 - t.get('b').current_hp, t.get('a').current_hp]).toEqual([2, 28, 200]);
+  });
+  it('official: the residuals land on the replacement, not the pivot (Leftovers +12 on b; a\'s poison doesn\'t tick on the bench)', () => {
+    const t = run([mon('a', 'player', { status_conditions: [{ type: 'Poisoned' }] }), mon('f', 'opponent')], [mon('b', 'player', { current_hp: 100, held_item_id: 'leftovers' })],
+      { a: fight('a', 'U-turn', 'f'), f: fight('f', 'Tackle', 'a') });
+    // b: 100 - 28 + floor(200 / 16) = 84
+    expect([t.get('b').current_hp, t.get('a').current_hp]).toEqual([84, 200]);
+  });
+  it('homebrew: a custom pivot_move switches out at once in the same way', () => {
+    const Hop = { ...mv('Hop', 'bug', 'physical', 70), id: 'hop', custom: true, priority: 0, flags: ['protect'],
+      triggers: [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'pivot_move', parameters: { pivot_type: 'standard' } }] }] };
+    const t = run([mon('a', 'player', { moves_details: { ...moves, Hop } }), mon('f', 'opponent')], [mon('b', 'player')], { a: fight('a', 'Hop', 'f'), f: fight('f', 'Tackle', 'a') });
+    expect([t.ids, 200 - t.get('b').current_hp, t.get('a').current_hp]).toEqual([['b', 'f'], 28, 200]);
   });
 });

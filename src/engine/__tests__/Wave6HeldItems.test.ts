@@ -114,9 +114,9 @@ describe('Eject Button / Red Card (PS ejectbutton / redcard onAfterMoveSecondary
       queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: ['f'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, {});
     return res;
   };
-  it('official: Eject Button sends the holder out (a replacement is queued) and is used up', () => {
+  it('official: Eject Button sends the holder out (its replacement comes in at once) and is used up', () => {
     const res = run({ held_item_id: 'eject-button' });
-    expect(res.sessionUpdates.replacement_queue?.some((r: any) => r.pokemonId === 'f' && r.reason === 'eject-button')).toBe(true);
+    expect(res.sessionUpdates.active_pokemon_ids).toEqual(['a', 'f2']);
     expect(res.updatedCombatants!.find((c: any) => c.id === 'f').held_item_consumed).toBe(true);
   });
   it('official: Red Card drags the attacker out for a teammate', () => {
@@ -254,7 +254,8 @@ describe('Eject Pack (PS data/items.ts ejectpack onAfterBoost + onAnyAfterMove)'
     return resolveTurn([a, f], [a, f, a2, f2], { active_pokemon_ids: ['a', 'f'],
       queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: ['f'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, {});
   };
-  const ejected = (res: any, id: string) => res.sessionUpdates.replacement_queue?.some((r: any) => r.pokemonId === id && r.reason === 'eject-pack');
+  // the holder switches out at once (BATTLE.md G1), so it has left the field by the end of the turn
+  const ejected = (res: any, id: string) => !res.sessionUpdates.active_pokemon_ids.includes(id);
   it("official: the foe's Growl lowers the holder's Attack -> it switches out, item used up; no drop, no switch", () => {
     const res = run({}, { held_item_id: 'eject-pack' }, 'Growl');
     expect(ejected(res, 'f')).toBe(true);

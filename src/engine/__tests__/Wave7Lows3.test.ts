@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { StatusMechanics } from '../data/statuses';
-import { disabledMoveReason, getMultiHitRange, passedState } from '../battleSetup';
+import { disabledMoveReason, getMultiHitRange } from '../battleSetup';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100) => ({ name, type, category, power, accuracy, pp: 10 });
@@ -88,12 +88,14 @@ describe('Infatuation ends with its source (PS data/moves.ts attract.condition.o
 
 describe('Baton Pass hands on the stages and the copyable volatiles (PS data/moves.ts batonpass selfSwitch copyvolatile; sim/pokemon.ts copyVolatileFrom)', () => {
   const vol = (type: string, extra: any = {}) => ({ type, is_volatile: true, ...extra });
-  /** a uses `move` (bench b); returns the queue entry's hand-over, and b after passedState. */
+  /** a uses `move` (bench b comes in at once: BATTLE.md G1); returns b as it is on the field at the end of the turn. */
   const pass = (move: string, user: Record<string, any>) => {
     const a = mon('a', 'player', user), f = mon('f', 'opponent'), b = mon('b', 'player', { status_conditions: [{ type: 'Burned' }] });
     const res = resolveTurn([a, f], [a, f, b], { active_pokemon_ids: ['a', 'f'],
       queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: ['a'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, {});
-    return { entry: res.sessionUpdates.replacement_queue[0], b: passedState(res.sessionUpdates, b) };
+    const nb = res.updatedCombatants!.find((c: any) => c.id === 'b');
+    expect(res.sessionUpdates.active_pokemon_ids).toEqual(['b', 'f']);
+    return { b: { stat_stages: nb.stat_stages, battle_state: nb.substitute_hp ? { substitute_hp: nb.substitute_hp } : {}, status_conditions: nb.status_conditions } };
   };
   const user = { stat_stages: { attack: 2 }, substitute_hp: 50,
     status_conditions: [vol('Focus Energy'), vol('Leech Seed', { source_id: 'f' }), vol('Aqua Ring'), vol('Confused', { turns_left: 3 }), vol('Infatuated', { source_id: 'f' }), vol('Salt Cure', { source_id: 'f' })] };
@@ -117,7 +119,8 @@ describe('Baton Pass hands on the stages and the copyable volatiles (PS data/mov
     selfMoves.push('Relay');
     const hb = pass('Relay', { ...user, moves_details: { ...moves, Relay: relay('baton-pass') } });
     expect([hb.b!.stat_stages, types(hb.b)]).toEqual([{ attack: 2 }, ['Burned', 'Focus Energy', 'Leech Seed', 'Aqua Ring', 'Confused']]);
-    expect(pass('Relay', { ...user, moves_details: { ...moves, Relay: relay('standard') } }).b).toBeNull();
+    const plain = pass('Relay', { ...user, moves_details: { ...moves, Relay: relay('standard') } }).b;
+    expect([plain.stat_stages, plain.battle_state, types(plain)]).toEqual([{}, {}, ['Burned']]);
   });
   it('homebrew (CLEANUP_PLAN 3.9): the pass_stat_stages / pass_substitute booleans; a substitute-only pass hands on just the doll', () => {
     const relay = (parameters: Record<string, any>) => ({ ...mv('Relay', 'normal', 'status', 0, null), custom: true, priority: 0, flags: [],

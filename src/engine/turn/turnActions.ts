@@ -23,6 +23,8 @@ import { getModifiedMovePriority } from '../priorityCrit';
 import { engineContextOf } from '../rules/ruleHelpers';
 import { idList } from '../rules/ruleBasics';
 import { runBagItem } from '../bagItems';
+import { rollFor } from '../rolls';
+import { BATON_PASS_NO_COPY } from '../data/statuses';
 
 /**
  * Gen 8+ dynamic speed (PS sim/battle.ts runAction, end): when the next queued action is a move, every queued action's
@@ -53,6 +55,126 @@ export function resortQueue(t: TurnState, from: number) {
 const IMMOBILE_TEXT: Record<string, string> = {
   slp: '💤 Fast asleep!', par: '⚡ Fully paralyzed!', frz: '❄️ Frozen solid!', attract: '💖 Immobilized by love!', flinch: '😖 Flinched!'
 };
+
+/** Switches `actor` out for the benched `newId` now (a chosen switch, or a pivot's): on_switch_out, the slot, stage and
+ * volatile reset, then the newcomer's entry (hazards, abilities) and Eject Pack. `passed`: Baton Pass / Shed Tail state.
+ * Returns the newcomer's name. */
+export function switchPokemon(t: TurnState, actor: any, newId: string, passed?: PassedState | null, outLog?: string): string {
+  const { activeStates, combatantsAll, engineContext, hpUpdates, nextActiveIds, nextLogs, pendingPivots, redirectMap, session, statStageUpdates, statusUpdates, switchedOutClones } = t;
+  const actorLogName = actor.name || actor.species_id;
+  const newPokemon = combatantsAll.find(c => c.id === newId);
+  const newName = newPokemon?.name || 'teammate';
+  nextLogs.push(outLog ? outLog.replace(/\[new\]/g, newName) : `🏃 ${actorLogName} switched out for ${newName}!`);
+  redirectMap[actor.id] = newId;
+  
+  // the newcomer takes the same slot (PS sim/side.ts slots: future attacks and Wish aim at the slot)
+  replaceInSlot(nextActiveIds, actor.id, newId);
+
+  // Broadcast on_switch_out dynamically
+  const mockEngine = { combatants: activeStates };
+  const resultsSwitchOut = broadcastBattleEvent(mockEngine, 'on_switch_out', {
+    attacker: actor,
+    target: actor,
+    defender: actor
+  });
+  for (const res of resultsSwitchOut) {
+    nextLogs.push(...res.badges);
+    if (res.healingApplied) {
+      for (const heal of res.healingApplied) {
+        const target = activeStates.find((c: any) => c.id === heal.targetId) || combatantsAll.find((c: any) => c.id === heal.targetId);
+        if (target) {
+          hpUpdates[target.id] = target.current_hp;
+        }
+      }
+    }
+  }
+  statusUpdates[actor.id] = actor.status_conditions;
+
+  // Revert transient state overrides
+  revertCombatantState(actor);
+  const origActor = combatantsAll.find(c => c.id === actor.id);
+  if (origActor) {
+    revertCombatantState(origActor);
+  }
+  switchedOutClones.push(actor);
+
+  // Clear stat stages for switched-out pokemon
+  statStageUpdates[actor.id] = { hp: 0, attack: 0, defense: 0, "special-attack": 0, "special-defense": 0, speed: 0, accuracy: 0, evasion: 0 };
+  actor.stat_stages = statStageUpdates[actor.id];
+
+  // Clear volatile statuses
+  if (actor.status_conditions) {
+    actor.status_conditions = actor.status_conditions.filter((s: any) => !s.is_volatile);
+    statusUpdates[actor.id] = actor.status_conditions;
+  }
+
+  // Apply entry hazards and abilities to entering pokemon
+  if (newPokemon) {
+    const enteringCloned = JSON.parse(JSON.stringify(newPokemon));
+    enteringCloned.side = actor.side;
+    
+    // Sync activeStates
+    const actorIdx = activeStates.findIndex((c: any) => c.id === actor.id);
+    if (actorIdx > -1) {
+      activeStates.splice(actorIdx, 1);
+    }
+    activeStates.push(enteringCloned);
+    // Baton Pass / Shed Tail: what the replacement receives, before its entry (PS switchIn copyVolatileFrom, then runSwitch)
+    if (passed) {
+      enteringCloned.stat_stages = { ...(enteringCloned.stat_stages || {}), ...passed.stat_stages };
+      statStageUpdates[enteringCloned.id] = enteringCloned.stat_stages;
+      enteringCloned.status_conditions = [...(enteringCloned.status_conditions || []).filter((s: any) => !s.is_volatile), ...passed.volatiles];
+      statusUpdates[enteringCloned.id] = enteringCloned.status_conditions;
+      if (passed.substitute_hp > 0) enteringCloned.substitute_hp = passed.substitute_hp;
+    }
+    handleEntryFieldResolution(enteringCloned, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, combatantsAll);
+    // PS ejectpack.onAnySwitchIn (priority -4): a drop on this switch-in (Intimidate) sends the holder out now
+    triggerEjectPacks(activeStates, combatantsAll, nextActiveIds, pendingPivots, nextLogs, engineContext);
+  }
+  return newName;
+}
+
+/** What a Baton Pass / Shed Tail user hands its replacement (PS sim/pokemon.ts copyVolatileFrom). */
+export interface PassedState { stat_stages: Record<string, number>; volatiles: any[]; substitute_hp: number }
+
+/** The boosts and volatiles (not the noCopy ones) a Baton Pass passes; Shed Tail only its new substitute. */
+export function passedFrom(out: any, p: any): PassedState | null {
+  if (!out || (!p.pass_stat_stages && !p.pass_substitute)) return null;
+  const baton = !!p.pass_stat_stages;
+  return JSON.parse(JSON.stringify({
+    stat_stages: baton ? out.stat_stages || {} : {},
+    volatiles: baton ? (out.status_conditions || []).filter((s: any) => s.is_volatile && !BATON_PASS_NO_COPY.includes(statusId(s.type)) &&
+      !String(s.type).startsWith('semi_invulnerable')) : [],
+    substitute_hp: p.pass_substitute ? (baton ? out.substitute_hp : p.substitute_hp) || 0 : 0
+  }));
+}
+
+/**
+ * Pivots switch out right after the action that set them (PS sim/battle.ts runAction end: a switchFlag makes a
+ * 'switch' request mid-turn, and the replacement is in before the next action): U-turn, Volt Switch, Flip Turn,
+ * Parting Shot, Baton Pass, Shed Tail, Eject Button, Eject Pack, Emergency Exit. The trainer's pick is a choice the DM
+ * enters (`pivotSwitch_<id>`, like forcedSwitch_); with no healthy teammate on the bench nothing happens (PS canSwitch).
+ * Later moves at the slot hit the newcomer (redirectMap), and the newcomer gets this turn's residuals.
+ */
+export function runPivotSwitches(t: TurnState) {
+  const { activeStates, combatantsAll, dmOverrides, findActive, nextActiveIds, pendingPivots } = t;
+  for (let guard = 0; guard < 12; guard++) {
+    const p = pendingPivots.find((x: any) => { const c = findActive(x.pokemonId); return c && c.current_hp > 0 && nextActiveIds.includes(c.id); });
+    if (!p) return;
+    pendingPivots.splice(pendingPivots.indexOf(p), 1);
+    const out = findActive(p.pokemonId);
+    const outName = out.name || out.species_id;
+    const bench = combatantsAll.filter(c => c.side === out.side && c.id !== out.id && c.current_hp > 0 && !nextActiveIds.includes(c.id) &&
+      !activeStates.some((a: any) => a.id === c.id));
+    if (bench.length === 0) continue;
+    const pick = rollFor(`pivotSwitch_${out.id}`, `Which Pokémon comes in for ${outName}?`, {
+      choices: bench.map(c => ({ value: c.id, label: c.name || c.species_id }))
+    }, dmOverrides);
+    const incoming = bench.find(c => c.id === pick) || bench[0];
+    const passed = passedFrom(out, p);
+    switchPokemon(t, out, incoming.id, passed, `🔁 ${outName} went back! [new] came in!`);
+  }
+}
 
 /** One queued action (PS sim/battle.ts runAction): the Update event first, then a switch, an item, a transformation or a
  * move (immobilization, trapping, executeMoveAction). Was the body of runTurn's action loop; `return` = next action. */
@@ -184,69 +306,8 @@ export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
       return;
     }
 
-    const newPokemon = combatantsAll.find(c => c.id === preview.actionDetails.newPokemonId);
-    const newName = newPokemon?.name || 'teammate';
+    const newName = switchPokemon(t, actor, preview.actionDetails.newPokemonId);
     preview.resolutionText = `🏃 Switching in ${newName}`;
-    nextLogs.push(`🏃 ${actorLogName} switched out for ${newName}!`);
-    redirectMap[actor.id] = preview.actionDetails.newPokemonId;
-    
-    // the newcomer takes the same slot (PS sim/side.ts slots: future attacks and Wish aim at the slot)
-    replaceInSlot(nextActiveIds, actor.id, preview.actionDetails.newPokemonId);
-
-    // Broadcast on_switch_out dynamically
-    const mockEngine = { combatants: activeStates };
-    const resultsSwitchOut = broadcastBattleEvent(mockEngine, 'on_switch_out', {
-      attacker: actor,
-      target: actor,
-      defender: actor
-    });
-    for (const res of resultsSwitchOut) {
-      nextLogs.push(...res.badges);
-      if (res.healingApplied) {
-        for (const heal of res.healingApplied) {
-          const target = activeStates.find((c: any) => c.id === heal.targetId) || combatantsAll.find((c: any) => c.id === heal.targetId);
-          if (target) {
-            hpUpdates[target.id] = target.current_hp;
-          }
-        }
-      }
-    }
-    statusUpdates[actor.id] = actor.status_conditions;
-
-    // Revert transient state overrides
-    revertCombatantState(actor);
-    const origActor = combatantsAll.find(c => c.id === actor.id);
-    if (origActor) {
-      revertCombatantState(origActor);
-    }
-    switchedOutClones.push(actor);
-
-    // Clear stat stages for switched-out pokemon
-    statStageUpdates[actor.id] = { hp: 0, attack: 0, defense: 0, "special-attack": 0, "special-defense": 0, speed: 0, accuracy: 0, evasion: 0 };
-    actor.stat_stages = statStageUpdates[actor.id];
-
-    // Clear volatile statuses
-    if (actor.status_conditions) {
-      actor.status_conditions = actor.status_conditions.filter((s: any) => !s.is_volatile);
-      statusUpdates[actor.id] = actor.status_conditions;
-    }
-
-    // Apply entry hazards and abilities to entering pokemon
-    if (newPokemon) {
-      const enteringCloned = JSON.parse(JSON.stringify(newPokemon));
-      enteringCloned.side = actor.side;
-      
-      // Sync activeStates
-      const actorIdx = activeStates.findIndex((c: any) => c.id === actor.id);
-      if (actorIdx > -1) {
-        activeStates.splice(actorIdx, 1);
-      }
-      activeStates.push(enteringCloned);
-      
-      handleEntryFieldResolution(enteringCloned, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs, combatantsAll);
-      // PS ejectpack.onAnySwitchIn (priority -4): a drop on this switch-in (Intimidate) sends the holder out now
-      triggerEjectPacks(activeStates, combatantsAll, nextActiveIds, pendingPivots, nextLogs, engineContext);
-    }
     return;
   }
 

@@ -358,7 +358,8 @@ describe('Chilly Reception / Teatime (PS data/moves.ts chillyreception: weather 
     const active = [mon('a', 'player', { moves_details: cr }), mon('f', 'opponent')];
     const res = resolveTurn(active, [...active, mon('b', 'player')], { active_pokemon_ids: ['a', 'f'], field_effects: {}, queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Chilly Reception', targetIds: ['a'] } } }, {});
     expect(res.sessionUpdates.field_effects.weather).toBe('Snow');
-    expect((res.sessionUpdates.replacement_queue || []).some((r: any) => r.pokemonId === 'a')).toBe(true);
+    // the user switches out at once (BATTLE.md G1: PS runAction switch request)
+    expect(res.sessionUpdates.active_pokemon_ids).toEqual(['b', 'f']);
   });
   const tea = (move: string, details: any) => turn([
     mon('a', 'player', { moves_details: { [move]: details }, held_item_id: 'sitrus-berry' }),

@@ -12,7 +12,7 @@ import { applyRuleUpdates, handleEntryFieldResolution, maintainStrongWeather } f
 import { recordRolls, unansweredRolls, DAMAGE_ROLL_MIN, type Roll } from './rolls';
 import { applyTransformation, markTransformationUsed, transformationOption, type Transformation } from './transformations';
 import { createTurnState, runTurnStart, createRunUpdate, type EntryResult, type TurnResolutionResult } from './turn/turnState';
-import { runAction, resortQueue } from './turn/turnActions';
+import { runAction, resortQueue, runPivotSwitches } from './turn/turnActions';
 import { runResiduals } from './turn/residuals';
 import { finishTurn } from './turn/turnEnd';
 
@@ -185,6 +185,8 @@ function runTurn(
   const runUpdate = createRunUpdate(t);
   for (let i = 0; i < previewActions.length; i++) {
     runAction(t, previewActions[i], runUpdate);
+    // PS sim/battle.ts runAction end: a pivot's switchFlag is answered before the next action
+    runPivotSwitches(t);
     resortQueue(t, i + 1);
   }
   runUpdate();

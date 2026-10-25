@@ -1,11 +1,10 @@
 // One turn (runTurn): faints, switch-outs and cleanup after the residuals, and the result.
 
-import { BATON_PASS_NO_COPY } from '../data/statuses';
+import { passedFrom } from './turnActions';
 import { type ResidualResult } from './residuals';
 import { type TurnResolutionResult, type TurnState } from './turnState';
 import { allyFaintEvent, applyActiveFormShifts, triggerEjectPacks, triggerEmergencyExit } from './TurnShared';
 import { buildTurnOrder } from '../turnOrder';
-import { statusId } from '../rules/ruleHelpers';
 
 /** After the residuals: faints, Emergency Exit, pivots and Eject Pack, end-of-turn cleanup, and the turn's result. */
 export function finishTurn(t: TurnState, { hpBefore, statusTouched, faintOrder }: ResidualResult): Omit<TurnResolutionResult, 'rolls' | 'actions'> {
@@ -32,16 +31,12 @@ export function finishTurn(t: TurnState, { hpBefore, statusTouched, faintOrder }
 
   // What Baton Pass / Shed Tail hand to the replacement (PS sim/pokemon.ts copyVolatileFrom: the boosts and every
   // volatile but the noCopy ones; Shed Tail only the substitute), read by resolveReplacement's passedState
+  // (pivots from an action switch at once, runPivotSwitches; these are the residuals' Emergency Exit / Eject Pack)
   for (const p of pendingPivots) {
     const out = activeStates.find((c: any) => c.id === p.pokemonId);
-    if (!out || out.current_hp <= 0 || (!p.pass_stat_stages && !p.pass_substitute)) continue;
-    const baton = !!p.pass_stat_stages;
-    p.passed = JSON.parse(JSON.stringify({
-      stat_stages: baton ? out.stat_stages || {} : {},
-      volatiles: baton ? (out.status_conditions || []).filter((s: any) => s.is_volatile && !BATON_PASS_NO_COPY.includes(statusId(s.type)) &&
-        !String(s.type).startsWith('semi_invulnerable')) : [],
-      substitute_hp: p.pass_substitute ? (baton ? out.substitute_hp : p.substitute_hp) || 0 : 0
-    }));
+    if (!out || out.current_hp <= 0) continue;
+    const passed = passedFrom(out, p);
+    if (passed) p.passed = passed;
   }
 
   // PS ejectpack.onResidual (order 29): a drop outside a move (Intimidate on a switch-in, residual drops)

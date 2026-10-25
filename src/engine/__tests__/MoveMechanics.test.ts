@@ -347,22 +347,22 @@ describe('VTT Complex Moves Archetypes Integration Tests', () => {
   });
 
   // 9. Pivoting (Self-Switch) Moves
-  it('should queue a replacement for the user after U-turn resolves', () => {
+  it('should switch the user out at once after U-turn resolves (PS selfSwitch; sim/battle.ts runAction switch request)', () => {
     const attacker = createMockPokemon('attacker', 'player', {
       moves_details: {
         'U-turn': { name: 'U-turn', type: 'bug', category: 'physical', base_power: 70, accuracy: 100 }
       }
     });
     const target = createMockPokemon('target', 'opponent');
+    const bench = createMockPokemon('bench', 'player');
     const session = {
       queued_actions: { 'attacker': { pokemonId: 'attacker', type: 'FIGHT', moveName: 'U-turn', targetIds: ['target'] } },
       active_pokemon_ids: ['attacker', 'target']
     };
 
-    const res = resolveTurn([attacker, target], [attacker, target], session, {});
-    expect(res.sessionUpdates.phase).toBe('REPLACEMENT');
-    expect(res.sessionUpdates.replacement_queue[0].pokemonId).toBe('attacker');
-    expect(res.sessionUpdates.replacement_queue[0].reason).toBe('standard');
+    const res = resolveTurn([attacker, target], [attacker, target, bench], session, {});
+    expect(res.sessionUpdates.phase).toBe('ACTION_SELECTION');
+    expect(res.sessionUpdates.active_pokemon_ids).toEqual(['bench', 'target']);
     expect(res.logs.some(l => l.includes('prepared to pivot out'))).toBe(true);
   });
 
