@@ -4,7 +4,7 @@
 import { getEffectiveSpeed, getInitiativeScore, getFractionalPriority } from '../turnOrder';
 import { withShowdownData } from '../psMoves';
 import { moveHasFlag, engineContextOf } from '../rules/ruleHelpers';
-import { getMovePassiveParams, getModifiedMoveType } from '../CombatantProperties';
+import { getMovePassiveParams, getModifiedMoveType, lockingStatus } from '../CombatantProperties';
 import { getModifiedMovePriority } from '../priorityCrit';
 import { typeMultiplierIgnoringImmunity } from '../damageModifiers';
 import { getMultiHitRange, getTargetOptions, hitAllocationKey, parentalBondModifier, partyStrikers, rollHitTargets, type HitAllocation } from '../battleSetup';
@@ -22,6 +22,8 @@ export interface QueuedAction {
   itemKey?: string;
   targetId?: string;
   itemMove?: string;
+  /** A locked Pokémon (lockedAction): what was queued before the locked move replaced it */
+  chosen?: string;
 }
 
 /** One target (one hit, for a multi-hit move) of a planned move; the resolver redirects it and writes its `outcome`. */
@@ -90,6 +92,19 @@ function plannedTargets(actor: any, action: QueuedAction, combatants: any[], par
 }
 
 /**
+ * A Pokémon locked into a move (charge turn, Outrage, Uproar: lockingStatus) has only that move to choose, at its
+ * locked target while it stands, and can't switch (PS sim/pokemon.ts getMoveRequestData: a hard lock sets trapped and
+ * getMoves(lockedMove) offers the one move). Its queued action, if any, is replaced.
+ */
+function lockedAction(c: any, combatants: any[]): QueuedAction | undefined {
+  const lock = lockingStatus(c);
+  if (!lock || !c.moves_details?.[lock.move] || c.current_hp <= 0) return undefined;
+  const target = combatants.find(x => x.id === lock.target_id && x.current_hp > 0) ||
+    combatants.find(x => x.side !== c.side && x.current_hp > 0);
+  return { pokemonId: c.id, type: 'FIGHT', moveName: lock.move, targetIds: target ? [target.id] : [] };
+}
+
+/**
  * The turn's queue (PS resolveAction + sort): priority bracket (switches, items and running first), then initiative
  * (Speed, reversed under Trick Room), with each move's starting targets. `party` is everyone a move could reach.
  */
@@ -102,9 +117,11 @@ export function planTurnActions(
   party: any[] = combatants
 ): PlannedAction[] {
   const ctx = engineContextOf(session, combatants);
-  const planned = combatants.filter(c => queuedActions[c.id]).map((c): PlannedAction => {
+  const planned = combatants.filter(c => queuedActions[c.id] || lockedAction(c, combatants)).map((c): PlannedAction => {
     const raw: any = queuedActions[c.id];
-    const action: QueuedAction = raw.actionDetails ? { ...raw, ...raw.actionDetails } : raw;
+    const queued: QueuedAction | undefined = raw ? (raw.actionDetails ? { ...raw, ...raw.actionDetails } : raw) : undefined;
+    const locked = lockedAction(c, combatants);
+    const action: QueuedAction = locked ? { ...locked, chosen: queued?.type === 'FIGHT' ? queued.moveName : queued?.type } : queued!;
     let priority = 10;
     let fractional: ReturnType<typeof getFractionalPriority> = { value: 0 };
     if (action.type === 'FIGHT') {

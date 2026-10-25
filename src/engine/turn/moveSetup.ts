@@ -68,7 +68,10 @@ export function runMoveSetup(run: MoveRun, plan: MovePlan): { skipResolutions: b
 
       if (!isBypassed) {
         actor.status_conditions = actor.status_conditions || [];
-        actor.status_conditions.push({ type: chargeStatusType, turns_active: 0, is_volatile: true });
+        // PS conditions.ts twoturnmove: onLockMove forces the move next turn at the turn-1 slot (targetLoc), so the
+        // charge locks the user in (lockingStatus: no other move, no switch, no PP on the second turn)
+        actor.status_conditions.push({ type: chargeStatusType, turns_active: 0, is_volatile: true, move: moveName,
+          ...(run.preview?.targetResolutions?.[0]?.targetId ? { target_id: run.preview.targetResolutions[0].targetId } : {}) });
         
         // Add invulnerability status
         const semiInvulnerable = chargeAction.parameters?.semi_invulnerable;

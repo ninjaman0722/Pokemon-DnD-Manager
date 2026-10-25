@@ -91,7 +91,9 @@ export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
   // (PS uproar.condition.onLockMove too: a locks_move status)
   const lock = preview.type === 'FIGHT' ? lockingStatus(actor) : null;
   if (lock) {
-    if (preview.actionDetails?.moveName !== lock.move) nextLogs.push(`😤 ${actorLogName} is locked into ${logName(lock.move)}!`);
+    // `chosen`: what was queued before planTurnActions forced the locked move
+    const chosen = 'chosen' in (preview.actionDetails || {}) ? preview.actionDetails.chosen : preview.actionDetails?.moveName;
+    if (chosen !== lock.move) nextLogs.push(`😤 ${actorLogName} is locked into ${logName(lock.move)}!`);
     const foe = (findActive(lock.target_id)?.current_hp ?? 0) > 0 ? findActive(lock.target_id) : activeStates.find((c: any) => c.side !== actor.side && c.current_hp > 0);
     preview.actionDetails = { ...preview.actionDetails, moveName: lock.move };
     if (foe) preview.targetResolutions = [{ targetId: foe.id, targetName: foe.name || foe.species_id, multiplier: 1, resolutionText: '' }];
@@ -128,6 +130,12 @@ export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
     // PS conditions.ts lockedmove: a lost turn (paralysis, flinch, confusion, sleep) doesn't restart the lock, so it
     // runs out at this turn's end; it confuses only if this was its last turn (onEnd: trueDuration <= 1), and never
     // a sleeping Pokémon (onResidual deletes it). Rollout / Ice Ball just end. Uproar's volatile keeps its duration.
+    // PS twoturnmove.onMoveAborted: a charged move that can't be used this turn loses its charge (and Fly's / Dig's
+    // semi-invulnerable state)
+    if (lock && String(lock.type).startsWith('charging_')) {
+      actor.status_conditions = actor.status_conditions.filter((s: any) => s !== lock && !String(s.type).startsWith('semi_invulnerable_'));
+      statusUpdates[actor.id] = actor.status_conditions;
+    }
     if (lock && statusId(lock.type) === 'lockedmove') {
       lock.uses_left = (Number(lock.uses_left) || 1) - 1;
       actor.status_conditions = actor.status_conditions.filter((s: any) => s !== lock);

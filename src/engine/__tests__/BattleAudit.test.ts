@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { MoveMechanics } from '../data/MoveMechanics';
+import { disabledMoveReason } from '../battleSetup';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100, extra: Record<string, any> = {}) =>
@@ -10,6 +11,7 @@ const mv = (name: string, type: string, category: string, power: number, accurac
 const moves: Record<string, any> = {
   Splash: mv('Splash', 'normal', 'status', 0, null), Tackle: mv('Tackle', 'normal', 'physical', 40),
   'Knock Off': mv('Knock Off', 'dark', 'physical', 65), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90),
+  Fly: mv('Fly', 'flying', 'physical', 90, 95), 'Solar Beam': mv('Solar Beam', 'grass', 'special', 120),
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -64,5 +66,47 @@ describe('G3: status moves with ignoreImmunity: false check type immunity (PS da
     const hb = (name: string, extra: Record<string, any>) => ({ ...mv(name, 'electric', 'status', 0, null), id: name.toLowerCase(), custom: true, priority: 0, flags: ['protect'], triggers: rule, ...extra });
     const md = { moves_details: { ...moves, Jolt: hb('Jolt', { ignoreImmunity: false }), Buzz: hb('Buzz', {}) } };
     expect([par(turn('Jolt', md, { types: ['ground'] }).f), par(turn('Buzz', md, { types: ['ground'] }).f)]).toEqual([false, true]);
+  });
+});
+
+describe('G2: a two-turn move locks the user in (PS data/conditions.ts twoturnmove.onLockMove; test/sim/misc/twoturnmoves.js)', () => {
+  /** Turn 1 `first`, turn 2 the player queues `second` (or a switch); f Tackles a both turns. */
+  const twoTurns = (first: string, second: any, aExtra: Record<string, any> = {}) => {
+    const a = mon('a', 'player', aExtra), f = mon('f', 'opponent'), b = mon('b', 'player');
+    const q = (aAction: any) => ({ a: { pokemonId: 'a', ...aAction }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Tackle', targetIds: ['a'] } });
+    const r1 = resolveTurn([a, f], [a, f, b], { active_pokemon_ids: ['a', 'f'], queued_actions: q({ type: 'FIGHT', moveName: first, targetIds: ['f'] }) }, {});
+    const a1 = r1.updatedCombatants!.find((c: any) => c.id === 'a'), f1 = r1.updatedCombatants!.find((c: any) => c.id === 'f');
+    const r2 = resolveTurn([a1, f1], [a1, f1, b], { ...r1.sessionUpdates, active_pokemon_ids: ['a', 'f'], queued_actions: q(second) }, {});
+    const get = (id: string) => r2.updatedCombatants!.find((c: any) => c.id === id);
+    return { a1, f1, r2, a: get('a'), f: get('f'), logs: r2.logs as string[] };
+  };
+  it('official: Fly turn 2 with Tackle queued -> Fly hits (90 BP: 41) and a is hittable again (f\'s Tackle 28 lands)', () => {
+    const t = twoTurns('Fly', { type: 'FIGHT', moveName: 'Tackle', targetIds: ['f'] });
+    expect(t.f1.current_hp).toBe(200);
+    expect(t.logs.some(l => /a used Tackle/.test(l))).toBe(false);
+    // f (Normal) takes Fly 90 BP from a Water user: floor(22 * 90 / 50) + 2 = 41; a takes f's STAB Tackle on turn 2: 28
+    expect([200 - t.f.current_hp, 200 - t.a.current_hp]).toEqual([41, 28]);
+    expect(t.a.status_conditions.some((s: any) => /semi_invulnerable|charging/.test(s.type))).toBe(false);
+  });
+  it('official: the charged Solar Beam fires on turn 2 even when a switch was queued (a hard lock traps: sim/pokemon.ts getMoveRequestData)', () => {
+    const t = twoTurns('Solar Beam', { type: 'SWITCH', newPokemonId: 'b' });
+    // 120 BP, no STAB: floor(22 * 120 / 50) + 2 = 54
+    expect([200 - t.f.current_hp, t.r2.sessionUpdates.active_pokemon_ids?.includes('a') ?? true]).toEqual([54, true]);
+  });
+  it('official: while charging, every other move is greyed out (Locked) and the charged move is not', () => {
+    const { a1 } = twoTurns('Solar Beam', { type: 'FIGHT', moveName: 'Solar Beam', targetIds: ['f'] });
+    expect([disabledMoveReason(a1, 'Tackle'), disabledMoveReason(a1, 'Solar Beam')]).toEqual(['Locked', null]);
+  });
+  it('official: the second turn uses no PP (PS runMove: a locked move skips deductPP)', () => {
+    const t = twoTurns('Solar Beam', { type: 'FIGHT', moveName: 'Solar Beam', targetIds: ['f'] });
+    const pp = (c: any) => c.moves_details['Solar Beam'].pp;
+    expect([pp(t.a1), pp(t.a)]).toEqual([9, 9]);
+  });
+  it('homebrew: a custom charge_move is locked in the same way', () => {
+    const Burrow = { ...mv('Burrow', 'ground', 'physical', 80), id: 'burrow', custom: true, priority: 0, flags: ['protect', 'contact'],
+      triggers: [{ event: { id: 'on_before_move', parameters: {} }, conditions: [], actions: [{ id: 'charge_move', parameters: { charge_turns: 1, semi_invulnerable: 'underground', charge_message: 'burrowed!' } }] }] };
+    const t = twoTurns('Burrow', { type: 'FIGHT', moveName: 'Tackle', targetIds: ['f'] }, { moves_details: { ...moves, Burrow } });
+    // 80 BP Ground, no STAB: floor(22 * 80 / 50) + 2 = 37
+    expect([200 - t.f.current_hp, t.a.status_conditions.length]).toEqual([37, 0]);
   });
 });

@@ -6,7 +6,7 @@ import { idList } from './rules/ruleBasics';
 import { evaluateAllConditions } from './rules/conditions';
 import { evaluateFormula } from './rules/formula';
 import { getPsMove, toPsId, withShowdownData } from './psMoves';
-import { checkDynamicProperty } from './CombatantProperties';
+import { checkDynamicProperty, lockingStatus } from './CombatantProperties';
 import { revertForm } from './formChange';
 import { hasKeyStone } from './transformations';
 import type { PokemonInstance, Trainer } from '../schema';
@@ -465,6 +465,9 @@ export function disabledMoveReason(c: any, moveName: string, detail?: any): stri
   if (!c || !moveName) return null;
   const same = (m: unknown) => !!m && toPsId(m) === toPsId(moveName);
   if (c.first_move_used && !same(c.first_move_used) && checkDynamicProperty(c, null, 'choice_lock')) return 'Locked';
+  // A charge turn / Outrage / Uproar: only the locked move can be chosen (PS getMoves(lockedMove); the resolver forces it)
+  const lock = lockingStatus(c);
+  if (lock && !same(lock.move)) return 'Locked';
   const move = withShowdownData({ name: moveName, ...(detail || c.moves_details?.[moveName] || {}) } as any);
   for (const s of c.status_conditions || []) {
     if (statusId(s.type) === 'disable' && same(s.move || s.disabled_move)) return 'Disabled';

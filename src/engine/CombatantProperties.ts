@@ -409,7 +409,8 @@ export function doesCombatantBlockExplosions(combatant: any, state?: any): boole
  * status whose rules have a passive locks_move (Uproar); its `move` is the move.
  */
 export function lockingStatus(c: any): any {
-  return (c?.status_conditions || []).find((s: any) => s?.move && (statusId(s.type) === 'lockedmove' ||
+  // a two-turn move's charge (PS twoturnmove.onLockMove) locks like lockedmove
+  return (c?.status_conditions || []).find((s: any) => s?.move && (statusId(s.type) === 'lockedmove' || String(s.type).startsWith('charging_') ||
     statusRules(s.type).some((r: any) => r.event?.id === 'passive' && (r.actions || []).some((a: any) => a.id === 'locks_move'))));
 }
 

@@ -11,7 +11,7 @@ const mv = (name: string, type: string, category: string, power: number, accurac
 const moves: Record<string, any> = {
   Splash: mv('Splash', 'normal', 'status', 0, null), Tackle: mv('Tackle', 'normal', 'physical', 40),
   'Ally Switch': mv('Ally Switch', 'psychic', 'status', 0, null, 15), Uproar: mv('Uproar', 'normal', 'special', 90),
-  Spore: mv('Spore', 'grass', 'status', 0), Rest: mv('Rest', 'psychic', 'status', 0, null),
+  Spore: mv('Spore', 'grass', 'status', 0), Roar: mv('Roar', 'normal', 'status', 0, null), Rest: mv('Rest', 'psychic', 'status', 0, null),
   'Revival Blessing': mv('Revival Blessing', 'normal', 'status', 0, null, 1)
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
@@ -110,11 +110,17 @@ describe('Uproar (PS data/moves.ts uproar)', () => {
     // without the uproar the same Spore puts it to sleep
     expect(types(run([mon('a', 'player'), mon('f', 'opponent')], { a: fight('a', 'Splash', 'a'), f: fight('f', 'Spore', 'a') }).get('a'))).toEqual(['Asleep']);
   });
-  it('official: it ends early when the user switches out (a volatile), so sleep works again', () => {
+  it('official: it ends early when the user leaves the field (a volatile), so sleep works again', () => {
     const roaring = { status_conditions: [{ type: 'Uproar', is_volatile: true, move: 'Uproar', turns_left: 2 }] };
+    // PS uproar.condition onLockMove: a hard lock traps (sim/pokemon.ts getMoveRequestData), so a queued switch
+    // becomes the Uproar (41 to f); f's Roar then drags a out and c comes in
     const a = mon('a', 'player', roaring), c = mon('c', 'player'), f = mon('f', 'opponent');
-    const { get } = run([a, f], { a: { pokemonId: 'a', type: 'SWITCH', newPokemonId: 'c' }, f: fight('f', 'Spore', 'a') }, [c]);
-    expect(types(get('c'))).toEqual(['Asleep']);
+    const t1 = run([a, f], { a: { pokemonId: 'a', type: 'SWITCH', newPokemonId: 'c' }, f: fight('f', 'Roar', 'a') }, [c], { forcedSwitch_a: 'c' });
+    expect(t1.get('f').current_hp).toBe(200 - 41);
+    expect(t1.res.sessionUpdates.active_pokemon_ids).toEqual(['c', 'f']);
+    const c1 = t1.get('c'), f1 = t1.get('f');
+    const t2 = run([c1, f1], { c: fight('c', 'Splash', 'c'), f: fight('f', 'Spore', 'c') }, [t1.get('a')]);
+    expect(types(t2.get('c'))).toEqual(['Asleep']);
   });
   it('homebrew: a custom status with block_status_field + locks_move, and a custom move waking everyone on use', () => {
     StatusMechanics['din'] = [passive('block_status_field', { status: 'sleep' }), passive('locks_move')] as any;
