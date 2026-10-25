@@ -42,13 +42,13 @@ Out-of-battle mechanics are in `OUTSIDE.md` (separate audit).
 | G6 | med | turn flow / PP | PP isn't enforced and Struggle doesn't exist: a 0-PP move still runs; Struggle isn't typeless | code + M25 — FIXED a95ce45 |
 | G7 | med | ability / switch-in | Neutralizing Gas doesn't stop a switching-in Intimidate (or any `on_enter_field` ability) | A20, A20b — FIXED 057856d |
 | G8 | med | item / regression | White Herb doesn't undo the holder's own drops (Close Combat, Draco Meteor, Shell Smash) | I13, WH-cc — FIXED 416c52f |
-| G9 | low | move / fail check | Healing moves don't fail at full HP (Recover, Roost...), so Stomping Tantrum misses its boost and Roost still drops Flying | I30, M18, M44 |
+| G9 | low | move / fail check | Healing moves don't fail at full HP (Recover, Roost...), so Stomping Tantrum misses its boost and Roost still drops Flying | I30, M18, M44 — FIXED 46216ff |
 | G10 | med | turn flow / faints | Faint replacements enter at the **start of the next resolve**, so their hazards, Intimidate and weather happen after both sides have chosen | T16 — FIXED 1271880 |
 | G11 | low | turn flow / order | Mega Evolution runs before switches (PS: switch 103 < megaEvo 104): a switching-in Drizzle beats Mega Charizard Y's Drought | F1 |
 | G12 | med | doubles / targeting | A single-target move can't be aimed at an ally (Heal Pulse, Pollen Puff, Instruct, Decorate, Skill Swap on the partner) | code + PokéAPI — FIXED 584291c |
-| G13 | low | forms / regression | `form_suffix` form changes build species ids that don't exist (`mimikyu-disguised-busted`, `eiscue-ice-noice`); Minior always becomes `minior-red` | R1, R2, A28 |
-| G14 | low | field / items | Magic Room doesn't stop end-of-turn item effects (Leftovers, Black Sludge, Orbs) | Q12b |
-| G15 | low | log | Residual damage log names the holder's ability as the source ("took 12 damage from a's Speed Boost!" for sandstorm) | R1, R2 |
+| G13 | low | forms / regression | `form_suffix` form changes build species ids that don't exist (`mimikyu-disguised-busted`, `eiscue-ice-noice`); Minior always becomes `minior-red` | R1, R2, A28 — FIXED a18753e |
+| G14 | low | field / items | Magic Room doesn't stop end-of-turn item effects (Leftovers, Black Sludge, Orbs) | Q12b — FIXED 5f1f227 |
+| G15 | low | log | Residual damage log names the holder's ability as the source ("took 12 damage from a's Speed Boost!" for sandstorm) | R1, R2 — FIXED 95b7929 |
 | G16 | low | targeting / triples | No adjacency with 3+ actives a side: spread moves hit everyone and any foe can be targeted | code |
 
 Ranking note: G1–G4 hit common singles play (pivots, Knock Off and Thunder Wave are staples). G10 and G5 come up every few turns, though the result is usually only shown late or ordered by list position. G12 and G16 need doubles or triples.
@@ -276,6 +276,7 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
 - **Tests:** Close Combat / Shell Smash + White Herb → drops undone, herb used; a homebrew item with the same rule.
 
 ### G9 [low] [move / fail check] Healing moves don't fail at full HP
+- **FIXED 46216ff**: prepareMove fails an official heal move on a full-HP target (last_move_failed).
 - **PS:** `sim/battle-actions.ts:1190-1195`: `if (target.hp >= target.maxhp) { add('-fail'); ... continue }`, so the move fails. That sets Stomping Tantrum / Lash Out, and Roost's volatile never starts. Test: test/sim/moves/roost.js:13.
 - **Ours:** the PS `heal` becomes a `restore_hp` rule (ShowdownMoveRules) that heals 0 and the move counts as successful.
 - **Probes:**
@@ -297,6 +298,7 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
 - **Test:** replacement with Intimidate → the foe is −1 in the saved state before the next turn; one with Drought sets Sun.
 
 ### G11 [low] [turn flow / order] Mega Evolution happens before switches
+- **OPEN**: not reached (tool budget). Fix as described: run resolveQueuedTransformations after the switch / item bracket, before the first move.
 - **PS:** `sim/battle-queue.ts:182-188` orders runSwitch 101, switch 103, megaEvo 104, terastallize 106. Switches go first.
 - **Ours:** `TurnResolver.ts:35` runs `resolveQueuedTransformations` before `runTurn`, so before any SWITCH action.
 - **Probe:** F1. Charizard Mega Evolves while the foe switches in a Drizzle Pokémon: we end in Rain (Drought, then Drizzle). PS ends in Sun (Drizzle on the switch, then Drought).
@@ -317,6 +319,7 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
 - **Test:** getTargetOptions lists the ally; Pollen Puff on an ally heals 50% (PS pollenpuff.onHit).
 
 ### G13 [low] [forms / regression] `form_suffix` builds species ids that aren't PokéAPI rows
+- **FIXED a18753e**: suffixedSpecies swaps form segments to land on PokéAPI rows; Shields Down uses form_suffix / strip_suffix '-meteor'.
 - **PS / PokéAPI:** the forms are `mimikyu-busted`, `eiscue-noice` and `minior-<colour>`. The default rows are `mimikyu-disguised`, `eiscue-ice` and `minior-<colour>-meteor` (`data/pokeapiSpecies.json`).
 - **Ours:**
   - Disguise uses `form_suffix: "-busted"` (`abilities.ts:1309,1337`) and Ice Face `"-noice"` (`abilities.ts:2492`). These are appended to the real species ids.
@@ -327,6 +330,7 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
 - **Test:** each form change lands on an id in pokeapiSpecies.json, Minior-Blue included.
 
 ### G14 [low] [field / items] Magic Room doesn't stop end-of-turn item rules
+- **FIXED 5f1f227**: residual item rules read heldItemRules (Magic Room).
 - **PS:** `sim/pokemon.ts:882` ignoringItem is true under `pseudoWeather['magicroom']` (or Embargo). Leftovers / Black Sludge / Orbs do nothing.
 - **Ours:** `turn/residuals.ts:119` reads `getItemTriggers(c)`, not `heldItemRules(c, state)` (`CombatantProperties.ts:39`, which applies Magic Room).
 - **Probe:** Q12b. Magic Room set this turn (`room: "Magic Room"`), Leftovers still +12.
@@ -334,6 +338,7 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
 - **Test:** Leftovers under Magic Room: no heal.
 
 ### G15 [low] [log] Residual damage names the holder's ability as its source
+- **FIXED 95b7929**: residuals pass effect_source; deal_damage names it.
 - **Ours:** `rules/actions/damage.ts:66` prints `took N damage from <user>'s <ability>!` for any `deal_damage` without its own text.
 - **Probes:**
   - R1: "a took 12 damage from a's Speed Boost!" (sandstorm), before the sandstorm line.
@@ -342,6 +347,7 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
 - **Test:** sandstorm chip logs no ability name.
 
 ### G16 [low] [targeting / triples] No adjacency with 3+ active Pokémon a side
+- **DOCUMENTED** (not fixed): not simple (slots have no positions); recorded under SHOWDOWN_REFERENCE "Deliberate differences" pending Kendon's call (positions, or cap `active_slots_count` at 2).
 - **PS:** in triples, adjacent-only targets (`normal`, `allAdjacentFoes`, `allAdjacent`) skip the far slot. Test: test/sim/misc/target-resolution.js:93.
 - **Ours:** `getTargetOptions` (`battleSetup.ts:247-272`) has no positions, so with 3 trainers a side (`BattleSetup.tsx:50`) every foe is a valid target and spread moves hit all.
 - **Fix:** if triples are meant to be supported, give slots positions and filter non-adjacent targets for adjacent-only target types. Otherwise cap `active_slots_count` at 2.
