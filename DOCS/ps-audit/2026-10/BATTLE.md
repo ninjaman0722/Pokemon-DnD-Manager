@@ -34,10 +34,10 @@ Out-of-battle mechanics are in `OUTSIDE.md` (separate audit).
 
 | # | sev | category | gap | probe |
 |---|---|---|---|---|
-| G1 | high | turn flow / switching | U-turn, Volt Switch, Flip Turn, Parting Shot, Baton Pass, Shed Tail, Eject Button, Eject Pack and Emergency Exit switch at the **end of the turn**, so the pivoting Pokémon takes the rest of the turn's hits and residuals | T1, F2, F4 |
-| G2 | high | turn flow / charge moves | Two-turn moves aren't locked in. Picking another move on turn 2 leaves Fly/Dig/Dive/Phantom Force **invulnerable for good**, and a charged Solar Beam fires later with no charge | T11, R3 |
-| G3 | high | move / immunity | Thunder Wave paralyzes Ground types | Q15 |
-| G4 | high | move / damage | Knock Off never gets its 1.5× power against an item holder | M22 |
+| G1 | high | turn flow / switching | U-turn, Volt Switch, Flip Turn, Parting Shot, Baton Pass, Shed Tail, Eject Button, Eject Pack and Emergency Exit switch at the **end of the turn**, so the pivoting Pokémon takes the rest of the turn's hits and residuals | T1, F2, F4 — FIXED 05a96dd |
+| G2 | high | turn flow / charge moves | Two-turn moves aren't locked in. Picking another move on turn 2 leaves Fly/Dig/Dive/Phantom Force **invulnerable for good**, and a charged Solar Beam fires later with no charge | T11, R3 — FIXED 1caedc4 |
+| G3 | high | move / immunity | Thunder Wave paralyzes Ground types | Q15 — FIXED d28dddd |
+| G4 | high | move / damage | Knock Off never gets its 1.5× power against an item holder | M22 — FIXED f4f8f3c |
 | G5 | med | turn flow / order | Speed ties are never rolled (move order, switch-in order, residuals): the earlier Pokémon in the list always wins | T2, T17 |
 | G6 | med | turn flow / PP | PP isn't enforced and Struggle doesn't exist: a 0-PP move still runs; Struggle isn't typeless | code + M25 |
 | G7 | med | ability / switch-in | Neutralizing Gas doesn't stop a switching-in Intimidate (or any `on_enter_field` ability) | A20, A20b |
@@ -152,6 +152,7 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
 ## Gap details
 
 ### G1 [high] [turn flow / switching] Pivot switches happen at the end of the turn, not right after the move
+- **FIXED 05a96dd**: the switch runs right after the action (runPivotSwitches; the trainer's pick is the turn-preview choice pivotSwitch_<id>); Baton Pass / Shed Tail pass at the switch. Residual-time Emergency Exit / Eject Pack still use REPLACEMENT (see G10).
 - **PS:**
   - The Pokémon's `switchFlag` is set by the move (`data/moves.ts:20268` uturn `selfSwitch: true`; partingshot, voltswitch, flipturn, batonpass, shedtail, teleport) or the item / ability (`data/items.ts:1680-1694` ejectbutton `target.switchFlag = true`; ejectpack; emergencyexit).
   - Right after that action, `sim/battle.ts:2875-2913` runs `makeRequest('switch')` mid-turn. The replacement switches in before the next action runs.
@@ -178,6 +179,7 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
   - a homebrew `pivot_move` the same.
 
 ### G2 [high] [turn flow / charge moves] Two-turn moves don't lock the user in
+- **FIXED 1caedc4**: charging_<move> carries move + target and locks like lockedmove (forced move, no PP, can't switch; other moves greyed 'Locked'); an aborted charge turn drops the charge.
 - **PS:**
   - `data/conditions.ts:287-317` twoturnmove `onLockMove` forces the charged move next turn, at the turn-1 target.
   - The player can't pick another move or switch (sim/side.ts: a locked move becomes the only choice).
@@ -196,6 +198,7 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
 - **Tests:** Fly turn 2 with Tackle queued → Fly hits and the user is no longer invulnerable; Solar Beam turn 2; a homebrew `charge_move`.
 
 ### G3 [high] [move / immunity] Thunder Wave ignores Ground immunity
+- **FIXED d28dddd**: psMoves.json keeps ignoreImmunity: false; hitSteps checks it before accuracy (no hit roll). Move editor box for homebrew.
 - **PS:**
   - `data/moves.ts:19591` thunderwave sets `ignoreImmunity: false` (line 19601). Status moves otherwise ignore immunity (`sim/dex-moves.ts:498`).
   - `hitStepTypeImmunity` (`sim/battle-actions.ts:651-652`) therefore makes Ground types immune.
@@ -208,6 +211,7 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
 - **Tests:** Thunder Wave vs Ground → no status and no roll; vs Normal → paralysis; Electric still immune via status_immunities.
 
 ### G4 [high] [move / damage] Knock Off has no 1.5× boost
+- **FIXED f4f8f3c**: passive multiply_base_power 1.5 with check_held_item 'Removable Item' (itemLockedTo).
 - **PS:** `data/moves.ts:9959` knockoff.onBasePower: `if (target.getItem().id && !target.takeItem ...)`, i.e. chainModify(1.5) when the item can be removed.
 - **Ours:** `data/MoveMechanics.ts:1386-1393` has only the discard, with the comment "the 1.5x BP (onBasePower) is not modelled".
 - **Probe:** M22. Knock Off into a Leftovers holder dealt 30. PS: 65×1.5 → 97 BP → floor(22·97/50)+2 = **44**.
