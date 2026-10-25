@@ -3,7 +3,7 @@
 import { SideConditionMechanics, TerrainMechanics, WeatherMechanics, sideConditionsOf } from '../data/fields';
 import { TrainerSkillMechanics } from '../data/skills';
 import { type TurnState } from './turnState';
-import { abilityLabel, doesCombatantSuppressWeather, formatAbilityName, isAbilitySuppressed, resolveCustomAbilityLog } from '../CombatantProperties';
+import { abilityLabel, doesCombatantSuppressWeather, formatAbilityName, heldItemRules, isAbilitySuppressed, resolveCustomAbilityLog } from '../CombatantProperties';
 import { applyRuleUpdates, maintainStrongWeather, runEatBerryRules, tickFieldEffect } from './TurnShared';
 import { engineContextOf, statusDuration, statusId, statusRules } from '../rules/ruleHelpers';
 import { evaluateAllConditions } from '../rules/conditions';
@@ -116,7 +116,8 @@ export function runResiduals(t: TurnState, runUpdate: () => void): ResidualResul
     }
 
     // Item rules, one slot per rule (Leftovers 5.4, Black Sludge 5.4, Flame / Toxic Orb 28.3...)
-    for (const rule of turnEndRules(getItemTriggers(c))) {
+    // under Magic Room the item does nothing (PS sim/pokemon.ts ignoringItem: pseudoWeather magicroom)
+    for (const rule of turnEndRules(heldItemRules(c, { session }))) {
       addResidual(residualOrderOf('item', c.held_item_id, rule), c, () => runFor(c, [rule]));
     }
 

@@ -301,3 +301,17 @@ describe('G10: faint replacements enter before the next turn\'s choices (PS sim/
     expect(r!.updatedCombatants.find((c: any) => c.id === 'a').stat_stages.speed).toBe(-1);
   });
 });
+
+describe('G14: Magic Room stops end-of-turn item effects (PS sim/pokemon.ts ignoringItem; test/sim/moves/magicroom.js)', () => {
+  const room = { field_effects: { room: 'Magic Room', room_turns: 3 } };
+  it('official: Leftovers heals floor(200 / 16) = 12 normally, nothing under Magic Room', () => {
+    expect(turn('Splash', { held_item_id: 'leftovers', current_hp: 100 }).a.current_hp).toBe(112);
+    expect(turn('Splash', { held_item_id: 'leftovers', current_hp: 100 }, {}, room).a.current_hp).toBe(100);
+  });
+  it('homebrew: a custom held item with an end-of-turn heal is stopped the same way', () => {
+    const custom_held_item = { name: 'Snack', triggers: [{ event: { id: 'on_turn_end', parameters: {} }, conditions: [],
+      actions: [{ id: 'restore_hp', parameters: { target: 'self', heal_type: 'Flat HP', amount: '10' } }] }] };
+    const user = { held_item_id: 'hb-snack', custom_held_item, current_hp: 100 };
+    expect([turn('Splash', user).a.current_hp, turn('Splash', user, {}, room).a.current_hp]).toEqual([110, 100]);
+  });
+});
