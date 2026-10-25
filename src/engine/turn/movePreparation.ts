@@ -275,6 +275,17 @@ export function prepareMove(run: MoveRun): MovePlan | null {
     nextLogs.push(String(failure.log_text || '❌ But it failed!').replace(/\[name\]/g, actorLogName));
     return null;
   }
+  // PS sim/battle-actions.ts moveHit: a heal move on a target at full HP fails (`target.hp >= target.maxhp` -> -fail),
+  // before its other effects (Roost's volatile; test/sim/moves/roost.js), so Stomping Tantrum / Lash Out see a failure
+  const psHeal = futureHit || moveData.custom ? undefined : getPsMove({ ...moveData, name: moveData.name || moveName });
+  if (psHeal?.heal && psHeal.target !== 'allies') {
+    const healed = ['self', 'adjacentAllyOrSelf'].includes(psHeal.target) ? actor : firstTarget;
+    if (healed && healed.current_hp >= healed.max_hp) {
+      nextLogs.push('❌ But it failed!');
+      actor.last_move_failed = true;
+      return null;
+    }
+  }
   // PS data/moves.ts futuresight / doomdesire onTry: addSlotCondition(target, 'futuremove') (fails while one is pending
   // on that slot) with the move's data; the move does nothing more now (NOT_FAIL: no accuracy check, no Protect).
   // A passive delay_attack on the move stores it in session.field_effects.future_attacks; TurnResolver lands it.

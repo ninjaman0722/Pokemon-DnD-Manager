@@ -17,16 +17,18 @@ const moves: Record<string, any> = {
   'Knock Off': mv('Knock Off', 'dark', 'physical', 65), 'Thunder Wave': mv('Thunder Wave', 'electric', 'status', 0, 90),
   Fly: mv('Fly', 'flying', 'physical', 90, 95), 'Solar Beam': mv('Solar Beam', 'grass', 'special', 120),
   'U-turn': mv('U-turn', 'bug', 'physical', 70), 'Close Combat': mv('Close Combat', 'fighting', 'physical', 120),
-  'Pollen Puff': mv('Pollen Puff', 'bug', 'special', 90), 'Shell Smash': mv('Shell Smash', 'normal', 'status', 0, null), 'Draco Meteor': mv('Draco Meteor', 'dragon', 'special', 130, 90), 'Baton Pass': mv('Baton Pass', 'normal', 'status', 0, null),
+  Recover: mv('Recover', 'normal', 'status', 0, null), Roost: mv('Roost', 'flying', 'status', 0, null),
+  'Stomping Tantrum': mv('Stomping Tantrum', 'ground', 'physical', 75), 'Pollen Puff': mv('Pollen Puff', 'bug', 'special', 90), 'Shell Smash': mv('Shell Smash', 'normal', 'status', 0, null), 'Draco Meteor': mv('Draco Meteor', 'dragon', 'special', 130, 90), 'Baton Pass': mv('Baton Pass', 'normal', 'status', 0, null),
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
   base_stats: { ...stats, speed: side === 'player' ? 150 : 100 }, stat_stages: {}, status_conditions: [], turns_on_field: 1, moves_details: moves, ...extra
 });
+const selfMoves = ['Recover', 'Roost', 'Shell Smash', 'Baton Pass', 'Splash'];
 const turn = (move: string, user: Record<string, any> = {}, foe: Record<string, any> = {}, session: any = {}) => {
   const a = mon('a', 'player', user), f = mon('f', 'opponent', foe);
   const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'], ...session,
-    queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: ['f'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, {});
+    queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: [selfMoves.includes(move) ? 'a' : 'f'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, {});
   const get = (id: string) => res.updatedCombatants!.find((c: any) => c.id === id);
   return { res, a: get('a'), f: get('f'), dealt: 200 - get('f').current_hp, logs: res.logs as string[] };
 };
@@ -358,5 +360,30 @@ describe('G15: residual damage is logged with its own source, not the holder\'s 
     const r = turn('Splash', { status_conditions: [{ type: 'Smoggy', is_volatile: true }], ability_id: 'speed-boost' });
     delete StatusMechanics['smoggy'];
     expect(r.logs.find(l => /a took 10 damage/.test(l))).toMatch(/smoggy/i);
+  });
+});
+
+describe('G9: heal moves fail at full HP (PS sim/battle-actions.ts moveHit heal check; test/sim/moves/roost.js)', () => {
+  it('official: Recover at full HP fails; at 100 / 200 it heals round(200 / 2) = 100', () => {
+    const full = turn('Recover');
+    expect([full.a.last_move_failed, full.logs.some(l => /But it failed/.test(l))]).toEqual([true, true]);
+    expect(turn('Recover', { current_hp: 100 }).a.current_hp).toBe(200);
+  });
+  it('official: Roost at full HP fails before its volatile, so the Flying type stays', () => {
+    const r = turn('Roost', { types: ['flying'] });
+    expect([r.a.types, r.a.status_conditions.length]).toEqual([['flying'], 0]);
+  });
+  it('official: Stomping Tantrum after the failed Recover doubles: 150 BP -> floor(22 * 150 / 50) + 2 = 68 (no STAB)', () => {
+    const t1 = turn('Recover');
+    const a = t1.a, f = t1.f;
+    const res = resolveTurn([a, f], [a, f], { ...t1.res.sessionUpdates, active_pokemon_ids: ['a', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Stomping Tantrum', targetIds: ['f'] } } }, {});
+    expect(200 - res.updatedCombatants!.find((c: any) => c.id === 'f').current_hp).toBe(68);
+  });
+  it('homebrew: a custom heal move keeps its own rules (no PS heal data, no automatic failure)', () => {
+    const Mend = { ...mv('Mend', 'normal', 'status', 0, null), id: 'mend', custom: true, priority: 0, flags: [],
+      triggers: [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'restore_hp', parameters: { target: 'self', heal_type: 'Flat HP', amount: '10' } }] }] };
+    selfMoves.push('Mend');
+    expect(turn('Mend', { moves_details: { ...moves, Mend } }).a.last_move_failed || false).toBe(false);
   });
 });
