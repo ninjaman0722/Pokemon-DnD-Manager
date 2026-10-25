@@ -38,14 +38,14 @@ Out-of-battle mechanics are in `OUTSIDE.md` (separate audit).
 | G2 | high | turn flow / charge moves | Two-turn moves aren't locked in. Picking another move on turn 2 leaves Fly/Dig/Dive/Phantom Force **invulnerable for good**, and a charged Solar Beam fires later with no charge | T11, R3 — FIXED 1caedc4 |
 | G3 | high | move / immunity | Thunder Wave paralyzes Ground types | Q15 — FIXED d28dddd |
 | G4 | high | move / damage | Knock Off never gets its 1.5× power against an item holder | M22 — FIXED f4f8f3c |
-| G5 | med | turn flow / order | Speed ties are never rolled (move order, switch-in order, residuals): the earlier Pokémon in the list always wins | T2, T17 |
-| G6 | med | turn flow / PP | PP isn't enforced and Struggle doesn't exist: a 0-PP move still runs; Struggle isn't typeless | code + M25 |
-| G7 | med | ability / switch-in | Neutralizing Gas doesn't stop a switching-in Intimidate (or any `on_enter_field` ability) | A20, A20b |
-| G8 | med | item / regression | White Herb doesn't undo the holder's own drops (Close Combat, Draco Meteor, Shell Smash) | I13, WH-cc |
+| G5 | med | turn flow / order | Speed ties are never rolled (move order, switch-in order, residuals): the earlier Pokémon in the list always wins | T2, T17 — FIXED 8ae9175 |
+| G6 | med | turn flow / PP | PP isn't enforced and Struggle doesn't exist: a 0-PP move still runs; Struggle isn't typeless | code + M25 — FIXED a95ce45 |
+| G7 | med | ability / switch-in | Neutralizing Gas doesn't stop a switching-in Intimidate (or any `on_enter_field` ability) | A20, A20b — FIXED 057856d |
+| G8 | med | item / regression | White Herb doesn't undo the holder's own drops (Close Combat, Draco Meteor, Shell Smash) | I13, WH-cc — FIXED 416c52f |
 | G9 | low | move / fail check | Healing moves don't fail at full HP (Recover, Roost...), so Stomping Tantrum misses its boost and Roost still drops Flying | I30, M18, M44 |
-| G10 | med | turn flow / faints | Faint replacements enter at the **start of the next resolve**, so their hazards, Intimidate and weather happen after both sides have chosen | T16 |
+| G10 | med | turn flow / faints | Faint replacements enter at the **start of the next resolve**, so their hazards, Intimidate and weather happen after both sides have chosen | T16 — FIXED 1271880 |
 | G11 | low | turn flow / order | Mega Evolution runs before switches (PS: switch 103 < megaEvo 104): a switching-in Drizzle beats Mega Charizard Y's Drought | F1 |
-| G12 | med | doubles / targeting | A single-target move can't be aimed at an ally (Heal Pulse, Pollen Puff, Instruct, Decorate, Skill Swap on the partner) | code + PokéAPI |
+| G12 | med | doubles / targeting | A single-target move can't be aimed at an ally (Heal Pulse, Pollen Puff, Instruct, Decorate, Skill Swap on the partner) | code + PokéAPI — FIXED 584291c |
 | G13 | low | forms / regression | `form_suffix` form changes build species ids that don't exist (`mimikyu-disguised-busted`, `eiscue-ice-noice`); Minior always becomes `minior-red` | R1, R2, A28 |
 | G14 | low | field / items | Magic Room doesn't stop end-of-turn item effects (Leftovers, Black Sludge, Orbs) | Q12b |
 | G15 | low | log | Residual damage log names the holder's ability as the source ("took 12 damage from a's Speed Boost!" for sandstorm) | R1, R2 |
@@ -219,6 +219,7 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
 - **Tests:** official 44 / 30 without an item, and no boost against a Mega Stone holder of its Mega; a homebrew move with the same rule.
 
 ### G5 [med] [turn flow / order] Speed ties are never rolled
+- **FIXED 8ae9175**: planTurnActions / resortQueue roll speedTie_<id>_<id> per tied pair (unanswered: field order). Start-of-turn switch-ins and residual ties keep list order (SHOWDOWN_REFERENCE Known gaps).
 - **PS:** `sim/battle.ts:433-460` `speedSort` collects tied entries and shuffles them (prng). This applies to the action queue, switch-in order (`:472`) and residual handlers (`:511`).
 - **Ours:** all four sorts are stable, so a tie goes to whoever comes first in `active_pokemon_ids`:
   - `turn/turnPlan.ts:122`;
@@ -231,6 +232,7 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
 - **Test:** a tied pair records one roll, and the answer flips the order.
 
 ### G6 [med] [turn flow / PP] PP is not enforced; there is no Struggle
+- **FIXED a95ce45**: 'No PP' greys a move; a 0-PP move fails; mustStruggle -> typeless Struggle (both pickers offer it).
 - **PS:**
   - `sim/side.ts:700-707`: with no usable move left, the action becomes Struggle.
   - A 0-PP move can't be chosen (`pokemon.getMoves` sets disabled).
@@ -247,6 +249,7 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
 - **Tests:** a 0-PP move greyed out; all 0 PP → Struggle hits a Ghost for typeless damage and recoils 50 of 200.
 
 ### G7 [med] [ability / switch-in] Neutralizing Gas doesn't stop entering abilities
+- **FIXED 057856d**: broadcastBattleEvent skips a suppressed ability's rules (isAbilitySuppressed) for every event, entries included.
 - **PS:**
   - `data/abilities.ts:2906` neutralizinggas (`onSwitchInPriority: 2`) runs before other switch-in abilities.
   - While it's active, `pokemon.ignoringAbility()` is true for every other Pokémon, so Intimidate's onStart never runs.
@@ -260,6 +263,7 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
 - **Tests:** official Intimidate vs Gas → 0; a homebrew `suppress_field_abilities` copy.
 
 ### G8 [med] [item / regression] White Herb ignores the holder's own stat drops
+- **FIXED 416c52f**: afterMove runs the stat-drop check for the user after its on_after_move self drops (residual-29 slot not added).
 - **PS:** data/items.ts whiteherb restores negative boosts on `onAnyAfterMove`, `onAnySwitchIn` and `onResidual` (order 29, `items.ts:7702`).
 - **Ours:**
   - The `items.ts:1063` entry fires for Intimidate (it restored the drop and was consumed).
@@ -282,6 +286,7 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
 - **Test:** Recover / Roost at full HP fail; Stomping Tantrum doubles afterwards.
 
 ### G10 [med] [turn flow / faints] Faint replacements enter at the start of the next resolve
+- **FIXED 1271880**: resolveReplacementEntries runs at the DM's last replacement pick and is saved; falls back to the next resolve when an entry needs a roll or a replacement faints on entry. Browser check pending.
 - **PS:** after the residuals, `sim/battle.ts:2842-2847` (`checkFainted`) asks for replacements, and `runSwitch` runs their switch-ins (hazards, Intimidate, weather, Primal Reversion) before the next turn's choices.
 - **Ours:**
   - `battleSetup.ts:421-457` `resolveReplacement` only swaps ids and builds `turn_order` from the pre-entry speeds.
@@ -299,6 +304,7 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
 - **Test:** the F1 scenario ends in Sun.
 
 ### G12 [med] [doubles / targeting] Single-target moves can't target an ally
+- **FIXED 584291c**: getTargetOptions(selected-pokemon) lists allies after foes.
 - **PS:**
   - Target `normal` covers any adjacent Pokémon, ally included; `any` covers anyone.
   - Heal Pulse `any` (`data/moves.ts:8399`), Pollen Puff `normal` (:13562), Instruct (:9641), Decorate (:3391), Skill Swap (:16590).
