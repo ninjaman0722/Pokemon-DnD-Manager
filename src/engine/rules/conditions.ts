@@ -36,6 +36,7 @@ import { getPsMove, isBerryItem, toPsId, withShowdownData } from '../psMoves';
 import { hasSpeciesTag, isNfe } from '../pokedex';
 import { baseSpeciesIdOf } from '../officialSpecies';
 import { rollFor } from '../rolls';
+import { itemLockedTo } from '../transformations';
 import { weatherIgnoredBy } from '../DamageCalculator';
 
 /** 'Not Equal To' negates; any other (or no) operator means "is". */
@@ -280,6 +281,8 @@ const CONDITION_CHECKS: Record<string, (c: ConditionArgs) => boolean> = {
   const berry = !!held && isBerryItem(held);
   if (op === 'A Berry') return berry;
   if (op === 'No Berry') return !berry;
+  // Holds an item its own TakeItem check lets go (PS knockoff.onBasePower: not a Mega Stone on its species, a mask...)
+  if (op === 'Removable Item') return !!held && !itemLockedTo(resolved, held);
   // Used or lost its item since it came in and holds none now (PS unburden volatile + onModifySpe `!pokemon.item`)
   if (op === 'Lost Its Item') return !!resolved.item_lost && (!held || !!resolved.held_item_consumed);
   // Holds nothing and the item it last used up is a Berry (PS harvest: `!pokemon.item && lastItem.isBerry`)

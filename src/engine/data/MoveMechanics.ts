@@ -1383,8 +1383,14 @@ export const MoveMechanics: Record<string, Rule[]> = campaignRegistry({
       "actions": [{ "id": "pickpocket_steal", "parameters": { "log_text": "🎒 [name] stole the [item] from [target]!" } }]
     }
   ],
-  // PS data/moves.ts knockoff.onAfterHit: if (source.hp) target.takeItem() (Sticky Hold blocks); the 1.5x BP (onBasePower) is not modelled
+  // PS data/moves.ts knockoff.onBasePower: 1.5x when the target's item passes its own TakeItem check (Sticky Hold is the
+  // ability's onTakeItem, so it doesn't stop the boost); onAfterHit: if (source.hp) target.takeItem() (Sticky Hold blocks)
   "knock-off": [
+    {
+      "event": { "id": "passive", "parameters": {} },
+      "conditions": [{ "id": "check_held_item", "parameters": { "target": "target", "operator": "Removable Item" } }],
+      "actions": [{ "id": "multiply_base_power", "parameters": { "multiplier": 1.5 } }]
+    },
     {
       "event": { "id": "on_attack_hit", "parameters": { "move_type": "Any" } },
       "conditions": [],
