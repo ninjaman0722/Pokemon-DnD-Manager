@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import ErrorBoundary from '../components/common/ErrorBoundary';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ChevronRight, Loader2 } from 'lucide-react';
-import { subscribeToDocument, updateSession, updatePokemon } from '../firebase/db';
+import { subscribeToDocument, updateSession, updatePokemon, createPokemon, updateTrainer } from '../firebase/db';
+import { caughtPokemonRecord, placeCaughtPokemon } from '../utils/capture';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
 import type { PokemonInstance, Trainer } from '../schema';
 import { fieldOptions } from '../engine/fieldOptions';
@@ -26,7 +27,7 @@ import { useTurnExecution } from '../hooks/useTurnExecution';
 import { useBattleDiscovery } from '../hooks/useBattleDiscovery';
 import { useTargeting } from '../hooks/useTargeting';
 import { useCustomAbilities } from '../hooks/useCustomAbilities';
-import { showAlert } from '../store/zustand/useDialogStore';
+import { showAlert, showPrompt } from '../store/zustand/useDialogStore';
 import { Sprite } from '../components/atoms/PokemonSprite';
 import { fetchMoveData } from '../utils/pokeApi/moves';
 import { fetchFormData } from '../utils/pokeApi/forms';
@@ -382,26 +383,40 @@ export default function DMBattlePage() {
     setActiveIntercept(null);
   };
 
-  const handleCaptureSuccess = async (pokemon: Combatant, trainerId: string) => {
+  // "Caught it" (OUTSIDE.md 5.1): the wild Pokémon becomes the catcher's own record, in the party or else the PC
+  const handleCaptureSuccess = async (pokemon: Combatant, trainerId: string, ball: string = selectedBall) => {
     if (!roomId) return;
-    
-    const trainerName = combatants.find(c => c.owner_id === trainerId)?.original_trainer || 'a Player';
-    const logText = `🎉 SUCCESS! ${trainerName} captured the wild ${pokemon.name || pokemon.species_id}!`;
-    setActionLog(prev => [{ time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}), text: logText }, ...prev]);
-    
-    await updateCombatant(pokemon.id, { 
-      owner_id: trainerId,
-      current_hp: pokemon.max_hp
-    });
-
-    const nextOpponents = opponentTeamIds.filter(id => id !== pokemon.id);
-    const nextCustoms = customOpponents.filter(c => c.id !== pokemon.id);
-    const nextTurnOrder = turnOrder.filter((t: any) => t.id !== pokemon.id);
+    const trainer = trainers.find(t => t.id === trainerId);
+    if (!trainer) {
+      await showAlert('Pick the trainer who threw the ball.', 'No catcher');
+      return;
+    }
+    const species = displayName(pokemon.name || pokemon.species_id);
+    const nickname = await showPrompt(`Give the caught ${species} a nickname? (leave empty to keep ${species})`, species);
+    const wild = customOpponents.find(c => c.id === pokemon.id);
+    try {
+      let newId = pokemon.id;
+      if (wild) {
+        newId = await createPokemon(caughtPokemonRecord(wild, pokemon, { trainer, ball, campaignId: session?.campaign_id || roomId, nickname }));
+      } else {
+        // A stored wild Pokémon (owner 'wild'): it changes hands
+        const record = caughtPokemonRecord(pokemon, undefined, { trainer, ball, campaignId: pokemon.campaign_id || session?.campaign_id || roomId, nickname });
+        await updatePokemon(pokemon.id, { ...record, battle_state: null } as Partial<PokemonInstance>);
+      }
+      const { updates, where } = placeCaughtPokemon(trainer, newId);
+      await updateTrainer(trainer.id, updates);
+      const logText = `🎉 ${trainer.name} caught the wild ${species}! It went to ${where === 'party' ? 'the party' : `the PC (${where})`}.`;
+      setActionLog(prev => [{ time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}), text: logText }, ...prev]);
+    } catch (err) {
+      await showAlert(`The catch couldn't be saved: ${err instanceof Error ? err.message : String(err)}`, 'Catch failed');
+      return;
+    }
 
     await updateSession(roomId, {
-      opponentTeamIds: nextOpponents,
-      customOpponents: nextCustoms,
-      turn_order: nextTurnOrder
+      opponentTeamIds: opponentTeamIds.filter(id => id !== pokemon.id),
+      customOpponents: customOpponents.filter(c => c.id !== pokemon.id),
+      active_pokemon_ids: (session?.active_pokemon_ids || []).filter((id: string) => id !== pokemon.id),
+      turn_order: turnOrder.filter((t: any) => t.id !== pokemon.id)
     });
 
     setActiveCatch(null);
