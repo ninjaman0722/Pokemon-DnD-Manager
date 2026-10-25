@@ -46,3 +46,23 @@ describe('G4: Knock Off 1.5x against a removable item (PS data/moves.ts knockoff
   });
 });
 
+describe('G3: status moves with ignoreImmunity: false check type immunity (PS data/moves.ts thunderwave, sim/battle-actions.ts hitStepTypeImmunity)', () => {
+  const par = (c: any) => c.status_conditions.some((x: any) => /paraly/i.test(x.type));
+  it('official: Thunder Wave doesn\'t affect a Ground type, and asks no hit roll (type immunity comes before accuracy)', () => {
+    const r = turn('Thunder Wave', {}, { types: ['ground'] });
+    expect(par(r.f)).toBe(false);
+    expect(r.res.rolls.some((x: any) => x.key.startsWith('willHit_a'))).toBe(false);
+    expect(r.logs.some(l => l.includes("doesn't affect f"))).toBe(true);
+  });
+  it('official: Thunder Wave still paralyzes a Normal type (90% hit roll), and an Electric type stays immune (status_immunities)', () => {
+    const r = turn('Thunder Wave');
+    expect([par(r.f), r.res.rolls.some((x: any) => x.key.startsWith('willHit_a'))]).toEqual([true, true]);
+    expect(par(turn('Thunder Wave', {}, { types: ['electric'] }).f)).toBe(false);
+  });
+  it('homebrew: a custom Electric status move opts in with ignoreImmunity: false; without it the Ground type is paralyzed', () => {
+    const rule = [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'apply_status', parameters: { target: 'target', status_name: 'paralysis', chance: 100 } }] }];
+    const hb = (name: string, extra: Record<string, any>) => ({ ...mv(name, 'electric', 'status', 0, null), id: name.toLowerCase(), custom: true, priority: 0, flags: ['protect'], triggers: rule, ...extra });
+    const md = { moves_details: { ...moves, Jolt: hb('Jolt', { ignoreImmunity: false }), Buzz: hb('Buzz', {}) } };
+    expect([par(turn('Jolt', md, { types: ['ground'] }).f), par(turn('Buzz', md, { types: ['ground'] }).f)]).toEqual([false, true]);
+  });
+});

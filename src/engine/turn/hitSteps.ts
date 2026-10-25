@@ -8,7 +8,7 @@ import { isTargetImmuneToPriority, terrainBlocksPriority } from '../priorityCrit
 import { getHitAccuracy } from '../accuracy';
 import { abilityHas } from '../rules/triggers';
 import { moveHasFlag, statusRules, isLockedOn } from '../rules/ruleHelpers';
-import { toPsId } from '../psMoves';
+import { checksTypeImmunity, toPsId } from '../psMoves';
 import { getMoveAction, applyRuleUpdates } from './TurnShared';
 import {
   getMoveTypeMultiplier,
@@ -207,6 +207,16 @@ export function tryHitSteps(run: MoveRun, plan: MovePlan, loop: HitLoop, res: an
     });
     nextLogs.push(msg);
     return null;
+  }
+
+  // PS hitStepTypeImmunity (sim/battle-actions.ts): status moves ignore type immunity (dex-moves.ts) unless the move
+  // sets ignoreImmunity: false (thunderwave: a Ground type is immune). It runs before accuracy, so no hit roll.
+  if (isStatusCategory && target.id !== actor.id && checksTypeImmunity(moveData, moveName)) {
+    const statusMoveType = getModifiedMoveType(actor, moveData.type || 'Normal', engineContext, moveData).toLowerCase();
+    if (getMoveTypeMultiplier(statusMoveType, target, session, { ...engineContext, attacker: actor, move: moveData }) === 0) {
+      nextLogs.push(`❌ It doesn't affect ${targetLogName}...`);
+      return null;
+    }
   }
 
   const hasNoGuard = cannotMiss(actor, target, engineContext, { ...moveData, name: moveName });

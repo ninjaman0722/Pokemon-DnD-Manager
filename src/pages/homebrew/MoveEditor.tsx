@@ -62,6 +62,8 @@ const BLANK_MOVE = {
   willCrit: false,
   stallingMove: false,
   breaksProtect: false,
+  // A status move that still checks type immunity (PS ignoreImmunity: false, Thunder Wave vs Ground)
+  checksTypeImmunity: false,
   description: '',
   tabletop_mechanics: DEFAULT_MECHANICS,
   triggers: [] as any[]
@@ -161,6 +163,7 @@ const normalizeMove = (raw: any): MoveDraft => ({
   willCrit: !!raw.willCrit,
   stallingMove: !!raw.stallingMove,
   breaksProtect: !!raw.breaksProtect,
+  checksTypeImmunity: !!raw.checksTypeImmunity,
   triggers: raw.triggers || []
 });
 
@@ -181,6 +184,7 @@ const moveFromApi = (data: any) => {
     willCrit: !!getPsMove(data.name)?.willCrit,
     stallingMove: !!getPsMove(data.name)?.stallingMove,
     breaksProtect: !!getPsMove(data.name)?.breaksProtect,
+    checksTypeImmunity: getPsMove(data.name)?.ignoreImmunity === false,
     description: data.effect_entries?.find((e: any) => e.language.name === 'en')?.short_effect ||
       data.flavor_text_entries?.find((e: any) => e.language.name === 'en')?.flavor_text || '',
     triggers: MoveMechanics[data.name] || []
@@ -375,6 +379,10 @@ export default function MoveEditor({ campaignId }: { campaignId: string }) {
               <label className="flex items-center gap-1 min-h-11 cursor-pointer">
                 <Checkbox checked={draft.stallingMove} onChange={(e) => setDraft({ ...draft, stallingMove: e.target.checked })} inputProps={{ 'aria-label': 'Stalling Move' }} />
                 <Typography component="span" className="text-body text-[var(--text-core)]">Stalling move (Protect's counter: fails more in a row)</Typography>
+              </label>
+              <label className="flex items-center gap-1 min-h-11 cursor-pointer">
+                <Checkbox checked={draft.checksTypeImmunity} onChange={(e) => setDraft({ ...draft, checksTypeImmunity: e.target.checked })} inputProps={{ 'aria-label': 'Checks Type Immunity' }} />
+                <Typography component="span" className="text-body text-[var(--text-core)]">Status move still checks type immunity (Thunder Wave: Ground types are immune)</Typography>
               </label>
               <div>
                 <Button variant="action" size="sm" onClick={() => setDraft(protectPreset(draft))}>

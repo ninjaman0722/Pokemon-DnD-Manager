@@ -62,7 +62,8 @@ for (const [id, m] of Object.entries(Moves)) {
   if (secondaries.length) e.secondaries = secondaries;
   // A secondary that is only a function (Tri Attack, Spirit Shackle...) still makes the move a Sheer Force move
   if (m.secondary || m.secondaries) e.hasSecondary = true;
-  if (m.ignoreImmunity) e.ignoreImmunity = m.ignoreImmunity;
+  // `false` matters too: a status move that still checks type immunity (thunderwave; sim/battle-actions.ts hitStepTypeImmunity)
+  if (m.ignoreImmunity !== undefined) e.ignoreImmunity = m.ignoreImmunity;
   if (m.breaksProtect) e.breaksProtect = true;
   if (m.thawsTarget) e.thawsTarget = true;
   if (m.ohko) e.ohko = m.ohko;

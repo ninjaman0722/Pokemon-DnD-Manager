@@ -27,6 +27,8 @@ export function customMoveData(customMoves: any[], id: string) {
     willCrit: customMove.willCrit,
     stallingMove: customMove.stallingMove,
     breaksProtect: customMove.breaksProtect,
+    // A status move that still checks type immunity (PS ignoreImmunity: false)
+    ...(customMove.checksTypeImmunity ? { ignoreImmunity: false } : {}),
     triggers: customMove.triggers || []
   };
 }

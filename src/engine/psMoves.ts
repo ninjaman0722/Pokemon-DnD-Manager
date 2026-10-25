@@ -104,6 +104,14 @@ export function getPsMove(move: any): PsMove | undefined {
   return PS_MOVES[toPsId(move.id)] || PS_MOVES[toPsId(move.name)];
 }
 
+/** Whether a status move still checks type immunity: PS `ignoreImmunity: false` (thunderwave; status moves otherwise
+ *  ignore it, sim/dex-moves.ts). A homebrew move sets its own `ignoreImmunity: false` (Move editor). */
+export function checksTypeImmunity(move: any, name?: string): boolean {
+  if (move?.ignoreImmunity === false) return true;
+  if (move?.custom) return false;
+  return (move?.ps ?? getPsMove(move?.id || move?.name ? move : name))?.ignoreImmunity === false;
+}
+
 /** The fields withShowdownData lays over an official move. */
 interface ShowdownFields {
   priority?: number;
