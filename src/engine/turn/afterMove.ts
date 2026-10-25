@@ -6,7 +6,7 @@ import { rollFor } from '../rolls';
 import { getMovePassiveParams, getPassiveActionParameters } from '../CombatantProperties';
 import { statusDuration, logName } from '../rules/ruleHelpers';
 import { getPsMove, toPsId } from '../psMoves';
-import { getMoveAction, applyRuleUpdates, triggerEjectPacks } from './TurnShared';
+import { getMoveAction, applyRuleUpdates, checkAndTriggerStatDropMilestones, triggerEjectPacks } from './TurnShared';
 import type { MoveRun, MovePlan, HitLoop } from './moveRun';
 
 /**
@@ -72,6 +72,9 @@ export function runAfterMove(run: MoveRun, plan: MovePlan, loop: HitLoop, faints
       addPendingFaint(actor.id, actorLogName, actor.side, actor.owner_id);
     }
   }
+  // PS data/items.ts whiteherb.onAnyAfterMove: the user's own drops (Close Combat, Draco Meteor, Shell Smash) are
+  // undone once its move is over
+  checkAndTriggerStatDropMilestones(actor, activeStates, session, hpUpdates, statusUpdates, statStageUpdates, nextLogs);
 
   // PS onMoveFail (sim/battle-actions.ts useMoveInner: no target was hit): High Jump Kick, Jump Kick, Axe Kick,
   // Supercell Slam (hasCrashDamage: this.damage(baseMaxhp / 2)) and Steel Beam crash when they miss, are blocked or

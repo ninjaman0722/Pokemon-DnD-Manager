@@ -182,3 +182,25 @@ describe('G7: Neutralizing Gas stops an entering Intimidate (PS data/abilities.t
   });
 });
 
+describe('G8: White Herb undoes the holder\'s own drops (PS data/items.ts whiteherb.onAnyAfterMove; test/sim/items/whiteherb.js)', () => {
+  it('official: Close Combat -> Def / SpD back to 0 and the herb is used up; Draco Meteor\'s -2 SpA too', () => {
+    const cc = turn('Close Combat', { held_item_id: 'white-herb' });
+    expect([cc.a.stat_stages.defense || 0, cc.a.stat_stages['special-defense'] || 0, !!cc.a.held_item_consumed]).toEqual([0, 0, true]);
+    expect(turn('Draco Meteor', { held_item_id: 'white-herb' }).a.stat_stages['special-attack'] || 0).toBe(0);
+    // without the herb the drops stay
+    expect(turn('Close Combat').a.stat_stages.defense).toBe(-1);
+  });
+  it('official: Shell Smash keeps the +2s and loses the -1s (whiteherb restores only negative boosts)', () => {
+    const a = mon('a', 'player', { held_item_id: 'white-herb' }), f = mon('f', 'opponent');
+    const res = resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Shell Smash', targetIds: ['a'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Splash', targetIds: ['f'] } } }, {});
+    const st = res.updatedCombatants!.find((c: any) => c.id === 'a').stat_stages;
+    expect([st.attack, st['special-attack'], st.speed, st.defense || 0, st['special-defense'] || 0]).toEqual([2, 2, 2, 0, 0]);
+  });
+  it('homebrew: a custom item with the same on_stat_drop rule', () => {
+    const charm = { held_item_id: 'hb-charm', custom_held_item: { name: 'Charm', triggers: [{ event: { id: 'on_stat_drop', parameters: {} },
+      conditions: [{ id: 'check_stat_stage', parameters: { target: 'self', stat: 'any', operator: 'Less Than', stage: 0 } }],
+      actions: [{ id: 'restore_lowered_stats', parameters: { target: 'self' } }] }] } };
+    expect(turn('Close Combat', charm).a.stat_stages.defense || 0).toBe(0);
+  });
+});
