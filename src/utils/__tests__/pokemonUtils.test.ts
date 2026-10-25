@@ -157,6 +157,19 @@ describe('pokemonUtils', () => {
       expect(antidote.error?.title).toBe('No Effect');
       expect(antidote.inventoryUpdates).toBeUndefined();
     });
+
+    // OUTSIDE.md 3.2 / 3.7: the bag checks the machine learnset and the campaign's bans; a refused item is kept
+    it('a TM outside the machine learnset, a banned TM move or a banned item is refused and not spent', () => {
+      const surf = { id: 'tm-surf', name: 'TM Surf', quantity: 1, category: 'machines', effect_text: '', sprite_url: '' };
+      const inv = { 'tm-surf': surf };
+      const cant = applyPokemonItemEffect(mockPokemon, inv, 'tm-surf', surf, undefined, { canLearn: m => m === 'thunder' });
+      expect(cant.error?.title).toBe("Can't Learn");
+      expect(cant.inventoryUpdates).toBeUndefined();
+      expect(applyPokemonItemEffect(mockPokemon, inv, 'tm-surf', surf, undefined, { canLearn: () => true }).pokemonUpdates?.learned_moves).toContain('surf');
+      const banned = (kind: string, id: string) => (kind === 'moves' && id === 'surf') || (kind === 'items' && id === 'potion');
+      expect(applyPokemonItemEffect(mockPokemon, inv, 'tm-surf', surf, undefined, { canLearn: () => true, isBanned: banned }).error?.title).toBe('Banned');
+      expect(applyPokemonItemEffect(mockPokemon, mockInventory, 'potion', mockInventory.potion, undefined, { isBanned: banned }).error?.title).toBe('Banned');
+    });
   });
 
   describe('calculateGiveItemUpdates', () => {

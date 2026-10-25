@@ -154,4 +154,10 @@ describe('EvolutionWizardModal', () => {
     expect(await screen.findByText('Traded (ask your DM)')).toBeDefined();
     expect((screen.getByRole('button', { name: /Evolve into Machamp/ }) as HTMLButtonElement).disabled).toBe(true);
   });
+
+  it('evolving into a team-banned species is blocked (OUTSIDE.md 3.7)', async () => {
+    render(<EvolutionWizardModal isOpen isBanned={(id) => id === 'raichu'} onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={dummyPokemon} timeOfDay="day" weather="clear" gender="Male" isShiny={false} />);
+    const button = await screen.findByRole('button', { name: /Raichu is banned in this campaign/ });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+  });
 });

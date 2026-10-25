@@ -13,6 +13,7 @@ import { PokemonDetailPanel } from '../components/organisms/PokemonDetailPanel';
 import { fetchItemData } from '../utils/pokeApi/items';
 import { applyInventoryDelta } from '../utils/inventory';
 import { applyPokemonItemEffect, calculateGiveItemUpdates } from '../utils/pokemonUtils';
+import { giveItemBlocked, itemUseGuards } from '../utils/itemUse';
 
 import { TrainerListSidebar } from '../components/organisms/TrainerListSidebar';
 import { TrainerProfileHeader } from '../components/organisms/TrainerProfileHeader';
@@ -223,7 +224,8 @@ const TrainerManager: React.FC = () => {
     const targetPokemon = trainerParty.find(p => p.id === pokemonId);
     if (!targetPokemon) return;
 
-    const result = applyPokemonItemEffect(targetPokemon, selectedTrainer.inventory || {}, itemKey, item);
+    const guards = await itemUseGuards(targetPokemon, item, (campaign as any)?.blacklist, campaignId);
+    const result = applyPokemonItemEffect(targetPokemon, selectedTrainer.inventory || {}, itemKey, item, undefined, guards);
     if (result.error) {
       showAlert(result.error.message, result.error.title);
       return;
@@ -247,6 +249,8 @@ const TrainerManager: React.FC = () => {
 
     const targetPokemon = trainerParty.find(p => p.id === pokemonId);
     if (!targetPokemon) return;
+    const blocked = giveItemBlocked(itemKey, (campaign as any)?.blacklist);
+    if (blocked) { showAlert(blocked, 'Banned'); return; }
 
     const oldItemKey = targetPokemon.held_item_id;
     let fallbackItemData: any = null;

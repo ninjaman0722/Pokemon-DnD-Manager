@@ -7,6 +7,7 @@ import { useFirebaseSync } from '../hooks/useFirebaseSync';
 import { useHomebrewSync } from '../hooks/useHomebrewSync';
 import { updateTrainer, updatePokemon, updateSession, subscribeToDocument } from '../firebase/db';
 import { applyPokemonItemEffect, calculateGiveItemUpdates } from '../utils/pokemonUtils';
+import { giveItemBlocked, itemUseGuards } from '../utils/itemUse';
 import type { Campaign, Trainer, PokemonInstance } from '../schema';
 import { InventoryGrid } from '../components/organisms/InventoryGrid';
 import { PCBoxGrid } from '../components/organisms/PCBoxGrid';
@@ -158,7 +159,8 @@ const TrainerBattlePage: React.FC = () => {
     const targetPokemon = trainerParty.find(p => p.id === pokemonId);
     if (!targetPokemon) return;
 
-    const result = applyPokemonItemEffect(targetPokemon, myTrainer.inventory || {}, itemKey, item);
+    const guards = await itemUseGuards(targetPokemon, item, (campaign as any)?.blacklist, campaignId);
+    const result = applyPokemonItemEffect(targetPokemon, myTrainer.inventory || {}, itemKey, item, undefined, guards);
     if (result.error) {
       showAlert(result.error.message, result.error.title);
       return;
@@ -181,6 +183,8 @@ const TrainerBattlePage: React.FC = () => {
     if (!myTrainer) return;
     const targetPokemon = trainerParty.find(p => p.id === pokemonId);
     if (!targetPokemon) return;
+    const blocked = giveItemBlocked(itemKey, (campaign as any)?.blacklist);
+    if (blocked) { showAlert(blocked, 'Banned'); return; }
 
     const updates = calculateGiveItemUpdates(targetPokemon, myTrainer.inventory || {}, itemKey);
     await updatePokemon(pokemonId, updates.pokemonUpdates);

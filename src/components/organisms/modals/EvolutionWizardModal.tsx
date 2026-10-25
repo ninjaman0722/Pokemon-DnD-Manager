@@ -24,9 +24,11 @@ interface EvolutionWizardModalProps {
   isShiny: boolean;
   /** Only the DM ticks requirements the table checks (a trade, a location...); players see "Ask your DM". */
   isDM?: boolean;
+  /** A campaign team ban on a species: evolving into it counts as picking it (OUTSIDE.md 3.7). */
+  isBanned?: (speciesId: string) => boolean;
 }
 
-const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, timeOfDay, weather, isOpen, onClose, onEvolve, gender, isShiny, isDM = true }) => {
+const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, timeOfDay, weather, isOpen, onClose, onEvolve, gender, isShiny, isDM = true, isBanned = () => false }) => {
   const [options, setOptions] = useState<any[]>([]);
   // The DM's ticks on requirements the table checks, per option and path ('<species>:<path>:<row>')
   const [confirmed, setConfirmed] = useState<Record<string, boolean>>({});
@@ -103,7 +105,8 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
       const ready = path.possible && path.rows.every((r, i) => r.state !== 'dm' || confirmed[key(i)]);
       return { ...path, key, ready };
     }).filter((set: any) => set.possible);
-    return { ...opt, evaluatedConditionSets, canEvolve: evaluatedConditionSets.length > 0, ready: evaluatedConditionSets.some((st: any) => st.ready) };
+    const banned = isBanned(opt.species_id || opt.species);
+    return { ...opt, banned, evaluatedConditionSets, canEvolve: evaluatedConditionSets.length > 0, ready: !banned && evaluatedConditionSets.some((st: any) => st.ready) };
   }).filter(opt => opt.canEvolve);
 
   const emptyNote = (title: string, text: string) => (
@@ -200,7 +203,7 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
                     {evolvingTo === opt.species ? (
                       <><Loader2 size={18} className="animate-spin" /> Evolving…</>
                     ) : (
-                      <>Evolve into {species}</>
+                      opt.banned ? <>{species} is banned in this campaign</> : <>Evolve into {species}</>
                     )}
                   </Button>
                 </Card>

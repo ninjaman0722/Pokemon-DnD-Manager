@@ -1,5 +1,7 @@
 import { isBagItem } from '../../../../engine/bagItems';
 import { evaluatePath } from '../../../../utils/evolutionRules';
+import { banOf } from '../../../../utils/policy';
+import { useFirebaseSync } from '../../../../hooks/useFirebaseSync';
 import React, { useState, useEffect, useRef } from 'react';
 import { Save } from 'lucide-react';
 import type { PokemonInstance, Trainer } from '../../../../schema';
@@ -93,6 +95,9 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
 
   const [genderOptions, setGenderOptions] = useState<string[]>(['Male', 'Female', 'Genderless']);
 
+  // The campaign's bans: banned moves can't be learned, banned items not equipped, banned species not evolved into
+  const { data: campaign } = useFirebaseSync<any>('campaigns', pokemon.campaign_id || '');
+  const blacklist = campaign?.blacklist || {};
   const [evolutionOptions, setEvolutionOptions] = useState<any[]>([]);
   const [canEvolve, setCanEvolve] = useState(false);
   const [isEvolutionWizardOpen, setIsEvolutionWizardOpen] = useState(false);
@@ -134,7 +139,7 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
     const parts = i.id.split('-');
     return parts.slice(1).join('-');
   });
-  const allItems = inventoryItems.map(i => i.id);
+  const allItems = inventoryItems.map(i => i.id).filter(id => !banOf(blacklist, 'items', id).teamBlocked);
 
   useEffect(() => {
     fetchSpeciesData(pokemon.species_id).then(data => {
@@ -276,6 +281,7 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
         isOpen={isEvolutionWizardOpen}
         onClose={() => setIsEvolutionWizardOpen(false)}
         isDM={!isPlayerView}
+        isBanned={(id: string) => banOf(blacklist, 'pokemon', id).teamBlocked}
         onEvolve={handleEvolve}
         gender={gender as 'Male' | 'Female' | 'Genderless'}
         isShiny={isShiny}
@@ -373,6 +379,7 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
                   tmMoves={tmMoves as any}
                   isPlayerView={isPlayerView}
                   learnedMoves={learnedMoves}
+                  isBanned={(id) => banOf(blacklist, 'moves', id).teamBlocked}
                 />
               )}
             </div>

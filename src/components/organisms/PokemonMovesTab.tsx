@@ -29,6 +29,8 @@ interface PokemonMovesTabProps {
   tmMoves: InventoryItem[];
   isPlayerView: boolean;
   learnedMoves: string[];
+  /** A campaign team ban on a move: it can't be learned (TARGET.md Decision 4; OUTSIDE.md 3.7). */
+  isBanned?: (moveId: string) => boolean;
 }
 
 export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
@@ -46,7 +48,8 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
   availableMovesFromTMs,
   tmMoves,
   isPlayerView,
-  learnedMoves
+  learnedMoves,
+  isBanned = () => false
 }) => {
 
   const moveMove = (index: number, dir: 'up' | 'down') => {
@@ -62,16 +65,17 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
   };
 
   // One learnable move (44px row): name left, where it comes from right
+  // A banned move can't be picked by anyone; the row says why
   const learnRow = (key: string, move: string, meta: string, onPick: () => void, opts: { muted?: boolean; disabled?: boolean } = {}) => (
     <button
       key={key}
       type="button"
-      onClick={onPick}
-      disabled={opts.disabled}
+      onClick={isBanned(move) ? undefined : onPick}
+      disabled={opts.disabled || isBanned(move)}
       className="w-full min-h-11 flex items-center justify-between gap-3 px-3 rounded-control text-left cursor-pointer hover:bg-[var(--bg-raised)] disabled:cursor-not-allowed disabled:opacity-50"
     >
       <Typography component="span" className={`text-body font-semibold truncate ${opts.muted ? 'text-[var(--text-subtle)]' : 'text-[var(--text-core)]'}`}>{displayName(move)}</Typography>
-      <Typography component="span" className="text-meta tabular-nums text-[var(--text-subtle)] shrink-0">{meta}</Typography>
+      <Typography component="span" className="text-meta tabular-nums text-[var(--text-subtle)] shrink-0">{isBanned(move) ? 'Banned' : meta}</Typography>
     </button>
   );
   const empty = (text: string) => <Typography component="p" className="text-body text-[var(--text-subtle)] px-3 py-2">{text}</Typography>;
@@ -142,7 +146,7 @@ export const PokemonMovesTab: React.FC<PokemonMovesTabProps> = ({
               <div className="flex flex-col">
                 {learnerTab === 'LEVEL' && (
                   <>
-                    {learnset.levelUp.map((m, i) => learnRow(`lv-${i}`, m.name, `Lv ${m.level}`, () => handleLearnMove(m.name), { muted: m.level > level }))}
+                    {learnset.levelUp.map((m, i) => learnRow(`lv-${i}`, m.name, `Lv ${m.level}`, () => handleLearnMove(m.name), { muted: m.level > level, disabled: isPlayerView && m.level > level }))}
                     {learnset.levelUp.length === 0 && empty('No level-up moves found.')}
                   </>
                 )}

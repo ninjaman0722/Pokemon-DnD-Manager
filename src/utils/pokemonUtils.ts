@@ -55,6 +55,12 @@ export const calculateMaxHp = (baseHp: number, level: number): number => {
   return calculateStat('hp', baseHp, level, 'Hardy', true);
 };
 
+/** What the page knows that the item step can't look up itself: the learnset (TMs) and the campaign's bans. */
+export interface ItemUseGuards {
+  canLearn?: (move: string) => boolean;
+  isBanned?: (kind: 'items' | 'moves' | 'pokemon' | 'abilities', id: string) => boolean;
+}
+
 interface ItemEffectResult {
   pokemonUpdates?: Partial<PokemonInstance>;
   inventoryUpdates?: Record<string, InventoryItem>;
@@ -73,10 +79,13 @@ export const applyPokemonItemEffect = (
   inventory: Record<string, InventoryItem>,
   itemKey: string,
   item: any,
-  chosenMove?: string
+  chosenMove?: string,
+  guards: ItemUseGuards = {}
 ): ItemEffectResult => {
   const newUpdates: Partial<PokemonInstance> = {};
   const lowerName = String(item?.name || itemKey).toLowerCase();
+  // Campaign bans stop using a banned item (TARGET.md Decision 4: bans stop picking and learning; OUTSIDE.md 3.7)
+  if (guards.isBanned?.('items', itemKey)) return { error: { title: "Banned", message: `${item?.name || itemKey} is banned in this campaign.` } };
 
   if (isBagItem(itemKey)) {
     const used = applyBagItemOutOfBattle(pokemon, itemKey, chosenMove);
@@ -95,6 +104,9 @@ export const applyPokemonItemEffect = (
   let infoMessage: string | undefined;
   if (['tm', 'tr', 'hm', 'machines'].includes(item.category)) {
     const moveName = itemKey.replace('tm-', '');
+    // A TM teaches only a move in the Pokémon's machine learnset (OUTSIDE.md 3.2), and never a banned move
+    if (guards.isBanned?.('moves', moveName)) return { error: { title: "Banned", message: `${moveName.replace(/-/g, ' ')} is banned in this campaign.` } };
+    if (guards.canLearn && !guards.canLearn(moveName)) return { error: { title: "Can't Learn", message: `${pokemon.nickname || pokemon.name} can't learn ${moveName.replace(/-/g, ' ')}.` } };
     if (!pokemon.learned_moves?.includes(moveName)) {
       newUpdates.learned_moves = [...(pokemon.learned_moves || []), moveName];
 
