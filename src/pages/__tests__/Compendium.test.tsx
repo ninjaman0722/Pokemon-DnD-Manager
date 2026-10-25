@@ -1519,7 +1519,7 @@ describe('Compendium E2E Suite', () => {
       await waitFor(() => {
         expect(screen.getByText('Legendary')).toBeDefined();
         expect(screen.getByText('Forest, Mountain')).toBeDefined();
-        expect(screen.getByText(/DC 26/)).toBeDefined();
+        expect(screen.getByText(/DC 11/)).toBeDefined();
       });
     });
 

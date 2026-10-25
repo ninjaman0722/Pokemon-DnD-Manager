@@ -42,4 +42,11 @@ describe('CatchAssistantModal', () => {
     renderWith('timer-ball', 11);
     expect(screen.getByText('x4 (Timer Ball)')).toBeInTheDocument();
   });
+
+  it('a confused-then-burned Pokémon gets the burn multiplier (the major status, not the first entry: OUTSIDE.md 5.5)', () => {
+    const both = { ...wild, catch_rate: 255, status_conditions: [{ type: 'Confused' }, { type: 'Burned' }] };
+    render(<CatchAssistantModal isOpen activeCatch={both} onClose={() => {}} selectedBall="poke-ball" setSelectedBall={() => {}}
+      selectedCapturer="ash" setSelectedCapturer={() => {}} combatants={[both, mine]} handleCaptureSuccess={() => {}} />);
+    expect(screen.getByText('Burned (x1.5)')).toBeInTheDocument();
+  });
 });

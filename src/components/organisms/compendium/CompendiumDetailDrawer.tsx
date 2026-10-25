@@ -1,3 +1,4 @@
+import { baseCatchDC } from '../../../utils/catchFormula';
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, ArrowLeftRight, Volume2, Heart, Sparkles } from 'lucide-react';
 import { Typography } from '../../atoms/Typography';
@@ -286,7 +287,7 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
                       <div className="grid grid-cols-2 gap-px rounded-control overflow-hidden border border-[var(--border-subtle)] bg-[var(--border-subtle)]">
                         {field('Height / weight', `${selectedEntity.height ? `${selectedEntity.height} m` : '—'} / ${selectedEntity.weight ? `${selectedEntity.weight} kg` : '—'}`)}
                         {field('Rarity', rarity)}
-                        {field('Catch DC', `DC ${Math.max(1, 30 - Math.floor((selectedEntity.catchRate || selectedEntity.catch_rate || 45) / 10))}`)}
+                        {field('Catch DC', `DC ${baseCatchDC(selectedEntity.catchRate || selectedEntity.catch_rate || 45)}`)}
                         {field('Habitat', habitat)}
                       </div>
 

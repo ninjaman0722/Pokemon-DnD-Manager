@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { calculateCatchMechanics } from '../catchFormula';
+import { baseCatchDC } from '../catchFormula';
 import { ballCatch } from '../../engine/catching';
 
 describe('calculateCatchMechanics', () => {
@@ -160,5 +161,11 @@ describe('calculateCatchMechanics', () => {
     expect(resultsExcessiveCurrent.aCurrent).toBeLessThan(0);
     // Since aCurrent is negative, safeACurrent should be 0, yielding currentDC = 21, hence playerModifier should be baseDC - 21
     expect(resultsExcessiveCurrent.playerModifier).toBe(resultsExcessiveCurrent.baseDC - 21);
+  });
+
+  it('one base DC everywhere (Compendium, Pokédex editor, battle): Mewtwo (3) DC 16, Caterpie (255) DC 6 (OUTSIDE.md 5.4)', () => {
+    expect(baseCatchDC(3)).toBe(16);
+    expect(baseCatchDC(255)).toBe(6);
+    expect(baseCatchDC(190)).toBe(calculateCatchMechanics({ hpMax: 10, hpCurrent: 10, baseCatchRate: 190, ballBonus: 1, statusBonus: 1, isShiny: false, additionalModifier: 0 }).baseDC);
   });
 });

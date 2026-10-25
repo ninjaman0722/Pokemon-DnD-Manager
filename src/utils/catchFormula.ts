@@ -4,6 +4,10 @@ const catchDC = (rate: number) => {
   return Number.isFinite(dc) ? dc : 0;
 };
 
+/** The catch DC at full HP, no status, in a Poké Ball: the one number the Compendium, the Pokédex editor and the catch
+ *  assistant all show (OUTSIDE.md 5.4). */
+export const baseCatchDC = (catchRate: number): number => catchDC((1 / 3) * Number(catchRate));
+
 /**
  * Interface for input parameters to the catch mechanics calculator.
  */
@@ -61,7 +65,7 @@ export function calculateCatchMechanics(params: CatchParams): CatchResults {
   // 1. CALCULATE THE TARGET'S STATIC BASE DC
   // (Assumes Full HP, Normal Pokéball, No Status)
   // ==========================================
-  const baseDC = catchDC((1 / 3) * Number(baseCatchRate));
+  const baseDC = baseCatchDC(baseCatchRate);
 
   // ==========================================
   // 2. CALCULATE CURRENT MODIFIED CATCH RATE (a)

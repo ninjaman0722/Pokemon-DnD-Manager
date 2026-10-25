@@ -14,7 +14,7 @@ import { ProgressBar } from '../../atoms/ProgressBar';
 import { ItemSprite } from '../../atoms/ItemSprite';
 import { displayName } from '../../../utils/slug';
 import { calculateCatchMechanics } from '../../../utils/catchFormula';
-import { statusCatchDcModifier } from '../../../engine/rules/ruleHelpers';
+import { isMajorStatus, statusCatchDcModifier } from '../../../engine/rules/ruleHelpers';
 import { ballCatch, ballLabel, ballSituations, catchBalls } from '../../../engine/catching';
 import type { Combatant } from '../PokemonCombatCard';
 import { fetchCaptureRate } from '../../../utils/pokeApi/pokemon';
@@ -76,8 +76,10 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
 
   const getStatusBonus = () => {
     if (!activeCatch.status_conditions || activeCatch.status_conditions.length === 0) return 1.0;
-    const cond = activeCatch.status_conditions[0];
-    const statusType = (cond.type || cond || '').toLowerCase();
+    // the major status, wherever it sits in the list (a confused-then-burned Pokémon is burned: OUTSIDE.md 5.5)
+    const cond: any = activeCatch.status_conditions.find((s: any) => isMajorStatus(s?.type ?? s));
+    if (!cond) return 1.0;
+    const statusType = String(cond.type || cond || '').toLowerCase();
     if (['asleep', 'frozen', 'sleep', 'freeze'].includes(statusType)) return 2.5;
     if (['paralyzed', 'poisoned', 'badly poisoned', 'burned', 'paralysis', 'poison', 'bad_poison', 'burn'].includes(statusType)) return 1.5;
     return 1.0;
@@ -115,7 +117,8 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
   const rollTarget = Math.max(1, results.baseDC - results.playerModifier);
   const isAuto = results.isAutoCatch;
   const hpPct = activeCatch.max_hp ? Math.round((activeCatch.current_hp / activeCatch.max_hp) * 100) : 100;
-  const statusName = displayName(activeCatch.status_conditions?.[0]?.type || 'None');
+  const majorStatus: any = (activeCatch.status_conditions || []).find((s: any) => isMajorStatus(s?.type ?? s));
+  const statusName = displayName(majorStatus?.type || 'None');
   const statusBonus = getStatusBonus();
   const ballText = ball.autoCatch ? 'Auto-Catch' : `x${+ball.multiplier.toFixed(2)}${ball.rateModifier ? ` (rate ${ball.rateModifier > 0 ? '+' : ''}${ball.rateModifier})` : ''} (${ballLabel(selectedBall)})`;
   // What goes into the DC (utils/catchFormula.ts): the base DC is the Pokémon's at full HP, no status, in a Poké Ball;
