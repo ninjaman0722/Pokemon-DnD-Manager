@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal } from '../../atoms/Modal';
 import { Typography } from '../../atoms/Typography';
 import { Button } from '../../atoms/Button';
@@ -17,6 +17,8 @@ import { calculateCatchMechanics } from '../../../utils/catchFormula';
 import { statusCatchDcModifier } from '../../../engine/rules/ruleHelpers';
 import { ballCatch, ballLabel, ballSituations, catchBalls } from '../../../engine/catching';
 import type { Combatant } from '../PokemonCombatCard';
+import { fetchCaptureRate } from '../../../utils/pokeApi/pokemon';
+import { isOfficialSpecies } from '../../../engine/officialSpecies';
 
 interface CatchAssistantModalProps {
   isOpen: boolean;
@@ -46,6 +48,16 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
 }) => {
   // Situations the app doesn't track, ticked by the DM (Dive Ball: In or On Water; check_catch_situation)
   const [situations, setSituations] = useState<string[]>([]);
+  // An official Pokémon saved without its catch rate gets PokéAPI's capture_rate (OUTSIDE.md 5.2), never a stand-in
+  const [loadedRate, setLoadedRate] = useState<{ species: string; rate: number } | null>(null);
+  const needsRate = !!activeCatch && !(Number((activeCatch as any).catch_rate) > 0) && isOfficialSpecies(activeCatch.species_id);
+  const speciesId = activeCatch?.species_id;
+  useEffect(() => {
+    if (!needsRate || !speciesId) return;
+    let live = true;
+    fetchCaptureRate(speciesId).then(rate => { if (live && rate) setLoadedRate({ species: speciesId, rate }); });
+    return () => { live = false; };
+  }, [needsRate, speciesId]);
   if (!activeCatch) return null;
 
   const getStatusBonus = () => {
@@ -67,7 +79,9 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
   const ball = ballCatch(selectedBall, activeCatch, combatants, throwSituation);
   const askSituations = ballSituations(selectedBall);
 
-  const catchRate = activeCatchAny.catch_rate || (30 - (activeCatchAny.tabletop_mechanics?.catch_dc_base ?? 15)) * 10;
+  const speciesRate = loadedRate && loadedRate.species === activeCatch.species_id ? loadedRate.rate : undefined;
+  const catchRate = Number(activeCatchAny.catch_rate) > 0 ? Number(activeCatchAny.catch_rate)
+    : speciesRate ?? (30 - (activeCatchAny.tabletop_mechanics?.catch_dc_base ?? 15)) * 10;
 
   // Campaign conditions' own catch DC modifier (Status editor), on top of the official status multiplier
   const statusDc = statusCatchDcModifier(activeCatch.status_conditions);
@@ -93,6 +107,7 @@ export const CatchAssistantModal: React.FC<CatchAssistantModalProps> = ({
   // What goes into the DC (utils/catchFormula.ts): the base DC is the Pokémon's at full HP, no status, in a Poké Ball;
   // HP, status, the ball and a shiny raise the catch rate, and the DC drop that gives is the thrower's modifier
   const rows: [string, string, boolean?][] = [
+    ['Catch rate', needsRate && speciesRate === undefined ? `${catchRate} (loading the species' rate…)` : String(catchRate)],
     ['Base DC (full HP, Poké Ball)', String(results.baseDC)],
     ['HP', `${hpPct}% (x${+((3 - 2 * (activeCatch.current_hp / (activeCatch.max_hp || 1))) / 3).toFixed(2)} rate)`, hpPct < 100],
     ['Status', statusBonus === 1 ? statusName : `${statusName} (x${statusBonus})`, statusBonus > 1],

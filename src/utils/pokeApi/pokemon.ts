@@ -175,6 +175,19 @@ export const fetchSpeciesData = async (speciesIdOrName: string) => {
   }
 };
 
+/**
+ * A species' catch rate: PokéAPI pokemon-species.capture_rate (Mewtwo 3, Caterpie 255). Pokémon saved before the rate
+ * was stored (OUTSIDE.md 5.2) get it here when they're about to be caught. Undefined when it can't be loaded.
+ */
+export const fetchCaptureRate = async (speciesId: string): Promise<number | undefined> => {
+  try {
+    const data = await fetchCached(`https://pokeapi.co/api/v2/pokemon-species/${pokeApiSpeciesKey(speciesId)}`);
+    return Number(data?.capture_rate) > 0 ? Number(data.capture_rate) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 export const fetchPokemonData = async (name: string, level: number = 5, campaignId?: string) => {
   try {
     const cleanName = name.toLowerCase().trim();
@@ -259,9 +272,12 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
     const data = await fetchCached(`https://pokeapi.co/api/v2/pokemon/${pokemonSlug(cleanName.replace(/\s/g, '-'))}`);
     let gender = Math.random() > 0.5 ? 'Male' : 'Female';
     let gender_rate = -1;
+    let catch_rate: number | undefined;
     try {
       const speciesData = await fetchCached(data.species.url);
       if (speciesData) {
+        // PokéAPI pokemon-species.capture_rate (Mewtwo 3, Pikachu 190): the catch DC reads it (CatchAssistantModal)
+        if (Number(speciesData.capture_rate) > 0) catch_rate = Number(speciesData.capture_rate);
         gender_rate = speciesData.gender_rate;
         if (gender_rate === -1) {
           gender = 'Genderless';
@@ -340,6 +356,7 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
       friendship: 70,
       height: data.height / 10,
       weight: data.weight / 10,
+      ...(catch_rate !== undefined ? { catch_rate } : {}),
       original_trainer: 'Unknown',
       moveset: [],
       learned_moves: [],

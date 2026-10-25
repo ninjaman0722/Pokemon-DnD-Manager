@@ -1,6 +1,6 @@
 // The catch assistant asks the DM about situations the app doesn't track (check_catch_situation) and passes the
 // thrower and round to the ball's rules (CLEANUP_PLAN Wave 4 gap: the official balls with conditions).
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { CatchAssistantModal } from '../CatchAssistantModal';
 
@@ -12,7 +12,22 @@ const renderWith = (ball: string, round = 1) => render(
     selectedCapturer="ash" setSelectedCapturer={() => {}} combatants={[wild, mine]} handleCaptureSuccess={() => {}} round={round} />
 );
 
+// PokéAPI pokemon-species capture_rate (Mewtwo 3, Magikarp 255, checked live)
+const RATES: Record<string, number> = { '150': 3, '129': 255 };
+beforeEach(() => {
+  global.fetch = vi.fn(async (url: string) => ({ ok: true, json: async () => ({ capture_rate: RATES[String(url).match(/pokemon-species\/([^/]+)/)?.[1] || ''] }) })) as any;
+});
+
 describe('CatchAssistantModal', () => {
+  it("an official Pokémon saved without a catch rate uses PokéAPI's capture_rate, not 150 for everyone (OUTSIDE.md 5.2)", async () => {
+    const mewtwo: any = { id: 'mt', name: 'mewtwo', species_id: 'mewtwo', types: ['psychic'], level: 70, current_hp: 200, max_hp: 200, status_conditions: [], side: 'opponent' };
+    render(<CatchAssistantModal isOpen activeCatch={mewtwo} onClose={() => {}} selectedBall="poke-ball" setSelectedBall={() => {}}
+      selectedCapturer="ash" setSelectedCapturer={() => {}} combatants={[mewtwo, mine]} handleCaptureSuccess={() => {}} />);
+    // catchDC(3/3) = 21 - round(20 * (1/255)^0.25) = 16 at full HP in a Poké Ball (the fallback 150 gave 8)
+    expect(await screen.findByText('16+')).toBeInTheDocument();
+    expect(screen.getByText('3')).toBeInTheDocument();
+  });
+
   it('Dive Ball: a DM checkbox for "In or On Water" turns on its x3.5', () => {
     renderWith('dive-ball');
     expect(screen.getByText('x1 (Dive Ball)')).toBeInTheDocument();
