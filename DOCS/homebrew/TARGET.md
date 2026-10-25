@@ -374,3 +374,15 @@ Parked for later; not being built now. The idea, recorded so it isn't lost:
 - **Order:** Mega Evolution first, since it already works (it would default to on). Z-Moves, Dynamax and general Tera get a switch only once their mechanic is built. Today they are out of scope (`DOCS/ps-audit/FIX_PLAN.md`, "Not in scope without Kendon"); only the per-species gimmicks exist (Megas, Primal, Ultra Burst, Crowned forms, Ogerpon/Terapagos Tera).
 - **If Z-Moves are built:** follow Showdown (crystal → move, the Z-power table, status Z-Move effects, signature Z-Moves) under the usual PS-parity rules.
 
+## Decisions (Kendon, 2026-10-24): levelling and money
+10. **Levelling: both systems, chosen per campaign.**
+    - **Game XP:** XP after each battle with the Gen 5+ scaled formula and each species' PokéAPI growth rate, plus DM-granted bonus XP.
+    - **Milestone:** the DM levels a Pokémon up with a button.
+    - Both run the same level-up flow: stat recalculation, new level-up moves offered, evolution check.
+11. **Money and bags: a per-campaign "Bag & money" setting.** It controls how much players may change their own bags and money. Proposed by the lead; Kendon to confirm.
+    - **Open (default, like D&D):** the DM describes what's for sale; players add items and adjust their own money themselves. Every change goes into an activity log the DM can see.
+    - **Shop:** the DM stocks a shop (items, price, stock; prices default to the campaign's item prices) and opens it. Players buy and sell through a shop view that adjusts bag and money together. They can't add arbitrary items.
+    - **DM only:** only the DM changes bags and money; players can only view them.
+    - **Enforcement:** "DM only" is enforced in firestore.rules. "Open" and "Shop" are enforced by the app plus the activity log. With no backend, the rules can't check prices, so a determined player could cheat through dev tools. The log makes that visible.
+    - **Prize money** is paid after trainer battles in every mode.
+
