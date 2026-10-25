@@ -251,3 +251,26 @@ describe('G6: PP is enforced and Struggle exists (PS sim/side.ts chooseMove, dat
     expect(turn('Zap', md).dealt).toBe(0);
   });
 });
+
+describe('G5: speed ties are rolled (PS sim/battle.ts speedSort shuffles tied actions)', () => {
+  const tied = (answers: Record<string, any> = {}, aExtra: Record<string, any> = {}) => {
+    const a = mon('a', 'player', { base_stats: { ...stats }, ...aExtra }), f = mon('f', 'opponent');
+    return resolveTurn([a, f], [a, f], { active_pokemon_ids: ['a', 'f'],
+      queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: 'Tackle', targetIds: ['f'] }, f: { pokemonId: 'f', type: 'FIGHT', moveName: 'Tackle', targetIds: ['a'] } } }, answers);
+  };
+  const order = (res: any) => res.actions.map((x: any) => x.pokemonId);
+  it('official: two 120-Speed Pokémon record one 50/50 roll; unanswered the first listed goes first, the answer flips it', () => {
+    const res = tied();
+    const rolls = res.rolls.filter((r: any) => r.key.startsWith('speedTie_'));
+    expect(rolls.map((r: any) => [r.key, r.choices.map((c: any) => c.value)])).toEqual([['speedTie_a_f', ['a', 'f']]]);
+    expect(order(res)).toEqual(['a', 'f']);
+    expect(order(tied({ speedTie_a_f: 'f' }))).toEqual(['f', 'a']);
+  });
+  it('official: no roll when the Speeds differ', () => {
+    expect(tied({}, { base_stats: { ...stats, speed: 150 } }).rolls.some((r: any) => r.key.startsWith('speedTie_'))).toBe(false);
+  });
+  it('homebrew: a custom ability that leaves Speed alone still gets the tie roll', () => {
+    const custom_ability = { name: 'Drag', triggers: [{ event: { id: 'passive', parameters: {} }, conditions: [], actions: [{ id: 'modify_stat_multiplier', parameters: { stat: 'speed', multiplier: 1 } }] }] };
+    expect(tied({}, { ability_id: 'drag', custom_ability }).rolls.some((r: any) => r.key === 'speedTie_a_f')).toBe(true);
+  });
+});

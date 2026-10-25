@@ -24,6 +24,7 @@ import { engineContextOf } from '../rules/ruleHelpers';
 import { idList } from '../rules/ruleBasics';
 import { runBagItem } from '../bagItems';
 import { STRUGGLE_MOVE } from '../battleSetup';
+import { speedTie } from './turnPlan';
 import { rollFor } from '../rolls';
 import { BATON_PASS_NO_COPY } from '../data/statuses';
 
@@ -48,7 +49,9 @@ export function resortQueue(t: TurnState, from: number) {
     }
     return { a, initiative: c ? getInitiativeScore(c, reversed, ctx) : (a.initiative ?? 0) };
   });
-  remaining.sort((x, y) => (x.a.order ?? 200) - (y.a.order ?? 200) || y.a.priority - x.a.priority || y.initiative - x.initiative);
+  const fieldOrder = session.active_pokemon_ids || [];
+  remaining.sort((x, y) => (x.a.order ?? 200) - (y.a.order ?? 200) || y.a.priority - x.a.priority || y.initiative - x.initiative ||
+    speedTie(x.a, y.a, fieldOrder, t.dmOverrides));
   previewActions.splice(from, remaining.length, ...remaining.map(r => r.a));
 }
 

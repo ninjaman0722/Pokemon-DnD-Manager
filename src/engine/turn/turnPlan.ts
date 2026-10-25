@@ -2,6 +2,7 @@
 // priority and Speed, sorted, and the targets each move starts with. Everything that happens after that (immobilisation,
 // damage, Berries, re-sorting by Speed) is the resolver's (TurnResolver); the DM's preview is a dry run of it.
 import { getEffectiveSpeed, getInitiativeScore, getFractionalPriority } from '../turnOrder';
+import { rollFor } from '../rolls';
 import { withShowdownData } from '../psMoves';
 import { moveHasFlag, engineContextOf } from '../rules/ruleHelpers';
 import { getMovePassiveParams, getModifiedMoveType, lockingStatus } from '../CombatantProperties';
@@ -92,6 +93,23 @@ function plannedTargets(actor: any, action: QueuedAction, combatants: any[], par
 }
 
 /**
+ * Two actions tied on order, priority and Speed (PS sim/battle.ts speedSort: ties are shuffled with the PRNG): the
+ * table rolls who goes first, once per pair (`speedTie_<id>_<id>`, ids sorted), and the re-sort after each action
+ * reads the same answer. Unanswered, the one listed first on the field goes first. <0: `a` first.
+ */
+export function speedTie(a: { pokemonId: string; pokemonName?: string }, b: { pokemonId: string; pokemonName?: string },
+  fieldOrder: string[], answers: Record<string, any>): number {
+  if (a.pokemonId === b.pokemonId) return 0;
+  const [x, y] = [a, b].sort((p, q) => (p.pokemonId < q.pokemonId ? -1 : 1));
+  const pos = (id: string) => { const i = fieldOrder.indexOf(id); return i < 0 ? Infinity : i; };
+  const listedFirst = pos(a.pokemonId) <= pos(b.pokemonId) ? a.pokemonId : b.pokemonId;
+  const first = rollFor(`speedTie_${x.pokemonId}_${y.pokemonId}`, `Speed tie (50% each): who goes first, ${x.pokemonName || x.pokemonId} or ${y.pokemonName || y.pokemonId}?`, {
+    choices: [x, y].map(p => ({ value: p.pokemonId, label: p.pokemonName || p.pokemonId })), assume: listedFirst
+  }, answers);
+  return first === a.pokemonId ? -1 : 1;
+}
+
+/**
  * A Pokémon locked into a move (charge turn, Outrage, Uproar: lockingStatus) has only that move to choose, at its
  * locked target while it stands, and can't switch (PS sim/pokemon.ts getMoveRequestData: a hard lock sets trapped and
  * getMoves(lockedMove) offers the one move). Its queued action, if any, is replaced.
@@ -142,5 +160,6 @@ export function planTurnActions(
       ...(action.type === 'FIGHT' && action.moveName ? plannedTargets(c, action, combatants, party, dmOverrides, session) : { targetResolutions: [] })
     };
   });
-  return planned.sort((a, b) => b.priority - a.priority || b.initiative - a.initiative);
+  const fieldOrder = session?.active_pokemon_ids || combatants.map(c => c.id);
+  return planned.sort((a, b) => b.priority - a.priority || b.initiative - a.initiative || speedTie(a, b, fieldOrder, dmOverrides));
 }
