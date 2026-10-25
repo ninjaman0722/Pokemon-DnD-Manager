@@ -54,6 +54,7 @@ export const ABILITIES_ACTIONS: Record<string, ActionHandler> = {
         targetId: t.id,
         speciesId: params.species_id || undefined,
         suffix: params.form_suffix || undefined,
+        stripSuffix: params.strip_suffix || undefined,
         revert: params.revert === true || norm(params.revert) === 'true',
         hpChange: evaluateFormula(String(params.hp_change || '0'), user, t, context),
         hpCostPercent: Number(params.hp_cost_percent) || 0,

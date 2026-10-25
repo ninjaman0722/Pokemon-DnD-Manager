@@ -431,6 +431,7 @@ export const ACTIONS: RuleActionDef[] = [
       { id: 'toggle', label: 'Already in that form: change back (Hunger Switch)', type: 'boolean', default: false },
       { id: 'species_id', label: 'New Form Species ID', type: 'ref', ref_kind: 'species', placeholder: 'e.g. rotom-heat' },
       { id: 'form_suffix', label: 'Or: Suffix Added to the Base Species', type: 'string', placeholder: 'e.g. -busted' },
+      { id: 'strip_suffix', label: 'Or: Suffix Taken Off the Base Species', type: 'string', placeholder: 'e.g. -meteor' },
       { id: 'revert', label: 'Or: Revert to the Base Form', type: 'select', options: ['False', 'True'] },
       { id: 'revert_on', label: 'Reverts On', type: 'select', options: ['Never', 'Faint', 'Switch Out', 'Faint or Switch Out'] },
       { id: 'hp_cost_percent', label: 'HP Cost (% of max HP)', type: 'number', min: 0, max: 100, default: 0 },

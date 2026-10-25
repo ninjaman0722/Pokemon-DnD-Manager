@@ -3,11 +3,13 @@
 import { getPsForm, speciesWeight } from './pokedex';
 import { toPsId } from './psMoves';
 import { calcHp } from '../utils/pokemonUtils';
+import { isOfficialSpecies } from './officialSpecies';
 
 
 export interface FormChange {
   speciesId?: string;      // the new form's species id
-  suffix?: string;         // or: the base form's species id + this suffix (e.g. '-busted')
+  suffix?: string;         // or: the base form's species id + this suffix (e.g. '-busted'; see suffixedSpecies)
+  stripSuffix?: string;    // or: the base form's species id without this suffix (Minior: '-meteor' -> its core)
   revert?: boolean;        // or: go back to the base form
   hpChange?: number;       // added to max and current HP (homebrew; a new base HP is handled by updateMaxHp)
   hpCostPercent?: number;  // % of max HP lost on changing (at least 1)
@@ -22,6 +24,21 @@ export interface FormChange {
 }
 
 /**
+ * The species id a form suffix gives (PokéAPI rows): the base id + the suffix when that is a row (cramorant-gulping)
+ * or the base isn't official (homebrew); otherwise the suffix replaces the base's form segments, last first
+ * (mimikyu-disguised -> mimikyu-busted, eiscue-ice -> eiscue-noice, mimikyu-totem-disguised -> mimikyu-totem-busted).
+ */
+export function suffixedSpecies(base: string, suffix: string): string {
+  const appended = `${base}${suffix}`;
+  if (isOfficialSpecies(appended) || !isOfficialSpecies(base)) return appended;
+  for (let stem = base; stem.includes('-'); ) {
+    stem = stem.slice(0, stem.lastIndexOf('-'));
+    if (isOfficialSpecies(`${stem}${suffix}`)) return `${stem}${suffix}`;
+  }
+  return appended;
+}
+
+/**
  * Moves `c` into another form. The first change remembers the base form in `form_base`, so revertForm, the
  * revert_on triggers and the battle-start cleanup can restore it. Species, base stats, types and sprite come from
  * the prefetched `form_stats[species]` when there is one; explicit stats / types / sprite override them.
@@ -30,7 +47,9 @@ export interface FormChange {
  */
 export function applyFormChange(c: any, fc: FormChange): boolean {
   if (fc.revert) return revertForm(c);
-  const speciesId = fc.speciesId || (fc.suffix ? `${c.form_base?.species_id ?? c.species_id}${fc.suffix}` : '');
+  const base = String(c.form_base?.species_id ?? c.species_id ?? '');
+  const speciesId = fc.speciesId || (fc.suffix ? suffixedSpecies(base, fc.suffix)
+    : fc.stripSuffix ? (base.endsWith(fc.stripSuffix) ? base.slice(0, -fc.stripSuffix.length) : base) : '');
   // PS hungerswitch.onResidual: Morpeko <-> Morpeko-Hangry
   if (fc.toggle && c.form_base && speciesId && String(c.species_id).toLowerCase() === speciesId.toLowerCase()) return revertForm(c);
 

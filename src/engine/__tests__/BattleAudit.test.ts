@@ -3,6 +3,9 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn, resolveReplacementEntries } from '../TurnResolver';
 import { MoveMechanics } from '../data/MoveMechanics';
+import { isOfficialSpecies } from '../officialSpecies';
+import { applyFormChange, suffixedSpecies } from '../formChange';
+import { formChangeTargets } from '../formTargets';
 import { disabledMoveReason, getTargetOptions, mustStruggle } from '../battleSetup';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
@@ -313,5 +316,28 @@ describe('G14: Magic Room stops end-of-turn item effects (PS sim/pokemon.ts igno
       actions: [{ id: 'restore_hp', parameters: { target: 'self', heal_type: 'Flat HP', amount: '10' } }] }] };
     const user = { held_item_id: 'hb-snack', custom_held_item, current_hp: 100 };
     expect([turn('Splash', user).a.current_hp, turn('Splash', user, {}, room).a.current_hp]).toEqual([110, 100]);
+  });
+});
+
+describe('G13: form changes land on real PokéAPI species rows (PS data/abilities.ts disguise / iceface / shieldsdown)', () => {
+  it('official: Disguise busts mimikyu-disguised -> mimikyu-busted, Ice Face eiscue-ice -> eiscue-noice (rows in pokeapiSpecies.json)', () => {
+    const r = turn('Tackle', {}, { species_id: 'mimikyu-disguised', ability_id: 'disguise', types: ['ghost', 'fairy'] });
+    expect(r.f.species_id).toBe('mimikyu-busted');
+    const e = turn('Tackle', {}, { species_id: 'eiscue-ice', ability_id: 'ice-face', types: ['ice'] });
+    expect(e.f.species_id).toBe('eiscue-noice');
+    for (const id of ['mimikyu-busted', 'eiscue-noice', 'mimikyu-totem-busted']) expect(isOfficialSpecies(id)).toBe(true);
+    expect(suffixedSpecies('mimikyu-totem-disguised', '-busted')).toBe('mimikyu-totem-busted');
+    expect(suffixedSpecies('cramorant', '-gulping')).toBe('cramorant-gulping');
+  });
+  it('official: Shields Down keeps Minior\'s colour (minior-blue-meteor <-> minior-blue), and the prefetch asks for those rows', () => {
+    const r = turn('Tackle', {}, { species_id: 'minior-blue-meteor', ability_id: 'shields-down', types: ['rock', 'flying'], current_hp: 105 });
+    expect(r.f.species_id).toBe('minior-blue');
+    expect(formChangeTargets({ species_id: 'minior-blue-meteor', ability_id: 'shields-down' })).toContain('minior-blue');
+    expect(formChangeTargets({ species_id: 'mimikyu-disguised', ability_id: 'disguise' })).toContain('mimikyu-busted');
+  });
+  it('homebrew: a homebrew species keeps the plain appended suffix', () => {
+    const c: any = { species_id: 'hb-abc', base_stats: {}, types: ['normal'] };
+    applyFormChange(c, { suffix: '-angry' });
+    expect(c.species_id).toBe('hb-abc-angry');
   });
 });

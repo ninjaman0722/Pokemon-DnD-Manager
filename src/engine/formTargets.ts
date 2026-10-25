@@ -6,6 +6,7 @@ import { statusRules } from './rules/ruleHelpers';
 import { transformationsOf } from './transformations';
 import { getPsForm } from './pokedex';
 import { psMoveDetails } from './psMoves';
+import { suffixedSpecies } from './formChange';
 
 const actionsOf = (rules: any[]): any[] => (rules || []).flatMap((r: any) => r?.actions || []);
 const movesOf = (c: any): any[] => Object.values(c?.moves_details || {});
@@ -42,7 +43,12 @@ export function formChangeTargets(c: any, statuses: string[] = statusesInPlay([c
   const base = String(c?.form_base?.species_id || c?.species_id || '').toLowerCase().trim();
   const forms = actionsOf(rulesFor(c, statuses))
     .filter((a: any) => a.id === 'change_form')
-    .map((a: any) => String(a.parameters?.species_id || (a.parameters?.form_suffix ? `${base}${a.parameters.form_suffix}` : '')).toLowerCase().trim())
+    .map((a: any) => {
+      const p = a.parameters || {};
+      const strip = String(p.strip_suffix || '').toLowerCase();
+      return String(p.species_id || (p.form_suffix ? suffixedSpecies(base, String(p.form_suffix).toLowerCase())
+        : strip && base.endsWith(strip) ? base.slice(0, -strip.length) : '')).toLowerCase().trim();
+    })
     .filter((form: string) => form && form !== base);
   const transforms = transformationsOf(c).map(t => transformForm(t.into)).filter(f => !f.endsWith('-tera'));
   return [...new Set([...forms, ...transforms])];

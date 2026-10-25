@@ -4801,7 +4801,7 @@ export const AbilityMechanics: Record<string, Rule[]> = campaignRegistry({
           { id: "check_hp_percent", parameters: { target: "self", operator: "Greater Than", threshold: 50 } }
         ],
         actions: [
-          { id: "change_form", parameters: { target: "self", species_id: "minior-red-meteor", revert_on: "Switch Out", log_text: "🛡️ [name]'s shell is back up!" } }
+          { id: "change_form", parameters: { target: "self", form_suffix: "-meteor", revert_on: "Switch Out", log_text: "🛡️ [name]'s shell is back up!" } }
         ]
       },
       {
@@ -4812,7 +4812,7 @@ export const AbilityMechanics: Record<string, Rule[]> = campaignRegistry({
           { id: "check_hp_percent", parameters: { target: "self", operator: "Less Than or Equal To", threshold: 50 } }
         ],
         actions: [
-          { id: "change_form", parameters: { target: "self", species_id: "minior-red", revert_on: "Switch Out", log_text: "💥 [name]'s shell broke!" } }
+          { id: "change_form", parameters: { target: "self", strip_suffix: "-meteor", revert_on: "Switch Out", log_text: "💥 [name]'s shell broke!" } }
         ]
       }
     ])
