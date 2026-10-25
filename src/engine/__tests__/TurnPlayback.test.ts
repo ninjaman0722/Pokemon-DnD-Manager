@@ -214,12 +214,12 @@ describe('Turn Resolver - full round resolution', () => {
     const step1 = resolveTurn([pikaWithPP, geodude], [pikaWithPP, geodude], session, {});
     expect(step1.updatedCombatants!.find(c => c.id === 'pika').moves_details['Thunder'].pp).toBe(9);
 
-    // 2. Out of PP warning execution
+    // 2. Its only move at 0 PP: it must Struggle (PS sim/side.ts chooseMove; BATTLE.md G6)
     const pikaOutPP = JSON.parse(JSON.stringify(pika));
     pikaOutPP.moves_details['Thunder'].pp = 0;
 
     const step2 = resolveTurn([pikaOutPP, geodude], [pikaOutPP, geodude], session, {});
-    expect(step2.logs.some(log => log.includes('is out of PP for Thunder'))).toBe(true);
+    expect(step2.logs.some(log => log.includes('Struggle'))).toBe(true);
     expect(step2.updatedCombatants!.find(c => c.id === 'pika').moves_details['Thunder'].pp).toBe(0); // Remains 0
   });
 

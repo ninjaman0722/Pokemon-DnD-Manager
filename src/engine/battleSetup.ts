@@ -91,6 +91,23 @@ export function usableMoves(c: Record<string, any>): string[] {
 }
 
 /**
+ * PS data/moves.ts struggle: typeless (onModifyMove move.type = '???'), 50 BP, never misses, no PP; recoil
+ * round(baseMaxhp / 4) (sim/battle-actions.ts struggleRecoil, MoveMechanics 'struggle'). `struggle_injected`: the
+ * resolver adds it to the user's moves for the turn and takes it off again.
+ */
+export const STRUGGLE_MOVE = Object.freeze({
+  name: 'Struggle', type: '???', category: 'physical', power: 50, accuracy: null, priority: 0, target: 'random-opponent',
+  flags: ['contact', 'protect'], struggle_injected: true
+});
+
+/** PS sim/side.ts chooseMove / pokemon.getMoves: every move disabled (no PP, Disable, Taunt, Choice lock...) -> Struggle. */
+export function mustStruggle(c: Record<string, any>): boolean {
+  const listed = usableMoves(c);
+  const moves = listed.length ? listed : Object.keys(c.moves_details || {}).filter(m => !c.moves_details[m]?.struggle_injected);
+  return moves.length > 0 && moves.every(m => disabledMoveReason(c, m) !== null);
+}
+
+/**
  * The move names whose data the pages load (useMoveDetails) for these Pokémon (stored instances or combatants): their
  * movesets. Moves the battle gave a Pokémon (Transform, Mimic) come with their saved data, so they need no loading.
  */
@@ -473,6 +490,9 @@ export function disabledMoveReason(c: any, moveName: string, detail?: any): stri
   // A charge turn / Outrage / Uproar: only the locked move can be chosen (PS getMoves(lockedMove); the resolver forces it)
   const lock = lockingStatus(c);
   if (lock && !same(lock.move)) return 'Locked';
+  // PS pokemon.getMoves: a move with 0 PP is disabled
+  const slot = detail || c.moves_details?.[moveName];
+  if (slot && slot.pp !== undefined && Number(slot.pp) <= 0) return 'No PP';
   const move = withShowdownData({ name: moveName, ...(detail || c.moves_details?.[moveName] || {}) } as any);
   for (const s of c.status_conditions || []) {
     if (statusId(s.type) === 'disable' && same(s.move || s.disabled_move)) return 'Disabled';

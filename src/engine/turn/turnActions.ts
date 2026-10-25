@@ -23,6 +23,7 @@ import { getModifiedMovePriority } from '../priorityCrit';
 import { engineContextOf } from '../rules/ruleHelpers';
 import { idList } from '../rules/ruleBasics';
 import { runBagItem } from '../bagItems';
+import { STRUGGLE_MOVE } from '../battleSetup';
 import { rollFor } from '../rolls';
 import { BATON_PASS_NO_COPY } from '../data/statuses';
 
@@ -211,6 +212,10 @@ export function runAction(t: TurnState, preview: any, runUpdate: () => void) {
   // PS lockedmove / rollout onLockMove: a locked Pokémon uses that move again, at the same foe while it can (PS
   // lastMoveTargetLoc), else the first foe standing
   // (PS uproar.condition.onLockMove too: a locks_move status)
+  // Struggle (PS data/moves.ts struggle): typeless, joins the user's moves for this turn only (finishTurn removes it)
+  if (preview.type === 'FIGHT' && toPsId(preview.actionDetails?.moveName) === 'struggle') {
+    actor.moves_details = { ...(actor.moves_details || {}), [preview.actionDetails.moveName]: { ...STRUGGLE_MOVE } };
+  }
   const lock = preview.type === 'FIGHT' ? lockingStatus(actor) : null;
   if (lock) {
     // `chosen`: what was queued before planTurnActions forced the locked move

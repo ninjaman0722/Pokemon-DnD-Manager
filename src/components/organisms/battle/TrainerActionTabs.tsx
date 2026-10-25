@@ -11,7 +11,7 @@ import { displayName, pokemonName } from '../../../utils/slug';
 import type { PokemonInstance, Trainer } from '../../../schema';
 import { transformationOption } from '../../../engine/transformations';
 import { bagItemPicksMove, isBagItem, movePPList } from '../../../engine/bagItems';
-import { disabledMoveReason, usableMoves, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
+import { disabledMoveReason, mustStruggle, STRUGGLE_MOVE, usableMoves, type BattleCombatant as Combatant } from '../../../engine/battleSetup';
 
 interface MovePickerProps {
   pkmn: Combatant;
@@ -59,6 +59,10 @@ export function MovePicker({ pkmn, session, transformOn, onToggleTransform, isLo
           <Typography component="p" className="py-2 text-body text-[var(--text-subtle)]">
             No moves assigned to this Pokémon.
           </Typography>
+        )}
+        {/* PS sim/side.ts chooseMove: every move disabled (no PP...) leaves only Struggle */}
+        {mustStruggle(pkmn) && (
+          <MoveRow moveId="Struggle" moveData={STRUGGLE_MOVE} disabled={isLoadingMove} onClick={() => onPickMove('Struggle')} />
         )}
       </div>
     </div>

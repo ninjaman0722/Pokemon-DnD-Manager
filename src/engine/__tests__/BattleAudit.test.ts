@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTurn } from '../TurnResolver';
 import { MoveMechanics } from '../data/MoveMechanics';
-import { disabledMoveReason, getTargetOptions } from '../battleSetup';
+import { disabledMoveReason, getTargetOptions, mustStruggle } from '../battleSetup';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100, extra: Record<string, any> = {}) =>
@@ -218,5 +218,36 @@ describe('G12: a single-target move can be aimed at the ally (PS target normal /
   });
   it('homebrew: a custom selected-pokemon move can pick the ally too', () => {
     expect(getTargetOptions('selected-pokemon', field[1], field).potentialIds).toContain('a');
+  });
+});
+
+describe('G6: PP is enforced and Struggle exists (PS sim/side.ts chooseMove, data/moves.ts struggle, sim/battle-actions.ts runMove)', () => {
+  const noPP = (names: string[]) => Object.fromEntries(Object.entries(moves).map(([k, m]) => [k, names.includes(k) ? { ...m, pp: 0 } : m]));
+  it('official: a 0-PP move is greyed out ("No PP"); with every move at 0 the Pokémon must Struggle', () => {
+    const some = mon('a', 'player', { moves_details: noPP(['Tackle']), moveset: ['Tackle', 'Splash'] });
+    expect([disabledMoveReason(some, 'Tackle'), disabledMoveReason(some, 'Splash'), mustStruggle(some)]).toEqual(['No PP', null, false]);
+    const none = mon('a', 'player', { moves_details: { Tackle: { ...moves.Tackle, pp: 0 }, Splash: { ...moves.Splash, pp: 0 } } });
+    expect(mustStruggle(none)).toBe(true);
+  });
+  it('official: a 0-PP move that was queued anyway fails (runMove: cant nopp)', () => {
+    const r = turn('Tackle', { moves_details: noPP(['Tackle']) });
+    expect([r.dealt, r.logs.some(l => /no PP left for Tackle/.test(l))]).toEqual([0, true]);
+  });
+  it('official: all at 0 PP -> Struggle: typeless 50 BP hits a Ghost for floor(22 * 50 / 50) + 2 = 24, recoil round(200 / 4) = 50; no Struggle left in the moves', () => {
+    const user = { moves_details: { Tackle: { ...moves.Tackle, pp: 0 }, Splash: { ...moves.Splash, pp: 0 } } };
+    const r = turn('Tackle', user, { types: ['ghost'] });
+    expect([r.dealt, r.a.current_hp]).toEqual([24, 150]);
+    expect(Object.keys(r.a.moves_details)).toEqual(['Tackle', 'Splash']);
+  });
+  it('official: Struggle KOs a 1-HP Wonder Guard Shedinja (test/sim/moves/struggle.js)', () => {
+    const user = { moves_details: { Tackle: { ...moves.Tackle, pp: 0 }, Splash: { ...moves.Splash, pp: 0 } } };
+    const r = turn('Tackle', user, { types: ['bug', 'ghost'], ability_id: 'wonder-guard', current_hp: 1, max_hp: 1 });
+    expect([r.f.current_hp, r.a.current_hp]).toEqual([0, 150]);
+  });
+  it('homebrew: a custom move at 0 PP is greyed out and fails the same way', () => {
+    const Zap = { ...mv('Zap', 'electric', 'special', 40), id: 'zap', custom: true, priority: 0, flags: ['protect'], pp: 0, triggers: [] };
+    const md = { moves_details: { ...moves, Zap } };
+    expect(disabledMoveReason(mon('a', 'player', md), 'Zap')).toBe('No PP');
+    expect(turn('Zap', md).dealt).toBe(0);
   });
 });

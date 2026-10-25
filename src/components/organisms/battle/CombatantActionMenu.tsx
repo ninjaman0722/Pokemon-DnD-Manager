@@ -3,7 +3,7 @@ import type { Combatant } from '../PokemonCombatCard';
 import { Button } from '../../atoms/Button';
 import { Card } from '../../atoms/Card';
 import { Typography } from '../../atoms/Typography';
-import { disabledMoveReason, usableMoves } from '../../../engine/battleSetup';
+import { disabledMoveReason, mustStruggle, STRUGGLE_MOVE, usableMoves } from '../../../engine/battleSetup';
 import { BagPanel } from './TrainerActionTabs';
 import { MoveRow } from '../../molecules/MoveRow';
 import { Tabs } from '../../molecules/Tabs';
@@ -127,6 +127,23 @@ export function CombatantActionMenu({
 											})
 										) : (
 											<Typography component="p" className="py-2 text-body text-[var(--text-subtle)]">No moves assigned.</Typography>
+										)}
+										{/* PS sim/side.ts chooseMove: every move disabled (no PP...) leaves only Struggle */}
+										{mustStruggle(combatant) && (
+											<MoveRow
+												moveId="Struggle"
+												moveData={STRUGGLE_MOVE}
+												data-testid="move-Struggle"
+												onClick={async (e) => {
+													e.stopPropagation();
+													if (onEnterTargetingMode) {
+														await onEnterTargetingMode(combatant.id, 'Struggle');
+														onClose();
+													} else {
+														setSelectedMove('Struggle');
+													}
+												}}
+											/>
 										)}
 									</div>
 								</>

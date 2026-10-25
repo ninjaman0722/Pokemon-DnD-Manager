@@ -44,6 +44,8 @@ export function finishTurn(t: TurnState, { hpBefore, statusTouched, faintOrder }
     { session, battleEngine: { weather: session.field_effects?.weather, combatants: activeStates } });
 
   for (const c of [...activeStates, ...switchedOutClones]) {
+    // Struggle was only borrowed for the turn (turnActions)
+    for (const [name, m] of Object.entries<any>(c.moves_details || {})) if (m?.struggle_injected) delete c.moves_details[name];
     delete c.eject_pack_pending;
     delete c.pending_action;
     delete c.pending_move;

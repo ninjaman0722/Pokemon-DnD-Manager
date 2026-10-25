@@ -22,19 +22,20 @@ import { noDamageOutcome, type MoveRun, type MovePlan } from './moveRun';
  * PS sim/battle-actions.ts runMove deductPP: the move loses 1 PP, plus 1 per foe with Pressure it aims at
  * (pressure.onDeductPP, not an ally's). Also used for a Pledge that waits for its partner (it already ran).
  */
-export function spendMovePP(actor: any, moveName: string, targetIds: string[], activeStates: any[], state: any, nextLogs: string[]) {
+export function spendMovePP(actor: any, moveName: string, targetIds: string[], activeStates: any[], state: any, nextLogs: string[]): boolean {
   const slot = actor.moves_details?.[moveName];
-  if (!slot) return;
+  if (!slot || slot.struggle_injected) return true;
   // PS deductPP: moveSlot.used = true (Last Resort), until it switches out
   if (!(actor.moves_used || []).includes(moveName)) actor.moves_used = [...(actor.moves_used || []), moveName];
   const currentPP = slot.pp !== undefined ? slot.pp : 20;
   if (currentPP <= 0) {
-    nextLogs.push(`⚠️ ${actor.name || actor.species_id} is out of PP for ${logName(moveName)}!`);
-    return;
+    nextLogs.push(`❌ ${actor.name || actor.species_id} has no PP left for ${logName(moveName)}!`);
+    return false;
   }
   const pressure = targetIds.map(id => activeStates.find((c: any) => c.id === id))
     .filter((t: any) => t && t.side !== actor.side && checkDynamicProperty(t, state, 'pressure')).length;
   slot.pp = Math.max(0, currentPP - 1 - pressure);
+  return true;
 }
 
 /** PS runMove: a move that can't be used now (Disable, Torment, Assault Vest, Imprison). True when it is stopped. */
@@ -220,8 +221,11 @@ export function prepareMove(run: MoveRun): MovePlan | null {
     nextLogs.push(String(earlyFailure.log_text || '❌ But it failed!').replace(/\[name\]/g, actorLogName));
     return null;
   }
-  if (!bouncedMove && !isDancerTriggered && !lockedInto) {
-    spendMovePP(actor, moveName, (preview.targetResolutions || []).map((r: any) => r.targetId), activeStates, engineContext, nextLogs);
+  // PS runMove: `if (!pokemon.deductPP(...)) { add('cant', pokemon, 'nopp', move); return false; }`, except Struggle
+  if (!bouncedMove && !isDancerTriggered && !lockedInto && !futureHit &&
+      !spendMovePP(actor, moveName, (preview.targetResolutions || []).map((r: any) => r.targetId), activeStates, engineContext, nextLogs)) {
+    actor.last_move_failed = true;
+    return null;
   }
 
   const firstTargetId = preview.targetResolutions?.[0]?.targetId;
