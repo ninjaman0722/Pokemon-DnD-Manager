@@ -123,6 +123,16 @@ const PCBoxSchema = z.object({
   wallpaper: WallpaperDesignSchema.optional(),
 });
 
+/** Trainer ability scores (utils/abilityScores.ts); a missing field reads as 10. */
+const AbilityScoresSchema = z.object({
+  str: z.number().int().default(10),
+  dex: z.number().int().default(10),
+  con: z.number().int().default(10),
+  int: z.number().int().default(10),
+  wis: z.number().int().default(10),
+  cha: z.number().int().default(10),
+});
+
 const TrainerSchema = z.object({
   id: z.string(),
   name: z.string().min(1),
@@ -138,6 +148,8 @@ const TrainerSchema = z.object({
   active_perks: z.array(z.string()).default([]),
   /** Homebrew ids this trainer's player has seen in battle (utils/discovery.ts; DM-written) */
   discovered: z.record(z.string(), z.boolean()).optional(),
+  /** Str/Dex/Con/Int/Wis/Cha; players write it only while the campaign allows (firestore.rules) */
+  ability_scores: AbilityScoresSchema.optional(),
 });
 
 const CampaignSchema = z.object({
@@ -148,6 +160,10 @@ const CampaignSchema = z.object({
   permissions: z.object({
     canOrganizeBox: z.boolean().default(true)
   }).default({ canOrganizeBox: true }),
+  /** How players create ability scores (utils/abilityScores.ts); firestore.rules checks player writes against it */
+  ability_score_method: z.enum(['standard_array', 'point_buy', 'manual']).default('manual'),
+  /** false = only the DM edits trainers' ability scores (enforced in firestore.rules) */
+  players_edit_ability_scores: z.boolean().default(true),
   /** Bans per kind (`blacklist.<kind>.<id>`, utils/policy.ts; campaign data_version 5) */
   blacklist: z.record(z.string(), z.record(z.string(), z.object({
     teamBlocked: z.boolean().default(false),
@@ -169,6 +185,7 @@ export type PCBox = z.infer<typeof PCBoxSchema>;
 export type WallpaperDesign = z.infer<typeof WallpaperDesignSchema>;
 export type Trainer = z.infer<typeof TrainerSchema>;
 export type Campaign = z.infer<typeof CampaignSchema>;
+export type TrainerAbilityScores = z.infer<typeof AbilityScoresSchema>;
 
 export const CustomAbilitySchema = z.object({
   id: z.string(),
