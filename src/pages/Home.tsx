@@ -17,6 +17,8 @@ import { ABILITY_SCORE_METHODS, abilityScoreMethodOf, playersMayEditAbilityScore
 import { PageHeader, SectionHeader } from '../components/molecules/PageHeader';
 import { CopyLinkButton } from '../components/common/CopyLinkButton';
 import { BagMoneySettings } from '../components/organisms/BagMoneySettings';
+import { LevellingSettings } from '../components/organisms/LevellingSettings';
+import { levellingOf, type LevellingSettings as LevellingValue } from '../utils/levelling';
 import { bagSettingsOf, type BagSettings } from '../utils/bagMoney';
 
 const Home: React.FC = () => {
@@ -34,6 +36,7 @@ const Home: React.FC = () => {
   const [settingsAbilityMethod, setSettingsAbilityMethod] = useState<AbilityScoreMethod>('manual');
   const [settingsPlayersEditScores, setSettingsPlayersEditScores] = useState(true);
   const [settingsBag, setSettingsBag] = useState<BagSettings>(bagSettingsOf(null));
+  const [settingsLevelling, setSettingsLevelling] = useState<LevellingValue>(levellingOf(null));
 
   // Fetch all campaigns
   const { data: allCampaigns, loading } = useFirebaseCollection<Campaign>('campaigns');
@@ -83,7 +86,8 @@ const Home: React.FC = () => {
         permissions: settingsPermissions,
         ability_score_method: settingsAbilityMethod,
         players_edit_ability_scores: settingsPlayersEditScores,
-        ...settingsBag
+        ...settingsBag,
+        ...settingsLevelling
       } as Partial<Campaign>);
       setSelectedSettingsCampaign(null);
     }
@@ -197,6 +201,7 @@ const Home: React.FC = () => {
                       setSettingsAbilityMethod(abilityScoreMethodOf(campaign));
                       setSettingsPlayersEditScores(playersMayEditAbilityScores(campaign));
                       setSettingsBag(bagSettingsOf(campaign as unknown as Record<string, unknown>));
+                      setSettingsLevelling(levellingOf(campaign as unknown as Record<string, unknown>));
                     }}
                     title="Campaign Settings"
                     aria-label={`Settings for ${campaign.name}`}
@@ -335,6 +340,11 @@ const Home: React.FC = () => {
             <div>
               <Typography variant="label" className="mb-1 block">Bag & money</Typography>
               <BagMoneySettings value={settingsBag} onChange={setSettingsBag} />
+            </div>
+
+            <div>
+              <Typography variant="label" className="mb-1 block">Levelling</Typography>
+              <LevellingSettings value={settingsLevelling} onChange={setSettingsLevelling} />
             </div>
 
             <div className="border-t border-[var(--border-subtle)] pt-4 flex flex-col gap-3">

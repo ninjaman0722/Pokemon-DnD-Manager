@@ -176,7 +176,13 @@ const CampaignSchema = z.object({
   itemEconomics: z.record(z.string(), z.object({ cost: z.number(), availability: z.enum(['purchasable', 'loot-only', 'unobtainable']) })).optional(),
   moveRestraints: z.record(z.string(), z.object({ restricted: z.boolean(), specialTraining: z.boolean() })).optional(),
   /** Per homebrew entry: 'listed' (players always see it) or 'hidden' (never); none = once discovered (utils/discovery.ts) */
-  homebrew_visibility: z.record(z.string(), z.enum(['listed', 'hidden'])).optional()
+  homebrew_visibility: z.record(z.string(), z.enum(['listed', 'hidden'])).optional(),
+  /** Levelling (utils/levelling.ts levellingOf; TARGET Decisions 10, 20): milestone (default), party_level or xp */
+  levelling_mode: z.enum(['xp', 'milestone', 'party_level']).optional(),
+  /** The shared party level in party_level mode */
+  party_level: z.number().min(1).max(100).optional(),
+  /** XP mode: Gen VI+ Exp. Share (non-participants get half) */
+  exp_share: z.boolean().optional()
 });
 
 export type BaseStats = z.infer<typeof BaseStatsSchema>;
