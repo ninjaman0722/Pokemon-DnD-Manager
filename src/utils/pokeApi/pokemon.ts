@@ -294,13 +294,8 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
       console.warn("Could not fetch species data for gender");
     }
 
-    const level_up_moves = data.moves
-      .flatMap((m: any) => 
-        m.version_group_details
-          .filter((v: any) => v.move_learn_method.name === 'level-up')
-          .map((v: any) => ({ name: m.move.name, level: v.level_learned_at }))
-      )
-      .sort((a: any, b: any) => a.level - b.level);
+    // One game's level-up learnset (the same game as the summary's learnset), not every game's merged (OUTSIDE.md 9.2)
+    const level_up_moves = learnsetOf(data).levelUp;
 
     const baseStats = {
       hp: data.stats.find((s: any) => s.stat.name === 'hp')?.base_stat || 10,
@@ -381,13 +376,58 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
   }
 };
 
+// Newest main-series learnsets first (PokéAPI version-group slugs). BDSP is Gen 8 too (Sinnoh species missing from
+// Sword/Shield). Legends: Arceus / Z-A and Let's Go are left out: their move systems differ (no TMs or breeding in
+// Legends: Arceus, Let's Go's reduced movepools), so a species in none of the rest falls back to older games.
 const VERSION_PRIORITY = [
-  'scarlet-violet', 'sword-shield', 'ultra-sun-ultra-moon', 'sun-moon',
-  'omega-ruby-alpha-sapphire', 'x-y', 'black-white-2', 'black-white',
+  'scarlet-violet', 'sword-shield', 'brilliant-diamond-shining-pearl', 'ultra-sun-ultra-moon', 'sun-moon',
+  'omega-ruby-alpha-sapphire', 'x-y', 'black-2-white-2', 'black-white',
   'heartgold-soulsilver', 'platinum', 'diamond-pearl', 'emerald',
   'firered-leafgreen', 'ruby-sapphire', 'crystal', 'gold-silver',
   'yellow', 'red-blue'
 ];
+
+/** A PokéAPI /pokemon doc's learnset in its newest main-series game (VERSION_PRIORITY). */
+function learnsetOf(data: any) {
+  let bestVersion = 'red-blue';
+  for (const v of VERSION_PRIORITY) {
+    if ((data.moves || []).some((m: any) => m.version_group_details.some((vg: any) => v === vg.version_group.name))) {
+      bestVersion = v;
+      break;
+    }
+  }
+
+  const levelUp: { level: number, name: string }[] = [];
+  const machine: string[] = [];
+  const egg: string[] = [];
+  const tutor: string[] = [];
+
+  // Every detail in the chosen game: a move learnt both on evolving (level 0) and at a level, or by level and by TM,
+  // is listed under each (OUTSIDE.md 3.6)
+  (data.moves || []).forEach((m: any) => {
+    for (const detail of m.version_group_details.filter((vg: any) => vg.version_group.name === bestVersion)) {
+      const method = detail.move_learn_method.name;
+      if (method === 'level-up') {
+        if (!levelUp.some(l => l.name === m.move.name && l.level === detail.level_learned_at)) levelUp.push({ level: detail.level_learned_at, name: m.move.name });
+      } else if (method === 'machine') {
+        machine.push(m.move.name);
+      } else if (method === 'egg') {
+        egg.push(m.move.name);
+      } else if (method === 'tutor') {
+        tutor.push(m.move.name);
+      }
+    }
+  });
+
+  levelUp.sort((a, b) => a.level - b.level);
+
+  return {
+    levelUp,
+    machine: [...new Set(machine)].sort(),
+    egg: [...new Set(egg)].sort(),
+    tutor: [...new Set(tutor)].sort()
+  };
+}
 
 export const fetchPokemonLearnset = async (pokemonName: string, campaignId?: string) => {
   try {
@@ -406,44 +446,7 @@ export const fetchPokemonLearnset = async (pokemonName: string, campaignId?: str
     }
 
     const data = await fetchCached(`https://pokeapi.co/api/v2/pokemon/${pokemonSlug(cleanName.replace(/\s/g, '-'))}`);
-
-    let bestVersion = 'red-blue';
-    for (const v of VERSION_PRIORITY) {
-      if (data.moves.some((m: any) => m.version_group_details.some((vg: any) => v === vg.version_group.name))) {
-        bestVersion = v;
-        break;
-      }
-    }
-
-    const levelUp: { level: number, name: string }[] = [];
-    const machine: string[] = [];
-    const egg: string[] = [];
-    const tutor: string[] = [];
-
-    data.moves.forEach((m: any) => {
-      const detail = m.version_group_details.find((vg: any) => vg.version_group.name === bestVersion);
-      if (detail) {
-        const method = detail.move_learn_method.name;
-        if (method === 'level-up') {
-          levelUp.push({ level: detail.level_learned_at, name: m.move.name });
-        } else if (method === 'machine') {
-          machine.push(m.move.name);
-        } else if (method === 'egg') {
-          egg.push(m.move.name);
-        } else if (method === 'tutor') {
-          tutor.push(m.move.name);
-        }
-      }
-    });
-
-    levelUp.sort((a, b) => a.level - b.level);
-
-    return {
-      levelUp,
-      machine: [...new Set(machine)].sort(),
-      egg: [...new Set(egg)].sort(),
-      tutor: [...new Set(tutor)].sort()
-    };
+    return learnsetOf(data);
   } catch (error) {
     console.error("Learnset fetch error", error);
     return { levelUp: [], machine: [], egg: [], tutor: [] };

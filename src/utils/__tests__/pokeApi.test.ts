@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fetchCached } from '../pokeApi/cache';
 import { fetchEvolutionTree } from '../pokeApi/evolution';
 import { fetchMoveData } from '../pokeApi/moves';
-import { fetchAbilityData, fetchPokemonData } from '../pokeApi/pokemon';
+import { fetchAbilityData, fetchPokemonData, fetchPokemonLearnset } from '../pokeApi/pokemon';
 import { fetchFormData } from '../pokeApi/forms';
 import { getCustomList } from '../../firebase/db';
 
@@ -211,5 +211,30 @@ describe('pokeApi cache and evolution tree construction', () => {
     expect(p.friendship).toBe(50);
     // the classic pixel sprite is unchanged
     expect(p.sprites.front_default).toBe('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10100.png');
+  });
+
+  it('the learnset keeps every detail of a move in the chosen game, and BDSP / Black 2-White 2 are known games (OUTSIDE.md 3.6)', async () => {
+    const vg = (name: string, method: string, level = 0) => ({ version_group: { name }, move_learn_method: { name: method }, level_learned_at: level });
+    routeFetch({
+      '/pokemon/learnlet': { name: 'learnlet', moves: [
+        { move: { name: 'air-slash' }, version_group_details: [vg('scarlet-violet', 'level-up', 0), vg('scarlet-violet', 'level-up', 30), vg('scarlet-violet', 'machine')] },
+        { move: { name: 'ember' }, version_group_details: [vg('scarlet-violet', 'level-up', 1)] },
+      ] },
+      '/pokemon/sinnohlet': { name: 'sinnohlet', moves: [
+        { move: { name: 'tackle' }, version_group_details: [vg('brilliant-diamond-shining-pearl', 'level-up', 1), vg('platinum', 'level-up', 1)] },
+        { move: { name: 'roar-of-time' }, version_group_details: [vg('platinum', 'level-up', 40)] },
+      ] },
+    });
+    const a = await fetchPokemonLearnset('learnlet');
+    expect(a.levelUp).toEqual([{ level: 0, name: 'air-slash' }, { level: 1, name: 'ember' }, { level: 30, name: 'air-slash' }]);
+    expect(a.machine).toEqual(['air-slash']);
+    const b = await fetchPokemonLearnset('sinnohlet');
+    expect(b.levelUp).toEqual([{ level: 1, name: 'tackle' }]);
+    // A new Pokémon's level-up list (the wild moveset reads it) is the same one game's, not every game's merged
+    routeFetch({ '/pokemon/sinnohmon': { id: 9999, name: 'sinnohmon', species: { url: 'x/pokemon-species/9999/' }, height: 1, weight: 1, stats: [], types: [], abilities: [], sprites: {},
+      moves: [{ move: { name: 'tackle' }, version_group_details: [vg('brilliant-diamond-shining-pearl', 'level-up', 1)] }, { move: { name: 'roar-of-time' }, version_group_details: [vg('platinum', 'level-up', 40)] }] },
+      '/nature?limit=100': { results: [{ name: 'hardy' }] } });
+    const p: any = await fetchPokemonData('sinnohmon', 50);
+    expect(p._meta.level_up_moves).toEqual([{ level: 1, name: 'tackle' }]);
   });
 });
