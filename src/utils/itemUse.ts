@@ -4,6 +4,8 @@ import type { PokemonInstance } from '../schema';
 import type { ItemUseGuards } from './pokemonUtils';
 import { fetchPokemonLearnset } from './pokeApi/pokemon';
 import { banOf, type BanKind } from './policy';
+import { fetchEvolutionOptions } from './pokeApi/evolution';
+import { evolvesWithItem } from './evolutionRules';
 
 const isMachine = (item: any) => ['tm', 'tr', 'hm', 'machines'].includes(String(item?.category || ''));
 
@@ -13,6 +15,11 @@ export async function itemUseGuards(pokemon: PokemonInstance, item: any, blackli
   if (item?.id === 'rare-candy') {
     const learnset = await fetchPokemonLearnset(pokemon.species_id, campaignId);
     return { isBanned, levelUpMoves: learnset?.levelUp || [] };
+  }
+  if (item?.category === 'evolution' || item?.evolution_item === true) {
+    // A stone that can't evolve this Pokémon has no effect (and is kept); one that can is used from the Evolve wizard
+    const options = await fetchEvolutionOptions(pokemon.species_id, campaignId).catch(() => null);
+    return options ? { isBanned, evolvesWith: (id: string) => evolvesWithItem(options, id) } : { isBanned };
   }
   if (!isMachine(item)) return { isBanned };
   const learnset = await fetchPokemonLearnset(pokemon.species_id, campaignId);

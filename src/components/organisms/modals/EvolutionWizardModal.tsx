@@ -11,7 +11,7 @@ import { Card } from '../../atoms/Card';
 import { showAlert } from '../../../store/zustand/useDialogStore';
 import { displayName } from '../../../utils/slug';
 import { Checkbox } from '../../atoms/Checkbox';
-import { evaluatePath, sameAbilitySlot, isShedOption, shedRoom, shedRecord, SHED_BALL } from '../../../utils/evolutionRules';
+import { evaluatePath, sameAbilitySlot, isShedOption, shedRoom, shedRecord, SHED_BALL, evolutionCosts } from '../../../utils/evolutionRules';
 import { hpAfterMaxChange } from '../../../utils/levelUp';
 
 interface EvolutionWizardModalProps {
@@ -61,7 +61,7 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
 
   if (!isOpen) return null;
 
-  const handleEvolve = async (newSpeciesName: string) => {
+  const handleEvolve = async (newSpeciesName: string, pathConditions: any[] = []) => {
     setEvolvingTo(newSpeciesName);
     try {
       const newData = await fetchPokemonData(newSpeciesName, pokemon.level, pokemon.campaign_id);
@@ -91,13 +91,16 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
         current_hp: hpAfterMaxChange(pokemon.current_hp, pokemon.max_hp, newData.max_hp),
       };
 
+      // The path's evolution item (from the bag) and needed held item are used up only now that it evolves (OUTSIDE.md 4.5)
+      const costs = evolutionCosts(pathConditions, ctx);
+      Object.assign(evolvedUpdates, costs.updates);
+      const extras: EvolveExtras = Object.keys(costs.consumedItems).length ? { consumedItems: { ...costs.consumedItems } } : {};
       // A shed evolution (Nincada -> Ninjask also makes a Shedinja) needs a free party slot and a regular Poké Ball
-      const extras: EvolveExtras = {};
       const shed = options.find(isShedOption);
       if (shed && canAddPokemon && shedRoom(trainer).ok && trainer) {
         const shedData = await fetchPokemonData(shed.species_id || shed.species, pokemon.level, pokemon.campaign_id);
         extras.newPokemon = [shedRecord(pokemon, shedData, trainer)];
-        extras.consumedItems = { [SHED_BALL]: 1 };
+        extras.consumedItems = { ...extras.consumedItems, [SHED_BALL]: (extras.consumedItems?.[SHED_BALL] || 0) + 1 };
       }
 
       onEvolve(evolvedUpdates, extras);
@@ -120,7 +123,7 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
 
   // Requirements, one shared check (utils/evolutionRules.ts, also EditPokemonModal's Evolve button): met, unmet, or
   // one the DM confirms (OUTSIDE.md 4.1). A path is offered when nothing is unmet; it can evolve once the DM ticks the rest.
-  const ctx = { pokemon, timeOfDay, weather };
+  const ctx = { pokemon, timeOfDay, weather, bag: Object.entries(trainer?.inventory || {}).filter(([, v]) => Number(v?.quantity) > 0).map(([k, v]) => v?.id || k) };
   const validOptions = options.map((opt) => {
     const evaluatedConditionSets = (opt.conditions || []).map((conditions: any[], pathIdx: number) => {
       const path = evaluatePath({ conditions }, ctx);
@@ -230,7 +233,7 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
                   <Button
                     fullWidth
                     variant="primary"
-                    onClick={() => handleEvolve(opt.species)}
+                    onClick={() => handleEvolve(opt.species, opt.evaluatedConditionSets.find((st: any) => st.ready)?.rows || [])}
                     disabled={evolvingTo !== null || !opt.ready}
                     className="mt-auto"
                   >

@@ -112,6 +112,8 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
   const [evolutionOptions, setEvolutionOptions] = useState<any[]>([]);
   const [canEvolve, setCanEvolve] = useState(false);
   const [isEvolutionWizardOpen, setIsEvolutionWizardOpen] = useState(false);
+  // Item ids in the bag: an evolution item there makes its evolution available, and is used up when it evolves
+  const bagIds = Object.entries(trainer?.inventory || {}).filter(([, v]) => Number((v as any)?.quantity) > 0).map(([k, v]) => (v as any)?.id || k);
 
   const { currentStats, maxHp } = usePokemonStats({
     baseStats: pokemon.base_stats,
@@ -133,10 +135,10 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
 
     // The same requirement check as the Evolve wizard (utils/evolutionRules.ts): an option whose path has no unmet
     // requirement (ones the DM confirms, such as a trade, still count as possible)
-    const ctx = { pokemon: { ...pokemon, level, held_item_id: heldItem, friendship, moveset, learned_moves: learnedMoves, gender }, timeOfDay, weather };
+    const ctx = { pokemon: { ...pokemon, level, held_item_id: heldItem, friendship, moveset, learned_moves: learnedMoves, gender }, timeOfDay, weather, bag: bagIds };
     const anyValid = evolutionOptions.some(opt => (opt.conditions || []).some((conditions: any[]) => evaluatePath({ conditions }, ctx).possible));
     setCanEvolve(anyValid);
-  }, [evolutionOptions, level, heldItem, friendship, moveset, learnedMoves, gender, timeOfDay, weather, pokemon.used_items]);
+  }, [evolutionOptions, level, heldItem, friendship, moveset, learnedMoves, gender, timeOfDay, weather, pokemon.used_items, bagIds.join(',')]);
 
   // Inventories
   const inventoryItems = Object.values(trainer?.inventory || {});
@@ -215,15 +217,20 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSave = () => {
+  // Items used up or handed back by this edit, plus the held item swap (the old one goes back to the bag)
+  const editConsumedItems = () => {
     const finalConsumedItems = { ...consumedItems };
     const oldItem = pokemon.held_item_id;
     const newItem = heldItem;
-
     if (oldItem !== newItem) {
       if (oldItem) finalConsumedItems[oldItem] = (finalConsumedItems[oldItem] || 0) - 1;
       if (newItem) finalConsumedItems[newItem] = (finalConsumedItems[newItem] || 0) + 1;
     }
+    return finalConsumedItems;
+  };
+
+  const handleSave = () => {
+    const finalConsumedItems = editConsumedItems();
 
     onSave(pokemon.id, {
       nickname,
@@ -267,12 +274,13 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
       level,
       gender: gender as any,
       is_shiny: isShiny,
-      held_item_id: heldItem || null,
+      // An evolution that needed a held item uses it up (evolvedData.held_item_id null)
+      held_item_id: 'held_item_id' in evolvedData ? evolvedData.held_item_id ?? null : heldItem || null,
       nature,
       status_conditions: status !== 'None' ? [{ type: status as any, turns_active: 0 }] : [],
       moveset: moveset.filter(m => m.trim() !== ''),
       learned_moves: Array.from(new Set([...learnedMoves, ...moveset.filter(m => m.trim() !== '')])),
-    }, mergeCounts(consumedItems, extras.consumedItems));
+    }, mergeCounts(editConsumedItems(), extras.consumedItems));
     for (const record of extras.newPokemon || []) await onAddPokemon?.(record);
     onClose();
   };
@@ -280,7 +288,7 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
   return (
     <>
       <EvolutionWizardModal
-        pokemon={pokemon}
+        pokemon={{ ...pokemon, level, current_hp: currentHp, max_hp: maxHp, friendship, held_item_id: heldItem || null, moveset, learned_moves: learnedMoves }}
         timeOfDay={timeOfDay}
         weather={weather}
         isOpen={isEvolutionWizardOpen}

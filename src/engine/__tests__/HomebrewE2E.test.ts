@@ -454,11 +454,13 @@ describe('B5: the Item editor\'s battle data (Fling, berry, can\'t be removed, e
     expect(knockOff().held_item_id).toBe('iron-plum');
   });
 
-  it("an evolution item is recorded on the Pokémon when used (the 'item' evolution condition reads used_items)", () => {
+  it("an evolution item stays in the bag until the Pokémon evolves (the 'item' evolution condition reads the bag; OUTSIDE.md 4.5)", () => {
     const pokemon: any = { id: 'p', name: 'eevee', current_hp: 50, max_hp: 50, used_items: [] };
     const stone = { id: 'dusk-gem', name: 'Dusk Gem', category: 'key-items', effect_text: 'A dark gem.', evolution_item: true };
     const res = applyPokemonItemEffect(pokemon, { 'dusk-gem': { ...stone, quantity: 1 } as any }, 'dusk-gem', stone);
-    expect(res.pokemonUpdates?.used_items).toEqual(['dusk-gem']);
+    expect(res.error?.title).toBe('Evolve from the summary');
+    expect(res.inventoryUpdates).toBeUndefined();
+    expect(applyPokemonItemEffect(pokemon, { 'dusk-gem': { ...stone, quantity: 1 } as any }, 'dusk-gem', stone, undefined, { evolvesWith: () => false }).error?.title).toBe('No Effect');
     expect(applyPokemonItemEffect(pokemon, { 'dusk-gem': { ...stone, quantity: 1 } as any }, 'dusk-gem', { ...stone, evolution_item: false }).error).toBeDefined();
   });
 });

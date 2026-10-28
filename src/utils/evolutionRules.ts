@@ -95,6 +95,8 @@ interface EvoContext {
   };
   timeOfDay?: string;
   weather?: string;
+  /** Item ids in the trainer's bag: a use-item evolution's item is there to be used when it evolves (OUTSIDE.md 4.5). */
+  bag?: string[];
 }
 
 /**
@@ -107,7 +109,8 @@ export function conditionState(c: EvoCondition, ctx: EvoContext): ConditionState
   switch (c.type) {
     case 'trigger': return CHECKED_TRIGGERS.has(slug(c.value)) ? 'met' : 'dm';
     case 'min_level': return Number(p.level) >= Number(c.value) ? 'met' : 'unmet';
-    case 'item': return (p.used_items || []).includes(slug(c.value)) ? 'met' : 'unmet';
+    // The item is in the bag (used up only when it evolves), or was used on it before (records from older versions)
+    case 'item': return (ctx.bag || []).includes(slug(c.value)) || (p.used_items || []).includes(slug(c.value)) ? 'met' : 'unmet';
     case 'held_item': return p.held_item_id === slug(c.value) ? 'met' : 'unmet';
     case 'min_happiness': return Number(p.friendship || 0) >= Number(c.value) ? 'met' : 'unmet';
     case 'known_move': return [...(p.moveset || []), ...(p.learned_moves || [])].includes(slug(c.value)) ? 'met' : 'unmet';
@@ -252,3 +255,30 @@ export function shedRecord(before: Record<string, any>, shed: Record<string, any
   record.original_trainer = before.original_trainer || trainer.name;
   return record;
 }
+
+/**
+ * What evolving along a path uses up (OUTSIDE.md 4.5): its evolution item, one from the bag (or the old used_items
+ * record), and a held item it needed. Nothing is used up unless it evolves. Bulbapedia "Methods of Evolution": an item
+ * used on a Pokémon "consumes the item"; a Pokémon that evolves while holding a specific Evolution item, by level-up
+ * or trade, "the item disappears upon completion of the Evolution; the item is not consumed if the Evolution is
+ * cancelled".
+ */
+export function evolutionCosts(conditions: EvoCondition[], ctx: EvoContext): { consumedItems: Record<string, number>; updates: { used_items?: string[]; held_item_id?: null } } {
+  const slug = (v: any) => String(v ?? '').toLowerCase().replace(/\s+/g, '-');
+  const consumedItems: Record<string, number> = {};
+  const updates: { used_items?: string[]; held_item_id?: null } = {};
+  for (const c of conditions) {
+    if (c.type === 'item') {
+      const id = slug(c.value);
+      const used = ctx.pokemon.used_items || [];
+      if (used.includes(id)) { const i = used.indexOf(id); updates.used_items = [...used.slice(0, i), ...used.slice(i + 1)]; }
+      else if ((ctx.bag || []).includes(id)) consumedItems[id] = (consumedItems[id] || 0) + 1;
+    }
+    if (c.type === 'held_item' && ctx.pokemon.held_item_id === slug(c.value)) updates.held_item_id = null;
+  }
+  return { consumedItems, updates };
+}
+
+/** Whether `itemId` is the use-item of any of these evolution options (the bag refuses a stone that can't do anything). */
+export const evolvesWithItem = (options: { conditions?: EvoCondition[][] }[], itemId: string): boolean =>
+  options.some(o => !isShedOption(o) && (o.conditions || []).some(set => set.some(c => c.type === 'item' && String(c.value).toLowerCase().replace(/\s+/g, '-') === itemId)));

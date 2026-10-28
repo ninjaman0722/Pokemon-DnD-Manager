@@ -65,6 +65,8 @@ export interface ItemUseGuards {
   isBanned?: (kind: 'items' | 'moves' | 'pokemon' | 'abilities', id: string) => boolean;
   /** The species' level-up moves (Rare Candy offers the ones it reaches). */
   levelUpMoves?: { level: number; name: string }[];
+  /** Whether an evolution item can evolve this Pokémon (its PokéAPI evolution rows use it). */
+  evolvesWith?: (itemId: string) => boolean;
 }
 
 interface ItemEffectResult {
@@ -186,9 +188,12 @@ export const applyPokemonItemEffect = (
   }
 
   if (!isBagItem(itemKey) && !tmUsed && !mintUsed && !abilityUsed && !levelled) {
-    // An evolution item (PokéAPI category 'evolution', or the Item editor's flag) is recorded for the 'item' evolution condition
+    // An evolution item (PokéAPI category 'evolution', or the Item editor's flag) is used up only when the Pokémon evolves
+    // (OUTSIDE.md 4.5): the Evolve wizard takes it from the bag then. One that can't evolve this Pokémon has no effect.
     if (item?.category === 'evolution' || item?.evolution_item === true) {
-      newUpdates.used_items = [...(pokemon.used_items || []), itemKey];
+      const who = pokemon.nickname || pokemon.name;
+      if (guards.evolvesWith && !guards.evolvesWith(itemKey)) return { error: { title: "No Effect", message: "It won't have any effect." } };
+      return { error: { title: "Evolve from the summary", message: `Open ${who}'s summary and press Evolve: the ${item?.name || itemKey} stays in the bag and is used up only when ${who} evolves.` } };
     }
   }
 

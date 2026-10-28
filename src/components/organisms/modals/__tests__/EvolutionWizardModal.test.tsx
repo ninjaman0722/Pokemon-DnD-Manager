@@ -115,6 +115,25 @@ describe('EvolutionWizardModal', () => {
     expect(onEvolveMock.mock.calls[0][0]).toEqual(expect.objectContaining({ max_hp: 100, current_hp: 80 }));
   });
 
+
+  it('an evolution stone in the bag makes the evolution available; it is used up only on Evolve (OUTSIDE.md 4.5)', async () => {
+    const trainer = { id: 't1', name: 'Ash', inventory: { 'thunder-stone': { id: 'thunder-stone', quantity: 1 } } };
+    const fresh = { ...dummyPokemon, used_items: [] };
+    render(<EvolutionWizardModal isOpen trainer={trainer} onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={fresh} timeOfDay="day" weather="clear" gender="Male" isShiny={false} />);
+    const button = await screen.findByRole('button', { name: /Evolve into Raichu/ });
+    expect(onEvolveMock).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.click(button); });
+    expect(onEvolveMock.mock.calls[0][1]).toEqual({ consumedItems: { 'thunder-stone': 1 } });
+  });
+
+  it('an evolution that needs a held item uses it up (Bulbapedia "Methods of Evolution": the item disappears on completion)', async () => {
+    (fetchEvolutionOptions as any).mockResolvedValue([{ species: 'weavile', species_id: 'weavile', conditions: [[{ type: 'trigger', value: 'level-up' }, { type: 'held_item', value: 'razor-claw' }, { type: 'time_of_day', value: 'night' }]] }]);
+    render(<EvolutionWizardModal isOpen onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={{ ...dummyPokemon, held_item_id: 'razor-claw' }} timeOfDay="night" weather="clear" gender="Male" isShiny={false} />);
+    const weavile = await screen.findByRole('button', { name: /Evolve into Weavile/ });
+    await act(async () => { fireEvent.click(weavile); });
+    expect(onEvolveMock.mock.calls[0][0]).toMatchObject({ held_item_id: null });
+  });
+
   it('shows no options if conditions are not met', async () => {
     (fetchEvolutionOptions as any).mockResolvedValue([
       {
