@@ -30,8 +30,11 @@ export const RestPanel: React.FC<RestPanelProps> = ({ trainers, pokemon, onUpdat
     const summary = restSummary(kind, targets.trainers.length, targets.pokemon.length);
     onStart?.();
     if (!(await showConfirm(`${summary}?`, { title: 'Rest', confirmText: 'Rest' }))) return;
-    for (const p of targets.pokemon) await onUpdate(p.id, restUpdates(p, kind));
-    showAlert(`${summary}. Done.`, 'Rest complete');
+    // Every write is tried; a failed one is reported instead of silently stopping the rest halfway
+    const results = await Promise.allSettled(targets.pokemon.map(p => onUpdate(p.id, restUpdates(p, kind))));
+    const failed = results.filter(r => r.status === 'rejected').length;
+    if (failed) showAlert(`${summary}. ${failed} Pokémon could not be saved; try again.`, 'Rest incomplete');
+    else showAlert(`${summary}. Done.`, 'Rest complete');
   };
 
   return (

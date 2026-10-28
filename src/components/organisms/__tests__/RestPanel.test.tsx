@@ -27,6 +27,16 @@ describe('RestPanel (TARGET Decision 16)', () => {
     await act(async () => { useDialogStore.getState().close(true); });
   });
 
+  it('writes every Pokémon even when one write fails, and says so', async () => {
+    const onUpdate = vi.fn(async (id: string, _u: Record<string, any>) => { if (id === 'a1') throw new Error('offline'); });
+    render(<RestPanel trainers={trainers} pokemon={pokemon} onUpdate={onUpdate} />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Full rest for 1 trainer: 2 Pokémon' })); });
+    await act(async () => { useDialogStore.getState().close(true); });
+    expect(onUpdate.mock.calls.map(c => c[0])).toEqual(['a1', 'a2']);
+    expect(useDialogStore.getState().dialog?.message).toContain('1 Pokémon could not be saved');
+    await act(async () => { useDialogStore.getState().close(true); });
+  });
+
   it('rests chosen trainers, NPCs included, and does nothing when the confirm is cancelled', async () => {
     const onUpdate = vi.fn(async (_id: string, _u: Record<string, any>) => {});
     render(<RestPanel trainers={trainers} pokemon={pokemon} onUpdate={onUpdate} />);
