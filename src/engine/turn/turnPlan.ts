@@ -8,7 +8,7 @@ import { moveHasFlag, engineContextOf } from '../rules/ruleHelpers';
 import { getMovePassiveParams, getModifiedMoveType, lockingStatus } from '../CombatantProperties';
 import { getModifiedMovePriority } from '../priorityCrit';
 import { typeMultiplierIgnoringImmunity } from '../damageModifiers';
-import { getMultiHitRange, getTargetOptions, hitAllocationKey, mustStruggle, parentalBondModifier, partyStrikers, rollHitTargets, type HitAllocation } from '../battleSetup';
+import { getMultiHitRange, getTargetOptions, hitAllocationKey, mustStruggle, parentalBondModifier, partyStrikers, rollHitTargets, spreadTargetsKey, spreadTargetType, type HitAllocation } from '../battleSetup';
 
 export interface QueuedAction {
   pokemonId: string;
@@ -60,6 +60,8 @@ export interface PlannedAction {
   targetResolutions: PlannedTarget[];
   /** A multi-hit move: its hit count, the split over targets, who it could hit, and the dmOverrides key to re-split */
   multiHit?: { hits: number; allocation: HitAllocation; candidates: { id: string; name: string }[]; key: string };
+  /** A spread move: every legal target, the ones it will hit (DM-editable: unticked = out of range), and the dmOverrides key */
+  spread?: { candidates: { id: string; name: string }[]; selected: string[]; key: string };
   [k: string]: any;
 }
 
@@ -70,11 +72,23 @@ function plannedTargets(actor: any, action: QueuedAction, combatants: any[], par
   const state = { session, battleEngine: { combatants: party } };
   // PS terastarstorm.onModifyMove: a passive modify_target whose conditions hold aims it at those targets instead
   const retarget = getMovePassiveParams(actor, move, state, 'modify_target')[0];
-  const aimed = retarget ? getTargetOptions(String(retarget.target || 'all-opponents'), actor, party).initialSelected : action.targetIds || [];
+  let aimed: string[] = retarget ? getTargetOptions(String(retarget.target || 'all-opponents'), actor, party).initialSelected : action.targetIds || [];
+  const find = (id: string) => party.find((c: any) => c.id === id);
+  // A spread move hits the targets the DM left ticked (free-roaming battles: range comes from the table map); its
+  // candidates are every legal target, and the queued list (all of them unless unticked when queued) is the default
+  const spreadType = retarget ? null : spreadTargetType(move);
+  let spread: PlannedAction['spread'];
+  if (spreadType && !getMultiHitRange(moveName, actor).isMultiHit) {
+    const candidates: string[] = getTargetOptions(spreadType, actor, combatants).potentialIds;
+    const key = spreadTargetsKey(actor.id, moveName);
+    const chosen = dmOverrides[key];
+    const ticked: string[] = Array.isArray(chosen) ? chosen : aimed.length > 0 ? aimed : candidates;
+    aimed = candidates.filter(id => ticked.includes(id));
+    spread = { candidates: candidates.map(id => ({ id, name: find(id)?.name || find(id)?.species_id || id })), selected: [...aimed], key };
+  }
   let targetIds = rollHitTargets({ ...actor, party_strikers: partyStrikers(actor, combatants, party) }, moveName, aimed, action.hitAllocation, dmOverrides);
   // Parental Bond: a single-target hit becomes two, the second at 0.25 (PS parentalbond.onPrepareHit)
   if (targetIds.length === 1 && parentalBondModifier(actor, moveName, move, state)) targetIds = [targetIds[0], targetIds[0]];
-  const find = (id: string) => party.find((c: any) => c.id === id);
   let multiHit: PlannedAction['multiHit'];
   if ((getMultiHitRange(moveName, actor).isMultiHit || moveHasFlag(move, 'multihit')) && targetIds.length > 0) {
     const allocation: HitAllocation = {};
@@ -89,7 +103,7 @@ function plannedTargets(actor: any, action: QueuedAction, combatants: any[], par
     return target ? [{ targetId: id, targetName: target.name || target.species_id,
       multiplier: typeMultiplierIgnoringImmunity(actor, moveType, target.types || [], { ...state, move }, {}, target) }] : [];
   });
-  return { targetResolutions, multiHit };
+  return { targetResolutions, multiHit, spread };
 }
 
 /**

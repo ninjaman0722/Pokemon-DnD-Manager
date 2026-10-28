@@ -11,6 +11,7 @@ import { TypeBadge } from '../../atoms/TypeBadge';
 import { SectionHeader } from '../../molecules/PageHeader';
 import { ToggleChip } from '../../molecules/FormSection';
 import { HitAllocator } from '../../molecules/HitAllocator';
+import { SpreadTargetPicker } from '../../molecules/SpreadTargetPicker';
 
 import { TYPE_COLORS } from '../../../utils/constants';
 import { displayName, pokemonName } from '../../../utils/slug';
@@ -142,6 +143,13 @@ export const TurnResolutionModal: React.FC<TurnResolutionModalProps> = ({
                                 allocation={dmOverrides[action.multiHit.key] ?? action.multiHit.allocation}
                                 total={action.multiHit.hits}
                                 onChange={next => onOverrideChange(action.multiHit.key, next)}
+                              />
+                            )}
+                            {action.spread && action.spread.candidates.length > 1 && (
+                              <SpreadTargetPicker
+                                targets={action.spread.candidates}
+                                selected={dmOverrides[action.spread.key] ?? action.spread.selected}
+                                onChange={next => onOverrideChange(action.spread.key, next)}
                               />
                             )}
                           </div>

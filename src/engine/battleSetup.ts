@@ -264,6 +264,23 @@ export function benchCanReplace(onField: { owner_id?: string; original_trainer?:
 /** Move target types that pick exactly one Pokémon. */
 export const SINGLE_TARGET_TYPES = ['selected-pokemon', 'specific-move', 'random-opponent', 'user-or-ally', 'ally'];
 
+/**
+ * Spread move target types (PokéAPI; PS allAdjacentFoes / allAdjacent). Battles are free-roaming (SHOWDOWN_REFERENCE
+ * "Free-roaming targeting", TARGET.md Decision 12): the DM unticks the Pokémon out of range on the table map, so the
+ * hit list is DM-editable (`spreadTargetsKey`), defaulting to every legal target.
+ */
+export const SPREAD_TARGET_TYPES = ['all-opponents', 'all-other-pokemon'];
+const PS_SPREAD_TARGETS: Record<string, string> = { allAdjacentFoes: 'all-opponents', allAdjacent: 'all-other-pokemon' };
+
+/** The move's spread target type (its own PokéAPI `target`, else PS's), or null for any other move. */
+export function spreadTargetType(move: any): string | null {
+  const t = move?.target ? String(move.target) : PS_SPREAD_TARGETS[String(move?.ps?.target ?? '')] ?? '';
+  return SPREAD_TARGET_TYPES.includes(t) ? t : (PS_SPREAD_TARGETS[t] ?? null);
+}
+
+/** The dmOverrides key holding the DM's hit list (target ids) for a spread move this turn. */
+export const spreadTargetsKey = (actorId: string, moveName: string) => `spreadTargets_${actorId}_${moveName.replace(/ /g, '_')}`;
+
 /** Move target types that hit the user or the field, so no target needs picking. */
 const SELF_OR_FIELD_TYPES = ['user', 'users-field', 'opponents-field', 'entire-field'];
 

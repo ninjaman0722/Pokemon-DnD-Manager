@@ -7,7 +7,8 @@ import { StatusMechanics } from '../data/statuses';
 import { isOfficialSpecies } from '../officialSpecies';
 import { applyFormChange, suffixedSpecies } from '../formChange';
 import { formChangeTargets } from '../formTargets';
-import { disabledMoveReason, getTargetOptions, mustStruggle } from '../battleSetup';
+import { disabledMoveReason, getTargetOptions, mustStruggle, spreadTargetsKey } from '../battleSetup';
+import { previewTurn } from '../TurnResolver';
 
 const stats = { hp: 100, attack: 100, defense: 100, 'special-attack': 100, 'special-defense': 100, speed: 100 };
 const mv = (name: string, type: string, category: string, power: number, accuracy: number | null = 100, extra: Record<string, any> = {}) =>
@@ -19,6 +20,7 @@ const moves: Record<string, any> = {
   'U-turn': mv('U-turn', 'bug', 'physical', 70), 'Close Combat': mv('Close Combat', 'fighting', 'physical', 120),
   Recover: mv('Recover', 'normal', 'status', 0, null), Roost: mv('Roost', 'flying', 'status', 0, null),
   'Stomping Tantrum': mv('Stomping Tantrum', 'ground', 'physical', 75), 'Pollen Puff': mv('Pollen Puff', 'bug', 'special', 90), 'Shell Smash': mv('Shell Smash', 'normal', 'status', 0, null), 'Draco Meteor': mv('Draco Meteor', 'dragon', 'special', 130, 90), 'Baton Pass': mv('Baton Pass', 'normal', 'status', 0, null),
+  Earthquake: mv('Earthquake', 'ground', 'physical', 100, 100, { target: 'all-other-pokemon' }),
 };
 const mon = (id: string, side: string, extra: Record<string, any> = {}): any => ({
   id, name: id, side, level: 50, types: side === 'player' ? ['water'] : ['normal'], current_hp: 200, max_hp: 200, ability_id: 'none',
@@ -385,5 +387,44 @@ describe('G9: heal moves fail at full HP (PS sim/battle-actions.ts moveHit heal 
       triggers: [{ event: { id: 'on_attack_hit', parameters: {} }, conditions: [], actions: [{ id: 'restore_hp', parameters: { target: 'self', heal_type: 'Flat HP', amount: '10' } }] }] };
     selfMoves.push('Mend');
     expect(turn('Mend', { moves_details: { ...moves, Mend } }).a.last_move_failed || false).toBe(false);
+  });
+});
+
+describe('Decision 12: free-roaming spread targets (TARGET.md; PS sim/battle-actions.ts modifyDamage: spread 0.75 when targets.length > 1)', () => {
+  /** a (+ ally b) uses `move` with the foes f, g, h out; `chosen` = the DM's ticked hit list (undefined = the default) */
+  const quake = (chosen?: string[], move = 'Earthquake', md: Record<string, any> = moves) => {
+    const active = [mon('a', 'player', { moves_details: md }), mon('b', 'player'), mon('f', 'opponent'), mon('g', 'opponent'), mon('h', 'opponent')];
+    const all = ['b', 'f', 'g', 'h'];
+    const session = { active_pokemon_ids: active.map(c => c.id), queued_actions: { a: { pokemonId: 'a', type: 'FIGHT', moveName: move, targetIds: all } } };
+    const answers = chosen ? { [spreadTargetsKey('a', move)]: chosen } : {};
+    const res = resolveTurn(active, active, session, answers);
+    const lost = Object.fromEntries(all.map(id => [id, 200 - res.updatedCombatants!.find((c: any) => c.id === id).current_hp]));
+    return { lost, preview: previewTurn(active, active, session, answers).actions.find((x: any) => x.pokemonId === 'a') };
+  };
+  it('official: Earthquake defaults to every other Pokémon (ally included), each at modify(46, 0.75) = 34', () => {
+    const r = quake();
+    expect(r.lost).toEqual({ b: 34, f: 34, g: 34, h: 34 });
+    expect(r.preview?.spread?.candidates.map((c: any) => c.id)).toEqual(['b', 'f', 'g', 'h']);
+    expect(r.preview?.spread?.key).toBe('spreadTargets_a_Earthquake');
+  });
+  it('official: the DM unticks two (out of range on the map): the other two take 34 each (still a spread hit)', () => {
+    const r = quake(['g', 'b']);
+    expect(r.lost).toEqual({ b: 34, f: 0, g: 34, h: 0 });
+    expect(r.preview?.spread?.selected).toEqual(['b', 'g']);
+  });
+  it('official: unticked down to one target: no spread modifier, floor(22 * 100 / 50) + 2 = 46', () => {
+    expect(quake(['f']).lost).toEqual({ b: 0, f: 46, g: 0, h: 0 });
+  });
+  it('homebrew: a custom all-opponents move takes the DM\'s list the same way', () => {
+    const Tremor = { ...mv('Tremor', 'ground', 'physical', 100, 100, { target: 'all-opponents' }), id: 'tremor', custom: true, priority: 0, flags: ['protect'] };
+    const md = { ...moves, Tremor };
+    expect(quake(undefined, 'Tremor', md).lost).toEqual({ b: 0, f: 34, g: 34, h: 34 });
+    expect(quake(['h'], 'Tremor', md).lost).toEqual({ b: 0, f: 0, g: 0, h: 46 });
+  });
+  it('official: no slot cap on targets: in a 6 v 6 a single-target move can pick any of the 11 others, allies included', () => {
+    const active = [...[1, 2, 3, 4, 5, 6].map(n => mon(`p${n}`, 'player')), ...[1, 2, 3, 4, 5, 6].map(n => mon(`o${n}`, 'opponent'))];
+    const opts = getTargetOptions('selected-pokemon', active[0], active);
+    expect(opts.potentialIds.length).toBe(11);
+    expect(getTargetOptions('all-other-pokemon', active[0], active).initialSelected.length).toBe(11);
   });
 });
