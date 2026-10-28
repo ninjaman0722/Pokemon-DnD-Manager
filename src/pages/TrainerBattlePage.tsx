@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import ErrorBoundary from '../components/common/ErrorBoundary';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { Swords, Backpack, Box, User, LogOut, BookOpen, Gamepad2 } from 'lucide-react';
+import { Swords, Backpack, Box, User, LogOut, BookOpen, Gamepad2, Store } from 'lucide-react';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
 import { useFirebaseSync } from '../hooks/useFirebaseSync';
 import { useHomebrewSync } from '../hooks/useHomebrewSync';
@@ -28,6 +28,7 @@ import { applyInventoryDelta } from '../utils/inventory';
 import { useBagWriter, blockedReason } from '../hooks/useBagWriter';
 import { MoneyControl } from '../components/organisms/MoneyControl';
 import { BagLogPanel } from '../components/organisms/BagLogPanel';
+import { ShopView } from '../components/organisms/ShopView';
 
 import EditPokemonModal from '../components/organisms/modals/EditPokemonModal';
 
@@ -48,7 +49,7 @@ const TrainerBattlePage: React.FC = () => {
   useHomebrewSync(campaignId || undefined);
 
 
-  const [activeTab, setActiveTab] = useState<'BATTLE' | 'PARTY' | 'BAG' | 'PC' | 'PROFILE'>(isLive ? 'BATTLE' : 'PARTY');
+  const [activeTab, setActiveTab] = useState<'BATTLE' | 'PARTY' | 'BAG' | 'SHOP' | 'PC' | 'PROFILE'>(isLive ? 'BATTLE' : 'PARTY');
   const user = useAuthStore((state) => state.user);
 
   useEffect(() => {
@@ -343,6 +344,15 @@ const TrainerBattlePage: React.FC = () => {
           </ErrorBoundary>
         )}
 
+        {activeTab === 'SHOP' && bag.settings.bag_mode === 'shop' && (
+          <ErrorBoundary>
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
+              <ShopView campaignId={campaignId} trainer={myTrainer as any} settings={bag.settings} actor={bag.actor}
+                itemEconomics={(campaign as { itemEconomics?: Record<string, { cost?: unknown }> } | null)?.itemEconomics} />
+            </div>
+          </ErrorBoundary>
+        )}
+
         {activeTab === 'PC' && (
           <ErrorBoundary>
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-300 h-[calc(100vh-160px)]">
@@ -422,6 +432,7 @@ const TrainerBattlePage: React.FC = () => {
             ...(isLive ? [{ id: 'BATTLE' as const, icon: Swords, label: 'Battle' }] : []),
             { id: 'PARTY' as const, icon: isLive ? Gamepad2 : Swords, label: 'Party' },
             { id: 'BAG' as const, icon: Backpack, label: 'Bag' },
+            ...(bag.settings.bag_mode === 'shop' ? [{ id: 'SHOP' as const, icon: Store, label: 'Shop' }] : []),
             { id: 'PC' as const, icon: Box, label: 'PC Box' },
             { id: 'PROFILE' as const, icon: User, label: 'Trainer' },
           ].map(tab => {

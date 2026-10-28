@@ -97,3 +97,15 @@ export const fetchItemCategoryMap = (): Promise<Record<string, string>> => {
   });
   return itemCategoryMap;
 };
+
+/** PokéAPI's buy price (`cost`) for an official item; undefined for homebrew or on failure (shops then default to 0). */
+export const fetchItemCost = async (id: string): Promise<number | undefined> => {
+  if (!id || id.startsWith('hb-') || id.startsWith('tm-')) return undefined;
+  try {
+    const data = await fetchCached(`https://pokeapi.co/api/v2/item/${id}`);
+    const cost = Number(data?.cost);
+    return Number.isFinite(cost) ? cost : undefined;
+  } catch {
+    return undefined;
+  }
+};

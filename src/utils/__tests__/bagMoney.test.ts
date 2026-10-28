@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { bagSettingsOf, DEFAULT_BAG_SETTINGS } from '../bagMoney';
-import { diffBag, applyBagDelta, invertDelta, describeDelta, snapshotOf, playerRoute, dmCanUndo, BagError, type BagState } from '../bagMoney';
+import { defaultShopPrice, sellPriceOf, visibleShops, stockOf, diffBag, applyBagDelta, invertDelta, describeDelta, snapshotOf, playerRoute, dmCanUndo, BagError, type BagState } from '../bagMoney';
 
 describe('bag & money settings (TARGET Decision 19)', () => {
   it('reads every missing field as its default', () => {
@@ -81,5 +81,30 @@ describe('what a player may do per mode (TARGET Decisions 11, 19)', () => {
   it('the DM can undo unless the campaign logs only', () => {
     expect(dmCanUndo(s({}))).toBe(true);
     expect(dmCanUndo(s({ open_oversight: 'log' }))).toBe(false);
+  });
+});
+
+describe('shop prices (TARGET Decision 19)', () => {
+  it('defaults to the campaign item price, then PokéAPI cost, else 0', () => {
+    expect(defaultShopPrice('potion', { potion: { cost: 250 } }, 200)).toBe(250);
+    expect(defaultShopPrice('potion', { potion: { cost: 0 } }, 200)).toBe(0); // the DM made it free
+    expect(defaultShopPrice('potion', {}, 200)).toBe(200);
+    expect(defaultShopPrice('hb-x', undefined, undefined)).toBe(0);
+  });
+  it('sells at sell_percent of the price, rounded down (the games: half)', () => {
+    expect(sellPriceOf(300, 50)).toBe(150);
+    expect(sellPriceOf(275, 50)).toBe(137);
+    expect(sellPriceOf(300, 0)).toBe(0);
+  });
+  it('players see open shops; campaign scope shows only the campaign shop', () => {
+    const shops = [
+      { id: 'main', name: 'Poké Mart', open: true, items: {} },
+      { id: 'b', name: 'Celadon', open: true, items: {}, order: 2 },
+      { id: 'c', name: 'Closed', open: false, items: {} },
+    ];
+    expect(visibleShops(shops, bagSettingsOf({})).map(s => s.id)).toEqual(['main']);
+    expect(visibleShops(shops, bagSettingsOf({ shop_scope: 'location' })).map(s => s.id)).toEqual(['main', 'b']);
+    expect(stockOf({ stock: { potion: 2 } }, 'potion')).toBe(2);
+    expect(stockOf({ stock: {} }, 'potion')).toBeNull();
   });
 });

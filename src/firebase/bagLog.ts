@@ -74,7 +74,8 @@ export async function commitBagChange(o: CommitOptions): Promise<string> {
         if (left < 0) throw new BagError(`Only ${Number(stock)} left in stock.`);
         stockUpdates[`stock.${itemId}`] = left;
       }
-      if (Object.keys(stockUpdates).length) tx.update(shopRef(o.campaignId, o.shop.shopId), stockUpdates);
+      // the shop points at its log entry too: firestore.rules lets a player change stock only with their own 'buy' entry
+      if (Object.keys(stockUpdates).length) tx.update(shopRef(o.campaignId, o.shop.shopId), { ...stockUpdates, bag_log_id: logRef.id });
     }
 
     for (const [ref, data] of writes) tx.update(ref, data);

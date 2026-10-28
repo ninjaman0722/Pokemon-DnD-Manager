@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Users, SlidersHorizontal, Swords } from 'lucide-react';
+import { Users, SlidersHorizontal, Swords, Store } from 'lucide-react';
 import { createPokemon, deletePokemon, updatePokemon, updateTrainer } from '../firebase/db';
 import type { PokemonInstance } from '../schema';
 import AddPokemonModal from '../components/organisms/modals/AddPokemonModal';
@@ -40,6 +40,7 @@ import { useBagWriter } from '../hooks/useBagWriter';
 import { MoneyControl } from '../components/organisms/MoneyControl';
 import { BagLogPanel } from '../components/organisms/BagLogPanel';
 import { PendingBagRequests } from '../components/organisms/PendingBagRequests';
+import { ShopManager } from '../components/organisms/ShopManager';
 
 /**
  * Tap-to-move: the picked-up sprite follows the pointer, centred on it. During a native drag the browser draws
@@ -103,6 +104,7 @@ const TrainerManager: React.FC = () => {
   const setHeldPokemon = useDragStore((state) => state.setHeldPokemon);
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isShopOpen, setIsShopOpen] = useState(false);
 
   const {
     campaign,
@@ -360,6 +362,9 @@ const TrainerManager: React.FC = () => {
             {availableWeatherOptions.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
           </Select>
           <Typography component="span" className="max-sm:hidden w-px h-8 bg-[var(--border-subtle)] mx-1" aria-hidden="true" />
+          <Button variant="action" onClick={() => setIsShopOpen(true)}>
+            <Store size={16} className="max-sm:hidden" /> Shops
+          </Button>
           <Button variant="action" onClick={() => setIsSettingsOpen(true)}>
             <SlidersHorizontal size={16} className="max-sm:hidden" /> Rest
           </Button>
@@ -491,6 +496,12 @@ const TrainerManager: React.FC = () => {
           />
         </aside>
       </div>
+
+      {isShopOpen && (
+        <Modal isOpen={isShopOpen} onClose={() => setIsShopOpen(false)} title="Shops" maxWidth="md">
+          <ShopManager campaignId={campaignId} settings={bag.settings} itemEconomics={(campaign as { itemEconomics?: Record<string, { cost?: unknown }> } | null)?.itemEconomics} />
+        </Modal>
+      )}
 
       {isSettingsOpen && (
         <Modal

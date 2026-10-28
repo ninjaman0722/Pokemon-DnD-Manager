@@ -242,3 +242,27 @@ test('bag modes: Shop mode still lets a player write their own logged bag and mo
   await assertSucceeds(logged('alice', 'tAlice', { money: 0, inventory: { potion: 1 } }, { kind: 'buy' }));
   await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { inventory: { potion: 9 } })); // never unlogged
 });
+
+test('shops: the DM stocks; in Shop mode a player buys from an open shop with their own logged purchase', async () => {
+  await assertSucceeds(setDoc(doc(db('dm'), 'campaigns/c1/shops/main'), { name: 'Poké Mart', open: false, items: { potion: { price: 300, item: { id: 'potion', name: 'Potion' } } }, stock: { potion: 5 } }));
+  await assertFails(setDoc(doc(db('alice'), 'campaigns/c1/shops/mine'), { name: 'Free stuff', open: true, items: {} }));
+  const buy = (shopFields, entry = {}) => {
+    const d = db('alice');
+    const b = writeBatch(d);
+    const ref = doc(collection(d, 'campaigns/c1/bag_log'));
+    b.set(ref, { campaign_id: 'c1', actor_uid: 'alice', actor_role: 'player', status: 'applied', at: serverTimestamp(), trainer_ids: ['tAlice'], kind: 'buy', shop_id: 'main', ...entry });
+    b.update(doc(d, 'trainers/tAlice'), { money: 0, inventory: { potion: { id: 'potion', quantity: 1 } }, bag_log_id: ref.id });
+    b.update(doc(d, 'campaigns/c1/shops/main'), { ...shopFields, bag_log_id: ref.id });
+    return b.commit();
+  };
+  await setCampaign({ bag_mode: 'shop' });
+  await assertFails(buy({ 'stock.potion': 4 })); // closed
+  await assertSucceeds(updateDoc(doc(db('dm'), 'campaigns/c1/shops/main'), { open: true }));
+  await assertSucceeds(buy({ 'stock.potion': 4 }));
+  await assertFails(buy({ 'items.potion.price': 1 })); // prices are the DM's
+  await assertFails(buy({ 'stock.potion': 3 }, { kind: 'edit' })); // the entry must be a purchase from this shop
+  await assertFails(buy({ 'stock.potion': 3 }, { shop_id: 'other' }));
+  await assertFails(updateDoc(doc(db('alice'), 'campaigns/c1/shops/main'), { 'stock.potion': 99 })); // never unlogged
+  await setCampaign({ bag_mode: 'open' });
+  await assertFails(buy({ 'stock.potion': 3 })); // shops are for Shop mode
+});

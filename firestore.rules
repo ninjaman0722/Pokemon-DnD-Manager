@@ -123,6 +123,21 @@ service cloud.firestore {
         allow write: if isCampaignDM(campaignId);
       }
 
+      // Shops (src/firebase/shops.ts): the DM stocks them (the rule above). In Shop mode a player's purchase lowers
+      // the stock of an open shop, pointing the shop at their own 'buy' log entry for it. Rules can't check prices or
+      // that the stock went down by what was bought; the app does, and the entry shows it.
+      match /shops/{shopId} {
+        allow update: if isAuthenticated() &&
+          request.auth.uid in getCampaign(campaignId).data.get('player_ids', []) &&
+          getCampaign(campaignId).data.get('bag_mode', 'open') == 'shop' &&
+          resource.data.get('open', false) == true &&
+          onlyChanges(['stock', 'bag_log_id']) &&
+          request.resource.data.get('bag_log_id', null) != resource.data.get('bag_log_id', null) &&
+          getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/bag_log/$(request.resource.data.bag_log_id)).data.actor_uid == request.auth.uid &&
+          getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/bag_log/$(request.resource.data.bag_log_id)).data.kind == 'buy' &&
+          getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/bag_log/$(request.resource.data.bag_log_id)).data.shop_id == shopId;
+      }
+
       // Money and bag activity log. A campaign player may add entries as themselves, timestamped by the server,
       // never edit or delete them (the DM undoes, approves and rejects).
       match /bag_log/{entryId} {

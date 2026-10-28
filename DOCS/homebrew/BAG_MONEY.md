@@ -43,3 +43,20 @@ Not enforceable without a backend (the app enforces them; the log shows what hap
   and bag is allowed. The app only offers Buy and Sell in Shop mode, and each purchase or sale is a `buy` / `sell` log
   entry with the shop id, so a hand-made write stands out in the DM's log.
 - That a log entry's numbers match the write it came with.
+
+## Shops
+
+`campaigns/{id}/shops/{shopId}`: `name`, `open`, `items.<itemId> = { price, item }` (an item snapshot, official or
+homebrew), `stock.<itemId>` (missing = unlimited), `bag_log_id`. Campaign scope uses the one shop `main` (made on the
+DM's first visit to Trainer Manager > Shops); location scope lets the DM make several named shops, and the player picks
+among the open ones.
+
+- Default price when the DM stocks an item: the campaign's item price (`campaign.itemEconomics[id].cost`, Compendium),
+  then PokéAPI's `cost`, else 0. The DM edits it per shop.
+- Buy (`firebase/shops.ts buyFromShop`): money down, the item into the bag, stock down, one transaction with a `buy`
+  log entry (refused if money or stock runs out, or the shop closed).
+- Sell: `sell_percent` of the shop's price for that item (or the default price if the shop doesn't stock it), rounded
+  down; the item leaves the bag; stock is unchanged (shops don't restock from sales, as in the games).
+- Rules: only the DM writes a shop, except that in Shop mode a campaign player may change `stock` (and `bag_log_id`) on
+  an open shop, pointing at their own `buy` entry for that shop in the same transaction. Rules can't check that the
+  stock went down by exactly what was bought, or the price paid.

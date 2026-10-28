@@ -228,3 +228,50 @@ export const beforeAfter = (b?: BagSnapshot, a?: BagSnapshot, names: Record<stri
   for (const id of Object.keys(b.items || {})) parts.push(`${names[id] || id} ${b.items[id]}${a ? ` → ${a.items?.[id] ?? 0}` : ''}`);
   return parts.join(' · ');
 };
+
+// ---------------------------------------------------------------------------------------------
+// Shops (campaigns/{id}/shops/{shopId}). Campaign scope uses the one shop CAMPAIGN_SHOP_ID; location scope lets the DM
+// make several named shops. `stock[itemId]` missing = unlimited.
+
+export const CAMPAIGN_SHOP_ID = 'main';
+
+export interface ShopEntry { price: number; item: BagItem }
+export interface Shop {
+  id: string;
+  name: string;
+  open: boolean;
+  items: Record<string, ShopEntry>;
+  stock?: Record<string, number>;
+  order?: number;
+}
+
+/** A shop's default price: the campaign's item price (Compendium economics), then PokéAPI's `cost`, else 0. */
+export const defaultShopPrice = (itemId: string, itemEconomics: Record<string, { cost?: unknown }> | undefined, pokeApiCost?: unknown): number => {
+  const econ = Number(itemEconomics?.[itemId]?.cost);
+  if (itemEconomics?.[itemId] && Number.isFinite(econ) && econ >= 0) return Math.round(econ);
+  const api = Number(pokeApiCost);
+  return Number.isFinite(api) && api >= 0 ? Math.round(api) : 0;
+};
+
+/** What a shop pays: sell_percent of the buy price, rounded down (the games pay half). */
+export const sellPriceOf = (price: number, sellPercent: number): number => Math.floor((Math.max(0, num(price)) * Math.max(0, num(sellPercent))) / 100);
+
+export const stockOf = (shop: Pick<Shop, 'stock'>, itemId: string): number | null => {
+  const v = shop.stock?.[itemId];
+  return v === undefined || v === null ? null : Math.max(0, num(v));
+};
+
+/** The shops a player can use: open ones; campaign scope = only the campaign shop. */
+export const visibleShops = (shops: Shop[], s: BagSettings): Shop[] =>
+  shops.filter(sh => sh.open && (s.shop_scope === 'location' || sh.id === CAMPAIGN_SHOP_ID))
+    .sort((a, b) => num(a.order) - num(b.order) || String(a.name).localeCompare(String(b.name)));
+
+export const buyDelta = (entry: ShopEntry, itemId: string, qty: number): BagDelta => ({
+  money: -Math.max(0, num(entry.price)) * qty,
+  items: { [itemId]: { qty, item: plainItem({ ...entry.item, id: itemId, quantity: 1 }) } },
+});
+
+export const sellDelta = (item: BagItem, itemId: string, qty: number, unitPrice: number): BagDelta => ({
+  money: unitPrice * qty,
+  items: { [itemId]: { qty: -qty, item: plainItem({ ...item, id: itemId, quantity: 1 }) } },
+});
