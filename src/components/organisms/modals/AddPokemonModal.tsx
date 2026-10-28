@@ -15,6 +15,7 @@ import { Input } from '../../atoms/Input';
 import { NumberInput } from '../../atoms/NumberInput';
 import { Button } from '../../atoms/Button';
 import { Select } from '../../atoms/Select';
+import { Checkbox } from '../../atoms/Checkbox';
 import { PokeballSelect } from '../../molecules/PokeballSelect';
 import { Sprite } from '../../atoms/PokemonSprite';
 import { Card } from '../../atoms/Card';
@@ -67,7 +68,8 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
   const statusOptions = useStatusOptions(campaignId).all;
   const [abilityMode, setAbilityMode] = useState<string>('Random');
   const [genderMode, setGenderMode] = useState<string>('Random');
-  const [shinyMode, setShinyMode] = useState<string>('Random');
+  // Shininess is the DM's call (TARGET Decision 17): never rolled by the app
+  const [isShiny, setIsShiny] = useState(false);
   const [movesetMode, setMovesetMode] = useState<string>('Random');
   const [movesetInputs, setMovesetInputs] = useState<string[]>(['', '', '', '']);
 
@@ -162,7 +164,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
 
       setNatureMode('Random');
       setAbilityMode('Random');
-      setShinyMode('Random');
+      setIsShiny(false);
       setMovesetMode('Random');
       setMovesetInputs(['', '', '', '']);
       
@@ -195,12 +197,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
       finalPokemon.ability_id = abilityMode;
     }
 
-    // Roll Shiny
-    if (shinyMode === 'Random') {
-      finalPokemon.is_shiny = Math.random() < 0.01;
-    } else {
-      finalPokemon.is_shiny = shinyMode === 'Yes';
-    }
+    finalPokemon.is_shiny = isShiny;
 
     // Roll Gender
     if (genderMode === 'Random') {
@@ -335,7 +332,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                   <Sprite
                     url={stagedPokemon.sprite_url}
                     name={stagedPokemon.name}
-                    isShiny={shinyMode === 'Yes'}
+                    isShiny={isShiny}
                     gender={(genderMode === 'Random' ? 'Male' : genderMode) as any}
                     sprites={stagedPokemon.sprites}
                     slot="hero"
@@ -397,15 +394,10 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
               </div>
               <div>
                 {fieldLabel('Shiny')}
-                <Select
-                  aria-label="Shiny"
-                  value={shinyMode}
-                  onChange={e => setShinyMode(e.target.value)}
-                >
-                  <option value="No">No</option>
-                  <option value="Yes">Yes</option>
-                  <option value="Random">Random (1%)</option>
-                </Select>
+                <label className="flex items-center gap-1 min-h-11 text-body text-[var(--text-core)] cursor-pointer w-fit">
+                  <Checkbox aria-label="Shiny" checked={isShiny} onChange={e => setIsShiny(e.target.checked)} />
+                  Shiny
+                </label>
               </div>
             </div>
 

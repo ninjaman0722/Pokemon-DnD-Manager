@@ -183,8 +183,11 @@ describe('pokeApi cache and evolution tree construction', () => {
   it("a homebrew species' Pokédex catch rate reaches the new Pokémon (GAPS C1)", async () => {
     vi.mocked(getCustomList).mockResolvedValueOnce([{ id: 'rarelet', name: 'Rarelet', types: ['Normal'], catch_rate: 3,
       base_stats: { hp: 50, attack: 50, defense: 50, 'special-attack': 50, 'special-defense': 50, speed: 50 } }] as any);
+    const rnd = vi.spyOn(Math, 'random').mockReturnValue(0.001);
     const p: any = await fetchPokemonData('rarelet', 10, 'rate-camp');
+    rnd.mockRestore();
     expect(p.catch_rate).toBe(3);
+    expect(p.is_shiny).toBe(false); // the DM ticks shininess (TARGET Decision 17)
   });
 
   it("a homebrew ability's Ability editor description is its effect text (GAPS C1)", async () => {
@@ -203,7 +206,11 @@ describe('pokeApi cache and evolution tree construction', () => {
       '/pokemon-species/26/': { gender_rate: 4, capture_rate: 75, base_happiness: 50 },
       '/nature?limit=100': { results: [{ name: 'hardy' }] },
     });
+    // shininess is the DM's call (TARGET Decision 17): a roll that used to give a 1% shiny must not make one
+    const rnd = vi.spyOn(Math, 'random').mockReturnValue(0.001);
     const p: any = await fetchPokemonData('raichu-alola', 10);
+    rnd.mockRestore();
+    expect(p.is_shiny).toBe(false);
     expect(p).toMatchObject({ species_id: 'raichu-alola', dex_number: 26, name: 'raichu-alola' });
     // PokéAPI pokemon-species.capture_rate is stored for the catch DC (OUTSIDE.md 5.2; Raichu 75)
     expect(p.catch_rate).toBe(75);

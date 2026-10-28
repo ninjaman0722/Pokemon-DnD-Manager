@@ -240,7 +240,7 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
           ability_id: available_abilities[0]?.name || "",
           held_item_id: null,
           gender: Math.random() > 0.5 ? 'Male' : 'Female',
-          is_shiny: Math.random() < 0.01,
+          is_shiny: false, // the DM ticks shininess (TARGET Decision 17)
           pokeball: 'poke-ball',
           nature: 'Hardy',
           friendship: 70,
@@ -350,7 +350,7 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
       ability_id: data.abilities.find((a: any) => !a.is_hidden)?.ability?.name || data.abilities[0]?.ability?.name || "",
       held_item_id: null,
       gender: gender,
-      is_shiny: Math.random() < 0.01,
+      is_shiny: false, // the DM ticks shininess (TARGET Decision 17)
       pokeball: 'poke-ball',
       nature: randomNature,
       friendship,

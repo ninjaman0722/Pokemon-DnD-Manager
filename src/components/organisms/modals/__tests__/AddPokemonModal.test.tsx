@@ -120,4 +120,21 @@ describe('AddPokemonModal', () => {
     }));
     expect(onCloseMock).toHaveBeenCalled();
   });
+
+  it("is shiny only when the DM ticks Shiny: no app-side chance (TARGET Decision 17, OUTSIDE.md 9.3)", async () => {
+    const rnd = vi.spyOn(Math, 'random').mockReturnValue(0);
+    for (const tick of [false, true]) {
+      onAddMock.mockClear();
+      const { unmount } = render(<AddPokemonModal isOpen={true} onClose={onCloseMock} onAdd={onAddMock} />);
+      await waitFor(() => expect(screen.getByText('Pikachu')).toBeDefined());
+      await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /Select/i })[0]); });
+      await waitFor(() => expect(screen.getByText('Customize Pokémon')).toBeDefined());
+      expect(screen.queryByText(/Random \(1%\)/)).toBeNull();
+      if (tick) fireEvent.click(screen.getByRole('checkbox', { name: 'Shiny' }));
+      fireEvent.click(screen.getByText(/Add to Party/i));
+      expect(onAddMock).toHaveBeenCalledWith(expect.objectContaining({ is_shiny: tick }));
+      unmount();
+    }
+    rnd.mockRestore();
+  });
 });
