@@ -29,10 +29,8 @@ export function resolveTurn(
   // Switch-ins first: leads at battle start and Pokémon sent in after a faint enter before this turn's moves
   const entered = JSON.parse(JSON.stringify(activeCombatants));
   const entry = recordRolls(dmOverrides, () => resolvePendingEntries(entered, session, combatantsAll));
-  // Mega Evolution / Ultra Burst / a signature Terastallization chosen with this turn's moves happen before any move,
-  // and the turn order uses the new form's Speed (PS sim/battle-queue.ts megaEvo order 104, terastallize 106; gen 8+
-  // sim/battle.ts runAction re-sorts the queue by updated speeds)
-  resolveQueuedTransformations(entered, session, entry.result);
+  // Mega Evolution / Ultra Burst / a signature Terastallization chosen with this turn's moves run inside runTurn,
+  // after the switches and before the first move (BATTLE.md G11)
   // The queue as the turn starts: order and starting targets; its only rolls are the order's (Quick Claw, Quick Draw).
   const order = recordRolls(dmOverrides, () => planTurnActions(
     entered,
@@ -203,7 +201,17 @@ function runTurn(
   runTurnStart(t);
   // PS eachEvent('Update') between actions: created after the start of the turn, which may change the weather
   const runUpdate = createRunUpdate(t);
+  let transformed = false;
   for (let i = 0; i < previewActions.length; i++) {
+    // Mega Evolution / Ultra Burst / Terastallization come after the switches and Bag items, before the first move
+    // (PS sim/battle-queue.ts order: switch 103 < megaEvo 104 < terastallize 106 < move 200), so a Drizzle switch-in
+    // is overwritten by Mega Charizard Y's Drought. The rest of the queue is re-sorted by the new form's Speed and
+    // priority (gen 8+ sim/battle.ts runAction).
+    if (!transformed && previewActions[i].type !== 'SWITCH' && previewActions[i].type !== 'ITEM') {
+      transformed = true;
+      resolveQueuedTransformations(t.activeStates, session, { logs: t.nextLogs, hpUpdates: t.hpUpdates, statusUpdates: t.statusUpdates, statStageUpdates: t.statStageUpdates });
+      resortQueue(t, i);
+    }
     runAction(t, previewActions[i], runUpdate);
     // PS sim/battle.ts runAction end: a pivot's switchFlag is answered before the next action
     runPivotSwitches(t);

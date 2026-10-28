@@ -112,6 +112,29 @@ describe('Mega Evolution (PS sim/battle-actions.ts canMegaEvo / runMegaEvo; sim/
   });
 });
 
+describe('G11: Mega Evolution comes after the switches (PS sim/battle-queue.ts: switch 103 < megaEvo 104 < move 200)', () => {
+  /** `megaMon` Mega Evolves (Splash) while the foe f switches out for a Drizzle Pokémon */
+  const vsDrizzle = (megaMon: any) => {
+    const f = mon('f', 'opponent'), p = mon('p', 'opponent', { name: 'politoed', ability_id: 'drizzle' });
+    const res = resolveTurn([megaMon, f], [megaMon, f, p], { active_pokemon_ids: [megaMon.id, 'f'], field_effects: {},
+      queued_actions: { [megaMon.id]: { pokemonId: megaMon.id, ...act('Splash', megaMon.id, { transform: true }) }, f: { pokemonId: 'f', type: 'SWITCH', newPokemonId: 'p' } } }, {});
+    const logs = res.logs as string[];
+    return { weather: String(res.sessionUpdates.field_effects.weather), switchAt: logs.findIndex(l => /switched out for politoed/.test(l)), megaAt: logs.findIndex(l => /Mega Evolved/.test(l)) };
+  };
+  it('official: Drizzle switches in first, then Mega Charizard Y\'s Drought: the turn ends in sun', () => {
+    const r = vsDrizzle(mon('z', 'player', { name: 'charizard', species_id: 'charizard', types: ['fire', 'flying'], ability_id: 'blaze', held_item_id: 'charizardite-y', has_key_stone: true }));
+    expect(r.weather).toMatch(/^sun/i);
+    expect(r.switchAt).toBeGreaterThanOrEqual(0);
+    expect(r.megaAt).toBeGreaterThan(r.switchAt);
+  });
+  it('homebrew: a homebrew Mega with Drought does the same', () => {
+    const r = vsDrizzle(mon('q', 'player', { name: 'Pyrofox', species_id: 'pyrofox', types: ['fire'], ability_id: 'blaze', held_item_id: 'pyrofoxite', has_key_stone: true,
+      transformations: [{ kind: 'mega', label: 'Mega Evolve', item: 'pyrofoxite', into: 'pyrofox-mega' }],
+      form_stats: { 'pyrofox-mega': { base_stats: base(200), types: ['fire', 'dragon'], ability_id: 'drought', weight: 50, sprite_url: 'mega.png' } } }));
+    expect([r.weather.toLowerCase().startsWith('sun'), r.megaAt > r.switchAt]).toEqual([true, true]);
+  });
+});
+
 describe('Key Stone: a trainer inventory item (buildCombatants has_key_stone)', () => {
   it('reads the owner\'s inventory', () => {
     expect(hasKeyStone({ 'key-stone': { id: 'key-stone', quantity: 1 } })).toBe(true);
