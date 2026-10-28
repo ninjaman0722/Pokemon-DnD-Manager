@@ -18,6 +18,7 @@ export const statNatureOf = (p?: { nature?: string | null; stat_nature?: string 
 import { applyBagItemOutOfBattle, bagItemRules, isBagItem } from '../engine/bagItems';
 import { levelUpTo } from './levelUp';
 import { friendshipAfter, friendshipEventOfItem, isFriendshipOnlyItem } from './friendship';
+import { MAX_PP_UPS, PP_UP_EXCLUDED, basePpOf, ppWithUps } from './ppUps';
 
 // The app's one stat formula: the main-series formula with 31 IVs and no EVs.
 // Stored numbers may be strings (Firestore); anything non-numeric gives 0.
@@ -141,6 +142,28 @@ export const applyPokemonItemEffect = (
     infoMessage = `${pokemon.nickname || pokemon.name}'s friendship rose to ${after}. (EVs aren't tracked, so its stats don't change.)`;
   }
 
+  // PP Up / PP Max on the chosen move (utils/ppUps.ts; OUTSIDE.md 3.5). The stored max PP (and current PP, by the same
+  // amount) rise now; a battle's setup raises the loaded max PP from pp_ups. They are vitamins for friendship too.
+  let ppUpUsed = false;
+  if (itemKey === 'pp-up' || itemKey === 'pp-max') {
+    const move = chosenMove;
+    if (!move || !(pokemon.moveset || []).includes(move)) return { error: { title: "Pick a move", message: "Choose which move to use it on." } };
+    const ups = Math.min(MAX_PP_UPS, Number(pokemon.pp_ups?.[move]) || 0);
+    if (ups >= MAX_PP_UPS || PP_UP_EXCLUDED.has(move)) return { error: { title: "No Effect", message: "It won't have any effect." } };
+    const next = itemKey === 'pp-max' ? MAX_PP_UPS : ups + 1;
+    newUpdates.pp_ups = { ...(pokemon.pp_ups || {}), [move]: next };
+    const stored = (pokemon as any).moves_details?.[move];
+    if (stored && Number(stored.max_pp) > 0) {
+      const base = basePpOf(stored.max_pp, ups);
+      const max = ppWithUps(base, next);
+      const pp = Number.isFinite(Number(stored.pp)) ? Number(stored.pp) + (max - Number(stored.max_pp)) : max;
+      (newUpdates as any).moves_details = { ...(newUpdates as any).moves_details ?? (pokemon as any).moves_details, [move]: { ...stored, max_pp: max, pp } };
+    }
+    newUpdates.friendship = friendshipAfter(pokemon.friendship, 'vitamin');
+    ppUpUsed = true;
+    infoMessage = `${move.replace(/-/g, ' ')}'s max PP rose (${next} of ${MAX_PP_UPS} PP Ups).`;
+  }
+
   let tmUsed = false;
   if (['tm', 'tr', 'hm', 'machines'].includes(item.category)) {
     const moveName = itemKey.replace('tm-', '');
@@ -209,7 +232,7 @@ export const applyPokemonItemEffect = (
     if (abilityUsed) newUpdates.ability_id = nextAbility;
   }
 
-  if (!isBagItem(itemKey) && !tmUsed && !mintUsed && !abilityUsed && !levelled && !friendshipUsed) {
+  if (!isBagItem(itemKey) && !tmUsed && !mintUsed && !abilityUsed && !levelled && !friendshipUsed && !ppUpUsed) {
     // An evolution item (PokéAPI category 'evolution', or the Item editor's flag) is used up only when the Pokémon evolves
     // (OUTSIDE.md 4.5): the Evolve wizard takes it from the bag then. One that can't evolve this Pokémon has no effect.
     if (item?.category === 'evolution' || item?.evolution_item === true) {

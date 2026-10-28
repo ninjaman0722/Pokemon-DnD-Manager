@@ -225,14 +225,14 @@ const TrainerManager: React.FC = () => {
     await updateTrainer(selectedTrainer.id, { inventory: newInventory });
   };
 
-  const handleInventoryUseItem = async (pokemonId: string, itemKey: string, item: any) => {
+  const handleInventoryUseItem = async (pokemonId: string, itemKey: string, item: any, move?: string) => {
     if (!selectedTrainer) return;
 
     const targetPokemon = trainerParty.find(p => p.id === pokemonId);
     if (!targetPokemon) return;
 
     const guards = await itemUseGuards(targetPokemon, item, (campaign as any)?.blacklist, campaignId);
-    const result = applyPokemonItemEffect(targetPokemon, selectedTrainer.inventory || {}, itemKey, item, undefined, guards);
+    const result = applyPokemonItemEffect(targetPokemon, selectedTrainer.inventory || {}, itemKey, item, move, guards);
     if (result.error) {
       showAlert(result.error.message, result.error.title);
       return;

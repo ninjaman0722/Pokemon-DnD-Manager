@@ -12,6 +12,7 @@ import { hasKeyStone } from './transformations';
 import type { PokemonInstance, Trainer } from '../schema';
 import { formatChance, rollFor, type RollChoice } from './rolls';
 import { friendshipAfter } from '../utils/friendship';
+import { ppWithUps } from '../utils/ppUps';
 
 /** A Pokémon as it sits in a battle: instance data plus side, owner name and resolved move/ability data. */
 export interface BattleCombatant extends PokemonInstance {
@@ -163,10 +164,14 @@ export function buildCombatants(
     if (!battleMoves) (p.moveset || []).forEach(m => {
       if (!m || !movesDetails[m]) return;
       const savedPp = Number((p as any).moves_details?.[m]?.pp);
-      const max = Number(movesDetails[m].max_pp ?? movesDetails[m].pp);
+      // PP Ups used on the move raise its max PP (utils/ppUps.ts; OUTSIDE.md 3.5)
+      const ups = Number((p as any).pp_ups?.[m]) || 0;
+      const base = Number(movesDetails[m].max_pp ?? movesDetails[m].pp);
+      const max = ups && base > 0 ? ppWithUps(base, ups) : base;
+      const loaded = ups && base > 0 ? { ...movesDetails[m], max_pp: max, pp: max } : { ...movesDetails[m] };
       moves_details[m] = Number.isFinite(savedPp) && (p as any).moves_details[m].pp !== null
-        ? { ...movesDetails[m], pp: Number.isFinite(max) && max > 0 ? Math.max(0, Math.min(savedPp, max)) : savedPp }
-        : { ...movesDetails[m] };
+        ? { ...loaded, pp: Number.isFinite(max) && max > 0 ? Math.max(0, Math.min(savedPp, max)) : savedPp }
+        : loaded;
     });
 
     const customAbility = (p.ability_id && customAbilities.find((a: any) => a.id === p.ability_id)) || null;

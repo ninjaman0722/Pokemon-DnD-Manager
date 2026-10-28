@@ -16,12 +16,16 @@ import { Input } from '../atoms/Input';
 import { Select } from '../atoms/Select';
 import { Modal } from '../atoms/Modal';
 import { Sprite } from '../atoms/PokemonSprite';
+import { bagItemPicksMove } from '../../engine/bagItems';
+
+/** Items used on one of the Pokémon's moves: PP restorers that ask (Ether) and PP Up / PP Max (utils/ppUps.ts). */
+const picksMove = (itemKey: string | null) => !!itemKey && (bagItemPicksMove(itemKey) || itemKey === 'pp-up' || itemKey === 'pp-max');
 
 interface InventoryGridProps {
 	trainer: Trainer;
 	partyPokemon: PokemonInstance[];
 	onUpdateInventory: (inventory: Record<string, InventoryItem>) => void;
-	onUseItem: (pokemonId: string, itemKey: string, item: InventoryItem) => void;
+	onUseItem: (pokemonId: string, itemKey: string, item: InventoryItem, move?: string) => void;
 	onGiveItem: (pokemonId: string, itemKey: string, item: InventoryItem) => void;
 	onHoverItem?: (item: InventoryItem | null) => void;
 	isPlayerView?: boolean;
@@ -37,6 +41,8 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 	isPlayerView = false,
 }) => {
 	const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
+	// The Pokémon picked for an item that then asks for one of its moves
+	const [moveFor, setMoveFor] = useState<PokemonInstance | null>(null);
 	const {
 		pockets,
 		activePocket,
@@ -67,7 +73,8 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 	useEffect(() => {
 		setExpandedItemId(null);
 	}, [activePocket, tabSearchTerm]);
-	const modalTitle = usingItemKey ? `Use ${displayName(inventory[usingItemKey]?.name || '')} on…` : '';
+	const modalTitle = usingItemKey ? `Use ${displayName(inventory[usingItemKey]?.name || '')} on${moveFor ? ` ${displayName(moveFor.nickname || moveFor.name)}'s` : ''}…` : '';
+	const closeTarget = () => { setMoveFor(null); resetAction(); };
 
 	return (
 		<Card padding="none" className="flex flex-col h-full overflow-hidden">
@@ -240,7 +247,7 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 			{/* Target Selection Modal */}
 			<Modal
 				isOpen={!!usingItemKey && !!activeAction}
-				onClose={resetAction}
+				onClose={closeTarget}
 				title={modalTitle}
 				maxWidth="md"
 			>
@@ -250,6 +257,21 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 						<Typography component="p" className="text-body text-[var(--text-subtle)]">
 							Checking which Pokémon can learn it...
 						</Typography>
+					</div>
+				) : moveFor && usingItemKey ? (
+					<div className="space-y-2">
+						{(moveFor.moveset || []).filter((m): m is string => !!m).map((m) => {
+							const slot = (moveFor as any).moves_details?.[m];
+							return (
+								<Button key={m} variant="action" fullWidth className="!justify-between"
+									onClick={() => { onUseItem(moveFor.id, usingItemKey, inventory[usingItemKey], m); closeTarget(); }}>
+									<Typography component="span" className="text-body text-[var(--text-core)]">{displayName(m)}</Typography>
+									{slot && Number(slot.max_pp) > 0 && (
+										<Typography component="span" className="text-meta tabular-nums text-[var(--text-subtle)]">{slot.pp ?? slot.max_pp}/{slot.max_pp} PP</Typography>
+									)}
+								</Button>
+							);
+						})}
 					</div>
 				) : (
 					<div className="space-y-2">
@@ -264,6 +286,7 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 									key={p.id}
 									disabled={activeAction === 'USE' && !canLearn}
 									onClick={() => {
+										if (activeAction === 'USE' && picksMove(usingItemKey)) { setMoveFor(p); return; }
 										if (usingItemKey) {
 											if (activeAction === 'USE') {
 												onUseItem(
