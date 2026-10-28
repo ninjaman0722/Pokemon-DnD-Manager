@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Users, SlidersHorizontal, Swords, Store } from 'lucide-react';
+import { Users, SlidersHorizontal, Swords, Store, TrendingUp } from 'lucide-react';
 import { createPokemon, deletePokemon, updatePokemon, updateTrainer } from '../firebase/db';
 import type { PokemonInstance } from '../schema';
 import AddPokemonModal from '../components/organisms/modals/AddPokemonModal';
@@ -33,6 +33,7 @@ import { pokemonName } from '../utils/slug';
 import type { PCBox } from '../schema';
 import { showAlert, showConfirm } from '../store/zustand/useDialogStore';
 import { RestPanel } from '../components/organisms/RestPanel';
+import { LevelsPanel } from '../components/organisms/LevelsPanel';
 import { usePokemonSlotMove } from '../hooks/usePokemonSlotMove';
 import { useTrainerManager } from '../hooks/useTrainerManager';
 import { useHomebrewSync } from '../hooks/useHomebrewSync';
@@ -105,6 +106,7 @@ const TrainerManager: React.FC = () => {
   const setHeldPokemon = useDragStore((state) => state.setHeldPokemon);
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isLevelsOpen, setIsLevelsOpen] = useState(false);
   const [isShopOpen, setIsShopOpen] = useState(false);
 
   const {
@@ -380,6 +382,9 @@ const TrainerManager: React.FC = () => {
           <Button variant="action" onClick={() => setIsSettingsOpen(true)}>
             <SlidersHorizontal size={16} className="max-sm:hidden" /> Rest
           </Button>
+          <Button variant="action" onClick={() => setIsLevelsOpen(true)}>
+            <TrendingUp size={16} className="max-sm:hidden" /> Levels
+          </Button>
           <Button variant="primary" onClick={() => navigate(`/dm/setup/${campaign?.id || 'demo'}`)}>
             <Swords size={16} className="max-sm:hidden" /> Start Encounter
           </Button>
@@ -512,6 +517,20 @@ const TrainerManager: React.FC = () => {
       {isShopOpen && (
         <Modal isOpen={isShopOpen} onClose={() => setIsShopOpen(false)} title="Shops" maxWidth="md">
           <ShopManager campaignId={campaignId} settings={bag.settings} itemEconomics={(campaign as { itemEconomics?: Record<string, { cost?: unknown }> } | null)?.itemEconomics} />
+        </Modal>
+      )}
+
+      {isLevelsOpen && (
+        <Modal isOpen={isLevelsOpen} onClose={() => setIsLevelsOpen(false)} title="Levels">
+          <div className="p-2">
+            <LevelsPanel
+              campaign={campaign as Record<string, any> | null}
+              trainers={trainers}
+              pokemon={pokemonInstances}
+              onUpdate={(id, updates) => updatePokemon(id, updates)}
+              onStart={() => setIsLevelsOpen(false)}
+            />
+          </div>
         </Modal>
       )}
 

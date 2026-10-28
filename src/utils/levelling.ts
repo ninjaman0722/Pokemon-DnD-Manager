@@ -1,6 +1,10 @@
 // Levelling: the per-campaign mode (DOCS/homebrew/TARGET.md Decisions 10 and 20, DOCS/homebrew/LEVELLING.md).
 // Stored as flat fields on the campaign doc, like the Bag & money settings (utils/bagMoney.ts). Every mode ends in the
 // shared level-up step (utils/levelUp.ts levelUpTo) and the one level-up dialog (organisms/modals/LevelUpDialog).
+import type { PokemonInstance, Trainer } from '../schema';
+import { fetchPokemonLearnset } from './pokeApi/pokemon';
+import { levelUpWrite } from './levelUp';
+import { isPlayerTrainer } from './trainerRole';
 
 export type LevellingMode = 'xp' | 'milestone' | 'party_level';
 
@@ -38,3 +42,43 @@ export function levellingOf(campaign: Record<string, unknown> | null | undefined
     exp_share: c.exp_share === undefined ? DEFAULT_LEVELLING.exp_share : c.exp_share !== false,
   };
 }
+
+/**
+ * The level-up writes for a group of Pokémon (milestone, party level, catch sync, XP): each one below its target
+ * level goes through levelUpWrite (levelUpTo + the moves pending for the dialog). Never lowers a level. `extra` adds
+ * fields to each write (experience). The learnset is loaded once per species.
+ */
+export async function levelUpBatch(
+  pokemon: PokemonInstance[],
+  targetLevel: (p: PokemonInstance) => number,
+  campaignId?: string,
+  extra?: (p: PokemonInstance) => Partial<PokemonInstance>,
+): Promise<{ id: string; updates: Partial<PokemonInstance> }[]> {
+  const learnsets = new Map<string, Promise<{ level: number; name: string }[]>>();
+  const learnset = (species: string) => {
+    if (!learnsets.has(species)) learnsets.set(species, fetchPokemonLearnset(species, campaignId).then((l: any) => l?.levelUp || []).catch(() => []));
+    return learnsets.get(species)!;
+  };
+  const out: { id: string; updates: Partial<PokemonInstance> }[] = [];
+  for (const p of pokemon) {
+    const to = Math.min(100, Math.floor(Number(targetLevel(p))));
+    const more = extra?.(p) || {};
+    if (!(to > (Number(p.level) || 1))) {
+      if (Object.keys(more).length) out.push({ id: p.id, updates: more });
+      continue;
+    }
+    const updates = levelUpWrite(p, to, await learnset(p.species_id || p.name));
+    if (updates) out.push({ id: p.id, updates: { ...updates, ...more } });
+  }
+  return out;
+}
+
+/** Every Pokémon the players own, party and PC (party level mode: boxed Pokémon follow the party level, Decision 20). */
+export const playerOwnedPokemon = (trainers: Trainer[], pokemon: PokemonInstance[]): PokemonInstance[] => {
+  const players = new Set(trainers.filter(isPlayerTrainer).map(t => t.id));
+  return pokemon.filter(p => !!p.owner_id && players.has(p.owner_id));
+};
+
+/** The party Pokémon of the chosen trainers (milestone 'Level up' by trainer). */
+export const partyPokemonOf = (trainers: Trainer[], pokemon: PokemonInstance[], trainerIds: string[]): PokemonInstance[] =>
+  trainers.filter(t => trainerIds.includes(t.id)).flatMap(t => (t.active_party || []).map(id => pokemon.find(p => p.id === id)).filter((p): p is PokemonInstance => !!p));
