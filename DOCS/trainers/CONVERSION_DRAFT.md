@@ -62,7 +62,7 @@ How it relates to TARGET.md Decision 10 (game XP or milestone, per campaign): pa
 (`utils/levelUp.ts`) to match.
 
 Open questions (Kendon is still thinking):
-1. **A low-level wild catch in a level-40 party.** Options:
+1. **DECIDED 2026-10-28: level sync.** A caught Pokémon jumps to the party level (TARGET.md Decision 20). The options considered for a low-level wild catch in a level-40 party were: Options:
    a. **Level sync:** a caught Pokémon jumps to the party level on capture (simplest; everyone stays equal).
    b. **Keeps its level:** it catches up at the next milestone, or with Rare Candies.
    c. **Scaled wilds:** wild encounters spawn around the party level (−5 to +2, DM-set), so the gap rarely matters.

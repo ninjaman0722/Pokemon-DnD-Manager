@@ -415,3 +415,10 @@ Sources Kendon listed: class, traits, race (or similar); party-composition boost
     Firestore-rules enforcement is limited to what rules can check without a backend: DM only, the approval queue, and trading on or off.
     **Built (2026-10-28):** see `DOCS/homebrew/BAG_MONEY.md`. Prize money follows the games: the level of the opponent's **last** Pokémon, not the highest (Bulbapedia "Prize money"); base payout default ₽100 (Gym Leader, Gens II-III) until trainer classes exist.
 
+## Decisions (Kendon, 2026-10-28): party level and level sync
+20. **No grinding: caught Pokémon join at the party level.** In the Party level levelling mode (CONVERSION_DRAFT §2, a third mode beside game XP and milestone from Decision 10), a newly caught Pokémon is raised to the party level straight away through the shared level-up step.
+    Lead's defaults, made in the same no-grind spirit; Kendon can overrule:
+    - **Boxed Pokémon follow the party level too.** Every Pokémon a player owns is at the party level, so swapping from the PC is never a penalty.
+    - **Evolution under level sync:** when a sync or milestone carries a Pokémon past its evolution level, evolution is offered right away (the player may decline, as in the games). Level-up moves skipped over are offered in one combined list.
+    - **Opponents:** wild and NPC levels default to the party level, and the DM can set an offset (e.g. −3 or +2) per encounter.
+
