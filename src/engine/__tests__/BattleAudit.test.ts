@@ -359,11 +359,12 @@ describe('G13: form changes land on real PokéAPI species rows (PS data/abilitie
 describe('G15: residual damage is logged with its own source, not the holder\'s ability', () => {
   it('official: sandstorm chip names the sandstorm, not Speed Boost; poison names the poison', () => {
     const sand = turn('Splash', { ability_id: 'speed-boost', types: ['water'] }, {}, { field_effects: { weather: 'Sandstorm', weather_turns: 5 } });
-    const line = sand.logs.find(l => /a took 12 damage/.test(l));
+    // one line per residual hit (ResidualLog.test.ts): the weather's own text with the HP lost
+    const line = sand.logs.find(l => /a is buffeted by the sandstorm! \(-12 HP\)/.test(l));
     expect(line).toBeDefined();
     expect(line).not.toMatch(/Speed Boost/);
     const psn = turn('Splash', { status_conditions: [{ type: 'Poisoned' }] });
-    expect(psn.logs.find(l => /a took 25 damage/.test(l))).not.toMatch(/None/);
+    expect(psn.logs.find(l => /a is hurt by poison! \(-25 HP\)/.test(l))).not.toMatch(/None/);
   });
   it('homebrew: a custom status with an end-of-turn deal_damage names the status', () => {
     StatusMechanics['smoggy'] = [{ event: { id: 'on_turn_end', parameters: {} }, conditions: [],

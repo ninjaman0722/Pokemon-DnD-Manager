@@ -63,6 +63,30 @@ export const ACTION_HANDLERS: Record<string, ActionHandler> = {
  * Parses and executes a rule block. `user` owns the rule. Most effects come back as intents in the result
  * (applied by applyRuleResult); a few (form flags, items, copied abilities, cures) change the combatants directly.
  */
+/**
+ * A deal_damage with no log_text followed by a display_badge on the same target (burn, poison, toxic, sandstorm, hail,
+ * Black Sludge, and any homebrew rule written the same way) is ONE damage message: the badge's text becomes the
+ * damage's log_text, with the HP actually lost (`(-[amount] HP)` added when the text has no [amount]). PS logs one
+ * `-damage|POKEMON|HP|[from] brn` per residual hit (sim/battle.ts spreadDamage); a separate badge printed a second
+ * line, and one that still claimed damage when Magic Guard stopped it (PS magicguard.onDamage).
+ */
+export function withDamageLogsFolded(actions: Rule['actions']): Rule['actions'] {
+  const out: any[] = [];
+  for (let i = 0; i < (actions || []).length; i++) {
+    const a: any = actions[i], next: any = actions[i + 1];
+    const p = a?.parameters || {};
+    if (a?.id === 'deal_damage' && !p.log_text && next?.id === 'display_badge' && next.parameters?.text &&
+      next.parameters.target === p.target) {
+      const text = String(next.parameters.text);
+      out.push({ ...a, parameters: { ...p, log_text: /\[amount\]/.test(text) ? text : `${text} (-[amount] HP)` } });
+      i++;
+      continue;
+    }
+    out.push(a);
+  }
+  return out;
+}
+
 export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: EvaluationContext): RuleExecutionResult {
   const result: RuleExecutionResult = {
     badges: [],
@@ -74,7 +98,7 @@ export function evaluateRuleBlock(rule: Rule, user: CombatantState, context: Eva
 
   if (!evaluateAllConditions(rule.conditions, user, context)) return result;
 
-  for (const action of rule.actions || []) {
+  for (const action of withDamageLogsFolded(rule.actions || [])) {
     const params = berryScaledParams(action.parameters || {}, user, engineState(context));
     // No target given: the event's target when there is one, otherwise the rule's owner.
     const targets = resolveTargets(params.target || (context.target || context.defender ? 'target' : 'self'), user, context);

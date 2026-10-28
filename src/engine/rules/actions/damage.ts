@@ -59,7 +59,9 @@ export const DAMAGE_ACTIONS: Record<string, ActionHandler> = {
       result.damageDealt.push({ targetId: t.id, amount, isFlat: params.damage_type === 'Flat HP' || params.damage_type === 'Percent Max HP' });
       const abName = user.ability_id ? abilityLabel(user) : '';
       if (params.log_text) {
-        result.badges.push(fillLog(params.log_text, { '[name]': nameOf(t), '[amount]': String(amount), '[ability]': abName || 'Ability' }));
+        // the modifier that changed it (Heatproof halves burn: PS heatproof.onDamage) is named after it
+        const text = fillLog(params.log_text, { '[name]': nameOf(t), '[amount]': String(amount), '[ability]': abName || 'Ability' });
+        result.badges.push(modified.source ? `${text} (${modified.source})` : text);
       } else if (modified.source) {
         result.badges.push(`💥 ${nameOf(t)} took ${amount} damage from its ${kind}! (${modified.source})`);
       } else if (context.effect_source) {
