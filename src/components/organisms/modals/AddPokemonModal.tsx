@@ -1,3 +1,4 @@
+import { wildMoveset } from '../../../utils/levelUp';
 import { banOf } from '../../../utils/policy';
 import React, { useState, useEffect } from 'react';
 import { Search, Loader2, Plus, ChevronDown, ChevronRight, ArrowLeft } from 'lucide-react';
@@ -212,19 +213,9 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
 
     // Roll Moveset
     if (movesetMode === 'Random' && meta?.level_up_moves) {
-      const validMoves = meta.level_up_moves
-        .filter((m: any) => m.level <= finalPokemon.level)
-        .map((m: any) => m.name);
-      
-      const uniqueMoves = [...new Set(validMoves)] as string[];
-      // Simple shuffle
-      const shuffled = uniqueMoves.sort(() => 0.5 - Math.random());
-      finalPokemon.moveset = [
-        shuffled[0] || null,
-        shuffled[1] || null,
-        shuffled[2] || null,
-        shuffled[3] || null,
-      ];
+      // The game's wild moveset: its last four level-up moves by its level (utils/levelUp.ts wildMoveset)
+      const moves = wildMoveset(meta.level_up_moves, finalPokemon.level);
+      finalPokemon.moveset = [0, 1, 2, 3].map(i => moves[i] || null);
     } else {
       finalPokemon.moveset = movesetInputs.map(m => m || null);
     }

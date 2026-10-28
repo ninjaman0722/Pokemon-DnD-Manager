@@ -71,6 +71,21 @@ export function levelUpTo(pokemon: PokemonInstance, toLevel: number, levelUpMove
 }
 
 /**
+ * A wild Pokémon's moves: the last four distinct level-up moves at or below its level, in one game's learnset.
+ * Bulbapedia "Wild Pokémon": "a wild Pokémon's moveset will generally consist of the most recent four moves its
+ * species would know by leveling-up" (OUTSIDE.md 9.2).
+ */
+export function wildMoveset(levelUpMoves: { level: number; name: string }[] = [], level: number): string[] {
+  const known: string[] = [];
+  for (const m of [...levelUpMoves].filter(m => Number(m.level) <= Number(level)).sort((a, b) => a.level - b.level)) {
+    const at = known.indexOf(m.name);
+    if (at >= 0) known.splice(at, 1);
+    known.push(m.name);
+  }
+  return known.slice(-4);
+}
+
+/**
  * The level-up moves an evolved species learns on evolving at `level`. Bulbapedia "Evolution": "When a Pokémon evolves,
  * it immediately attempts to learn all moves that the evolved form can learn at its current level. Additionally,
  * starting in Generation VII, some Pokémon have Evolution moves ... regardless of level". PokéAPI lists Evolution moves

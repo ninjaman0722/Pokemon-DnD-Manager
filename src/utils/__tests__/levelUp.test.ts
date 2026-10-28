@@ -1,6 +1,6 @@
 // The shared level-up step (TARGET.md Decision 10) and Rare Candy on it (OUTSIDE.md 2.2)
 import { describe, it, expect } from 'vitest';
-import { levelUpTo, movesOnEvolving } from '../levelUp';
+import { levelUpTo, movesOnEvolving, wildMoveset } from '../levelUp';
 import { applyPokemonItemEffect } from '../pokemonUtils';
 import { calcHp } from '../pokemonUtils';
 
@@ -56,5 +56,14 @@ describe('movesOnEvolving (Bulbapedia "Evolution": Evolution moves, then the mov
     const ls = [{ level: 0, name: 'air-slash' }, { level: 1, name: 'scratch' }, { level: 36, name: 'dragon-claw' }, { level: 46, name: 'flare-blitz' }];
     expect(movesOnEvolving(ls, 36)).toEqual(['air-slash', 'dragon-claw']);
     expect(movesOnEvolving(ls, 40)).toEqual(['air-slash']);
+  });
+});
+
+describe('wildMoveset (Bulbapedia "Wild Pokémon": the most recent four moves it would know by levelling up; OUTSIDE.md 9.2)', () => {
+  it('keeps the last four distinct level-up moves at or below its level, never a later one', () => {
+    const ls = [{ level: 1, name: 'leer' }, { level: 1, name: 'tackle' }, { level: 8, name: 'horn-attack' }, { level: 14, name: 'poison-sting' },
+      { level: 21, name: 'focus-energy' }, { level: 30, name: 'fury-attack' }];
+    expect(wildMoveset(ls, 4)).toEqual(['leer', 'tackle']);
+    expect(wildMoveset(ls, 22)).toEqual(['tackle', 'horn-attack', 'poison-sting', 'focus-energy']);
   });
 });
