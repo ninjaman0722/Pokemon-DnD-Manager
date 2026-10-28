@@ -16,7 +16,10 @@ the defaults (`utils/bagMoney.ts bagSettingsOf`; firestore.rules uses the same d
 
 ## Activity log
 
-Every change to a trainer's money or bag goes through `firebase/bagLog.ts commitBagChange`: one Firestore transaction
+Every change to a trainer's money or bag goes through `firebase/bagLog.ts commitBagChange` (pages: `hooks/useBagWriter`
+`write`; battle Bag items via `useTurnExecution spendBagItems`, thrown balls via `utils/capture.ts throwBall`, a new
+trainer's starting money as an `edit` entry). `db.ts updateTrainer` refuses `money`/`inventory`, and
+`src/utils/__tests__/bagWriterGuard.test.ts` fails on any direct write. It is one Firestore transaction that
 writes the trainers' new `money` / `inventory`, `bag_log_id`, and an entry in `campaigns/{id}/bag_log`:
 `trainer_ids`, `deltas` (per trainer: money and item quantity changes, with an item snapshot), `before` / `after`
 (money and the touched items' quantities), `kind` (edit, use, buy, sell, trade, prize, undo), `summary`, `actor_uid`,
