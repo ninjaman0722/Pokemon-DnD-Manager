@@ -3,6 +3,7 @@
 import { doc, setDoc, updateDoc, deleteDoc, collection, deleteField } from 'firebase/firestore';
 import { db } from './config';
 import { commitBagChange, type BagActor } from './bagLog';
+import { displayName } from '../utils/slug';
 import { buyDelta, sellDelta, BagError, type BagItem, type Shop, type ShopEntry } from '../utils/bagMoney';
 
 const shopsCol = (campaignId: string) => collection(db, 'campaigns', campaignId, 'shops');
@@ -29,7 +30,7 @@ export const stockShopItem = (campaignId: string, shopId: string, itemId: string
 export const removeShopItem = (campaignId: string, shopId: string, itemId: string) =>
   updateDoc(shopDoc(campaignId, shopId), { [`items.${itemId}`]: deleteField(), [`stock.${itemId}`]: deleteField() });
 
-const label = (item: { name?: string }, id: string) => String(item?.name || id);
+const label = (item: { name?: string }, id: string) => displayName(String(item?.name || id));
 
 /** Money down, item into the bag, stock down, logged as 'buy'. */
 export async function buyFromShop(campaignId: string, shop: Shop, trainerId: string, itemId: string, qty: number, actor: BagActor) {

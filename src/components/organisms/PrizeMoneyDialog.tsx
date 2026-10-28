@@ -67,13 +67,13 @@ export const PrizeMoneyDialog: React.FC<Props> = ({ isOpen, campaignId, prize, p
             </Typography>
             {prize.opponents.map(o => (
               <Card key={o.trainerId} variant="well" padding="sm" className="flex flex-wrap items-center gap-2">
-                <Typography component="span" className="flex-1 min-w-28 text-body text-[var(--text-core)]">{o.name}</Typography>
+                <Typography component="span" className="basis-full text-body text-[var(--text-core)]">{o.name}</Typography>
                 <Typography component="span" className="text-meta text-[var(--text-subtle)]">Base ₽</Typography>
                 <div className="w-20">
                   <NumberInput aria-label={`${o.name} base payout`} min={0} max={99999} value={bases[o.trainerId] ?? DEFAULT_BASE_PAYOUT}
                     onChange={(v) => setBases(b => ({ ...b, [o.trainerId]: v }))} className="tabular-nums" />
                 </div>
-                <Typography component="span" className="text-meta text-[var(--text-subtle)]">× Lv</Typography>
+                <Typography component="span" className="text-meta text-[var(--text-subtle)]">× last Pokémon's Lv</Typography>
                 <div className="w-16">
                   <NumberInput aria-label={`${o.name} last Pokémon level`} min={1} max={100} value={levels[o.trainerId] ?? o.lastLevel}
                     onChange={(v) => setLevels(l => ({ ...l, [o.trainerId]: v }))} className="tabular-nums" />

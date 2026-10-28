@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { bagSettingsOf, DEFAULT_BAG_SETTINGS } from '../bagMoney';
+import { itemCostOf } from '../pokeApi/items';
 import { prizeMoney, splitPrize, battlePrizeOf, DEFAULT_BASE_PAYOUT, defaultShopPrice, sellPriceOf, visibleShops, stockOf, diffBag, applyBagDelta, invertDelta, describeDelta, snapshotOf, playerRoute, dmCanUndo, BagError, type BagState } from '../bagMoney';
 
 describe('bag & money settings (TARGET Decision 19)', () => {
@@ -126,5 +127,14 @@ describe('prize money (Bulbapedia "Prize money": Payout = Level × Base, Level =
     expect(battlePrizeOf(session, pokemon, trainers)).toEqual({ won: true, opponents: [{ trainerId: 'red', name: 'Red', lastLevel: 77 }], playerTrainerIds: ['t1'] });
     expect(battlePrizeOf(session, [{ ...pokemon[0], current_hp: 5 }, pokemon[1]], trainers).won).toBe(false);
     expect(battlePrizeOf({ opponentTeamIds: ['a'] }, pokemon, trainers).won).toBe(false); // wild battle: no prize
+  });
+});
+
+describe('PokéAPI item prices (cost, or the per-game prices that replaced it)', () => {
+  it('reads cost, else the newest purchase_price, else nothing', () => {
+    expect(itemCostOf({ cost: 200 })).toBe(200);
+    expect(itemCostOf({ prices: [{ purchase_price: 300 }, { purchase_price: null }, { purchase_price: 350 }] })).toBe(350);
+    expect(itemCostOf({ prices: [{ purchase_price: null }] })).toBeUndefined();
+    expect(itemCostOf({ prices: [] })).toBeUndefined();
   });
 });

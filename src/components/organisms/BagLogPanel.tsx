@@ -73,7 +73,7 @@ export const BagLogPanel: React.FC<Props> = ({ campaignId, trainerId, trainerNam
                   <Typography component="p" className="text-meta text-[var(--text-subtle)]">
                     {e.actor_name} ({e.actor_role === 'dm' ? 'DM' : 'player'})
                     {others.length > 0 && ` · with ${others.map(t => trainerNames[t] || 'another trainer').join(', ')}`}
-                    {e.kind === 'undo' || e.kind === 'trade' || e.kind === 'prize' ? ` · ${e.summary}` : ''}
+                    {e.kind !== 'edit' && e.kind !== 'use' ? ` · ${e.summary}` : ''}
                   </Typography>
                   {e.before?.[trainerId] && (
                     <Typography component="p" className="text-meta tabular-nums text-[var(--text-subtle)]" data-testid="bag-log-before-after">

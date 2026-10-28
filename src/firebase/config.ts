@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
+import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 
 // Your web app's Firebase configuration
@@ -21,6 +21,13 @@ try {
   app = initializeApp(firebaseConfig);
   db = getFirestore(app);
   auth = getAuth(app);
+  // Dev only: a browser with localStorage 'pda:firestore-emulator' = 'host:port' reads and writes the local Firestore
+  // emulator, which runs the repo's firestore.rules (sign-in stays live). Lets QA exercise rules that aren't deployed.
+  const emulator = import.meta.env.DEV && typeof localStorage !== 'undefined' ? localStorage.getItem('pda:firestore-emulator') : null;
+  if (emulator) {
+    const [host, port] = emulator.split(':');
+    connectFirestoreEmulator(db, host, Number(port));
+  }
 } catch (error) {
   console.warn("Firebase initialization failed (likely dummy keys). Mocking db and auth.", error);
   // Provide a minimal mock of db and auth if needed to prevent immediate crashes

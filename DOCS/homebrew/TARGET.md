@@ -413,4 +413,5 @@ Sources Kendon listed: class, traits, race (or similar); party-composition boost
     - **Open-mode oversight:** log only, log with DM undo, or DM approval before changes apply. Default: log with undo.
     - **Player trading:** whether players may give each other items and money. Default: on, and logged.
     Firestore-rules enforcement is limited to what rules can check without a backend: DM only, the approval queue, and trading on or off.
+    **Built (2026-10-28):** see `DOCS/homebrew/BAG_MONEY.md`. Prize money follows the games: the level of the opponent's **last** Pokémon, not the highest (Bulbapedia "Prize money"); base payout default ₽100 (Gym Leader, Gens II-III) until trainer classes exist.
 

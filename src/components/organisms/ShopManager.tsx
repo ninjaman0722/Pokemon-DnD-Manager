@@ -31,10 +31,14 @@ const StockRow: React.FC<{ campaignId: string; shopId: string; itemId: string; e
   const save = (nextPrice: number, nextStock: number | null) => stockShopItem(campaignId, shopId, itemId, { ...entry, price: nextPrice }, nextStock);
   const name = displayName(String(entry.item?.name || itemId));
   return (
-    <li className="flex flex-wrap items-center gap-2 py-2 border-b border-[var(--border-subtle)] last:border-b-0" data-testid="shop-stock-row">
+    <li className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2 border-b border-[var(--border-subtle)] last:border-b-0" data-testid="shop-stock-row">
       <ItemSprite id={itemId} name={name} url={entry.item?.sprite_url as string | undefined} size="md" />
-      <Typography component="span" className="flex-1 min-w-32 text-body text-[var(--text-core)]">{name}</Typography>
-      <Typography component="span" className="text-meta text-[var(--text-subtle)]">₽</Typography>
+      <Typography component="span" className="flex-1 min-w-0 text-body text-[var(--text-core)] truncate">{name}</Typography>
+      <Button variant="ghost" aria-label={`Remove ${name}`} onClick={() => removeShopItem(campaignId, shopId, itemId)} className="w-11 min-w-11 p-0">
+        <Trash2 size={16} />
+      </Button>
+      <div className="basis-full flex flex-wrap items-center gap-2 pl-8">
+      <Typography component="span" className="text-meta text-[var(--text-subtle)]">Price ₽</Typography>
       <div className="w-24">
         <NumberInput aria-label={`${name} price`} min={0} max={9999999} value={price} onChange={setPrice}
           onBlur={() => { if (price !== entry.price) save(price, stock); }} className="tabular-nums" />
@@ -49,9 +53,7 @@ const StockRow: React.FC<{ campaignId: string; shopId: string; itemId: string; e
             onBlur={() => { if (count !== stock) save(price, count); }} className="tabular-nums" />
         </div>
       )}
-      <Button variant="ghost" aria-label={`Remove ${name}`} onClick={() => removeShopItem(campaignId, shopId, itemId)} className="w-11 min-w-11 p-0">
-        <Trash2 size={16} />
-      </Button>
+      </div>
     </li>
   );
 };

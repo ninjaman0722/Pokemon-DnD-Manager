@@ -1,3 +1,5 @@
+import { displayName } from './slug';
+
 // Bag & money: the per-campaign settings (DOCS/homebrew/TARGET.md Decisions 11 and 19).
 // Stored as flat fields on the campaign doc, next to ability_score_method; firestore.rules reads
 // bag_mode, open_oversight and player_trading with the same defaults as bagSettingsOf.
@@ -181,7 +183,7 @@ export const snapshotOf = (state: BagState, d: BagDelta): BagSnapshot => ({
   items: Object.fromEntries(Object.keys(d.items || {}).map(id => [id, num(state.inventory?.[id]?.quantity)])),
 });
 
-const itemLabel = (id: string, x: ItemDelta) => x.item?.name ? String(x.item.name) : id;
+const itemLabel = (id: string, x: ItemDelta) => displayName(x.item?.name ? String(x.item.name) : id);
 const signed = (n: number) => (n > 0 ? `+${n}` : `\u2212${Math.abs(n)}`);
 
 /** "+₽500, Potion +2, Antidote −1" */
@@ -225,7 +227,7 @@ export const beforeAfter = (b?: BagSnapshot, a?: BagSnapshot, names: Record<stri
   if (!b) return '';
   const parts: string[] = [];
   if (!a || a.money !== b.money) parts.push(`₽${b.money.toLocaleString()}${a ? ` → ₽${a.money.toLocaleString()}` : ''}`);
-  for (const id of Object.keys(b.items || {})) parts.push(`${names[id] || id} ${b.items[id]}${a ? ` → ${a.items?.[id] ?? 0}` : ''}`);
+  for (const id of Object.keys(b.items || {})) parts.push(`${displayName(names[id] || id)} ${b.items[id]}${a ? ` → ${a.items?.[id] ?? 0}` : ''}`);
   return parts.join(' · ');
 };
 

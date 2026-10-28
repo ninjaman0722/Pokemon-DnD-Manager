@@ -98,13 +98,20 @@ export const fetchItemCategoryMap = (): Promise<Record<string, string>> => {
   return itemCategoryMap;
 };
 
-/** PokéAPI's buy price (`cost`) for an official item; undefined for homebrew or on failure (shops then default to 0). */
+/** An item's buy price from PokéAPI data: the old flat `cost`, else the newest version group's `prices[].purchase_price`
+ *  (PokéAPI replaced `cost` with per-game `prices` in 2026, and many items have none yet). */
+export const itemCostOf = (data: { cost?: unknown; prices?: { purchase_price?: unknown }[] } | null | undefined): number | undefined => {
+  const cost = Number(data?.cost);
+  if (data?.cost !== undefined && data?.cost !== null && Number.isFinite(cost)) return cost;
+  const priced = (data?.prices || []).map(p => Number(p?.purchase_price)).filter(n => Number.isFinite(n) && n > 0);
+  return priced.length ? priced[priced.length - 1] : undefined;
+};
+
+/** PokéAPI's buy price for an official item; undefined for homebrew, unpriced items or on failure (shops then default to 0). */
 export const fetchItemCost = async (id: string): Promise<number | undefined> => {
   if (!id || id.startsWith('hb-') || id.startsWith('tm-')) return undefined;
   try {
-    const data = await fetchCached(`https://pokeapi.co/api/v2/item/${id}`);
-    const cost = Number(data?.cost);
-    return Number.isFinite(cost) ? cost : undefined;
+    return itemCostOf(await fetchCached(`https://pokeapi.co/api/v2/item/${id}`));
   } catch {
     return undefined;
   }

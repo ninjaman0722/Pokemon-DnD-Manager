@@ -52,7 +52,9 @@ DM's first visit to Trainer Manager > Shops); location scope lets the DM make se
 among the open ones.
 
 - Default price when the DM stocks an item: the campaign's item price (`campaign.itemEconomics[id].cost`, Compendium),
-  then PokéAPI's `cost`, else 0. The DM edits it per shop.
+  then PokéAPI's price, else 0. The DM edits it per shop. PokéAPI dropped the flat `cost` field in 2026 for per-game
+  `prices[].purchase_price`, and many items (Potion, Poké Ball) have no prices there yet, so expect 0 for most items
+  until the DM types a price or sets one in the Compendium (`pokeApi/items.ts itemCostOf` reads either shape).
 - Buy (`firebase/shops.ts buyFromShop`): money down, the item into the bag, stock down, one transaction with a `buy`
   log entry (refused if money or stock runs out, or the shop closed).
 - Sell: `sell_percent` of the shop's price for that item (or the default price if the shop doesn't stock it), rounded
@@ -86,3 +88,17 @@ Rules: a campaign player may update another player's trainer (one with a `user_i
 `money` / `inventory` / `bag_log_id`, with money not going down, pointing at their own `trade` entry in the same
 transaction; never with trading off, a DM-only bag or the approval queue. Rules can't check per item that quantities
 only went up (no loops over a map); the app only adds, and the entry records the before/after.
+
+## Checking the rules in a browser before they are deployed
+
+The live Firebase project does not run the repo's firestore.rules until Kendon deploys them (players can't create
+`bag_log` entries there yet, so player bag changes fail with "Missing or insufficient permissions"). To check the
+real rules in the app: start the Firestore emulator (`npx -y firebase-tools@15 emulators:start --only firestore
+--project pokemon-dnd-app`, Java 21 on PATH), then in a dev browser run
+`localStorage.setItem('pda:firestore-emulator', '127.0.0.1:8080')` and reload. That browser reads and writes the
+emulator (sign-in stays live; `src/firebase/config.ts`, dev builds only). Remove the key to go back to live data.
+
+Checked this way on 2026-10-28 (screens in `DOCS/design/screens/rollout/bag-money/`): campaign settings, starting
+money ₽3,000, Open-mode edits logged, DM undo, approval requests (a direct write refused by the rules) and their
+approval, DM-only view (direct and logged writes refused), stocking and opening the shop, a purchase and a sale
+(money, bag and stock), a direct trade, and a ₽1,400 prize (100 × Lv 14 Onix) split between two players.

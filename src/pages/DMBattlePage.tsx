@@ -521,6 +521,8 @@ export default function DMBattlePage() {
   // Ending the battle: NPC teams heal unless their trainer keeps damage (TARGET Decision 15); players keep their state
   const handleEndBattle = async () => {
     if (!roomId) return;
+    // Who won is read before the NPC teams heal
+    const won = battlePrizeOf(session, allPokemon, trainers);
     const healed = battleEndUpdates(session, allPokemon, trainers);
     const count = Object.keys(healed).length;
     const ok = await showConfirm(
@@ -531,7 +533,6 @@ export default function DMBattlePage() {
     for (const [id, fields] of Object.entries(healed)) await updatePokemon(id, fields as Partial<PokemonInstance>);
     await updateSession(roomId, { combat_active: false });
     // The players beat every opposing trainer's Pokémon: pay the prize first
-    const won = battlePrizeOf(session, allPokemon, trainers);
     if (won.won) { setPrize(won); return; }
     navigate(`/dm/manager?campaignId=${session?.campaign_id || roomId}`);
   };
