@@ -1,4 +1,5 @@
 // executeMoveAction: what happens once per move after its hits (PS sim/battle-actions.ts useMoveInner).
+import { benchCanReplace } from '../battleSetup';
 import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
 import { blocksIndirectDamage, itemUsedUp } from '../rules/actions/shared';
 import { evaluateFormula } from '../rules/formula';
@@ -32,10 +33,10 @@ export function runAfterMove(run: MoveRun, plan: MovePlan, loop: HitLoop, faints
     if (pendingPivots.some(p => p.pokemonId === actor.id) || !nextActiveIds.includes(actor.id)) break;
     const eject = getPassiveActionParameters(holder, engineContext, 'eject_on_hit').find((p: any) => p.source === 'item');
     if (!eject) continue;
-    const bench = combatantsAll.filter(c => c.side === holder.side && c.id !== holder.id && c.current_hp > 0 && !nextActiveIds.includes(c.id));
+    const bench = combatantsAll.filter(c => c.side === holder.side && c.id !== holder.id && c.current_hp > 0 && !nextActiveIds.includes(c.id) && benchCanReplace(holder, c));
     const holderName = holder.name || holder.species_id;
     if (String(eject.parameters?.who || '').toLowerCase() === 'attacker') {
-      const actorBench = combatantsAll.filter(c => c.side === actor.side && c.id !== actor.id && c.current_hp > 0 && !nextActiveIds.includes(c.id));
+      const actorBench = combatantsAll.filter(c => c.side === actor.side && c.id !== actor.id && c.current_hp > 0 && !nextActiveIds.includes(c.id) && benchCanReplace(actor, c));
       if (actorBench.length === 0) continue;
       nextLogs.push(`🟥 ${holderName} held up its ${eject.sourceName} against ${actorLogName}!`);
       Object.assign(holder, { held_item_consumed: true, item_lost: true });

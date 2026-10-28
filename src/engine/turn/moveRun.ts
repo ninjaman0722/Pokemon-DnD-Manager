@@ -1,5 +1,6 @@
 // One use of a move (executeMoveAction, PS sim/battle-actions.ts runMove / useMove): the shared state and helpers its
 // phases use. The phases: movePreparation, moveSetup, hitSteps, moveDamage, afterHit, afterMove.
+import { benchCanReplace } from '../battleSetup';
 import { rollFor } from '../rolls';
 import { abilityLabel, isCombatantLevitating, checkDynamicProperty, resolveCustomAbilityLog } from '../CombatantProperties';
 import { typeMultiplierIgnoringImmunity } from '../damageModifiers';
@@ -142,7 +143,7 @@ export function createMoveRun(
       }));
       return false;
     }
-    const benchedAllies = combatantsAll.filter(c => c.side === victim.side && c.id !== victim.id && c.current_hp > 0 && !nextActiveIds.includes(c.id));
+    const benchedAllies = combatantsAll.filter(c => c.side === victim.side && c.id !== victim.id && c.current_hp > 0 && !nextActiveIds.includes(c.id) && benchCanReplace(victim, c));
     if (benchedAllies.length === 0) {
       nextLogs.push(`❌ But there was no teammate to drag out!`);
       return false;

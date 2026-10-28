@@ -23,7 +23,7 @@ import { getModifiedMovePriority } from '../priorityCrit';
 import { engineContextOf } from '../rules/ruleHelpers';
 import { idList } from '../rules/ruleBasics';
 import { runBagItem } from '../bagItems';
-import { STRUGGLE_MOVE } from '../battleSetup';
+import { benchCanReplace, STRUGGLE_MOVE } from '../battleSetup';
 import { speedTie } from './turnPlan';
 import { rollFor } from '../rolls';
 import { BATON_PASS_NO_COPY } from '../data/statuses';
@@ -157,7 +157,8 @@ export function passedFrom(out: any, p: any): PassedState | null {
  * Pivots switch out right after the action that set them (PS sim/battle.ts runAction end: a switchFlag makes a
  * 'switch' request mid-turn, and the replacement is in before the next action): U-turn, Volt Switch, Flip Turn,
  * Parting Shot, Baton Pass, Shed Tail, Eject Button, Eject Pack, Emergency Exit. The trainer's pick is a choice the DM
- * enters (`pivotSwitch_<id>`, like forcedSwitch_); with no healthy teammate on the bench nothing happens (PS canSwitch).
+ * enters (`pivotSwitch_<id>`, like forcedSwitch_), from the pivot's own trainer's bench (benchCanReplace: in a multi battle
+ * each player switches in from their own team); with nobody healthy there nothing happens (PS canSwitch).
  * Later moves at the slot hit the newcomer (redirectMap), and the newcomer gets this turn's residuals.
  */
 export function runPivotSwitches(t: TurnState) {
@@ -168,7 +169,7 @@ export function runPivotSwitches(t: TurnState) {
     pendingPivots.splice(pendingPivots.indexOf(p), 1);
     const out = findActive(p.pokemonId);
     const outName = out.name || out.species_id;
-    const bench = combatantsAll.filter(c => c.side === out.side && c.id !== out.id && c.current_hp > 0 && !nextActiveIds.includes(c.id) &&
+    const bench = combatantsAll.filter(c => c.side === out.side && c.id !== out.id && c.current_hp > 0 && !nextActiveIds.includes(c.id) && benchCanReplace(out, c) &&
       !activeStates.some((a: any) => a.id === c.id));
     if (bench.length === 0) continue;
     const pick = rollFor(`pivotSwitch_${out.id}`, `Which Pokémon comes in for ${outName}?`, {

@@ -1,3 +1,4 @@
+import { benchCanReplace } from '../battleSetup';
 import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
 import { evaluateAllConditions, suppressingSecondaries } from '../rules/conditions';
 import { itemUsedUp } from '../rules/actions/shared';
@@ -721,7 +722,7 @@ export function triggerEjectPacks(activeStates: any[], combatantsAll: any[], nex
     if ((holder.status_conditions || []).some((st: any) => ['commanding', 'commanded'].includes(statusId(st.type)))) continue;
     if (moveName && idList(pack.parameters?.except_moves).some(m => toPsId(m) && toPsId(m) === toPsId(moveName))) continue;
     if (pendingPivots.some(p => nextActiveIds.includes(p.pokemonId))) continue;
-    const bench = combatantsAll.some(c => c.side === holder.side && c.id !== holder.id && c.current_hp > 0 && !nextActiveIds.includes(c.id));
+    const bench = combatantsAll.some(c => c.side === holder.side && c.id !== holder.id && c.current_hp > 0 && !nextActiveIds.includes(c.id) && benchCanReplace(holder, c));
     if (!bench) continue;
     const name = holder.name || holder.species_id;
     nextLogs.push(`⏏️ ${name} is switched out by the ${pack.sourceName}!`);

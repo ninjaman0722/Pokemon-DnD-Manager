@@ -142,6 +142,15 @@ describe('G1: pivots switch out right after their action (PS sim/battle.ts runAc
     const t = run(active, bench, acts, { pivotSwitch_a: 'c' });
     expect([t.ids, 200 - t.get('c').current_hp]).toEqual([['c', 'f'], 28]);
   });
+  it('official: in a multi battle the pick is only from the pivot\'s own trainer (PS sim/side.ts: each player switches in from their own team)', () => {
+    const ash = { owner_id: 'ash' }, misty = { owner_id: 'misty' };
+    const active = [mon('a', 'player', ash), mon('z', 'player', misty), mon('f', 'opponent')];
+    const acts = { a: fight('a', 'U-turn', 'f'), z: fight('z', 'Splash', 'z'), f: fight('f', 'Splash', 'f') };
+    const roll = run(active, [mon('b', 'player', ash), mon('m', 'player', misty), mon('c', 'player', ash)], acts).res.rolls.find((r: any) => r.key === 'pivotSwitch_a');
+    expect(roll?.choices?.map((c: any) => c.value)).toEqual(['b', 'c']);
+    // only the partner has a Pokémon left: a can't switch (PS canSwitch counts the player's own team)
+    expect(run(active, [mon('m', 'player', misty)], acts).ids).toEqual(['a', 'z', 'f']);
+  });
   it('official: Eject Button in doubles (data/items.ts ejectbutton): the replacement takes the second Tackle', () => {
     const t = run([mon('a', 'player'), mon('b', 'player'), mon('f', 'opponent', { held_item_id: 'eject-button' }), mon('g', 'opponent')], [mon('h', 'opponent')],
       { a: fight('a', 'Tackle', 'f'), b: fight('b', 'Tackle', 'f'), f: fight('f', 'Splash', 'f'), g: fight('g', 'Splash', 'g') });
