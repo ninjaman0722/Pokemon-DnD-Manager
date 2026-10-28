@@ -404,3 +404,13 @@ Sources Kendon listed: class, traits, race (or similar); party-composition boost
 17. **Shininess is the DM's call.** It is a chance event the table rolls, so the app has no shiny rate of its own. The DM marks a wild Pokémon shiny (OUTSIDE.md 9.3).
 18. **Encounters: both ways.** The DM can pick an encounter by hand, or draw from encounter pools. To avoid typing a whole region by hand, pools could be imported from PokéAPI's real encounter data and then edited (lead's proposal; design to discuss).
 
+## Decision (Kendon, 2026-10-27): Bag & money details are all per-campaign settings
+19. Decision 11's three modes (Open / Shop / DM only) are confirmed. Every detail is a DM setting per campaign, with these defaults:
+    - **Shops:** one campaign-wide shop, or shops per location with their own stock. Default: one campaign shop.
+    - **Selling price:** half the buy price (as in the games), or a DM-set percentage. Default: 50%.
+    - **Prize money:** the games' formula (base payout × the opponent's highest level), or an amount set per battle. Default: game formula, which the DM can edit before paying.
+    - **Starting money:** a campaign amount, or set per trainer. Default: campaign amount, 3000.
+    - **Open-mode oversight:** log only, log with DM undo, or DM approval before changes apply. Default: log with undo.
+    - **Player trading:** whether players may give each other items and money. Default: on, and logged.
+    Firestore-rules enforcement is limited to what rules can check without a backend: DM only, the approval queue, and trading on or off.
+
