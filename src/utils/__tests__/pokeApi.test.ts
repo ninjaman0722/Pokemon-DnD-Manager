@@ -207,7 +207,7 @@ describe('pokeApi cache and evolution tree construction', () => {
     expect(p).toMatchObject({ species_id: 'raichu-alola', dex_number: 26, name: 'raichu-alola' });
     // PokéAPI pokemon-species.capture_rate is stored for the catch DC (OUTSIDE.md 5.2; Raichu 75)
     expect(p.catch_rate).toBe(75);
-    // ...and its base_happiness as the starting friendship (OUTSIDE.md 7.2; Gen 8+ Raichu 50), not a flat 70
+    // ...and its base_happiness as the starting friendship (OUTSIDE.md 7.2; a value other than 70 proves it is read), not a flat 70
     expect(p.friendship).toBe(50);
     // the classic pixel sprite is unchanged
     expect(p.sprites.front_default).toBe('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10100.png');

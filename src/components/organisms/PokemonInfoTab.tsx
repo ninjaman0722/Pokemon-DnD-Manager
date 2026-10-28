@@ -87,7 +87,7 @@ export const PokemonInfoTab: React.FC<PokemonInfoTabProps> = ({
                   const mintNature = displayName(String(item.id).replace(/-mint$/, ''));
                   return (
                     <option key={item.id} value={`item:${item.id}:${mintNature}`}>
-                      Use {item.name}
+                      Use {displayName(item.name)}
                     </option>
                   );
                 })}

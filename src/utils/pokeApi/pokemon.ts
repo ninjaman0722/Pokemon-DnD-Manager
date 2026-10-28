@@ -279,7 +279,7 @@ export const fetchPokemonData = async (name: string, level: number = 5, campaign
       if (speciesData) {
         // PokéAPI pokemon-species.capture_rate (Mewtwo 3, Pikachu 190): the catch DC reads it (CatchAssistantModal)
         if (Number(speciesData.capture_rate) > 0) catch_rate = Number(speciesData.capture_rate);
-        // PokéAPI pokemon-species.base_happiness (Gen 8+: 50 for most, Mewtwo 0): friendship evolutions read it (OUTSIDE.md 7.2)
+        // PokéAPI pokemon-species.base_happiness (Pikachu 70, Mewtwo 0): friendship evolutions read it (OUTSIDE.md 7.2)
         if (speciesData.base_happiness !== null && Number.isFinite(Number(speciesData.base_happiness))) friendship = Number(speciesData.base_happiness);
         gender_rate = speciesData.gender_rate;
         if (gender_rate === -1) {

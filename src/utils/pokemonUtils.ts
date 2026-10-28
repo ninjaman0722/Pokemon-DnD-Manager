@@ -19,6 +19,7 @@ import { applyBagItemOutOfBattle, bagItemRules, isBagItem } from '../engine/bagI
 import { levelUpTo } from './levelUp';
 import { friendshipAfter, friendshipEventOfItem, isFriendshipOnlyItem } from './friendship';
 import { MAX_PP_UPS, PP_UP_EXCLUDED, basePpOf, ppWithUps } from './ppUps';
+import { displayName } from './slug';
 
 // The app's one stat formula: the main-series formula with 31 IVs and no EVs.
 // Stored numbers may be strings (Firestore); anything non-numeric gives 0.
@@ -139,7 +140,7 @@ export const applyPokemonItemEffect = (
     if (after === Number(pokemon.friendship ?? 70)) return { error: { title: "No Effect", message: "It won't have any effect." } };
     newUpdates.friendship = after;
     friendshipUsed = true;
-    infoMessage = `${pokemon.nickname || pokemon.name}'s friendship rose to ${after}. (EVs aren't tracked, so its stats don't change.)`;
+    infoMessage = `${displayName(pokemon.nickname || pokemon.name)}'s friendship rose to ${after}. (EVs aren't tracked, so its stats don't change.)`;
   }
 
   // PP Up / PP Max on the chosen move (utils/ppUps.ts; OUTSIDE.md 3.5). The stored max PP (and current PP, by the same
@@ -161,7 +162,7 @@ export const applyPokemonItemEffect = (
     }
     newUpdates.friendship = friendshipAfter(pokemon.friendship, 'vitamin');
     ppUpUsed = true;
-    infoMessage = `${move.replace(/-/g, ' ')}'s max PP rose (${next} of ${MAX_PP_UPS} PP Ups).`;
+    infoMessage = `${displayName(move)}'s max PP rose (${next} of ${MAX_PP_UPS} PP Ups).`;
   }
 
   let tmUsed = false;
@@ -196,7 +197,7 @@ export const applyPokemonItemEffect = (
     }
     newUpdates.stat_nature = mintNature;
     mintUsed = true;
-    infoMessage = `${pokemon.nickname || pokemon.name}'s stats now follow the ${mintNature} nature (its nature stays ${String(pokemon.nature || 'hardy').toLowerCase()}).`;
+    infoMessage = `${displayName(pokemon.nickname || pokemon.name)}'s stats now follow the ${displayName(mintNature)} nature (its nature stays ${displayName(pokemon.nature || 'hardy')}).`;
   }
 
   let abilityUsed = false;
@@ -236,9 +237,9 @@ export const applyPokemonItemEffect = (
     // An evolution item (PokéAPI category 'evolution', or the Item editor's flag) is used up only when the Pokémon evolves
     // (OUTSIDE.md 4.5): the Evolve wizard takes it from the bag then. One that can't evolve this Pokémon has no effect.
     if (item?.category === 'evolution' || item?.evolution_item === true) {
-      const who = pokemon.nickname || pokemon.name;
+      const who = displayName(pokemon.nickname || pokemon.name);
       if (guards.evolvesWith && !guards.evolvesWith(itemKey)) return { error: { title: "No Effect", message: "It won't have any effect." } };
-      return { error: { title: "Evolve from the summary", message: `Open ${who}'s summary and press Evolve: the ${item?.name || itemKey} stays in the bag and is used up only when ${who} evolves.` } };
+      return { error: { title: "Evolve from the summary", message: `Open ${who}'s summary and press Evolve: the ${displayName(item?.name || itemKey)} stays in the bag and is used up only when ${who} evolves.` } };
     }
   }
 
