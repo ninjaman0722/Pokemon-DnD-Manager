@@ -19,6 +19,8 @@ import { EditPokemonProfile } from './EditPokemonProfile';
 import { usePokemonStats } from '../../../../hooks/usePokemonStats';
 import { Tabs } from '../../../molecules/Tabs';
 import { displayName } from '../../../../utils/slug';
+import { hpAfterMaxChange } from '../../../../utils/levelUp';
+import { calcHp } from '../../../../utils/pokemonUtils';
 
 interface EditPokemonModalProps {
   pokemon: PokemonInstance;
@@ -196,15 +198,8 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
   const prevLevelRef = useRef(pokemon.level);
   useEffect(() => {
     if (level !== prevLevelRef.current) {
-      const oldMax = Math.floor(((2 * pokemon.base_stats.hp + 31) * prevLevelRef.current) / 100) + prevLevelRef.current + 10;
-      const newMax = maxHp;
-
-      if (currentHp === oldMax) {
-        setCurrentHp(newMax);
-      } else {
-        const pct = currentHp / oldMax;
-        setCurrentHp(Math.round(newMax * pct));
-      }
+      // Current HP moves by the same amount as max HP (utils/levelUp.ts hpAfterMaxChange, shared with Rare Candy and evolution)
+      setCurrentHp(hpAfterMaxChange(currentHp, calcHp(pokemon.base_stats.hp, prevLevelRef.current), maxHp));
       prevLevelRef.current = level;
     }
   }, [level, currentHp, pokemon.base_stats.hp, maxHp]);

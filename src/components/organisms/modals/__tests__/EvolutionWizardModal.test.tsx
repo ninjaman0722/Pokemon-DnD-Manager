@@ -108,6 +108,13 @@ describe('EvolutionWizardModal', () => {
     expect(onCloseMock).toHaveBeenCalled();
   });
 
+  it('keeps the damage taken: current HP rises by the max HP gained (30/50 -> 80/100), not by the ratio', async () => {
+    render(<EvolutionWizardModal isOpen={true} onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={{ ...dummyPokemon, current_hp: 30 }} timeOfDay="day" weather="clear" gender="Male" isShiny={false} />);
+    await waitFor(() => expect(screen.getByText('Evolve into Raichu')).toBeDefined());
+    await act(async () => { fireEvent.click(screen.getByText('Evolve into Raichu')); });
+    expect(onEvolveMock).toHaveBeenCalledWith(expect.objectContaining({ max_hp: 100, current_hp: 80 }));
+  });
+
   it('shows no options if conditions are not met', async () => {
     (fetchEvolutionOptions as any).mockResolvedValue([
       {

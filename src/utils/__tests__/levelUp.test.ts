@@ -15,6 +15,11 @@ describe('levelUpTo', () => {
     expect(up.newMoves).toEqual(['quick-attack', 'thunder-wave']);
     expect(up.updates.moveset).toEqual(['thunder-shock', 'growl', 'quick-attack', 'thunder-wave']);
   });
+  it('current HP rises by the max HP gained (Bulbapedia "Rare Candy"; PS max HP change): damage taken is kept, a fainted one gets the gain', () => {
+    const max9 = calcHp(35, 9), max10 = calcHp(35, 10); // 28 -> 30
+    expect(levelUpTo({ ...pikachu, current_hp: max9 - 10 }, 10)!.updates.current_hp).toBe(max10 - 10);
+    expect(levelUpTo({ ...pikachu, current_hp: 0 }, 10)!.updates.current_hp).toBe(max10 - max9);
+  });
   it('several levels at once take every move in (old, new]; level 100 is the cap', () => {
     expect(levelUpTo(pikachu, 12, moves)!.newMoves).toEqual(['quick-attack', 'thunder-wave', 'double-team']);
     expect(levelUpTo({ ...pikachu, level: 100 }, 101, moves)).toBeNull();

@@ -12,6 +12,7 @@ import { showAlert } from '../../../store/zustand/useDialogStore';
 import { displayName } from '../../../utils/slug';
 import { Checkbox } from '../../atoms/Checkbox';
 import { evaluatePath, sameAbilitySlot } from '../../../utils/evolutionRules';
+import { hpAfterMaxChange } from '../../../utils/levelUp';
 
 interface EvolutionWizardModalProps {
   pokemon: PokemonInstance;
@@ -74,7 +75,8 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
         transformations: (newData as any).transformations ?? null,
 
         max_hp: newData.max_hp,
-        current_hp: Math.round(newData.max_hp * (pokemon.current_hp / pokemon.max_hp)),
+        // Current HP rises by the max HP gained, as on a level-up (utils/levelUp.ts hpAfterMaxChange)
+        current_hp: hpAfterMaxChange(pokemon.current_hp, pokemon.max_hp, newData.max_hp),
       };
 
       onEvolve(evolvedUpdates);

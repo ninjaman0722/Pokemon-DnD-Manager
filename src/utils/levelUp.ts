@@ -12,21 +12,27 @@ export interface LevelUpResult {
 }
 
 /**
- * `pokemon` at `toLevel` (1-100). Stats are derived from base stats, level and nature wherever they are shown, so only
- * max HP is stored; current HP keeps its share of max HP (the app's existing rule for a level change, EditPokemonModal).
- * New moves go into learned_moves and fill empty moveset slots; with four moves known they wait in the summary.
+ * Current HP after max HP changes (a level-up or an evolution): it rises (or falls) by the same amount as max HP, so
+ * the damage taken is kept. Bulbapedia "Rare Candy": a fainted Pokémon levelled up has "its remaining HP ... equal to
+ * the amount its maximum HP increased", so a fainted one gets the gain (a fainted Shedinja gains none and stays
+ * fainted, as in Gen VI+). PS sim/pokemon.ts (max HP change): `Math.max(1, newMaxHP - (this.maxhp - this.hp))` for a
+ * Pokémon that hasn't fainted.
  */
-export function levelUpTo(pokemon: PokemonInstance, toLevel: number, levelUpMoves: { level: number; name: string }[] = []): LevelUpResult | null {
-  const from = Number(pokemon.level) || 1;
-  const to = Math.min(100, Math.max(1, Math.floor(Number(toLevel))));
-  if (!(to > from)) return null;
-  const oldMax = Number(pokemon.max_hp) || 1;
-  const max_hp = calcHp(pokemon.base_stats?.hp, to);
-  const current_hp = pokemon.current_hp > 0 ? Math.max(1, Math.round(max_hp * (pokemon.current_hp / oldMax))) : 0;
+export function hpAfterMaxChange(current: number, oldMax: number, newMax: number): number {
+  const cur = Math.max(0, Number(current) || 0);
+  const gained = Number(newMax) - (Number(oldMax) || 0);
+  if (!(cur > 0)) return Math.max(0, Math.min(newMax, gained));
+  return Math.max(1, Math.min(newMax, cur + gained));
+}
+
+/**
+ * The moves a Pokémon is offered (level-up, evolution): the ones it doesn't know yet go into learned_moves and fill
+ * empty moveset slots in order; with four moves known they wait in the summary's Moves tab.
+ */
+export function offerMoves(pokemon: Pick<PokemonInstance, 'moveset' | 'learned_moves'>, moves: string[]): { updates: Partial<PokemonInstance>; newMoves: string[] } {
   const known = new Set([...(pokemon.moveset || []), ...(pokemon.learned_moves || [])].filter(Boolean) as string[]);
-  const newMoves = [...new Set(levelUpMoves.filter(m => m.level > from && m.level <= to).sort((a, b) => a.level - b.level).map(m => m.name))]
-    .filter(m => !known.has(m));
-  const updates: Partial<PokemonInstance> = { level: to, max_hp, current_hp };
+  const newMoves = [...new Set(moves)].filter(m => m && !known.has(m));
+  const updates: Partial<PokemonInstance> = {};
   if (newMoves.length) {
     updates.learned_moves = [...(pokemon.learned_moves || []), ...newMoves];
     const moveset = [...(pokemon.moveset || [])];
@@ -39,4 +45,19 @@ export function levelUpTo(pokemon: PokemonInstance, toLevel: number, levelUpMove
     updates.moveset = moveset;
   }
   return { updates, newMoves };
+}
+
+/**
+ * `pokemon` at `toLevel` (1-100). Stats are derived from base stats, level and nature wherever they are shown, so only
+ * max HP is stored; current HP rises by the max HP gained (hpAfterMaxChange). New moves are offered (offerMoves).
+ */
+export function levelUpTo(pokemon: PokemonInstance, toLevel: number, levelUpMoves: { level: number; name: string }[] = []): LevelUpResult | null {
+  const from = Number(pokemon.level) || 1;
+  const to = Math.min(100, Math.max(1, Math.floor(Number(toLevel))));
+  if (!(to > from)) return null;
+  const oldMax = Number(pokemon.max_hp) || calcHp(pokemon.base_stats?.hp, from);
+  const max_hp = calcHp(pokemon.base_stats?.hp, to);
+  const current_hp = hpAfterMaxChange(pokemon.current_hp, oldMax, max_hp);
+  const offered = offerMoves(pokemon, levelUpMoves.filter(m => m.level > from && m.level <= to).sort((a, b) => a.level - b.level).map(m => m.name));
+  return { updates: { level: to, max_hp, current_hp, ...offered.updates }, newMoves: offered.newMoves };
 }
