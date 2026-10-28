@@ -17,6 +17,7 @@ export const statNatureOf = (p?: { nature?: string | null; stat_nature?: string 
   p?.stat_nature || p?.nature || 'Hardy';
 import { applyBagItemOutOfBattle, bagItemRules, isBagItem } from '../engine/bagItems';
 import { levelUpWrite } from './levelUp';
+import { EXP_CANDY, experienceOf, levelForExperience } from './experience';
 import { friendshipAfter, friendshipEventOfItem, isFriendshipOnlyItem } from './friendship';
 import { MAX_PP_UPS, PP_UP_EXCLUDED, basePpOf, ppWithUps } from './ppUps';
 import { displayName } from './slug';
@@ -78,6 +79,8 @@ export interface ItemUseGuards {
   levelUpMoves?: { level: number; name: string }[];
   /** Whether an evolution item can evolve this Pokémon (its PokéAPI evolution rows use it). */
   evolvesWith?: (itemId: string) => boolean;
+  /** The species' PokéAPI growth rate (EXP Candy: which level its new total reaches). */
+  growthRate?: string;
 }
 
 interface ItemEffectResult {
@@ -131,6 +134,19 @@ export const applyPokemonItemEffect = (
     Object.assign(newUpdates, up);
     levelled = true;
     infoMessage = `${pokemon.nickname || pokemon.name} grew to level ${up.level}!`;
+  }
+
+  // EXP Candy: a fixed amount of experience (Bulbapedia "Exp. Candy"; utils/experience.ts EXP_CANDY), and the levels
+  // that total reaches in the species' growth rate go through the shared level-up step (OUTSIDE.md 2.3)
+  if (Object.hasOwn(EXP_CANDY, itemKey)) {
+    if ((Number(pokemon.level) || 1) >= 100) return { error: { title: "No Effect", message: "It won't have any effect." } };
+    const growth_rate = pokemon.growth_rate || guards.growthRate || 'medium';
+    const experience = experienceOf({ ...pokemon, growth_rate }) + EXP_CANDY[itemKey];
+    const to = levelForExperience(growth_rate, experience);
+    const up = levelUpWrite({ ...pokemon, experience, growth_rate }, to, guards.levelUpMoves);
+    Object.assign(newUpdates, up || {}, { experience, growth_rate });
+    levelled = true;
+    infoMessage = `${pokemon.nickname || pokemon.name} gained ${EXP_CANDY[itemKey].toLocaleString()} Exp. Points${up ? ` and grew to level ${up.level}!` : '.'}`;
   }
 
   // Vitamins, feathers and the friendship Berries: their EV change isn't modelled (TARGET.md Decision 14), so what

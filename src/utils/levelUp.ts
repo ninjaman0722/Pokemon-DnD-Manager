@@ -6,6 +6,7 @@
 import type { PokemonInstance } from '../schema';
 import { calcHp, calculateAllStats, statNatureOf } from './pokemonUtils';
 import { friendshipAfter, type FriendshipEvent } from './friendship';
+import { experienceForLevel } from './experience';
 
 export interface LevelUpResult {
   updates: Partial<PokemonInstance>;
@@ -116,7 +117,9 @@ export function levelUpWrite(pokemon: PokemonInstance, toLevel: number, levelUpM
     to: Number(up.updates.level),
     moves: [...new Set([...(prev?.moves || []), ...up.newMoves])],
   };
-  return { ...rest, pending_level_up: pending };
+  // A Pokémon that tracks experience (XP mode) has at least the new level's minimum, so its XP bar and level agree
+  const experience = pokemon.experience != null ? { experience: Math.max(Number(pokemon.experience) || 0, experienceForLevel(pokemon.growth_rate, pending.to)) } : {};
+  return { ...rest, ...experience, pending_level_up: pending };
 }
 
 /** A pending move's choice: skip it, learn it into a free slot ('learn'), or learn it in place of a known move (its id). */

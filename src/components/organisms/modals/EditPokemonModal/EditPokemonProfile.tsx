@@ -1,3 +1,4 @@
+import { XpBar } from '../../../molecules/XpBar';
 import React from 'react';
 import { X } from 'lucide-react';
 import type { PokemonInstance } from '../../../../schema';
@@ -205,6 +206,8 @@ export const EditPokemonProfile: React.FC<EditPokemonProfileProps> = ({
             </Select>
           )}
         </Card>
+
+        <XpBar pokemon={pokemon} />
 
         {isPlayerView ? (
           <>

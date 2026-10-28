@@ -95,3 +95,18 @@ describe('party level: catch sync and new Pokémon (utils/levelling.ts)', () => 
     expect(defaultNewLevel({ levelling_mode: 'milestone', party_level: 20 })).toBeNull();
   });
 });
+
+describe('LevelsPanel: Bonus XP (XP mode)', () => {
+  beforeEach(() => { learnset.mockReset(); learnset.mockResolvedValue({ levelUp: [] }); });
+  it('gives the chosen amount to the trainers\' parties; a passed threshold levels up', async () => {
+    const onUpdate = vi.fn().mockResolvedValue(undefined);
+    const pokemon = [mon('a1', 'ash', 10, { experience: 1000, growth_rate: 'medium' })];
+    render(<LevelsPanel campaign={{ id: 'c', levelling_mode: 'xp' }} trainers={trainers} pokemon={pokemon} onUpdate={onUpdate} />);
+    const input = screen.getByLabelText('Bonus XP') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '400' } });
+    fireEvent.blur(input);
+    fireEvent.click(screen.getByRole('button', { name: 'Give 400 XP to 1 Pokémon' }));
+    await answer(true);
+    await vi.waitFor(() => expect(onUpdate).toHaveBeenCalledWith('a1', expect.objectContaining({ experience: 1400, level: 11 })));
+  });
+});

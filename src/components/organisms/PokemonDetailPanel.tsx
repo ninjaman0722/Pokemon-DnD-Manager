@@ -5,6 +5,7 @@ import type { InventoryItem, PokemonInstance } from '../../schema';
 import { Sprite } from '../atoms/PokemonSprite';
 import { ItemSprite } from '../atoms/ItemSprite';
 import { ProgressBar } from '../atoms/ProgressBar';
+import { XpBar } from '../molecules/XpBar';
 import { TypeBadge } from '../atoms/TypeBadge';
 import { StatusTag } from '../atoms/StatusTag';
 import { Button } from '../atoms/Button';
@@ -92,6 +93,8 @@ export const PokemonDetailPanel: React.FC<PokemonDetailPanelProps> = ({ pokemon,
           </div>
           <ProgressBar current={pokemon.current_hp} max={pokemon.max_hp} />
         </div>
+
+        <XpBar pokemon={pokemon} />
 
         <div className="grid grid-cols-2 gap-px rounded-control overflow-hidden border border-[var(--border-subtle)] bg-[var(--border-subtle)]">
           <Field label="Nature" value={`${displayName(pokemon.nature || 'Hardy')}${pokemon.stat_nature && pokemon.stat_nature.toLowerCase() !== String(pokemon.nature).toLowerCase() ? ` (${displayName(pokemon.stat_nature)} Mint)` : ''}`} />

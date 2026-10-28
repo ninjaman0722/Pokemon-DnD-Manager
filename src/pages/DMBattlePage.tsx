@@ -44,7 +44,9 @@ import { useFirebaseSync } from '../hooks/useFirebaseSync';
 import { battlePrizeOf, type BattlePrize } from '../utils/bagMoney';
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
 import { LevelUpHost } from '../components/organisms/modals/LevelUpDialog';
-import { catchSyncWrite } from '../utils/levelling';
+import { catchSyncWrite, levellingOf } from '../utils/levelling';
+import { xpBattleOf } from '../utils/experience';
+import { XpAwardDialog } from '../components/organisms/XpAwardDialog';
 import { formChangeTargets, formSwapMoves, statusesInPlay } from '../engine/formTargets';
 // removed MUI imports
 
@@ -84,6 +86,8 @@ export default function DMBattlePage() {
   const [prize, setPrize] = useState<BattlePrize | null>(null);
   // Catches raised to the party level this battle: their level-up dialog shows here
   const [caughtIds, setCaughtIds] = useState<string[]>([]);
+  // XP mode: the End-battle experience summary, then (after a won trainer battle) the prize
+  const [xpEnd, setXpEnd] = useState<{ battle: ReturnType<typeof xpBattleOf>; won: BattlePrize } | null>(null);
 
   // The session id is the campaign id (older sessions carry no campaign_id).
   const customAbilities = useCustomAbilities(session?.campaign_id || roomId);
@@ -537,6 +541,9 @@ export default function DMBattlePage() {
     if (!roomId) return;
     // Who won is read before the NPC teams heal
     const won = battlePrizeOf(session, allPokemon, trainers);
+    // XP mode: who fainted and who battled, read before the NPC teams heal (TARGET Decision 10)
+    const levelling = levellingOf(prizeCampaign as Record<string, unknown> | null);
+    const xp = levelling.levelling_mode === 'xp' ? xpBattleOf(session, allPokemon, trainers, levelling.exp_share) : null;
     const healed = battleEndUpdates(session, allPokemon, trainers);
     const count = Object.keys(healed).length;
     const ok = await showConfirm(
@@ -546,6 +553,7 @@ export default function DMBattlePage() {
     if (!ok) return;
     for (const [id, fields] of Object.entries(healed)) await updatePokemon(id, fields as Partial<PokemonInstance>);
     await updateSession(roomId, { combat_active: false });
+    if (xp && xp.recipients.length) { setXpEnd({ battle: xp, won }); return; }
     // The players beat every opposing trainer's Pokémon: pay the prize first
     if (won.won) { setPrize(won); return; }
     navigate(`/dm/manager?campaignId=${session?.campaign_id || roomId}`);
@@ -770,6 +778,21 @@ export default function DMBattlePage() {
         fieldEffects={session?.field_effects}
         onResolve={handleResolveActions} 
       />
+
+      {xpEnd && (
+        <XpAwardDialog
+          battle={xpEnd.battle}
+          pokemon={allPokemon}
+          campaignId={prizeCampaignId}
+          onUpdate={(id, updates) => updatePokemon(id, updates)}
+          onClose={() => {
+            const won = xpEnd.won;
+            setXpEnd(null);
+            if (won.won) setPrize(won);
+            else navigate(`/dm/manager?campaignId=${session?.campaign_id || roomId}`);
+          }}
+        />
+      )}
 
       {/* A catch raised to the party level: its level-up (moves, evolution) */}
       <LevelUpHost pokemon={allPokemon.filter(p => caughtIds.includes(p.id))} trainers={trainers} isDM={true}

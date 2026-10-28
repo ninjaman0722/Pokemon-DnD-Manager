@@ -38,10 +38,23 @@ describe('Rare Candy (PokéAPI rare-candy: "Causes a level-up")', () => {
     expect(res.pokemonUpdates?.pending_level_up).toEqual({ from: 9, to: 10, moves: ['quick-attack', 'thunder-wave'] });
     expect(res.pokemonUpdates?.moveset).toBeUndefined();
   });
-  it('has no effect at level 100 and is kept; EXP Candy (needs the XP system) is refused, not spent', () => {
+  it('has no effect at level 100 and is kept', () => {
     expect(applyPokemonItemEffect({ ...pikachu, level: 100 }, { 'rare-candy': candy }, 'rare-candy', candy).inventoryUpdates).toBeUndefined();
+  });
+  it('EXP Candy M gives 3,000 Exp. Points (Bulbapedia "Exp. Candy") and levels up through the shared step (OUTSIDE.md 2.3)', () => {
     const exp = { ...candy, id: 'exp-candy-m', name: 'exp-candy-m' };
-    expect(applyPokemonItemEffect(pikachu, { 'exp-candy-m': exp }, 'exp-candy-m', exp).inventoryUpdates).toBeUndefined();
+    // medium (n^3): level 9 = 729, + 3000 = 3729 -> level 15 (3375 <= 3729 < 4096)
+    const res = applyPokemonItemEffect(pikachu, { 'exp-candy-m': exp }, 'exp-candy-m', exp, undefined, { levelUpMoves: moves, growthRate: 'medium' });
+    expect(res.pokemonUpdates).toMatchObject({ level: 15, experience: 3729, growth_rate: 'medium', max_hp: calcHp(35, 15),
+      pending_level_up: { from: 9, to: 15, moves: ['quick-attack', 'thunder-wave', 'double-team'] } });
+    expect(res.inventoryUpdates?.['exp-candy-m'].quantity).toBe(1);
+    // XS (100) is not enough for a level: experience only
+    const xs = { ...candy, id: 'exp-candy-xs', name: 'exp-candy-xs' };
+    const small = applyPokemonItemEffect(pikachu, { 'exp-candy-xs': xs }, 'exp-candy-xs', xs, undefined, { growthRate: 'medium' });
+    expect(small.pokemonUpdates).toEqual({ experience: 829, growth_rate: 'medium' });
+  });
+  it('a level-up of a Pokémon that tracks experience lifts it to at least the new level minimum', () => {
+    expect(levelUpWrite({ ...pikachu, experience: 729, growth_rate: 'medium' }, 10, moves)!.experience).toBe(1000);
   });
 });
 

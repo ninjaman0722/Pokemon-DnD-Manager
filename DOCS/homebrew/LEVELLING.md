@@ -6,7 +6,7 @@
 - [x] 2. One level-up dialog (stats, moves for every level passed, evolution offer): `organisms/modals/LevelUpDialog.tsx` (`LevelUpDialog`, `LevelUpHost` in Trainer Manager and the player's page); Rare Candy goes through it
 - [x] 3. Milestone: DM 'Level up' action (Trainer Manager > Levels: trainers' parties or chosen Pokémon, +N; `organisms/LevelsPanel.tsx`, `utils/levelling.ts levelUpBatch`)
 - [x] 4. Party level: Raise party level (Levels panel; party AND PC), catch sync on the DM battle page (`catchSyncWrite`, never down), new Pokémon default to the party level (`defaultNewLevel` in AddPokemonModal), wild-opponent level offset in Battle Setup step 3
-- [ ] 5. Game XP: End-battle award summary, XP bar, bonus XP, EXP Candy
+- [x] 5. Game XP: End-battle award summary (`organisms/XpAwardDialog.tsx`), XP bar (`molecules/XpBar.tsx`), bonus XP (Levels panel), EXP Candy (`utils/experience.ts`, `utils/pokeApi/experience.ts`)
 - [ ] 6. firestore.rules: players can't raise their own level or XP
 - [ ] 7. OUTSIDE.md 2.x marked, TARGET.md Decision 10 updated
 - [ ] Live check against the rules emulator
@@ -33,3 +33,35 @@ Flat fields on the campaign doc, read through `levellingOf(campaign)` (defaults 
    'Later' leaves it for the owner's screen.
 3. If a level-up evolution is ready (`evolutionRules.ts levelUpEvolutionReady`: a PokéAPI `level-up` trigger path whose
    requirements are all met), it offers Evolve (the existing `EvolutionWizardModal`) or Not now.
+
+## Game XP (levelling_mode 'xp')
+
+**Sources (fetched 2026-10-28):**
+- Growth rates: PokéAPI `/growth-rate/{slow|medium|fast|medium-slow|slow-then-very-fast|fast-then-very-slow}`
+  `levels[]`, saved as `src/engine/data/growthRates.json` (total experience at levels 1-100; checks: medium-slow
+  L100 1,059,860, fast 800,000, erratic 600,000, fluctuating 1,640,000). A species' group is PokéAPI
+  `pokemon-species.growth_rate`, stored on the Pokémon as `growth_rate` with its first experience.
+- Base experience yield: PokéAPI `pokemon.base_experience` (pikachu 112, bulbasaur 64, zekrom 306); editable per foe in
+  the award summary (homebrew species have none).
+- Gain: Bulbapedia "Experience" > Gain formula, **the Gen VII+ scaled formula**, chosen because Gen VII, VIII and IX
+  (the current games) all use it:
+  `ΔEXP = (b·L/5 · 1/s · ((2L+10)/(L+Lp+10))^2.5 + 1) · t · e · v · f · p`.
+  - b = foe's base experience, L = foe's level, Lp = winner's level (before any of this battle's experience: from Gen
+    VI on all experience is gained at once, "based on the user's level before gaining any of the experience").
+  - s = 1 participant, 2 Exp. Share non-participant. **Exp. Share: Gen VI+ whole-party behaviour** ("if Exp. Share is
+    turned on, any Pokémon that did not participate in battle will receive half"), a campaign setting (`exp_share`,
+    default on, as in Gen VIII+ where it can't be turned off).
+  - e = 1.5 with a held Lucky Egg; f = 4915/4096 at friendship 220+ (Gen VIII+).
+  - **No trainer-battle bonus:** Bulbapedia lists it as "If the battle is a Trainer battle (Gen I-Gen VI)".
+  - Not modelled: t (outsider/traded), v (past its evolution level without evolving), p (Exp. Point Power/Exp. Charm),
+    catch experience (Gen VI+).
+  - Rounding (same section): the base part is integer division; each multiplier rounds with .5 going down.
+  - Fainted Pokémon get none.
+- EXP Candy: Bulbapedia "Exp. Candy": XS 100, S 800, M 3,000, L 10,000, XL 30,000 Exp. Points.
+
+**What the DM sees:** End battle (XP mode) opens 'Experience': each fainted foe (level, base exp, editable), each player
+Pokémon that battled (tick 'Battled' to change participation) and, with Exp. Share, the rest of the players' parties,
+with the formula XP and a bonus field; Give XP writes it. Trainer Manager > Levels > Bonus XP gives a chosen amount to
+chosen trainers' parties or Pokémon. Pokémon reaching a new level get the level-up dialog. The XP bar shows in the
+Pokémon summary (Trainer Manager panel, the edit/summary modal) once a Pokémon has experience.
+Manual level-ups (milestone, party level, Rare Candy) lift a tracked Pokémon's experience to the new level's minimum.

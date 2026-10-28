@@ -6,7 +6,7 @@ import { ToggleChip } from '../molecules/FormSection';
 import { showAlert, showConfirm } from '../../store/zustand/useDialogStore';
 import { isPlayerTrainer } from '../../utils/trainerRole';
 import { displayName } from '../../utils/slug';
-import { levelUpBatch, levellingOf, partyPokemonOf, playerOwnedPokemon } from '../../utils/levelling';
+import { experienceWrites, levelUpBatch, levellingOf, partyPokemonOf, playerOwnedPokemon } from '../../utils/levelling';
 import type { PokemonInstance, Trainer } from '../../schema';
 
 interface Props {
@@ -40,6 +40,7 @@ export const LevelsPanel: React.FC<Props> = ({ campaign, trainers, pokemon, onUp
   const [chosenTrainers, setChosenTrainers] = useState<string[]>(() => trainers.filter(isPlayerTrainer).map(t => t.id));
   const [chosenPokemon, setChosenPokemon] = useState<string[]>([]);
   const [levels, setLevels] = useState(1);
+  const [bonusXp, setBonusXp] = useState(100);
   const ordered = [...trainers].sort((a, b) => Number(isPlayerTrainer(b)) - Number(isPlayerTrainer(a)) || a.name.localeCompare(b.name));
   const toggle = (set: React.Dispatch<React.SetStateAction<string[]>>, id: string) => set(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
 
@@ -51,6 +52,14 @@ export const LevelsPanel: React.FC<Props> = ({ campaign, trainers, pokemon, onUp
     if (!(await showConfirm(`${label}? Each one then shows its level-up (new moves, evolution).`, { title: 'Level up', confirmText: 'Level up' }))) return;
     const writes = await levelUpBatch(targets, p => (Number(p.level) || 1) + levels, campaign?.id);
     await writeAll(writes, onUpdate, label);
+  };
+
+  const xpLabel = `Give ${bonusXp.toLocaleString()} XP to ${targets.length} Pokémon`;
+  const giveXp = async () => {
+    onStart?.();
+    if (!(await showConfirm(`${xpLabel}? Any that reach a new level show their level-up.`, { title: 'Bonus XP', confirmText: 'Give XP' }))) return;
+    const writes = await experienceWrites(targets, Object.fromEntries(targets.map(p => [p.id, bonusXp])), campaign?.id);
+    await writeAll(writes, onUpdate, xpLabel);
   };
 
   const owned = playerOwnedPokemon(trainers, pokemon);
@@ -111,6 +120,13 @@ export const LevelsPanel: React.FC<Props> = ({ campaign, trainers, pokemon, onUp
         </Typography>
       )}
       <Button variant="action" fullWidth onClick={levelUp} disabled={targets.length === 0}>{label}</Button>
+      {settings.levelling_mode === 'xp' && (
+        <div className="space-y-2 pt-4 border-t border-[var(--border-subtle)]">
+          <Typography variant="label" className="block">Bonus XP</Typography>
+          <div className="w-32"><NumberInput aria-label="Bonus XP" min={1} max={9999999} value={bonusXp} onChange={setBonusXp} className="tabular-nums" /></div>
+          <Button variant="primary" fullWidth onClick={giveXp} disabled={targets.length === 0 || !(bonusXp > 0)}>{xpLabel}</Button>
+        </div>
+      )}
     </div>
   );
 };

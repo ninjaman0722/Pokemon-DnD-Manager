@@ -5,6 +5,8 @@ import type { PokemonInstance, Trainer } from '../schema';
 import { fetchPokemonLearnset } from './pokeApi/pokemon';
 import { levelUpWrite } from './levelUp';
 import { isPlayerTrainer } from './trainerRole';
+import { experienceOf, levelForExperience } from './experience';
+import { fetchExperienceData } from './pokeApi/experience';
 
 export type LevellingMode = 'xp' | 'milestone' | 'party_level';
 
@@ -102,4 +104,25 @@ export async function catchSyncWrite(caught: PokemonInstance, catcher: Trainer, 
   if (s.levelling_mode !== 'party_level' || !isPlayerTrainer(catcher)) return null;
   const [w] = await levelUpBatch([caught], () => s.party_level, (campaign as any)?.id);
   return w?.updates ?? null;
+}
+
+/**
+ * Give experience (XP mode: the End-battle award, the DM's bonus XP): the total rises, and a Pokémon whose total
+ * reaches a new level of its growth rate levels up through levelUpBatch (the level-up dialog follows). The growth rate
+ * is loaded from PokéAPI the first time and stored with the experience.
+ */
+export async function experienceWrites(pokemon: PokemonInstance[], amounts: Record<string, number>, campaignId?: string) {
+  const targets = pokemon.filter(p => Number(amounts[p.id]) > 0);
+  const rates = new Map<string, string>();
+  for (const p of targets) {
+    if (p.growth_rate) rates.set(p.id, p.growth_rate);
+    else rates.set(p.id, (await fetchExperienceData(p.species_id || p.name)).growth_rate);
+  }
+  const totals = new Map(targets.map(p => [p.id, experienceOf({ ...p, growth_rate: rates.get(p.id) }) + Math.floor(Number(amounts[p.id]))]));
+  return levelUpBatch(
+    targets.map(p => ({ ...p, growth_rate: rates.get(p.id), experience: totals.get(p.id) })),
+    p => levelForExperience(rates.get(p.id), totals.get(p.id)!),
+    campaignId,
+    p => ({ experience: totals.get(p.id)!, growth_rate: rates.get(p.id)! }),
+  );
 }

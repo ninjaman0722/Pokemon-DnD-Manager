@@ -81,6 +81,8 @@ const PokemonInstanceSchema = z.object({
   tags: z.array(z.string()).optional(),
   /** Experience points (XP levelling mode; the level follows its growth rate: utils/experience.ts). */
   experience: z.number().min(0).optional(),
+  /** The species' PokéAPI growth rate (pokemon-species.growth_rate), stored with the first experience. */
+  growth_rate: z.string().optional(),
   /** A level gain waiting for the level-up dialog (utils/levelUp.ts levelUpWrite / resolveLevelUp). */
   pending_level_up: z.object({ from: z.number(), to: z.number(), moves: z.array(z.string()) }).nullable().optional(),
   /** Engine-set state for the current battle only (engine/battleSetup.ts battleStateOf); cleared at battle launch. */
