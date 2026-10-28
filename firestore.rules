@@ -40,6 +40,38 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
     }
 
+    // Trainer ability scores (src/utils/abilityScores.ts): exactly the six keys, checked against the
+    // campaign's ability_score_method (unset = 'manual'). Only player writes are checked; the DM edits freely.
+    function scoreIn(v, lo, hi) {
+      return v is int && v >= lo && v <= hi;
+    }
+
+    // SRD 5.2.1 Ability Score Point Costs (scores 8-15).
+    function pointCost(v) {
+      return {'8': 0, '9': 1, '10': 2, '11': 3, '12': 4, '13': 5, '14': 7, '15': 9}[string(v)];
+    }
+
+    function abilityScoresAllowed(s, method) {
+      return s is map && s.keys().toSet() == ['str', 'dex', 'con', 'int', 'wis', 'cha'].toSet() &&
+        ((method == 'standard_array' &&
+           [s.str, s.dex, s.con, s.int, s.wis, s.cha].toSet() == [15, 14, 13, 12, 10, 8].toSet()) ||
+         (method == 'point_buy' &&
+           scoreIn(s.str, 8, 15) && scoreIn(s.dex, 8, 15) && scoreIn(s.con, 8, 15) &&
+           scoreIn(s.int, 8, 15) && scoreIn(s.wis, 8, 15) && scoreIn(s.cha, 8, 15) &&
+           pointCost(s.str) + pointCost(s.dex) + pointCost(s.con) +
+           pointCost(s.int) + pointCost(s.wis) + pointCost(s.cha) <= 27) ||
+         (method != 'standard_array' && method != 'point_buy' &&
+           scoreIn(s.str, 1, 30) && scoreIn(s.dex, 1, 30) && scoreIn(s.con, 1, 30) &&
+           scoreIn(s.int, 1, 30) && scoreIn(s.wis, 1, 30) && scoreIn(s.cha, 1, 30)));
+    }
+
+    // A player may change their trainer's ability scores only while the campaign allows it.
+    function playerAbilityScoresOk(campaign) {
+      return unchanged('ability_scores') ||
+        (campaign.get('players_edit_ability_scores', true) != false &&
+         abilityScoresAllowed(request.resource.data.ability_scores, campaign.get('ability_score_method', 'manual')));
+    }
+
     // A pokemon's owner must be wild/unowned or a trainer in the same campaign.
     function ownerInCampaign(ownerId, campaignId) {
       return ownerId == null || ownerId == '' || ownerId == 'wild' ||
@@ -79,15 +111,17 @@ service cloud.firestore {
     }
 
     // Trainers collection: created and governed by the campaign DM; the bound player may
-    // only manage their bag, PC boxes and party (PC only while the DM allows box organizing).
+    // only manage their bag, PC boxes and party (PC only while the DM allows box organizing), and their
+    // ability scores while the campaign allows it.
     match /trainers/{trainerId} {
       allow read: if isAuthenticated();
       allow create: if request.resource.data.campaign_id != null && isCampaignDM(request.resource.data.campaign_id);
       allow update: if (resource.data.campaign_id != null && isCampaignDM(resource.data.campaign_id) && unchanged('campaign_id')) ||
                       (isAuthenticated() && resource.data.get('user_id', null) == request.auth.uid &&
-                        onlyChanges(['inventory', 'pc_boxes', 'active_party']) &&
+                        onlyChanges(['inventory', 'pc_boxes', 'active_party', 'ability_scores']) &&
                         (unchanged('pc_boxes') ||
-                         getCampaign(resource.data.campaign_id).data.get('permissions', {}).get('canOrganizeBox', true) != false));
+                         getCampaign(resource.data.campaign_id).data.get('permissions', {}).get('canOrganizeBox', true) != false) &&
+                        playerAbilityScoresOk(getCampaign(resource.data.campaign_id).data));
       allow delete: if resource.data.campaign_id != null && isCampaignDM(resource.data.campaign_id);
     }
 

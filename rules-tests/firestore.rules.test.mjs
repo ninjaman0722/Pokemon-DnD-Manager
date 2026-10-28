@@ -71,6 +71,32 @@ test('trainers: PC box lock is enforced server-side', async () => {
   await assertSucceeds(updateDoc(doc(db('alice'), 'trainers/tAlice'), { inventory: { potion: 2 } }));
 });
 
+test('trainers: players edit ability scores only while the campaign allows it', async () => {
+  const arr = { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 };
+  // Unset setting = allowed, method unset = manual (1-30).
+  await assertSucceeds(updateDoc(doc(db('alice'), 'trainers/tAlice'), { ability_scores: { ...arr, str: 18 } }));
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { ability_scores: { ...arr, str: 31 } }));
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { ability_scores: { ...arr, luck: 20 } }));
+  // Disallowed: the player is blocked, even with a legal array; bag writes still work; the DM still edits.
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'campaigns/c1'), { players_edit_ability_scores: false }));
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { ability_scores: arr }));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'trainers/tAlice'), { inventory: { potion: 3 } }));
+  await assertSucceeds(updateDoc(doc(db('dm'), 'trainers/tAlice'), { ability_scores: { ...arr, str: 20 } }));
+  // A player still writes the bag when the DM's scores are already stored (scores unchanged).
+  await assertSucceeds(updateDoc(doc(db('alice'), 'trainers/tAlice'), { inventory: { potion: 4 } }));
+});
+
+test('trainers: player ability scores follow the campaign method (standard array, point buy)', async () => {
+  const setMethod = (m) => env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'campaigns/c1'), { ability_score_method: m }));
+  await setMethod('standard_array');
+  await assertSucceeds(updateDoc(doc(db('alice'), 'trainers/tAlice'), { ability_scores: { str: 8, dex: 10, con: 12, int: 13, wis: 14, cha: 15 } }));
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { ability_scores: { str: 15, dex: 15, con: 12, int: 13, wis: 14, cha: 8 } }));
+  await setMethod('point_buy');
+  await assertSucceeds(updateDoc(doc(db('alice'), 'trainers/tAlice'), { ability_scores: { str: 15, dex: 15, con: 15, int: 8, wis: 8, cha: 8 } }));
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { ability_scores: { str: 15, dex: 15, con: 15, int: 9, wis: 8, cha: 8 } }));
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { ability_scores: { str: 16, dex: 8, con: 8, int: 8, wis: 8, cha: 8 } }));
+});
+
 test('pokemon: no cross-campaign placement, no re-parenting, no id shadowing', async () => {
   await assertSucceeds(setDoc(doc(db('dm'), 'pokemon_instances/p2'), { id: 'p2', campaign_id: 'c1', owner_id: 'tAlice' }));
   await assertFails(setDoc(doc(db('mallory'), 'pokemon_instances/x1'), { id: 'x1', campaign_id: 'evil', owner_id: 'tAlice' }));
