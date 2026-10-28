@@ -386,3 +386,11 @@ Parked for later; not being built now. The idea, recorded so it isn't lost:
     - **Enforcement:** "DM only" is enforced in firestore.rules. "Open" and "Shop" are enforced by the app plus the activity log. With no backend, the rules can't check prices, so a determined player could cheat through dev tools. The log makes that visible.
     - **Prize money** is paid after trainer battles in every mode.
 
+## Decisions (Kendon, 2026-10-24): battle size, shinies, IVs/EVs
+12. **Battles are free-roaming.** Any number of Pokémon per side, and any Pokémon can target any other. The DM decides range from the physical map. There are no slot positions. Spread moves let the DM untick targets that are out of range (default: all).
+13. **Shinies keep the ×3 catch bonus** on purpose (a deliberate difference; see SHOWDOWN_REFERENCE).
+14. **IVs/EVs: not now.** They may come later as an optional per-campaign setting, default off. Today stats use the app's existing fixed assumption. Nature mints are separate and allowed.
+
+## Brainstorm (Kendon, 2026-10-24): Trainer Skills, not decided
+Sources Kendon listed: class, traits, race (or similar); party-composition boosts (3+ of one type boosts that type; a full Eeveelution team; pairs like Plusle and Minun); a skill tree tied to Pokémon level. All undecided; to be discussed. See the lead's proposed model in the conversation of 2026-10-24.
+
