@@ -111,4 +111,18 @@ describe('useTrainerManager', () => {
     expect(opts).toContainEqual({ value: 'hb-meteor', label: 'Meteor Shower' });
     expect(opts.filter(o => o.value.toLowerCase() === 'rain')).toHaveLength(1);
   });
+
+  // TARGET Decision 19: player trainers start with the campaign's starting money (default ₽3,000, Bulbapedia
+  // "Pokémon Dollar": Gens I-VI); NPCs start at 0.
+  it('gives a new player trainer the campaign starting money, an NPC none', async () => {
+    const { result } = renderHook(() => useTrainerManager('campaign123'));
+    let done: Promise<unknown>;
+    act(() => { done = result.current.handleNewTrainer('default'); });
+    await act(async () => { useDialogStore.getState().close('Red'); await done; });
+    expect((createTrainer as any).mock.calls[0][0].money).toBe(3000);
+
+    act(() => { done = result.current.handleNewTrainer('cat1'); });
+    await act(async () => { useDialogStore.getState().close('Grunt'); await done; });
+    expect((createTrainer as any).mock.calls[1][0].money).toBe(0);
+  });
 });

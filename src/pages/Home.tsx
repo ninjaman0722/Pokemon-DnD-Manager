@@ -16,6 +16,8 @@ import { Select } from '../components/atoms/Select';
 import { ABILITY_SCORE_METHODS, abilityScoreMethodOf, playersMayEditAbilityScores, type AbilityScoreMethod } from '../utils/abilityScores';
 import { PageHeader, SectionHeader } from '../components/molecules/PageHeader';
 import { CopyLinkButton } from '../components/common/CopyLinkButton';
+import { BagMoneySettings } from '../components/organisms/BagMoneySettings';
+import { bagSettingsOf, type BagSettings } from '../utils/bagMoney';
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
@@ -31,6 +33,7 @@ const Home: React.FC = () => {
   const [settingsPermissions, setSettingsPermissions] = useState({ canOrganizeBox: true });
   const [settingsAbilityMethod, setSettingsAbilityMethod] = useState<AbilityScoreMethod>('manual');
   const [settingsPlayersEditScores, setSettingsPlayersEditScores] = useState(true);
+  const [settingsBag, setSettingsBag] = useState<BagSettings>(bagSettingsOf(null));
 
   // Fetch all campaigns
   const { data: allCampaigns, loading } = useFirebaseCollection<Campaign>('campaigns');
@@ -79,8 +82,9 @@ const Home: React.FC = () => {
         name: settingsCampaignName.trim(),
         permissions: settingsPermissions,
         ability_score_method: settingsAbilityMethod,
-        players_edit_ability_scores: settingsPlayersEditScores
-      });
+        players_edit_ability_scores: settingsPlayersEditScores,
+        ...settingsBag
+      } as Partial<Campaign>);
       setSelectedSettingsCampaign(null);
     }
   };
@@ -192,6 +196,7 @@ const Home: React.FC = () => {
                       setSettingsPermissions({ canOrganizeBox: campaign.permissions?.canOrganizeBox !== false });
                       setSettingsAbilityMethod(abilityScoreMethodOf(campaign));
                       setSettingsPlayersEditScores(playersMayEditAbilityScores(campaign));
+                      setSettingsBag(bagSettingsOf(campaign as unknown as Record<string, unknown>));
                     }}
                     title="Campaign Settings"
                     aria-label={`Settings for ${campaign.name}`}
@@ -325,6 +330,11 @@ const Home: React.FC = () => {
                   Allow players to edit their ability scores
                 </label>
               </div>
+            </div>
+
+            <div>
+              <Typography variant="label" className="mb-1 block">Bag & money</Typography>
+              <BagMoneySettings value={settingsBag} onChange={setSettingsBag} />
             </div>
 
             <div className="border-t border-[var(--border-subtle)] pt-4 flex flex-col gap-3">

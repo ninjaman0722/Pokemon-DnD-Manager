@@ -6,6 +6,7 @@ import { displayName, isHomebrewId } from '../utils/slug';
 import type { TrainerCategory, Trainer, PokemonInstance, Campaign } from '../schema';
 import { DEFAULT_TIME_OPTIONS, DEFAULT_WEATHER_OPTIONS } from '../constants/trainer';
 import { showAlert, showConfirm, showPrompt } from '../store/zustand/useDialogStore';
+import { bagSettingsOf, startingMoneyOf } from '../utils/bagMoney';
 import { createTrainerCategory, deleteTrainerCategory, createTrainer, deleteTrainer, updateTrainer, updateCampaign } from '../firebase/db';
 
 export const useTrainerManager = (campaignId: string) => {
@@ -93,6 +94,19 @@ export const useTrainerManager = (campaignId: string) => {
     if (!campaignId) return showAlert("No campaign ID found.", "Error");
     const name = await showPrompt("New Trainer", "Enter new trainer name...");
     if (!name?.trim()) return;
+    // Player trainers start with the campaign's starting money (TARGET Decision 19); NPCs start at 0
+    const isPlayer = displayCategories.find(c => c.id === categoryId)?.isDefault === true;
+    let money = 0;
+    if (isPlayer) {
+      const bag = bagSettingsOf(campaign as unknown as Record<string, unknown>);
+      money = startingMoneyOf(bag);
+      if (bag.starting_money === 'per_trainer') {
+        const typed = await showPrompt('Starting money (₽)', String(money));
+        if (typed === null) return;
+        const n = Number(typed.trim() || money);
+        money = Number.isFinite(n) && n >= 0 ? Math.round(n) : money;
+      }
+    }
     try {
       const newTrainer: Omit<Trainer, 'id'> = {
         name: name.trim(),
@@ -100,7 +114,7 @@ export const useTrainerManager = (campaignId: string) => {
         categoryId,
         campaign_id: campaignId,
         is_dm: false,
-        money: 0,
+        money,
         inventory: {},
         active_party: [],
         pc_boxes: [{ boxID: crypto.randomUUID(), boxName: 'Box 1', pokemon: Array(30).fill(null) }],
