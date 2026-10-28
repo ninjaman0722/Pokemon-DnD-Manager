@@ -25,7 +25,7 @@ import { EditPokemonProfile } from './EditPokemonProfile';
 import { usePokemonStats } from '../../../../hooks/usePokemonStats';
 import { Tabs } from '../../../molecules/Tabs';
 import { displayName } from '../../../../utils/slug';
-import { hpAfterMaxChange } from '../../../../utils/levelUp';
+import { hpAfterMaxChange, levelEditWrite } from '../../../../utils/levelUp';
 import { calcHp } from '../../../../utils/pokemonUtils';
 
 interface EditPokemonModalProps {
@@ -232,8 +232,18 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
     return finalConsumedItems;
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const finalConsumedItems = editConsumedItems();
+    // A level change is a level-up (levelUpWrite: the moves wait for the level-up dialog) or, lowering, a recalculation
+    // (utils/levelUp.ts levelEditWrite). This editor's own HP stays: it already moved by the max HP change.
+    let levelled: Partial<PokemonInstance> = {};
+    if (level !== pokemon.level) {
+      const moves = level > pokemon.level && !learnset.levelUp.length
+        ? ((await fetchPokemonLearnset(pokemon.species_id || pokemon.name, pokemon.campaign_id).catch(() => null)) as any)?.levelUp || []
+        : learnset.levelUp;
+      const { current_hp: _hp, max_hp: _max, ...rest } = levelEditWrite({ ...pokemon, friendship }, level, moves) || {};
+      levelled = rest;
+    }
 
     onSave(pokemon.id, {
       nickname,
@@ -251,6 +261,7 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
       current_hp: Math.min(currentHp, maxHp),
       max_hp: maxHp,
       pokeball,
+      ...levelled,
     }, finalConsumedItems);
     onClose();
   };

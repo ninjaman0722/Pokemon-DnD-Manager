@@ -122,6 +122,28 @@ export function levelUpWrite(pokemon: PokemonInstance, toLevel: number, levelUpM
   return { ...rest, ...experience, pending_level_up: pending };
 }
 
+/**
+ * The DM's plain Level number (Edit Pokémon). Raising goes through levelUpWrite like every level gain (LEVELLING.md):
+ * HP, friendship per level, and the moves of every level passed wait for the level-up dialog. Lowering only
+ * recalculates: max HP for the level, current HP by the max HP change, tracked experience into the level's range; no
+ * move is offered or taken away, and a pending gain above the new level is dropped. Null = the level didn't change.
+ */
+export function levelEditWrite(pokemon: PokemonInstance, toLevel: number, levelUpMoves: { level: number; name: string }[] = []): Partial<PokemonInstance> | null {
+  const from = Number(pokemon.level) || 1;
+  const to = Math.min(100, Math.max(1, Math.floor(Number(toLevel) || from)));
+  if (to === from) return null;
+  if (to > from) return levelUpWrite(pokemon, to, levelUpMoves);
+  const oldMax = Number(pokemon.max_hp) || calcHp(pokemon.base_stats?.hp, from);
+  const max_hp = calcHp(pokemon.base_stats?.hp, to);
+  const out: Partial<PokemonInstance> = { level: to, max_hp, current_hp: hpAfterMaxChange(pokemon.current_hp, oldMax, max_hp) };
+  if (pokemon.experience != null) {
+    const xp = Number(pokemon.experience) || 0;
+    out.experience = Math.min(Math.max(xp, experienceForLevel(pokemon.growth_rate, to)), experienceForLevel(pokemon.growth_rate, to + 1) - 1);
+  }
+  if (pokemon.pending_level_up && Number(pokemon.pending_level_up.to) > to) out.pending_level_up = null;
+  return out;
+}
+
 /** A pending move's choice: skip it, learn it into a free slot ('learn'), or learn it in place of a known move (its id). */
 export type MoveChoice = 'skip' | 'learn' | string;
 

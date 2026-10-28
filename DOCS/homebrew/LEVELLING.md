@@ -10,6 +10,7 @@
 - [x] 6. firestore.rules: players can't raise their own level or XP (`ownerKeepsLevel`; rules test 'levelling: ...', 20/20); players' Rare/EXP Candy use is refused in-app (`isLevelItem`)
 - [x] 7. OUTSIDE.md 2.x marked, TARGET.md Decision 10 updated
 - [x] Live check against the rules emulator (2026-10-28, throwaway campaign, deleted after; screenshots in `DOCS/design/screens/rollout/levelling/`)
+- [x] Leftovers: Edit Pokémon's Level number raises through `levelUpWrite` (moves wait for the dialog); lowering only recalculates (`levelUp.ts levelEditWrite`: max/current HP, experience into the level's range, a pending gain above it dropped, no move offers). A Shedinja made from the level-up dialog joins Nincada's owner's party (Trainer Manager `handleAddEvolvedPokemon`), not the selected trainer's. Not checked in the browser.
 
 ## Settings
 
