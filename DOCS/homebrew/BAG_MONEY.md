@@ -75,3 +75,14 @@ When the DM ends a battle (DMBattlePage End battle) in which every opposing trai
 opens (PrizeMoneyDialog): formula mode prefills base × last level per opponent, summed; the DM can edit the bases, the
 levels, the total and each player's share (an even split in whole ₽ by default). Manual mode is just an amount and the
 split. Paying is one `prize` log entry for all the players. Wild battles and losses pay nothing.
+
+## Trading
+
+With `player_trading` on, a player's Bag tab has "Give to a player" (TradePanel): money and/or one item to another
+player's trainer in the campaign. Both trainers change in one transaction with one `trade` entry (listed on both
+trainers' activity). In approval mode it is sent as a pending request; the DM's Approve applies both sides.
+
+Rules: a campaign player may update another player's trainer (one with a `user_id`, not an NPC) only changing
+`money` / `inventory` / `bag_log_id`, with money not going down, pointing at their own `trade` entry in the same
+transaction; never with trading off, a DM-only bag or the approval queue. Rules can't check per item that quantities
+only went up (no loops over a map); the app only adds, and the entry records the before/after.

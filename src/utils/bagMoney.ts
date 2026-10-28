@@ -319,3 +319,19 @@ export const battlePrizeOf = (session: PrizeSession, pokemon: PrizeMon[], traine
   });
   return { won, opponents, playerTrainerIds: session?.playerTrainerIds || [] };
 };
+
+// ---------------------------------------------------------------------------------------------
+// Player trading (player_trading)
+
+/** The two sides of a gift: money and/or one item from the giver to the receiver. */
+export const tradeDeltas = (money: number, itemId: string, qty: number, item?: BagItem): [BagDelta, BagDelta] => {
+  const give: BagDelta = {};
+  const get: BagDelta = {};
+  if (money > 0) { give.money = -money; get.money = money; }
+  if (itemId && qty > 0) {
+    const snap = plainItem({ ...(item || { id: itemId, name: itemId }), id: itemId, quantity: 1 });
+    give.items = { [itemId]: { qty: -qty, item: snap } };
+    get.items = { [itemId]: { qty, item: snap } };
+  }
+  return [give, get];
+};

@@ -29,6 +29,7 @@ import { useBagWriter, blockedReason } from '../hooks/useBagWriter';
 import { MoneyControl } from '../components/organisms/MoneyControl';
 import { BagLogPanel } from '../components/organisms/BagLogPanel';
 import { ShopView } from '../components/organisms/ShopView';
+import { TradePanel } from '../components/organisms/TradePanel';
 
 import EditPokemonModal from '../components/organisms/modals/EditPokemonModal';
 
@@ -339,6 +340,10 @@ const TrainerBattlePage: React.FC = () => {
                   canEditQuantity={bag.routeFor('edit') !== 'blocked'}
                 />
               </div>
+              {bag.routeFor('trade') !== 'blocked' && (
+                <TradePanel campaignId={campaignId} me={myTrainer as any} actor={bag.actor} asRequest={bag.routeFor('trade') === 'request'}
+                  others={trainers.filter(t => t.id !== myTrainer.id && !!t.user_id).map(t => ({ id: t.id, name: t.name }))} />
+              )}
               <BagLogPanel campaignId={campaignId} trainerId={myTrainer.id} trainerNames={Object.fromEntries(trainers.map(t => [t.id, t.name]))} settings={bag.settings} actor={bag.actor} isDM={false} />
             </div>
           </ErrorBoundary>

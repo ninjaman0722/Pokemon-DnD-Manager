@@ -174,6 +174,19 @@ service cloud.firestore {
                          getCampaign(resource.data.campaign_id).data.get('permissions', {}).get('canOrganizeBox', true) != false) &&
                         playerAbilityScoresOk(getCampaign(resource.data.campaign_id).data) &&
                         (!bagChanged() || (playersWriteBags(getCampaign(resource.data.campaign_id).data) && loggedByMe(resource.data.campaign_id))));
+      // Player trading (campaign player_trading, default on): a campaign player may add money and items to another
+      // player's trainer, only with a 'trade' log entry of their own in the same transaction. Money may only go up;
+      // rules can't check per item that quantities only went up (the app does; the log shows it). Trading off, or a
+      // DM-only bag, or the approval queue: no writes to anyone else's trainer.
+      allow update: if isAuthenticated() &&
+                      resource.data.get('user_id', '') != '' && resource.data.get('user_id', '') != request.auth.uid &&
+                      request.auth.uid in getCampaign(resource.data.campaign_id).data.get('player_ids', []) &&
+                      getCampaign(resource.data.campaign_id).data.get('player_trading', true) != false &&
+                      playersWriteBags(getCampaign(resource.data.campaign_id).data) &&
+                      onlyChanges(['money', 'inventory', 'bag_log_id']) &&
+                      request.resource.data.get('money', 0) >= resource.data.get('money', 0) &&
+                      loggedByMe(resource.data.campaign_id) &&
+                      getAfter(/databases/$(database)/documents/campaigns/$(resource.data.campaign_id)/bag_log/$(request.resource.data.bag_log_id)).data.kind == 'trade';
       allow delete: if resource.data.campaign_id != null && isCampaignDM(resource.data.campaign_id);
     }
 

@@ -72,4 +72,20 @@ describe('bag log writes (one transaction: the bags, then the entry)', () => {
   });
 });
 
+describe('trades: both trainers in one transaction and one entry', () => {
+  it('moves money and items from the giver to the receiver; refuses if the giver lacks them', async () => {
+    const id = await commitBagChange({ campaignId: 'c1', actor: alice, kind: 'trade', changes: [
+      { trainerId: 'tA', delta: { money: -300, items: { potion: { qty: -1, item: potion } } } },
+      { trainerId: 'tB', delta: { money: 300, items: { potion: { qty: 1, item: potion } } } },
+    ] });
+    expect(store.get('trainers/tA')).toMatchObject({ money: 700, inventory: { potion: { quantity: 1 } }, bag_log_id: id });
+    expect(store.get('trainers/tB')).toMatchObject({ money: 350, inventory: { potion: { name: 'Potion', quantity: 1 } }, bag_log_id: id });
+    expect(entry(id).trainer_ids).toEqual(['tA', 'tB']);
+    await expect(commitBagChange({ campaignId: 'c1', actor: alice, kind: 'trade', changes: [
+      { trainerId: 'tA', delta: { money: -5000 } }, { trainerId: 'tB', delta: { money: 5000 } },
+    ] })).rejects.toThrow(/Not enough money/);
+    expect(store.get('trainers/tB').money).toBe(350);
+  });
+});
+
 void firestoreFake;

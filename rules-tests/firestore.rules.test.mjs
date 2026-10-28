@@ -31,10 +31,12 @@ beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
     const s = ctx.firestore();
-    await setDoc(doc(s, 'campaigns/c1'), { name: 'Main', dm_id: 'dm', player_ids: ['alice'], permissions: { canOrganizeBox: true } });
+    await setDoc(doc(s, 'campaigns/c1'), { name: 'Main', dm_id: 'dm', player_ids: ['alice', 'bob'], permissions: { canOrganizeBox: true } });
     await setDoc(doc(s, 'campaigns/evil'), { name: 'Evil', dm_id: 'mallory', player_ids: [] });
     await setDoc(doc(s, 'trainers/tAlice'), { campaign_id: 'c1', user_id: 'alice', money: 0, inventory: {}, pc_boxes: [], active_party: ['p1'] });
     await setDoc(doc(s, 'trainers/tMal'), { campaign_id: 'evil', user_id: 'mallory', money: 0 });
+    await setDoc(doc(s, 'trainers/tBob'), { campaign_id: 'c1', user_id: 'bob', money: 100, inventory: {} });
+    await setDoc(doc(s, 'trainers/tNpc'), { campaign_id: 'c1', money: 0, inventory: {} });
     await setDoc(doc(s, 'pokemon_instances/p1'), { id: 'p1', campaign_id: 'c1', owner_id: 'tAlice', level: 10 });
     await setDoc(doc(s, 'pokemon_instances/w1'), { id: 'w1', campaign_id: 'c1', owner_id: 'wild', level: 5 });
     await setDoc(doc(s, 'sessions/c1'), { id: 'c1', dm_id: 'dm', queued_actions: {}, active_players: [] });
@@ -265,4 +267,28 @@ test('shops: the DM stocks; in Shop mode a player buys from an open shop with th
   await assertFails(updateDoc(doc(db('alice'), 'campaigns/c1/shops/main'), { 'stock.potion': 99 })); // never unlogged
   await setCampaign({ bag_mode: 'open' });
   await assertFails(buy({ 'stock.potion': 3 })); // shops are for Shop mode
+});
+
+test('trading: a player gives money/items to another player with a logged trade; off = no writes to anyone else', async () => {
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'trainers/tAlice'), { money: 500, inventory: { potion: { id: 'potion', quantity: 2 } } }));
+  const trade = (bobFields, entry = {}, aliceFields = { money: 400, inventory: { potion: { id: 'potion', quantity: 1 } } }) => {
+    const d = db('alice');
+    const b = writeBatch(d);
+    const ref = doc(collection(d, 'campaigns/c1/bag_log'));
+    b.set(ref, { campaign_id: 'c1', actor_uid: 'alice', actor_role: 'player', status: 'applied', at: serverTimestamp(), trainer_ids: ['tAlice', 'tBob'], kind: 'trade', ...entry });
+    b.update(doc(d, 'trainers/tAlice'), { ...aliceFields, bag_log_id: ref.id });
+    b.update(doc(d, 'trainers/tBob'), { ...bobFields, bag_log_id: ref.id });
+    return b.commit();
+  };
+  await assertSucceeds(trade({ money: 200, inventory: { potion: { id: 'potion', quantity: 1 } } }));
+  await assertFails(trade({ money: 0 })); // taking money
+  await assertFails(trade({ money: 300, user_id: 'alice' })); // anything but money/bag
+  await assertFails(trade({ money: 300 }, { kind: 'edit' })); // must be logged as a trade
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tBob'), { money: 999 })); // never unlogged
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tNpc'), { money: 5 })); // NPCs aren't players
+  await assertFails(updateDoc(doc(db('mallory'), 'trainers/tBob'), { money: 999 }));
+  await setCampaign({ player_trading: false });
+  await assertFails(trade({ money: 300 }));
+  await setCampaign({ player_trading: true, open_oversight: 'approval' });
+  await assertFails(trade({ money: 300 })); // approval: the trade is a pending request the DM applies
 });
