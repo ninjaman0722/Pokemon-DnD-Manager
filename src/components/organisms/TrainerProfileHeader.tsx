@@ -5,6 +5,8 @@ import { Input } from '../atoms/Input';
 import { Select } from '../atoms/Select';
 import { NumberInput } from '../atoms/NumberInput';
 import { Tag } from '../atoms/Tag';
+import { Checkbox } from '../atoms/Checkbox';
+import { isPlayerTrainer } from '../../utils/trainerRole';
 import { Typography } from '../atoms/Typography';
 import type { Trainer } from '../../schema';
 
@@ -19,6 +21,8 @@ interface TrainerProfileHeaderProps {
   setRosterView: (view: 'ROSTER' | 'BOX' | 'BAG') => void;
   /** uids of the players who joined the campaign. */
   playerIds?: string[];
+  /** NPC trainers: keep the team's damage after a battle instead of healing (TARGET Decision 15). */
+  onKeepDamageChange?: (keep: boolean) => void;
 }
 
 export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
@@ -30,7 +34,8 @@ export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
   handleSaveProfile,
   rosterView,
   setRosterView,
-  playerIds = []
+  playerIds = [],
+  onKeepDamageChange
 }) => {
   const party = (selectedTrainer.active_party || []).filter(Boolean).length;
   const boxed = (selectedTrainer.pc_boxes || []).reduce((n, b) => n + (b.pokemon || []).filter(Boolean).length, 0);
@@ -115,6 +120,17 @@ export const TrainerProfileHeader: React.FC<TrainerProfileHeaderProps> = ({
               <Tag>{selectedTrainer.role || 'No Role'}</Tag>
               <Tag className="tabular-nums">₽ {selectedTrainer.money?.toLocaleString() || 0}</Tag>
             </div>
+            {/* NPC teams heal after a battle unless the DM ticks this (a rival in a gauntlet) */}
+            {onKeepDamageChange && !isPlayerTrainer(selectedTrainer) && (
+              <label className="flex items-center gap-1 mt-1 text-meta text-[var(--text-subtle)] cursor-pointer w-fit">
+                <Checkbox
+                  aria-label="Keep damage after battle"
+                  checked={!!selectedTrainer.keep_damage_after_battle}
+                  onChange={(e) => onKeepDamageChange(e.target.checked)}
+                />
+                Keep damage after battle
+              </label>
+            )}
           </div>
           <Button variant="action" size="sm" className="shrink-0" onClick={() => setIsEditingProfile(true)}>
             <Edit3 size={16} /> Edit Profile

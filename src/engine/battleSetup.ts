@@ -13,6 +13,8 @@ import type { PokemonInstance, Trainer } from '../schema';
 import { formatChance, rollFor, rollName, rollLabel, type RollChoice } from './rolls';
 import { friendshipAfter } from '../utils/friendship';
 import { ppWithUps } from '../utils/ppUps';
+import { restUpdates } from '../utils/rest';
+import { isPlayerTrainer } from '../utils/trainerRole';
 
 /** A Pokémon as it sits in a battle: instance data plus side, owner name and resolved move/ability data. */
 export interface BattleCombatant extends PokemonInstance {
@@ -257,6 +259,24 @@ export function launchResetUpdates(pkmn: Record<string, any>): Record<string, an
   const mimicked = pkmn.battle_state?.mimicked;
   if (mimicked) updates.moves_details = unmimic(updates.moves_details || pkmn.moves_details, mimicked);
   if (pkmn.battle_state) updates.battle_state = null;
+  return updates;
+}
+
+/**
+ * At battle end: NPC teams come back fully healed (HP, status, PP; fainted ones revived) and clean of the battle's
+ * leftovers, unless their trainer keeps damage after battle (TARGET Decision 15). Players' Pokémon keep their state
+ * (PP carries over, eaten Berries stay eaten), and wild opponents live only in the session. Returns updates by id.
+ */
+export function battleEndUpdates(session: any, pokemon: PokemonInstance[], trainers: Trainer[]): Record<string, Record<string, any>> {
+  const ids = new Set<string>([...(session?.playerTeamIds || []), ...(session?.opponentTeamIds || [])]);
+  const updates: Record<string, Record<string, any>> = {};
+  for (const p of pokemon) {
+    if (!ids.has(p.id)) continue;
+    const owner = trainers.find(t => t.id === p.owner_id);
+    if (!owner || isPlayerTrainer(owner) || (owner as any).keep_damage_after_battle) continue;
+    const reset = launchResetUpdates(p) || {};
+    updates[p.id] = { ...reset, ...restUpdates({ ...p, ...reset } as PokemonInstance, 'full') };
+  }
   return updates;
 }
 

@@ -102,4 +102,19 @@ describe('TrainerProfileHeader', () => {
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
     expect(setIsEditingProfile).toHaveBeenCalledWith(false);
   });
+
+  it("offers 'Keep damage after battle' on NPC trainers only, and saves the tick (TARGET Decision 15)", () => {
+    const onKeep = vi.fn();
+    const props = { isEditingProfile: false, setIsEditingProfile: vi.fn(), editForm: mockEditForm, setEditForm: vi.fn(), handleSaveProfile: vi.fn(), rosterView: 'ROSTER' as const, setRosterView: vi.fn(), onKeepDamageChange: onKeep };
+    const npc = { ...mockTrainer, user_id: undefined, keep_damage_after_battle: true } as Trainer;
+    const { unmount } = render(<TrainerProfileHeader selectedTrainer={npc} {...props} />);
+    const box = screen.getByRole('checkbox', { name: 'Keep damage after battle' }) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    fireEvent.click(box);
+    expect(onKeep).toHaveBeenCalledWith(false);
+    unmount();
+    // Misty is linked to a player account: players keep their state anyway, so no toggle
+    render(<TrainerProfileHeader selectedTrainer={mockTrainer} {...props} />);
+    expect(screen.queryByRole('checkbox', { name: 'Keep damage after battle' })).toBeNull();
+  });
 });

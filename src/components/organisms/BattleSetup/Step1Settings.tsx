@@ -14,6 +14,7 @@ import { displayName, isHomebrewId } from '../../../utils/slug';
 import { useDynamicList } from '../../../hooks/useDynamicList';
 import { Select } from '../../atoms/Select';
 import { NumberInput } from '../../atoms/NumberInput';
+import { isPlayerTrainer } from '../../../utils/trainerRole';
 
 interface Step1SettingsProps {
   battleType: string;
@@ -70,8 +71,8 @@ const Step1Settings: React.FC<Step1SettingsProps> = ({
   // official one is stored the way moves set it ('Light Screen'), a homebrew one by its id.
   const allSideConditions = useDynamicList('side_condition', campaignId).map(id => (isHomebrewId(id) ? id : displayName(id)));
 
-  const partyMembers = trainers.filter(t => t.categoryId === 'default' || (t.role ?? '').toLowerCase().includes('player'));
-  const npcTrainers = trainers.filter(t => t.categoryId !== 'default' && !(t.role ?? '').toLowerCase().includes('player'));
+  const partyMembers = trainers.filter(isPlayerTrainer);
+  const npcTrainers = trainers.filter(t => !isPlayerTrainer(t));
 
   const handleFieldSettingChange = (e: React.ChangeEvent<HTMLSelectElement | HTMLInputElement>) => {
     const { name, value, type } = e.target;

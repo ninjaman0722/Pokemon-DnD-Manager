@@ -29,13 +29,13 @@ import { useCombatLog } from '../hooks/useCombatLog';
 import { useBattleDiscovery } from '../hooks/useBattleDiscovery';
 import { useTargeting } from '../hooks/useTargeting';
 import { useCustomAbilities } from '../hooks/useCustomAbilities';
-import { showAlert, showPrompt } from '../store/zustand/useDialogStore';
+import { showAlert, showConfirm, showPrompt } from '../store/zustand/useDialogStore';
 import { Sprite } from '../components/atoms/PokemonSprite';
 import { fetchMoveData } from '../utils/pokeApi/moves';
 import { fetchFormData } from '../utils/pokeApi/forms';
 import { transformationOption } from '../engine/transformations';
 import { buildTurnOrder } from '../engine/turnOrder';
-import { allocatedHits, benchCanReplace, buildCombatants, getTargetOptions, hitCountChoices, movesToLoad, passedState, resolveReplacement, SINGLE_TARGET_TYPES, turnUpdates } from '../engine/battleSetup';
+import { allocatedHits, benchCanReplace, buildCombatants, getTargetOptions, hitCountChoices, movesToLoad, passedState, resolveReplacement, SINGLE_TARGET_TYPES, turnUpdates, battleEndUpdates } from '../engine/battleSetup';
 import { resolveReplacementEntries } from '../engine/TurnResolver';
 import { HitAllocator } from '../components/molecules/HitAllocator';
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
@@ -509,6 +509,21 @@ export default function DMBattlePage() {
     addLog([sentOut, ...entryLogs]);
   };
 
+  // Ending the battle: NPC teams heal unless their trainer keeps damage (TARGET Decision 15); players keep their state
+  const handleEndBattle = async () => {
+    if (!roomId) return;
+    const healed = battleEndUpdates(session, allPokemon, trainers);
+    const count = Object.keys(healed).length;
+    const ok = await showConfirm(
+      count ? `End the battle? ${count} NPC Pokémon will be fully healed. Players' Pokémon keep their HP, status and PP.` : "End the battle? Players' Pokémon keep their HP, status and PP.",
+      { title: 'End battle', confirmText: 'End battle' },
+    );
+    if (!ok) return;
+    for (const [id, fields] of Object.entries(healed)) await updatePokemon(id, fields as Partial<PokemonInstance>);
+    await updateSession(roomId, { combat_active: false });
+    navigate(`/dm/manager?campaignId=${session?.campaign_id || roomId}`);
+  };
+
   const activeTimelineList = turnOrderList;
 
   // The page fills the window under the 65px campaign nav, so only the battlefield and log scroll (the whole page used to scroll too).
@@ -530,6 +545,7 @@ export default function DMBattlePage() {
             {Object.keys(session?.queued_actions || {}).length}/{activeCombatants.length}
           </Typography>
         </Button>
+        <Button variant="ghost" onClick={handleEndBattle}>End battle</Button>
       </div>
 
       {/* Below lg the combat log sits under the battlefield instead of squeezing it to a sliver. */}

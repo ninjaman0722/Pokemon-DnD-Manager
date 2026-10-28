@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { updateSession } from '../../firebase/db';
+import { updateSession, updatePokemon } from '../../firebase/db';
 import { describe, it, expect, vi } from 'vitest';
 import DMBattlePage from '../DMBattlePage';
 import { useDialogStore } from '../../store/zustand/useDialogStore';
@@ -191,5 +191,17 @@ describe('DMBattlePage Integration', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Clear' })); });
     expect(updateSession).toHaveBeenCalledWith('room123', { action_log: [] });
     expect(screen.queryByText('Battle initiated')).toBeNull();
+  });
+  it('End battle heals the NPC teams (TARGET Decision 15), leaves wild ones and closes the session', async () => {
+    vi.mocked(updateSession).mockClear();
+    vi.mocked(updatePokemon).mockClear();
+    render(<DMBattlePage />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'End battle' })); });
+    expect(useDialogStore.getState().dialog?.message).toContain('1 NPC Pokémon will be fully healed');
+    await act(async () => { useDialogStore.getState().close(true); });
+    // Ash's trainer here has no player category or account, so it counts as an NPC; the wild Pokémon have no trainer
+    expect(updatePokemon).toHaveBeenCalledWith('p1', expect.objectContaining({ current_hp: 40, status_conditions: [] }));
+    expect(vi.mocked(updatePokemon).mock.calls.map(c => c[0])).toEqual(['p1']);
+    expect(updateSession).toHaveBeenCalledWith('room123', { combat_active: false });
   });
 });

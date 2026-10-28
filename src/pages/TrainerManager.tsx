@@ -419,6 +419,7 @@ const TrainerManager: React.FC = () => {
                 rosterView={rosterView}
                 setRosterView={setRosterView}
                 playerIds={campaign?.player_ids || []}
+                onKeepDamageChange={(keep) => updateTrainer(selectedTrainer.id, { keep_damage_after_battle: keep })}
               />
 
               <div className="p-4 sm:p-5">

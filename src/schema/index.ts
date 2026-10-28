@@ -150,6 +150,8 @@ const TrainerSchema = z.object({
   discovered: z.record(z.string(), z.boolean()).optional(),
   /** Str/Dex/Con/Int/Wis/Cha; players write it only while the campaign allows (firestore.rules) */
   ability_scores: AbilityScoresSchema.optional(),
+  /** NPC only: the team keeps its damage after a battle instead of healing (TARGET Decision 15; engine/battleSetup battleEndUpdates) */
+  keep_damage_after_battle: z.boolean().optional(),
 });
 
 const CampaignSchema = z.object({
