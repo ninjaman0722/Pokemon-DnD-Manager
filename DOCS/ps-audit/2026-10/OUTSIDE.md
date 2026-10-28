@@ -72,11 +72,14 @@ Not covered in depth: the player-side permission paths (what `firestore.rules` l
 - [wrong] [low] **Shedinja's HP isn't fixed at 1.** `calcHp(1, L)` gives `floor(33L/100)+L+10` (36 at L20).
   - games: Shedinja's max HP is always 1 (Bulbapedia "Stat" HP formula note). PokéAPI base HP is 1 (`/pokemon/shedinja`).
   - fix: in `calcHp`, return 1 when the base HP is 1.
+  - FIXED f343089: calcHp returns 1 for base HP 1 (Bulbapedia "HP"; PS data/pokedex.ts shedinja maxHP: 1).
 - [wrong] [low] **On a level change or evolution, current HP scales by the ratio** (`EditPokemonModal/index.tsx:214-219`, `EvolutionWizardModal.tsx:74`). In-battle form changes keep the damage taken instead (`formChange.ts:91-94`), so the two paths disagree.
   - games: on a level-up the current HP rises by the same amount as the max HP, so the damage taken is kept (Bulbapedia "Level"; the exact sentence wasn't re-found in this fetch, so verify before fixing).
   - fix: use `newMax - (oldMax - current)` everywhere, through one helper shared with formChange.
+  - FIXED 806a83b: one helper (utils/levelUp.ts hpAfterMaxChange) for levelUpTo, the Evolve wizard and the summary's level input: current HP moves by the max HP change (Bulbapedia "Rare Candy": a fainted Pokémon gets HP "equal to the amount its maximum HP increased"; PS sim/pokemon.ts max HP change).
 - [ux] [low] **Mints overwrite `nature`** (`pokemonUtils.ts:137-146`). The games keep the original nature and change only the stat nature. This doesn't matter in battle, but the original nature is lost from the sheet.
   - fix: optional `stat_nature` field, or accept the change and record it as deliberate.
+  - FIXED f2d3ba1: mints set `stat_nature`; stats (sheet, detail panel, DamageCalculator, Tyrogue's check) read statNatureOf, the nature stays and is shown with "<X> Mint" (Bulbapedia "Mint"). Toxel still reads the real nature.
 
 ## 2. Experience and levelling
 
@@ -89,9 +92,11 @@ Not covered in depth: the player-side permission paths (what `firestore.rules` l
   - games: +1 level, plus friendship (PokéAPI rare-candy "Causes a level-up and raises happiness"). EXP Candy gives a fixed amount of EXP (Bulbapedia "Exp. Candy").
   - fix: give Rare Candy a `level_up` bag rule that goes through the same level-up flow. Refuse items with no handler instead of spending them.
   - FIXED fa60240: Rare Candy runs the shared level-up step utils/levelUp.ts levelUpTo (level, max HP, new level-up moves; Evolve re-checks), which XP and milestone levelling will reuse. EXP Candy is refused and kept until the XP system exists. Friendship gain not added (amounts not verified).
+  - Friendship gain added 627c76e (Rare Candy counts as a vitamin, Gen 9 table).
 - [missing] [med] **No level-up flow.** A level change doesn't offer the new level-up moves, doesn't check evolution, and doesn't change friendship (EditPokemonModal only rescales HP, `:208-222`). The Evolve button appears only once the conditions are met (`EditPokemonProfile.tsx:171`).
   - games: on each level gained, the game offers that level's moves (with forget-a-move at 4), then checks the level-up evolutions; levelling up also raises friendship (Bulbapedia "Level", "Friendship". The per-band amounts weren't re-fetched; take them from the Friendship page when building this).
   - fix: a `levelUp(p, toLevel)` helper used by XP, Rare Candy and the DM input. It returns the moves learned at levels in (old, new], whether an evolution is now available, and the friendship delta. The summary then walks the DM through them.
+  - PARTLY 627c76e: levelUpTo also raises friendship per level (Gen 9 table). The DM's Level input still doesn't offer moves; XP is not built (Kendon).
 - [missing] [low] **Exp. Share, Lucky Egg and affection have no effect.** They exist only as items (PokéAPI `exp-share`, `lucky-egg`, category `training`). This depends on 2.1.
 
 ## 3. Move learning
@@ -108,6 +113,7 @@ Not covered in depth: the player-side permission paths (what `firestore.rules` l
   - FIXED 7bb7695: the bag TM checks the machine learnset (utils/itemUse.ts) and is kept on "can't learn".
 - [wrong] [low] **The TM list is hardcoded and doesn't match PokéAPI item ids.** `constants/tms.ts:1` is a hand list of moves turned into synthetic `tm-<move>` items (`hooks/useInventory.ts:55,120-131`). PokéAPI's real ids (`tm01`, category `all-machines`) are filtered out of the item list (`utils/pokeApi/items.ts:12`).
   - fix (data rule): build the TM list from PokéAPI `/machine` for one version group, or record the synthetic list as deliberate.
+  - LEFT (Oct 27): not simple. The bag stores synthetic `tm-<move>` ids; moving to PokéAPI `tmNN` items needs a per-game `/machine` map (TM numbers differ per game), a bag migration and the TM tab rewritten. Needs Kendon's call on which game's TM numbering to use.
 - [wrong] [med] **PP doesn't persist between battles, and the rest restores a field nothing reads.** Probe: a Pokémon saved with `moves_details.tackle.pp = 30` comes back at 35 in the next `buildCombatants`. `moves_details` is rebuilt from the page's freshly loaded move cache unless Transform or Mimic replaced it (`engine/battleSetup.ts:126-130`). `restUpdates` writes `current_pp` (`utils/rest.ts:13`), but the engine reads `pp` (`engine/turn/movePreparation.ts:37`). `PokemonDetailPanel.tsx:125` displays that never-written `current_pp`.
   - games: PP persists until restored (Pokémon Center, Ether, Leppa).
   - fix: in `buildCombatants`, lay the stored `moves_details[m].pp` over the loaded data. Make `restUpdates` write `pp = max_pp`.
@@ -116,8 +122,10 @@ Not covered in depth: the player-side permission paths (what `firestore.rules` l
 - [missing] [low] **No PP Up / PP Max.** There's no per-move PP-up count; `max_pp` is PokéAPI's base PP (`utils/pokeApi/moves.ts:54-55`). Probe: PP Up is used up for nothing, and PP Max *fully heals HP*, because the name contains "max" (`pokemonUtils.ts:99-101`; see 6.1).
   - games: each PP Up adds 20% of base PP, up to 3 (+60%) (PokéAPI pp-up / pp-max effect text).
   - fix: a `pp_ups` count per move slot; `max_pp = base + floor(base/5) * ups`.
+  - FIXED d9addff: `pp_ups` per move (0-3), max PP = base + floor(base/5) per PP Up (Bulbapedia "PP Up"), not on Sketch / Revival Blessing; buildCombatants raises the loaded max; the bag asks for the move (Ether too).
 - [missing] [low] **Learnset selection skips newer version groups and keeps one entry per move.** `VERSION_PRIORITY` lacks legends-arceus, brilliant-diamond-shining-pearl, the-teal-mask, the-indigo-disk and legends-za (`pokemon.ts:362-368`). `find` keeps only the first detail of a move in that version, so a move learnt both "on evolution" (level 0) and at level N shows once (`:402`).
   - fix: add the missing groups; collect every level-up detail.
+  - FIXED 07000be: every level-up detail in the chosen game is kept; `black-2-white-2` (was misspelt) and BDSP added. Legends: Arceus / Z-A and Let's Go left out on purpose (different move systems).
 - [wrong] [med] **Campaign bans aren't applied to learning moves, equipping or using items, or evolving.** `banOf` / `blacklist` is read only by AddPokemonModal (`AddPokemonModal.tsx:303-304`), Compendium and the compare tab. `PokemonMovesTab`, the bag and `EvolutionWizardModal` never check it.
   - TARGET.md Decisions: "Bans stop picking and learning only."
   - fix: filter learnable moves (and disable held/bag picks) with `banOf(campaign.blacklist, kind, id)?.teamBlocked`. Decide whether evolving into a team-banned species counts as "picking".
@@ -196,11 +204,14 @@ Findings:
   - PARTLY 2e459b4: Toxel by nature and Tyrogue by Attack vs Defense are checked; chance splits (Wurmple, Dudunsparce, Maushold) show the exact % for the table to roll and the DM ticks the result. Alcremie still lands on the default form.
 - [wrong] [low] **Nincada → Shedinja replaces Nincada.** It should add a Shedinja: in the games, Nincada becomes Ninjask, and a Shedinja "appears unsought in a Poké Ball after a Nincada evolves" (Bulbapedia "Shedinja", Sapphire Pokédex entry; PokéAPI trigger `shed`). The free-slot and spare-Poké-Ball requirement wasn't re-verified.
   - fix: when Nincada evolves into Ninjask, offer "also create a Shedinja" (it uses up one Poké Ball).
+  - FIXED f343089: the shed option is never offered; the DM's Nincada → Ninjask also creates a Shedinja in the party (free party slot + a regular Poké Ball in the bag, which is spent; same level, nature, shininess, OT, pre-evolution moves). Source: Bulbapedia "Shedinja (Pokémon)". Players' evolves can't create it (only the DM creates pokemon_instances), and the wizard says so.
 - [wrong] [low] **Item evolutions spend the item whether or not it can evolve anything.** A bag item with category `evolution` is always taken off the bag and appended to `used_items` (`pokemonUtils.ts:181-186`; probe: a Moon Stone on Pikachu is used up). `used_items` is never cleared after evolving.
   - games: a stone that can't evolve the target "won't have any effect" and isn't used up; using a stone evolves at once.
   - fix: use the stone from the Evolve wizard (pick the stone row, take it from the bag on confirm) instead of through `used_items`.
+  - FIXED 9acfd59: a stone with no evolution row for the Pokémon has no effect and is kept; one that can points to Evolve, where a stone in the bag meets the requirement and is spent only on Evolve; a needed held item is used up on evolving (Bulbapedia "Methods of Evolution").
 - [missing] [low] **No move offered on evolution.** Moves at PokéAPI level 0 / "evolution" aren't offered when evolving (`EvolutionWizardModal.tsx:55-75` keeps the moveset), and the wizard shows no level-up moves for the new species.
   - fix: after evolving, open the move picker on the new species' level-0 and current-level moves.
+  - FIXED ee67e22: the wizard lists and offers Evolution moves (PokéAPI level 0) and the current level's moves through offerMoves (Bulbapedia "Evolution").
 
 ## 5. Catching (the deliberate d20 DC system)
 
@@ -251,6 +262,7 @@ Findings:
   - FIXED f6cb037: healing/revive lists come from the item rules, so Revive is offered on a fainted Pokémon.
 - [ux] [low] **Pokémon Center / rest heals every Pokémon in the campaign**, every trainer and NPC included (`TrainerManager.tsx:100-104` loops `pokemonInstances`). Long Rest and Pokémon Center are the same `'full'` rest. "Long Rest / Short Rest" are D&D terms; the homebrew naming decision covers only homebrew tabs, so this is for Kendon to decide.
   - fix: scope to the selected trainer (or the party), and drop the duplicate.
+  - LEFT (Oct 27): the buttons say "(All Pokémon)" and "all Pokémon in the campaign", so this is a scope choice, not a slip: selected trainer only, every player trainer, or all. Kendon to pick (with the Long/Short Rest naming).
 
 ## 7. Friendship, affection and held items after battle
 
@@ -263,6 +275,7 @@ Findings:
 - [missing] [med] **Friendship never changes and ignores the species base.** There's no gain on level-up, vitamins or walking, and no loss on fainting. Creation always uses 70, while PokéAPI `pokemon-species.base_happiness` varies (Mewtwo 0; Gen 8+ default 50). Friendship evolutions (Pichu 220; Eevee, Golbat, Chansey and others 160) depend entirely on the DM typing a number.
   - games: Bulbapedia "Friendship" (levelling up, vitamins and walking raise it; fainting lowers it; the Friend Ball and Soothe Bell modify it). Take the exact amounts from that page's per-generation tables when building this.
   - fix: `friendship` = `base_happiness` at creation. Apply the friendship delta in the level-up helper (2.3) and in bag items (vitamins / Rare Candy +, bitter herbs −). Show "friendship ≥ N" progress in the Evolve wizard.
+  - FIXED 627c76e: utils/friendship.ts, Gen 9 table (Bulbapedia "Friendship" §Generation IX): level up, Rare Candy / vitamins (incl. PP Up/Max), feathers, friendship Berries, herbal medicines, fainting (-1). Creation uses PokéAPI base_happiness. Not modelled: fainting to a foe 30+ levels higher, walking, Soothe Bell / Luxury Ball, battle items.
 - [missing] [low] **Affection is absent** (Gen 6-7 only; Gen 8+ removed it), so the `min_affection` rows are dropped. The current Sylveon row uses friendship. Acceptable; no fix needed beyond 4.1's display.
   - [cross-ref] BATTLE.md: Return / Frustration (PS basePowerCallback reads happiness) have nothing to read in `src/engine`.
 
@@ -281,10 +294,13 @@ Findings:
 
 - [missing] [med] **There's no encounter generator, and the campaign's spawn data isn't used.** `spawnRarities` and `biomeOverrides` (`schema/index.ts:150-151`) are written from the Compendium (`Compendium.tsx:240-246,281-286`) and only displayed (`CompendiumDetailDrawer.tsx:346`). Nothing rolls an encounter from them, and there are no level ranges. PokéAPI's own encounter data (`/pokemon/{id}/encounters`: location area, min / max level, chance) is unused. `habitat` comes from the deprecated Gen-3 species field (`evolution.ts:100`).
   - fix: a "Generate encounter" step in BattleSetup. The DM picks a biome and a level range; the app lists the non-wild-banned species weighted by rarity and asks the table to roll (`rollFor` choices with exact %).
+  - LEFT (Oct 27): needs design (biomes, level ranges, the roll prompt) and Kendon's input.
 - [wrong] [med] **A wild Pokémon's random moveset isn't its game moveset.** It is a shuffle of every level-up move at or below its level, across *all* version groups (`pokemon.ts:278-284`, `AddPokemonModal.tsx:214-228`).
   - games: a wild Pokémon knows the last four level-up moves it could have learned by its level (Bulbapedia "Wild Pokémon" / move learning).
   - fix: use the same single version group as `fetchPokemonLearnset` and take the last four distinct moves by level.
+  - FIXED 04980ea: the last four distinct level-up moves at or below its level in one game's learnset (Bulbapedia "Wild Pokémon").
 - [wrong] [low] **Random shiny is 1%, not 1/4096** (`AddPokemonModal.tsx:199`, `pokemon.ts:230,337`). Creation randomness is allowed and the DM has Yes / No; record the house rate or use 1/4096 (Gen VI+, Bulbapedia "Shiny Pokémon").
+  - LEFT (Oct 27): a house-rate choice for Kendon (keep 1% and record it, or use 1/4096).
 
 ## 10. Shops and economy
 
