@@ -1,7 +1,7 @@
 // One use of a move (executeMoveAction, PS sim/battle-actions.ts runMove / useMove): the shared state and helpers its
 // phases use. The phases: movePreparation, moveSetup, hitSteps, moveDamage, afterHit, afterMove.
 import { benchCanReplace } from '../battleSetup';
-import { rollFor } from '../rolls';
+import { rollFor, rollName } from '../rolls';
 import { abilityLabel, isCombatantLevitating, checkDynamicProperty, resolveCustomAbilityLog } from '../CombatantProperties';
 import { typeMultiplierIgnoringImmunity } from '../damageModifiers';
 import { pivotPasses } from '../rules/ruleHelpers';
@@ -148,8 +148,8 @@ export function createMoveRun(
       nextLogs.push(`❌ But there was no teammate to drag out!`);
       return false;
     }
-    const pick = rollFor(`forcedSwitch_${victim.id}`, `Which Pokémon is dragged in to replace ${victimName}?`, {
-      choices: benchedAllies.map(c => ({ value: c.id, label: c.name || c.species_id }))
+    const pick = rollFor(`forcedSwitch_${victim.id}`, `Which Pokémon is dragged in to replace ${rollName(victim)}?`, {
+      choices: benchedAllies.map(c => ({ value: c.id, label: rollName(c) }))
     }, dmOverrides);
     const randomAlly = benchedAllies.find(c => c.id === pick) || benchedAllies[0];
     replaceInSlot(nextActiveIds, victim.id, randomAlly.id);

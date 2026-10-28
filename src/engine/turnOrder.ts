@@ -1,6 +1,6 @@
 import { getEffectiveStat } from './DamageCalculator';
 import { checkDynamicProperty, getPassiveActionParameters } from './CombatantProperties';
-import { rollFor } from './rolls';
+import { rollFor, rollName } from './rolls';
 import { checkFieldProperty } from './turn/TurnShared';
 import { engineContextOf, statusMatches } from './rules/ruleHelpers';
 
@@ -55,7 +55,7 @@ export function getFractionalPriority(c: any, move: any, state: any, answers?: R
     const consume = p.parameters?.consume === true;
     if (consume && berryBlocked(c, state)) return;
     const chance = Number(p.parameters?.chance) || 100;
-    const label = `${p.sourceName}: ${c.name || c.species_id} moves first in its priority bracket?`;
+    const label = `${p.sourceName}: ${rollName(c)} moves first in its priority bracket?`;
     if (!rollFor(`movesFirst_${c.id}${i > 0 ? `_${i + 1}` : ''}`, label, { chance, assume: false }, answers)) return;
     result = { value: 0.1, by: p.sourceName, consumesItem: consume && p.source === 'item' };
   });

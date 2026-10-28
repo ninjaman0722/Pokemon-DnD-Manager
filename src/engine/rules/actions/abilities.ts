@@ -17,7 +17,7 @@ import { TypeEffectiveness, getTypeMultiplier } from '../../TypeDictionary';
 import { abilityLabel, checkDynamicProperty, formatAbilityName, hasAbilityShield } from '../../CombatantProperties';
 import { evaluateFormula, hpAmount } from '../formula';
 import { hasStatus, moveHasFlag } from '../ruleHelpers';
-import { rollFor } from '../../rolls';
+import { rollFor, rollName, rollLabel } from '../../rolls';
 import { statusDamageModifier, transformInto } from './shared';
 
 /** PS forewarn.onStart: the power it ranks OHKO moves, the counter group (Counter, Metal Burst, Mirror Coat) and
@@ -139,8 +139,8 @@ export const ABILITIES_ACTIONS: Record<string, ActionHandler> = {
       if (resolved && copyable(resolved)) candidates = [resolved];
     }
     if (candidates.length === 0) return;
-    const pick = rollFor(`copyAbility_${user.id}`, `Which ability does ${userName} copy?`, {
-      choices: candidates.map((c: any) => ({ value: c.id, label: `${nameOf(c)} (${formatAbilityName(c.ability_id)})` }))
+    const pick = rollFor(`copyAbility_${user.id}`, `Which ability does ${rollName(user)} copy?`, {
+      choices: candidates.map((c: any) => ({ value: c.id, label: `${rollName(c)} (${formatAbilityName(c.ability_id)})` }))
     }, context.dmOverrides);
     const source = candidates.find((c: any) => c.id === pick) || candidates[0];
     user.original_ability_id = user.ability_id || 'none';
@@ -187,7 +187,7 @@ export const ABILITIES_ACTIONS: Record<string, ActionHandler> = {
         // move (damageTaken 2 / 3); this.sample -> the table picks
         const lastType = norm(source?.moves_details?.[source?.last_move_used]?.type);
         const options = lastType ? Object.keys(TypeEffectiveness).filter(x => !(t.types || []).some((y: string) => norm(y) === x) && getTypeMultiplier(lastType, [x]) < 1) : [];
-        const pick = options.length ? rollFor(`conversion2_${t.id}`, `${nameOf(t)}'s Conversion 2: which type?`, { choices: options.map(x => ({ value: x, label: x })) }, context.dmOverrides) : null;
+        const pick = options.length ? rollFor(`conversion2_${t.id}`, `${rollName(t)}'s Conversion 2: which type?`, { choices: options.map(x => ({ value: x, label: rollLabel(x) })) }, context.dmOverrides) : null;
         types = pick ? [String(pick)] : [];
       }
       else types = idList(params.types).map(x => x.trim().toLowerCase()).filter(Boolean);
@@ -260,7 +260,7 @@ export const ABILITIES_ACTIONS: Record<string, ActionHandler> = {
     const best = Math.max(1, ...warn.map(w => w.bp));
     const choices = warn.filter(w => w.bp === best && w.bp > 1).map(w => ({ value: w.label, label: w.label }));
     if (!choices.length) return;
-    const pick = String(rollFor(`forewarn_${user.id}`, `${nameOf(user)}'s Forewarn: which move does it reveal?`, { choices }, context.dmOverrides));
+    const pick = String(rollFor(`forewarn_${user.id}`, `${rollName(user)}'s Forewarn: which move does it reveal?`, { choices }, context.dmOverrides));
     result.badges.push(fillLog(params.log_text || '🔮 [name] was alerted to [move]!', { '[name]': nameOf(user), '[move]': pick }));
   },
 

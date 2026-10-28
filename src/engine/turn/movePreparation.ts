@@ -1,7 +1,7 @@
 // executeMoveAction, before the move hits (PS sim/battle-actions.ts runMove up to useMove).
 import { runRules } from '../rules/RuleEvaluator';
 import { weatherBlocksMove } from '../DamageCalculator';
-import { rollFor } from '../rolls';
+import { rollFor, rollName, rollLabel } from '../rolls';
 import { abilityLabel, holderRules, getMovePassiveParams, lockingStatus, doesCombatantBlockExplosions, formatAbilityName, checkDynamicProperty, resolveCustomAbilityLog, getPassiveActionParameters, getHolderPassives, getModifiedMoveType } from '../CombatantProperties';
 import { partyStrikers } from '../battleSetup';
 import { moveHasFlag, statusId, hasStatus, statusMatches, moveSlug, logName } from '../rules/ruleHelpers';
@@ -111,8 +111,8 @@ export function runCallingMove(run: MoveRun): boolean {
         !callsAnother(m, actor.moves_details[m]) && !excluded.some(f => moveHasFlag({ ...actor.moves_details[m], name: m }, f)));
     }
     if (options.length === 0) return fail();
-    const called = String(rollFor(`calledMove_${actor.id}`, `Roll for the move ${actorLogName}'s ${logName(moveName)} uses`,
-      { choices: options.map(m => ({ value: m, label: logName(m) })) }, dmOverrides));
+    const called = String(rollFor(`calledMove_${actor.id}`, `Roll for the move ${rollName(actor)}'s ${rollLabel(moveName)} uses`,
+      { choices: options.map(m => ({ value: m, label: rollLabel(m) })) }, dmOverrides));
     // A move the user doesn't know comes from PS data (Metronome / Copycat)
     const known = actor.moves_details?.[called];
     const teammate = combatantsAll.find((o: any) => o.side === actor.side && o.moves_details?.[called])?.moves_details?.[called];
@@ -320,8 +320,8 @@ export function prepareMove(run: MoveRun): MovePlan | null {
       nextLogs.push('❌ But it failed!');
       return null;
     }
-    const pickedId = String(rollFor(`revive_${actor.id}`, `Which fainted Pokémon does ${actorLogName}'s trainer bring back with ${logName(moveName)}?`,
-      { choices: fallen.map((c: any) => ({ value: c.id, label: c.name || c.species_id })) }, dmOverrides));
+    const pickedId = String(rollFor(`revive_${actor.id}`, `Which fainted Pokémon does ${rollName(actor)}'s trainer bring back with ${rollLabel(moveName)}?`,
+      { choices: fallen.map((c: any) => ({ value: c.id, label: rollName(c) })) }, dmOverrides));
     const back = fallen.find((c: any) => c.id === pickedId) || fallen[0];
     const percent = Number(revive.hp_percent ?? 50);
     back.current_hp = Math.min(back.max_hp, Math.max(1, Math.trunc((Number(back.max_hp) || 0) * percent / 100)));
@@ -390,7 +390,7 @@ export function prepareMove(run: MoveRun): MovePlan | null {
       activeStates.some((o: any) => o.id !== actor.id && o.pending_action && o.current_hp > 0);
     const counter = Number(stall?.counter) || 1;
     const works = othersToAct && (!stall || rollFor(`${statusId(counterStatus).replace(/[^a-z0-9]/g, '')}_${actor.id}`,
-      `${actorLogName} uses ${logName(moveName)} again in a row: does it work? (1 in ${counter})`, { chance: 100 / counter }));
+      `${rollName(actor)} uses ${rollLabel(moveName)} again in a row: does it work? (1 in ${counter})`, { chance: 100 / counter }));
     if (!works) {
       if (stall) actor.status_conditions = actor.status_conditions.filter((s: any) => s !== stall);
       statusUpdates[actor.id] = actor.status_conditions || [];

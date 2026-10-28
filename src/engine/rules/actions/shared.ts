@@ -16,8 +16,8 @@ import { evaluateAllConditions } from '../conditions';
 import { evaluateFormula } from '../formula';
 import { getAbilityTriggers } from '../triggers';
 import { itemLockedTo } from '../../transformations';
-import { rollFor, secondaryRollKey } from '../../rolls';
-import { statusDuration, statusId, statusMatches, statusRules, logName } from '../ruleHelpers';
+import { rollFor, rollName, rollLabel, secondaryRollKey } from '../../rolls';
+import { statusDuration, statusId, statusMatches, statusRules } from '../ruleHelpers';
 
 /** Multiplier from t's own on_damage_calculation rules for indirect damage (0 = blocked, e.g. Magic Guard). */
 /** PS magicguard onDamage: the Pokémon takes no damage except a move's direct hit (contact recoil, Mind Blown...). */
@@ -70,7 +70,7 @@ export function statusDamageModifier(t: CombatantState, kind: string, amount: nu
  */
 export function chanceApplies(params: Record<string, any>, chance: number, user: CombatantState, t: CombatantState, context: EvaluationContext, result: RuleExecutionResult, what: string, key?: string): boolean {
   if (params.is_secondary !== true) {
-    return rollFor(key || `chance_${context.eventId || 'event'}_${slug(what)}_${user.id}_on_${t.id}`, `${nameOf(user)}: ${what}?`, { chance }, context.dmOverrides);
+    return rollFor(key || `chance_${context.eventId || 'event'}_${slug(what)}_${user.id}_on_${t.id}`, `${rollName(user)}: ${what}?`, { chance }, context.dmOverrides);
   }
   const state = engineState(context);
   if (checkDynamicProperty(user, state, 'suppress_secondary_effects')) return false;
@@ -86,12 +86,12 @@ export function chanceApplies(params: Record<string, any>, chance: number, user:
     const m = parseFloat(act.parameters?.multiplier);
     finalChance *= isNaN(m) ? 2 : m;
   }
-  if (key) return rollFor(key, `${nameOf(user)}'s ${abilityLabel(user)}: ${what}?`, { chance: finalChance }, context.dmOverrides);
+  if (key) return rollFor(key, `${rollName(user)}'s ${abilityLabel(user)}: ${what}?`, { chance: finalChance }, context.dmOverrides);
   const moveName = context.move?.name || context.actionDetails?.moveName || '';
   // One roll per secondary and per hit (secondaryRollKey); the target is the move's target, also for a `self` part
   const rollTarget = eventTargetOf(context) || t;
   const effectKey = secondaryRollKey(user.id, moveName, rollTarget.id, Number(params.secondary_index) || 0, Number(context.actionDetails?.hitIndex) || 0);
-  return rollFor(effectKey, `${nameOf(user)}'s ${logName(moveName)}: ${what}?`, { chance: finalChance }, context.dmOverrides);
+  return rollFor(effectKey, `${rollName(user)}'s ${rollLabel(moveName)}: ${what}?`, { chance: finalChance }, context.dmOverrides);
 }
 
 /**
@@ -169,7 +169,7 @@ export function statusTurns(t: any, type: string, p: Record<string, any> = {}, s
   const max = optionalNumber(p.duration_max) ?? spec.roll?.[1];
   let turns = optionalNumber(p.duration);
   if (turns === undefined && min !== undefined && max !== undefined) {
-    const label = (spec.label || `How many turns does [name]'s ${type} last?`).replace('[name]', nameOf(t));
+    const label = (spec.label || `How many turns does [name]'s ${type} last?`).replace('[name]', rollName(t));
     turns = rollFor(statusTurnsKey(type, t.id), label, { min, max });
   }
   turns = turns === undefined ? spec.turns : turns + (spec.add || 0);

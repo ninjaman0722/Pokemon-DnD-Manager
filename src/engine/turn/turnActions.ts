@@ -25,7 +25,7 @@ import { idList } from '../rules/ruleBasics';
 import { runBagItem } from '../bagItems';
 import { benchCanReplace, STRUGGLE_MOVE } from '../battleSetup';
 import { speedTie } from './turnPlan';
-import { rollFor } from '../rolls';
+import { rollFor, rollName } from '../rolls';
 import { BATON_PASS_NO_COPY } from '../data/statuses';
 
 /**
@@ -172,8 +172,8 @@ export function runPivotSwitches(t: TurnState) {
     const bench = combatantsAll.filter(c => c.side === out.side && c.id !== out.id && c.current_hp > 0 && !nextActiveIds.includes(c.id) && benchCanReplace(out, c) &&
       !activeStates.some((a: any) => a.id === c.id));
     if (bench.length === 0) continue;
-    const pick = rollFor(`pivotSwitch_${out.id}`, `Which Pokémon comes in for ${outName}?`, {
-      choices: bench.map(c => ({ value: c.id, label: c.name || c.species_id }))
+    const pick = rollFor(`pivotSwitch_${out.id}`, `Which Pokémon comes in for ${rollName(out)}?`, {
+      choices: bench.map(c => ({ value: c.id, label: rollName(c) }))
     }, dmOverrides);
     const incoming = bench.find(c => c.id === pick) || bench[0];
     const passed = passedFrom(out, p);

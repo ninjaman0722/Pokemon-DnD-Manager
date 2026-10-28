@@ -2,7 +2,7 @@
 import { broadcastBattleEvent } from '../rules/RuleEvaluator';
 import { itemUsedUp } from '../rules/actions/shared';
 import { calculateBaseRawDamage, isFixedDamageMove } from '../DamageCalculator';
-import { rollFor, moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
+import { rollFor, rollName, rollLabel, moveRollKey, DAMAGE_ROLL_MIN, DAMAGE_ROLL_MAX } from '../rolls';
 import { abilityLabel, getMovePassiveParams, formatAbilityName, checkDynamicProperty, resolveCustomAbilityLog, getPassiveActionParameters } from '../CombatantProperties';
 import { getCritChance } from '../priorityCrit';
 import { moveHasFlag, logName } from '../rules/ruleHelpers';
@@ -29,7 +29,7 @@ export function applyHitDamage(run: MoveRun, plan: MovePlan, loop: HitLoop, res:
   const { actor, moveName, activeStates, session, dmOverrides, hpUpdates, statusUpdates, statStageUpdates, nextLogs,
     isDancerTriggered, bouncedMove, engineContext } = run;
   const { moveData, isStatusCategory, turnMove } = plan;
-  const { multiAccuracy, moveLabel, bondModifier, isSpreadHit, damagedIds } = loop;
+  const { multiAccuracy, bondModifier, isSpreadHit, damagedIds } = loop;
   const { index, hitLabel, targetLogName, attackerBypasses } = hit;
   const previousHp = target.current_hp;
   // PS modifyDamage spreadModifier: 0.75 when the move has more than one target (spreadHit)
@@ -42,7 +42,7 @@ export function applyHitDamage(run: MoveRun, plan: MovePlan, loop: HitLoop, res:
   const rollsDamage = (moveData.category || 'physical').toLowerCase() !== 'status' && !isFixedDamageMove(calcMove);
   const isCrit = rollsDamage && (attackerBypasses || !checkDynamicProperty(target, engineContext, 'critical_immunity')) && rollFor(
     moveRollKey('isCrit', actor.id, moveName, target.id, index),
-    `${moveLabel} lands a critical hit on ${targetLogName}${hitLabel}?`,
+    `${rollName(actor)}'s ${rollLabel(moveName)} lands a critical hit on ${rollName(target)}${hitLabel}?`,
     { chance: getCritChance(actor, target, moveData, engineContext) },
     dmOverrides
   );
@@ -55,7 +55,7 @@ export function applyHitDamage(run: MoveRun, plan: MovePlan, loop: HitLoop, res:
     if (rollsDamage && damageAt(DAMAGE_ROLL_MIN) !== dmg) {
       const roll: number = rollFor(
         moveRollKey('damageRoll', actor.id, moveName, target.id, index),
-        `Damage roll for ${moveLabel} on ${targetLogName}${hitLabel}`,
+        `Damage roll for ${rollName(actor)}'s ${rollLabel(moveName)} on ${rollName(target)}${hitLabel}`,
         { min: DAMAGE_ROLL_MIN, max: DAMAGE_ROLL_MAX },
         dmOverrides
       );

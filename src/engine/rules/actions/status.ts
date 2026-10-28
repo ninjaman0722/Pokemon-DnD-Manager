@@ -5,11 +5,11 @@ import { abilityLabel, checkDynamicProperty, getAbilityStatusOverrideKey } from 
 import { chanceApplies, layerBoostsOf } from './shared';
 import { evaluateFormula } from '../formula';
 import { isMajorStatus, moveHasFlag, statusId, statusMatches } from '../ruleHelpers';
-import { rollFor } from '../../rolls';
+import { rollFor, rollName, rollLabel } from '../../rolls';
 import { toPsId } from '../../psMoves';
 
 export const STATUS_ACTIONS: Record<string, ActionHandler> = {
-  apply_status: ({ params, targets, user, userName, context, result }) => {
+  apply_status: ({ params, targets, user, context, result }) => {
     // status_choices: one of several, the table picks (PS triattack / direclaw secondary.onHit: this.random(3))
     const choices = idList(params.status_choices);
     const status = params.status_name || choices.join(' / ');
@@ -37,7 +37,7 @@ export const STATUS_ACTIONS: Record<string, ActionHandler> = {
         // source_is_target: the event's target caused it (PS jawlock: the user is trapped by the target)
         const by = params.source_is_target === true || norm(params.source_is_target) === 'true' ? (context.target || context.defender || user) : user;
         const picked = choices.length > 1
-          ? String(rollFor(`statusPick_${user.id}_on_${t.id}`, `Which status does ${userName}'s move inflict on ${nameOf(t)}?`, { choices: choices.map(s => ({ value: s, label: s })) }, context.dmOverrides))
+          ? String(rollFor(`statusPick_${user.id}_on_${t.id}`, `Which status does ${rollName(user)}'s move inflict on ${rollName(t)}?`, { choices: choices.map(s => ({ value: s, label: rollLabel(s) })) }, context.dmOverrides))
           : choices[0] || status;
         // moveCaused: the move's own rule, not an ability / item reacting to it (PS effect.effectType === 'Move')
         result.statusApplications.push({ targetId: t.id, status: picked, sourceId: by.id, params, moveCaused: !!fromMove && !context.ownedRule });

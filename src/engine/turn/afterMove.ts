@@ -3,9 +3,9 @@ import { benchCanReplace } from '../battleSetup';
 import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
 import { blocksIndirectDamage, itemUsedUp } from '../rules/actions/shared';
 import { evaluateFormula } from '../rules/formula';
-import { rollFor } from '../rolls';
+import { rollFor, rollName, rollLabel } from '../rolls';
 import { getMovePassiveParams, getPassiveActionParameters } from '../CombatantProperties';
-import { statusDuration, logName } from '../rules/ruleHelpers';
+import { statusDuration } from '../rules/ruleHelpers';
 import { getPsMove, toPsId } from '../psMoves';
 import { getMoveAction, applyRuleUpdates, checkAndTriggerStatDropMilestones, triggerEjectPacks } from './TurnShared';
 import type { MoveRun, MovePlan, HitLoop } from './moveRun';
@@ -97,7 +97,7 @@ export function runAfterMove(run: MoveRun, plan: MovePlan, loop: HitLoop, faints
   if (lockSpec && !lock && loop.moveConnected && actor.current_hp > 0) {
     const min = Number(lockSpec.min_turns) || 2;
     const max = Math.max(min, Number(lockSpec.max_turns) || min);
-    const total = Number(rollFor(`lockTurns_${actor.id}`, `How many turns in a row does ${actorLogName} use ${logName(moveName)}?`, { min, max }, dmOverrides));
+    const total = Number(rollFor(`lockTurns_${actor.id}`, `How many turns in a row does ${rollName(actor)} use ${rollLabel(moveName)}?`, { min, max }, dmOverrides));
     lock = { type: 'Locked Move', is_volatile: true, move: moveName, uses_left: total, hits: 0, target_id: preview.targetResolutions?.[0]?.targetId };
     actor.status_conditions = [...(actor.status_conditions || []), lock];
   }

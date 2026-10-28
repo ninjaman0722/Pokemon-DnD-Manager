@@ -5,7 +5,7 @@ import { STAT_STAGE_KEYS, normalizeStatKey, statusId } from './ruleHelpers';
 import { getEffectiveStat } from '../DamageCalculator';
 import { getPassiveActionParameters } from '../CombatantProperties';
 import { getPsItem } from '../psMoves';
-import { rollFor } from '../rolls';
+import { rollFor, rollName, rollLabel } from '../rolls';
 
 /**
  * Parses and evaluates mathematical expressions and variables in homebrew rules.
@@ -22,7 +22,7 @@ export function rolledPower(spec: any, user: any, target: any, move: any, answer
     return { value, label: value === 'heal' ? `Heals the target 1/4 HP (${pct}%)` : `${value} power (${pct}%)` };
   });
   if (choices.length === 0) return '';
-  return String(rollFor(`rolledPower_${user?.id}_on_${target?.id}`, `${user?.name || 'The user'}'s ${move?.name || 'move'}: what does it do?`, { choices }, answers));
+  return String(rollFor(`rolledPower_${user?.id}_on_${target?.id}`, `${rollName(user, 'The user')}'s ${move?.name ? rollLabel(move.name) : 'move'}: what does it do?`, { choices }, answers));
 }
 
 /**

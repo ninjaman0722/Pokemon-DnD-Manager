@@ -1,7 +1,7 @@
 // executeMoveAction: the per-target hit steps, from redirection to the move's on_try_hit (PS trySpreadMoveHit).
 import { broadcastBattleEvent, runRules } from '../rules/RuleEvaluator';
 import { sideGuardBlocks } from '../DamageCalculator';
-import { rollFor, moveRollKey } from '../rolls';
+import { rollFor, rollName, rollLabel, moveRollKey } from '../rolls';
 import { abilityLabel, cannotMiss, doesAttackerBypassAbilities, getMovePassiveParams, isRaidBoss, isBreakableAbility, formatAbilityName, checkDynamicProperty, resolveCustomAbilityLog, getModifiedMoveType } from '../CombatantProperties';
 import { isCombatantSemiInvulnerable, evaluateTypeInterception, findMoveRedirector, followMeDrawer } from '../immunity';
 import { isTargetImmuneToPriority, terrainBlocksPriority } from '../priorityCrit';
@@ -236,7 +236,7 @@ export function tryHitSteps(run: MoveRun, plan: MovePlan, loop: HitLoop, res: an
     const accuracy = getHitAccuracy(actor, target, moveData, engineContext);
     if (accuracy !== true && accuracy !== 'immune' && !rollFor(
       moveRollKey('willHit', actor.id, moveName, target.id, index),
-      `${moveLabel} hits ${targetLogName}${hitLabel}?`,
+      `${rollName(actor)}'s ${rollLabel(moveName)} hits ${rollName(target)}${hitLabel}?`,
       { chance: Math.min(100, accuracy), assume: true },
       dmOverrides
     )) {
@@ -253,7 +253,7 @@ export function tryHitSteps(run: MoveRun, plan: MovePlan, loop: HitLoop, res: an
     }
     hitsTarget[target.id] = accuracy === true || rollFor(
       moveRollKey('willHit', actor.id, moveName, target.id),
-      `${moveLabel} hits ${targetLogName}?`,
+      `${rollName(actor)}'s ${rollLabel(moveName)} hits ${rollName(target)}?`,
       { chance: Math.min(100, accuracy), assume: true },
       dmOverrides
     );

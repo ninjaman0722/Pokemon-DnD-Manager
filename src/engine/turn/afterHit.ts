@@ -41,6 +41,24 @@ export function runAfterHit(run: MoveRun, plan: MovePlan, loop: HitLoop, res: an
   // passes on that (-damage, DamagingHit, drain, totalDamage). A Substitute hit leaves the target's HP alone (dmg 0).
   const hpTaken = dmg > 0 ? hpLost : 0;
   const mockEngine = { combatants: activeStates };
+  // The damage line comes first, before every reaction to the hit (PS battle.spreadDamage logs -damage, then
+  // battle-actions.ts runs DamagingHit, the after-hit effects and EmergencyExit). A status move logs no damage line
+  // (PS getSpreadDamage: a move with no damage or base power deals none and spreadDamage adds no -damage).
+  if (!isStatusCategory) {
+    let damageLog = `💥 ${targetLogName} took ${hpTaken} damage.`;
+    if (isCrit) {
+      damageLog = `✨ Critical Hit! ${damageLog}`;
+    }
+    if (res.multiplier > 1) {
+      damageLog += ` It's super effective!`;
+    } else if (res.multiplier < 1 && res.multiplier > 0) {
+      damageLog += ` It's not very effective...`;
+    } else if (res.multiplier === 0) {
+      damageLog += ` It has no effect...`;
+    }
+    nextLogs.push(damageLog);
+  }
+
   // Perish Body check on contact (PS data/abilities.ts perishbody onDamagingHit: checkMoveMakesContact)
   if (dmg > 0 && !attackerBypasses) {
     const hasPerishBody = checkDynamicProperty(target, engineContext, 'perish_body_contact_trigger');
@@ -231,18 +249,6 @@ export function runAfterHit(run: MoveRun, plan: MovePlan, loop: HitLoop, res: an
     }
   }
 
-  let damageLog = `💥 ${targetLogName} took ${hpTaken} damage.`;
-  if (isCrit) {
-    damageLog = `✨ Critical Hit! ${damageLog}`;
-  }
-  if (res.multiplier > 1) {
-    damageLog += ` It's super effective!`;
-  } else if (res.multiplier < 1 && res.multiplier > 0) {
-    damageLog += ` It's not very effective...`;
-  } else if (res.multiplier === 0) {
-    damageLog += ` It has no effect...`;
-  }
-  nextLogs.push(damageLog);
 
    const targetHpBeforeHitRules = target.current_hp;
   const results = broadcastBattleEvent(mockEngine, 'on_attack_hit', {

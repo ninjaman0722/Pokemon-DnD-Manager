@@ -4,7 +4,7 @@ import { type ActionHandler, engineState, eventTargetOf, fillLog, idList, nameOf
 import { abilityLabel, getPassiveActionParameters } from '../../CombatantProperties';
 import { evaluateCondition, hazardLayers } from '../conditions';
 import { evaluateFormula } from '../formula';
-import { rollFor } from '../../rolls';
+import { rollFor, rollName, rollLabel } from '../../rolls';
 import { weatherMatches } from '../ruleHelpers';
 
 const FIELD_LOGS: Record<string, (name: string, value: string) => string> = {
@@ -79,11 +79,11 @@ export function addHazardLayer(session: any, side: string, hazard: string, maxLa
 }
 
 export const FIELD_ACTIONS: Record<string, ActionHandler> = {
-  set_room: ({ action, params, user, userName, context, result }) => {
+  set_room: ({ action, params, user, context, result }) => {
     const kind = action.id === 'set_weather' ? 'weather' : action.id === 'set_terrain' ? 'terrain' : 'room';
     const chance = evaluateFormula(params.chance !== undefined ? String(params.chance) : '100', user, undefined, context, true);
     const value = kind === 'weather' ? (params.weather_name || 'Clear') : kind === 'terrain' ? (params.terrain_name || 'None') : (params.room_name || 'None');
-    if (!rollFor(`${action.id}_${slug(value)}_${user.id}`, `${userName}: sets ${value}${kind === 'terrain' ? ' Terrain' : ''}?`, { chance }, context.dmOverrides)) return;
+    if (!rollFor(`${action.id}_${slug(value)}_${user.id}`, `${rollName(user)}: sets ${rollLabel(value)}${kind === 'terrain' ? ' Terrain' : ''}?`, { chance }, context.dmOverrides)) return;
     if (context.session) context.session.field_effects = context.session.field_effects || {};
     const field = context.session?.field_effects || {};
     const log = setFieldEffect(kind, value, user, params, field, engineState(context));

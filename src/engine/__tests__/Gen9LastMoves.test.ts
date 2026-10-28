@@ -148,7 +148,7 @@ describe('Revival Blessing (PS data/moves.ts revivalblessing; sim/battle.ts runA
     const a = mon('a', 'player'), f = mon('f', 'opponent');
     const c = fainted('c'), d = fainted('d', { max_hp: 201, status_conditions: [{ type: 'Burned' }] });
     const ask = run([a, f], { a: fight('a', 'Revival Blessing', 'a'), f: fight('f', 'Splash', 'f') }, [c, d]);
-    expect(ask.res.rolls).toEqual(expect.arrayContaining([expect.objectContaining({ key: 'revive_a', choices: [{ value: 'c', label: 'c' }, { value: 'd', label: 'd' }] })]));
+    expect(ask.res.rolls).toEqual(expect.arrayContaining([expect.objectContaining({ key: 'revive_a', choices: [{ value: 'c', label: 'C' }, { value: 'd', label: 'D' }] })]));
     const { res, logs } = run([a, f], { a: fight('a', 'Revival Blessing', 'a'), f: fight('f', 'Splash', 'f') }, [c, d], { revive_a: 'd' });
     expect(res.hpUpdates.d).toBe(100);
     expect(res.statusUpdates.d).toEqual([]);

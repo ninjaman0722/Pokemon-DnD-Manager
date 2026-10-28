@@ -1,7 +1,7 @@
 // Rule actions: damage, healing, and HP (evaluateRuleBlock dispatches here by action id).
 
 import { type ActionHandler, engineState, fillLog, isTrue, nameOf, norm } from '../ruleBasics';
-import { DAMAGE_ROLL_MAX, DAMAGE_ROLL_MIN, rollFor } from '../../rolls';
+import { DAMAGE_ROLL_MAX, DAMAGE_ROLL_MIN, rollFor, rollName } from '../../rolls';
 import { abilityLabel, checkDynamicProperty, getPassiveActionParameters, resolveCustomAbilityLog } from '../../CombatantProperties';
 import { blocksIndirectDamage, indirectDamageMultiplier, statusDamageModifier } from './shared';
 import { calculateConfusionDamage, psModify } from '../../DamageCalculator';
@@ -182,7 +182,7 @@ export const DAMAGE_ACTIONS: Record<string, ActionHandler> = {
       const damageAt = (roll: number) => calculateConfusionDamage(t, state, roll / 100);
       let selfDmg = damageAt(DAMAGE_ROLL_MAX);
       if (damageAt(DAMAGE_ROLL_MIN) !== selfDmg) {
-        const roll: number = rollFor(`confusionDamageRoll_${t.id}`, `Damage roll for ${nameOf(t)} hurting itself in confusion`,
+        const roll: number = rollFor(`confusionDamageRoll_${t.id}`, `Damage roll for ${rollName(t)} hurting itself in confusion`,
           { min: DAMAGE_ROLL_MIN, max: DAMAGE_ROLL_MAX }, context.dmOverrides);
         selfDmg = damageAt(roll);
       }

@@ -7,6 +7,7 @@
  * turn needs. An unanswered roll returns its `assume` value (so the dry run can keep going and show
  * the rolls behind it) and stays in the list; DMBattlePage won't execute until all are answered.
  */
+import { displayName, pokemonName } from '../utils/slug';
 
 export interface RollChoice {
   value: string;
@@ -33,6 +34,16 @@ export interface Roll extends RollSpec {
 type RollAnswers = Record<string, any>;
 
 let recording: { answers: RollAnswers; rolls: Roll[] } | null = null;
+
+/**
+ * A Pokémon's name in a roll prompt or choice chip: its nickname or name as stored, first letter capitalised
+ * (pokemonName), else its species id as a label ('mr-mime' -> 'Mr Mime'). Log lines keep the engine's own names.
+ */
+export const rollName = (c: any, fallback = 'the user'): string =>
+  c?.nickname || c?.name ? pokemonName(c) : c?.species_id ? displayName(String(c.species_id)) : fallback;
+
+/** A move, status, type or other id in a roll prompt or choice chip: 'u-turn' -> 'U Turn' (displayName). */
+export const rollLabel = (id: unknown): string => displayName(String(id ?? ''));
 
 /** Exact percentage, at most 2 decimals: 33.3333 -> "33.33%". */
 export const formatChance = (chance: number) => `${Math.round(chance * 100) / 100}%`;

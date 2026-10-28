@@ -2,7 +2,7 @@
 // priority and Speed, sorted, and the targets each move starts with. Everything that happens after that (immobilisation,
 // damage, Berries, re-sorting by Speed) is the resolver's (TurnResolver); the DM's preview is a dry run of it.
 import { getEffectiveSpeed, getInitiativeScore, getFractionalPriority } from '../turnOrder';
-import { rollFor } from '../rolls';
+import { rollFor, rollName } from '../rolls';
 import { withShowdownData } from '../psMoves';
 import { moveHasFlag, engineContextOf } from '../rules/ruleHelpers';
 import { getMovePassiveParams, getModifiedMoveType, lockingStatus } from '../CombatantProperties';
@@ -117,8 +117,8 @@ export function speedTie(a: { pokemonId: string; pokemonName?: string }, b: { po
   const [x, y] = [a, b].sort((p, q) => (p.pokemonId < q.pokemonId ? -1 : 1));
   const pos = (id: string) => { const i = fieldOrder.indexOf(id); return i < 0 ? Infinity : i; };
   const listedFirst = pos(a.pokemonId) <= pos(b.pokemonId) ? a.pokemonId : b.pokemonId;
-  const first = rollFor(`speedTie_${x.pokemonId}_${y.pokemonId}`, `Speed tie (50% each): who goes first, ${x.pokemonName || x.pokemonId} or ${y.pokemonName || y.pokemonId}?`, {
-    choices: [x, y].map(p => ({ value: p.pokemonId, label: p.pokemonName || p.pokemonId })), assume: listedFirst
+  const first = rollFor(`speedTie_${x.pokemonId}_${y.pokemonId}`, `Speed tie (50% each): who goes first, ${rollName({ name: x.pokemonName }, x.pokemonId)} or ${rollName({ name: y.pokemonName }, y.pokemonId)}?`, {
+    choices: [x, y].map(p => ({ value: p.pokemonId, label: rollName({ name: p.pokemonName }, p.pokemonId) })), assume: listedFirst
   }, answers);
   return first === a.pokemonId ? -1 : 1;
 }

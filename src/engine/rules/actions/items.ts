@@ -19,7 +19,7 @@ import { getItemTriggers } from '../triggers';
 import { getPsItem, isBerryItem } from '../../psMoves';
 import { itemLockedTo } from '../../transformations';
 import { itemUsedUp } from './shared';
-import { rollFor } from '../../rolls';
+import { rollFor, rollName } from '../../rolls';
 import { logName } from '../ruleHelpers';
 
 /**
@@ -162,8 +162,8 @@ export const ITEMS_ACTIONS: Record<string, ActionHandler> = {
     if (user.current_hp <= 0 || (user.held_item_id && !user.held_item_consumed)) return;
     const pool = combatantsOf(context).filter((o: any) => o.id !== user.id && o.current_hp > 0 && o.used_item_this_turn && o.last_item);
     if (pool.length === 0) return;
-    const pick = rollFor(`pickup_${user.id}`, `Whose used item does ${userName}'s ${abilityLabel(user)} find?`,
-      { choices: pool.map((o: any) => ({ value: o.id, label: `${nameOf(o)} (${formatAbilityName(o.last_item)})` })) }, context.dmOverrides);
+    const pick = rollFor(`pickup_${user.id}`, `Whose used item does ${rollName(user)}'s ${abilityLabel(user)} find?`,
+      { choices: pool.map((o: any) => ({ value: o.id, label: `${rollName(o)} (${formatAbilityName(o.last_item)})` })) }, context.dmOverrides);
     const from = pool.find((o: any) => o.id === pick) || pool[0];
     Object.assign(user, { held_item_id: from.last_item, held_item: null, held_item_consumed: false, item_lost: false });
     delete from.last_item;

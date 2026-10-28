@@ -6,7 +6,7 @@ import { abilityLabel, formatAbilityName } from '../../CombatantProperties';
 import { chanceApplies, copyCritVolatiles } from './shared';
 import { evaluateFormula } from '../formula';
 import { getEffectiveStat } from '../../DamageCalculator';
-import { rollFor } from '../../rolls';
+import { rollFor, rollName } from '../../rolls';
 
 export const STATS_ACTIONS: Record<string, ActionHandler> = {
   modify_stat: ({ params, targets, user, context, result }) => {
@@ -143,7 +143,7 @@ export const STATS_ACTIONS: Record<string, ActionHandler> = {
       const open = ['attack', 'defense', 'special-attack', 'special-defense', 'speed', ...(all ? ['accuracy', 'evasion'] : [])]
         .filter(s => getStatStageValue(t.stat_stages || {}, s) < 6);
       if (open.length === 0) { if (all) result.badges.push('❌ But it failed!'); continue; }
-      const stat: string = rollFor(`randomStat_${t.id}`, `Which stat of ${nameOf(t)} rises?`, {
+      const stat: string = rollFor(`randomStat_${t.id}`, `Which stat of ${rollName(t)} rises?`, {
         choices: open.map(s => ({ value: s, label: s.replace(/-/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase()) }))
       }, context.dmOverrides);
       result.statModifications.push({ targetId: t.id, stat, stages: evaluateFormula(String(params.stages ?? 2), user, t, context), sourceId: user.id });
@@ -154,9 +154,9 @@ export const STATS_ACTIONS: Record<string, ActionHandler> = {
     for (const t of targets) {
       const stats = ['attack', 'defense', 'special-attack', 'special-defense', 'speed'];
       const statChoice = (s: string) => ({ value: s, label: s.replace(/-/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase()) });
-      const boostStat: string = rollFor(`moodyRaise_${t.id}`, `Moody: which stat of ${nameOf(t)} rises by 2?`, { choices: stats.map(statChoice) }, context.dmOverrides);
+      const boostStat: string = rollFor(`moodyRaise_${t.id}`, `Moody: which stat of ${rollName(t)} rises by 2?`, { choices: stats.map(statChoice) }, context.dmOverrides);
       const lowerStats = stats.filter(s => s !== boostStat);
-      const lowerStat: string = rollFor(`moodyLower_${t.id}`, `Moody: which stat of ${nameOf(t)} falls by 1?`, { choices: lowerStats.map(statChoice) }, context.dmOverrides);
+      const lowerStat: string = rollFor(`moodyLower_${t.id}`, `Moody: which stat of ${rollName(t)} falls by 1?`, { choices: lowerStats.map(statChoice) }, context.dmOverrides);
       const stages = { ...(t.stat_stages || {}) };
       stages[boostStat] = Math.min(6, (stages[boostStat] || 0) + 2);
       stages[lowerStat] = Math.max(-6, (stages[lowerStat] || 0) - 1);

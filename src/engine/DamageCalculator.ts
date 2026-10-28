@@ -6,7 +6,7 @@ import { WeatherMechanics, TerrainMechanics, RoomMechanics, sideConditionRules }
 import { moveOwnRules } from './data/MoveMechanics';
 import { getTypeMultiplier } from './TypeDictionary';
 import { calcHp, calcStat, natureInfoOf } from '../utils/pokemonUtils';
-import { rollFor } from './rolls';
+import { rollFor, rollName, rollLabel } from './rolls';
 import { getPsMove } from './psMoves';
 import { weatherMatches, weatherRuleChain, statusRules, logName } from './rules/ruleHelpers';
 import { idList } from './rules/ruleBasics';
@@ -125,7 +125,7 @@ export function calculateBaseRawDamage(
       return Math.max(0, defenderHP - attackerHP);
     }
     if (p.damage_type === 'psywave') {
-      const percent: number = rollFor(`psywave_${attacker.id}_on_${defender.id}`, `Psywave power for ${attacker.name || attacker.species_id || 'the user'}, as % of its level`, { min: 50, max: 150, assume: 100 });
+      const percent: number = rollFor(`psywave_${attacker.id}_on_${defender.id}`, `Psywave power for ${rollName(attacker)}, as % of its level`, { min: 50, max: 150, assume: 100 });
       return Math.max(1, Math.floor(((attacker.level || 50) * percent) / 100));
     }
     if (p.damage_type === 'user_hp') {
@@ -180,7 +180,7 @@ export function calculateBaseRawDamage(
       const lv = tr(2 * (attacker.level || 50) / 5 + 2), bp = Number(power) || 0;
       const phys = tr(tr(tr(lv * bp * raw(attacker, 'attack')) / Math.max(1, raw(defender, 'defense'))) / 50);
       const spec = tr(tr(tr(lv * bp * raw(attacker, 'special-attack')) / Math.max(1, raw(defender, 'special-defense'))) / 50);
-      physical = phys > spec || (phys === spec && rollFor(`physicalTie_${(attacker as any).id}_on_${(defender as any).id}`, `${(attacker as any).name || 'The user'}'s ${move.name || 'move'}: physical this time? (a tie)`, { chance: 50 }));
+      physical = phys > spec || (phys === spec && rollFor(`physicalTie_${(attacker as any).id}_on_${(defender as any).id}`, `${rollName(attacker, 'The user')}'s ${move.name ? rollLabel(move.name) : 'move'}: physical this time? (a tie)`, { chance: 50 }));
     }
     move = { ...move, category: physical ? 'physical' : 'special' };
   }

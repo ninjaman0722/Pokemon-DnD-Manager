@@ -1,4 +1,4 @@
-import { rollFor } from '../rolls';
+import { rollFor, rollName, rollLabel } from '../rolls';
 import { abilityLabel, doesAttackerBypassAbilities, getMovePassiveParams, isBreakableAbility, checkDynamicProperty, getPassiveActionParameters, getModifiedMoveType } from '../CombatantProperties';
 import { isCombatantSemiInvulnerable } from '../immunity';
 import { getMultiHitRange, parentalBondModifier, rollHitTargets } from '../battleSetup';
@@ -47,13 +47,12 @@ export function executeMoveAction(
 
   /** `user` uses `called` now against a foe the table rolls (or itself / its side). PS useMove. */
   run.runCalledMove = (user: any, called: string, calledData: any, unknownMove: boolean, withPp = false) => {
-    const userName = user.name || user.species_id;
     const toSelf = ['self', 'allySide', 'allyTeam', 'adjacentAllyOrSelf', 'all'].includes(getPsMove(calledData)?.target || '') ||
       ['user', 'users-field', 'entire-field', 'user-and-allies'].includes(calledData.target);
     const foes = activeStates.filter((c: any) => c.side !== user.side && c.current_hp > 0);
     // PS useMove with no target: a random foe (the table rolls when there is more than one)
-    const targetId = toSelf || foes.length === 0 ? user.id : String(rollFor(`calledMoveTarget_${user.id}`, `Roll for the target of ${userName}'s ${logName(called)}`,
-      { choices: foes.map((f: any) => ({ value: f.id, label: f.name || f.species_id })) }, dmOverrides));
+    const targetId = toSelf || foes.length === 0 ? user.id : String(rollFor(`calledMoveTarget_${user.id}`, `Roll for the target of ${rollName(user)}'s ${rollLabel(called)}`,
+      { choices: foes.map((f: any) => ({ value: f.id, label: rollName(f) })) }, dmOverrides));
     const calledType = getModifiedMoveType(user, calledData.type || 'Normal', engineContext, calledData).toLowerCase();
     const target = activeStates.find((c: any) => c.id === targetId);
     const calledPreview = { targetResolutions: rollHitTargets(user, called, [targetId], undefined, dmOverrides).map(id => ({

@@ -7,7 +7,6 @@ import {
   engineState,
   eventTargetOf,
   moveOf,
-  nameOf,
   norm,
   numberOps,
   optionalNumber,
@@ -35,7 +34,7 @@ import { evaluateFormula, rolledPower } from './formula';
 import { getPsMove, isBerryItem, toPsId, withShowdownData } from '../psMoves';
 import { hasSpeciesTag, isNfe } from '../pokedex';
 import { baseSpeciesIdOf } from '../officialSpecies';
-import { rollFor } from '../rolls';
+import { rollFor, rollName } from '../rolls';
 import { itemLockedTo } from '../transformations';
 import { weatherIgnoredBy } from '../DamageCalculator';
 
@@ -594,7 +593,7 @@ const CONDITION_CHECKS: Record<string, (c: ConditionArgs) => boolean> = {
       ? `${overrideKey}_${user.id}`
       : `chance_${context.eventId || 'event'}_${slug(params.label || 'effect')}_${user.id}`;
     const what = params.label || (overrideKey ? CHANCE_LABELS[overrideKey] : '') || `chance effect (${(context.eventId || 'event').replace(/_/g, ' ')})`;
-    resultVal = rollFor(key, `${nameOf(user)}: ${what}?`, { chance }, context.dmOverrides);
+    resultVal = rollFor(key, `${rollName(user)}: ${what}?`, { chance }, context.dmOverrides);
     if (cacheKey && context.actionDetails) {
       context.actionDetails[cacheKey] = resultVal;
     }
