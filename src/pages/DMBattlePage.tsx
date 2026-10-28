@@ -3,7 +3,7 @@ import ErrorBoundary from '../components/common/ErrorBoundary';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ChevronRight, Loader2 } from 'lucide-react';
 import { subscribeToDocument, updateSession, updatePokemon, createPokemon, updateTrainer } from '../firebase/db';
-import { caughtPokemonRecord, placeCaughtPokemon, spendBall } from '../utils/capture';
+import { bagCount, caughtPokemonRecord, placeCaughtPokemon, throwBall } from '../utils/capture';
 import { ballLabel } from '../engine/catching';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
 import type { PokemonInstance, Trainer } from '../schema';
@@ -189,7 +189,7 @@ export default function DMBattlePage() {
 
   // Resolving the round: the modal, the DM's roll answers, the dry run and the save
   const { showResolutionModal, setShowResolutionModal, dmOverrides, setDmOverrides, isExecutingTurn, handleExecuteSimulatedTurn, turnPreview } =
-    useTurnExecution({ roomId, session, activeCombatants, combatants, allPokemon, customOpponents, trainers, queuedMovesUnloaded, setActionLog });
+    useTurnExecution({ roomId, session, activeCombatants, combatants, allPokemon, customOpponents, trainers, bagWrite: bagMoney.write, queuedMovesUnloaded, setActionLog });
   // The homebrew on the field reaches the players' compendium (utils/discovery.ts)
   useBattleDiscovery(session, activeCombatants, trainers);
 
@@ -412,8 +412,7 @@ export default function DMBattlePage() {
       await showAlert('Pick the trainer who threw the ball.', 'No catcher');
       return;
     }
-    const inventory = spendBall(trainer.inventory, ball);
-    if (!inventory) {
+    if (bagCount(trainer.inventory, ball) < 1) {
       await showAlert(`${trainer.name} has no ${ballLabel(ball)} left.`, 'No ball');
       return;
     }
@@ -434,8 +433,9 @@ export default function DMBattlePage() {
         caught = { ...(allPokemon.find(p => p.id === pokemon.id) || pokemon), ...record, id: pokemon.id } as PokemonInstance;
       }
       const { updates, where } = placeCaughtPokemon(trainer, newId);
-      // the ball thrown leaves the bag (OUTSIDE.md 5.3)
-      await updateTrainer(trainer.id, { ...updates, inventory });
+      await updateTrainer(trainer.id, updates);
+      // the ball thrown leaves the bag (OUTSIDE.md 5.3), logged like every bag change
+      await throwBall(trainer, ball, bagMoney.write);
       // Party level mode: the catch joins at the party level (TARGET Decision 20); the level-up dialog follows
       const sync = await catchSyncWrite(caught, trainer, prizeCampaign as Record<string, unknown> | null);
       if (sync) {
@@ -462,9 +462,7 @@ export default function DMBattlePage() {
   // A throw that missed still uses the ball up (OUTSIDE.md 5.3)
   const handleCaptureMiss = async (pokemon: Combatant, trainerId: string) => {
     const trainer = trainers.find(t => t.id === trainerId);
-    const inventory = trainer && spendBall(trainer.inventory, selectedBall);
-    if (!trainer || !inventory) return;
-    await updateTrainer(trainer.id, { inventory });
+    if (!trainer || !await throwBall(trainer, selectedBall, bagMoney.write)) return;
     const logText = `${trainer.name} threw a ${ballLabel(selectedBall)}, but the wild ${displayName(pokemon.name || pokemon.species_id)} broke free!`;
     addLog([logText]);
     setActiveCatch(null);

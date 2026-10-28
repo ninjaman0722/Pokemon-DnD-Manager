@@ -41,6 +41,12 @@ vi.mock('../../firebase/db', () => ({
   updateTrainer: vi.fn(),
   createPokemon: vi.fn(async () => 'new-id'),
 }));
+// The thrown ball leaves the bag through the logged bag writer (DOCS/homebrew/BAG_MONEY.md), never updateTrainer
+const commitBagChange = vi.fn(async (..._a: unknown[]) => 'log1');
+vi.mock('../../firebase/bagLog', () => ({ commitBagChange: (...a: unknown[]) => commitBagChange(...a) }));
+const ballSpent = () => expect(commitBagChange).toHaveBeenCalledWith(expect.objectContaining({
+  kind: 'use', changes: [{ trainerId: 't1', delta: { items: { 'great-ball': expect.objectContaining({ qty: -1 }) } } }],
+}));
 vi.mock('../../utils/pokeApi/moves', () => ({ fetchMoveData: vi.fn(async (name: string) => ({ name, type: 'ice', category: 'special', power: 40, accuracy: 100 })) }));
 vi.mock('../../utils/pokeApi/pokemon', () => ({ fetchPokemonData: vi.fn(async () => ({})) }));
 vi.mock('../../components/organisms/PokemonCombatCard', () => ({
@@ -60,7 +66,7 @@ async function catchIt(nickname: string | null) {
 }
 
 describe('DMBattlePage: Caught it (OUTSIDE.md 5.1)', () => {
-  beforeEach(() => { vi.mocked(createPokemon).mockClear(); vi.mocked(updateTrainer).mockClear(); vi.mocked(updateSession).mockClear(); party.ids = ['p1']; });
+  beforeEach(() => { vi.mocked(createPokemon).mockClear(); vi.mocked(updateTrainer).mockClear(); vi.mocked(updateSession).mockClear(); commitBagChange.mockClear(); party.ids = ['p1']; });
 
   it('creates the catcher-owned record (ball, OT, nickname, HP and major status kept) and puts it in the party', async () => {
     await catchIt('Frosty');
@@ -73,8 +79,9 @@ describe('DMBattlePage: Caught it (OUTSIDE.md 5.1)', () => {
     await waitFor(() => expect(updateTrainer).toHaveBeenCalledTimes(1));
     const trainerWrite: any = vi.mocked(updateTrainer).mock.calls[0][1];
     expect(trainerWrite.active_party).toEqual(['p1', 'new-id']);
-    // the thrown Great Ball left the bag (OUTSIDE.md 5.3)
-    expect(trainerWrite.inventory['great-ball'].quantity).toBe(1);
+    // the thrown Great Ball left the bag (OUTSIDE.md 5.3), logged
+    expect(trainerWrite).not.toHaveProperty('inventory');
+    await waitFor(ballSpent);
     const sessionWrite = vi.mocked(updateSession).mock.calls.find(c => 'customOpponents' in c[1])![1];
     expect(sessionWrite.customOpponents).toEqual([]);
     expect(sessionWrite.active_pokemon_ids).toEqual(['p1']);
@@ -97,7 +104,8 @@ describe('DMBattlePage: Caught it (OUTSIDE.md 5.1)', () => {
     const balls = screen.getAllByRole('radio').map(r => r.textContent);
     expect(balls).toEqual([expect.stringContaining('Great Ball (x2)')]);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'It broke free' })); });
-    expect(updateTrainer).toHaveBeenCalledWith('t1', { inventory: expect.objectContaining({ 'great-ball': expect.objectContaining({ quantity: 1 }) }) });
+    ballSpent();
+    expect(updateTrainer).not.toHaveBeenCalled();
     expect(createPokemon).not.toHaveBeenCalled();
   });
 });

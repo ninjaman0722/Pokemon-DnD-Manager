@@ -3,6 +3,7 @@
 // tabletop d20 DC (utils/catchFormula.ts; SHOWDOWN_REFERENCE "Deliberate differences").
 import type { PCBox, PokemonInstance, Trainer } from '../schema';
 import { isMajorStatus } from '../engine/rules/ruleHelpers';
+import type { BagWrite } from '../hooks/useBagWriter';
 
 /** Fields a battle or the battle setup puts on a Pokémon that a stored record doesn't keep. */
 const BATTLE_ONLY = new Set([
@@ -97,4 +98,14 @@ export function spendBall(inventory: Record<string, any> | undefined, ball: stri
   inv[key] = { ...inv[key], quantity: Number(inv[key].quantity) - 1 };
   if (inv[key].quantity <= 0) delete inv[key];
   return inv;
+}
+
+/**
+ * Throws one ball from the trainer's bag (caught or not, OUTSIDE.md 5.3) through the logged bag writer (a 'use'
+ * entry in bag_log). False when the bag has none of that ball or the write was refused.
+ */
+export async function throwBall(trainer: Pick<Trainer, 'id' | 'inventory' | 'money'>, ball: string, write: BagWrite): Promise<boolean> {
+  const inventory = spendBall(trainer.inventory, ball);
+  if (!inventory) return false;
+  return write(trainer, { inventory }, 'use', 'use');
 }

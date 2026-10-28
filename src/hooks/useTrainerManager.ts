@@ -117,13 +117,21 @@ export const useTrainerManager = (campaignId: string) => {
         categoryId,
         campaign_id: campaignId,
         is_dm: false,
-        money,
+        // an empty bag; the starting money is logged below like every other money change (firebase/bagLog.ts)
+        money: 0,
         inventory: {},
         active_party: [],
         pc_boxes: [{ boxID: crypto.randomUUID(), boxName: 'Box 1', pokemon: Array(30).fill(null) }],
         active_perks: []
       };
       const id = await createTrainer(newTrainer);
+      if (id && money > 0) {
+        await commitBagChange({
+          campaignId, kind: 'edit', strict: false, summary: `Starting money +₽${money.toLocaleString()}`,
+          changes: [{ trainerId: id, delta: { money } }],
+          actor: { uid: user?.uid || '', role: 'dm', name: user?.displayName || user?.email?.split('@')[0] || 'DM' },
+        });
+      }
       if (id) setSelectedTrainerId(id);
     } catch (err) {
       console.error("Failed to create trainer:", err);

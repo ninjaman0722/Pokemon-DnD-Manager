@@ -9,6 +9,9 @@ import {
 
 type TrainerLike = { id: string; money?: unknown; inventory?: unknown };
 
+/** `useBagWriter().write`: the one way a page changes a trainer's money or bag (logged; see firebase/bagLog.ts). */
+export type BagWrite = (trainer: TrainerLike, next: Partial<BagState>, kind?: BagLogKind, action?: PlayerAction) => Promise<boolean>;
+
 /** Why a player can't do this right now (null = they can, directly or as a request). */
 export const blockedReason = (settings: BagSettings, action: PlayerAction): string | null => {
   if (playerRoute(settings, action) !== 'blocked') return null;
@@ -30,7 +33,7 @@ export function useBagWriter(campaign: { id?: string; dm_id?: string } | null | 
   const routeFor = (action: PlayerAction): WriteRoute => (isDM ? 'direct' : playerRoute(settings, action));
 
   /** Returns true once written (or sent for approval). */
-  const write = async (trainer: TrainerLike, next: Partial<BagState>, kind: BagLogKind = 'edit', action: PlayerAction = 'edit'): Promise<boolean> => {
+  const write: BagWrite = async (trainer, next, kind = 'edit', action = 'edit') => {
     const current = bagStateOf(trainer);
     const delta = diffBag(current, { ...current, ...next });
     if (isEmptyDelta(delta)) return true;

@@ -20,6 +20,9 @@ vi.mock('../useFirebaseSync', () => ({
   useFirebaseSync: vi.fn(() => ({ data: { id: 'campaign123', permissions: {} }, loading: false }))
 }));
 
+const commitBagChange = vi.fn(async (..._a: unknown[]) => 'log1');
+vi.mock('../../firebase/bagLog', () => ({ commitBagChange: (...a: unknown[]) => commitBagChange(...a) }));
+
 vi.mock('../../firebase/db', () => ({
   createTrainerCategory: vi.fn(),
   deleteTrainerCategory: vi.fn(),
@@ -113,16 +116,21 @@ describe('useTrainerManager', () => {
   });
 
   // TARGET Decision 19: player trainers start with the campaign's starting money (default ₽3,000, Bulbapedia
-  // "Pokémon Dollar": Gens I-VI); NPCs start at 0.
-  it('gives a new player trainer the campaign starting money, an NPC none', async () => {
+  // "Pokémon Dollar": Gens I-VI); NPCs start at 0. The money is a logged bag change (BAG_MONEY.md), not part of
+  // the trainer doc the create writes.
+  it('gives a new player trainer the campaign starting money through the bag log, an NPC none', async () => {
+    commitBagChange.mockClear();
     const { result } = renderHook(() => useTrainerManager('campaign123'));
     let done: Promise<unknown>;
     act(() => { done = result.current.handleNewTrainer('default'); });
     await act(async () => { useDialogStore.getState().close('Red'); await done; });
-    expect((createTrainer as any).mock.calls[0][0].money).toBe(3000);
+    expect((createTrainer as any).mock.calls[0][0].money).toBe(0);
+    expect(commitBagChange).toHaveBeenCalledTimes(1);
+    expect(commitBagChange.mock.calls[0][0]).toMatchObject({ campaignId: 'campaign123', kind: 'edit', changes: [{ trainerId: 'new-trainer-id', delta: { money: 3000 } }] });
 
     act(() => { done = result.current.handleNewTrainer('cat1'); });
     await act(async () => { useDialogStore.getState().close('Grunt'); await done; });
     expect((createTrainer as any).mock.calls[1][0].money).toBe(0);
+    expect(commitBagChange).toHaveBeenCalledTimes(1);
   });
 });
