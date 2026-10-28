@@ -44,12 +44,12 @@ Out-of-battle mechanics are in `OUTSIDE.md` (separate audit).
 | G8 | med | item / regression | White Herb doesn't undo the holder's own drops (Close Combat, Draco Meteor, Shell Smash) | I13, WH-cc — FIXED 416c52f |
 | G9 | low | move / fail check | Healing moves don't fail at full HP (Recover, Roost...), so Stomping Tantrum misses its boost and Roost still drops Flying | I30, M18, M44 — FIXED 46216ff |
 | G10 | med | turn flow / faints | Faint replacements enter at the **start of the next resolve**, so their hazards, Intimidate and weather happen after both sides have chosen | T16 — FIXED 1271880 |
-| G11 | low | turn flow / order | Mega Evolution runs before switches (PS: switch 103 < megaEvo 104): a switching-in Drizzle beats Mega Charizard Y's Drought | F1 |
+| G11 | low | turn flow / order | Mega Evolution runs before switches (PS: switch 103 < megaEvo 104): a switching-in Drizzle beats Mega Charizard Y's Drought | F1 — FIXED a32f295 |
 | G12 | med | doubles / targeting | A single-target move can't be aimed at an ally (Heal Pulse, Pollen Puff, Instruct, Decorate, Skill Swap on the partner) | code + PokéAPI — FIXED 584291c |
 | G13 | low | forms / regression | `form_suffix` form changes build species ids that don't exist (`mimikyu-disguised-busted`, `eiscue-ice-noice`); Minior always becomes `minior-red` | R1, R2, A28 — FIXED a18753e |
 | G14 | low | field / items | Magic Room doesn't stop end-of-turn item effects (Leftovers, Black Sludge, Orbs) | Q12b — FIXED 5f1f227 |
 | G15 | low | log | Residual damage log names the holder's ability as the source ("took 12 damage from a's Speed Boost!" for sandstorm) | R1, R2 — FIXED 95b7929 |
-| G16 | low | targeting / triples | No adjacency with 3+ actives a side: spread moves hit everyone and any foe can be targeted | code |
+| G16 | low | targeting / triples | No adjacency with 3+ actives a side: spread moves hit everyone and any foe can be targeted | code — DECIDED (Decision 12, free-roaming): no adjacency; the DM unticks spread targets out of range, 3df3591 |
 
 Ranking note: G1–G4 hit common singles play (pivots, Knock Off and Thunder Wave are staples). G10 and G5 come up every few turns, though the result is usually only shown late or ordered by list position. G12 and G16 need doubles or triples.
 
@@ -298,7 +298,7 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
 - **Test:** replacement with Intimidate → the foe is −1 in the saved state before the next turn; one with Drought sets Sun.
 
 ### G11 [low] [turn flow / order] Mega Evolution happens before switches
-- **OPEN**: not reached (tool budget). Fix as described: run resolveQueuedTransformations after the switch / item bracket, before the first move.
+- **FIXED a32f295**: runTurn runs the queued transformations just before the first action that isn't a switch or Bag item, then re-sorts the queue (MegaEvolution.test.ts G11: Drizzle switch-in vs Mega Charizard Y ends in sun).
 - **PS:** `sim/battle-queue.ts:182-188` orders runSwitch 101, switch 103, megaEvo 104, terastallize 106. Switches go first.
 - **Ours:** `TurnResolver.ts:35` runs `resolveQueuedTransformations` before `runTurn`, so before any SWITCH action.
 - **Probe:** F1. Charizard Mega Evolves while the foe switches in a Drizzle Pokémon: we end in Rain (Drought, then Drizzle). PS ends in Sun (Drizzle on the switch, then Drought).
@@ -347,7 +347,7 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
 - **Test:** sandstorm chip logs no ability name.
 
 ### G16 [low] [targeting / triples] No adjacency with 3+ active Pokémon a side
-- **DOCUMENTED** (not fixed): not simple (slots have no positions); recorded under SHOWDOWN_REFERENCE "Deliberate differences" pending Kendon's call (positions, or cap `active_slots_count` at 2).
+- **DECIDED + BUILT 3df3591** (TARGET.md Decision 12, free-roaming): no positions or adjacency. A spread move's preview carries `spread {candidates, selected, key}`; Resolve round shows a chip per legal target (all ticked), and the DM's list (`spreadTargets_<user>_<Move>`) is what planTurnActions aims at. 0.75 applies only when more than one target is hit (BattleAudit.test.ts "Decision 12").
 - **PS:** in triples, adjacent-only targets (`normal`, `allAdjacentFoes`, `allAdjacent`) skip the far slot. Test: test/sim/misc/target-resolution.js:93.
 - **Ours:** `getTargetOptions` (`battleSetup.ts:247-272`) has no positions, so with 3 trainers a side (`BattleSetup.tsx:50`) every foe is a valid target and spread moves hit all.
 - **Fix:** if triples are meant to be supported, give slots positions and filter non-adjacent targets for adjacent-only target types. Otherwise cap `active_slots_count` at 2.
@@ -388,11 +388,35 @@ re-derived from the PS source; the fixture is the usual one (L50, every stat 120
 | Q18 | Emergency Exit below half | abilities.ts emergencyexit.onEmergencyExit (switchFlag) | 200 → 92 (+6 Tackle 108): switches out mid-turn | `['a','g']`, 92 | **probe bug** (`pass` field). Cosmetic: the "Emergency Exit activated" line prints before the damage line |
 | Q19 | Surf hits the ally too | battle-actions.ts modifyDamage spread `modify(baseDamage, 0.75)` when `targets.length > 1` | 41 → `modify(41, 0.75)` = `tr((41·3072+2047)/4096)` = 31; 169 each | 169, 169, 169 | **probe bug** (170 used round-half-down of 30.75) |
 | Q21 | Sleep Talk | data/moves.ts sleeptalk onTry / onHit `this.sample` | Tackle called: 28 | 28 (`calledMove_a` choice) | **fixed since** (8a4e7db, Wave 5). The SHOWDOWN_REFERENCE known-gap line (Sleep Talk, and Endure, which statuses.ts endure.onDamage now covers) was stale; removed |
-| R25 | Mega Charizard Y's Drought | data/abilities.ts drought | sun | `Sunshine` | **naming only**: `Sunshine` is the engine's sun (Chlorophyll, Solar Beam, Weather Ball all check it). The real gap in this area was F1 → **G11, fixed** |
+| R25 | Mega Charizard Y's Drought | data/abilities.ts drought | sun | `Sunshine` | **naming only**: `Sunshine` is the engine's sun (Chlorophyll, Solar Beam, Weather Ball all check it). The real gap in this area was F1 → **G11, fixed a32f295** |
 | R26 | Mega Kangaskhan's Parental Bond the turn it Mega Evolves | abilities.ts parentalbond | 2 hits: Atk 145 → `floor(floor(22·40·145/120)/50)+2` = 23 → STAB 34; `modify(23,0.25)` = 6 → STAB 9; 43 | 2 hits, 34 + 9 = 43 | **probe bug** (it counted f's own Splash line "f took 0 damage") |
 
 Real gaps out of the 14: **one** (F1 / G11, Mega Evolution before switches). Two cosmetic log issues noted, not fixed:
 Emergency Exit's line comes before the damage line, and a status move aimed at its user (Splash) logs "took 0 damage".
+
+### Live check in the browser (Oct 27 2026)
+
+Throwaway campaign, three trainers (Alpha 3, Beta 3 on the player side; Gamma 4 opposing), a 2 v 2, played through the
+DM battle page with real CDP mouse clicks (click_at_xy on element centres). Screenshots: `DOCS/design/screens/audit-battle/`.
+The campaign, its trainers, Pokémon and session were deleted afterwards; QA Kanto Run and its player are untouched.
+
+- **Target selection responds to real clicks.** Earlier agents' scripted clicks failed because the default 780×437
+  viewport puts the sticky targeting banner over the card centre (`elementFromPoint` hits the banner). At 1400×1000 every
+  pick registered (Confirm Targets (1), spread moves pre-tick all: Confirm Targets (3)).
+- **Mid-turn pivot prompt** (02): Scizor's U-turn asked "Which Pokémon comes in for scizor?" and Golem came in before
+  Sandshrew's Tackle, which then hit Golem (4, not very effective). **Bug found and fixed (e95f8fc):** the choices
+  included the partner trainer's Rattata; pivots, drag-ins and Eject Button / Pack now pick only from the Pokémon's own
+  trainer (benchCanReplace). Re-checked live: golem / pidgey only.
+- **Faint replacement timing** (07): Machop KO'd Meowth; the "Switch-in required" panel appeared at once, and picking
+  Ekans dropped Golem's and Machop's Attack (Intimidate) before round 2's choices (att −1 on both cards).
+- **Spread-target picker** (04–06): Golem's Earthquake listed Machop (ally), Sandshrew, Ekans, all ticked: "Hits 3 of 3 in
+  range (spread: 0.75 each)", Sandshrew 24–28. Unticked Machop: 2 hit, still 0.75. Unticked Ekans too: "Hits 1 of 3",
+  Sandshrew 33–36 (no 0.75). Executed: only Sandshrew was hit (36, KO); Machop and Ekans took no Earthquake damage.
+  Hand check: Golem Atk 86 at −1 = 57, Sandshrew Def 65: floor(floor(14·100·57/65)/50)+2 = 26, STAB 39 (capped at 36 HP);
+  spread `modify(26, 0.75)` = 19, STAB 28.
+- Cosmetic, not fixed: roll choice labels are lowercase species slugs ("golem", "u turn"); the Intimidate log lines print
+  before "ekans was sent out"; the "att −1" chip is low-contrast red on red; the combat log is page state, so a Vite
+  reload mid-battle empties it (the session's `last_round_log` keeps the last round).
 
 ## Appendix A: PS `test/sim` scenarios (probe ids; got vs the expected value hand-derived from the PS source)
 
