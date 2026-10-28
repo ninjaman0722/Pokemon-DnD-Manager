@@ -1,7 +1,7 @@
 import { MoveMechanics, moveOwnRules } from './data/MoveMechanics';
 import { buildTurnOrder } from './turnOrder';
 import { getMovePassiveParams, getPassiveActionParameters } from './CombatantProperties';
-import { isMajorStatus, moveHasFlag, statusId, statusRules, unmimic } from './rules/ruleHelpers';
+import { isMajorStatus, isVolatileStatus, moveHasFlag, normalizeStatKey, normalizeStatStages, statusId, statusRules, storedStatusName, unmimic } from './rules/ruleHelpers';
 import { idList } from './rules/ruleBasics';
 import { evaluateAllConditions } from './rules/conditions';
 import { evaluateFormula } from './rules/formula';
@@ -142,6 +142,29 @@ export const unloadedMoves = (c: Record<string, any>): string[] => usableMoves(c
  * page shows the failure (useMoveDetails). Moves the battle gave the Pokémon (Transform, Mimic) keep their saved data.
  * A Pokémon's saved `battle_state` (see battleStateOf) is laid over its stored fields.
  */
+/**
+ * The DM's Manage panel: a stat stage moved by hand, saved under the engine's key ('attack', 'special-attack'...) like
+ * the engine's own changes (PS boosts, -6..+6), with any label spelling of the same stat folded in.
+ */
+export function manualStageChange(stages: Record<string, unknown> | undefined, stat: string, delta: number): Record<string, number> {
+  const next = normalizeStatStages(stages);
+  const key = normalizeStatKey(stat);
+  next[key] = Math.max(-6, Math.min(6, (next[key] || 0) + delta));
+  return next;
+}
+
+/**
+ * The DM's Manage panel: a status ticked or unticked by hand. It matches what the engine stored in any spelling
+ * (statusId), is stored under the engine's name, and a new major status replaces the old one (PS: one pokemon.status).
+ */
+export function manualStatusToggle(conditions: any[] | undefined, status: string): any[] {
+  const current = conditions || [];
+  const id = statusId(status);
+  if (current.some(c => statusId(c?.type) === id)) return current.filter(c => statusId(c?.type) !== id);
+  const kept = isMajorStatus(status) ? current.filter(c => !isMajorStatus(c?.type)) : current;
+  return [...kept, { type: storedStatusName(status), turns_active: 0, ...(isVolatileStatus(status) ? { is_volatile: true } : {}) }];
+}
+
 export function buildCombatants(
   session: any,
   pokemon: PokemonInstance[],
@@ -179,9 +202,11 @@ export function buildCombatants(
     const customAbility = (p.ability_id && customAbilities.find((a: any) => a.id === p.ability_id)) || null;
 
     const { battle_state, ...stored } = p;
+    const built = { ...stored, ...(battle_state || {}) };
     return {
-      ...stored,
-      ...(battle_state || {}),
+      ...built,
+      // a stage saved under a label ('Attack', from the Manage panel before it used engine keys) reaches the engine
+      stat_stages: normalizeStatStages(built.stat_stages),
       side,
       original_trainer: trainerName,
       initiative: turnOrder.find((t: any) => t.id === p.id)?.initiative || 0,

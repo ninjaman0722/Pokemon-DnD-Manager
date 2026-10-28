@@ -3,7 +3,7 @@
 import { CircleDot, SlidersHorizontal, Swords, X } from 'lucide-react';
 import type React from 'react';
 import { startTransition, useOptimistic, useState } from 'react';
-import type { PokemonInstance, StatusCondition } from '../../schema';
+import type { PokemonInstance } from '../../schema';
 import { Tag } from '../atoms/Tag';
 import { StatusTag } from '../atoms/StatusTag';
 import { StatStageTag } from '../atoms/StatStageTag';
@@ -16,7 +16,7 @@ import { Sprite } from '../atoms/PokemonSprite';
 import { Typography } from '../atoms/Typography';
 import { CombatantManagePanel } from './battle/CombatantManagePanel';
 import { CombatantActionMenu } from './battle/CombatantActionMenu';
-import { benchCanReplace } from '../../engine/battleSetup';
+import { benchCanReplace, manualStageChange, manualStatusToggle } from '../../engine/battleSetup';
 import { statusTagProps } from '../../utils/statusTag';
 import { displayName, pokemonName } from '../../utils/slug';
 
@@ -134,29 +134,13 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 		(c) => c.side !== combatant.side && c.current_hp > 0,
 	);
 
+	// Hand edits are saved like the engine's own: engine status names and stat-stage keys (engine/battleSetup.ts)
 	const toggleStatus = async (statusName: string) => {
-		const current = combatant.status_conditions || [];
-		const hasStatus = current.some((s) => s.type === statusName);
-
-		let newConditions: StatusCondition[] = [];
-		if (hasStatus) {
-			newConditions = current.filter((s) => s.type !== statusName);
-		} else {
-			newConditions = [
-				...current,
-				{ type: statusName as StatusCondition['type'], turns_active: 0 },
-			];
-		}
-		await onUpdate(combatant.id, { status_conditions: newConditions });
+		await onUpdate(combatant.id, { status_conditions: manualStatusToggle(combatant.status_conditions, statusName) });
 	};
 
 	const modifyStatStage = async (stat: string, delta: number) => {
-		const current = combatant.stat_stages || {};
-		const currentVal = current[stat] || 0;
-		const newVal = Math.max(-6, Math.min(6, currentVal + delta));
-		await onUpdate(combatant.id, {
-			stat_stages: { ...current, [stat]: newVal },
-		});
+		await onUpdate(combatant.id, { stat_stages: manualStageChange(combatant.stat_stages, stat, delta) });
 	};
 
 	const handleHpSliderChange = async (newHp: number) => {

@@ -7,8 +7,10 @@ import { Slider } from '../../atoms/Slider';
 import { ConditionToggle } from '../../molecules/ConditionToggle';
 import { useStatusOptions } from '../../../hooks/useStatusOptions';
 import { displayName } from '../../../utils/slug';
+import { normalizeStatStages, statusId } from '../../../engine/rules/ruleHelpers';
 
-const STATS = ['Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'];
+/** The engine's stat-stage keys (what the turn reads and writes) and their labels */
+const STATS: [string, string][] = [['attack', 'Attack'], ['defense', 'Defense'], ['special-attack', 'Sp. Atk'], ['special-defense', 'Sp. Def'], ['speed', 'Speed'], ['accuracy', 'Accuracy'], ['evasion', 'Evasion']];
 
 interface CombatantManagePanelProps {
 	combatant: Combatant;
@@ -22,6 +24,7 @@ interface CombatantManagePanelProps {
 /** The combat card's Manage popover: HP, the major statuses and confusion, and stat stages, set by hand. */
 export function CombatantManagePanel({ combatant, hp, onHpChange, onToggleStatus, onModifyStage }: CombatantManagePanelProps) {
 	const statuses = useStatusOptions(combatant.campaign_id).all;
+	const stages = normalizeStatStages(combatant.stat_stages);
 	return (
 		<Card variant="pop"
 			padding="md"
@@ -65,7 +68,7 @@ export function CombatantManagePanel({ combatant, hp, onHpChange, onToggleStatus
 							key={s}
 							condition={displayName(s)}
 							isActive={(combatant.status_conditions || []).some(
-								(cond) => cond.type === s,
+								(cond) => statusId(cond.type) === statusId(s),
 							)}
 							onToggle={() => onToggleStatus(s)}
 						/>
@@ -77,18 +80,18 @@ export function CombatantManagePanel({ combatant, hp, onHpChange, onToggleStatus
 			<div className="space-y-4">
 				<Typography component="h4" className="text-label uppercase text-[var(--text-subtle)]">Stat stages</Typography>
 				<div className="space-y-1 max-h-40 overflow-y-auto pr-1 custom-scrollbar">
-					{STATS.map((stat) => {
-						const stage = combatant.stat_stages?.[stat] || 0;
+					{STATS.map(([stat, label]) => {
+						const stage = stages[stat] || 0;
 						return (
 							<div
 								key={stat}
 								className="flex items-center justify-between bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-control pl-3"
 							>
-								<Typography component="span" className="text-meta text-[var(--text-subtle)]">{stat}</Typography>
+								<Typography component="span" className="text-meta text-[var(--text-subtle)]">{label}</Typography>
 								<div className="flex items-center gap-1.5">
 									<Button
 										variant="ghost"
-										aria-label={`Lower ${stat}`}
+										aria-label={`Lower ${label}`}
 										onClick={() => onModifyStage(stat, -1)}
 										className="text-[var(--color-hp-low)] hover:opacity-80 font-black text-base w-11 h-11 p-0 flex items-center justify-center bg-transparent border-none cursor-pointer"
 									>
@@ -102,7 +105,7 @@ export function CombatantManagePanel({ combatant, hp, onHpChange, onToggleStatus
 									</Typography>
 									<Button
 										variant="ghost"
-										aria-label={`Raise ${stat}`}
+										aria-label={`Raise ${label}`}
 										onClick={() => onModifyStage(stat, 1)}
 										className="text-[var(--color-hp-high)] hover:opacity-80 font-black text-base w-11 h-11 p-0 flex items-center justify-center bg-transparent border-none cursor-pointer"
 									>

@@ -31,6 +31,23 @@ const LEGACY_STAGE_KEYS: Record<string, string[]> = {
   speed: ['speed', 'spe']
 };
 
+/**
+ * Stat stages under the engine's keys only ('Attack' / 'Sp. Atk' / 'spe' -> 'attack' / 'special-attack' / 'speed'),
+ * so a stage set by hand under a label reaches the engine (Speed order, damage, accuracy) and the engine's own
+ * changes land on the same key instead of beside it. Two spellings of one stat: the engine key's value wins.
+ */
+export function normalizeStatStages(stages: Record<string, unknown> | undefined | null): Record<string, number> {
+  const out: Record<string, number> = {};
+  const entries = Object.entries(stages || {});
+  // engine keys last, so they win over a label spelling of the same stat
+  entries.sort(([a], [b]) => Number(normalizeStatKey(a) === a) - Number(normalizeStatKey(b) === b));
+  for (const [k, v] of entries) {
+    const n = Number(v);
+    if (Number.isFinite(n)) out[normalizeStatKey(k)] = Math.max(-6, Math.min(6, n));
+  }
+  return out;
+}
+
 export function getStatStageValue(stages: Record<string, number> | undefined, statKey: string): number {
   if (!stages) return 0;
   const key = normalizeStatKey(statKey);
