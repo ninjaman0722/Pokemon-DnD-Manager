@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Users, SlidersHorizontal, Swords, Store, TrendingUp } from 'lucide-react';
-import { createPokemon, deletePokemon, updatePokemon, updateTrainer } from '../firebase/db';
-import type { PokemonInstance } from '../schema';
+import { createPokemon, deletePokemon, updateCampaign, updatePokemon, updateTrainer } from '../firebase/db';
+import type { Campaign, PokemonInstance } from '../schema';
 import AddPokemonModal from '../components/organisms/modals/AddPokemonModal';
 import EditPokemonModal from '../components/organisms/modals/EditPokemonModal';
 import { LevelUpHost } from '../components/organisms/modals/LevelUpDialog';
@@ -529,6 +529,7 @@ const TrainerManager: React.FC = () => {
               pokemon={pokemonInstances}
               onUpdate={(id, updates) => updatePokemon(id, updates)}
               onStart={() => setIsLevelsOpen(false)}
+              onCampaignUpdate={(updates) => updateCampaign(campaignId, updates as Partial<Campaign>)}
             />
           </div>
         </Modal>

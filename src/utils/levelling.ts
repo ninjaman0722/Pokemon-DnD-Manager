@@ -82,3 +82,24 @@ export const playerOwnedPokemon = (trainers: Trainer[], pokemon: PokemonInstance
 /** The party Pokémon of the chosen trainers (milestone 'Level up' by trainer). */
 export const partyPokemonOf = (trainers: Trainer[], pokemon: PokemonInstance[], trainerIds: string[]): PokemonInstance[] =>
   trainers.filter(t => trainerIds.includes(t.id)).flatMap(t => (t.active_party || []).map(id => pokemon.find(p => p.id === id)).filter((p): p is PokemonInstance => !!p));
+
+/**
+ * The level a new Pokémon starts at in party level mode: the party level plus the encounter's offset (Decision 20:
+ * "wild and NPC levels default to the party level, and the DM can set an offset"), 1-100. null in other modes.
+ */
+export function defaultNewLevel(campaign: Record<string, unknown> | null | undefined, offset = 0): number | null {
+  const s = levellingOf(campaign);
+  if (s.levelling_mode !== 'party_level') return null;
+  return Math.min(100, Math.max(1, s.party_level + Math.round(Number(offset) || 0)));
+}
+
+/**
+ * Level sync on a catch (Decision 20): in party level mode a player's catch below the party level is raised to it
+ * through the shared step (moves pending for the level-up dialog); never lowered. null when nothing changes.
+ */
+export async function catchSyncWrite(caught: PokemonInstance, catcher: Trainer, campaign: Record<string, unknown> | null | undefined): Promise<Partial<PokemonInstance> | null> {
+  const s = levellingOf(campaign);
+  if (s.levelling_mode !== 'party_level' || !isPlayerTrainer(catcher)) return null;
+  const [w] = await levelUpBatch([caught], () => s.party_level, (campaign as any)?.id);
+  return w?.updates ?? null;
+}

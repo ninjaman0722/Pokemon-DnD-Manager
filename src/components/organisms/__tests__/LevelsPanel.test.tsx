@@ -52,3 +52,46 @@ describe('LevelsPanel: milestone Level up', () => {
     expect(onUpdate).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('LevelsPanel: Raise party level (TARGET Decision 20)', () => {
+  beforeEach(() => { learnset.mockReset(); learnset.mockResolvedValue({ levelUp: [{ level: 22, name: 'thunderbolt' }] }); });
+
+  it('sets the party level and raises every player Pokémon, party AND PC, never NPCs, never down', async () => {
+    const onUpdate = vi.fn().mockResolvedValue(undefined);
+    const onCampaignUpdate = vi.fn().mockResolvedValue(undefined);
+    const boxed = mon('a2', 'ash', 18); // in the PC (not in active_party)
+    const pokemon = [mon('a1', 'ash', 20), boxed, mon('a3', 'ash', 30), mon('g1', 'gary', 10)];
+    render(<LevelsPanel campaign={{ id: 'c', levelling_mode: 'party_level', party_level: 20 }} trainers={trainers} pokemon={pokemon} onUpdate={onUpdate} onCampaignUpdate={onCampaignUpdate} />);
+    const input = screen.getByLabelText('New party level') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '25' } });
+    fireEvent.blur(input);
+    fireEvent.click(screen.getByRole('button', { name: 'Raise party level to 25' }));
+    await answer(true);
+    await vi.waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(2));
+    expect(onCampaignUpdate).toHaveBeenCalledWith({ party_level: 25 });
+    expect(onUpdate).toHaveBeenCalledWith('a1', expect.objectContaining({ level: 25, pending_level_up: { from: 20, to: 25, moves: ['thunderbolt'] } }));
+    expect(onUpdate).toHaveBeenCalledWith('a2', expect.objectContaining({ level: 25 }));
+    expect(onUpdate.mock.calls.map(c => c[0])).not.toContain('g1');
+    expect(onUpdate.mock.calls.map(c => c[0])).not.toContain('a3');
+  });
+});
+
+describe('party level: catch sync and new Pokémon (utils/levelling.ts)', () => {
+  beforeEach(() => { learnset.mockReset(); learnset.mockResolvedValue({ levelUp: [{ level: 7, name: 'quick-attack' }] }); });
+  it('a player catch below the party level is synced up through the shared step; never down; NPC catches and other modes untouched', async () => {
+    const { catchSyncWrite } = await import('../../../utils/levelling');
+    const camp = { id: 'c', levelling_mode: 'party_level', party_level: 25 };
+    const w = await catchSyncWrite(mon('w1', 'ash', 5), trainers[0], camp);
+    expect(w).toMatchObject({ level: 25, max_hp: calcHp(35, 25), pending_level_up: { from: 5, to: 25, moves: ['quick-attack'] } });
+    expect(await catchSyncWrite(mon('w1', 'ash', 30), trainers[0], camp)).toBeNull();
+    expect(await catchSyncWrite(mon('w1', 'gary', 5), trainers[1], camp)).toBeNull();
+    expect(await catchSyncWrite(mon('w1', 'ash', 5), trainers[0], { ...camp, levelling_mode: 'milestone' })).toBeNull();
+  });
+  it('new Pokémon default to the party level plus the encounter offset (1-100); null outside party level mode', async () => {
+    const { defaultNewLevel } = await import('../../../utils/levelling');
+    expect(defaultNewLevel({ levelling_mode: 'party_level', party_level: 20 })).toBe(20);
+    expect(defaultNewLevel({ levelling_mode: 'party_level', party_level: 20 }, -3)).toBe(17);
+    expect(defaultNewLevel({ levelling_mode: 'party_level', party_level: 99 }, 5)).toBe(100);
+    expect(defaultNewLevel({ levelling_mode: 'milestone', party_level: 20 })).toBeNull();
+  });
+});

@@ -9,6 +9,9 @@ import AddPokemonModal from '../modals/AddPokemonModal';
 import { TeamPicker } from './TeamPicker';
 import { Tag } from '../../atoms/Tag';
 import { SectionHeader } from '../../molecules/PageHeader';
+import { NumberInput } from '../../atoms/NumberInput';
+import { useFirebaseSync } from '../../../hooks/useFirebaseSync';
+import { levellingOf } from '../../../utils/levelling';
 
 interface Step3OpponentTeamProps {
   battleType: string;
@@ -27,6 +30,10 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
   battleType, trainers, pokemonInstances, opponentTrainerIds, opponentTeamIds, setOpponentTeamIds, customOpponents, setCustomOpponents, raidMultiplier = 1, campaignId = ''
 }) => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  // Party level mode: wild Pokémon start at the party level plus this encounter's offset (TARGET Decision 20)
+  const { data: campaign } = useFirebaseSync<Record<string, unknown>>('campaigns', campaignId);
+  const levelling = levellingOf(campaign);
+  const [levelOffset, setLevelOffset] = useState(0);
 
   // Cleanup effect: Remove Pokémon whose trainers were deselected in Step 1
   React.useEffect(() => {
@@ -84,7 +91,16 @@ const Step3OpponentTeam: React.FC<Step3OpponentTeamProps> = ({
             hidePokeballSelection={true}
             campaignId={campaignId}
             isWild={true}
+            levelOffset={levelOffset}
           />
+
+          {levelling.levelling_mode === 'party_level' && (
+            <div className="flex flex-wrap items-center gap-2 mb-4">
+              <Typography component="span" className="text-meta text-[var(--text-subtle)]">Party level {levelling.party_level}. Offset</Typography>
+              <div className="w-20"><NumberInput aria-label="Level offset" min={-99} max={99} value={levelOffset} onChange={setLevelOffset} className="tabular-nums" /></div>
+              <Typography component="span" className="text-meta text-[var(--text-subtle)]">→ new opponents start at level {Math.min(100, Math.max(1, levelling.party_level + levelOffset))}</Typography>
+            </div>
+          )}
 
           <SectionHeader as="h3" title="Selected opponents" count={displayOpponents.length} className="!min-h-0" />
           <div className="space-y-2">

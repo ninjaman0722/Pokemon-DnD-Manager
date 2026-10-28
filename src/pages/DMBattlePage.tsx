@@ -43,6 +43,8 @@ import { useBagWriter } from '../hooks/useBagWriter';
 import { useFirebaseSync } from '../hooks/useFirebaseSync';
 import { battlePrizeOf, type BattlePrize } from '../utils/bagMoney';
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
+import { LevelUpHost } from '../components/organisms/modals/LevelUpDialog';
+import { catchSyncWrite } from '../utils/levelling';
 import { formChangeTargets, formSwapMoves, statusesInPlay } from '../engine/formTargets';
 // removed MUI imports
 
@@ -80,6 +82,8 @@ export default function DMBattlePage() {
   const { data: prizeCampaign } = useFirebaseSync<{ id: string; dm_id?: string }>('campaigns', prizeCampaignId);
   const bagMoney = useBagWriter(prizeCampaign, prizeCampaignId);
   const [prize, setPrize] = useState<BattlePrize | null>(null);
+  // Catches raised to the party level this battle: their level-up dialog shows here
+  const [caughtIds, setCaughtIds] = useState<string[]>([]);
 
   // The session id is the campaign id (older sessions carry no campaign_id).
   const customAbilities = useCustomAbilities(session?.campaign_id || roomId);
@@ -414,16 +418,26 @@ export default function DMBattlePage() {
     const wild = customOpponents.find(c => c.id === pokemon.id);
     try {
       let newId = pokemon.id;
+      let caught: PokemonInstance;
       if (wild) {
-        newId = await createPokemon(caughtPokemonRecord(wild, pokemon, { trainer, ball, campaignId: session?.campaign_id || roomId, nickname }));
+        const record = caughtPokemonRecord(wild, pokemon, { trainer, ball, campaignId: session?.campaign_id || roomId, nickname });
+        newId = await createPokemon(record);
+        caught = { ...record, id: newId } as PokemonInstance;
       } else {
         // A stored wild Pokémon (owner 'wild'): it changes hands
         const record = caughtPokemonRecord(pokemon, undefined, { trainer, ball, campaignId: pokemon.campaign_id || session?.campaign_id || roomId, nickname });
         await updatePokemon(pokemon.id, { ...record, battle_state: null } as Partial<PokemonInstance>);
+        caught = { ...(allPokemon.find(p => p.id === pokemon.id) || pokemon), ...record, id: pokemon.id } as PokemonInstance;
       }
       const { updates, where } = placeCaughtPokemon(trainer, newId);
       // the ball thrown leaves the bag (OUTSIDE.md 5.3)
       await updateTrainer(trainer.id, { ...updates, inventory });
+      // Party level mode: the catch joins at the party level (TARGET Decision 20); the level-up dialog follows
+      const sync = await catchSyncWrite(caught, trainer, prizeCampaign as Record<string, unknown> | null);
+      if (sync) {
+        await updatePokemon(newId, sync);
+        setCaughtIds(ids => [...ids, newId]);
+      }
       const logText = `🎉 ${trainer.name} caught the wild ${species}! It went to ${where === 'party' ? 'the party' : `the PC (${where})`}.`;
       addLog([logText]);
     } catch (err) {
@@ -756,6 +770,10 @@ export default function DMBattlePage() {
         fieldEffects={session?.field_effects}
         onResolve={handleResolveActions} 
       />
+
+      {/* A catch raised to the party level: its level-up (moves, evolution) */}
+      <LevelUpHost pokemon={allPokemon.filter(p => caughtIds.includes(p.id))} trainers={trainers} isDM={true}
+        onSave={(id, updates) => updatePokemon(id, updates)} />
 
       {/* VTT ROUND RESOLUTION MODAL OVERLAY */}
       {prize && (

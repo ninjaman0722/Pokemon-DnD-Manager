@@ -5,7 +5,7 @@
 - [x] 1. Campaign setting `levelling_mode` ('milestone' default | 'party_level' | 'xp'), `party_level`, `exp_share` (Home > Campaign Settings > Levelling; `utils/levelling.ts levellingOf`)
 - [x] 2. One level-up dialog (stats, moves for every level passed, evolution offer): `organisms/modals/LevelUpDialog.tsx` (`LevelUpDialog`, `LevelUpHost` in Trainer Manager and the player's page); Rare Candy goes through it
 - [x] 3. Milestone: DM 'Level up' action (Trainer Manager > Levels: trainers' parties or chosen Pokémon, +N; `organisms/LevelsPanel.tsx`, `utils/levelling.ts levelUpBatch`)
-- [ ] 4. Party level: Raise party level, catch sync, new Pokémon default, opponent offset
+- [x] 4. Party level: Raise party level (Levels panel; party AND PC), catch sync on the DM battle page (`catchSyncWrite`, never down), new Pokémon default to the party level (`defaultNewLevel` in AddPokemonModal), wild-opponent level offset in Battle Setup step 3
 - [ ] 5. Game XP: End-battle award summary, XP bar, bonus XP, EXP Candy
 - [ ] 6. firestore.rules: players can't raise their own level or XP
 - [ ] 7. OUTSIDE.md 2.x marked, TARGET.md Decision 10 updated

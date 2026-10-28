@@ -1,4 +1,5 @@
 import { wildMoveset } from '../../../utils/levelUp';
+import { defaultNewLevel } from '../../../utils/levelling';
 import { banOf } from '../../../utils/policy';
 import React, { useState, useEffect } from 'react';
 import { Search, Loader2, Plus, ChevronDown, ChevronRight, ArrowLeft } from 'lucide-react';
@@ -33,6 +34,8 @@ interface AddPokemonModalProps {
   hidePokeballSelection?: boolean;
   campaignId?: string;
   isWild?: boolean;
+  /** Party level mode: levels above (+) or below (-) the party level for this encounter (TARGET Decision 20). */
+  levelOffset?: number;
 }
 
 const AddPokemonModal: React.FC<AddPokemonModalProps> = ({ 
@@ -42,12 +45,16 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
   availableSlots = 6, 
   hidePokeballSelection = false,
   campaignId = '',
-  isWild = false
+  isWild = false,
+  levelOffset = 0
 }) => {
   const { data: campaign } = useFirebaseSync<any>('campaigns', campaignId);
+  // Party level mode: a new Pokémon starts at the party level (+ the encounter's offset; TARGET Decision 20)
+  const startLevel = defaultNewLevel(campaign, levelOffset) ?? 5;
   const blacklist = campaign?.blacklist || {};
   const [searchTerm, setSearchTerm] = useState('');
-  const [level, setLevel] = useState(5);
+  const [level, setLevel] = useState(startLevel);
+  useEffect(() => { if (isOpen) setLevel(startLevel); }, [isOpen, startLevel]);
   const [pokemonList, setPokemonList] = useState<string[]>([]);
   const [isFetchingList, setIsFetchingList] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
@@ -124,7 +131,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
     if (!isOpen) {
       setStagedPokemon(null);
       setSearchTerm('');
-      setLevel(5);
+      setLevel(startLevel);
       setError(null);
       setShowAdvanced(false);
     }

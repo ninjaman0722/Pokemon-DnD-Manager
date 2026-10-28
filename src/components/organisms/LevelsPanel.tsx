@@ -6,7 +6,7 @@ import { ToggleChip } from '../molecules/FormSection';
 import { showAlert, showConfirm } from '../../store/zustand/useDialogStore';
 import { isPlayerTrainer } from '../../utils/trainerRole';
 import { displayName } from '../../utils/slug';
-import { levelUpBatch, levellingOf, partyPokemonOf } from '../../utils/levelling';
+import { levelUpBatch, levellingOf, partyPokemonOf, playerOwnedPokemon } from '../../utils/levelling';
 import type { PokemonInstance, Trainer } from '../../schema';
 
 interface Props {
@@ -17,6 +17,8 @@ interface Props {
   onUpdate: (id: string, updates: Partial<PokemonInstance>) => Promise<unknown>;
   /** Called before the confirm opens (Trainer Manager closes its modal; the level-up dialogs follow). */
   onStart?: () => void;
+  /** Writes campaign fields (the party level). */
+  onCampaignUpdate?: (updates: Record<string, unknown>) => Promise<unknown>;
 }
 
 /** Writes each level-up and reports failures instead of stopping halfway (as RestPanel does). */
@@ -28,10 +30,12 @@ async function writeAll(writes: { id: string; updates: Partial<PokemonInstance> 
 
 /**
  * The DM's levelling actions in Trainer Manager (TARGET Decisions 10, 20). Milestone mode: 'Level up' chosen trainers'
- * party Pokémon or chosen Pokémon by N levels. Every gain goes through the shared step and the level-up dialog.
+ * party Pokémon or chosen Pokémon by N levels. Party level mode: 'Raise party level' raises every Pokémon the players
+ * own (party and PC) to it (Decision 20). Every gain goes through the shared step and the level-up dialog.
  */
-export const LevelsPanel: React.FC<Props> = ({ campaign, trainers, pokemon, onUpdate, onStart }) => {
+export const LevelsPanel: React.FC<Props> = ({ campaign, trainers, pokemon, onUpdate, onStart, onCampaignUpdate }) => {
   const settings = levellingOf(campaign);
+  const [partyLevel, setPartyLevel] = useState(Math.min(100, settings.party_level + 1));
   const [scope, setScope] = useState<'trainers' | 'pokemon'>('trainers');
   const [chosenTrainers, setChosenTrainers] = useState<string[]>(() => trainers.filter(isPlayerTrainer).map(t => t.id));
   const [chosenPokemon, setChosenPokemon] = useState<string[]>([]);
@@ -49,8 +53,30 @@ export const LevelsPanel: React.FC<Props> = ({ campaign, trainers, pokemon, onUp
     await writeAll(writes, onUpdate, label);
   };
 
+  const owned = playerOwnedPokemon(trainers, pokemon);
+  const raiseLabel = `Raise party level to ${partyLevel}`;
+  const raiseParty = async () => {
+    onStart?.();
+    const below = owned.filter(p => (Number(p.level) || 1) < partyLevel).length;
+    if (!(await showConfirm(`${raiseLabel}? ${below} player Pokémon (party and PC) rise to level ${partyLevel}, each with its level-up.`, { title: 'Raise party level', confirmText: 'Raise' }))) return;
+    await onCampaignUpdate?.({ party_level: partyLevel });
+    const writes = await levelUpBatch(owned, () => partyLevel, campaign?.id);
+    await writeAll(writes, onUpdate, raiseLabel);
+  };
+
   return (
     <div className="space-y-4" data-testid="levels-panel">
+      {settings.levelling_mode === 'party_level' && (
+        <div className="space-y-2 pb-4 border-b border-[var(--border-subtle)]">
+          <Typography variant="label" className="block">Party level: {settings.party_level}</Typography>
+          <div className="flex items-center gap-2">
+            <Typography component="span" className="text-meta text-[var(--text-subtle)]">New party level</Typography>
+            <div className="w-24"><NumberInput aria-label="New party level" min={1} max={100} value={partyLevel} onChange={setPartyLevel} className="tabular-nums" /></div>
+          </div>
+          <Button variant="primary" fullWidth onClick={raiseParty} disabled={!(partyLevel > settings.party_level) || !onCampaignUpdate}>{raiseLabel}</Button>
+          <Typography component="p" className="text-meta text-[var(--text-subtle)]">Or level up some Pokémon by hand:</Typography>
+        </div>
+      )}
       <div>
         <Typography variant="label" className="mb-1 block">Who levels up</Typography>
         <div className="flex flex-wrap gap-2">
