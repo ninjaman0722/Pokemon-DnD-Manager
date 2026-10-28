@@ -263,6 +263,7 @@ Findings:
 - [ux] [low] **Pokémon Center / rest heals every Pokémon in the campaign**, every trainer and NPC included (`TrainerManager.tsx:100-104` loops `pokemonInstances`). Long Rest and Pokémon Center are the same `'full'` rest. "Long Rest / Short Rest" are D&D terms; the homebrew naming decision covers only homebrew tabs, so this is for Kendon to decide.
   - fix: scope to the selected trainer (or the party), and drop the duplicate.
   - LEFT (Oct 27): the buttons say "(All Pokémon)" and "all Pokémon in the campaign", so this is a scope choice, not a slip: selected trainer only, every player trainer, or all. Kendon to pick (with the Long/Short Rest naming).
+  - FIXED 43af55f: one Rest action (TARGET Decision 16) in Trainer Manager: scope = the whole party (every player trainer, never NPCs) or chosen trainers; type = Quick rest (HP; fainted stay fainted), Rest (HP + status; fainted revived) or Full rest (HP, status, PP); confirm summary ('Full rest for 4 trainers: 18 Pokémon'). The D&D Long/Short Rest buttons are gone. NPC teams heal at End battle unless their trainer keeps damage (TARGET 15, c2f2da3).
 
 ## 7. Friendship, affection and held items after battle
 
@@ -301,6 +302,7 @@ Findings:
   - FIXED 04980ea: the last four distinct level-up moves at or below its level in one game's learnset (Bulbapedia "Wild Pokémon").
 - [wrong] [low] **Random shiny is 1%, not 1/4096** (`AddPokemonModal.tsx:199`, `pokemon.ts:230,337`). Creation randomness is allowed and the DM has Yes / No; record the house rate or use 1/4096 (Gen VI+, Bulbapedia "Shiny Pokémon").
   - LEFT (Oct 27): a house-rate choice for Kendon (keep 1% and record it, or use 1/4096).
+  - FIXED 62bb097: no app-side shiny rate (TARGET Decision 17): AddPokemonModal's 'Random (1%)' is gone, a 'Shiny' tick (default off) decides, and fetchPokemonData creates is_shiny false. No Math.random for shininess in src.
 
 ## 10. Shops and economy
 
