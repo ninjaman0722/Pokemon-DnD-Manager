@@ -12,7 +12,7 @@ import { MoveRow } from '../molecules/MoveRow';
 import { GenderMark } from '../molecules/PokemonTile';
 import { useMoveData } from '../../hooks/useMoveData';
 import { displayName, pokemonName } from '../../utils/slug';
-import { calculateAllStats } from '../../utils/pokemonUtils';
+import { calculateAllStats, statNatureOf } from '../../utils/pokemonUtils';
 import { statusTagProps } from '../../utils/statusTag';
 import { Typography } from '../atoms/Typography';
 
@@ -62,7 +62,7 @@ export const PokemonDetailPanel: React.FC<PokemonDetailPanelProps> = ({ pokemon,
   let body: React.ReactNode;
   if (pokemon) {
     const status = pokemon.status_conditions?.[0]?.type;
-    const stats = pokemon.base_stats ? calculateAllStats(pokemon.base_stats, pokemon.level, displayName(pokemon.nature || 'Hardy')) : null;
+    const stats = pokemon.base_stats ? calculateAllStats(pokemon.base_stats, pokemon.level, displayName(statNatureOf(pokemon))) : null;
     const details: Record<string, any> = (pokemon as any).moves_details || {};
     body = (
       <div className="flex flex-col gap-4">
@@ -94,7 +94,7 @@ export const PokemonDetailPanel: React.FC<PokemonDetailPanelProps> = ({ pokemon,
         </div>
 
         <div className="grid grid-cols-2 gap-px rounded-control overflow-hidden border border-[var(--border-subtle)] bg-[var(--border-subtle)]">
-          <Field label="Nature" value={displayName(pokemon.nature || 'Hardy')} />
+          <Field label="Nature" value={`${displayName(pokemon.nature || 'Hardy')}${pokemon.stat_nature && pokemon.stat_nature.toLowerCase() !== String(pokemon.nature).toLowerCase() ? ` (${displayName(pokemon.stat_nature)} Mint)` : ''}`} />
           <Field label="Ability" value={displayName(pokemon.ability_id) || '—'} />
           <Field label="Item" value={pokemon.held_item_id ? displayName(pokemon.held_item_id) : 'None'} />
           <Field label="Status" value={status && status !== 'None' ? status : 'Healthy'} />

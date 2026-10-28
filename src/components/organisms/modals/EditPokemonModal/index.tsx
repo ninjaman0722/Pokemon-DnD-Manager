@@ -65,6 +65,9 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
   const [abilityId, setAbilityId] = useState(pokemon.ability_id || '');
   // PokéAPI natures are stored lowercase; the editor works in the table's spelling ('Bold') so its select and lookups match
   const [nature, setNature] = useState(displayName(pokemon.nature || 'Hardy'));
+  // A mint's nature: stats follow it, the nature stays (Bulbapedia "Mint"; OUTSIDE.md 1.4)
+  const [statNature, setStatNature] = useState(pokemon.stat_nature ? displayName(pokemon.stat_nature) : '');
+  const effectiveNature = statNature || nature;
   const [pokeball, setPokeball] = useState(pokemon.pokeball || 'poke-ball');
 
   const primaryStatus = (pokemon.status_conditions?.length > 0 ? pokemon.status_conditions[0].type : 'None');
@@ -118,7 +121,7 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
   const { currentStats, maxHp } = usePokemonStats({
     baseStats: pokemon.base_stats,
     level,
-    nature
+    nature: effectiveNature
   });
 
   useEffect(() => {
@@ -147,7 +150,7 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
   const statusCures = bagUsable;
   const hpHealers = bagUsable;
   const tmMoves = inventoryItems.filter(i => ['tm', 'tr', 'hm'].includes(i.category));
-  const mintItems = inventoryItems.filter(i => i.name.toLowerCase().includes('mint'));
+  const mintItems = inventoryItems.filter(i => i.category === 'nature-mints' || /-mint$/.test(String(i.id)));
   const availableMovesFromTMs = tmMoves.map(i => {
     const parts = i.id.split('-');
     return parts.slice(1).join('-');
@@ -241,6 +244,7 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
       held_item_id: heldItem || null,
       ability_id: abilityId,
       nature,
+      ...(statNature || pokemon.stat_nature ? { stat_nature: statNature ? statNature.toLowerCase() : null } : {}),
       status_conditions: status !== 'None' ? [{ type: status as any, turns_active: 0 }] : [],
       moveset: moveset.filter(m => m.trim() !== ''),
       learned_moves: Array.from(new Set([...learnedMoves, ...moveset.filter(m => m.trim() !== '')])),
@@ -277,6 +281,7 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
       // An evolution that needed a held item uses it up (evolvedData.held_item_id null)
       held_item_id: 'held_item_id' in evolvedData ? evolvedData.held_item_id ?? null : heldItem || null,
       nature,
+      ...(statNature || pokemon.stat_nature ? { stat_nature: statNature ? statNature.toLowerCase() : null } : {}),
       status_conditions: status !== 'None' ? [{ type: status as any, turns_active: 0 }] : [],
       // The moves learned on evolving (the wizard's offer) on top of this edit's moves
       moveset: (evolvedData.moveset ?? moveset).filter((m): m is string => !!m && m.trim() !== ''),
@@ -360,6 +365,8 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
                   isPlayerView={isPlayerView}
                   nature={nature}
                   setNature={setNature}
+                  statNature={statNature}
+                  setStatNature={setStatNature}
                   mintItems={mintItems}
                   abilityId={abilityId}
                   setAbilityId={setAbilityId}
@@ -371,7 +378,7 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
               {activeTab === 'STATS' && (
                 <PokemonStatsTab
                   level={level}
-                  nature={nature}
+                  nature={effectiveNature}
                   baseStats={pokemon.base_stats}
                   showBaseStats={showBaseStats}
                   setShowBaseStats={setShowBaseStats}

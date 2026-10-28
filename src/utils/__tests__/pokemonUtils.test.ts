@@ -117,10 +117,10 @@ describe('pokemonUtils', () => {
       expect(result.pokemonUpdates?.moveset).toContain('thunder');
     });
 
-    it('changes nature via Mint', () => {
+    it('a Mint changes the stat nature, not the nature (Bulbapedia "Mint"; OUTSIDE.md 1.4)', () => {
       const mintItem = { name: 'Adamant Mint', category: 'vitamins', effect_text: 'Changes nature to Adamant' };
       const result = applyPokemonItemEffect(mockPokemon, {}, 'adamant-mint', mintItem);
-      expect(result.pokemonUpdates?.nature).toBe('Adamant');
+      expect(result.pokemonUpdates).toEqual({ stat_nature: 'adamant' });
     });
 
     it('swaps hidden ability with Ability Patch', () => {

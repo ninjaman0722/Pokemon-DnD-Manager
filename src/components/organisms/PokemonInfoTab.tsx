@@ -13,6 +13,9 @@ interface PokemonInfoTabProps {
   isPlayerView: boolean;
   nature: string;
   setNature: (val: string) => void;
+  /** The nature whose stat effect applies after a mint ('' = the nature's own). */
+  statNature?: string;
+  setStatNature?: (val: string) => void;
   mintItems: InventoryItem[];
   abilityId: string;
   setAbilityId: (val: string) => void;
@@ -25,13 +28,17 @@ export const PokemonInfoTab: React.FC<PokemonInfoTabProps> = ({
   isPlayerView,
   nature,
   setNature,
+  statNature = '',
+  setStatNature = () => {},
   mintItems,
   abilityId,
   setAbilityId,
   abilityDesc,
   setConsumedItems
 }) => {
-  const natureInfo = natureInfoOf(nature);
+  // A mint changes only the stat effect; the Pokémon keeps its nature (Bulbapedia "Mint", Gen 8+)
+  const minted = !!statNature && statNature.toLowerCase() !== nature.toLowerCase();
+  const natureInfo = natureInfoOf(minted ? statNature : nature);
   const statName = (k: string) => STAT_NAMES[k] || displayName(k);
   const natureEffect = natureInfo.up === 'none' ? 'No stat changes' : `Raises ${statName(natureInfo.up)} · Lowers ${statName(natureInfo.down)}`;
   const label = (text: string) => <Typography component="div" className="text-label uppercase text-[var(--text-subtle)] mb-1">{text}</Typography>;
@@ -64,10 +71,12 @@ export const PokemonInfoTab: React.FC<PokemonInfoTabProps> = ({
               const val = e.target.value;
               if (val.startsWith('item:')) {
                 const [, itemKey, newNature] = val.split(':');
-                setNature(newNature);
+                setStatNature(newNature);
                 setConsumedItems(prev => ({ ...prev, [itemKey]: (prev[itemKey] || 0) + 1 }));
               } else {
+                // The DM's override sets the nature itself (and its stat effect)
                 setNature(val);
+                setStatNature('');
               }
             }}
           >
@@ -75,7 +84,7 @@ export const PokemonInfoTab: React.FC<PokemonInfoTabProps> = ({
             {mintItems.length > 0 && (
               <optgroup label="Use a mint from the bag">
                 {mintItems.map(item => {
-                  const mintNature = item.name.split(' ')[0];
+                  const mintNature = displayName(String(item.id).replace(/-mint$/, ''));
                   return (
                     <option key={item.id} value={`item:${item.id}:${mintNature}`}>
                       Use {item.name}
@@ -94,6 +103,9 @@ export const PokemonInfoTab: React.FC<PokemonInfoTabProps> = ({
               </optgroup>
             )}
           </Select>
+        )}
+        {minted && (
+          <Typography component="p" className="text-meta text-[var(--text-core)] mt-1">Stats follow a {displayName(statNature)} Mint</Typography>
         )}
         <Typography component="p" className="text-meta text-[var(--text-subtle)] mt-1">{natureEffect}</Typography>
       </section>

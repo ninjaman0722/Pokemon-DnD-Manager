@@ -56,6 +56,8 @@ const PokemonInstanceSchema = z.object({
   gender: z.enum(['Male', 'Female', 'Genderless']).optional(),
   is_shiny: z.boolean().default(false),
   nature: z.string().optional(),
+  /** A mint's nature (Gen 8+): stats use it, while `nature` stays the Pokémon's own (Bulbapedia "Mint"). */
+  stat_nature: z.string().nullable().optional(),
   pokeball: z.string().optional(),
   friendship: z.number().optional(),
   original_trainer: z.string().optional(),

@@ -7,6 +7,14 @@ export const natureInfoOf = (nature?: string | null): { up: string; down: string
   return (key && NATURE_MODIFIERS[key]) || { up: 'none', down: 'none' };
 };
 import type { BaseStats, PokemonInstance, InventoryItem } from '../schema';
+
+/**
+ * The nature whose stat effect applies: a mint's (stat_nature), else the Pokémon's own. Bulbapedia "Mint": a mint
+ * "changes its Nature-based stat increase and decrease to that of the Nature corresponding to the mint used. This does
+ * not change the Pokémon's actual Nature" (flavours, Toxel's evolution and Synchronize still read the real one).
+ */
+export const statNatureOf = (p?: { nature?: string | null; stat_nature?: string | null } | null): string =>
+  p?.stat_nature || p?.nature || 'Hardy';
 import { applyBagItemOutOfBattle, bagItemRules, isBagItem } from '../engine/bagItems';
 import { levelUpTo } from './levelUp';
 import { friendshipAfter, friendshipEventOfItem, isFriendshipOnlyItem } from './friendship';
@@ -92,7 +100,6 @@ export const applyPokemonItemEffect = (
   guards: ItemUseGuards = {}
 ): ItemEffectResult => {
   const newUpdates: Partial<PokemonInstance> = {};
-  const lowerName = String(item?.name || itemKey).toLowerCase();
   // Campaign bans stop using a banned item (TARGET.md Decision 4: bans stop picking and learning; OUTSIDE.md 3.7)
   if (guards.isBanned?.('items', itemKey)) return { error: { title: "Banned", message: `${item?.name || itemKey} is banned in this campaign.` } };
 
@@ -157,15 +164,16 @@ export const applyPokemonItemEffect = (
     }
   }
 
+  // A mint (PokéAPI category nature-mints, 'adamant-mint') changes the stat nature only (OUTSIDE.md 1.4)
   let mintUsed = false;
-  if (lowerName.includes('mint')) {
-    const mintNature = item.name.split(' ')[0];
-    if (pokemon.nature !== mintNature) {
-      newUpdates.nature = mintNature;
-      mintUsed = true;
-    } else {
-      return { error: { title: "No Effect", message: `${pokemon.name} already has this nature!` } };
+  if (item?.category === 'nature-mints' || /-mint$/.test(itemKey)) {
+    const mintNature = itemKey.replace(/-mint$/, '');
+    if (statNatureOf(pokemon).toLowerCase() === mintNature) {
+      return { error: { title: "No Effect", message: "It won't have any effect." } };
     }
+    newUpdates.stat_nature = mintNature;
+    mintUsed = true;
+    infoMessage = `${pokemon.nickname || pokemon.name}'s stats now follow the ${mintNature} nature (its nature stays ${String(pokemon.nature || 'hardy').toLowerCase()}).`;
   }
 
   let abilityUsed = false;

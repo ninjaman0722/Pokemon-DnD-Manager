@@ -91,7 +91,7 @@ export type ConditionState = 'met' | 'unmet' | 'dm';
 interface EvoContext {
   pokemon: {
     level?: number; used_items?: string[]; held_item_id?: string | null; friendship?: number; moveset?: (string | null)[];
-    learned_moves?: string[]; gender?: string; nature?: string; base_stats?: Record<string, number>;
+    learned_moves?: string[]; gender?: string; nature?: string; stat_nature?: string | null; base_stats?: Record<string, number>;
   };
   timeOfDay?: string;
   weather?: string;
@@ -122,7 +122,7 @@ export function conditionState(c: EvoCondition, ctx: EvoContext): ConditionState
       // Tyrogue: Attack vs Defense at its level and nature (the app's one stat formula)
       const b = p.base_stats;
       if (!b) return 'dm';
-      const info = natureInfoOf(p.nature);
+      const info = natureInfoOf(p.stat_nature || p.nature);
       const stat = (s: string) => calcStat(b[s], Number(p.level) || 1, info.up === s ? 1.1 : info.down === s ? 0.9 : 1);
       const cmp = Math.sign(stat('attack') - stat('defense'));
       return cmp === Number(c.value) ? 'met' : 'unmet';

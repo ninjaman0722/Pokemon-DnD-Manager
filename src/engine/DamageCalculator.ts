@@ -479,7 +479,8 @@ export function getEffectiveStat(
     if (targetStatName.toLowerCase() === 'hp') {
       scaledBase = calcHp(baseValue, level);
     } else {
-      const nature = pokemon.nature || 'Hardy';
+      // A mint's nature sets the stat effect (stat_nature; Bulbapedia "Mint"), else the Pokémon's own
+      const nature = pokemon.stat_nature || pokemon.nature || 'Hardy';
       const natureInfo = natureInfoOf(nature);
       
       const normalize = (s: string) => s.toLowerCase().trim();
