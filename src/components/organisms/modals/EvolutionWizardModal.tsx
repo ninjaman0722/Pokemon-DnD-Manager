@@ -11,7 +11,7 @@ import { Card } from '../../atoms/Card';
 import { showAlert } from '../../../store/zustand/useDialogStore';
 import { displayName } from '../../../utils/slug';
 import { Checkbox } from '../../atoms/Checkbox';
-import { evaluatePath, sameAbilitySlot } from '../../../utils/evolutionRules';
+import { evaluatePath, sameAbilitySlot, isShedOption, shedRoom, shedRecord, SHED_BALL } from '../../../utils/evolutionRules';
 import { hpAfterMaxChange } from '../../../utils/levelUp';
 
 interface EvolutionWizardModalProps {
@@ -20,16 +20,28 @@ interface EvolutionWizardModalProps {
   weather: string;
   isOpen: boolean;
   onClose: () => void;
-  onEvolve: (evolvedData: Partial<PokemonInstance>) => void;
+  onEvolve: (evolvedData: Partial<PokemonInstance>, extras?: EvolveExtras) => void;
   gender: 'Male' | 'Female' | 'Genderless';
   isShiny: boolean;
   /** Only the DM ticks requirements the table checks (a trade, a location...); players see "Ask your DM". */
   isDM?: boolean;
   /** A campaign team ban on a species: evolving into it counts as picking it (OUTSIDE.md 3.7). */
   isBanned?: (speciesId: string) => boolean;
+  /** The owner: its bag (a shed evolution's Poké Ball) and party (a free slot for Shedinja). */
+  trainer?: { id: string; name: string; campaign_id?: string; active_party?: (string | null)[]; inventory?: Record<string, any> } | null;
+  /** Whether a new Pokémon can be created here (only the DM writes new pokemon_instances: firestore.rules). */
+  canAddPokemon?: boolean;
 }
 
-const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, timeOfDay, weather, isOpen, onClose, onEvolve, gender, isShiny, isDM = true, isBanned = () => false }) => {
+/** What an evolution uses up and creates besides the evolved Pokémon. */
+export interface EvolveExtras {
+  /** Bag items used up (item id -> count), as EditPokemonModal's consumedItems. */
+  consumedItems?: Record<string, number>;
+  /** New Pokémon records to create in the trainer's party (Shedinja). */
+  newPokemon?: Record<string, any>[];
+}
+
+const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, timeOfDay, weather, isOpen, onClose, onEvolve, gender, isShiny, isDM = true, isBanned = () => false, trainer = null, canAddPokemon = false }) => {
   const [options, setOptions] = useState<any[]>([]);
   // The DM's ticks on requirements the table checks, per option and path ('<species>:<path>:<row>')
   const [confirmed, setConfirmed] = useState<Record<string, boolean>>({});
@@ -79,7 +91,16 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
         current_hp: hpAfterMaxChange(pokemon.current_hp, pokemon.max_hp, newData.max_hp),
       };
 
-      onEvolve(evolvedUpdates);
+      // A shed evolution (Nincada -> Ninjask also makes a Shedinja) needs a free party slot and a regular Poké Ball
+      const extras: EvolveExtras = {};
+      const shed = options.find(isShedOption);
+      if (shed && canAddPokemon && shedRoom(trainer).ok && trainer) {
+        const shedData = await fetchPokemonData(shed.species_id || shed.species, pokemon.level, pokemon.campaign_id);
+        extras.newPokemon = [shedRecord(pokemon, shedData, trainer)];
+        extras.consumedItems = { [SHED_BALL]: 1 };
+      }
+
+      onEvolve(evolvedUpdates, extras);
       onClose();
     } catch (err) {
       console.error("Failed to evolve", err);
@@ -109,7 +130,14 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
     }).filter((set: any) => set.possible);
     const banned = isBanned(opt.species_id || opt.species);
     return { ...opt, banned, evaluatedConditionSets, canEvolve: evaluatedConditionSets.length > 0, ready: !banned && evaluatedConditionSets.some((st: any) => st.ready) };
-  }).filter(opt => opt.canEvolve);
+  }).filter(opt => opt.canEvolve && !isShedOption(opt));
+  // Shedinja is never picked: it appears beside the other evolution (OUTSIDE.md 4.4)
+  const shedOption = options.find(isShedOption);
+  const room = shedRoom(trainer);
+  const shedNote = !shedOption ? null
+    : !canAddPokemon ? `A ${displayName(shedOption.species)} appears only when the DM evolves it here.`
+      : room.ok ? `A ${displayName(shedOption.species)} also appears in a Poké Ball (uses 1 Poké Ball from the bag).`
+        : `No ${displayName(shedOption.species)}: ${room.why} (it needs a free party slot and a Poké Ball).`;
 
   const emptyNote = (title: string, text: string) => (
     <Card variant="dashed" padding="md" className="flex items-start gap-3">
@@ -194,6 +222,10 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
                       </ul>
                     </div>
                   ))}
+
+                  {shedNote && (
+                    <Typography component="p" className="text-body text-[var(--text-subtle)]">{shedNote}</Typography>
+                  )}
 
                   <Button
                     fullWidth

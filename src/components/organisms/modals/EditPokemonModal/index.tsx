@@ -9,7 +9,13 @@ import { fetchMoveData } from '../../../../utils/pokeApi/moves';
 import { fetchAbilityData, fetchSpeciesData, fetchPokemonLearnset } from '../../../../utils/pokeApi/pokemon';
 import { fetchEvolutionOptions } from '../../../../utils/pokeApi/evolution';
 import { fetchItemList } from '../../../../utils/pokeApi/items';
-import EvolutionWizardModal from '../EvolutionWizardModal';
+import EvolutionWizardModal, { type EvolveExtras } from '../EvolutionWizardModal';
+
+const mergeCounts = (a: Record<string, number>, b: Record<string, number> = {}) => {
+  const out = { ...a };
+  for (const [k, n] of Object.entries(b)) out[k] = (out[k] || 0) + n;
+  return out;
+};
 import { PokemonInfoTab } from '../../PokemonInfoTab';
 import { PokemonStatsTab } from '../../PokemonStatsTab';
 import { PokemonMovesTab } from '../../PokemonMovesTab';
@@ -31,6 +37,8 @@ interface EditPokemonModalProps {
   onClose: () => void;
   onSave: (id: string, updates: Partial<PokemonInstance>, consumedItems?: Record<string, number>) => void;
   isPlayerView?: boolean;
+  /** Creates a new Pokémon in this trainer's party (the DM's Trainer Manager): Shedinja from a Nincada evolving. */
+  onAddPokemon?: (record: Record<string, any>) => Promise<void> | void;
 }
 
 const EditPokemonModal: React.FC<EditPokemonModalProps> = ({ 
@@ -41,7 +49,8 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
   isOpen, 
   onClose, 
   onSave, 
-  isPlayerView = false 
+  isPlayerView = false,
+  onAddPokemon
 }) => {
   const [activeTab, setActiveTab] = useState<'INFO' | 'STATS' | 'MOVES'>('INFO');
 
@@ -249,7 +258,7 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
     }
   };
 
-  const handleEvolve = (evolvedData: Partial<PokemonInstance>) => {
+  const handleEvolve = async (evolvedData: Partial<PokemonInstance>, extras: EvolveExtras = {}) => {
     const isCustomNickname = nickname && nickname.toLowerCase() !== pokemon.name.toLowerCase();
 
     onSave(pokemon.id, {
@@ -263,7 +272,8 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
       status_conditions: status !== 'None' ? [{ type: status as any, turns_active: 0 }] : [],
       moveset: moveset.filter(m => m.trim() !== ''),
       learned_moves: Array.from(new Set([...learnedMoves, ...moveset.filter(m => m.trim() !== '')])),
-    }, consumedItems);
+    }, mergeCounts(consumedItems, extras.consumedItems));
+    for (const record of extras.newPokemon || []) await onAddPokemon?.(record);
     onClose();
   };
 
@@ -280,6 +290,8 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
         onEvolve={handleEvolve}
         gender={gender as 'Male' | 'Female' | 'Genderless'}
         isShiny={isShiny}
+        trainer={trainer}
+        canAddPokemon={!isPlayerView && !!onAddPokemon}
       />
       <Modal isOpen={isOpen} onClose={onClose} hideCloseButton={true} maxWidth="5xl">
         <div className="flex flex-col md:flex-row overflow-hidden w-full h-full md:h-[80vh] bg-[var(--bg-panel)]">

@@ -41,3 +41,12 @@ describe('Rare Candy (PokéAPI rare-candy: "Causes a level-up")', () => {
     expect(applyPokemonItemEffect(pikachu, { 'exp-candy-m': exp }, 'exp-candy-m', exp).inventoryUpdates).toBeUndefined();
   });
 });
+
+describe('Shedinja (OUTSIDE.md 1.2)', () => {
+  it('max HP is always 1 (Bulbapedia "HP"; PS pokedex shedinja maxHP: 1), so levelling keeps it at 1 HP', () => {
+    expect(calcHp(1, 20)).toBe(1);
+    expect(calcHp(1, 100)).toBe(1);
+    const shedinja: any = { ...pikachu, base_stats: { hp: 1 }, max_hp: 1, current_hp: 1, level: 20 };
+    expect(levelUpTo(shedinja, 21)!.updates).toMatchObject({ max_hp: 1, current_hp: 1 });
+  });
+});

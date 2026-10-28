@@ -97,7 +97,7 @@ describe('EvolutionWizardModal', () => {
     
     expect(fetchPokemonData).toHaveBeenCalledWith('raichu', 25, 'camp1');
     
-    expect(onEvolveMock).toHaveBeenCalledWith(expect.objectContaining({
+    expect(onEvolveMock.mock.calls[0][0]).toEqual(expect.objectContaining({
       species_id: 'raichu',
       name: 'raichu',
       nickname: 'Sparky',
@@ -112,7 +112,7 @@ describe('EvolutionWizardModal', () => {
     render(<EvolutionWizardModal isOpen={true} onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={{ ...dummyPokemon, current_hp: 30 }} timeOfDay="day" weather="clear" gender="Male" isShiny={false} />);
     await waitFor(() => expect(screen.getByText('Evolve into Raichu')).toBeDefined());
     await act(async () => { fireEvent.click(screen.getByText('Evolve into Raichu')); });
-    expect(onEvolveMock).toHaveBeenCalledWith(expect.objectContaining({ max_hp: 100, current_hp: 80 }));
+    expect(onEvolveMock.mock.calls[0][0]).toEqual(expect.objectContaining({ max_hp: 100, current_hp: 80 }));
   });
 
   it('shows no options if conditions are not met', async () => {
@@ -166,5 +166,47 @@ describe('EvolutionWizardModal', () => {
     render(<EvolutionWizardModal isOpen isBanned={(id) => id === 'raichu'} onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={dummyPokemon} timeOfDay="day" weather="clear" gender="Male" isShiny={false} />);
     const button = await screen.findByRole('button', { name: /Raichu is banned in this campaign/ });
     expect((button as HTMLButtonElement).disabled).toBe(true);
+  });
+  describe('Nincada -> Ninjask also makes a Shedinja (Bulbapedia "Shedinja (Pokémon)": a free party slot and a spare Poké Ball; OUTSIDE.md 4.4)', () => {
+    const nincada = { ...dummyPokemon, species_id: 'nincada', name: 'nincada', nickname: 'Nin', level: 20, nature: 'adamant', is_shiny: true,
+      original_trainer: 'Ash', moveset: ['scratch', 'harden'], learned_moves: ['scratch', 'harden'], used_items: [] };
+    const trainer = { id: 't1', name: 'Ash', campaign_id: 'camp1', active_party: ['p1', 'p2'], inventory: { 'poke-ball': { id: 'poke-ball', quantity: 2 } } };
+    beforeEach(() => {
+      (fetchEvolutionOptions as any).mockResolvedValue([
+        { species: 'ninjask', species_id: 'ninjask', conditions: [[{ type: 'trigger', value: 'level-up' }, { type: 'min_level', value: 20 }]] },
+        { species: 'shedinja', species_id: 'shedinja', conditions: [[{ type: 'trigger', value: 'shed' }]] },
+      ]);
+      (fetchPokemonData as any).mockImplementation(async (sp: string) => sp === 'shedinja'
+        ? { species_id: 'shedinja', name: 'shedinja', sprite_url: 'u', types: ['bug', 'ghost'], base_stats: { hp: 1 }, max_hp: 1, current_hp: 1,
+          available_abilities: [{ name: 'wonder-guard', is_hidden: false, slot: 1 }], ability_id: 'wonder-guard', gender: 'Genderless', _meta: { x: 1 }, id: 'tmp' }
+        : { species_id: 'ninjask', name: 'ninjask', sprite_url: 'u', types: ['bug', 'flying'], base_stats: { hp: 61 }, max_hp: 60, available_abilities: [], ability_id: 'speed-boost' });
+    });
+
+    it('is never offered as its own evolution; evolving into Ninjask creates it and spends one Poké Ball', async () => {
+      render(<EvolutionWizardModal isOpen canAddPokemon trainer={trainer} onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={nincada} timeOfDay="day" weather="clear" gender="Male" isShiny />);
+      const button = await screen.findByRole('button', { name: /Evolve into Ninjask/ });
+      expect(screen.queryByRole('button', { name: /Evolve into Shedinja/ })).toBeNull();
+      expect(screen.getByText(/A Shedinja also appears/)).toBeDefined();
+      await act(async () => { fireEvent.click(button); });
+      const [evolved, extras] = onEvolveMock.mock.calls[0];
+      expect(evolved.species_id).toBe('ninjask');
+      expect(extras.consumedItems).toEqual({ 'poke-ball': 1 });
+      expect(extras.newPokemon).toHaveLength(1);
+      expect(extras.newPokemon[0]).toMatchObject({ species_id: 'shedinja', max_hp: 1, current_hp: 1, level: 20, nature: 'adamant', is_shiny: true,
+        original_trainer: 'Ash', owner_id: 't1', campaign_id: 'camp1', pokeball: 'poke-ball', nickname: 'shedinja', moveset: ['scratch', 'harden'] });
+      expect(extras.newPokemon[0]).not.toHaveProperty('_meta');
+      expect(extras.newPokemon[0]).not.toHaveProperty('id');
+    });
+
+    it('no Shedinja with a full party or no Poké Ball (and no ball spent)', async () => {
+      const full = { ...trainer, active_party: ['1', '2', '3', '4', '5', '6'] };
+      const { unmount } = render(<EvolutionWizardModal isOpen canAddPokemon trainer={full} onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={nincada} timeOfDay="day" weather="clear" gender="Male" isShiny={false} />);
+      expect(await screen.findByText(/No Shedinja: the party is full/)).toBeDefined();
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Evolve into Ninjask/ })); });
+      expect(onEvolveMock.mock.calls[0][1]).toEqual({});
+      unmount();
+      render(<EvolutionWizardModal isOpen canAddPokemon trainer={{ ...trainer, inventory: { 'great-ball': { id: 'great-ball', quantity: 3 } } }} onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={nincada} timeOfDay="day" weather="clear" gender="Male" isShiny={false} />);
+      expect(await screen.findByText(/No Shedinja: there is no Poké Ball in the bag/)).toBeDefined();
+    });
   });
 });

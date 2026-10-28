@@ -15,8 +15,11 @@ import { levelUpTo } from './levelUp';
 const statCore = (base: number, level: number) => Math.floor(((2 * Number(base) + 31) * Number(level)) / 100);
 const finiteOr0 = (n: number) => (Number.isFinite(n) ? n : 0);
 
-/** Max HP from base HP at `level`. */
-export const calcHp = (base: number, level: number): number => finiteOr0(statCore(base, level) + Number(level) + 10);
+/**
+ * Max HP from base HP at `level`. A base HP of 1 (Shedinja) is always 1 HP: Bulbapedia "HP" ("Shedinja is a special
+ * case, whose maximum HP is always 1"); PS data/pokedex.ts shedinja `maxHP: 1` (OUTSIDE.md 1.2).
+ */
+export const calcHp = (base: number, level: number): number => Number(base) === 1 ? 1 : finiteOr0(statCore(base, level) + Number(level) + 10);
 
 /** Any other stat from its base at `level`, times the nature multiplier (1.1 / 1 / 0.9). */
 export const calcStat = (base: number, level: number, nature = 1): number =>

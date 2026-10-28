@@ -3,6 +3,7 @@
 // (a trade, a location, Rage Fist used 20 times, a 50% split the table rolls: the app never rolls).
 import { calcStat, natureInfoOf } from './pokemonUtils';
 import { isOfficialSpecies } from '../engine/officialSpecies';
+import { bagCount, caughtPokemonRecord } from './capture';
 
 export interface EvoCondition {
   type: string;
@@ -205,4 +206,49 @@ export function sameAbilitySlot(pokemon: { ability_id?: string; available_abilit
   const list = evolved.available_abilities || [];
   const inSlot = (n: number) => list.find(a => slotOf(list, a.name) === n)?.name;
   return (slot && inSlot(slot)) || inSlot(1) || evolved.ability_id || list[0]?.name || '';
+}
+
+/**
+ * PokéAPI's `shed` trigger (Nincada -> Shedinja): the species never replaces the Pokémon; it appears beside another
+ * evolution (OUTSIDE.md 4.4). Bulbapedia "Shedinja (Pokémon)": it appears "only when Nincada evolves into Ninjask ...
+ * if the player has an empty slot in their party and an extra Poké Ball on hand. Note that the Poké Ball has to be a
+ * regular Poké Ball." True when every path of the option is a shed path.
+ */
+export const isShedOption = (opt: { conditions?: EvoCondition[][] }): boolean =>
+  (opt.conditions || []).length > 0 &&
+  (opt.conditions || []).every(set => set.some(c => c.type === 'trigger' && String(c.value).replace(/\s+/g, '-') === 'shed'));
+
+/** The ball a shed evolution uses up (Bulbapedia "Shedinja (Pokémon)": "a basic Poké Ball ... is removed from the Bag"). */
+export const SHED_BALL = 'poke-ball';
+
+/** Whether the trainer has room for a shed Pokémon: a free party slot (of 6) and a regular Poké Ball in the bag. */
+export function shedRoom(trainer?: { active_party?: (string | null)[]; inventory?: Record<string, any> } | null): { ok: boolean; why?: string } {
+  if (!trainer) return { ok: false, why: 'no trainer' };
+  if ((trainer.active_party || []).filter(Boolean).length >= 6) return { ok: false, why: 'the party is full' };
+  if (bagCount(trainer.inventory, SHED_BALL) < 1) return { ok: false, why: 'there is no Poké Ball in the bag' };
+  return { ok: true };
+}
+
+/**
+ * The new record for the shed Pokémon (Shedinja). Bulbapedia "Shedinja (Pokémon)": it inherits the evolving
+ * Pokémon's personality value (nature), Shininess and original Trainer, gets no nickname, and "From Generation V
+ * onward, Shedinja starts with the moves Nincada knew prior to Evolution". It goes in a regular Poké Ball.
+ * `shed` is the species data (fetchPokemonData), `before` the Pokémon as it was before evolving.
+ */
+export function shedRecord(before: Record<string, any>, shed: Record<string, any>, trainer: { id: string; name: string; campaign_id?: string }) {
+  const record = caughtPokemonRecord({
+    ...shed,
+    level: before.level,
+    nature: before.nature,
+    ...(before.stat_nature ? { stat_nature: before.stat_nature } : {}),
+    is_shiny: !!before.is_shiny,
+    moveset: (before.moveset || []).filter(Boolean),
+    learned_moves: [...new Set([...(before.learned_moves || []), ...(before.moveset || []).filter(Boolean)])],
+    held_item_id: null,
+    status_conditions: [],
+    used_items: [],
+  }, undefined, { trainer: { ...trainer, campaign_id: trainer.campaign_id || before.campaign_id }, ball: SHED_BALL, campaignId: before.campaign_id });
+  record.current_hp = record.max_hp;
+  record.original_trainer = before.original_trainer || trainer.name;
+  return record;
 }

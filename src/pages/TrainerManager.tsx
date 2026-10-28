@@ -204,6 +204,13 @@ const TrainerManager: React.FC = () => {
     });
   };
 
+  // A Pokémon an evolution creates (Shedinja): the record is complete (owner, OT, ball), it joins the party
+  const handleAddEvolvedPokemon = async (record: Record<string, any>) => {
+    if (!selectedTrainer) return;
+    const pokemonId = await createPokemon(record as Omit<PokemonInstance, 'id'>);
+    if (pokemonId) await updateTrainer(selectedTrainer.id, { active_party: [...(selectedTrainer.active_party || []).filter(Boolean), pokemonId] });
+  };
+
   const handleSavePokemonEdit = async (id: string, updates: Partial<PokemonInstance>, consumedItems?: Record<string, number>) => {
     await updatePokemon(id, updates);
 
@@ -344,6 +351,7 @@ const TrainerManager: React.FC = () => {
           isOpen={true}
           onClose={() => setEditingPokemonId(null)}
           onSave={handleSavePokemonEdit}
+          onAddPokemon={handleAddEvolvedPokemon}
         />
       )}
       <PageHeader
