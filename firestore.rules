@@ -80,6 +80,15 @@ service cloud.firestore {
       return !unchanged('money') || !unchanged('inventory');
     }
 
+    // Campaign Bag & money mode (utils/bagMoney.ts bagSettingsOf has the same defaults). 'dm_only': players only
+    // look. Open mode with 'approval' oversight: a player's change is only a pending log entry until the DM applies
+    // it. 'shop': the app limits players to buying and selling, but rules can't check a price, so a Shop-mode
+    // player writing their own money/bag is allowed here and shows up in the log.
+    function playersWriteBags(campaign) {
+      return campaign.get('bag_mode', 'open') != 'dm_only' &&
+        !(campaign.get('bag_mode', 'open') == 'open' && campaign.get('open_oversight', 'undo') == 'approval');
+    }
+
     function loggedByMe(campaignId) {
       return request.resource.data.get('bag_log_id', null) != resource.data.get('bag_log_id', null) &&
         getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/bag_log/$(request.resource.data.bag_log_id)).data.actor_uid == request.auth.uid;
@@ -123,7 +132,9 @@ service cloud.firestore {
           request.resource.data.actor_role == 'player' &&
           request.resource.data.at == request.time &&
           request.resource.data.campaign_id == campaignId &&
-          request.resource.data.status in ['applied', 'pending'];
+          getCampaign(campaignId).data.get('bag_mode', 'open') != 'dm_only' &&
+          (playersWriteBags(getCampaign(campaignId).data) ? request.resource.data.status in ['applied', 'pending']
+                                                           : request.resource.data.status == 'pending');
       }
     }
 
@@ -147,7 +158,7 @@ service cloud.firestore {
                         (unchanged('pc_boxes') ||
                          getCampaign(resource.data.campaign_id).data.get('permissions', {}).get('canOrganizeBox', true) != false) &&
                         playerAbilityScoresOk(getCampaign(resource.data.campaign_id).data) &&
-                        (!bagChanged() || loggedByMe(resource.data.campaign_id)));
+                        (!bagChanged() || (playersWriteBags(getCampaign(resource.data.campaign_id).data) && loggedByMe(resource.data.campaign_id))));
       allow delete: if resource.data.campaign_id != null && isCampaignDM(resource.data.campaign_id);
     }
 

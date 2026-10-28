@@ -208,3 +208,37 @@ test('bag log: entries are append-only for players; non-members can\'t write; th
   // the DM's own writes (undo, approval, edits) need no log by rule; the app logs them
   await assertSucceeds(updateDoc(doc(db('dm'), 'trainers/tAlice'), { money: 1234 }));
 });
+
+// Bag & money modes (TARGET Decisions 11, 19): what rules can enforce. Shop prices can't be checked by rules (no
+// backend), so Shop mode is enforced by the app and visible in the log; dm_only and the approval queue are enforced here.
+const setCampaign = (fields) => env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'campaigns/c1'), fields));
+
+test('bag modes: DM only = players can\'t write money, bag or log entries; the DM still can', async () => {
+  await setCampaign({ bag_mode: 'dm_only' });
+  await assertFails(logged('alice', 'tAlice', { money: 100 }));
+  await assertFails(logged('alice', 'tAlice', { inventory: { potion: 1 } }));
+  await assertFails(setDoc(doc(db('alice'), 'campaigns/c1/bag_log/req'), { campaign_id: 'c1', actor_uid: 'alice', actor_role: 'player', status: 'pending', at: serverTimestamp() }));
+  // their party and PC still work
+  await assertSucceeds(updateDoc(doc(db('alice'), 'trainers/tAlice'), { active_party: [] }));
+  await assertSucceeds(updateDoc(doc(db('dm'), 'trainers/tAlice'), { money: 300, inventory: { potion: 5 } }));
+});
+
+test('bag modes: approval = no direct player writes, only pending requests the DM applies', async () => {
+  await setCampaign({ open_oversight: 'approval' });
+  await assertFails(logged('alice', 'tAlice', { money: 100 }));
+  await assertFails(logged('alice', 'tAlice', { money: 100 }, { status: 'pending' }));
+  await assertFails(setDoc(doc(db('alice'), 'campaigns/c1/bag_log/a1'), { campaign_id: 'c1', actor_uid: 'alice', actor_role: 'player', status: 'applied', at: serverTimestamp() }));
+  await assertSucceeds(setDoc(doc(db('alice'), 'campaigns/c1/bag_log/r1'), { campaign_id: 'c1', actor_uid: 'alice', actor_role: 'player', status: 'pending', at: serverTimestamp(), trainer_ids: ['tAlice'], deltas: { tAlice: { money: 100 } } }));
+  // the DM approves: applies the change and marks the request
+  const dm = db('dm');
+  const b = writeBatch(dm);
+  b.update(doc(dm, 'trainers/tAlice'), { money: 100, bag_log_id: 'r1' });
+  b.update(doc(dm, 'campaigns/c1/bag_log/r1'), { status: 'applied', decided_by: 'dm' });
+  await assertSucceeds(b.commit());
+});
+
+test('bag modes: Shop mode still lets a player write their own logged bag and money (prices are app-enforced)', async () => {
+  await setCampaign({ bag_mode: 'shop', open_oversight: 'approval' }); // approval is Open-mode oversight only
+  await assertSucceeds(logged('alice', 'tAlice', { money: 0, inventory: { potion: 1 } }, { kind: 'buy' }));
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { inventory: { potion: 9 } })); // never unlogged
+});
