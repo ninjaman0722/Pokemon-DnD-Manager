@@ -152,3 +152,46 @@ describe('TrainerListSidebar', () => {
     expect(dots[2].className).toContain('border');
   });
 });
+
+// A trainer seeded straight into Firestore with a categoryId no category has used to vanish from the roster
+describe('TrainerListSidebar: trainers in a missing category', () => {
+  const categories: TrainerCategory[] = [{ id: 'cat1', name: 'Gym Leaders', isDefault: false, order: 1, campaign_id: 'c1' }];
+  const trainer = (id: string, name: string, categoryId: string): Trainer => ({
+    id, name, categoryId, campaign_id: 'c1', is_dm: false, inventory: {}, active_perks: [], money: 0, active_party: [], pc_boxes: [], role: 'NPC'
+  } as unknown as Trainer);
+
+  it("lists them under 'Uncategorised', selectable, with no Add Trainer or delete-category button", () => {
+    const select = vi.fn();
+    const handleNewTrainer = vi.fn();
+    render(
+      <TrainerListSidebar
+        categories={categories}
+        trainers={[trainer('t1', 'Brock', 'cat1'), trainer('t9', 'Seeded Sam', 'gone-category')]}
+        loading={false}
+        selectedTrainerId={null}
+        setSelectedTrainerId={select}
+        expandedCategories={{}}
+        toggleCategory={vi.fn()}
+        handleDeleteCategory={vi.fn()}
+        handleDeleteTrainer={vi.fn()}
+        handleNewTrainer={handleNewTrainer}
+        handleNewCategory={vi.fn()}
+      />
+    );
+    const header = screen.getByRole('button', { name: /Uncategorised/ });
+    const group = header.closest('div')!.parentElement!;
+    fireEvent.click(within(group).getByText('Seeded Sam'));
+    expect(select).toHaveBeenCalledWith('t9');
+    expect(within(group).queryByText('Add Trainer')).toBeNull();
+    expect(screen.queryByLabelText('Delete Uncategorised Category')).toBeNull();
+  });
+
+  it('shows no Uncategorised group when every trainer has a category', () => {
+    render(
+      <TrainerListSidebar categories={categories} trainers={[trainer('t1', 'Brock', 'cat1')]} loading={false} selectedTrainerId={null}
+        setSelectedTrainerId={vi.fn()} expandedCategories={{}} toggleCategory={vi.fn()} handleDeleteCategory={vi.fn()}
+        handleDeleteTrainer={vi.fn()} handleNewTrainer={vi.fn()} handleNewCategory={vi.fn()} />
+    );
+    expect(screen.queryByText('Uncategorised')).toBeNull();
+  });
+});

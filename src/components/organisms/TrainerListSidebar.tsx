@@ -21,6 +21,9 @@ interface TrainerListSidebarProps {
 	handleNewCategory: () => void;
 }
 
+/** The roster group for trainers whose category doesn't exist (not a stored category id). */
+export const UNCATEGORISED_ID = '__uncategorised';
+
 /** One dot per party slot, coloured by that Pokémon's HP (mock B). Empty slots are hollow. */
 export const PartyDots: React.FC<{ trainer: Trainer; byId: Map<string, PokemonInstance> }> = ({ trainer, byId }) => {
 	const party = (trainer.active_party || []).filter(Boolean) as string[];
@@ -65,6 +68,14 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 	const q = query.trim().toLowerCase();
 	const matches = (t: Trainer) => !q || t.name.toLowerCase().includes(q);
 	const isExpanded = (categoryId: string) => q !== '' || expandedCategories[categoryId] !== false;
+	// A trainer whose category doesn't exist (deleted, or written straight into Firestore) is listed under
+	// 'Uncategorised' instead of vanishing; that group has no Add Trainer or delete, since it isn't a stored category.
+	const known = new Set(categories.map((c) => c.id));
+	const orphans = trainers.filter((t) => !known.has(t.categoryId));
+	const groups: { category: TrainerCategory; stored: boolean; members: Trainer[] }[] = [
+		...categories.map((category) => ({ category, stored: true, members: trainers.filter((t) => t.categoryId === category.id) })),
+		...(orphans.length ? [{ category: { id: UNCATEGORISED_ID, name: 'Uncategorised', isDefault: true, order: Infinity } as TrainerCategory, stored: false, members: orphans }] : []),
+	];
 
 	const select = (id: string) => {
 		setSelectedTrainerId(id);
@@ -117,8 +128,8 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 							<Loader2 className="animate-spin" size={18} /> Loading...
 						</div>
 					) : (
-						categories.map((category) => {
-							const categoryTrainers = trainers.filter((t) => t.categoryId === category.id && matches(t));
+						groups.map(({ category, stored, members }) => {
+							const categoryTrainers = members.filter(matches);
 							if (q && categoryTrainers.length === 0) return null;
 							const expanded = isExpanded(category.id);
 							return (
@@ -132,7 +143,7 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 										>
 											{expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
 											{category.name}
-											<Typography component="span" className="ml-auto tabular-nums">{trainers.filter((t) => t.categoryId === category.id).length}</Typography>
+											<Typography component="span" className="ml-auto tabular-nums">{members.length}</Typography>
 										</button>
 										{category.isDefault ? <div className="w-11 shrink-0" aria-hidden="true" /> : (
 											<Button
@@ -177,7 +188,7 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 													</li>
 												);
 											})}
-											<li>
+											{stored && <li>
 												<button
 													type="button"
 													onClick={() => handleNewTrainer(category.id)}
@@ -185,7 +196,7 @@ export const TrainerListSidebar: React.FC<TrainerListSidebarProps> = ({
 												>
 													<Plus size={16} /> Add Trainer
 												</button>
-											</li>
+											</li>}
 										</ul>
 									)}
 								</div>
