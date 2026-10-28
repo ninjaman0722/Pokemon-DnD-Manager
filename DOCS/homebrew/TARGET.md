@@ -394,3 +394,13 @@ Parked for later; not being built now. The idea, recorded so it isn't lost:
 ## Brainstorm (Kendon, 2026-10-24): Trainer Skills, not decided
 Sources Kendon listed: class, traits, race (or similar); party-composition boosts (3+ of one type boosts that type; a full Eeveelution team; pairs like Plusle and Minun); a skill tree tied to Pokémon level. All undecided; to be discussed. See the lead's proposed model in the conversation of 2026-10-24.
 
+## Decisions (Kendon, 2026-10-27): rests, NPC healing, shinies, encounters
+15. **NPC teams return fully healed after a battle** (HP, status, PP). This is the default, with a per-NPC-trainer toggle to keep damage (e.g. a rival in a gauntlet).
+16. **Rests:** the DM picks a scope (the whole party, or chosen trainers) and a type:
+    - **Quick rest:** HP only.
+    - **Rest:** HP and status.
+    - **Full rest:** HP, status and PP (like a Pokémon Center).
+    Fainted Pokémon: Quick rest leaves them fainted; Rest and Full rest revive them (lead's proposal; Kendon to confirm).
+17. **Shininess is the DM's call.** It is a chance event the table rolls, so the app has no shiny rate of its own. The DM marks a wild Pokémon shiny (OUTSIDE.md 9.3).
+18. **Encounters: both ways.** The DM can pick an encounter by hand, or draw from encounter pools. To avoid typing a whole region by hand, pools could be imported from PokéAPI's real encounter data and then edited (lead's proposal; design to discuss).
+

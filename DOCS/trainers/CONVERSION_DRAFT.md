@@ -115,11 +115,17 @@ system already exists. A good first battle feature, because they need no class d
 ## Questions to answer while marking up
 
 1. One class per trainer, or multiclassing?
+   for now just one class
 2. Trainer levels: separate from Pokémon levels? What raises them (milestones, badges, XP)?
+   im thinking there would be no trainer lvl and just go based on pokemon lvl. this one is interesting. i was thinking that the entire party would be at a set lvl and based on milestones the party would gain however many lvls so all pokemon and all players will be the same lvl, and all opponents will be either the same lvl, a little lower, or a little higher depending. this opens up questions on if the party is lvl 40 would they still encounter low lvl pokemon in the wild then they immediately become lvl 40? theres a few other things i need to think on as well
 3. Origins as fixed regions, or DM-written per campaign with these as samples?
+   i say we perfect the origins as regions and also areas within regions for more specific origins. then if people want more origins then they can add or customize as needed
 4. Should ability scores touch the Pokémon side at all (catching, friendship)?
+   honestly this is not a bad idea to have as a toggleable. idk if i want these to modify battle but maybe some other things
 5. How strong may a class's battle effect be: flavour-small (as drafted) or build-defining?
+   im thinking build defining, i want players to really think on it
 6. Synergies: the whole party, or only the Pokémon currently out?
+   only the pokemon effected by it
 
 ---
 
