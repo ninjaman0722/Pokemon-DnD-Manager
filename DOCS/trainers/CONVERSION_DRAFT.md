@@ -1,6 +1,6 @@
 # Trainer identity: D&D → Pokémon conversion (DRAFT for Kendon to mark up)
 
-Status: **draft, nothing decided.** Cross out, rename and rewrite freely. Code for classes, origins and backgrounds
+Status: **draft; only section 1 (ability scores) is decided and built.** Cross out, rename and rewrite freely. Code for classes, origins and backgrounds
 waits until this is marked up. Ability scores (section 1) are being built now, because they stand on their own.
 
 Source: the D&D System Reference Document 5.2.1, which is free to adapt under CC-BY-4.0 (attribution at the end).
@@ -22,7 +22,15 @@ SRD 5.2.1's own layout is a good fit and is used below:
 - **Background** gives the ability bonuses, an origin feat and skills.
 - **Class** gives the main features and progression.
 
-## 1. Ability scores (building now)
+## 1. Ability scores (BUILT, Oct 27 2026)
+
+**Built:** `trainers.ability_scores {str, dex, con, int, wis, cha}` (missing = 10) and the campaign settings
+`ability_score_method` ('standard_array' | 'point_buy' | 'manual', default manual) and `players_edit_ability_scores`
+(default true), set in Home > Campaign Settings. Maths in `src/utils/abilityScores.ts`; the card is
+`organisms/AbilityScoresCard` on the DM Trainer Manager (free edit) and the player's Trainer tab (edits follow the
+method: array picker, point-buy counter with points left, or number inputs). `firestore.rules` lets a player write
+`ability_scores` only while the campaign allows it, and only scores that fit the method. Screens:
+`DOCS/design/screens/rollout/ability-scores/`. The open question below is still open.
 
 Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma on the trainer sheet.
 - Modifier = floor((score − 10) / 2), shown as +2 / −1. The app never rolls; it shows the modifier for the table.
