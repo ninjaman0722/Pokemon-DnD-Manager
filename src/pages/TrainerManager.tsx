@@ -36,6 +36,10 @@ import { usePokemonSlotMove } from '../hooks/usePokemonSlotMove';
 import { useTrainerManager } from '../hooks/useTrainerManager';
 import { useHomebrewSync } from '../hooks/useHomebrewSync';
 import { useDragStore } from '../store/zustand/useDragStore';
+import { useBagWriter } from '../hooks/useBagWriter';
+import { MoneyControl } from '../components/organisms/MoneyControl';
+import { BagLogPanel } from '../components/organisms/BagLogPanel';
+import { PendingBagRequests } from '../components/organisms/PendingBagRequests';
 
 /**
  * Tap-to-move: the picked-up sprite follows the pointer, centred on it. During a native drag the browser draws
@@ -143,6 +147,9 @@ const TrainerManager: React.FC = () => {
   } = useTrainerManager(campaignId);
   // The campaign's homebrew in the engine registries: its balls in the Poké Ball pickers (UI_AUDIT #6)
   useHomebrewSync(campaignId || undefined);
+  // Every money/bag change is logged (campaigns/{id}/bag_log; TARGET Decisions 11, 19)
+  const bag = useBagWriter(campaign, campaignId);
+  const trainerNames = React.useMemo(() => Object.fromEntries(trainers.map(t => [t.id, t.name])), [trainers]);
 
 
 
@@ -190,13 +197,13 @@ const TrainerManager: React.FC = () => {
 
     if (consumedItems && selectedTrainer && Object.keys(consumedItems).length > 0) {
       const newInventory = await applyInventoryDelta(selectedTrainer.inventory, consumedItems, campaignId);
-      await updateTrainer(selectedTrainer.id, { inventory: newInventory });
+      await bag.write(selectedTrainer, { inventory: newInventory }, 'use', 'use');
     }
   };
 
   const handleUpdateInventory = async (newInventory: Record<string, any>) => {
     if (!selectedTrainer) return;
-    await updateTrainer(selectedTrainer.id, { inventory: newInventory });
+    await bag.write(selectedTrainer, { inventory: newInventory });
   };
 
   const handleInventoryUseItem = async (pokemonId: string, itemKey: string, item: any, move?: string) => {
@@ -221,7 +228,7 @@ const TrainerManager: React.FC = () => {
     }
 
     if (result.inventoryUpdates) {
-      await updateTrainer(selectedTrainer.id, { inventory: result.inventoryUpdates });
+      await bag.write(selectedTrainer, { inventory: result.inventoryUpdates }, 'use', 'use');
     }
   };
 
@@ -245,7 +252,7 @@ const TrainerManager: React.FC = () => {
 
     const updates = calculateGiveItemUpdates(targetPokemon, selectedTrainer.inventory || {}, itemKey, fallbackItemData);
     await updatePokemon(pokemonId, updates.pokemonUpdates);
-    await updateTrainer(selectedTrainer.id, { inventory: updates.inventoryUpdates });
+    await bag.write(selectedTrainer, { inventory: updates.inventoryUpdates }, 'use', 'use');
   };
 
   const handleSlotClick = usePokemonSlotMove(selectedTrainer, pokemonInstances, (updates) => updateTrainer(selectedTrainer!.id, updates));
@@ -362,6 +369,8 @@ const TrainerManager: React.FC = () => {
         </div>}
       />
 
+      <PendingBagRequests campaignId={campaignId} trainerNames={trainerNames} onReview={(id) => { setSelectedTrainerId(id); setRosterView('BAG'); }} />
+
       <div className="grid grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)_22rem] gap-4 lg:gap-6 items-start">
         <TrainerListSidebar
           categories={displayCategories}
@@ -437,6 +446,10 @@ const TrainerManager: React.FC = () => {
                 )}
 
                 {rosterView === 'BAG' && (
+                  <MoneyControl money={selectedTrainer.money} onChange={(money) => bag.write(selectedTrainer, { money })} />
+                )}
+
+                {rosterView === 'BAG' && (
                   <InventoryGrid
                     trainer={selectedTrainer}
                     partyPokemon={trainerParty}
@@ -445,6 +458,10 @@ const TrainerManager: React.FC = () => {
                     onGiveItem={handleGiveItem}
                     onHoverItem={setHoveredItem}
                   />
+                )}
+
+                {rosterView === 'BAG' && (
+                  <BagLogPanel campaignId={campaignId} trainerId={selectedTrainer.id} trainerNames={trainerNames} settings={bag.settings} actor={bag.actor} isDM={true} />
                 )}
               </div>
             </Card>

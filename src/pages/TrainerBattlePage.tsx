@@ -25,6 +25,9 @@ import { useAuthStore } from '../store/zustand/useAuthStore';
 import { TrainerBattlePanel } from '../components/organisms/battle/TrainerBattlePanel';
 import { resolveReplacement } from '../engine/battleSetup';
 import { applyInventoryDelta } from '../utils/inventory';
+import { useBagWriter, blockedReason } from '../hooks/useBagWriter';
+import { MoneyControl } from '../components/organisms/MoneyControl';
+import { BagLogPanel } from '../components/organisms/BagLogPanel';
 
 import EditPokemonModal from '../components/organisms/modals/EditPokemonModal';
 
@@ -90,6 +93,9 @@ const TrainerBattlePage: React.FC = () => {
     .filter((p): p is PokemonInstance => p !== undefined);
 
   const [editingPokemonId, setEditingPokemonId] = useState<string | null>(null);
+  // Bag & money follow the campaign's mode; every change is logged (hooks/useBagWriter, TARGET Decisions 11, 19)
+  const bag = useBagWriter(campaign, campaignId);
+  const useBlocked = bag.routeFor('use') === 'blocked';
 
   const handleQueueAction = async (pokemonId: string, action: any) => {
     if (!roomId || !session) return;
@@ -153,13 +159,14 @@ const TrainerBattlePage: React.FC = () => {
   };
 
   const handleUpdateInventory = async (newInventory: any) => {
-    if (myTrainer) await updateTrainer(myTrainer.id, { inventory: newInventory });
+    if (myTrainer) await bag.write(myTrainer, { inventory: newInventory }, 'edit', 'edit');
   };
 
   const handleInventoryUseItem = async (pokemonId: string, itemKey: string, item: any, move?: string) => {
     if (!myTrainer) return;
     const targetPokemon = trainerParty.find(p => p.id === pokemonId);
     if (!targetPokemon) return;
+    if (useBlocked) { showAlert(blockedReason(bag.settings, 'use') || 'Not allowed.', 'Not allowed'); return; }
 
     const guards = await itemUseGuards(targetPokemon, item, (campaign as any)?.blacklist, campaignId);
     const result = applyPokemonItemEffect(targetPokemon, myTrainer.inventory || {}, itemKey, item, move, guards);
@@ -177,7 +184,7 @@ const TrainerBattlePage: React.FC = () => {
     }
 
     if (result.inventoryUpdates) {
-      await updateTrainer(myTrainer.id, { inventory: result.inventoryUpdates });
+      await bag.write(myTrainer, { inventory: result.inventoryUpdates }, 'use', 'use');
     }
   };
 
@@ -187,10 +194,11 @@ const TrainerBattlePage: React.FC = () => {
     if (!targetPokemon) return;
     const blocked = giveItemBlocked(itemKey, (campaign as any)?.blacklist);
     if (blocked) { showAlert(blocked, 'Banned'); return; }
+    if (useBlocked) { showAlert(blockedReason(bag.settings, 'use') || 'Not allowed.', 'Not allowed'); return; }
 
     const updates = calculateGiveItemUpdates(targetPokemon, myTrainer.inventory || {}, itemKey);
     await updatePokemon(pokemonId, updates.pokemonUpdates);
-    await updateTrainer(myTrainer.id, { inventory: updates.inventoryUpdates });
+    await bag.write(myTrainer, { inventory: updates.inventoryUpdates }, 'use', 'use');
   };
 
   const anyError = sessionError || campError || trainersError || pokemonError;
@@ -226,10 +234,13 @@ const TrainerBattlePage: React.FC = () => {
           isPlayerView={true}
           onClose={() => setEditingPokemonId(null)}
           onSave={async (id: string, updates: Partial<PokemonInstance>, consumedItems?: Record<string, number>) => {
+            const usesItems = !!consumedItems && Object.keys(consumedItems).length > 0;
+            // The bag write would be refused (DM-only bags, approval mode): don't apply half the change
+            if (usesItems && useBlocked) { showAlert(blockedReason(bag.settings, 'use') || 'Not allowed.', 'Not allowed'); return; }
             await updatePokemon(id, updates);
-            if (consumedItems && Object.keys(consumedItems).length > 0) {
-              const newInventory = await applyInventoryDelta(myTrainer.inventory, consumedItems, campaignId);
-              await updateTrainer(myTrainer.id, { inventory: newInventory });
+            if (usesItems) {
+              const newInventory = await applyInventoryDelta(myTrainer.inventory, consumedItems!, campaignId);
+              await bag.write(myTrainer, { inventory: newInventory }, 'use', 'use');
             }
           }}
         />
@@ -307,15 +318,27 @@ const TrainerBattlePage: React.FC = () => {
 
         {activeTab === 'BAG' && (
           <ErrorBoundary>
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-300 h-[calc(100vh-160px)]">
-              <InventoryGrid
-                trainer={myTrainer}
-                partyPokemon={trainerParty}
-                onUpdateInventory={handleUpdateInventory}
-                onUseItem={handleInventoryUseItem}
-                onGiveItem={handleGiveItem}
-                isPlayerView={true}
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
+              <MoneyControl
+                money={myTrainer.money}
+                onChange={bag.routeFor('edit') === 'blocked' ? null : (money) => bag.write(myTrainer, { money }, 'edit', 'edit')}
+                lockedNote={bag.settings.bag_mode === 'dm_only' ? 'Your DM manages money.' : 'Earned and spent through the Shop.'}
+                note={bag.routeFor('edit') === 'request' ? 'Your DM approves bag and money changes before they apply.' : undefined}
               />
+              <div className="h-[calc(100vh-240px)] min-h-96">
+                <InventoryGrid
+                  trainer={myTrainer}
+                  partyPokemon={trainerParty}
+                  onUpdateInventory={handleUpdateInventory}
+                  onUseItem={handleInventoryUseItem}
+                  onGiveItem={handleGiveItem}
+                  isPlayerView={true}
+                  canAddItems={bag.routeFor('edit') !== 'blocked'}
+                  readOnly={bag.settings.bag_mode === 'dm_only'}
+                  canEditQuantity={bag.routeFor('edit') !== 'blocked'}
+                />
+              </div>
+              <BagLogPanel campaignId={campaignId} trainerId={myTrainer.id} trainerNames={Object.fromEntries(trainers.map(t => [t.id, t.name]))} settings={bag.settings} actor={bag.actor} isDM={false} />
             </div>
           </ErrorBoundary>
         )}

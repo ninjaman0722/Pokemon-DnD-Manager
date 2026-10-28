@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { bagSettingsOf, DEFAULT_BAG_SETTINGS } from '../bagMoney';
+import { diffBag, applyBagDelta, invertDelta, describeDelta, snapshotOf, playerRoute, dmCanUndo, BagError, type BagState } from '../bagMoney';
 
 describe('bag & money settings (TARGET Decision 19)', () => {
   it('reads every missing field as its default', () => {
@@ -22,5 +23,63 @@ describe('bag & money settings (TARGET Decision 19)', () => {
     expect(bad.open_oversight).toBe('undo');
     expect(bad.player_trading).toBe(true); // only an explicit false turns trading off (same as firestore.rules)
     expect(bagSettingsOf({ sell_percent: 250 }).sell_percent).toBe(100);
+  });
+});
+
+const potion = { id: 'potion', name: 'Potion', quantity: 2, category: 'healing' };
+const bag = (money: number, inv: Record<string, any> = {}): BagState => ({ money, inventory: inv });
+
+describe('bag deltas (the activity log stores what changed, so undo and approval apply to the bag as it is now)', () => {
+  it('diffs money and item quantities', () => {
+    const d = diffBag(bag(1000, { potion }), bag(700, { potion: { ...potion, quantity: 5 }, antidote: { id: 'antidote', name: 'Antidote', quantity: 1 } }));
+    expect(d.money).toBe(-300);
+    expect(d.items?.potion.qty).toBe(3);
+    expect(d.items?.antidote.qty).toBe(1);
+    expect(d.items?.antidote.item?.name).toBe('Antidote');
+    expect(describeDelta(d)).toBe('\u2212₽300, Potion +3, Antidote +1');
+  });
+
+  it('undo = the inverse delta on the current bag; an item the bag lost comes back from its snapshot', () => {
+    const d = diffBag(bag(500, { potion }), bag(500, {}));
+    expect(d.items?.potion.qty).toBe(-2);
+    const back = applyBagDelta(bag(900, {}), invertDelta(d));
+    expect(back.money).toBe(900); // money changed since: untouched
+    expect(back.inventory.potion).toMatchObject({ name: 'Potion', quantity: 2, category: 'healing' });
+  });
+
+  it('strict refuses to spend what is not there; non-strict (DM undo) stops at 0', () => {
+    expect(() => applyBagDelta(bag(100), { money: -200 })).toThrow(BagError);
+    expect(() => applyBagDelta(bag(100, { potion }), { items: { potion: { qty: -3 } } })).toThrow(/Not enough Potion/);
+    const loose = applyBagDelta(bag(100, { potion }), { money: -200, items: { potion: { qty: -3 } } }, false);
+    expect(loose.money).toBe(0);
+    expect(loose.inventory.potion).toBeUndefined();
+  });
+
+  it('snapshots money and the touched items', () => {
+    expect(snapshotOf(bag(50, { potion }), { items: { potion: { qty: 1 }, ether: { qty: 1 } } })).toEqual({ money: 50, items: { potion: 2, ether: 0 } });
+  });
+});
+
+describe('what a player may do per mode (TARGET Decisions 11, 19)', () => {
+  const s = (o: object) => bagSettingsOf(o);
+  it('open: direct; approval: requests, item use blocked', () => {
+    expect(playerRoute(s({}), 'edit')).toBe('direct');
+    expect(playerRoute(s({ open_oversight: 'approval' }), 'edit')).toBe('request');
+    expect(playerRoute(s({ open_oversight: 'approval' }), 'trade')).toBe('request');
+    expect(playerRoute(s({ open_oversight: 'approval' }), 'use')).toBe('blocked');
+    expect(playerRoute(s({}), 'shop')).toBe('blocked');
+  });
+  it('shop: no arbitrary edits, buying and selling and using are direct', () => {
+    expect(playerRoute(s({ bag_mode: 'shop' }), 'edit')).toBe('blocked');
+    expect(playerRoute(s({ bag_mode: 'shop', open_oversight: 'approval' }), 'shop')).toBe('direct');
+    expect(playerRoute(s({ bag_mode: 'shop' }), 'use')).toBe('direct');
+  });
+  it('dm_only blocks everything; trading off blocks trades', () => {
+    for (const a of ['edit', 'use', 'shop', 'trade'] as const) expect(playerRoute(s({ bag_mode: 'dm_only' }), a)).toBe('blocked');
+    expect(playerRoute(s({ player_trading: false }), 'trade')).toBe('blocked');
+  });
+  it('the DM can undo unless the campaign logs only', () => {
+    expect(dmCanUndo(s({}))).toBe(true);
+    expect(dmCanUndo(s({ open_oversight: 'log' }))).toBe(false);
   });
 });

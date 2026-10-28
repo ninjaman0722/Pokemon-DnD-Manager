@@ -15,7 +15,7 @@ describe('ItemCard Molecule Component', () => {
   };
 
   it('renders details correctly', () => {
-    render(<ItemCard item={item} />);
+    render(<ItemCard item={item} onQuantityChange={vi.fn()} />);
 
     expect(screen.getByText('Potion')).toBeInTheDocument();
     expect(screen.getByText('healing')).toBeInTheDocument();
@@ -47,8 +47,17 @@ describe('ItemCard Molecule Component', () => {
 
     const input = screen.getByRole('spinbutton') as HTMLInputElement;
     await userEvent.clear(input);
-    await userEvent.type(input, '8');
+    await userEvent.type(input, '12');
+    // one change on blur (one activity-log entry), not one per keystroke
+    expect(handleQtyChange).not.toHaveBeenCalled();
+    await userEvent.tab();
+    expect(handleQtyChange).toHaveBeenCalledTimes(1);
+    expect(handleQtyChange).toHaveBeenCalledWith(12);
+  });
 
-    expect(handleQtyChange).toHaveBeenCalledWith(8);
+  it('shows the quantity read-only without onQuantityChange (DM-only bags)', () => {
+    render(<ItemCard item={item} />);
+    expect(screen.queryByRole('spinbutton')).toBeNull();
+    expect(screen.getByLabelText(/quantity/i).textContent).toBe(String(item.quantity));
   });
 });

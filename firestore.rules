@@ -72,6 +72,19 @@ service cloud.firestore {
          abilityScoresAllowed(request.resource.data.ability_scores, campaign.get('ability_score_method', 'manual')));
     }
 
+    // Bag & money (TARGET Decisions 11, 19; src/firebase/bagLog.ts). A player's write to money or a bag must point
+    // `bag_log_id` at a fresh activity-log entry of their own, written in the same transaction, so nothing a player
+    // changes goes unlogged. What rules can't check: prices (Shop mode), which items a Shop-mode player adds, and
+    // whether the entry's numbers match the write; the app enforces those and the DM sees the log.
+    function bagChanged() {
+      return !unchanged('money') || !unchanged('inventory');
+    }
+
+    function loggedByMe(campaignId) {
+      return request.resource.data.get('bag_log_id', null) != resource.data.get('bag_log_id', null) &&
+        getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/bag_log/$(request.resource.data.bag_log_id)).data.actor_uid == request.auth.uid;
+    }
+
     // A pokemon's owner must be wild/unowned or a trainer in the same campaign.
     function ownerInCampaign(ownerId, campaignId) {
       return ownerId == null || ownerId == '' || ownerId == 'wild' ||
@@ -100,6 +113,18 @@ service cloud.firestore {
         allow read: if isAuthenticated();
         allow write: if isCampaignDM(campaignId);
       }
+
+      // Money and bag activity log. A campaign player may add entries as themselves, timestamped by the server,
+      // never edit or delete them (the DM undoes, approves and rejects).
+      match /bag_log/{entryId} {
+        allow create: if isAuthenticated() &&
+          request.auth.uid in getCampaign(campaignId).data.get('player_ids', []) &&
+          request.resource.data.actor_uid == request.auth.uid &&
+          request.resource.data.actor_role == 'player' &&
+          request.resource.data.at == request.time &&
+          request.resource.data.campaign_id == campaignId &&
+          request.resource.data.status in ['applied', 'pending'];
+      }
     }
 
     // Trainer Categories collection
@@ -118,10 +143,11 @@ service cloud.firestore {
       allow create: if request.resource.data.campaign_id != null && isCampaignDM(request.resource.data.campaign_id);
       allow update: if (resource.data.campaign_id != null && isCampaignDM(resource.data.campaign_id) && unchanged('campaign_id')) ||
                       (isAuthenticated() && resource.data.get('user_id', null) == request.auth.uid &&
-                        onlyChanges(['inventory', 'pc_boxes', 'active_party', 'ability_scores']) &&
+                        onlyChanges(['inventory', 'money', 'bag_log_id', 'pc_boxes', 'active_party', 'ability_scores']) &&
                         (unchanged('pc_boxes') ||
                          getCampaign(resource.data.campaign_id).data.get('permissions', {}).get('canOrganizeBox', true) != false) &&
-                        playerAbilityScoresOk(getCampaign(resource.data.campaign_id).data));
+                        playerAbilityScoresOk(getCampaign(resource.data.campaign_id).data) &&
+                        (!bagChanged() || loggedByMe(resource.data.campaign_id)));
       allow delete: if resource.data.campaign_id != null && isCampaignDM(resource.data.campaign_id);
     }
 

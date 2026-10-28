@@ -29,6 +29,12 @@ interface InventoryGridProps {
 	onGiveItem: (pokemonId: string, itemKey: string, item: InventoryItem) => void;
 	onHoverItem?: (item: InventoryItem | null) => void;
 	isPlayerView?: boolean;
+	/** Show the add-item search (default: the DM only). A player gets it in Open mode. */
+	canAddItems?: boolean;
+	/** View only (DM-only bags): no quantity edits, no use or give. */
+	readOnly?: boolean;
+	/** false = quantities show read-only (a Shop-mode player changes the bag by buying, selling and using). */
+	canEditQuantity?: boolean;
 }
 
 export const InventoryGrid: React.FC<InventoryGridProps> = ({
@@ -39,6 +45,9 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 	onGiveItem,
 	onHoverItem,
 	isPlayerView = false,
+	canAddItems,
+	readOnly = false,
+	canEditQuantity = true,
 }) => {
 	const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
 	// The Pokémon picked for an item that then asks for one of its moves
@@ -158,9 +167,9 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 								item={item}
 								isExpanded={expandedItemId === item.id}
 								onToggleExpand={() => setExpandedItemId(prev => prev === item.id ? null : item.id)}
-								onUse={() => handleActionClick(item.id, 'USE')}
-								onGive={() => handleActionClick(item.id, 'GIVE')}
-								onQuantityChange={(newQty) => handleQuantityChange(item.id, newQty)}
+								onUse={readOnly ? undefined : () => handleActionClick(item.id, 'USE')}
+								onGive={readOnly ? undefined : () => handleActionClick(item.id, 'GIVE')}
+								onQuantityChange={readOnly || !canEditQuantity ? undefined : (newQty) => handleQuantityChange(item.id, newQty)}
 								onMouseEnter={() => onHoverItem?.(item)}
 								onMouseLeave={() => onHoverItem?.(null)}
 							/>
@@ -170,7 +179,7 @@ export const InventoryGrid: React.FC<InventoryGridProps> = ({
 			</div>
 
 			{/* Add Item Panel (DM Only) */}
-			{!isPlayerView && (
+			{!readOnly && (canAddItems ?? !isPlayerView) && (
 				<div className="p-4 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)]">
 					{error && (
 						<Typography component="p" role="alert" className="mb-2 text-meta text-[var(--color-danger)]">

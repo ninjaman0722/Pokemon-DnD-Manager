@@ -3,10 +3,21 @@
 import { test, before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, setDoc, updateDoc, getDoc, deleteDoc, arrayUnion, arrayRemove, writeBatch } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, getDoc, deleteDoc, arrayUnion, arrayRemove, writeBatch, collection, serverTimestamp } from 'firebase/firestore';
 
 let env;
 const db = (uid) => env.authenticatedContext(uid).firestore();
+
+// A player's money/bag write as the app makes it (src/firebase/bagLog.ts): the trainer update plus its activity-log
+// entry in one batch, the trainer pointing at the entry. `entry` overrides log fields, `campaign` the log's campaign.
+const logged = (uid, trainerId, data, entry = {}, campaign = 'c1') => {
+  const d = db(uid);
+  const b = writeBatch(d);
+  const ref = doc(collection(d, `campaigns/${campaign}/bag_log`));
+  b.set(ref, { campaign_id: campaign, actor_uid: uid, actor_role: 'player', status: 'applied', at: serverTimestamp(), trainer_ids: [trainerId], kind: 'edit', ...entry });
+  b.update(doc(d, `trainers/${trainerId}`), { ...data, bag_log_id: ref.id });
+  return b.commit();
+};
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -55,20 +66,20 @@ test('sessions: only the campaign DM opens it; only members queue', async () => 
 test('trainers: DM creates; player edits bag/PC/party only', async () => {
   await assertFails(setDoc(doc(db('mallory'), 'trainers/tX'), { campaign_id: 'c1', user_id: 'mallory' }));
   await assertSucceeds(setDoc(doc(db('dm'), 'trainers/tNew'), { campaign_id: 'c1', name: 'Rival' }));
-  await assertSucceeds(updateDoc(doc(db('alice'), 'trainers/tAlice'), { inventory: { potion: 1 } }));
+  await assertSucceeds(logged('alice', 'tAlice', { inventory: { potion: 1 } }));
   await assertSucceeds(updateDoc(doc(db('alice'), 'trainers/tAlice'), { pc_boxes: [{ boxID: 'b1' }], active_party: [] }));
   await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { money: 999999 }));
   await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { campaign_id: 'evil' }));
   await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { user_id: 'mallory' }));
   await assertSucceeds(updateDoc(doc(db('dm'), 'trainers/tAlice'), { money: 500 }));
   await assertFails(updateDoc(doc(db('dm'), 'trainers/tAlice'), { campaign_id: 'evil' }));
-  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { user_id: 'alice', money: 1 }));
+  await assertFails(logged('alice', 'tAlice', { user_id: 'bob', money: 1 }));
 });
 
 test('trainers: PC box lock is enforced server-side', async () => {
   await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'campaigns/c1'), { 'permissions.canOrganizeBox': false }));
   await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { pc_boxes: [{ boxID: 'moved' }] }));
-  await assertSucceeds(updateDoc(doc(db('alice'), 'trainers/tAlice'), { inventory: { potion: 2 } }));
+  await assertSucceeds(logged('alice', 'tAlice', { inventory: { potion: 2 } }));
 });
 
 test('trainers: players edit ability scores only while the campaign allows it', async () => {
@@ -80,10 +91,10 @@ test('trainers: players edit ability scores only while the campaign allows it', 
   // Disallowed: the player is blocked, even with a legal array; bag writes still work; the DM still edits.
   await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'campaigns/c1'), { players_edit_ability_scores: false }));
   await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { ability_scores: arr }));
-  await assertSucceeds(updateDoc(doc(db('alice'), 'trainers/tAlice'), { inventory: { potion: 3 } }));
+  await assertSucceeds(logged('alice', 'tAlice', { inventory: { potion: 3 } }));
   await assertSucceeds(updateDoc(doc(db('dm'), 'trainers/tAlice'), { ability_scores: { ...arr, str: 20 } }));
   // A player still writes the bag when the DM's scores are already stored (scores unchanged).
-  await assertSucceeds(updateDoc(doc(db('alice'), 'trainers/tAlice'), { inventory: { potion: 4 } }));
+  await assertSucceeds(logged('alice', 'tAlice', { inventory: { potion: 4 } }));
 });
 
 test('trainers: player ability scores follow the campaign method (standard array, point buy)', async () => {
@@ -161,7 +172,39 @@ test('users: profiles are owner-only', async () => {
 test('homebrew discovery: only the DM records discoveries and visibility', async () => {
   await assertSucceeds(updateDoc(doc(db('dm'), 'trainers/tAlice'), { 'discovered.hb-comet': true }));
   await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { 'discovered.hb-secret': true }));
-  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { inventory: { potion: 1 }, 'discovered.hb-secret': true }));
+  await assertFails(logged('alice', 'tAlice', { inventory: { potion: 1 }, 'discovered.hb-secret': true }));
   await assertSucceeds(updateDoc(doc(db('dm'), 'campaigns/c1'), { 'homebrew_visibility.hb-comet': 'listed' }));
   await assertFails(updateDoc(doc(db('alice'), 'campaigns/c1'), { 'homebrew_visibility.hb-secret': 'listed' }));
+});
+
+// Bag & money activity log (TARGET Decisions 11, 19; src/firebase/bagLog.ts)
+test('bag log: a player changes money or their bag only together with a log entry of their own', async () => {
+  // unlogged writes are refused, logged ones go through (Open mode, the default)
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { inventory: { potion: 1 } }));
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { money: 999999 }));
+  await assertSucceeds(logged('alice', 'tAlice', { money: 500, inventory: { potion: 1 } }));
+  // the entry must be theirs, server-timestamped, in this campaign, applied or pending
+  await assertFails(logged('alice', 'tAlice', { money: 600 }, { actor_uid: 'bob' }));
+  await assertFails(logged('alice', 'tAlice', { money: 600 }, { actor_role: 'dm' }));
+  await assertFails(logged('alice', 'tAlice', { money: 600 }, { at: new Date(0) }));
+  await assertFails(logged('alice', 'tAlice', { money: 600 }, { status: 'reverted' }));
+  await assertFails(logged('alice', 'tAlice', { money: 600 }, { campaign_id: 'evil' }));
+  // pointing at an old or someone else's entry doesn't count
+  let t;
+  await env.withSecurityRulesDisabled(async (ctx) => { t = (await getDoc(doc(ctx.firestore(), 'trainers/tAlice'))).data(); });
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { money: 700, bag_log_id: t.bag_log_id }));
+  await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'campaigns/c1/bag_log/dmEntry'), { actor_uid: 'dm', actor_role: 'dm', status: 'applied' }));
+  await assertFails(updateDoc(doc(db('alice'), 'trainers/tAlice'), { money: 700, bag_log_id: 'dmEntry' }));
+});
+
+test('bag log: entries are append-only for players; non-members can\'t write; the DM decides', async () => {
+  const entry = { campaign_id: 'c1', actor_uid: 'alice', actor_role: 'player', status: 'pending', trainer_ids: ['tAlice'], kind: 'edit' };
+  await assertSucceeds(setDoc(doc(db('alice'), 'campaigns/c1/bag_log/req1'), { ...entry, at: serverTimestamp() }));
+  await assertSucceeds(getDoc(doc(db('alice'), 'campaigns/c1/bag_log/req1')));
+  await assertFails(updateDoc(doc(db('alice'), 'campaigns/c1/bag_log/req1'), { status: 'applied' }));
+  await assertFails(deleteDoc(doc(db('alice'), 'campaigns/c1/bag_log/req1')));
+  await assertFails(setDoc(doc(db('mallory'), 'campaigns/c1/bag_log/req2'), { ...entry, actor_uid: 'mallory', at: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(db('dm'), 'campaigns/c1/bag_log/req1'), { status: 'rejected', decided_by: 'dm' }));
+  // the DM's own writes (undo, approval, edits) need no log by rule; the app logs them
+  await assertSucceeds(updateDoc(doc(db('dm'), 'trainers/tAlice'), { money: 1234 }));
 });

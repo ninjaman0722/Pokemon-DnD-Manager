@@ -78,3 +78,153 @@ export const bagSettingsOf = (campaign?: Partial<Record<string, unknown>> | null
 /** What a new player trainer starts with ('per_trainer': the DM types it in, defaulting to the same amount). */
 export const startingMoneyOf = (settings: BagSettings): number => settings.starting_money_amount;
 
+// ---------------------------------------------------------------------------------------------
+// Bag & money activity log (campaigns/{id}/bag_log). A change is stored as a delta per trainer, so an undo or a
+// late approval applies to the bag as it is now, not to a stale copy.
+
+/** The inventory item fields we keep (InventoryItem in schema/index.ts). */
+export type BagItem = { id: string; name: string; quantity: number; category?: string; sprite_url?: string; effect_text?: string; [k: string]: unknown };
+export type Inventory = Record<string, BagItem>;
+export interface BagState { money: number; inventory: Inventory }
+
+/** qty > 0 adds, < 0 removes; `item` is a snapshot so an item the bag no longer holds can come back (undo, a sale reversed). */
+export interface ItemDelta { qty: number; item?: BagItem }
+export interface BagDelta { money?: number; items?: Record<string, ItemDelta> }
+/** Money and the quantity of every item the delta touches. */
+export interface BagSnapshot { money: number; items: Record<string, number> }
+
+export type BagLogKind = 'edit' | 'use' | 'buy' | 'sell' | 'trade' | 'prize' | 'undo';
+export type BagLogStatus = 'applied' | 'pending' | 'rejected' | 'reverted';
+
+export interface BagLogEntry {
+  id: string;
+  campaign_id: string;
+  trainer_ids: string[];
+  deltas: Record<string, BagDelta>;
+  before: Record<string, BagSnapshot>;
+  after: Record<string, BagSnapshot>;
+  kind: BagLogKind;
+  summary: string;
+  actor_uid: string;
+  actor_role: 'dm' | 'player';
+  actor_name: string;
+  status: BagLogStatus;
+  at?: { toMillis?: () => number; seconds?: number } | null;
+  shop_id?: string;
+  /** undo entries point at the entry they reverted */
+  reverts?: string;
+  decided_by?: string;
+}
+
+const num = (v: unknown): number => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
+
+/** Firestore rejects `undefined`; stored snapshots drop it (and anything else that isn't plain data). */
+export const plainItem = (item: Partial<BagItem> & { id: string }): BagItem =>
+  JSON.parse(JSON.stringify({ ...item, quantity: num(item.quantity) }));
+
+export const bagStateOf = (t: { money?: unknown; inventory?: unknown } | null | undefined): BagState => ({
+  money: Math.max(0, num(t?.money)),
+  inventory: (t?.inventory && typeof t.inventory === 'object' ? t.inventory : {}) as Inventory,
+});
+
+/** What changed between two bag states (money, and every item whose quantity moved). */
+export const diffBag = (before: BagState, after: BagState): BagDelta => {
+  const delta: BagDelta = {};
+  const dm = num(after.money) - num(before.money);
+  if (dm !== 0) delta.money = dm;
+  const ids = new Set([...Object.keys(before.inventory || {}), ...Object.keys(after.inventory || {})]);
+  const items: Record<string, ItemDelta> = {};
+  for (const id of ids) {
+    const b = before.inventory?.[id];
+    const a = after.inventory?.[id];
+    const dq = num(a?.quantity) - num(b?.quantity);
+    if (dq !== 0) items[id] = { qty: dq, item: plainItem({ ...(a || b)!, id, quantity: 1 }) };
+  }
+  if (Object.keys(items).length) delta.items = items;
+  return delta;
+};
+
+export const isEmptyDelta = (d: BagDelta): boolean => !d.money && !Object.keys(d.items || {}).length;
+
+export const invertDelta = (d: BagDelta): BagDelta => {
+  const out: BagDelta = {};
+  if (d.money) out.money = -d.money;
+  if (d.items) out.items = Object.fromEntries(Object.entries(d.items).map(([id, x]) => [id, { ...x, qty: -x.qty }]));
+  return out;
+};
+
+export class BagError extends Error {}
+
+/**
+ * The bag after a delta. `strict` (purchases, approvals, trades) refuses to spend money or items the trainer doesn't
+ * have; otherwise (a DM undo after the player already spent it) values stop at 0.
+ */
+export const applyBagDelta = (state: BagState, d: BagDelta, strict = true): BagState => {
+  const money = num(state.money) + num(d.money);
+  if (strict && money < 0) throw new BagError(`Not enough money: ₽${num(state.money).toLocaleString()} available.`);
+  const inventory: Inventory = { ...(state.inventory || {}) };
+  for (const [id, x] of Object.entries(d.items || {})) {
+    const have = num(inventory[id]?.quantity);
+    const next = have + num(x.qty);
+    if (strict && next < 0) throw new BagError(`Not enough ${inventory[id]?.name || x.item?.name || id}: ${have} in the bag.`);
+    if (next <= 0) delete inventory[id];
+    else inventory[id] = { ...(inventory[id] || plainItem({ ...(x.item || { id, name: id }), id })), quantity: next };
+  }
+  return { money: Math.max(0, money), inventory };
+};
+
+export const snapshotOf = (state: BagState, d: BagDelta): BagSnapshot => ({
+  money: num(state.money),
+  items: Object.fromEntries(Object.keys(d.items || {}).map(id => [id, num(state.inventory?.[id]?.quantity)])),
+});
+
+const itemLabel = (id: string, x: ItemDelta) => x.item?.name ? String(x.item.name) : id;
+const signed = (n: number) => (n > 0 ? `+${n}` : `\u2212${Math.abs(n)}`);
+
+/** "+₽500, Potion +2, Antidote −1" */
+export const describeDelta = (d: BagDelta): string => {
+  const parts: string[] = [];
+  if (d.money) parts.push(`${d.money > 0 ? '+' : '\u2212'}₽${Math.abs(d.money).toLocaleString()}`);
+  for (const [id, x] of Object.entries(d.items || {})) parts.push(`${itemLabel(id, x)} ${signed(x.qty)}`);
+  return parts.join(', ') || 'No change';
+};
+
+// ---------------------------------------------------------------------------------------------
+// What a player may do in each mode. firestore.rules enforces dm_only, the approval queue and trading off; the
+// shop's prices and "no arbitrary items in Shop mode" are app-only (rules can't check prices; the log shows them).
+
+export type PlayerAction = 'edit' | 'use' | 'shop' | 'trade';
+export type WriteRoute = 'direct' | 'request' | 'blocked';
+
+export const playerRoute = (s: BagSettings, action: PlayerAction): WriteRoute => {
+  if (s.bag_mode === 'dm_only') return 'blocked';
+  if (action === 'trade' && !s.player_trading) return 'blocked';
+  if (s.bag_mode === 'shop') return action === 'edit' ? 'blocked' : 'direct';
+  // open
+  if (action === 'shop') return 'blocked';
+  if (s.open_oversight === 'approval') return action === 'use' ? 'blocked' : 'request';
+  return 'direct';
+};
+
+/** The DM can revert applied entries unless the campaign chose "log only". */
+export const dmCanUndo = (s: BagSettings): boolean => s.open_oversight !== 'log';
+
+export const BLOCKED_MESSAGE: Record<BagMode, string> = {
+  dm_only: 'Your DM manages bags and money in this campaign.',
+  shop: 'In this campaign you buy and sell items through the Shop.',
+  open: 'Your DM approves bag changes first: this one can’t be sent as a request. Ask your DM.',
+};
+
+export const entryMillis = (e: BagLogEntry): number => e.at?.toMillis?.() ?? (e.at?.seconds ? e.at.seconds * 1000 : Date.now());
+
+/** "₽3,000 → ₽2,800 · Potion 0 → 1" for one trainer (before/after are stored once the change applied). */
+export const beforeAfter = (b?: BagSnapshot, a?: BagSnapshot, names: Record<string, string> = {}): string => {
+  if (!b) return '';
+  const parts: string[] = [];
+  if (!a || a.money !== b.money) parts.push(`₽${b.money.toLocaleString()}${a ? ` → ₽${a.money.toLocaleString()}` : ''}`);
+  for (const id of Object.keys(b.items || {})) parts.push(`${names[id] || id} ${b.items[id]}${a ? ` → ${a.items?.[id] ?? 0}` : ''}`);
+  return parts.join(' · ');
+};

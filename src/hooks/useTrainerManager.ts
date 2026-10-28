@@ -6,7 +6,9 @@ import { displayName, isHomebrewId } from '../utils/slug';
 import type { TrainerCategory, Trainer, PokemonInstance, Campaign } from '../schema';
 import { DEFAULT_TIME_OPTIONS, DEFAULT_WEATHER_OPTIONS } from '../constants/trainer';
 import { showAlert, showConfirm, showPrompt } from '../store/zustand/useDialogStore';
-import { bagSettingsOf, startingMoneyOf } from '../utils/bagMoney';
+import { bagSettingsOf, startingMoneyOf, bagStateOf, diffBag, isEmptyDelta } from '../utils/bagMoney';
+import { commitBagChange } from '../firebase/bagLog';
+import { useAuthStore } from '../store/zustand/useAuthStore';
 import { createTrainerCategory, deleteTrainerCategory, createTrainer, deleteTrainer, updateTrainer, updateCampaign } from '../firebase/db';
 
 export const useTrainerManager = (campaignId: string) => {
@@ -20,6 +22,7 @@ export const useTrainerManager = (campaignId: string) => {
 
   const [timeOfDay, setTimeOfDay] = useState('day');
   const [weather, setWeather] = useState('clear');
+  const user = useAuthStore((s) => s.user);
 
   const { data: campaign } = useFirebaseSync<Campaign>('campaigns', campaignId);
 
@@ -147,9 +150,17 @@ export const useTrainerManager = (campaignId: string) => {
       await updateTrainer(selectedTrainer.id, {
         name: editForm.name.trim(),
         role: editForm.role.trim(),
-        money: editForm.money,
         user_id: editForm.user_id.trim()
       });
+      // Money goes through the activity log like every other money change (firebase/bagLog.ts)
+      const current = bagStateOf(selectedTrainer);
+      const delta = diffBag(current, { ...current, money: Math.max(0, Number(editForm.money) || 0) });
+      if (!isEmptyDelta(delta)) {
+        await commitBagChange({
+          campaignId, kind: 'edit', strict: false, changes: [{ trainerId: selectedTrainer.id, delta }],
+          actor: { uid: user?.uid || '', role: 'dm', name: user?.displayName || user?.email?.split('@')[0] || 'DM' },
+        });
+      }
       setIsEditingProfile(false);
     }
   };

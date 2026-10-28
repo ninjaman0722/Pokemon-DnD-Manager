@@ -121,6 +121,10 @@ vi.mock('../../hooks/useFirebaseSync', () => ({
   }))
 }));
 
+// Bag & money writes (firebase/bagLog.ts): one logged transaction per change
+const commitBagChange = vi.fn(async (_o: any) => 'e1');
+vi.mock('../../firebase/bagLog', () => ({ commitBagChange: (o: any) => commitBagChange(o), revertBagEntry: vi.fn(), approveBagEntry: vi.fn(), rejectBagEntry: vi.fn() }));
+
 // Mock DB updates
 vi.mock('../../firebase/db', () => ({
   updateTrainer: vi.fn(),
@@ -363,5 +367,30 @@ describe('TrainerBattlePage Integration', () => {
     expect(updateSession).toHaveBeenCalledWith('room123', {
       queued_actions: {}
     });
+  });
+
+  // TARGET Decisions 11, 19: the player's Bag follows the campaign's Bag & money mode
+  it('Bag tab: Open mode lets the player change money (logged); DM-only mode is view only', async () => {
+    const { useFirebaseSync } = await import('../../hooks/useFirebaseSync');
+    const { useParams } = await import('react-router-dom');
+    (useParams as any).mockReturnValue({});
+    commitBagChange.mockClear();
+    render(<TrainerBattlePage />);
+    fireEvent.click(screen.getByRole('button', { name: /Bag/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add ₽100' }));
+    await vi.waitFor(() => expect(commitBagChange).toHaveBeenCalled());
+    expect(commitBagChange.mock.calls[0][0]).toMatchObject({ status: 'applied', actor: { uid: 'trainer1', role: 'player' }, changes: [{ trainerId: 't1', delta: { money: 100 } }] });
+    expect(screen.getByPlaceholderText('Search database to add item...')).toBeDefined();
+    cleanup();
+
+    (useFirebaseSync as any).mockReturnValue({ data: { id: 'camp123', name: 'Indigo Plateau', bag_mode: 'dm_only' }, loading: false });
+    render(<TrainerBattlePage />);
+    fireEvent.click(screen.getByRole('button', { name: /Bag/i }));
+    expect(screen.getByText('Your DM manages money.')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Add ₽100' })).toBeNull();
+    expect(screen.queryByPlaceholderText('Search database to add item...')).toBeNull();
+    expect(screen.queryByRole('spinbutton', { name: /quantity/i })).toBeNull();
+    (useFirebaseSync as any).mockReturnValue({ data: { id: 'camp123', name: 'Indigo Plateau', permissions: { canOrganizeBox: true } }, loading: false });
+    (useParams as any).mockReturnValue({ roomId: 'room123' });
   });
 });

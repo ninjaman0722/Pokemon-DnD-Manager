@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
@@ -32,6 +32,9 @@ export const ItemCard: React.FC<ItemCardProps> = ({
   onToggleExpand,
   className = ''
 }) => {
+  // The quantity commits on blur, so typing "12" is one bag change (one activity-log entry), not two
+  const [draft, setDraft] = useState(item.quantity);
+  useEffect(() => setDraft(item.quantity), [item.quantity]);
   return (
     <Card
       padding="sm"
@@ -57,21 +60,23 @@ export const ItemCard: React.FC<ItemCardProps> = ({
 
             <div className="flex items-center shrink-0 gap-1" onClick={(e) => e.stopPropagation()}>
               <Typography component="span" aria-hidden="true" className="text-meta text-[var(--text-subtle)]">×</Typography>
-              <div className="w-16">
-                <NumberInput
-                  value={item.quantity}
-                  compact
-                  aria-label={`${displayName(item.name)} quantity`}
-                  className="tabular-nums"
-                  onChange={(newNum) => {
-                    if (onQuantityChange) onQuantityChange(newNum);
-                  }}
-                  onBlur={() => {
-                    if (item.quantity === 0 && onQuantityChange) onQuantityChange(0);
-                  }}
-                  max={999}
-                />
-              </div>
+              {onQuantityChange ? (
+                <div className="w-16">
+                  <NumberInput
+                    value={draft}
+                    compact
+                    aria-label={`${displayName(item.name)} quantity`}
+                    className="tabular-nums"
+                    onChange={setDraft}
+                    onBlur={() => {
+                      if (draft !== item.quantity || draft === 0) onQuantityChange(draft);
+                    }}
+                    max={999}
+                  />
+                </div>
+              ) : (
+                <Typography component="span" className="min-w-8 text-body tabular-nums text-[var(--text-core)]" aria-label={`${displayName(item.name)} quantity`}>{item.quantity}</Typography>
+              )}
               {(onUse || onGive) && onToggleExpand && (
                 <Button variant="ghost" aria-label={`${isExpanded ? 'Hide' : 'Show'} actions for ${displayName(item.name)}`} aria-expanded={isExpanded}
                   onClick={onToggleExpand} className="w-11 min-w-11 h-11 p-0 shrink-0">
