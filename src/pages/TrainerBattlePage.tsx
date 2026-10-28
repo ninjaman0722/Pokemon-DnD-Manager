@@ -12,6 +12,8 @@ import type { Campaign, Trainer, PokemonInstance } from '../schema';
 import { InventoryGrid } from '../components/organisms/InventoryGrid';
 import { PCBoxGrid } from '../components/organisms/PCBoxGrid';
 import { TrainerPartyRoster } from '../components/organisms/TrainerPartyRoster';
+import { AbilityScoresCard } from '../components/organisms/AbilityScoresCard';
+import { abilityScoreMethodOf, playersMayEditAbilityScores } from '../utils/abilityScores';
 import { Card } from '../components/atoms/Card';
 import { Typography } from '../components/atoms/Typography';
 import { Tag } from '../components/atoms/Tag';
@@ -360,6 +362,22 @@ const TrainerBattlePage: React.FC = () => {
                     </div>
                   </div>
                 </div>
+
+                {/* Player edits follow the campaign method; firestore.rules blocks them when the DM turned editing off */}
+                <AbilityScoresCard
+                  className="mb-6"
+                  scores={myTrainer.ability_scores}
+                  method={abilityScoreMethodOf(campaign)}
+                  editMode={playersMayEditAbilityScores(campaign) ? 'method' : 'none'}
+                  lockedNote="Your DM sets these."
+                  onSave={async (ability_scores) => {
+                    try {
+                      await updateTrainer(myTrainer.id, { ability_scores });
+                    } catch {
+                      showAlert('Your DM has locked ability scores, or these scores break the campaign rules.', 'Not saved');
+                    }
+                  }}
+                />
 
                 <SectionHeader title="Gym badges" count="0 of 8" as="h3" />
                 <div className="grid grid-cols-4 gap-3">

@@ -18,6 +18,8 @@ import { giveItemBlocked, itemUseGuards } from '../utils/itemUse';
 import { TrainerListSidebar } from '../components/organisms/TrainerListSidebar';
 import { TrainerProfileHeader } from '../components/organisms/TrainerProfileHeader';
 import { TrainerPartyRoster } from '../components/organisms/TrainerPartyRoster';
+import { AbilityScoresCard } from '../components/organisms/AbilityScoresCard';
+import { abilityScoreMethodOf } from '../utils/abilityScores';
 import { Sprite } from '../components/atoms/PokemonSprite';
 import { Card } from '../components/atoms/Card';
 import { Typography } from '../components/atoms/Typography';
@@ -425,6 +427,17 @@ const TrainerManager: React.FC = () => {
                     <Typography component="span">Moving {pokemonName(heldData)}: tap a slot to place it.</Typography>
                     <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); setHeldPokemon(null); }}>Cancel</Button>
                   </div>
+                )}
+
+                {rosterView === 'ROSTER' && (
+                  <AbilityScoresCard
+                    key={selectedTrainer.id}
+                    className="mb-5"
+                    scores={selectedTrainer.ability_scores}
+                    method={abilityScoreMethodOf(campaign)}
+                    editMode="free"
+                    onSave={(ability_scores) => updateTrainer(selectedTrainer.id, { ability_scores })}
+                  />
                 )}
 
                 {rosterView === 'ROSTER' && (

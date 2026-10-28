@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import TrainerBattlePage from '../TrainerBattlePage';
 import { updateSession } from '../../firebase/db';
@@ -244,6 +244,21 @@ describe('TrainerBattlePage Integration', () => {
     await vi.waitFor(() => expect(useDialogStore.getState().dialog).toBeTruthy());
     expect(updateTrainer).not.toHaveBeenCalled();
     useDialogStore.getState().close(undefined as any);
+    (useFirebaseSync as any).mockReturnValue({ data: { id: 'camp123', name: 'Indigo Plateau', permissions: { canOrganizeBox: true } }, loading: false });
+  });
+
+  it('the Trainer tab shows ability scores; Edit only while the campaign lets players edit them (CONVERSION_DRAFT §1)', async () => {
+    const { useFirebaseSync } = await import('../../hooks/useFirebaseSync');
+    render(<TrainerBattlePage />);
+    fireEvent.click(screen.getByRole('button', { name: /Trainer/i }));
+    expect(screen.getByRole('group', { name: 'Strength 10, modifier +0' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Edit ability scores' })).toBeDefined();
+    cleanup();
+    (useFirebaseSync as any).mockReturnValue({ data: { id: 'camp123', name: 'Indigo Plateau', players_edit_ability_scores: false }, loading: false });
+    render(<TrainerBattlePage />);
+    fireEvent.click(screen.getByRole('button', { name: /Trainer/i }));
+    expect(screen.queryByRole('button', { name: 'Edit ability scores' })).toBeNull();
+    expect(screen.getByText('Your DM sets these.')).toBeDefined();
     (useFirebaseSync as any).mockReturnValue({ data: { id: 'camp123', name: 'Indigo Plateau', permissions: { canOrganizeBox: true } }, loading: false });
   });
 

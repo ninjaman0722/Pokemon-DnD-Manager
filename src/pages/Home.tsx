@@ -12,6 +12,8 @@ import { Modal } from '../components/atoms/Modal';
 import { showAlert, showConfirm, showPrompt } from '../store/zustand/useDialogStore';
 import { useAuthStore } from '../store/zustand/useAuthStore';
 import { Checkbox } from '../components/atoms/Checkbox';
+import { Select } from '../components/atoms/Select';
+import { ABILITY_SCORE_METHODS, abilityScoreMethodOf, playersMayEditAbilityScores, type AbilityScoreMethod } from '../utils/abilityScores';
 import { PageHeader, SectionHeader } from '../components/molecules/PageHeader';
 import { CopyLinkButton } from '../components/common/CopyLinkButton';
 
@@ -27,6 +29,8 @@ const Home: React.FC = () => {
   const [selectedSettingsCampaign, setSelectedSettingsCampaign] = useState<Campaign | null>(null);
   const [settingsCampaignName, setSettingsCampaignName] = useState('');
   const [settingsPermissions, setSettingsPermissions] = useState({ canOrganizeBox: true });
+  const [settingsAbilityMethod, setSettingsAbilityMethod] = useState<AbilityScoreMethod>('manual');
+  const [settingsPlayersEditScores, setSettingsPlayersEditScores] = useState(true);
 
   // Fetch all campaigns
   const { data: allCampaigns, loading } = useFirebaseCollection<Campaign>('campaigns');
@@ -73,7 +77,9 @@ const Home: React.FC = () => {
     if (selectedSettingsCampaign && settingsCampaignName.trim()) {
       await updateCampaign(selectedSettingsCampaign.id, {
         name: settingsCampaignName.trim(),
-        permissions: settingsPermissions
+        permissions: settingsPermissions,
+        ability_score_method: settingsAbilityMethod,
+        players_edit_ability_scores: settingsPlayersEditScores
       });
       setSelectedSettingsCampaign(null);
     }
@@ -184,6 +190,8 @@ const Home: React.FC = () => {
                       setSettingsCampaignName(campaign.name);
                       // unset = allowed (schema default, firestore.rules canOrganizeBox != false): showing it unticked made a rename save false
                       setSettingsPermissions({ canOrganizeBox: campaign.permissions?.canOrganizeBox !== false });
+                      setSettingsAbilityMethod(abilityScoreMethodOf(campaign));
+                      setSettingsPlayersEditScores(playersMayEditAbilityScores(campaign));
                     }}
                     title="Campaign Settings"
                     aria-label={`Settings for ${campaign.name}`}
@@ -293,6 +301,28 @@ const Home: React.FC = () => {
                 />
                 <label htmlFor="canOrganizeBox" className="flex-1 py-3 text-body text-[var(--text-core)] cursor-pointer select-none">
                   Allow players to organize PC boxes
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <Typography variant="label" className="mb-1 block">Ability scores</Typography>
+              <Select
+                id="abilityScoreMethod"
+                value={settingsAbilityMethod}
+                onChange={(e) => setSettingsAbilityMethod(e.target.value as AbilityScoreMethod)}
+                aria-label="Ability score method"
+              >
+                {ABILITY_SCORE_METHODS.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+              </Select>
+              <div className="mt-2 flex items-center gap-1 bg-[var(--bg-surface)] px-2 rounded-control border border-[var(--border-subtle)]">
+                <Checkbox
+                  id="playersEditAbilityScores"
+                  checked={settingsPlayersEditScores}
+                  onChange={(e) => setSettingsPlayersEditScores(e.target.checked)}
+                />
+                <label htmlFor="playersEditAbilityScores" className="flex-1 py-3 text-body text-[var(--text-core)] cursor-pointer select-none">
+                  Allow players to edit their ability scores
                 </label>
               </div>
             </div>
