@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { bagSettingsOf, DEFAULT_BAG_SETTINGS } from '../bagMoney';
-import { defaultShopPrice, sellPriceOf, visibleShops, stockOf, diffBag, applyBagDelta, invertDelta, describeDelta, snapshotOf, playerRoute, dmCanUndo, BagError, type BagState } from '../bagMoney';
+import { prizeMoney, splitPrize, battlePrizeOf, DEFAULT_BASE_PAYOUT, defaultShopPrice, sellPriceOf, visibleShops, stockOf, diffBag, applyBagDelta, invertDelta, describeDelta, snapshotOf, playerRoute, dmCanUndo, BagError, type BagState } from '../bagMoney';
 
 describe('bag & money settings (TARGET Decision 19)', () => {
   it('reads every missing field as its default', () => {
@@ -106,5 +106,25 @@ describe('shop prices (TARGET Decision 19)', () => {
     expect(visibleShops(shops, bagSettingsOf({ shop_scope: 'location' })).map(s => s.id)).toEqual(['main', 'b']);
     expect(stockOf({ stock: { potion: 2 } }, 'potion')).toBe(2);
     expect(stockOf({ stock: {} }, 'potion')).toBeNull();
+  });
+});
+
+describe('prize money (Bulbapedia "Prize money": Payout = Level × Base, Level = the last Pokémon in the party)', () => {
+  it('base × level; the default base is 100 (Gym Leader, Gens II-III)', () => {
+    expect(DEFAULT_BASE_PAYOUT).toBe(100);
+    expect(prizeMoney(100, 77)).toBe(7700); // Bulbapedia: Gen II Red pays ₽7700 for his last Pokémon, Lv 77 Blastoise
+    expect(prizeMoney(-5, 10)).toBe(0);
+  });
+  it('splits evenly in whole ₽, the first players taking the leftovers', () => {
+    expect(splitPrize(1000, 3)).toEqual([334, 333, 333]);
+    expect(splitPrize(10, 0)).toEqual([]);
+  });
+  it('won = every opposing Pokémon fainted; the level is the LAST party Pokémon\'s, not the highest', () => {
+    const pokemon = [{ id: 'a', level: 81, current_hp: 0 }, { id: 'b', level: 77, current_hp: 0 }, { id: 'p', level: 50, current_hp: 10 }];
+    const trainers = [{ id: 'red', name: 'Red', active_party: ['a', 'b'] }];
+    const session = { opponentTrainerIds: ['red'], opponentTeamIds: ['a', 'b'], playerTrainerIds: ['t1'] };
+    expect(battlePrizeOf(session, pokemon, trainers)).toEqual({ won: true, opponents: [{ trainerId: 'red', name: 'Red', lastLevel: 77 }], playerTrainerIds: ['t1'] });
+    expect(battlePrizeOf(session, [{ ...pokemon[0], current_hp: 5 }, pokemon[1]], trainers).won).toBe(false);
+    expect(battlePrizeOf({ opponentTeamIds: ['a'] }, pokemon, trainers).won).toBe(false); // wild battle: no prize
   });
 });

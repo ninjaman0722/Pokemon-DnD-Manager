@@ -204,4 +204,30 @@ describe('DMBattlePage Integration', () => {
     expect(vi.mocked(updatePokemon).mock.calls.map(c => c[0])).toEqual(['p1']);
     expect(updateSession).toHaveBeenCalledWith('room123', { combat_active: false });
   });
+
+  // TARGET Decisions 11, 19: after a won trainer battle the DM pays prize money (Bulbapedia: base × the level of the
+  // opponent's last Pokémon); a lost or wild battle just ends
+  it('End battle after beating every opposing trainer Pokémon opens the prize money dialog', async () => {
+    const db = await import('../../firebase/db');
+    const { useFirebaseCollection } = await import('../../hooks/useFirebaseCollection');
+    const original = vi.mocked(useFirebaseCollection).getMockImplementation()!;
+    vi.mocked(useFirebaseCollection).mockImplementation(((name: string) => {
+      const r: any = original(name as any);
+      if (name === 'pokemon_instances') return { ...r, data: r.data.map((p: any) => (p.id === 'p2' ? { ...p, owner_id: 't2', current_hp: 0 } : p)) };
+      return r;
+    }) as any);
+    vi.mocked(db.subscribeToDocument).mockImplementation(((_c: string, _id: string, cb: any) => {
+      cb({ id: 'room123', campaign_id: 'room123', battle_type: 'TRAINER', active_pokemon_ids: ['p1', 'p2'], playerTeamIds: ['p1'], opponentTeamIds: ['p2'],
+        playerTrainerIds: ['t1'], opponentTrainerIds: ['t2'], customOpponents: [], action_log: [] });
+      return () => {};
+    }) as any);
+    render(<DMBattlePage />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'End battle' })); });
+    await act(async () => { useDialogStore.getState().close(true); });
+    expect(screen.getByTestId('prize-money-dialog')).toBeDefined();
+    // Gary's last Pokémon is the Lv 50 Charizard: 100 × 50
+    expect((screen.getByLabelText('Total prize') as HTMLInputElement).value).toBe('5000');
+    expect((screen.getByLabelText('Ash share') as HTMLInputElement).value).toBe('5000');
+    vi.mocked(useFirebaseCollection).mockImplementation(original);
+  });
 });

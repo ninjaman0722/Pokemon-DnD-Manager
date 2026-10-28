@@ -38,6 +38,10 @@ import { buildTurnOrder } from '../engine/turnOrder';
 import { allocatedHits, benchCanReplace, buildCombatants, getTargetOptions, hitCountChoices, movesToLoad, passedState, resolveReplacement, SINGLE_TARGET_TYPES, turnUpdates, battleEndUpdates } from '../engine/battleSetup';
 import { resolveReplacementEntries } from '../engine/TurnResolver';
 import { HitAllocator } from '../components/molecules/HitAllocator';
+import { PrizeMoneyDialog } from '../components/organisms/PrizeMoneyDialog';
+import { useBagWriter } from '../hooks/useBagWriter';
+import { useFirebaseSync } from '../hooks/useFirebaseSync';
+import { battlePrizeOf, type BattlePrize } from '../utils/bagMoney';
 import { TurnResolutionModal } from '../components/organisms/modals/TurnResolutionModal';
 import { formChangeTargets, formSwapMoves, statusesInPlay } from '../engine/formTargets';
 // removed MUI imports
@@ -71,6 +75,11 @@ export default function DMBattlePage() {
 
   const { data: allPokemon, error: pokemonError } = useFirebaseCollection<PokemonInstance>('pokemon_instances');
   const { data: trainers = [], error: trainersError } = useFirebaseCollection<Trainer>('trainers');
+  // Prize money after a won trainer battle (TARGET Decisions 11, 19): the campaign's Bag & money settings
+  const prizeCampaignId = session?.campaign_id || roomId || '';
+  const { data: prizeCampaign } = useFirebaseSync<{ id: string; dm_id?: string }>('campaigns', prizeCampaignId);
+  const bagMoney = useBagWriter(prizeCampaign, prizeCampaignId);
+  const [prize, setPrize] = useState<BattlePrize | null>(null);
 
   // The session id is the campaign id (older sessions carry no campaign_id).
   const customAbilities = useCustomAbilities(session?.campaign_id || roomId);
@@ -521,6 +530,9 @@ export default function DMBattlePage() {
     if (!ok) return;
     for (const [id, fields] of Object.entries(healed)) await updatePokemon(id, fields as Partial<PokemonInstance>);
     await updateSession(roomId, { combat_active: false });
+    // The players beat every opposing trainer's Pokémon: pay the prize first
+    const won = battlePrizeOf(session, allPokemon, trainers);
+    if (won.won) { setPrize(won); return; }
     navigate(`/dm/manager?campaignId=${session?.campaign_id || roomId}`);
   };
 
@@ -745,6 +757,17 @@ export default function DMBattlePage() {
       />
 
       {/* VTT ROUND RESOLUTION MODAL OVERLAY */}
+      {prize && (
+        <PrizeMoneyDialog
+          isOpen={true}
+          campaignId={prizeCampaignId}
+          prize={prize}
+          players={prize.playerTrainerIds.map(id => ({ id, name: trainers.find(t => t.id === id)?.name || 'Trainer' }))}
+          settings={bagMoney.settings}
+          actor={bagMoney.actor}
+          onClose={() => { setPrize(null); navigate(`/dm/manager?campaignId=${prizeCampaignId}`); }}
+        />
+      )}
       <TurnResolutionModal
         isOpen={showResolutionModal}
         onClose={() => setShowResolutionModal(false)}

@@ -275,3 +275,47 @@ export const sellDelta = (item: BagItem, itemId: string, qty: number, unitPrice:
   money: unitPrice * qty,
   items: { [itemId]: { qty: -qty, item: plainItem({ ...item, id: itemId, quantity: 1 }) } },
 });
+
+// ---------------------------------------------------------------------------------------------
+// Prize money (Bulbapedia "Prize money" > Game mechanics): Payout = Level × Base, where Base is the trainer class's base
+// payout and Level is the level of the LAST Pokémon in the trainer's party (not the highest). Multi battles pay the
+// sum of each trainer's payout. Trainer classes don't exist in the app yet, so the DM enters the base payout; the
+// default 100 is the Gym Leader's base payout in Generations II and III (Bulbapedia's base payout table).
+
+export const DEFAULT_BASE_PAYOUT = 100;
+
+export const prizeMoney = (basePayout: number, lastPokemonLevel: number): number =>
+  Math.max(0, Math.round(num(basePayout))) * Math.max(0, Math.round(num(lastPokemonLevel)));
+
+/** Splits a payout as evenly as whole ₽ allow; the first players get the leftover ₽1s. */
+export const splitPrize = (total: number, players: number): number[] => {
+  const n = Math.max(0, Math.floor(players));
+  if (!n) return [];
+  const t = Math.max(0, Math.round(num(total)));
+  const each = Math.floor(t / n);
+  return Array.from({ length: n }, (_, i) => each + (i < t - each * n ? 1 : 0));
+};
+
+export interface PrizeOpponent { trainerId: string; name: string; lastLevel: number }
+export interface BattlePrize { won: boolean; opponents: PrizeOpponent[]; playerTrainerIds: string[] }
+
+type PrizeSession = { opponentTrainerIds?: string[]; playerTrainerIds?: string[]; opponentTeamIds?: string[] } | null | undefined;
+type PrizeMon = { id: string; level?: unknown; current_hp?: unknown };
+type PrizeTrainer = { id: string; name?: string; active_party?: (string | null)[] };
+
+/**
+ * After a trainer battle: did the players win (every opponent Pokémon that was in the battle fainted), and each
+ * opponent trainer's last party Pokémon level (the formula's Level).
+ */
+export const battlePrizeOf = (session: PrizeSession, pokemon: PrizeMon[], trainers: PrizeTrainer[]): BattlePrize => {
+  const opponentIds = session?.opponentTrainerIds || [];
+  const team = (session?.opponentTeamIds || []).map(id => pokemon.find(p => p.id === id)).filter((p): p is PrizeMon => !!p);
+  const won = opponentIds.length > 0 && team.length > 0 && team.every(p => num(p.current_hp) <= 0);
+  const opponents = opponentIds.map(id => {
+    const t = trainers.find(x => x.id === id);
+    const party = (t?.active_party || []).filter((x): x is string => !!x);
+    const last = pokemon.find(p => p.id === party[party.length - 1]);
+    return { trainerId: id, name: t?.name || 'Trainer', lastLevel: Math.max(1, num(last?.level) || 1) };
+  });
+  return { won, opponents, playerTrainerIds: session?.playerTrainerIds || [] };
+};

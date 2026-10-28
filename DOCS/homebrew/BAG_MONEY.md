@@ -60,3 +60,18 @@ among the open ones.
 - Rules: only the DM writes a shop, except that in Shop mode a campaign player may change `stock` (and `bag_log_id`) on
   an open shop, pointing at their own `buy` entry for that shop in the same transaction. Rules can't check that the
   stock went down by exactly what was bought, or the price paid.
+
+## Prize money
+
+Bulbapedia "Prize money" > Game mechanics: **Payout = Level × Base**, where Base is the trainer class's base payout and
+Level is the level of the **last** Pokémon in the trainer's party (not the highest: Gen II Red pays ₽7,700 for his
+last Pokémon, a Lv 77 Blastoise, despite a Lv 81 Pikachu). Multi battles pay the sum of each trainer's payout.
+TARGET Decision 19 said "highest level"; the build follows the games.
+
+Trainer classes don't exist yet, so the DM enters each opponent's base payout. Default ₽100: the Gym Leader's base
+payout in Generations II and III (Bulbapedia's base payout table).
+
+When the DM ends a battle (DMBattlePage End battle) in which every opposing trainer Pokémon fainted, the prize dialog
+opens (PrizeMoneyDialog): formula mode prefills base × last level per opponent, summed; the DM can edit the bases, the
+levels, the total and each player's share (an even split in whole ₽ by default). Manual mode is just an amount and the
+split. Paying is one `prize` log entry for all the players. Wild battles and losses pay nothing.
