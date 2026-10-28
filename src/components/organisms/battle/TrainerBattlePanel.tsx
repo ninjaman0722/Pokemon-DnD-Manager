@@ -5,6 +5,7 @@ import { Sprite } from '../../atoms/PokemonSprite';
 import { Typography } from '../../atoms/Typography';
 import { Tag } from '../../atoms/Tag';
 import { StatusTag } from '../../atoms/StatusTag';
+import { StatStageTag } from '../../atoms/StatStageTag';
 import { TypeBadge } from '../../atoms/TypeBadge';
 import { ProgressBar } from '../../atoms/ProgressBar';
 import { Tabs } from '../../molecules/Tabs';
@@ -340,12 +341,7 @@ export const TrainerBattlePanel: React.FC<TrainerBattlePanelProps> = ({
             {(combatant.status_conditions || []).map((status) => <StatusTag key={status.type} status={status.type} {...statusTagProps(status.type)} />)}
             {Object.entries(combatant.stat_stages || {}).map(([stat, stage]) => {
               if (stage === 0) return null;
-              const isPos = stage > 0;
-              return (
-                <Tag key={stat} className={`tabular-nums ${isPos ? 'text-[var(--color-hp-high)]' : 'text-[var(--color-danger)]'}`}>
-                  {stat.substring(0, 3)} {isPos ? `+${stage}` : stage}
-                </Tag>
-              );
+              return <StatStageTag key={stat} stat={stat} stage={stage} />;
             })}
           </div>
 

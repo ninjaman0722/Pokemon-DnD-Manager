@@ -6,6 +6,8 @@ import { startTransition, useOptimistic, useState } from 'react';
 import type { PokemonInstance, StatusCondition } from '../../schema';
 import { Tag } from '../atoms/Tag';
 import { StatusTag } from '../atoms/StatusTag';
+import { StatStageTag } from '../atoms/StatStageTag';
+import { statStageLabel } from '../../utils/statStage';
 import { TypeBadge } from '../atoms/TypeBadge';
 import { ProgressBar } from '../atoms/ProgressBar';
 import { Button } from '../atoms/Button';
@@ -283,18 +285,16 @@ export const PokemonCombatCard: React.FC<PokemonCombatCardProps> = ({
 				{/* Active Stat Stages */}
 				{Object.entries(combatant.stat_stages || {}).map(([stat, stage]) => {
 					if (stage === 0) return null;
-					const isPos = stage > 0;
 					return (
-						<Tag key={stat} className={`pr-0 tabular-nums ${isPos ? 'text-[var(--color-hp-high)]' : 'text-[var(--color-danger)]'}`}>
-							{stat.substring(0, 3)} {isPos ? `+${stage}` : stage}
-							<Button aria-label={`Reset ${stat} stage`}
+						<StatStageTag key={stat} stat={stat} stage={stage} className="pr-0">
+							<Button aria-label={`Reset ${statStageLabel(stat)} stage`}
 								variant="ghost"
 								onClick={() => modifyStatStage(stat, -stage)}
 								className="min-w-0 w-11 h-11 p-0 -my-3 bg-transparent"
 							>
 								<X size={12} />
 							</Button>
-						</Tag>
+						</StatStageTag>
 					);
 				})}
 

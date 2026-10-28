@@ -25,6 +25,7 @@ import { SessionLoadError } from '../components/molecules/SessionLoadError';
 import { MoveLoadError } from '../components/molecules/MoveLoadError';
 import { useMoveDetails } from '../hooks/useMoveDetails';
 import { useTurnExecution } from '../hooks/useTurnExecution';
+import { useCombatLog } from '../hooks/useCombatLog';
 import { useBattleDiscovery } from '../hooks/useBattleDiscovery';
 import { useTargeting } from '../hooks/useTargeting';
 import { useCustomAbilities } from '../hooks/useCustomAbilities';
@@ -74,7 +75,8 @@ export default function DMBattlePage() {
   // The session id is the campaign id (older sessions carry no campaign_id).
   const customAbilities = useCustomAbilities(session?.campaign_id || roomId);
 
-  const [actionLog, setActionLog] = useState<{time: string, text: string}[]>([]);
+  // Saved with the session, so a refresh or a hot reload keeps it
+  const { actionLog, setActionLog, addLog } = useCombatLog(roomId, session);
   const [activeIntercept, setActiveIntercept] = useState<InterceptAction | null>(null);
   const [activeCatch, setActiveCatch] = useState<Combatant | null>(null);
   const [selectedBall, setSelectedBall] = useState<string>('poke-ball');
@@ -380,7 +382,7 @@ export default function DMBattlePage() {
         await updateCombatant(target.id, { current_hp: Math.max(0, target.current_hp - finalDamage) });
       }
 
-      setActionLog(prev => [{ time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}), text: logText }, ...prev]);
+      addLog([logText]);
     }
     setActiveIntercept(null);
   };
@@ -414,7 +416,7 @@ export default function DMBattlePage() {
       // the ball thrown leaves the bag (OUTSIDE.md 5.3)
       await updateTrainer(trainer.id, { ...updates, inventory });
       const logText = `🎉 ${trainer.name} caught the wild ${species}! It went to ${where === 'party' ? 'the party' : `the PC (${where})`}.`;
-      setActionLog(prev => [{ time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}), text: logText }, ...prev]);
+      addLog([logText]);
     } catch (err) {
       await showAlert(`The catch couldn't be saved: ${err instanceof Error ? err.message : String(err)}`, 'Catch failed');
       return;
@@ -437,7 +439,7 @@ export default function DMBattlePage() {
     if (!trainer || !inventory) return;
     await updateTrainer(trainer.id, { inventory });
     const logText = `${trainer.name} threw a ${ballLabel(selectedBall)}, but the wild ${displayName(pokemon.name || pokemon.species_id)} broke free!`;
-    setActionLog(prev => [{ time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}), text: logText }, ...prev]);
+    addLog([logText]);
     setActiveCatch(null);
   };
 
@@ -501,16 +503,10 @@ export default function DMBattlePage() {
         entryLogs.push(...entry.logs);
       }
     }
-    await updateSession(roomId, entryLogs.length ? { ...updates, last_round_log: [...(session.last_round_log || []), ...entryLogs] } : updates);
-
-    setActionLog(prev => [{
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      text: `🚀 ${combatants.find(c => c.id === newPokemonId)?.name || 'Teammate'} was sent out to replace ${currentFaint.name}!`
-    }, ...prev]);
-    if (entryLogs.length) {
-      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      setActionLog(prev => [...entryLogs.map(text => ({ time, text })), ...prev]);
-    }
+    // PS sim/battle-actions.ts switchIn: the 'switch' line, then runSwitch's entry effects (hazards, Intimidate)
+    const sentOut = `🚀 ${combatants.find(c => c.id === newPokemonId)?.name || 'Teammate'} was sent out to replace ${currentFaint.name}!`;
+    await updateSession(roomId, entryLogs.length ? { ...updates, last_round_log: [...(session.last_round_log || []), sentOut, ...entryLogs] } : updates);
+    addLog([sentOut, ...entryLogs]);
   };
 
   const activeTimelineList = turnOrderList;

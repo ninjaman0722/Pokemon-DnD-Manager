@@ -184,4 +184,12 @@ describe('DMBattlePage Integration', () => {
     expect(screen.queryByText(/Targeting Mode/)).toBeNull();
     await act(async () => { useDialogStore.getState().close(true); });
   });
+  it('reloads the combat log from the battle session and saves changes to it (a refresh or hot reload kept nothing)', async () => {
+    vi.mocked(updateSession).mockClear();
+    render(<DMBattlePage />);
+    expect(screen.getByText('Battle initiated')).toBeDefined();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Clear' })); });
+    expect(updateSession).toHaveBeenCalledWith('room123', { action_log: [] });
+    expect(screen.queryByText('Battle initiated')).toBeNull();
+  });
 });

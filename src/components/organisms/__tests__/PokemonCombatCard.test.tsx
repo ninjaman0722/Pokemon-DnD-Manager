@@ -94,4 +94,17 @@ describe('PokemonCombatCard', () => {
     expect(screen.getByLabelText('Burned')).toHaveTextContent('BRN');
     expect(screen.getByLabelText('Confused')).toHaveTextContent('CNF');
   });
+  it('stat-stage chips use full short labels and AA text (--text-core), the colour only on the arrow', async () => {
+    const staged = { ...dummyCombatant, stat_stages: { attack: -1, 'special-attack': 2 } } as unknown as Combatant;
+    await act(async () => {
+      render(<PokemonCombatCard combatant={staged} allTargets={[]} onUpdate={onUpdateMock} onActionTriggered={onActionTriggeredMock} isBenched={false} />);
+    });
+    const atk = screen.getByTitle('Atk −1');
+    expect(atk).toHaveTextContent('Atk −1');
+    expect(screen.getByTitle('SpA +2')).toHaveTextContent('SpA +2');
+    // red text on a red-hued theme failed AA: the chip text is the Tag's --text-core
+    expect(atk.className).toContain('text-[var(--text-core)]');
+    expect(atk.className).not.toContain('color-danger');
+    expect(screen.getByLabelText('Reset Atk stage')).toBeDefined();
+  });
 });
