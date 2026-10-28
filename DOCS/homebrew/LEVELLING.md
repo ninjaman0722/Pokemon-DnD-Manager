@@ -8,7 +8,7 @@
 - [x] 4. Party level: Raise party level (Levels panel; party AND PC), catch sync on the DM battle page (`catchSyncWrite`, never down), new Pokémon default to the party level (`defaultNewLevel` in AddPokemonModal), wild-opponent level offset in Battle Setup step 3
 - [x] 5. Game XP: End-battle award summary (`organisms/XpAwardDialog.tsx`), XP bar (`molecules/XpBar.tsx`), bonus XP (Levels panel), EXP Candy (`utils/experience.ts`, `utils/pokeApi/experience.ts`)
 - [x] 6. firestore.rules: players can't raise their own level or XP (`ownerKeepsLevel`; rules test 'levelling: ...', 20/20); players' Rare/EXP Candy use is refused in-app (`isLevelItem`)
-- [ ] 7. OUTSIDE.md 2.x marked, TARGET.md Decision 10 updated
+- [x] 7. OUTSIDE.md 2.x marked, TARGET.md Decision 10 updated
 - [ ] Live check against the rules emulator
 
 ## Settings
