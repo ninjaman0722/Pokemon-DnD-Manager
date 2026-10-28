@@ -115,7 +115,7 @@ test('pokemon: no cross-campaign placement, no re-parenting, no id shadowing', a
   await assertFails(setDoc(doc(db('mallory'), 'pokemon_instances/x1'), { id: 'x1', campaign_id: 'evil', owner_id: 'tAlice' }));
   await assertFails(setDoc(doc(db('mallory'), 'pokemon_instances/x2'), { id: 'x2', campaign_id: 'c1', owner_id: 'tMal' }));
   await assertFails(setDoc(doc(db('dm'), 'pokemon_instances/0a'), { id: 'p1', campaign_id: 'c1', owner_id: 'tAlice' }));
-  await assertSucceeds(updateDoc(doc(db('alice'), 'pokemon_instances/p1'), { level: 11, current_hp: 20 }));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'pokemon_instances/p1'), { current_hp: 20 }));
   await assertFails(updateDoc(doc(db('alice'), 'pokemon_instances/p1'), { campaign_id: 'evil' }));
   await assertFails(updateDoc(doc(db('alice'), 'pokemon_instances/p1'), { owner_id: 'tMal' }));
   await assertFails(updateDoc(doc(db('alice'), 'pokemon_instances/p1'), { id: 'other' }));
@@ -291,4 +291,22 @@ test('trading: a player gives money/items to another player with a logged trade;
   await assertFails(trade({ money: 300 }));
   await setCampaign({ player_trading: true, open_oversight: 'approval' });
   await assertFails(trade({ money: 300 })); // approval: the trade is a pending request the DM applies
+});
+
+test('levelling: only the DM raises a level or experience; the owner resolves a DM-given level gain', async () => {
+  // Players can't level their own Pokémon (levels come from the DM: milestone, party level, XP)
+  await assertFails(updateDoc(doc(db('alice'), 'pokemon_instances/p1'), { level: 11 }));
+  await assertFails(updateDoc(doc(db('alice'), 'pokemon_instances/p1'), { experience: 999999 }));
+  await assertFails(updateDoc(doc(db('alice'), 'pokemon_instances/p1'), { pending_level_up: { from: 10, to: 50, moves: ['fissure'] } }));
+  // The DM's level-up (utils/levelUp.ts levelUpWrite): level, HP, experience and the moves waiting for the dialog
+  await assertSucceeds(updateDoc(doc(db('dm'), 'pokemon_instances/p1'), { level: 12, experience: 1728, max_hp: 30, pending_level_up: { from: 10, to: 12, moves: ['quick-attack'] } }));
+  // The owner can't move the level again or rewrite the pending moves...
+  await assertFails(updateDoc(doc(db('alice'), 'pokemon_instances/p1'), { level: 13 }));
+  await assertFails(updateDoc(doc(db('alice'), 'pokemon_instances/p1'), { pending_level_up: { from: 10, to: 12, moves: ['fissure'] } }));
+  // ...but resolves it in the level-up dialog: learns the move and clears the pending gain
+  await assertSucceeds(updateDoc(doc(db('alice'), 'pokemon_instances/p1'), { moveset: ['quick-attack'], learned_moves: ['quick-attack'], pending_level_up: null }));
+  // ...and may evolve it (the Evolve wizard keeps the level)
+  await assertSucceeds(updateDoc(doc(db('alice'), 'pokemon_instances/p1'), { species_id: 'raichu', max_hp: 40, current_hp: 40 }));
+  // Another player can't touch it
+  await assertFails(updateDoc(doc(db('bob'), 'pokemon_instances/p1'), { moveset: [] }));
 });

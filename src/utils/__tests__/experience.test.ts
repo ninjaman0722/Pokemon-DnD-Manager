@@ -1,6 +1,6 @@
 // Game XP (TARGET Decision 10): PokéAPI growth rates and the Gen VII+ scaled formula (Bulbapedia "Experience")
 import { describe, it, expect } from 'vitest';
-import { experienceForLevel, levelForExperience, xpGain, xpAwards, xpBattleOf, xpProgress, experienceOf } from '../experience';
+import { isLevelItem, experienceForLevel, levelForExperience, xpGain, xpAwards, xpBattleOf, xpProgress, experienceOf } from '../experience';
 
 describe('growth rates (PokéAPI /growth-rate levels[])', () => {
   it('match PokéAPI: medium-slow L2 9 / L100 1,059,860; fast L100 800,000; erratic 600,000; fluctuating 1,640,000', () => {
@@ -57,5 +57,12 @@ describe('the End-battle award (xpBattleOf, xpAwards)', () => {
     const b = xpBattleOf(session, pokemon, trainers, true);
     const awards = xpAwards([{ level: 10, baseExp: 112 }, { level: 10, baseExp: 112 }], b.recipients);
     expect(awards).toEqual({ a1: 450, a2: 0, a3: 226 });
+  });
+});
+
+describe('isLevelItem (players can\'t change levels: firestore.rules ownerKeepsLevel)', () => {
+  it('Rare Candy and every Exp. Candy are DM-only; other items are not', () => {
+    expect(['rare-candy', 'exp-candy-xs', 'exp-candy-xl'].every(isLevelItem)).toBe(true);
+    expect(isLevelItem('potion')).toBe(false);
   });
 });

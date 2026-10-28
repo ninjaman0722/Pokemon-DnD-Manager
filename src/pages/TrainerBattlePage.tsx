@@ -33,6 +33,7 @@ import { TradePanel } from '../components/organisms/TradePanel';
 
 import EditPokemonModal from '../components/organisms/modals/EditPokemonModal';
 import { LevelUpHost } from '../components/organisms/modals/LevelUpDialog';
+import { isLevelItem } from '../utils/experience';
 
 const TrainerBattlePage: React.FC = () => {
   const navigate = useNavigate();
@@ -170,6 +171,8 @@ const TrainerBattlePage: React.FC = () => {
     const targetPokemon = trainerParty.find(p => p.id === pokemonId);
     if (!targetPokemon) return;
     if (useBlocked) { showAlert(blockedReason(bag.settings, 'use') || 'Not allowed.', 'Not allowed'); return; }
+    // Levels and experience are the DM's (firestore.rules): the DM uses Rare Candy and Exp. Candy from Trainer Manager
+    if (isLevelItem(itemKey)) { showAlert('Levels are up to your DM: ask them to use it on this Pokémon from their Trainer Manager.', 'Ask your DM'); return; }
 
     const guards = await itemUseGuards(targetPokemon, item, (campaign as any)?.blacklist, campaignId);
     const result = applyPokemonItemEffect(targetPokemon, myTrainer.inventory || {}, itemKey, item, move, guards);

@@ -73,6 +73,9 @@ export const EXP_CANDY: Record<string, number> = {
   'exp-candy-xs': 100, 'exp-candy-s': 800, 'exp-candy-m': 3000, 'exp-candy-l': 10000, 'exp-candy-xl': 30000,
 };
 
+/** Items that change a level or experience: only the DM uses them (firestore.rules ownerKeepsLevel). */
+export const isLevelItem = (itemKey: string): boolean => itemKey === 'rare-candy' || Object.hasOwn(EXP_CANDY, itemKey);
+
 /** The XP bar: experience into the current level, the level's span, and what's left to the next (0 at level 100). */
 export function xpProgress(p: { experience?: number | null; level?: number; growth_rate?: string | null }) {
   const level = Math.min(100, Math.max(1, Number(p.level) || 1));

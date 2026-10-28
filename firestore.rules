@@ -205,6 +205,14 @@ service cloud.firestore {
 
     // Pokemon Instances collection: placed by the campaign DM; the owning player may edit
     // their pokemon but never move it to another campaign or owner.
+    // Levelling (DOCS/homebrew/LEVELLING.md): only the DM changes a Pokémon's level and experience (milestone, party
+    // level, XP awards, Rare/EXP Candy). The owner resolves a level gain the DM gave: picks its moves and clears
+    // pending_level_up (null), but can't create or edit one.
+    function ownerKeepsLevel() {
+      return unchanged('level') && unchanged('experience') &&
+        (unchanged('pending_level_up') || request.resource.data.get('pending_level_up', null) == null);
+    }
+
     match /pokemon_instances/{pokemonId} {
       allow read: if isAuthenticated();
       allow create: if request.resource.data.campaign_id != null &&
@@ -214,7 +222,8 @@ service cloud.firestore {
       allow update: if unchanged('campaign_id') && request.resource.data.get('id', pokemonId) == pokemonId &&
                       ((resource.data.campaign_id != null && isCampaignDM(resource.data.campaign_id) &&
                         ownerInCampaign(request.resource.data.get('owner_id', null), resource.data.campaign_id)) ||
-                       (resource.data.get('owner_id', null) != null && isTrainerOwner(resource.data.owner_id) && unchanged('owner_id')));
+                       (resource.data.get('owner_id', null) != null && isTrainerOwner(resource.data.owner_id) && unchanged('owner_id') &&
+                        ownerKeepsLevel()));
       allow delete: if (resource.data.campaign_id != null && isCampaignDM(resource.data.campaign_id)) ||
                       (resource.data.get('owner_id', null) != null && isTrainerOwner(resource.data.owner_id));
     }

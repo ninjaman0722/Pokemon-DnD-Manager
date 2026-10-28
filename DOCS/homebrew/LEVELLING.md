@@ -7,7 +7,7 @@
 - [x] 3. Milestone: DM 'Level up' action (Trainer Manager > Levels: trainers' parties or chosen Pokémon, +N; `organisms/LevelsPanel.tsx`, `utils/levelling.ts levelUpBatch`)
 - [x] 4. Party level: Raise party level (Levels panel; party AND PC), catch sync on the DM battle page (`catchSyncWrite`, never down), new Pokémon default to the party level (`defaultNewLevel` in AddPokemonModal), wild-opponent level offset in Battle Setup step 3
 - [x] 5. Game XP: End-battle award summary (`organisms/XpAwardDialog.tsx`), XP bar (`molecules/XpBar.tsx`), bonus XP (Levels panel), EXP Candy (`utils/experience.ts`, `utils/pokeApi/experience.ts`)
-- [ ] 6. firestore.rules: players can't raise their own level or XP
+- [x] 6. firestore.rules: players can't raise their own level or XP (`ownerKeepsLevel`; rules test 'levelling: ...', 20/20); players' Rare/EXP Candy use is refused in-app (`isLevelItem`)
 - [ ] 7. OUTSIDE.md 2.x marked, TARGET.md Decision 10 updated
 - [ ] Live check against the rules emulator
 
@@ -65,3 +65,11 @@ with the formula XP and a bonus field; Give XP writes it. Trainer Manager > Leve
 chosen trainers' parties or Pokémon. Pokémon reaching a new level get the level-up dialog. The XP bar shows in the
 Pokémon summary (Trainer Manager panel, the edit/summary modal) once a Pokémon has experience.
 Manual level-ups (milestone, party level, Rare Candy) lift a tracked Pokémon's experience to the new level's minimum.
+
+## Rules (firestore.rules `ownerKeepsLevel`)
+
+An owner's update of their own Pokémon must keep `level` and `experience`, and may only keep `pending_level_up` or
+clear it (null). So players can't level themselves; every level gain is DM-written (milestone, party level, catch sync,
+XP award, bonus XP, Rare Candy/EXP Candy used by the DM), and the player resolves it: picks the moves (moveset,
+learned_moves) and may evolve (the wizard keeps the level). The player page refuses Rare Candy and Exp. Candy with
+"ask your DM" (`experience.ts isLevelItem`), since the rules would deny the write. Not live until Kendon deploys.
