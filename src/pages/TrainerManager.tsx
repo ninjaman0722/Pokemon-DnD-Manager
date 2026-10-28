@@ -190,11 +190,13 @@ const TrainerManager: React.FC = () => {
     });
   };
 
-  // A Pokémon an evolution creates (Shedinja): the record is complete (owner, OT, ball), it joins the party
+  // A Pokémon an evolution creates (Shedinja): the record is complete (owner, OT, ball), it joins its owner's party.
+  // The level-up dialog evolves any trainer's Pokémon, so the owner is the record's, not the trainer selected here.
   const handleAddEvolvedPokemon = async (record: Record<string, any>) => {
-    if (!selectedTrainer) return;
+    const owner = trainers.find(t => t.id === record.owner_id) || selectedTrainer;
+    if (!owner) return;
     const pokemonId = await createPokemon(record as Omit<PokemonInstance, 'id'>);
-    if (pokemonId) await updateTrainer(selectedTrainer.id, { active_party: [...(selectedTrainer.active_party || []).filter(Boolean), pokemonId] });
+    if (pokemonId) await updateTrainer(owner.id, { active_party: [...(owner.active_party || []).filter(Boolean), pokemonId] });
   };
 
   const handleSavePokemonEdit = async (id: string, updates: Partial<PokemonInstance>, consumedItems?: Record<string, number>) => {
