@@ -145,7 +145,11 @@ export const createTrainer = async (trainerData: Omit<Trainer, 'id'>) => {
   return newDocRef.id;
 };
 
-export const updateTrainer = async (trainerId: string, updates: Partial<Trainer>) => {
+/** Every trainer field except money and the bag: those go through the logged bag writer (firebase/bagLog.ts, BAG_MONEY.md). */
+export const updateTrainer = async (trainerId: string, updates: Partial<Omit<Trainer, 'money' | 'inventory'>>) => {
+  if ('money' in updates || 'inventory' in updates) {
+    throw new Error('Money and bag changes go through the bag writer (firebase/bagLog.ts commitBagChange), so they are logged.');
+  }
   await updateDoc(doc(db, 'trainers', trainerId), updates);
 };
 
