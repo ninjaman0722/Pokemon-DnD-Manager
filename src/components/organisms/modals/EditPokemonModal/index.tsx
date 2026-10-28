@@ -278,8 +278,9 @@ const EditPokemonModal: React.FC<EditPokemonModalProps> = ({
       held_item_id: 'held_item_id' in evolvedData ? evolvedData.held_item_id ?? null : heldItem || null,
       nature,
       status_conditions: status !== 'None' ? [{ type: status as any, turns_active: 0 }] : [],
-      moveset: moveset.filter(m => m.trim() !== ''),
-      learned_moves: Array.from(new Set([...learnedMoves, ...moveset.filter(m => m.trim() !== '')])),
+      // The moves learned on evolving (the wizard's offer) on top of this edit's moves
+      moveset: (evolvedData.moveset ?? moveset).filter((m): m is string => !!m && m.trim() !== ''),
+      learned_moves: Array.from(new Set([...(evolvedData.learned_moves ?? learnedMoves), ...moveset.filter(m => m.trim() !== '')])),
     }, mergeCounts(editConsumedItems(), extras.consumedItems));
     for (const record of extras.newPokemon || []) await onAddPokemon?.(record);
     onClose();

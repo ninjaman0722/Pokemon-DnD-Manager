@@ -1,6 +1,6 @@
 // The shared level-up step (TARGET.md Decision 10) and Rare Candy on it (OUTSIDE.md 2.2)
 import { describe, it, expect } from 'vitest';
-import { levelUpTo } from '../levelUp';
+import { levelUpTo, movesOnEvolving } from '../levelUp';
 import { applyPokemonItemEffect } from '../pokemonUtils';
 import { calcHp } from '../pokemonUtils';
 
@@ -48,5 +48,13 @@ describe('Shedinja (OUTSIDE.md 1.2)', () => {
     expect(calcHp(1, 100)).toBe(1);
     const shedinja: any = { ...pikachu, base_stats: { hp: 1 }, max_hp: 1, current_hp: 1, level: 20 };
     expect(levelUpTo(shedinja, 21)!.updates).toMatchObject({ max_hp: 1, current_hp: 1 });
+  });
+});
+
+describe('movesOnEvolving (Bulbapedia "Evolution": Evolution moves, then the moves at its current level)', () => {
+  it('takes PokéAPI level-0 moves and the current level only', () => {
+    const ls = [{ level: 0, name: 'air-slash' }, { level: 1, name: 'scratch' }, { level: 36, name: 'dragon-claw' }, { level: 46, name: 'flare-blitz' }];
+    expect(movesOnEvolving(ls, 36)).toEqual(['air-slash', 'dragon-claw']);
+    expect(movesOnEvolving(ls, 40)).toEqual(['air-slash']);
   });
 });

@@ -61,3 +61,14 @@ export function levelUpTo(pokemon: PokemonInstance, toLevel: number, levelUpMove
   const offered = offerMoves(pokemon, levelUpMoves.filter(m => m.level > from && m.level <= to).sort((a, b) => a.level - b.level).map(m => m.name));
   return { updates: { level: to, max_hp, current_hp, ...offered.updates }, newMoves: offered.newMoves };
 }
+
+/**
+ * The level-up moves an evolved species learns on evolving at `level`. Bulbapedia "Evolution": "When a Pokémon evolves,
+ * it immediately attempts to learn all moves that the evolved form can learn at its current level. Additionally,
+ * starting in Generation VII, some Pokémon have Evolution moves ... regardless of level". PokéAPI lists Evolution moves
+ * as level-up moves at level 0 (charizard: air-slash, level 0, scarlet-violet). Evolution moves come first.
+ */
+export function movesOnEvolving(levelUpMoves: { level: number; name: string }[] = [], level: number): string[] {
+  const at = (n: number) => levelUpMoves.filter(m => Number(m.level) === n).map(m => m.name);
+  return [...new Set([...at(0), ...(Number(level) > 0 ? at(Number(level)) : [])])];
+}

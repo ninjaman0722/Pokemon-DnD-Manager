@@ -2,10 +2,10 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import EvolutionWizardModal from '../EvolutionWizardModal';
 import { fetchEvolutionOptions } from '../../../../utils/pokeApi/evolution';
-import { fetchPokemonData } from '../../../../utils/pokeApi/pokemon';
+import { fetchPokemonData, fetchPokemonLearnset } from '../../../../utils/pokeApi/pokemon';
 
 vi.mock('../../../../utils/pokeApi/evolution', () => ({ fetchEvolutionOptions: vi.fn() }));
-vi.mock('../../../../utils/pokeApi/pokemon', () => ({ fetchPokemonData: vi.fn() }));
+vi.mock('../../../../utils/pokeApi/pokemon', () => ({ fetchPokemonData: vi.fn(), fetchPokemonLearnset: vi.fn(async () => ({ levelUp: [], machine: [], egg: [], tutor: [] })) }));
 
 describe('EvolutionWizardModal', () => {
   const dummyPokemon: any = {
@@ -132,6 +132,19 @@ describe('EvolutionWizardModal', () => {
     const weavile = await screen.findByRole('button', { name: /Evolve into Weavile/ });
     await act(async () => { fireEvent.click(weavile); });
     expect(onEvolveMock.mock.calls[0][0]).toMatchObject({ held_item_id: null });
+  });
+
+
+  it('offers the moves learned on evolving: Evolution moves (PokéAPI level 0) and the current level\'s (Bulbapedia "Evolution"; OUTSIDE.md 4.6)', async () => {
+    (fetchPokemonLearnset as any).mockResolvedValue({ levelUp: [{ level: 0, name: 'air-slash' }, { level: 1, name: 'scratch' }, { level: 36, name: 'dragon-claw' }, { level: 46, name: 'flare-blitz' }], machine: [], egg: [], tutor: [] });
+    (fetchEvolutionOptions as any).mockResolvedValue([{ species: 'charizard', species_id: 'charizard', conditions: [[{ type: 'trigger', value: 'level-up' }, { type: 'min_level', value: 36 }]] }]);
+    const charmeleon = { ...dummyPokemon, species_id: 'charmeleon', name: 'charmeleon', level: 36, moveset: ['ember', 'scratch', null, null], learned_moves: ['ember', 'scratch'] };
+    render(<EvolutionWizardModal isOpen onClose={onCloseMock} onEvolve={onEvolveMock} pokemon={charmeleon} timeOfDay="day" weather="clear" gender="Male" isShiny={false} />);
+    expect(await screen.findByText(/Learns on evolving: Air Slash, Dragon Claw/)).toBeDefined();
+    const button = await screen.findByRole('button', { name: /Evolve into Charizard/ });
+    await act(async () => { fireEvent.click(button); });
+    expect(fetchPokemonLearnset).toHaveBeenCalledWith('charizard', 'camp1');
+    expect(onEvolveMock.mock.calls[0][0]).toMatchObject({ moveset: ['ember', 'scratch', 'air-slash', 'dragon-claw'], learned_moves: ['ember', 'scratch', 'air-slash', 'dragon-claw'] });
   });
 
   it('shows no options if conditions are not met', async () => {

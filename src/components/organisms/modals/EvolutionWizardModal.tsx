@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Loader2, Info, CheckCircle, HelpCircle } from 'lucide-react';
 import type { PokemonInstance } from '../../../schema';
 import { fetchEvolutionOptions } from '../../../utils/pokeApi/evolution';
-import { fetchPokemonData } from '../../../utils/pokeApi/pokemon';
+import { fetchPokemonData, fetchPokemonLearnset } from '../../../utils/pokeApi/pokemon';
 import { Sprite } from '../../atoms/PokemonSprite';
 import { Modal } from '../../atoms/Modal';
 import { Typography } from '../../atoms/Typography';
@@ -12,7 +12,7 @@ import { showAlert } from '../../../store/zustand/useDialogStore';
 import { displayName } from '../../../utils/slug';
 import { Checkbox } from '../../atoms/Checkbox';
 import { evaluatePath, sameAbilitySlot, isShedOption, shedRoom, shedRecord, SHED_BALL, evolutionCosts } from '../../../utils/evolutionRules';
-import { hpAfterMaxChange } from '../../../utils/levelUp';
+import { hpAfterMaxChange, movesOnEvolving, offerMoves } from '../../../utils/levelUp';
 
 interface EvolutionWizardModalProps {
   pokemon: PokemonInstance;
@@ -47,6 +47,8 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
   const [confirmed, setConfirmed] = useState<Record<string, boolean>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [evolvingTo, setEvolvingTo] = useState<string | null>(null);
+  // Moves each evolution learns on evolving (its Evolution moves and the ones at the current level), by species
+  const [evoMoves, setEvoMoves] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
     if (isOpen) {
@@ -59,12 +61,26 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
     }
   }, [isOpen, pokemon.species_id, pokemon.campaign_id]);
 
+  const movesFor = async (speciesId: string) => {
+    const learnset = await fetchPokemonLearnset(speciesId, pokemon.campaign_id).catch(() => null);
+    return movesOnEvolving(learnset?.levelUp || [], pokemon.level);
+  };
+  useEffect(() => {
+    if (!isOpen || !options.length) return;
+    let live = true;
+    Promise.all(options.filter(o => !isShedOption(o)).map(async o => [o.species, await movesFor(o.species_id || o.species)] as const))
+      .then(entries => { if (live) setEvoMoves(Object.fromEntries(entries)); });
+    return () => { live = false; };
+  }, [isOpen, options, pokemon.level, pokemon.campaign_id]);
+
   if (!isOpen) return null;
 
-  const handleEvolve = async (newSpeciesName: string, pathConditions: any[] = []) => {
+  const handleEvolve = async (newSpeciesName: string, pathConditions: any[] = [], newSpeciesId = newSpeciesName) => {
     setEvolvingTo(newSpeciesName);
     try {
       const newData = await fetchPokemonData(newSpeciesName, pokemon.level, pokemon.campaign_id);
+      // The moves it learns on evolving go through the same offer as a level-up (utils/levelUp.ts offerMoves)
+      const learned = offerMoves(pokemon, evoMoves[newSpeciesName] ?? await movesFor(newSpeciesId));
 
       const isCustomNickname = pokemon.nickname && pokemon.nickname.toLowerCase() !== pokemon.name.toLowerCase();
 
@@ -89,6 +105,8 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
         max_hp: newData.max_hp,
         // Current HP rises by the max HP gained, as on a level-up (utils/levelUp.ts hpAfterMaxChange)
         current_hp: hpAfterMaxChange(pokemon.current_hp, pokemon.max_hp, newData.max_hp),
+        moveset: (learned.updates.moveset ?? pokemon.moveset ?? []).filter(Boolean),
+        learned_moves: learned.updates.learned_moves ?? pokemon.learned_moves ?? [],
       };
 
       // The path's evolution item (from the bag) and needed held item are used up only now that it evolves (OUTSIDE.md 4.5)
@@ -226,6 +244,17 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
                     </div>
                   ))}
 
+                  {(() => {
+                    const learns = offerMoves(pokemon, evoMoves[opt.species] || []).newMoves;
+                    if (!learns.length) return null;
+                    const full = (pokemon.moveset || []).filter(Boolean).length >= 4;
+                    return (
+                      <Typography component="p" className="text-body text-[var(--text-core)]">
+                        Learns on evolving: {learns.map(m => displayName(m)).join(', ')}{full ? ' (four moves known: swap them in on the Moves tab)' : ''}
+                      </Typography>
+                    );
+                  })()}
+
                   {shedNote && (
                     <Typography component="p" className="text-body text-[var(--text-subtle)]">{shedNote}</Typography>
                   )}
@@ -233,7 +262,7 @@ const EvolutionWizardModal: React.FC<EvolutionWizardModalProps> = ({ pokemon, ti
                   <Button
                     fullWidth
                     variant="primary"
-                    onClick={() => handleEvolve(opt.species, opt.evaluatedConditionSets.find((st: any) => st.ready)?.rows || [])}
+                    onClick={() => handleEvolve(opt.species, opt.evaluatedConditionSets.find((st: any) => st.ready)?.rows || [], opt.species_id || opt.species)}
                     disabled={evolvingTo !== null || !opt.ready}
                     className="mt-auto"
                   >
