@@ -11,6 +11,7 @@ import { revertForm } from './formChange';
 import { hasKeyStone } from './transformations';
 import type { PokemonInstance, Trainer } from '../schema';
 import { formatChance, rollFor, type RollChoice } from './rolls';
+import { friendshipAfter } from '../utils/friendship';
 
 /** A Pokémon as it sits in a battle: instance data plus side, owner name and resolved move/ability data. */
 export interface BattleCombatant extends PokemonInstance {
@@ -50,7 +51,14 @@ function battleStateOf(combatant: Record<string, any>, stored: Record<string, an
 export function turnUpdates(result: { hpUpdates: Record<string, number>; statusUpdates: Record<string, any[]>; statStageUpdates: Record<string, Record<string, number>>; updatedCombatants?: any[] }, stored: any[]) {
   const updatesById: Record<string, Record<string, any>> = {};
   const add = (id: string, fields: Record<string, any>) => { updatesById[id] = { ...(updatesById[id] || {}), ...fields }; };
-  for (const [id, hp] of Object.entries(result.hpUpdates)) add(id, { current_hp: hp });
+  for (const [id, hp] of Object.entries(result.hpUpdates)) {
+    add(id, { current_hp: hp });
+    // Fainting lowers friendship by 1 (utils/friendship.ts; Bulbapedia "Friendship" Gen IX: foe under 30 levels higher)
+    const before = stored.find(p => p.id === id);
+    if (before && Number(before.current_hp) > 0 && !(Number(hp) > 0) && before.owner_id && before.owner_id !== 'wild') {
+      add(id, { friendship: friendshipAfter(before.friendship, 'faint') });
+    }
+  }
   for (const [id, conds] of Object.entries(result.statusUpdates)) add(id, { status_conditions: conds });
   for (const [id, stages] of Object.entries(result.statStageUpdates)) add(id, { stat_stages: stages });
   for (const c of result.updatedCombatants || []) {

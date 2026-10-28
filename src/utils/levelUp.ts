@@ -4,6 +4,7 @@
 // button (utils/evolutionRules.ts reads the new level).
 import type { PokemonInstance } from '../schema';
 import { calcHp } from './pokemonUtils';
+import { friendshipAfter, type FriendshipEvent } from './friendship';
 
 export interface LevelUpResult {
   updates: Partial<PokemonInstance>;
@@ -50,8 +51,12 @@ export function offerMoves(pokemon: Pick<PokemonInstance, 'moveset' | 'learned_m
 /**
  * `pokemon` at `toLevel` (1-100). Stats are derived from base stats, level and nature wherever they are shown, so only
  * max HP is stored; current HP rises by the max HP gained (hpAfterMaxChange). New moves are offered (offerMoves).
+ * Friendship rises for each level gained (utils/friendship.ts, Gen 9 "Level up"). Rare Candy passes 'vitamin' instead:
+ * it counts as a vitamin, once (Bulbapedia "Friendship": the vitamins are "... PP Max, and Rare Candy"; the BDSP
+ * table's level-up row says "excluding Rare Candy").
  */
-export function levelUpTo(pokemon: PokemonInstance, toLevel: number, levelUpMoves: { level: number; name: string }[] = []): LevelUpResult | null {
+export function levelUpTo(pokemon: PokemonInstance, toLevel: number, levelUpMoves: { level: number; name: string }[] = [],
+  opts: { friendship?: FriendshipEvent } = {}): LevelUpResult | null {
   const from = Number(pokemon.level) || 1;
   const to = Math.min(100, Math.max(1, Math.floor(Number(toLevel))));
   if (!(to > from)) return null;
@@ -59,7 +64,10 @@ export function levelUpTo(pokemon: PokemonInstance, toLevel: number, levelUpMove
   const max_hp = calcHp(pokemon.base_stats?.hp, to);
   const current_hp = hpAfterMaxChange(pokemon.current_hp, oldMax, max_hp);
   const offered = offerMoves(pokemon, levelUpMoves.filter(m => m.level > from && m.level <= to).sort((a, b) => a.level - b.level).map(m => m.name));
-  return { updates: { level: to, max_hp, current_hp, ...offered.updates }, newMoves: offered.newMoves };
+  let friendship = pokemon.friendship;
+  if (opts.friendship) friendship = friendshipAfter(friendship, opts.friendship);
+  else for (let l = from; l < to; l++) friendship = friendshipAfter(friendship, 'level-up');
+  return { updates: { level: to, max_hp, current_hp, friendship, ...offered.updates }, newMoves: offered.newMoves };
 }
 
 /**

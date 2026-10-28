@@ -200,13 +200,15 @@ describe('pokeApi cache and evolution tree construction', () => {
         stats: [stat('hp', 60), stat('attack', 85), stat('defense', 50), stat('special-attack', 95), stat('special-defense', 85), stat('speed', 110)],
         types: [{ type: { name: 'electric' } }, { type: { name: 'psychic' } }], abilities: [{ ability: { name: 'surge-surfer' }, is_hidden: false }],
         sprites: { front_default: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10100.png' } },
-      '/pokemon-species/26/': { gender_rate: 4, capture_rate: 75 },
+      '/pokemon-species/26/': { gender_rate: 4, capture_rate: 75, base_happiness: 50 },
       '/nature?limit=100': { results: [{ name: 'hardy' }] },
     });
     const p: any = await fetchPokemonData('raichu-alola', 10);
     expect(p).toMatchObject({ species_id: 'raichu-alola', dex_number: 26, name: 'raichu-alola' });
     // PokéAPI pokemon-species.capture_rate is stored for the catch DC (OUTSIDE.md 5.2; Raichu 75)
     expect(p.catch_rate).toBe(75);
+    // ...and its base_happiness as the starting friendship (OUTSIDE.md 7.2; Gen 8+ Raichu 50), not a flat 70
+    expect(p.friendship).toBe(50);
     // the classic pixel sprite is unchanged
     expect(p.sprites.front_default).toBe('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10100.png');
   });

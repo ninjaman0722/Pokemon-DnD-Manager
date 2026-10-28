@@ -9,6 +9,7 @@ export const natureInfoOf = (nature?: string | null): { up: string; down: string
 import type { BaseStats, PokemonInstance, InventoryItem } from '../schema';
 import { applyBagItemOutOfBattle, bagItemRules, isBagItem } from '../engine/bagItems';
 import { levelUpTo } from './levelUp';
+import { friendshipAfter, friendshipEventOfItem, isFriendshipOnlyItem } from './friendship';
 
 // The app's one stat formula: the main-series formula with 31 IVs and no EVs.
 // Stored numbers may be strings (Firestore); anything non-numeric gives 0.
@@ -104,6 +105,8 @@ export const applyPokemonItemEffect = (
       return { error: { title: "No Effect", message: "It won't have any effect." } };
     }
     Object.assign(newUpdates, used.updates);
+    // Bitter herbal medicines lower friendship (utils/friendship.ts, Bulbapedia "Friendship" Gen IX)
+    if (friendshipEventOfItem(itemKey) === 'herbal-medicine') newUpdates.friendship = friendshipAfter(pokemon.friendship, 'herbal-medicine');
   } else if (pokemon.current_hp === 0) {
     return { error: { title: "Cannot Use Item", message: "This item cannot be used on a fainted Pokémon." } };
   }
@@ -113,11 +116,22 @@ export const applyPokemonItemEffect = (
   let levelled = false;
   let infoMessage: string | undefined;
   if (itemKey === 'rare-candy') {
-    const up = levelUpTo(pokemon, (Number(pokemon.level) || 1) + 1, guards.levelUpMoves);
+    const up = levelUpTo(pokemon, (Number(pokemon.level) || 1) + 1, guards.levelUpMoves, { friendship: 'vitamin' });
     if (!up) return { error: { title: "No Effect", message: "It won't have any effect." } };
     Object.assign(newUpdates, up.updates);
     levelled = true;
     infoMessage = `${pokemon.nickname || pokemon.name} grew to level ${up.updates.level}!${up.newMoves.length ? ` It learned ${up.newMoves.map(m => m.replace(/-/g, ' ')).join(', ')} (swap moves in its summary).` : ''} Open its summary to see whether it can evolve.`;
+  }
+
+  // Vitamins, feathers and the friendship Berries: their EV change isn't modelled (TARGET.md Decision 14), so what
+  // they do here is the friendship change (utils/friendship.ts). At a friendship they can't raise, no effect, kept.
+  let friendshipUsed = false;
+  if (isFriendshipOnlyItem(itemKey)) {
+    const after = friendshipAfter(pokemon.friendship, friendshipEventOfItem(itemKey)!);
+    if (after === Number(pokemon.friendship ?? 70)) return { error: { title: "No Effect", message: "It won't have any effect." } };
+    newUpdates.friendship = after;
+    friendshipUsed = true;
+    infoMessage = `${pokemon.nickname || pokemon.name}'s friendship rose to ${after}. (EVs aren't tracked, so its stats don't change.)`;
   }
 
   let tmUsed = false;
@@ -187,7 +201,7 @@ export const applyPokemonItemEffect = (
     if (abilityUsed) newUpdates.ability_id = nextAbility;
   }
 
-  if (!isBagItem(itemKey) && !tmUsed && !mintUsed && !abilityUsed && !levelled) {
+  if (!isBagItem(itemKey) && !tmUsed && !mintUsed && !abilityUsed && !levelled && !friendshipUsed) {
     // An evolution item (PokéAPI category 'evolution', or the Item editor's flag) is used up only when the Pokémon evolves
     // (OUTSIDE.md 4.5): the Evolve wizard takes it from the bag then. One that can't evolve this Pokémon has no effect.
     if (item?.category === 'evolution' || item?.evolution_item === true) {

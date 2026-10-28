@@ -475,7 +475,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                         className="tabular-nums"
                         min={0}
                         max={255}
-                        value={stagedPokemon.friendship || 70}
+                        value={stagedPokemon.friendship ?? 70}
                         onChange={val => updateStagedPokemon({ friendship: val || 0 })}
                       />
                     </div>
