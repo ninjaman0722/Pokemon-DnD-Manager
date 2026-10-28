@@ -1,6 +1,6 @@
 // The shared level-up step (TARGET.md Decision 10) and Rare Candy on it (OUTSIDE.md 2.2)
 import { describe, it, expect } from 'vitest';
-import { levelUpTo, movesOnEvolving, wildMoveset } from '../levelUp';
+import { levelUpTo, levelUpWrite, movesetAfterChoices, movesOnEvolving, resolveLevelUp, wildMoveset } from '../levelUp';
 import { applyPokemonItemEffect } from '../pokemonUtils';
 import { calcHp } from '../pokemonUtils';
 
@@ -33,7 +33,10 @@ describe('Rare Candy (PokéAPI rare-candy: "Causes a level-up")', () => {
     expect(res.pokemonUpdates).toMatchObject({ level: 10, max_hp: calcHp(35, 10) });
     expect(res.pokemonUpdates?.used_items).toBeUndefined();
     expect(res.inventoryUpdates?.['rare-candy'].quantity).toBe(1);
-    expect(res.infoMessage).toMatch(/level 10.*quick attack, thunder wave/);
+    expect(res.infoMessage).toMatch(/level 10/);
+    // The moves wait for the level-up dialog (learn or skip), like every other level gain
+    expect(res.pokemonUpdates?.pending_level_up).toEqual({ from: 9, to: 10, moves: ['quick-attack', 'thunder-wave'] });
+    expect(res.pokemonUpdates?.moveset).toBeUndefined();
   });
   it('has no effect at level 100 and is kept; EXP Candy (needs the XP system) is refused, not spent', () => {
     expect(applyPokemonItemEffect({ ...pikachu, level: 100 }, { 'rare-candy': candy }, 'rare-candy', candy).inventoryUpdates).toBeUndefined();
@@ -65,5 +68,30 @@ describe('wildMoveset (Bulbapedia "Wild Pokémon": the most recent four moves it
       { level: 21, name: 'focus-energy' }, { level: 30, name: 'fury-attack' }];
     expect(wildMoveset(ls, 4)).toEqual(['leer', 'tackle']);
     expect(wildMoveset(ls, 22)).toEqual(['tackle', 'horn-attack', 'poison-sting', 'focus-energy']);
+  });
+});
+
+describe('levelUpWrite / resolveLevelUp (the one level-up dialog, TARGET Decision 10)', () => {
+  const full: any = { ...pikachu, moveset: ['thunder-shock', 'growl', 'tail-whip', 'play-nice'], learned_moves: ['thunder-shock', 'growl', 'tail-whip', 'play-nice'] };
+  it('stores level, HP and friendship now, and keeps the moves of every level passed pending', () => {
+    const w = levelUpWrite(pikachu, 12, moves)!;
+    expect(w).toMatchObject({ level: 12, max_hp: calcHp(35, 12), pending_level_up: { from: 9, to: 12, moves: ['quick-attack', 'thunder-wave', 'double-team'] } });
+    expect(w.moveset).toBeUndefined();
+    expect(w.friendship).toBeGreaterThan(70 - 1);
+  });
+  it('a second gain before the dialog merges into the first (from stays, moves add up)', () => {
+    const first = { ...pikachu, ...levelUpWrite(pikachu, 10, moves)! };
+    expect(levelUpWrite(first, 12, moves)!.pending_level_up).toEqual({ from: 9, to: 12, moves: ['quick-attack', 'thunder-wave', 'double-team'] });
+  });
+  it('learn fills free slots, a move id is forgotten for the new one, skip learns nothing; four moves at most', () => {
+    const p = { ...pikachu, pending_level_up: { from: 9, to: 12, moves: ['quick-attack', 'thunder-wave', 'double-team'] } };
+    const r = resolveLevelUp(p, { 'quick-attack': 'learn', 'thunder-wave': 'learn', 'double-team': 'growl' });
+    expect(r.moveset).toEqual(['thunder-shock', 'double-team', 'quick-attack', 'thunder-wave']);
+    expect(r.pending_level_up).toBeNull();
+    expect(r.learned_moves).toEqual(expect.arrayContaining(['growl', 'double-team', 'quick-attack', 'thunder-wave']));
+    const skipped = resolveLevelUp({ ...full, pending_level_up: { from: 9, to: 10, moves: ['quick-attack'] } }, { 'quick-attack': 'learn' });
+    expect(skipped.moveset).toEqual(full.moveset);
+    expect(skipped.learned_moves).not.toContain('quick-attack');
+    expect(movesetAfterChoices(full.moveset, ['quick-attack'], { 'quick-attack': 'skip' })).toHaveLength(4);
   });
 });

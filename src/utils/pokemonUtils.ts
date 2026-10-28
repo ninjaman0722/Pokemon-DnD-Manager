@@ -16,7 +16,7 @@ import type { BaseStats, PokemonInstance, InventoryItem } from '../schema';
 export const statNatureOf = (p?: { nature?: string | null; stat_nature?: string | null } | null): string =>
   p?.stat_nature || p?.nature || 'Hardy';
 import { applyBagItemOutOfBattle, bagItemRules, isBagItem } from '../engine/bagItems';
-import { levelUpTo } from './levelUp';
+import { levelUpWrite } from './levelUp';
 import { friendshipAfter, friendshipEventOfItem, isFriendshipOnlyItem } from './friendship';
 import { MAX_PP_UPS, PP_UP_EXCLUDED, basePpOf, ppWithUps } from './ppUps';
 import { displayName } from './slug';
@@ -125,11 +125,12 @@ export const applyPokemonItemEffect = (
   let levelled = false;
   let infoMessage: string | undefined;
   if (itemKey === 'rare-candy') {
-    const up = levelUpTo(pokemon, (Number(pokemon.level) || 1) + 1, guards.levelUpMoves, { friendship: 'vitamin' });
+    // The moves wait for the level-up dialog (learn or skip, evolution offer), like every other level gain
+    const up = levelUpWrite(pokemon, (Number(pokemon.level) || 1) + 1, guards.levelUpMoves, { friendship: 'vitamin' });
     if (!up) return { error: { title: "No Effect", message: "It won't have any effect." } };
-    Object.assign(newUpdates, up.updates);
+    Object.assign(newUpdates, up);
     levelled = true;
-    infoMessage = `${pokemon.nickname || pokemon.name} grew to level ${up.updates.level}!${up.newMoves.length ? ` It learned ${up.newMoves.map(m => m.replace(/-/g, ' ')).join(', ')} (swap moves in its summary).` : ''} Open its summary to see whether it can evolve.`;
+    infoMessage = `${pokemon.nickname || pokemon.name} grew to level ${up.level}!`;
   }
 
   // Vitamins, feathers and the friendship Berries: their EV change isn't modelled (TARGET.md Decision 14), so what

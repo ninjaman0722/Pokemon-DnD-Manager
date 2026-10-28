@@ -5,6 +5,7 @@ import { createPokemon, deletePokemon, updatePokemon, updateTrainer } from '../f
 import type { PokemonInstance } from '../schema';
 import AddPokemonModal from '../components/organisms/modals/AddPokemonModal';
 import EditPokemonModal from '../components/organisms/modals/EditPokemonModal';
+import { LevelUpHost } from '../components/organisms/modals/LevelUpDialog';
 import { PCBoxGrid } from '../components/organisms/PCBoxGrid';
 import { InventoryGrid } from '../components/organisms/InventoryGrid';
 
@@ -203,6 +204,15 @@ const TrainerManager: React.FC = () => {
     }
   };
 
+  // The level-up dialog's writes: the Pokémon, and the owner's bag items an evolution used (any trainer's Pokémon)
+  const handleLevelUpSave = async (id: string, updates: Partial<PokemonInstance>, consumedItems?: Record<string, number>) => {
+    await updatePokemon(id, updates);
+    const owner = trainers.find(t => t.id === (pokemonInstances.find(p => p.id === id) as any)?.owner_id);
+    if (consumedItems && owner && Object.keys(consumedItems).length > 0) {
+      await bag.write(owner, { inventory: await applyInventoryDelta(owner.inventory, consumedItems, campaignId) }, 'use', 'use');
+    }
+  };
+
   const handleUpdateInventory = async (newInventory: Record<string, any>) => {
     if (!selectedTrainer) return;
     await bag.write(selectedTrainer, { inventory: newInventory });
@@ -337,6 +347,8 @@ const TrainerManager: React.FC = () => {
           onAddPokemon={handleAddEvolvedPokemon}
         />
       )}
+      <LevelUpHost pokemon={pokemonInstances} trainers={trainers} isDM={true} timeOfDay={timeOfDay} weather={weather}
+        onSave={handleLevelUpSave} onAddPokemon={handleAddEvolvedPokemon} />
       <PageHeader
         title="Trainer Manager"
         description={campaign?.name || 'Players, NPCs, their parties, PC boxes and bags.'}

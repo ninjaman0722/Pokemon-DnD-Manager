@@ -1,9 +1,10 @@
-// The one level-up step (TARGET.md Decision 10: game XP, milestone levelling and Rare Candy all run the same flow).
-// For now Rare Candy calls it; the XP and milestone systems will call it later. It recalculates HP for the new level,
-// lists the level-up moves learned at levels in (old, new], and leaves the evolution check to the summary's Evolve
-// button (utils/evolutionRules.ts reads the new level).
+// The one level-up step (TARGET.md Decision 10: game XP, milestone, party level sync and Rare Candy all run it).
+// levelUpTo recalculates HP for the new level and lists the level-up moves learned at levels in (old, new].
+// levelUpWrite is what every level gain stores: the level, HP and friendship at once, and the moves waiting in
+// `pending_level_up` for the one level-up dialog (organisms/modals/LevelUpDialog), where each is learned or skipped
+// (resolveLevelUp) and a level-up evolution is offered (utils/evolutionRules.ts levelUpEvolutionReady).
 import type { PokemonInstance } from '../schema';
-import { calcHp } from './pokemonUtils';
+import { calcHp, calculateAllStats, statNatureOf } from './pokemonUtils';
 import { friendshipAfter, type FriendshipEvent } from './friendship';
 
 export interface LevelUpResult {
@@ -95,3 +96,59 @@ export function movesOnEvolving(levelUpMoves: { level: number; name: string }[] 
   const at = (n: number) => levelUpMoves.filter(m => Number(m.level) === n).map(m => m.name);
   return [...new Set([...at(0), ...(Number(level) > 0 ? at(Number(level)) : [])])];
 }
+
+/** A level gain waiting for the level-up dialog: the levels passed and the level-up moves offered for them. */
+export interface PendingLevelUp { from: number; to: number; moves: string[] }
+
+/**
+ * What a level gain writes: levelUpTo's level, max HP, current HP and friendship (plus `extra`, e.g. experience), and
+ * the moves offered, kept in `pending_level_up` for the level-up dialog instead of being placed. A gain before the
+ * last one was resolved merges into it (one dialog lists the moves of every level passed).
+ */
+export function levelUpWrite(pokemon: PokemonInstance, toLevel: number, levelUpMoves: { level: number; name: string }[] = [],
+  opts: { friendship?: FriendshipEvent } = {}): Partial<PokemonInstance> | null {
+  const up = levelUpTo(pokemon, toLevel, levelUpMoves, opts);
+  if (!up) return null;
+  const prev = pokemon.pending_level_up;
+  const { moveset: _m, learned_moves: _l, ...rest } = up.updates;
+  const pending: PendingLevelUp = {
+    from: Number(prev?.from) || Number(pokemon.level) || 1,
+    to: Number(up.updates.level),
+    moves: [...new Set([...(prev?.moves || []), ...up.newMoves])],
+  };
+  return { ...rest, pending_level_up: pending };
+}
+
+/** A pending move's choice: skip it, learn it into a free slot ('learn'), or learn it in place of a known move (its id). */
+export type MoveChoice = 'skip' | 'learn' | string;
+
+/** The moveset after the choices for the first `upTo` pending moves (the dialog's working moveset; max four). */
+export function movesetAfterChoices(moveset: (string | null)[] = [], pending: string[] = [], choices: Record<string, MoveChoice> = {}, upTo = pending.length): string[] {
+  const set = moveset.filter((m): m is string => !!m);
+  for (const move of pending.slice(0, upTo)) {
+    const c = choices[move] ?? 'skip';
+    if (c === 'learn' && set.length < 4) set.push(move);
+    else if (c !== 'skip' && c !== 'learn' && set.includes(c)) set[set.indexOf(c)] = move;
+  }
+  return set;
+}
+
+/**
+ * The dialog's answer: learned moves go into the moveset (a free slot, or in place of the move the trainer forgot;
+ * four at most, as in the games: Bulbapedia "Move" > "a Pokémon can only know up to four moves at once"), skipped ones
+ * are not learned. learned_moves keeps every move learned (the summary's swap list), and the pending entry is cleared.
+ */
+export function resolveLevelUp(pokemon: Pick<PokemonInstance, 'moveset' | 'learned_moves' | 'pending_level_up'>, choices: Record<string, MoveChoice> = {}): Partial<PokemonInstance> {
+  const pending = pokemon.pending_level_up?.moves || [];
+  const moveset = movesetAfterChoices(pokemon.moveset || [], pending, choices);
+  const learned = pending.filter(m => moveset.includes(m));
+  return {
+    moveset,
+    learned_moves: [...new Set([...(pokemon.learned_moves || []), ...moveset, ...learned])],
+    pending_level_up: null,
+  };
+}
+
+/** The six stats at a level (the dialog's before / after; same formula as everywhere: calculateAllStats). */
+export const statsAtLevel = (pokemon: Pick<PokemonInstance, 'base_stats' | 'nature' | 'stat_nature'>, level: number) =>
+  calculateAllStats(pokemon.base_stats, level, statNatureOf(pokemon));

@@ -282,3 +282,14 @@ export function evolutionCosts(conditions: EvoCondition[], ctx: EvoContext): { c
 /** Whether `itemId` is the use-item of any of these evolution options (the bag refuses a stone that can't do anything). */
 export const evolvesWithItem = (options: { conditions?: EvoCondition[][] }[], itemId: string): boolean =>
   options.some(o => !isShedOption(o) && (o.conditions || []).some(set => set.some(c => c.type === 'item' && String(c.value).toLowerCase().replace(/\s+/g, '-') === itemId)));
+
+/**
+ * Whether a level-up evolution is ready after a level gain (the level-up dialog's evolution offer). In the games the
+ * level-up trigger is checked when the Pokémon levels up (Bulbapedia "Evolution" > "Level up"), so only paths with
+ * PokéAPI's `level-up` trigger count, and only when every requirement is met (one the DM confirms, such as a location,
+ * stays with the Evolve button).
+ */
+export const levelUpEvolutionReady = (options: { conditions?: EvoCondition[][] }[], ctx: EvoContext): boolean =>
+  options.filter(o => !isShedOption(o)).some(o => (o.conditions || []).some(conditions =>
+    conditions.some(c => c.type === 'trigger' && String(c.value).replace(/\s+/g, '-') === 'level-up') &&
+    (() => { const r = evaluatePath({ conditions } as EvoPath, ctx); return r.possible && !r.needsDm; })()));

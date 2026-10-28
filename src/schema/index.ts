@@ -79,6 +79,10 @@ const PokemonInstanceSchema = z.object({
   nfe: z.boolean().optional(),
   /** Species tags (PS pokedex tags such as ultrabeast, or a homebrew species' own): check_species_tag */
   tags: z.array(z.string()).optional(),
+  /** Experience points (XP levelling mode; the level follows its growth rate: utils/experience.ts). */
+  experience: z.number().min(0).optional(),
+  /** A level gain waiting for the level-up dialog (utils/levelUp.ts levelUpWrite / resolveLevelUp). */
+  pending_level_up: z.object({ from: z.number(), to: z.number(), moves: z.array(z.string()) }).nullable().optional(),
   /** Engine-set state for the current battle only (engine/battleSetup.ts battleStateOf); cleared at battle launch. */
   battle_state: z.record(z.string(), z.any()).nullable().optional(),
 });

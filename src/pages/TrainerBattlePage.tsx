@@ -32,6 +32,7 @@ import { ShopView } from '../components/organisms/ShopView';
 import { TradePanel } from '../components/organisms/TradePanel';
 
 import EditPokemonModal from '../components/organisms/modals/EditPokemonModal';
+import { LevelUpHost } from '../components/organisms/modals/LevelUpDialog';
 
 const TrainerBattlePage: React.FC = () => {
   const navigate = useNavigate();
@@ -223,6 +224,17 @@ const TrainerBattlePage: React.FC = () => {
 
   const editingPokemon = editingPokemonId ? pokemonInstances.find(p => p.id === editingPokemonId) : null;
 
+  const savePokemon = async (id: string, updates: Partial<PokemonInstance>, consumedItems?: Record<string, number>) => {
+    const usesItems = !!consumedItems && Object.keys(consumedItems).length > 0;
+    // The bag write would be refused (DM-only bags, approval mode): don't apply half the change
+    if (usesItems && useBlocked) { showAlert(blockedReason(bag.settings, 'use') || 'Not allowed.', 'Not allowed'); return; }
+    await updatePokemon(id, updates);
+    if (usesItems) {
+      const newInventory = await applyInventoryDelta(myTrainer.inventory, consumedItems!, campaignId);
+      await bag.write(myTrainer, { inventory: newInventory }, 'use', 'use');
+    }
+  };
+
   const isBattleTabActive = activeTab === 'BATTLE' && isLive;
 
   return (
@@ -235,18 +247,11 @@ const TrainerBattlePage: React.FC = () => {
           isOpen={true}
           isPlayerView={true}
           onClose={() => setEditingPokemonId(null)}
-          onSave={async (id: string, updates: Partial<PokemonInstance>, consumedItems?: Record<string, number>) => {
-            const usesItems = !!consumedItems && Object.keys(consumedItems).length > 0;
-            // The bag write would be refused (DM-only bags, approval mode): don't apply half the change
-            if (usesItems && useBlocked) { showAlert(blockedReason(bag.settings, 'use') || 'Not allowed.', 'Not allowed'); return; }
-            await updatePokemon(id, updates);
-            if (usesItems) {
-              const newInventory = await applyInventoryDelta(myTrainer.inventory, consumedItems!, campaignId);
-              await bag.write(myTrainer, { inventory: newInventory }, 'use', 'use');
-            }
-          }}
+          onSave={savePokemon}
         />
       )}
+      {/* Level gains the DM gave (XP, milestone, party level): the player picks the moves and the evolution */}
+      <LevelUpHost pokemon={pokemonInstances.filter(p => (p as any).owner_id === myTrainer.id)} trainers={[myTrainer]} isDM={false} onSave={savePokemon} />
 
       {/* Top Header */}
       <header className="bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] py-2.5 px-3 sticky top-0 z-40 flex justify-between items-center">
