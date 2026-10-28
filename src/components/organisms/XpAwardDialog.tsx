@@ -82,23 +82,24 @@ export const XpAwardDialog: React.FC<Props> = ({ battle, pokemon, campaignId, on
 
         <div className="flex flex-col gap-2">
           <Typography component="span" className="text-meta text-[var(--text-subtle)]">Experience (Exp. Share: party Pokémon that didn’t battle get half; fainted ones get none)</Typography>
-          {battle.recipients.map(r => (
-            <div key={r.id} className="flex flex-wrap items-center gap-2">
-              <Typography component="span" className="flex-1 min-w-32 text-body text-[var(--text-core)]">
-                {displayName(r.name)} Lv {r.level}{r.fainted ? ' (fainted)' : ''}
-              </Typography>
-              <div className="flex items-center">
-                <Checkbox id={`battled-${r.id}`} checked={!!battled[r.id]} onChange={(e) => setBattled(b => ({ ...b, [r.id]: e.target.checked }))} />
-                <label htmlFor={`battled-${r.id}`} className="text-meta text-[var(--text-subtle)] cursor-pointer select-none pr-2">Battled</label>
-              </div>
-              <Typography component="span" className="w-20 text-right text-body tabular-nums text-[var(--text-core)]" aria-label={`${displayName(r.name)} formula XP`}>{computed[r.id] || 0}</Typography>
-              <Typography component="span" className="text-meta text-[var(--text-subtle)]">+ bonus</Typography>
-              <div className="w-24">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_3.5rem_6rem] items-center gap-x-2 gap-y-2">
+            <Typography component="span" className="col-start-3 text-right text-label uppercase text-[var(--text-subtle)]">XP</Typography>
+            <Typography component="span" className="text-label uppercase text-[var(--text-subtle)]">Bonus</Typography>
+            {battle.recipients.map(r => (
+              <React.Fragment key={r.id}>
+                <Typography component="span" className="truncate text-body text-[var(--text-core)]">
+                  {displayName(r.name)} Lv {r.level}{r.fainted ? ' (fainted)' : ''}
+                </Typography>
+                <div className="flex items-center">
+                  <Checkbox id={`battled-${r.id}`} checked={!!battled[r.id]} onChange={(e) => setBattled(b => ({ ...b, [r.id]: e.target.checked }))} />
+                  <label htmlFor={`battled-${r.id}`} className="text-meta text-[var(--text-subtle)] cursor-pointer select-none pr-1">Battled</label>
+                </div>
+                <Typography component="span" className="text-right text-body tabular-nums text-[var(--text-core)]" aria-label={`${displayName(r.name)} formula XP`}>{computed[r.id] || 0}</Typography>
                 <NumberInput aria-label={`${displayName(r.name)} bonus XP`} min={0} max={9999999} value={bonus[r.id] || 0}
                   onChange={(v) => setBonus(b => ({ ...b, [r.id]: v }))} className="tabular-nums" />
-              </div>
-            </div>
-          ))}
+              </React.Fragment>
+            ))}
+          </div>
         </div>
 
         <div className="flex justify-end gap-2">

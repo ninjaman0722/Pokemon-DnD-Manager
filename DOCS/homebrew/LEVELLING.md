@@ -9,7 +9,7 @@
 - [x] 5. Game XP: End-battle award summary (`organisms/XpAwardDialog.tsx`), XP bar (`molecules/XpBar.tsx`), bonus XP (Levels panel), EXP Candy (`utils/experience.ts`, `utils/pokeApi/experience.ts`)
 - [x] 6. firestore.rules: players can't raise their own level or XP (`ownerKeepsLevel`; rules test 'levelling: ...', 20/20); players' Rare/EXP Candy use is refused in-app (`isLevelItem`)
 - [x] 7. OUTSIDE.md 2.x marked, TARGET.md Decision 10 updated
-- [ ] Live check against the rules emulator
+- [x] Live check against the rules emulator (2026-10-28, throwaway campaign, deleted after; screenshots in `DOCS/design/screens/rollout/levelling/`)
 
 ## Settings
 
@@ -73,3 +73,19 @@ clear it (null). So players can't level themselves; every level gain is DM-writt
 XP award, bonus XP, Rare Candy/EXP Candy used by the DM), and the player resolves it: picks the moves (moveset,
 learned_moves) and may evolve (the wizard keeps the level). The player page refuses Rare Candy and Exp. Candy with
 "ask your DM" (`experience.ts isLevelItem`), since the rules would deny the write. Not live until Kendon deploys.
+
+## Live check (2026-10-28, rules emulator via the dev switch; DM dev@dev.dev, player playerdev@dev.dev)
+
+- Milestone +2 (Levels > Trainers' parties > Ash): Bulbasaur and Pikachu 10 -> 12. DM's dialog: stats table, Razor
+  Leaf with "Forget X for it" (four moves known); forgot Growl. Pikachu left with Later; the player's page showed its
+  dialog and the player swapped Play Nice for Electro Ball (write allowed). The player's forged `level: 50` write was
+  refused (permission-denied). Screens 01, 02.
+- Campaign Settings > Levelling = Party level 20 (03). Raise party level to 25 (04): Bulbasaur, Pikachu and the PC
+  Sandshrew (18) all reached 25, NPC Rattata untouched. Bulbasaur's Ivysaur offer declined (Not now); Sandshrew (passed
+  22) got the evolution offer (05) and evolved to Sandslash through the Evolve wizard.
+- Wild battle, level-5 Zubat caught by Ash: synced to 25 on the battle page, dialog with its 20 levels of moves (06),
+  then the Golbat offer.
+- XP mode, End battle after a fainted wild Rattata Lv 20 (b = 51): Pikachu (battled, Lv 25) 161 XP, Bulbasaur and
+  Zubat (Exp. Share) 81 each, matching the hand math (07); a 3,000 bonus took Bulbasaur (medium-slow) from 11,735 to
+  14,816 = level 26 with its dialog; XP bar "14,816 · 428 to Lv 27" (08).
+- Not checked live: the Battle Setup level offset field and AddPokemonModal's party-level default (unit-tested only).
