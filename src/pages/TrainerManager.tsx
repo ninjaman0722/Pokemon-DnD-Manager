@@ -31,7 +31,7 @@ import { movePokemonSlot } from '../utils/movePokemonSlot';
 import { pokemonName } from '../utils/slug';
 import type { PCBox } from '../schema';
 import { showAlert, showConfirm } from '../store/zustand/useDialogStore';
-import { restUpdates } from '../utils/rest';
+import { RestPanel } from '../components/organisms/RestPanel';
 import { usePokemonSlotMove } from '../hooks/usePokemonSlotMove';
 import { useTrainerManager } from '../hooks/useTrainerManager';
 import { useHomebrewSync } from '../hooks/useHomebrewSync';
@@ -99,34 +99,6 @@ const TrainerManager: React.FC = () => {
   const setHeldPokemon = useDragStore((state) => state.setHeldPokemon);
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-
-  const restAll = async (kind: 'full' | 'short', title: string, message: (count: number) => string) => {
-    for (const p of pokemonInstances) {
-      await updatePokemon(p.id, restUpdates(p, kind));
-    }
-    showAlert(message(pokemonInstances.length), title);
-  };
-
-  const REST_OPTIONS = [
-    {
-      heading: 'Pokémon Center Heal',
-      text: 'Fully restore HP, PP, and cure all status conditions for all Pokémon in the campaign.',
-      button: 'Pokémon Center Heal (All Pokémon)',
-      run: () => restAll('full', 'Pokémon Center Heal Complete', (n) => `Successfully fully healed HP, PP, and status conditions for all ${n} Pokémon in this campaign!`),
-    },
-    {
-      heading: 'Long Rest',
-      text: 'The party takes a full Long Rest. Fully heals HP, PP, and removes all status ailments with a custom resting log alert.',
-      button: 'Trigger Long Rest (All Pokémon)',
-      run: () => restAll('full', 'Long Rest Complete', (n) => `The party took a Long Rest. All ${n} Pokémon were fully healed and moves PP restored!`),
-    },
-    {
-      heading: 'Short Rest',
-      text: 'The party takes a Short Rest. Fully restores move PP and recovers 50% of max HP for all Pokémon. Permanent status conditions (like Burn/Poison) are preserved.',
-      button: 'Trigger Short Rest (All Pokémon)',
-      run: () => restAll('short', 'Short Rest Complete', (n) => `The party took a Short Rest. All ${n} Pokémon recovered 50% of their max HP and restored PP for all moves!`),
-    },
-  ];
 
   const {
     campaign,
@@ -382,7 +354,7 @@ const TrainerManager: React.FC = () => {
           </Select>
           <Typography component="span" className="max-sm:hidden w-px h-8 bg-[var(--border-subtle)] mx-1" aria-hidden="true" />
           <Button variant="action" onClick={() => setIsSettingsOpen(true)}>
-            <SlidersHorizontal size={16} className="max-sm:hidden" /> DM Tools
+            <SlidersHorizontal size={16} className="max-sm:hidden" /> Rest
           </Button>
           <Button variant="primary" onClick={() => navigate(`/dm/setup/${campaign?.id || 'demo'}`)}>
             <Swords size={16} className="max-sm:hidden" /> Start Encounter
@@ -507,28 +479,15 @@ const TrainerManager: React.FC = () => {
         <Modal
           isOpen={isSettingsOpen}
           onClose={() => setIsSettingsOpen(false)}
-          title="DM Tools"
+          title="Rest"
         >
-          <div className="space-y-6 p-2">
-            {REST_OPTIONS.map((opt, idx) => (
-              <React.Fragment key={opt.heading}>
-                {idx > 0 && <hr className="border-[var(--border-subtle)]/50" />}
-                <div>
-                  <Typography component="h3" className="text-card text-[var(--text-core)] mb-1">{opt.heading}</Typography>
-                  <Typography component="p" className="text-body text-[var(--text-subtle)] mb-3">{opt.text}</Typography>
-                  <Button
-                    variant="action"
-                    onClick={async () => {
-                      setIsSettingsOpen(false);
-                      await opt.run();
-                    }}
-                    fullWidth
-                  >
-                    {opt.button}
-                  </Button>
-                </div>
-              </React.Fragment>
-            ))}
+          <div className="p-2">
+            <RestPanel
+              trainers={trainers}
+              pokemon={pokemonInstances}
+              onUpdate={(id, updates) => updatePokemon(id, updates)}
+              onStart={() => setIsSettingsOpen(false)}
+            />
           </div>
         </Modal>
       )}
