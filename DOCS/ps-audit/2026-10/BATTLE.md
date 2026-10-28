@@ -369,6 +369,31 @@ The 39 dedicated probes are in Appendix B; the 9 PS scenarios are in Appendix A.
 
 ---
 
+## Re-run triage (Oct 27 2026)
+
+The 14 probe records whose raw `pass` field was false after the fix waves, re-run at HEAD (`42ac372` + G11) with a fresh
+probe (`$TMPDIR/bprobe/triage.test.ts`; the original `$TMPDIR/probe` files had been pruned). Every expected value is
+re-derived from the PS source; the fixture is the usual one (L50, every stat 120, 200 HP, Normal types unless stated).
+
+| id | case | PS source | expected (hand-derived) | HEAD | verdict |
+|---|---|---|---|---|---|
+| M6 | U-turn into a Substitute still pivots | test/sim/moves/uturn.js:13; battle-actions.ts selfSwitch | the switch request still comes; sub 50 → 18 (U-turn 32), no HP lost | `['b','f']`, sub 18, HP 200 | **probe bug** (`pass` compared the wrong field); now a mid-turn pivot (G1) |
+| M45 | Rage Fist after 3 hits | data/moves.ts ragefist basePowerCallback `50 + 50 * timesAttacked` | (Ghost move into a Normal target: immune) | — | **invalid probe**, superseded by I31: 200 BP vs Psychic, `floor(22·200/50)+2 = 90`, ×2 = 180; HEAD 180 |
+| A34 | Parental Bond Tackle | abilities.ts parentalbond; battle-actions.ts modifyDamage `bondModifier` 0.25 (gen 7+) | hit 1: 19 → STAB `modify(19,1.5)` = 28; hit 2: `modify(19,0.25)` = 5 → STAB `modify(5,1.5)` = 7; **35** | 35 | **probe bug** (expected 28 + 9 used 0.5 / skipped the STAB rounding) |
+| A35 | Cursed Body asks a roll | abilities.ts cursedbody.onDamagingHit `randomChance(3, 10)` | one 30% roll; yes → the attacker's move is Disabled | roll `chance_on_damage_taken_effect_f` (30%); yes → `disabled` | **probe bug** (looked for a different roll key) |
+| I20 | Expert Belt on a super-effective hit | items.ts expertbelt `chainModify([4915, 4096])`; battle.ts `modify` = `tr((tr(v·4915)+2047)/4096)` | Thunderbolt 41, ×2 = 82 → `modify(82, 4915/4096)` = 98 (`psModify(x,1.2)` uses `tr(1.2·4096)` = 4915 too, so the two never differ) | 98 | **probe bug** (129 floored 129.6; PS rounds it to 130) |
+| Q6 | Toxic ticks | conditions.ts tox.onResidual `clampIntRange(baseMaxhp/16, 1) * stage`; lib/utils.ts clampIntRange floors | 200 HP: `floor(200/16)` = 12, then 12·2 = **24** (25 would be `floor(200·2/16)`, which PS doesn't do) | 12, 24 | **probe bug** (also pinned by Toxic.test.ts at 100 HP: 6, 12, 18, 24) |
+| Q7 / Q7b | Toxic counter resets on switch-in | conditions.ts tox.onSwitchIn `stage = 0` | back in, first tick 12 | Q7b: 12 (Toxic.test.ts "switching out and back in") | **probe bug** (Q7 skipped the entry step; Q7b's other field was the benched copy's `turns_active`) |
+| Q12 | Magic Room vs Leftovers | pokemon.ts ignoringItem (`pseudoWeather.magicroom`); items.ts leftovers | no heal: 100 stays 100 | Q12b with the real Magic Room move: 100 (control without it: 112) | **fixed by G14 (5f1f227)**. Q12 still read 112 because its fixture set a guessed field, not `field_effects.room`, so no room was ever up |
+| Q18 | Emergency Exit below half | abilities.ts emergencyexit.onEmergencyExit (switchFlag) | 200 → 92 (+6 Tackle 108): switches out mid-turn | `['a','g']`, 92 | **probe bug** (`pass` field). Cosmetic: the "Emergency Exit activated" line prints before the damage line |
+| Q19 | Surf hits the ally too | battle-actions.ts modifyDamage spread `modify(baseDamage, 0.75)` when `targets.length > 1` | 41 → `modify(41, 0.75)` = `tr((41·3072+2047)/4096)` = 31; 169 each | 169, 169, 169 | **probe bug** (170 used round-half-down of 30.75) |
+| Q21 | Sleep Talk | data/moves.ts sleeptalk onTry / onHit `this.sample` | Tackle called: 28 | 28 (`calledMove_a` choice) | **fixed since** (8a4e7db, Wave 5). The SHOWDOWN_REFERENCE known-gap line (Sleep Talk, and Endure, which statuses.ts endure.onDamage now covers) was stale; removed |
+| R25 | Mega Charizard Y's Drought | data/abilities.ts drought | sun | `Sunshine` | **naming only**: `Sunshine` is the engine's sun (Chlorophyll, Solar Beam, Weather Ball all check it). The real gap in this area was F1 → **G11, fixed** |
+| R26 | Mega Kangaskhan's Parental Bond the turn it Mega Evolves | abilities.ts parentalbond | 2 hits: Atk 145 → `floor(floor(22·40·145/120)/50)+2` = 23 → STAB 34; `modify(23,0.25)` = 6 → STAB 9; 43 | 2 hits, 34 + 9 = 43 | **probe bug** (it counted f's own Splash line "f took 0 damage") |
+
+Real gaps out of the 14: **one** (F1 / G11, Mega Evolution before switches). Two cosmetic log issues noted, not fixed:
+Emergency Exit's line comes before the damage line, and a status move aimed at its user (Splash) logs "took 0 damage".
+
 ## Appendix A: PS `test/sim` scenarios (probe ids; got vs the expected value hand-derived from the PS source)
 
 ### moves (`test/sim/moves/*`)
