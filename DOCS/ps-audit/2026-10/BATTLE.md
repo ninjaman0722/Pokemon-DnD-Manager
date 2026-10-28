@@ -393,6 +393,7 @@ re-derived from the PS source; the fixture is the usual one (L50, every stat 120
 
 Real gaps out of the 14: **one** (F1 / G11, Mega Evolution before switches). Two cosmetic log issues noted, not fixed:
 Emergency Exit's line comes before the damage line, and a status move aimed at its user (Splash) logs "took 0 damage".
+  - FIXED 36e56c3 (the damage line is logged first; status moves log none)
 
 ### Live check in the browser (Oct 27 2026)
 
@@ -417,6 +418,8 @@ The campaign, its trainers, Pokémon and session were deleted afterwards; QA Kan
 - Cosmetic, not fixed: roll choice labels are lowercase species slugs ("golem", "u turn"); the Intimidate log lines print
   before "ekans was sent out"; the "att −1" chip is low-contrast red on red; the combat log is page state, so a Vite
   reload mid-battle empties it (the session's `last_round_log` keeps the last round).
+  - FIXED 36e56c3 (roll labels via rollName/rollLabel), 094feb6 (switch-in line before Intimidate; `StatStageTag` "Atk −1" in
+    --text-core; the combat log saved as `sessions/<room>.action_log`)
 
 ## Appendix A: PS `test/sim` scenarios (probe ids; got vs the expected value hand-derived from the PS source)
 
