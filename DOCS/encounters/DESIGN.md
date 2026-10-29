@@ -96,8 +96,8 @@ percentages recompute.
 - [x] 1. Data model: `regions/{id}` + `regions/{id}/locations/{id}` (sections inline), rarity weights in Campaign Settings, default rarity (catch rate + legendary, `spawnRarities` wins), rules DM-only (377afe6)
 - [x] 2. Encounters page `/dm/encounters?campaignId=` with create / rename / reorder / delete at every level, DM nav tab (cc4f5c7)
 - [x] 3. Section editor (habitats → species list, untick, outside search, overrides, Refresh from habitats) (ac9a13f)
-- [x] 4. Running an encounter (% table, d100 ranges, pick / Pick another, level + Shiny, Start battle, discovery)
-- [ ] 5. Bulbapedia credit (Settings > Credits, Encounters footer)
+- [x] 4. Running an encounter (% table, d100 ranges, pick / Pick another, level + Shiny, Start battle, discovery) (1f94a83)
+- [x] 5. Bulbapedia credit (Settings > Credits, Encounters footer)
 - [ ] 6. Phase 3 marked done
 
 1. The roster screen, plus "Show hidden" in DM pickers. **DONE** (Oct 29, 2026): `/dm/roster?campaignId=` (`pages/CampaignRoster.tsx`,

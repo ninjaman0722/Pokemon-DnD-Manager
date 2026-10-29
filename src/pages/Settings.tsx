@@ -8,6 +8,7 @@ import { Typography } from '../components/atoms/Typography';
 import { useAuthStore } from '../store/zustand/useAuthStore';
 import { User, Mail, Lock } from 'lucide-react';
 import { PageHeader, SectionHeader } from '../components/molecules/PageHeader';
+import { BulbapediaCredit } from '../components/molecules/BulbapediaCredit';
 
 const Settings: React.FC = () => {
   const navigate = useNavigate();
@@ -204,6 +205,11 @@ const Settings: React.FC = () => {
               </Button>
             </div>
           </form>
+        </Card>
+
+        <Card variant="panel" padding="lg" data-testid="credits">
+          <SectionHeader title="Credits" className="!min-h-0 !mb-1" />
+          <BulbapediaCredit />
         </Card>
       </div>
 
