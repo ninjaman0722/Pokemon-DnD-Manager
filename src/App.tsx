@@ -10,6 +10,7 @@ import Login from './pages/Login';
 import JoinCampaign from './pages/JoinCampaign';
 import Settings from './pages/Settings';
 import Compendium from './pages/Compendium';
+import CampaignRoster from './pages/CampaignRoster';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import CampaignNavigation from './components/organisms/CampaignNavigation';
 import ErrorBoundary from './components/common/ErrorBoundary';
@@ -54,6 +55,14 @@ const App: React.FC = () => {
               />
 
               {/* Protected Private DM Campaigns & Battlers Routes */}
+              <Route
+                path="/dm/roster"
+                element={
+                  <ProtectedRoute>
+                    <CampaignRoster />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/dm/manager"
                 element={

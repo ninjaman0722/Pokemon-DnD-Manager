@@ -258,6 +258,13 @@ export const updateCampaignBlacklist = async (
   });
 };
 
+/** Many bans of one kind in one write (the campaign roster's bulk actions): `{ <id>: { teamBlocked, wildBlocked } }`. */
+export const updateCampaignBans = async (campaignId: string, kind: BanKind, rules: Record<string, { teamBlocked: boolean; wildBlocked: boolean }>) => {
+  const ids = Object.keys(rules);
+  if (!ids.length) return;
+  await updateDoc(doc(db, 'campaigns', campaignId), Object.fromEntries(ids.map(id => [`blacklist.${kind}.${id}`, rules[id]])));
+};
+
 export const updateCampaignSpawnRarity = async (
   campaignId: string,
   slug: string,

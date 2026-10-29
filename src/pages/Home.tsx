@@ -44,8 +44,10 @@ const Home: React.FC = () => {
   const handleCreateCampaign = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newCampaignName.trim() && user) {
-      await createCampaign(newCampaignName.trim(), user.uid);
+      const id = await createCampaign(newCampaignName.trim(), user.uid);
       setNewCampaignName('');
+      // the roster is offered as a skippable first step (DOCS/encounters/DESIGN.md §1)
+      navigate(`/dm/roster?campaignId=${id}&new=1`);
     }
   };
 
@@ -345,6 +347,13 @@ const Home: React.FC = () => {
             <div>
               <Typography variant="label" className="mb-1 block">Levelling</Typography>
               <LevellingSettings value={settingsLevelling} onChange={setSettingsLevelling} />
+            </div>
+
+            <div>
+              <Typography variant="label" className="mb-1 block">Pokémon</Typography>
+              <Button variant="action" fullWidth onClick={() => navigate(`/dm/roster?campaignId=${selectedSettingsCampaign.id}`)}>
+                <Database size={16} /> Campaign Pokémon: Team and Wild bans
+              </Button>
             </div>
 
             <div className="border-t border-[var(--border-subtle)] pt-4 flex flex-col gap-3">
