@@ -25,6 +25,7 @@ import { displayName } from '../../../utils/slug';
 import { useStatusOptions } from '../../../hooks/useStatusOptions';
 import { rankedMatches } from '../../../utils/search';
 import { calculateMaxHp } from '../../../utils/pokemonUtils';
+import { useAuthStore } from '../../../store/zustand/useAuthStore';
 
 interface AddPokemonModalProps {
   isOpen: boolean;
@@ -52,6 +53,15 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
   // Party level mode: a new Pokémon starts at the party level (+ the encounter's offset; TARGET Decision 20)
   const startLevel = defaultNewLevel(campaign, levelOffset) ?? 5;
   const blacklist = campaign?.blacklist || {};
+  // Bans hide a species from this list, they don't remove it (TARGET Decision 21): Team bans for a trainer's
+  // Pokémon, Wild bans for a wild one. Only the campaign's DM gets "Show hidden", so a boss can still be anything.
+  const user = useAuthStore((state) => state.user);
+  const isDM = !!campaign?.dm_id && campaign.dm_id === user?.uid;
+  const [showHidden, setShowHidden] = useState(false);
+  const isHidden = (id: string) => {
+    const ban = banOf(blacklist, 'pokemon', id);
+    return !!campaignId && (isWild ? ban.wildBlocked : ban.teamBlocked);
+  };
   const [searchTerm, setSearchTerm] = useState('');
   const [level, setLevel] = useState(startLevel);
   useEffect(() => { if (isOpen) setLevel(startLevel); }, [isOpen, startLevel]);
@@ -144,7 +154,8 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
   };
 
   // the list holds species ids; search their labels (a homebrew 'hb-…' id by its name)
-  const filteredList = rankedMatches(pokemonList, normalizeString(searchTerm), id => normalizeString(displayName(id))).slice(0, 10);
+  const pickable = pokemonList.filter(id => (isDM && showHidden) || !isHidden(id));
+  const filteredList = rankedMatches(pickable, normalizeString(searchTerm), id => normalizeString(displayName(id))).slice(0, 10);
 
   const handleSelectSpecies = async (pokemonName: string) => {
     if (availableSlots <= 0) {
@@ -289,6 +300,15 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
               </div>
             </div>
 
+            {isDM && (
+              <div className="flex items-center gap-1 -my-2">
+                <Checkbox id="addPokemonShowHidden" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} />
+                <label htmlFor="addPokemonShowHidden" className="py-2 text-body text-[var(--text-core)] cursor-pointer select-none">
+                  Show hidden <Typography component="span" className="text-meta text-[var(--text-subtle)]">({isWild ? 'Wild' : 'Team'}-banned species)</Typography>
+                </label>
+              </div>
+            )}
+
             {/* Autocomplete List */}
             {pokemonList.length > 0 && (
               <div className="rounded-control border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)] overflow-hidden max-h-72 overflow-y-auto custom-scrollbar">
@@ -296,8 +316,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                   <Typography component="p" className="px-3 py-3 text-body text-[var(--text-subtle)]">No Pokémon found.</Typography>
                 ) : (
                   filteredList.map(name => {
-                    const blEntry = banOf(blacklist, 'pokemon', name);
-                    const isBlocked = campaignId && (isWild ? blEntry?.wildBlocked : blEntry?.teamBlocked);
+                    const hidden = isHidden(name);
                     const isCustom = customPokemon.some(p => p.id === name);
 
                     return (
@@ -306,17 +325,17 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
                         className="flex justify-between items-center gap-2 min-h-11 px-3 bg-[var(--bg-surface)]"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <Typography component="span" className={`text-body font-semibold truncate ${isBlocked ? 'text-[var(--text-subtle)]' : 'text-[var(--text-core)]'}`}>
+                          <Typography component="span" className={`text-body font-semibold truncate ${hidden ? 'text-[var(--text-subtle)]' : 'text-[var(--text-core)]'}`}>
                             {displayName(name)}
                           </Typography>
                           {isCustom && <Tag>Homebrew</Tag>}
-                          {isBlocked && <Tag className="text-[var(--color-danger)]">Banned</Tag>}
+                          {hidden && <Tag title={isWild ? 'Wild-banned in this campaign' : 'Team-banned in this campaign'}>Hidden</Tag>}
                         </div>
                         <Button
                           variant="action"
                           size="sm"
-                          onClick={() => !isBlocked && handleSelectSpecies(name)}
-                          disabled={isAdding || !!isBlocked}
+                          onClick={() => handleSelectSpecies(name)}
+                          disabled={isAdding}
                           aria-label={`Select ${displayName(name)}`}
                         >
                           {isAdding ? <Loader2 size={16} className="animate-spin" /> : null}
