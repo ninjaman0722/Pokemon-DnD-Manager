@@ -11,6 +11,7 @@ import JoinCampaign from './pages/JoinCampaign';
 import Settings from './pages/Settings';
 import Compendium from './pages/Compendium';
 import CampaignRoster from './pages/CampaignRoster';
+import Encounters from './pages/Encounters';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import CampaignNavigation from './components/organisms/CampaignNavigation';
 import ErrorBoundary from './components/common/ErrorBoundary';
@@ -60,6 +61,14 @@ const App: React.FC = () => {
                 element={
                   <ProtectedRoute>
                     <CampaignRoster />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/dm/encounters"
+                element={
+                  <ProtectedRoute>
+                    <Encounters />
                   </ProtectedRoute>
                 }
               />

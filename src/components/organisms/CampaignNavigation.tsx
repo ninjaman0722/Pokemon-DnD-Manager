@@ -1,7 +1,7 @@
 import { Typography } from '../atoms/Typography';
 import React, { useState } from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { Users, User, Beaker, Swords, Home, Sun, Moon, MoonStar, Palette, LogIn, LogOut, BookOpen } from 'lucide-react';
+import { Users, User, Beaker, Swords, Home, Sun, Moon, MoonStar, Palette, LogIn, LogOut, BookOpen, Map as MapIcon } from 'lucide-react';
 import { Tooltip, IconButton, Menu, MenuItem, Divider } from '@mui/material';
 import { useThemeStore } from '../../store/zustand/useThemeStore';
 import type { ThemePreset } from '../../store/zustand/useThemeStore';
@@ -98,6 +98,7 @@ const CampaignNavigation: React.FC = () => {
                 <>
                   <NavTab to={`/dm/manager?campaignId=${currentCampaignId}`} active={path.startsWith('/dm/manager')} icon={Users} label="Trainers & Party" />
                   <NavTab to={`/dm/homebrew?campaignId=${currentCampaignId}`} active={path.startsWith('/dm/homebrew')} icon={Beaker} label="Homebrew Engine" />
+                  {currentCampaignId && <NavTab to={`/dm/encounters?campaignId=${currentCampaignId}`} active={path.startsWith('/dm/encounters')} icon={MapIcon} label="Encounters" />}
                   {roomId && <NavTab to={`/dm/setup/${roomId}`} active={path.includes('/setup/')} icon={Swords} label="Battle Setup" />}
                   {roomId && <NavTab to={`/dm/battle/${roomId}`} active={path.includes('/battle/')} icon={Swords} label="Active Battle" />}
                   {currentCampaignId && <NavTab to={`/compendium?campaignId=${currentCampaignId}`} active={path.startsWith('/compendium')} icon={BookOpen} label="Compendium" />}

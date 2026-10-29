@@ -92,6 +92,14 @@ percentages recompute.
 
 ## 6. Phases (each usable on its own)
 
+**Phase 3 progress** (update with each commit):
+- [x] 1. Data model: `regions/{id}` + `regions/{id}/locations/{id}` (sections inline), rarity weights in Campaign Settings, default rarity (catch rate + legendary, `spawnRarities` wins), rules DM-only (377afe6)
+- [x] 2. Encounters page `/dm/encounters?campaignId=` with create / rename / reorder / delete at every level, DM nav tab
+- [ ] 3. Section editor (habitats → species list, untick, outside search, overrides, Refresh from habitats)
+- [ ] 4. Running an encounter (% table, d100 ranges, pick / Pick another, level + Shiny, Start battle, discovery)
+- [ ] 5. Bulbapedia credit (Settings > Credits, Encounters footer)
+- [ ] 6. Phase 3 marked done
+
 1. The roster screen, plus "Show hidden" in DM pickers. **DONE** (Oct 29, 2026): `/dm/roster?campaignId=` (`pages/CampaignRoster.tsx`,
    lines from `utils/roster.ts` over `engine/data/speciesLines.json`, built by `scripts/build-species-lines.mjs`), from
    Campaign Settings and after creating a campaign. Bulk = a scope (all / generation / regional dex / type) narrowed to

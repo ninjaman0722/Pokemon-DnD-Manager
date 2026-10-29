@@ -1,0 +1,174 @@
+// Encounters (DOCS/encounters/DESIGN.md §3-4): the DM's regions → locations → sections, each section a habitat-
+// filtered table of species. Route: /dm/encounters?campaignId=…. DM only (firestore.rules); the app never rolls.
+import React, { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
+import type { Campaign } from '../schema';
+import { useFirebaseSync } from '../hooks/useFirebaseSync';
+import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
+import { useAuthStore } from '../store/zustand/useAuthStore';
+import { showAlert, showConfirm, showPrompt } from '../store/zustand/useDialogStore';
+import {
+  createLocation, createRegion, deleteLocation, deleteRegion, reorder, updateLocation, updateRegion,
+} from '../firebase/encounters';
+import { locationSummary, moveInList, newSection, type EncounterLocation, type EncounterRegion, type EncounterSection } from '../utils/encounters';
+import { PageHeader, SectionHeader } from '../components/molecules/PageHeader';
+import { BulbapediaCredit } from '../components/molecules/BulbapediaCredit';
+import { Card } from '../components/atoms/Card';
+import { Typography } from '../components/atoms/Typography';
+import { Button } from '../components/atoms/Button';
+
+const byOrder = <T extends { order?: number; name?: string }>(list: T[]) =>
+  [...list].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || String(a.name).localeCompare(String(b.name)));
+
+const iconBtn = 'w-11 min-w-11 h-11 p-0 shrink-0';
+
+/** One row of a list: the name (selects it) and the rename / move / delete controls, all 44px. */
+const ListRow: React.FC<{
+  label: string; meta?: React.ReactNode; selected?: boolean; onSelect?: () => void; first: boolean; last: boolean;
+  onRename: () => void; onMove: (dir: -1 | 1) => void; onDelete: () => void; children?: React.ReactNode;
+}> = ({ label, meta, selected, onSelect, first, last, onRename, onMove, onDelete, children }) => (
+  <Card variant="well" padding="sm" className={`flex flex-wrap items-center gap-1 ${selected ? '!border-[var(--color-primary)]' : ''}`}>
+    <Button variant="ghost" className="flex-1 min-w-0 !justify-start text-left" onClick={onSelect} aria-pressed={onSelect ? !!selected : undefined}>
+      <div className="min-w-0 flex flex-col">
+        <Typography component="span" className="truncate text-body font-semibold text-[var(--text-core)]">{label}</Typography>
+        {meta && <Typography component="span" className="text-meta text-[var(--text-subtle)] truncate">{meta}</Typography>}
+      </div>
+    </Button>
+    <div className="flex items-center gap-1 shrink-0">
+      {children}
+      <Button variant="ghost" className={iconBtn} aria-label={`Rename ${label}`} onClick={onRename}><Pencil size={16} /></Button>
+      <Button variant="ghost" className={iconBtn} aria-label={`Move ${label} up`} disabled={first} onClick={() => onMove(-1)}><ArrowUp size={16} /></Button>
+      <Button variant="ghost" className={iconBtn} aria-label={`Move ${label} down`} disabled={last} onClick={() => onMove(1)}><ArrowDown size={16} /></Button>
+      <Button variant="ghost" className={`${iconBtn} hover:!text-[var(--color-danger)]`} aria-label={`Delete ${label}`} onClick={onDelete}><Trash2 size={16} /></Button>
+    </div>
+  </Card>
+);
+
+const askName = async (title: string, current = '') => {
+  const v = await showPrompt(title, current || 'Name');
+  const name = (v ?? '').trim();
+  return name || null;
+};
+
+const Encounters: React.FC = () => {
+  const [params] = useSearchParams();
+  const campaignId = params.get('campaignId') || '';
+  const user = useAuthStore(s => s.user);
+  const { data: campaign, loading } = useFirebaseSync<Campaign>('campaigns', campaignId);
+  const isDM = !!(user && campaign && campaign.dm_id === user.uid);
+  const base = `campaigns/${campaignId || '___none___'}/regions`;
+  const { data: regionDocs } = useFirebaseCollection<EncounterRegion>(isDM ? base : `${base}/___skip___/locations`);
+  const regions = useMemo(() => (isDM ? byOrder(regionDocs) : []), [regionDocs, isDM]);
+  const [regionId, setRegionId] = useState('');
+  const region = regions.find(r => r.id === regionId) || regions[0];
+  const { data: locationDocs } = useFirebaseCollection<EncounterLocation>(region ? `${base}/${region.id}/locations` : `${base}/___skip___/locations`);
+  const locations = useMemo(() => (region ? byOrder(locationDocs) : []), [locationDocs, region]);
+  const [locationId, setLocationId] = useState('');
+  const location = locations.find(l => l.id === locationId) || locations[0];
+  const sections = location?.sections || [];
+
+  const fail = (what: string) => (err: unknown) => { console.error(what, err); showAlert(`Couldn’t ${what}. ${(err as Error)?.message || ''}`, 'Encounters'); };
+
+  // Regions
+  const addRegion = async () => {
+    const name = await askName('New region'); if (!name) return;
+    const id = await createRegion(campaignId, name, regions.length).catch(fail('create the region'));
+    if (id) setRegionId(id);
+  };
+  const removeRegion = async (r: EncounterRegion) => {
+    const locs = r.id === region?.id ? locations : null;
+    const what = locs ? `${locs.length} location${locs.length === 1 ? '' : 's'} (${locs.reduce((s, l) => s + (l.sections?.length || 0), 0)} sections)` : 'all its locations and sections';
+    if (!await showConfirm(`Delete region “${r.name}” and ${what}?`, { title: 'Delete region', isDangerous: true })) return;
+    await deleteRegion(campaignId, r.id).catch(fail('delete the region'));
+  };
+  // Locations
+  const addLocation = async () => {
+    if (!region) return;
+    const name = await askName('New location'); if (!name) return;
+    const id = await createLocation(campaignId, region.id, name, locations.length).catch(fail('create the location'));
+    if (id) setLocationId(id);
+  };
+  const removeLocation = async (l: EncounterLocation) => {
+    if (!region || !await showConfirm(`Delete location “${l.name}” and its ${locationSummary(l)}?`, { title: 'Delete location', isDangerous: true })) return;
+    await deleteLocation(campaignId, region.id, l.id).catch(fail('delete the location'));
+  };
+  // Sections live in the location doc
+  const writeSections = (next: EncounterSection[]) =>
+    region && location ? updateLocation(campaignId, region.id, location.id, { sections: next }).catch(fail('save the sections')) : Promise.resolve();
+  const addSection = async () => {
+    if (!location) return;
+    const name = await askName('New section'); if (!name) return;
+    const id = `s-${Date.now().toString(36)}`;
+    await writeSections([...sections, newSection(id, name, campaign as Record<string, unknown> | null)]);
+  };
+  const removeSection = async (s: EncounterSection) => {
+    const n = s.entries?.length || 0;
+    if (!await showConfirm(`Delete section “${s.name}” and its ${n} Pokémon entr${n === 1 ? 'y' : 'ies'}?`, { title: 'Delete section', isDangerous: true })) return;
+    await writeSections(sections.filter(x => x.id !== s.id));
+  };
+
+  if (!campaignId) return <main className="max-w-6xl mx-auto p-4"><Typography component="p">No campaign selected.</Typography></main>;
+  if (!loading && !isDM) {
+    return <main className="max-w-6xl mx-auto p-4"><Typography component="p" className="text-body text-[var(--text-subtle)]">Only this campaign’s DM can see its encounters.</Typography></main>;
+  }
+
+  return (
+    <main className="max-w-6xl mx-auto px-4 md:px-6 pt-6 pb-12 flex flex-col gap-4">
+      <PageHeader title="Encounters" description={`${campaign?.name || ''}: regions, locations and the sections the table rolls on.`} />
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card variant="panel" padding="md">
+          <SectionHeader title="Regions" count={regions.length} divider
+            actions={<Button variant="action" size="sm" onClick={addRegion}><Plus size={16} /> Region</Button>} />
+          <div className="flex flex-col gap-2">
+            {regions.map((r, i) => (
+              <ListRow key={r.id} label={r.name} selected={r.id === region?.id} onSelect={() => { setRegionId(r.id); setLocationId(''); }}
+                first={i === 0} last={i === regions.length - 1}
+                onRename={async () => { const n = await askName(`Rename ${r.name}`, r.name); if (n) updateRegion(campaignId, r.id, { name: n }).catch(fail('rename the region')); }}
+                onMove={(dir) => reorder(campaignId, moveInList(regions, i, dir).map(x => x.id)).catch(fail('reorder the regions'))}
+                onDelete={() => removeRegion(r)} />
+            ))}
+            {!regions.length && <Card variant="dashed" padding="md"><Typography component="p" className="text-body text-[var(--text-subtle)]">No regions yet. Add one (“Kanto”, or your own).</Typography></Card>}
+          </div>
+        </Card>
+
+        <Card variant="panel" padding="md">
+          <SectionHeader title={region ? `Locations in ${region.name}` : 'Locations'} count={locations.length} divider
+            actions={<Button variant="action" size="sm" onClick={addLocation} disabled={!region}><Plus size={16} /> Location</Button>} />
+          <div className="flex flex-col gap-2">
+            {locations.map((l, i) => (
+              <ListRow key={l.id} label={l.name} meta={locationSummary(l)} selected={l.id === location?.id} onSelect={() => setLocationId(l.id)}
+                first={i === 0} last={i === locations.length - 1}
+                onRename={async () => { const n = await askName(`Rename ${l.name}`, l.name); if (n && region) updateLocation(campaignId, region.id, l.id, { name: n }).catch(fail('rename the location')); }}
+                onMove={(dir) => region && reorder(campaignId, moveInList(locations, i, dir).map(x => x.id), region.id).catch(fail('reorder the locations'))}
+                onDelete={() => removeLocation(l)} />
+            ))}
+            {region && !locations.length && <Card variant="dashed" padding="md"><Typography component="p" className="text-body text-[var(--text-subtle)]">No locations yet: routes, towns, caves…</Typography></Card>}
+          </div>
+        </Card>
+
+        <Card variant="panel" padding="md">
+          <SectionHeader title={location ? `Sections of ${location.name}` : 'Sections'} count={sections.length} divider
+            actions={<Button variant="action" size="sm" onClick={addSection} disabled={!location}><Plus size={16} /> Section</Button>} />
+          <div className="flex flex-col gap-2">
+            {sections.map((s, i) => (
+              <ListRow key={s.id} label={s.name}
+                meta={<>{s.entries?.length || 0} Pokémon · {s.levels?.mode === 'relative' ? `party ${s.levels.min >= 0 ? '+' : ''}${s.levels.min}..${s.levels.max >= 0 ? '+' : ''}${s.levels.max}` : `Lv ${s.levels?.min}–${s.levels?.max}`}</>}
+                first={i === 0} last={i === sections.length - 1}
+                onRename={async () => { const n = await askName(`Rename ${s.name}`, s.name); if (n) writeSections(sections.map(x => (x.id === s.id ? { ...x, name: n } : x))); }}
+                onMove={(dir) => writeSections(moveInList(sections, i, dir))}
+                onDelete={() => removeSection(s)}
+              />
+            ))}
+            {location && !sections.length && <Card variant="dashed" padding="md"><Typography component="p" className="text-body text-[var(--text-subtle)]">No sections yet: tall grass, the pond, B2F…</Typography></Card>}
+          </div>
+        </Card>
+      </div>
+
+      <BulbapediaCredit className="mt-4" />
+    </main>
+  );
+};
+
+export default Encounters;
