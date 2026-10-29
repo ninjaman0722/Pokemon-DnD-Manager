@@ -111,7 +111,7 @@ const CampaignRoster: React.FC = () => {
     const expanded = open.has(line.id) || (!!query && line.species.length > 1);
     return (
       <li key={line.id} className="py-1">
-        <div className="flex items-center gap-2 min-h-11">
+        <div className="flex flex-wrap items-center gap-2 min-h-11">
           <Button
             variant="ghost" className="w-11 min-w-11 h-11 p-0 shrink-0" aria-expanded={expanded}
             aria-label={`${expanded ? 'Collapse' : 'Expand'} ${line.label}`}
@@ -124,13 +124,15 @@ const CampaignRoster: React.FC = () => {
             <Typography component="div" className="text-body font-semibold text-[var(--text-core)] truncate">{line.label}</Typography>
             <Typography component="div" className="text-meta tabular-nums text-[var(--text-subtle)]">{ids.length} {ids.length === 1 ? 'species' : 'species and forms'}</Typography>
           </div>
-          <Toggle side="team" name={line.label} state={allowedState(blacklist, ids, 'team')} onClick={() => flip(ids, 'team')} />
-          <Toggle side="wild" name={line.label} state={allowedState(blacklist, ids, 'wild')} onClick={() => flip(ids, 'wild')} />
+          <div className="flex gap-2 ml-auto max-sm:basis-full max-sm:justify-end">
+            <Toggle side="team" name={line.label} state={allowedState(blacklist, ids, 'team')} onClick={() => flip(ids, 'team')} />
+            <Toggle side="wild" name={line.label} state={allowedState(blacklist, ids, 'wild')} onClick={() => flip(ids, 'wild')} />
+          </div>
         </div>
         {expanded && (
           <ul className="ml-6 sm:ml-12 border-l border-[var(--border-subtle)] pl-2 sm:pl-3">
             {line.species.map(s => (
-              <li key={s.id} className="flex items-center gap-2 min-h-11 py-0.5">
+              <li key={s.id} className="flex flex-wrap items-center gap-2 min-h-11 py-0.5">
                 <SpeciesIcon s={s} />
                 <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <Typography component="span" className="text-body text-[var(--text-core)] truncate">{s.label}</Typography>
@@ -138,8 +140,10 @@ const CampaignRoster: React.FC = () => {
                   {(s.legendary || s.mythical) && <Tag>{s.mythical ? 'Mythical' : 'Legendary'}</Tag>}
                   {s.custom && <Tag>Homebrew</Tag>}
                 </div>
-                <Toggle side="team" name={s.label} state={allowedState(blacklist, [s.id], 'team')} onClick={() => flip([s.id], 'team')} />
-                <Toggle side="wild" name={s.label} state={allowedState(blacklist, [s.id], 'wild')} onClick={() => flip([s.id], 'wild')} />
+                <div className="flex gap-2 ml-auto max-sm:basis-full max-sm:justify-end">
+                  <Toggle side="team" name={s.label} state={allowedState(blacklist, [s.id], 'team')} onClick={() => flip([s.id], 'team')} />
+                  <Toggle side="wild" name={s.label} state={allowedState(blacklist, [s.id], 'wild')} onClick={() => flip([s.id], 'wild')} />
+                </div>
               </li>
             ))}
           </ul>

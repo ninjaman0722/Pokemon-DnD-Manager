@@ -92,8 +92,24 @@ percentages recompute.
 
 ## 6. Phases (each usable on its own)
 
-1. The roster screen, plus "Show hidden" in DM pickers.
-2. The habitat import script and `habitats.json`, with the hand-fix report.
+1. The roster screen, plus "Show hidden" in DM pickers. **DONE** (Oct 29, 2026): `/dm/roster?campaignId=` (`pages/CampaignRoster.tsx`,
+   lines from `utils/roster.ts` over `engine/data/speciesLines.json`, built by `scripts/build-species-lines.mjs`), from
+   Campaign Settings and after creating a campaign. Bulk = a scope (all / generation / regional dex / type) narrowed to
+   legendaries+mythicals or Megas+battle forms; a form takes its species' generation and dexes. "Show hidden" is in
+   `AddPokemonModal`, the only DM species picker (Trainer Manager add, Battle Setup wild/boss); banned rows are left out
+   rather than listed disabled. The homebrew Pokédex editor's clone/pre-evolution pickers ignore bans on purpose (they
+   reference a species, they don't put one in play). Players have no add picker; their Compendium Compare list and the
+   evolution wizard already leave banned species out. Note: a Team ban alone doesn't hide a species from the wild/boss
+   picker; only a Wild ban does.
+2. The habitat import script and `habitats.json`, with the hand-fix report. **DONE (2026-10-29).**
+   `scripts/build-habitats.mjs` → `src/engine/data/habitats.json` (111 KB; accessor `engine/habitats.ts habitatsOf`),
+   report `habitat-import-report.md`. 1117 entries (1025 species + 92 regional/other forms Bulbapedia lists apart):
+   1063 mapped cleanly, 42 took their pre-evolution's habitats (no rows of their own), 9 have habitats plus a few
+   unmapped rows, 3 have no habitat and are in the report (zarude, walking-wake, iron-leaves). Status: wild 970,
+   gift/story-only 102, unobtainable-in-wild 45. 11 unmapped place rows in total. Scarlet/Violet habitats come from 60
+   location pages' biome tables; Legends: Z-A (one city) counts only for species with no other rows. The UI credit line
+   is a phase 3 to-do (DATA_SOURCES.md). A cold-cache run made 51 Bulbapedia API requests (25 titles each, ≥1.1 s
+   apart) and took about a minute; re-runs read the cache.
 3. Regions → locations → sections, the filtered species list, weights, the % table, and "Encounter" into Battle Setup.
 4. Optional conditions.
 5. Importing a real region.
