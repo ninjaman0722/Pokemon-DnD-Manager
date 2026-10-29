@@ -177,7 +177,9 @@ const CampaignSchema = z.object({
     teamBlocked: z.boolean().default(false),
     wildBlocked: z.boolean().default(false)
   }))).optional(),
-  spawnRarities: z.record(z.string(), z.enum(['common', 'uncommon', 'rare', 'epic', 'legendary'])).optional(),
+  spawnRarities: z.record(z.string(), z.enum(['common', 'uncommon', 'rare', 'very_rare', 'epic', 'legendary'])).optional(),
+  /** Encounter table weight per rarity tier (utils/encounters.ts rarityWeightsOf; default 40/20/8/3/1) */
+  encounter_rarity_weights: z.record(z.string(), z.number()).optional(),
   biomeOverrides: z.record(z.string(), z.array(z.string())).optional(),
   itemEconomics: z.record(z.string(), z.object({ cost: z.number(), availability: z.enum(['purchasable', 'loot-only', 'unobtainable']) })).optional(),
   moveRestraints: z.record(z.string(), z.object({ restricted: z.boolean(), specialTraining: z.boolean() })).optional(),

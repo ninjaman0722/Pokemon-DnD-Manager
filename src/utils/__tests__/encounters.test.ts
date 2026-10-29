@@ -1,0 +1,133 @@
+import { describe, it, expect } from 'vitest';
+import {
+  DEFAULT_RARITY_WEIGHTS, rarityWeightsOf, normaliseRarity, rarityFromCatchRate, defaultRarityOf, campaignHabitatsOf,
+  habitatPool, refreshEntries, savedEntries, entryWeight, encounterTable, rangeLabel, rowForRoll, defaultSectionLevels,
+  suggestedLevels, locationSummary, moveInList, normaliseHabitats, wildCandidateIds,
+} from '../encounters';
+import { habitatsOf } from '../../engine/habitats';
+
+describe('encounters: rarity', () => {
+  it('weights default to 40/20/8/3/1 and the campaign overrides each (never negative)', () => {
+    expect(rarityWeightsOf(null)).toEqual(DEFAULT_RARITY_WEIGHTS);
+    expect(rarityWeightsOf({ encounter_rarity_weights: { common: 50, rare: -4, uncommon: 'x' } })).toEqual({ ...DEFAULT_RARITY_WEIGHTS, common: 50, rare: 0 });
+  });
+
+  it('reads the Compendium drawer spellings (Common, Epic) as tiers', () => {
+    expect(normaliseRarity('Common')).toBe('common');
+    expect(normaliseRarity('Epic')).toBe('very_rare');
+    expect(normaliseRarity('very rare')).toBe('very_rare');
+    expect(normaliseRarity('nope')).toBeUndefined();
+  });
+
+  it('derives the default from catch rate and legendary status (PokéAPI capture_rate in speciesLines.json)', () => {
+    expect(rarityFromCatchRate(255)).toBe('common');
+    expect(rarityFromCatchRate(90)).toBe('uncommon');
+    expect(rarityFromCatchRate(45)).toBe('rare');
+    expect(rarityFromCatchRate(3)).toBe('very_rare');
+    expect(rarityFromCatchRate(255, true)).toBe('legendary');
+    expect(defaultRarityOf('pidgey', null)).toBe('common'); // 255
+    expect(defaultRarityOf('bulbasaur', null)).toBe('rare'); // 45
+    expect(defaultRarityOf('beldum', null)).toBe('very_rare'); // 3
+    expect(defaultRarityOf('mewtwo', null)).toBe('legendary');
+    expect(defaultRarityOf('mew', null)).toBe('legendary'); // mythical
+    expect(defaultRarityOf('raichu-alola', null)).toBe(defaultRarityOf('raichu', null)); // a form takes its species'
+  });
+
+  it('spawnRarities overrides the derived default; homebrew uses its catch_rate', () => {
+    expect(defaultRarityOf('pidgey', { spawnRarities: { pidgey: 'Epic' } })).toBe('very_rare');
+    expect(defaultRarityOf('hb-x', null, [{ id: 'hb-x', catch_rate: 200 }])).toBe('common');
+    expect(defaultRarityOf('hb-y', null, [{ id: 'hb-y', base_species_id: 'mewtwo' }])).toBe('legendary');
+  });
+});
+
+describe('encounters: habitats and pools', () => {
+  it('biomeOverrides win, including the drawer\'s legacy biome names', () => {
+    expect(campaignHabitatsOf('pidgey', null)).toEqual(habitatsOf('pidgey'));
+    expect(campaignHabitatsOf('pidgey', { biomeOverrides: { pidgey: ['Water', 'cave'] } })).toEqual(['Lake/River', 'Ocean', 'Cave']);
+    expect(normaliseHabitats(['Urban', 'Snow', 'junk'])).toEqual(['Town/Urban', 'Polar/Snow']);
+  });
+
+  it('homebrew: own habitats, else its base species\', else a guess from its types', () => {
+    expect(campaignHabitatsOf('hb-a', null, [{ id: 'hb-a', habitats: ['Desert'] }])).toEqual(['Desert']);
+    expect(campaignHabitatsOf('hb-b', null, [{ id: 'hb-b', base_species_id: 'pidgey' }])).toEqual(habitatsOf('pidgey'));
+    expect(campaignHabitatsOf('hb-c', null, [{ id: 'hb-c', types: ['ice'] }])).toEqual(['Polar/Snow']);
+  });
+
+  it('the pool is every Wild-allowed species with a matching habitat, homebrew included, no Megas', () => {
+    const pool = habitatPool(['Grassland', 'Forest'], null, [{ id: 'hb-leaf', types: ['grass'] }]);
+    expect(pool).toContain('pidgey');
+    expect(pool).toContain('hb-leaf');
+    expect(pool).not.toContain('venusaur-mega');
+    expect(wildCandidateIds()).not.toContain('charizard-mega-x');
+    expect(habitatPool([], null)).toEqual([]);
+    const banned = habitatPool(['Grassland'], { blacklist: { pokemon: { pidgey: { teamBlocked: false, wildBlocked: true } } } });
+    expect(banned).not.toContain('pidgey');
+    const teamOnly = habitatPool(['Grassland'], { blacklist: { pokemon: { pidgey: { teamBlocked: true, wildBlocked: false } } } });
+    expect(teamOnly).toContain('pidgey');
+  });
+
+  it('refresh keeps overrides and hand-added entries, drops what left the pool, appends new species', () => {
+    const entries = [{ speciesId: 'a', weight: 5 }, { speciesId: 'b' }, { speciesId: 'z', outside: true }];
+    expect(refreshEntries(entries, ['a', 'c'])).toEqual([{ speciesId: 'a', weight: 5 }, { speciesId: 'z', outside: true }, { speciesId: 'c' }]);
+  });
+
+  it('save stores only ticked entries, with no undefined fields', () => {
+    expect(savedEntries([{ speciesId: 'a', weight: undefined }, { speciesId: 'b' }], new Set(['b']))).toEqual([{ speciesId: 'a' }]);
+  });
+});
+
+describe('encounters: the % table', () => {
+  it('an entry weighs its own weight, else its rarity override, else the species\' rarity', () => {
+    expect(entryWeight({ speciesId: 'pidgey', weight: 7 }, null)).toBe(7);
+    expect(entryWeight({ speciesId: 'pidgey', rarity: 'rare' }, null)).toBe(8);
+    expect(entryWeight({ speciesId: 'pidgey' }, null)).toBe(40);
+    expect(entryWeight({ speciesId: 'pidgey' }, { encounter_rarity_weights: { common: 10 } })).toBe(10);
+  });
+
+  it('percentages are whole, sum to 100, and map to consecutive d100 ranges', () => {
+    const rows = encounterTable([{ speciesId: 'a', weight: 40 }, { speciesId: 'b', weight: 20 }, { speciesId: 'c', weight: 8 }, { speciesId: 'd', weight: 3 }], null);
+    expect(rows.map(r => r.percent).reduce((s, p) => s + p, 0)).toBe(100);
+    expect(rows.map(r => r.percent)).toEqual([57, 28, 11, 4]); // 56.34 28.17 11.27 4.23: floors give 99, the largest remainder (.34) gets the last
+    expect(rows.map(rangeLabel)).toEqual(['01–57', '58–85', '86–96', '97–00']);
+    expect(rowForRoll(rows, 58)?.entry.speciesId).toBe('b');
+    expect(rowForRoll(rows, 0)?.entry.speciesId).toBe('d'); // 00 = 100
+  });
+
+  it('a tiny share still gets one face; weight 0 is left out', () => {
+    const rows = encounterTable([{ speciesId: 'a', weight: 1000 }, { speciesId: 'b', weight: 1 }, { speciesId: 'c', weight: 0 }], null);
+    expect(rows.map(r => [r.entry.speciesId, r.percent])).toEqual([['a', 99], ['b', 1]]);
+    expect(encounterTable([], null)).toEqual([]);
+  });
+
+  it('a single entry is 01–00', () => {
+    expect(rangeLabel(encounterTable([{ speciesId: 'a' }], null)[0])).toBe('01–00');
+  });
+});
+
+describe('encounters: levels', () => {
+  it('a section\'s level mode defaults from the levelling mode', () => {
+    expect(defaultSectionLevels({ levelling_mode: 'party_level' })).toEqual({ mode: 'relative', min: -5, max: -2 });
+    expect(defaultSectionLevels({ levelling_mode: 'xp' })).toEqual({ mode: 'fixed', min: 3, max: 6 });
+    expect(defaultSectionLevels(null).mode).toBe('fixed');
+  });
+
+  it('relative = party level plus the offsets; fixed = the range; the entry\'s range wins; clamped 1-100', () => {
+    const campaign = { levelling_mode: 'party_level', party_level: 20 };
+    expect(suggestedLevels({ levels: { mode: 'relative', min: -5, max: -2 } }, { speciesId: 'a' }, campaign)).toEqual({ min: 15, max: 18 });
+    expect(suggestedLevels({ levels: { mode: 'relative', min: -5, max: -2 } }, { speciesId: 'a', levelMin: 1, levelMax: 3 }, campaign)).toEqual({ min: 21, max: 23 });
+    expect(suggestedLevels({ levels: { mode: 'fixed', min: 3, max: 6 } }, undefined, campaign)).toEqual({ min: 3, max: 6 });
+    expect(suggestedLevels({ levels: { mode: 'relative', min: -30, max: 90 } }, undefined, campaign)).toEqual({ min: 1, max: 100 });
+  });
+});
+
+describe('encounters: lists', () => {
+  it('summarises a location for its delete confirm', () => {
+    expect(locationSummary({ sections: [{ id: 's', name: 'x', habitats: [], levels: { mode: 'fixed', min: 1, max: 2 }, entries: [{ speciesId: 'a' }] }] }))
+      .toBe('1 section and 1 Pokémon entry');
+  });
+
+  it('moves an item up or down, ignoring the ends', () => {
+    expect(moveInList(['a', 'b', 'c'], 1, -1)).toEqual(['b', 'a', 'c']);
+    expect(moveInList(['a', 'b'], 0, -1)).toEqual(['a', 'b']);
+  });
+});

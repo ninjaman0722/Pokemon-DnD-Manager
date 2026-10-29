@@ -1,4 +1,6 @@
 import { baseCatchDC } from '../../../utils/catchFormula';
+import { RARITIES, normaliseRarity } from '../../../utils/encounters';
+import { HABITATS } from '../../../engine/habitats';
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, ArrowLeftRight, Volume2, Heart, Sparkles } from 'lucide-react';
 import { Typography } from '../../atoms/Typography';
@@ -330,21 +332,17 @@ export const CompendiumDetailDrawer: React.FC<CompendiumDetailDrawerProps> = ({
                             <Select
                               native
                               aria-label="Spawn rarity"
-                              value={selectedEntity.rarity || selectedEntity.spawn_rarity || ''}
+                              value={normaliseRarity(selectedEntity.rarity || selectedEntity.spawn_rarity) || ''}
                               onChange={(e) => { if (onUpdateRarity) onUpdateRarity(entitySlug, e.target.value); }}
                             >
                               <option value="">Default Rarity</option>
-                              <option value="Common">Common</option>
-                              <option value="Uncommon">Uncommon</option>
-                              <option value="Rare">Rare</option>
-                              <option value="Epic">Epic</option>
-                              <option value="Legendary">Legendary</option>
+                              {RARITIES.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
                             </Select>
                           </div>
                           <div>
                             <Label className="mb-1">Biomes / habitats</Label>
                             <div className="grid grid-cols-2 gap-x-2">
-                              {['Grassland', 'Forest', 'Water', 'Mountain', 'Cave', 'Desert', 'Urban', 'Snow', 'Swamp'].map(biome => {
+                              {HABITATS.map(biome => {
                                 const activeBiomes: string[] = selectedEntity.habitat || [];
                                 const isChecked = activeBiomes.includes(biome);
                                 return (

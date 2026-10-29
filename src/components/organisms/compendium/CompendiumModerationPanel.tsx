@@ -1,4 +1,5 @@
 import { Trash, Unlock, X } from 'lucide-react';
+import { RARITIES, normaliseRarity } from '../../../utils/encounters';
 import { Typography } from '../../atoms/Typography';
 import { Button } from '../../atoms/Button';
 import { Tag } from '../../atoms/Tag';
@@ -55,7 +56,7 @@ export function CompendiumModerationPanel({ bannedList, campaignId, onClose, hom
                   <div className="flex flex-wrap gap-1.5 mt-1">
                     {item.teamBlocked && <Tag className="text-[var(--color-danger)]">Banned from teams</Tag>}
                     {item.wildBlocked && <Tag className="text-[var(--color-warning)]">Banned in the wild</Tag>}
-                    {item.rarityOverride && <Tag>{`Spawn rarity: ${item.rarityOverride}`}</Tag>}
+                    {item.rarityOverride && <Tag>{`Spawn rarity: ${RARITIES.find(r => r.id === normaliseRarity(item.rarityOverride))?.label ?? item.rarityOverride}`}</Tag>}
                     {item.type === 'itemEconomics' && <Tag>Economics override</Tag>}
                     {item.type === 'moveRestraint' && <Tag>Move restraint</Tag>}
                   </div>

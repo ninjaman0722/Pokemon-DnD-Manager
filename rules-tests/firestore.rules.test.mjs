@@ -310,3 +310,23 @@ test('levelling: only the DM raises a level or experience; the owner resolves a 
   // Another player can't touch it
   await assertFails(updateDoc(doc(db('bob'), 'pokemon_instances/p1'), { moveset: [] }));
 });
+
+test('encounters: only the campaign DM reads and writes regions, locations and sections', async () => {
+  const section = { id: 's1', name: 'Tall grass', habitats: ['Grassland'], levels: { mode: 'fixed', min: 3, max: 6 }, entries: [{ speciesId: 'pidgey' }] };
+  await assertSucceeds(setDoc(doc(db('dm'), 'campaigns/c1/regions/r1'), { name: 'Test Isles', order: 0 }));
+  await assertSucceeds(setDoc(doc(db('dm'), 'campaigns/c1/regions/r1/locations/l1'), { name: 'Route 1', order: 0, sections: [section] }));
+  await assertSucceeds(getDoc(doc(db('dm'), 'campaigns/c1/regions/r1/locations/l1')));
+  // Players (members) can't read the tables, nor write them
+  await assertFails(getDoc(doc(db('alice'), 'campaigns/c1/regions/r1')));
+  await assertFails(getDoc(doc(db('alice'), 'campaigns/c1/regions/r1/locations/l1')));
+  await assertFails(updateDoc(doc(db('alice'), 'campaigns/c1/regions/r1/locations/l1'), { sections: [] }));
+  await assertFails(setDoc(doc(db('alice'), 'campaigns/c1/regions/r2'), { name: 'Mine', order: 1 }));
+  // Another campaign's DM neither
+  await assertFails(getDoc(doc(db('mallory'), 'campaigns/c1/regions/r1')));
+  await assertFails(deleteDoc(doc(db('mallory'), 'campaigns/c1/regions/r1/locations/l1')));
+  // Other subcollections stay readable to members (shops)
+  await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'campaigns/c1/shops/x'), { name: 'Mart' }));
+  await assertSucceeds(getDoc(doc(db('alice'), 'campaigns/c1/shops/x')));
+  await assertSucceeds(deleteDoc(doc(db('dm'), 'campaigns/c1/regions/r1/locations/l1')));
+  await assertSucceeds(deleteDoc(doc(db('dm'), 'campaigns/c1/regions/r1')));
+});

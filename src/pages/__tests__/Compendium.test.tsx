@@ -1235,7 +1235,7 @@ describe('Compendium E2E Suite', () => {
       const drawer = screen.getByText('DM overrides').closest('.relative') as HTMLElement;
       const select = within(drawer).getByRole('combobox');
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      fireEvent.change(select, { target: { value: 'Epic' } });
+      fireEvent.change(select, { target: { value: 'very_rare' } });
       
       await waitFor(() => {
         expect(consoleSpy).toHaveBeenCalledWith("Failed to update spawn rarity", expect.any(Error));
@@ -1481,10 +1481,10 @@ describe('Compendium E2E Suite', () => {
 
       const drawer = screen.getByText('DM overrides').closest('.relative') as HTMLElement;
       const raritySelect = within(drawer).getByRole('combobox');
-      fireEvent.change(raritySelect, { target: { value: 'Legendary' } });
+      fireEvent.change(raritySelect, { target: { value: 'legendary' } });
 
       await waitFor(() => {
-        expect((raritySelect as HTMLSelectElement).value).toBe('Legendary');
+        expect((raritySelect as HTMLSelectElement).value).toBe('legendary');
       });
 
       const closeBtn = screen.getByRole('button', { name: /Close Viewer/i });

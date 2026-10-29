@@ -20,6 +20,8 @@ import { BagMoneySettings } from '../components/organisms/BagMoneySettings';
 import { LevellingSettings } from '../components/organisms/LevellingSettings';
 import { levellingOf, type LevellingSettings as LevellingValue } from '../utils/levelling';
 import { bagSettingsOf, type BagSettings } from '../utils/bagMoney';
+import { RarityWeightsSettings } from '../components/organisms/RarityWeightsSettings';
+import { rarityWeightsOf, type Rarity } from '../utils/encounters';
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
@@ -37,6 +39,7 @@ const Home: React.FC = () => {
   const [settingsPlayersEditScores, setSettingsPlayersEditScores] = useState(true);
   const [settingsBag, setSettingsBag] = useState<BagSettings>(bagSettingsOf(null));
   const [settingsLevelling, setSettingsLevelling] = useState<LevellingValue>(levellingOf(null));
+  const [settingsWeights, setSettingsWeights] = useState<Record<Rarity, number>>(rarityWeightsOf(null));
 
   // Fetch all campaigns
   const { data: allCampaigns, loading } = useFirebaseCollection<Campaign>('campaigns');
@@ -89,7 +92,8 @@ const Home: React.FC = () => {
         ability_score_method: settingsAbilityMethod,
         players_edit_ability_scores: settingsPlayersEditScores,
         ...settingsBag,
-        ...settingsLevelling
+        ...settingsLevelling,
+        encounter_rarity_weights: settingsWeights
       } as Partial<Campaign>);
       setSelectedSettingsCampaign(null);
     }
@@ -204,6 +208,7 @@ const Home: React.FC = () => {
                       setSettingsPlayersEditScores(playersMayEditAbilityScores(campaign));
                       setSettingsBag(bagSettingsOf(campaign as unknown as Record<string, unknown>));
                       setSettingsLevelling(levellingOf(campaign as unknown as Record<string, unknown>));
+                      setSettingsWeights(rarityWeightsOf(campaign as unknown as Record<string, unknown>));
                     }}
                     title="Campaign Settings"
                     aria-label={`Settings for ${campaign.name}`}
@@ -354,6 +359,11 @@ const Home: React.FC = () => {
               <Button variant="action" fullWidth onClick={() => navigate(`/dm/roster?campaignId=${selectedSettingsCampaign.id}`)}>
                 <Database size={16} /> Campaign Pokémon: Team and Wild bans
               </Button>
+            </div>
+
+            <div>
+              <Typography variant="label" className="mb-1 block">Encounter rarity weights</Typography>
+              <RarityWeightsSettings value={settingsWeights} onChange={setSettingsWeights} />
             </div>
 
             <div className="border-t border-[var(--border-subtle)] pt-4 flex flex-col gap-3">
