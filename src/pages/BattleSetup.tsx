@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Swords } from 'lucide-react';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
 import { createSession, updateSession, updatePokemon } from '../firebase/db';
@@ -14,6 +14,9 @@ import { Typography } from '../components/atoms/Typography';
 import { Button } from '../components/atoms/Button';
 import { PageHeader } from '../components/molecules/PageHeader';
 import { launchResetUpdates, setupFieldEffects } from '../engine/battleSetup';
+import { createWildPokemon } from '../utils/wildPokemon';
+import { isPlayerTrainer } from '../utils/trainerRole';
+import type { WildPick } from '../utils/encounters';
 
 const STEPS = ['Trainers & Field', 'Player Roster', 'Opponent Roster', 'Review'];
 // Sentence case for display (SYSTEM.md §4): "Player roster".
@@ -22,6 +25,9 @@ const displayStep = (step: string) => step.charAt(0) + step.slice(1).toLowerCase
 const BattleSetup: React.FC = () => {
   const { roomId } = useParams<{ roomId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  // From the Encounters page's 'Start battle' (DESIGN.md §4): a wild battle with that opponent already added
+  const wildPick = (location?.state as { wildOpponent?: WildPick } | null)?.wildOpponent;
   const [currentStep, setCurrentStep] = useState(0);
   const user = useAuthStore((state) => state.user);
 
@@ -55,6 +61,24 @@ const BattleSetup: React.FC = () => {
   const campaignFilter = { field: 'campaign_id', operator: '==', value: roomId || '___none___' };
   const { data: trainers } = useFirebaseCollection<Trainer>('trainers', undefined, campaignFilter);
   const { data: pokemonInstances } = useFirebaseCollection<PokemonInstance>('pokemon_instances', undefined, campaignFilter);
+
+  // The encounter's wild opponent goes through the same builder as 'Add wild opponent' (utils/wildPokemon.ts)
+  const prefilled = React.useRef(false);
+  React.useEffect(() => {
+    if (!wildPick || prefilled.current || !roomId) return;
+    prefilled.current = true;
+    setBattleType('WILD');
+    createWildPokemon(wildPick.speciesId, wildPick.level, roomId, wildPick.shiny)
+      .then(p => setCustomOpponents(prev => [...prev, p]))
+      .catch(e => console.error('Failed to build the wild opponent', e));
+  }, [wildPick, roomId]);
+  // ...and the party's trainers start selected
+  const partyPicked = React.useRef(false);
+  React.useEffect(() => {
+    if (!wildPick || partyPicked.current || !trainers.length) return;
+    partyPicked.current = true;
+    setPlayerTrainerIds(trainers.filter(t => isPlayerTrainer(t as any)).map(t => t.id));
+  }, [wildPick, trainers]);
 
   // Helper function to distribute starting active slots round-robin across selected trainers in party order
   const autoSelectRosters = () => {

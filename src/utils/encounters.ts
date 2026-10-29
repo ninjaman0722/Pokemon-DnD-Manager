@@ -47,6 +47,8 @@ export interface EncounterSection {
 }
 export interface EncounterLocation { id: string; name: string; order: number; sections: EncounterSection[] }
 export interface EncounterRegion { id: string; name: string; order: number }
+/** What 'Start battle' hands Battle Setup (router state `wildOpponent`). */
+export interface WildPick { speciesId: string; level: number; shiny: boolean }
 
 type Campaign = Record<string, any> | null | undefined;
 /** A homebrew species doc, as far as encounters read it. */
@@ -273,4 +275,9 @@ export function moveInList<T>(list: T[], index: number, dir: -1 | 1): T[] {
 /** A new section with the campaign's default levels. */
 export function newSection(id: string, name: string, campaign: Campaign): EncounterSection {
   return { id, name, habitats: [], levels: defaultSectionLevels(campaign), entries: [] };
+}
+
+/** Start battle marks the species discovered for the party, as battles do (utils/discovery.ts): each player trainer. */
+export function encounterDiscoveryWrites(trainers: { id: string; user_id?: string; discovered?: Record<string, boolean> }[], speciesId: string) {
+  return trainers.filter(t => t.user_id && !t.discovered?.[speciesId]).map(t => ({ id: t.id, update: { [`discovered.${speciesId}`]: true as const } }));
 }

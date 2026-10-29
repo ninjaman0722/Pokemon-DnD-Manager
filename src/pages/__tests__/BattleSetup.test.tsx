@@ -7,6 +7,7 @@ const mockNavigate = vi.fn();
 vi.mock('react-router-dom', () => ({
   useParams: vi.fn(() => ({ roomId: 'room123' })),
   useNavigate: vi.fn(() => mockNavigate),
+  useLocation: vi.fn(() => ({ pathname: '/dm/setup/room123', state: null })),
 }));
 
 // Mock Auth Store

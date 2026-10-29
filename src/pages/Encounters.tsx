@@ -1,9 +1,9 @@
 // Encounters (DOCS/encounters/DESIGN.md §3-4): the DM's regions → locations → sections, each section a habitat-
 // filtered table of species. Route: /dm/encounters?campaignId=…. DM only (firestore.rules); the app never rolls.
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
-import type { Campaign } from '../schema';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowDown, ArrowUp, Dices, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import type { Campaign, Trainer } from '../schema';
 import { useFirebaseSync } from '../hooks/useFirebaseSync';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
 import { useAuthStore } from '../store/zustand/useAuthStore';
@@ -11,8 +11,9 @@ import { showAlert, showConfirm, showPrompt } from '../store/zustand/useDialogSt
 import {
   createLocation, createRegion, deleteLocation, deleteRegion, reorder, updateLocation, updateRegion,
 } from '../firebase/encounters';
-import { locationSummary, moveInList, newSection, type EncounterCustomDoc, type EncounterLocation, type EncounterRegion, type EncounterSection } from '../utils/encounters';
-import { getCustomList } from '../firebase/db';
+import { encounterDiscoveryWrites, locationSummary, moveInList, newSection, type WildPick, type EncounterCustomDoc, type EncounterLocation, type EncounterRegion, type EncounterSection } from '../utils/encounters';
+import { getCustomList, updateTrainer } from '../firebase/db';
+import { EncounterRunner } from '../components/organisms/encounters/EncounterRunner';
 import { SectionEditor } from '../components/organisms/encounters/SectionEditor';
 import { PageHeader, SectionHeader } from '../components/molecules/PageHeader';
 import { BulbapediaCredit } from '../components/molecules/BulbapediaCredit';
@@ -70,6 +71,16 @@ const Encounters: React.FC = () => {
   const location = locations.find(l => l.id === locationId) || locations[0];
   const sections = location?.sections || [];
   const [editing, setEditing] = useState<string | null>(null);
+  const [running, setRunning] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const { data: trainers } = useFirebaseCollection<Trainer>('trainers', undefined, { field: 'campaign_id', operator: '==', value: campaignId || '___none___' });
+  // Start battle: the party has now seen it (as battles record it), then Battle Setup with the wild opponent added
+  const startBattle = async (pick: WildPick) => {
+    for (const { id, update } of encounterDiscoveryWrites(trainers as any[], pick.speciesId)) {
+      await updateTrainer(id, update as any).catch(err => console.error('Failed to record the discovery', err));
+    }
+    navigate(`/dm/setup/${campaignId}`, { state: { wildOpponent: pick } });
+  };
   const [customDocs, setCustomDocs] = useState<EncounterCustomDoc[]>([]);
   useEffect(() => {
     if (campaignId) getCustomList(campaignId, 'pokemon').then(l => setCustomDocs((l || []) as EncounterCustomDoc[])).catch(() => setCustomDocs([]));
@@ -122,6 +133,7 @@ const Encounters: React.FC = () => {
   }
 
   const editingSection = sections.find(s => s.id === editing);
+  const runningSection = sections.find(s => s.id === running);
 
   return (
     <main className="max-w-6xl mx-auto px-4 md:px-6 pt-6 pb-12 flex flex-col gap-4">
@@ -171,6 +183,7 @@ const Encounters: React.FC = () => {
                 onDelete={() => removeSection(s)}
               >
                 <Button variant="ghost" className={iconBtn} aria-label={`Edit ${s.name}`} onClick={() => setEditing(s.id)}><SlidersHorizontal size={16} /></Button>
+                <Button variant="action" size="sm" aria-label={`Encounter in ${s.name}`} onClick={() => setRunning(s.id)} disabled={!s.entries?.length}><Dices size={16} /> Encounter</Button>
               </ListRow>
             ))}
             {location && !sections.length && <Card variant="dashed" padding="md"><Typography component="p" className="text-body text-[var(--text-subtle)]">No sections yet: tall grass, the pond, B2F…</Typography></Card>}
@@ -183,6 +196,10 @@ const Encounters: React.FC = () => {
       {editingSection && (
         <SectionEditor key={editingSection.id} section={editingSection} campaign={campaign as Record<string, unknown> | null} customDocs={customDocs}
           onSave={(next) => writeSections(sections.map(x => (x.id === next.id ? next : x)))} onClose={() => setEditing(null)} />
+      )}
+      {runningSection && (
+        <EncounterRunner key={runningSection.id} section={runningSection} campaign={campaign as Record<string, unknown> | null} customDocs={customDocs}
+          onStart={startBattle} onClose={() => setRunning(null)} />
       )}
     </main>
   );

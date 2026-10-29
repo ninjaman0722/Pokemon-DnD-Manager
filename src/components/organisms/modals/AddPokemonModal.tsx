@@ -1,4 +1,5 @@
 import { wildMoveset } from '../../../utils/levelUp';
+import { rollAbility, rollGender, rollNature } from '../../../utils/wildPokemon';
 import { defaultNewLevel } from '../../../utils/levelling';
 import { banOf } from '../../../utils/policy';
 import React, { useState, useEffect } from 'react';
@@ -199,18 +200,16 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
 
     const finalPokemon = { ...stagedPokemon };
 
-    // Roll Nature
+    // Roll Nature (utils/wildPokemon.ts: the same choices an encounter's wild Pokémon gets)
     if (natureMode === 'Random') {
-      finalPokemon.nature = naturesList[Math.floor(Math.random() * naturesList.length)] || 'Hardy';
+      finalPokemon.nature = rollNature(naturesList);
     } else {
       finalPokemon.nature = natureMode;
     }
 
     // Roll Ability
     if (abilityMode === 'Random') {
-      const standardAbilities = finalPokemon.available_abilities.filter((a: any) => !a.is_hidden);
-      const chosen = standardAbilities[Math.floor(Math.random() * standardAbilities.length)];
-      finalPokemon.ability_id = chosen ? chosen.name : (finalPokemon.available_abilities[0]?.name || '');
+      finalPokemon.ability_id = rollAbility(finalPokemon.available_abilities);
     } else {
       finalPokemon.ability_id = abilityMode;
     }
@@ -219,9 +218,7 @@ const AddPokemonModal: React.FC<AddPokemonModalProps> = ({
 
     // Roll Gender
     if (genderMode === 'Random') {
-      const femaleChance = meta?.gender_rate !== undefined ? (meta.gender_rate / 8) * 100 : 50;
-      const isFemale = (Math.random() * 100) < femaleChance;
-      finalPokemon.gender = isFemale ? 'Female' : 'Male';
+      finalPokemon.gender = rollGender(meta?.gender_rate) === 'Female' ? 'Female' : 'Male';
     } else {
       finalPokemon.gender = genderMode as any;
     }

@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Encounters from '../Encounters';
 import { useDialogStore } from '../../store/zustand/useDialogStore';
@@ -8,6 +8,7 @@ const mockCampaign: any = { id: 'c1', dm_id: 'dm1', name: 'Kanto run' };
 const mockUser = { uid: 'dm1' };
 let regions: any[] = [];
 let locations: any[] = [];
+const trainers = [{ id: 'tAsh', user_id: 'alice', categoryId: 'default' }, { id: 'tNpc', categoryId: 'rivals' }, { id: 'tSeen', user_id: 'bob', discovered: { pidgey: true } }];
 const { calls, fns } = vi.hoisted(() => {
   const calls: any[] = [];
   const rec = (name: string) => async (...args: any[]) => { calls.push([name, ...args]); return `${name}-id`; };
@@ -20,15 +21,19 @@ const { calls, fns } = vi.hoisted(() => {
 
 vi.mock('../../hooks/useFirebaseSync', () => ({ useFirebaseSync: () => ({ data: mockCampaign, loading: false }) }));
 vi.mock('../../hooks/useFirebaseCollection', () => ({
-  useFirebaseCollection: (path: string) => ({ data: path.includes('___skip___') ? [] : path.endsWith('/locations') ? locations : regions, loading: false }),
+  useFirebaseCollection: (path: string) => ({ data: path === 'trainers' ? trainers : path.includes('___skip___') ? [] : path.endsWith('/locations') ? locations : regions, loading: false }),
 }));
 vi.mock('../../store/zustand/useAuthStore', () => ({ useAuthStore: (sel: any) => sel({ user: mockUser }) }));
 vi.mock('../../firebase/encounters', () => fns);
-vi.mock('../../firebase/db', () => ({ getCustomList: vi.fn(async () => []), updateTrainer: vi.fn() }));
+vi.mock('../../firebase/db', () => ({ getCustomList: vi.fn(async () => []), updateTrainer: (...args: any[]) => { calls.push(['updateTrainer', ...args]); return Promise.resolve(); } }));
 
+const SetupProbe = () => <div data-testid="setup">{JSON.stringify(useLocation().state)}</div>;
 const renderPage = () => render(
   <MemoryRouter initialEntries={['/dm/encounters?campaignId=c1']}>
-    <Routes><Route path="/dm/encounters" element={<Encounters />} /></Routes>
+    <Routes>
+      <Route path="/dm/encounters" element={<Encounters />} />
+      <Route path="/dm/setup/:roomId" element={<SetupProbe />} />
+    </Routes>
   </MemoryRouter>,
 );
 const answer = async (value: unknown) => {
@@ -118,6 +123,21 @@ describe('Encounters page', () => {
     const sections = calls.find(c => c[0] === 'updateLocation')[4].sections;
     expect(sections[0].entries).toEqual([{ speciesId: 'pidgey' }]);
     expect(sections[1].name).toBe('Pond');
+  });
+
+  it('Encounter → pick the rolled row → Start battle: the party discovers it and Battle Setup gets the wild opponent', async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Encounter in Tall grass' }));
+    expect(screen.getByTestId('encounter-table')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('row', { name: /Pidgey/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Start battle/ }));
+    expect(await screen.findByTestId('setup')).toHaveTextContent('{"wildOpponent":{"speciesId":"pidgey","level":3,"shiny":false}}');
+    expect(calls.filter(c => c[0] === 'updateTrainer')).toEqual([['updateTrainer', 'tAsh', { 'discovered.pidgey': true }]]);
+  });
+
+  it('a section with no entries has no Encounter', () => {
+    renderPage();
+    expect(screen.getByRole('button', { name: 'Encounter in Pond' })).toBeDisabled();
   });
 
   it('is DM only', () => {
