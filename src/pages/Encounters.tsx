@@ -1,8 +1,8 @@
 // Encounters (DOCS/encounters/DESIGN.md §3-4): the DM's regions → locations → sections, each section a habitat-
 // filtered table of species. Route: /dm/encounters?campaignId=…. DM only (firestore.rules); the app never rolls.
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import type { Campaign } from '../schema';
 import { useFirebaseSync } from '../hooks/useFirebaseSync';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
@@ -11,7 +11,9 @@ import { showAlert, showConfirm, showPrompt } from '../store/zustand/useDialogSt
 import {
   createLocation, createRegion, deleteLocation, deleteRegion, reorder, updateLocation, updateRegion,
 } from '../firebase/encounters';
-import { locationSummary, moveInList, newSection, type EncounterLocation, type EncounterRegion, type EncounterSection } from '../utils/encounters';
+import { locationSummary, moveInList, newSection, type EncounterCustomDoc, type EncounterLocation, type EncounterRegion, type EncounterSection } from '../utils/encounters';
+import { getCustomList } from '../firebase/db';
+import { SectionEditor } from '../components/organisms/encounters/SectionEditor';
 import { PageHeader, SectionHeader } from '../components/molecules/PageHeader';
 import { BulbapediaCredit } from '../components/molecules/BulbapediaCredit';
 import { Card } from '../components/atoms/Card';
@@ -67,6 +69,11 @@ const Encounters: React.FC = () => {
   const [locationId, setLocationId] = useState('');
   const location = locations.find(l => l.id === locationId) || locations[0];
   const sections = location?.sections || [];
+  const [editing, setEditing] = useState<string | null>(null);
+  const [customDocs, setCustomDocs] = useState<EncounterCustomDoc[]>([]);
+  useEffect(() => {
+    if (campaignId) getCustomList(campaignId, 'pokemon').then(l => setCustomDocs((l || []) as EncounterCustomDoc[])).catch(() => setCustomDocs([]));
+  }, [campaignId]);
 
   const fail = (what: string) => (err: unknown) => { console.error(what, err); showAlert(`Couldn’t ${what}. ${(err as Error)?.message || ''}`, 'Encounters'); };
 
@@ -101,6 +108,7 @@ const Encounters: React.FC = () => {
     const name = await askName('New section'); if (!name) return;
     const id = `s-${Date.now().toString(36)}`;
     await writeSections([...sections, newSection(id, name, campaign as Record<string, unknown> | null)]);
+    setEditing(id);
   };
   const removeSection = async (s: EncounterSection) => {
     const n = s.entries?.length || 0;
@@ -112,6 +120,8 @@ const Encounters: React.FC = () => {
   if (!loading && !isDM) {
     return <main className="max-w-6xl mx-auto p-4"><Typography component="p" className="text-body text-[var(--text-subtle)]">Only this campaign’s DM can see its encounters.</Typography></main>;
   }
+
+  const editingSection = sections.find(s => s.id === editing);
 
   return (
     <main className="max-w-6xl mx-auto px-4 md:px-6 pt-6 pb-12 flex flex-col gap-4">
@@ -159,7 +169,9 @@ const Encounters: React.FC = () => {
                 onRename={async () => { const n = await askName(`Rename ${s.name}`, s.name); if (n) writeSections(sections.map(x => (x.id === s.id ? { ...x, name: n } : x))); }}
                 onMove={(dir) => writeSections(moveInList(sections, i, dir))}
                 onDelete={() => removeSection(s)}
-              />
+              >
+                <Button variant="ghost" className={iconBtn} aria-label={`Edit ${s.name}`} onClick={() => setEditing(s.id)}><SlidersHorizontal size={16} /></Button>
+              </ListRow>
             ))}
             {location && !sections.length && <Card variant="dashed" padding="md"><Typography component="p" className="text-body text-[var(--text-subtle)]">No sections yet: tall grass, the pond, B2F…</Typography></Card>}
           </div>
@@ -167,6 +179,11 @@ const Encounters: React.FC = () => {
       </div>
 
       <BulbapediaCredit className="mt-4" />
+
+      {editingSection && (
+        <SectionEditor key={editingSection.id} section={editingSection} campaign={campaign as Record<string, unknown> | null} customDocs={customDocs}
+          onSave={(next) => writeSections(sections.map(x => (x.id === next.id ? next : x)))} onClose={() => setEditing(null)} />
+      )}
     </main>
   );
 };

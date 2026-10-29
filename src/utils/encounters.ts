@@ -50,9 +50,13 @@ export interface EncounterRegion { id: string; name: string; order: number }
 
 type Campaign = Record<string, any> | null | undefined;
 /** A homebrew species doc, as far as encounters read it. */
-export interface EncounterCustomDoc { id: string; name?: string; types?: string[]; catch_rate?: number; base_species_id?: string | null; habitats?: string[]; is_legendary?: boolean }
+export interface EncounterCustomDoc { id: string; name?: string; sprite_url?: string; types?: string[]; catch_rate?: number; base_species_id?: string | null; habitats?: string[]; is_legendary?: boolean }
 
-export const METHODS = ['Walk', 'Surf', 'Fish', 'Headbutt', 'Rock Smash', 'Overworld'];
+/** How a section is met (optional, a label for the DM). */
+export const METHODS: { id: string; label: string }[] = [
+  { id: 'walk', label: 'Walking (grass, cave floor)' }, { id: 'surf', label: 'Surfing' }, { id: 'fish', label: 'Fishing' },
+  { id: 'headbutt', label: 'Headbutt' }, { id: 'rock-smash', label: 'Rock Smash' }, { id: 'overworld', label: 'Overworld' },
+];
 
 const num = (v: unknown, fallback: number) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
 
@@ -141,6 +145,15 @@ export function campaignHabitatsOf(speciesId: string, campaign: Campaign, custom
   if (doc?.habitats?.length) return normaliseHabitats(doc.habitats);
   if (doc?.base_species_id) { const h = habitatsOf(doc.base_species_id); if (h.length) return h; }
   return [...new Set((doc?.types || []).flatMap(t => TYPE_GUESS[String(t).toLowerCase()] || []))];
+}
+
+const POKEMON_NUMBER = new Map(ROWS.map(([slug, pid]) => [slug, pid]));
+/** The classic front sprite of a species (PokéAPI front_default by pokemon number; homebrew: its own or its base's). */
+export function spriteUrlOf(speciesId: string, customDocs: (EncounterCustomDoc & { sprite_url?: string })[] = []): string | undefined {
+  const doc = isHomebrewId(speciesId) ? customDocs.find(d => d.id === speciesId) : undefined;
+  if (doc?.sprite_url) return doc.sprite_url;
+  const pid = POKEMON_NUMBER.get(doc?.base_species_id || speciesId);
+  return pid ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${pid}.png` : undefined;
 }
 
 /** Every species a wild encounter can be: official species and forms (no Megas or other battle-only forms) plus homebrew. */
