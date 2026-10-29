@@ -1,4 +1,4 @@
-# Encounters: design (DRAFT, awaiting Kendon's sign-off; nothing is built)
+# Encounters: design (SIGNED OFF by Kendon, 2026-10-28)
 
 The decisions it rests on are TARGET.md Decisions 20–24 and DATA_SOURCES.md "Exception: encounter locations and habitats
 come from Bulbapedia".
@@ -98,14 +98,17 @@ percentages recompute.
 4. Optional conditions.
 5. Importing a real region.
 6. Templates.
+7. A player area map: "Pokémon found here" for locations the party has visited, behind a campaign toggle (default off). A Pokémon caught or seen in a section counts as seen there.
 
-## 7. Open points for Kendon
+## 7. Kendon's answers (2026-10-28)
 
 1. Is the habitat list in §2 right? Add or remove any?
+   looks ok
 2. Are the rarity weights (40 / 20 / 8 / 3 / 1) a sensible default?
-3. Should a section allow evolved forms only above a level? (In the games, evolved Pokémon show up on later routes; here
-   the DM would just add them.) I'd skip it.
-4. Should players ever see the encounter tables, e.g. a "Pokémon found here" list for areas they've visited, like the
-   in-game Pokédex area map? Default: no, DM only.
-5. Should catching anything from a section count it as "seen" in that location for a future player-side area map? Only
-   if 4 is yes.
+   makes sense
+3. Should a section allow evolved forms only above a level? (In the games, evolved Pokémon show up on later routes; here the DM would just add them.) I'd skip it.
+   yeah skip
+4. Should players ever see the encounter tables, e.g. a "Pokémon found here" list for areas they've visited, like the in-game Pokédex area map? Default: no, DM only.
+   have a toggle
+5. Should catching anything from a section count it as "seen" in that location for a future player-side area map? Only if 4 is yes.
+   sure
