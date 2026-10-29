@@ -97,8 +97,8 @@ percentages recompute.
 - [x] 2. Encounters page `/dm/encounters?campaignId=` with create / rename / reorder / delete at every level, DM nav tab (cc4f5c7)
 - [x] 3. Section editor (habitats → species list, untick, outside search, overrides, Refresh from habitats) (ac9a13f)
 - [x] 4. Running an encounter (% table, d100 ranges, pick / Pick another, level + Shiny, Start battle, discovery) (1f94a83)
-- [x] 5. Bulbapedia credit (Settings > Credits, Encounters footer)
-- [ ] 6. Phase 3 marked done
+- [x] 5. Bulbapedia credit (Settings > Credits, Encounters footer) (a0d9eb8)
+- [x] 6. Live check against the rules emulator, phone/desktop fixes, phase 3 marked done
 
 1. The roster screen, plus "Show hidden" in DM pickers. **DONE** (Oct 29, 2026): `/dm/roster?campaignId=` (`pages/CampaignRoster.tsx`,
    lines from `utils/roster.ts` over `engine/data/speciesLines.json`, built by `scripts/build-species-lines.mjs`), from
@@ -119,6 +119,26 @@ percentages recompute.
    is a phase 3 to-do (DATA_SOURCES.md). A cold-cache run made 51 Bulbapedia API requests (25 titles each, ≥1.1 s
    apart) and took about a minute; re-runs read the cache.
 3. Regions → locations → sections, the filtered species list, weights, the % table, and "Encounter" into Battle Setup.
+   **DONE (2026-10-29).** `/dm/encounters?campaignId=` (`pages/Encounters.tsx`, DM nav tab "Encounters"). Storage:
+   `campaigns/{id}/regions/{rid}` {name, order} and `regions/{rid}/locations/{lid}` {name, order, sections[]}, sections
+   inline (`firebase/encounters.ts`); firestore.rules: DM only, reads included (the generic campaign-subcollection read
+   rule skips `regions`). Model and maths in `utils/encounters.ts`: rarity weights (Campaign Settings > Encounter rarity
+   weights, `encounter_rarity_weights`), default rarity from PokéAPI `capture_rate` (now in `speciesLines.json`, 6th field)
+   + legendary/mythical, `spawnRarities` overrides (old 'Epic' = very rare); habitats = `biomeOverrides` (old names
+   Water/Urban/Snow mapped), else `habitatsOf`, homebrew = own, base's, or a type guess; Megas and other battle-only forms
+   are never in a pool. Section editor (`organisms/encounters/SectionEditor`): habitats fill the list, untick, filter,
+   tick/untick all, add from outside (Show hidden), rarity / custom weight / own level range per entry, Refresh from
+   habitats; saves only the ticked entries. Encounter (`organisms/encounters/EncounterRunner`): d100 table, most likely
+   first, whole percentages that sum to 100 (largest remainder; every entry gets a face while there are faces), type the
+   roll or click the row, Pick another; level chips from the section (relative = party level + offsets), Shiny off;
+   Start battle writes `trainers.<id>.discovered.<species>` for linked players and opens Battle Setup with router state
+   `wildOpponent`, built by `utils/wildPokemon.ts createWildPokemon` (the Add wild opponent choices, shared with
+   AddPokemonModal), party trainers preselected. Credit: `molecules/BulbapediaCredit` (Settings > Credits, page footer,
+   editor, table). Screens: `DOCS/design/screens/rollout/encounters/`.
+   **For Kendon:** Bulbapedia gives most species several habitats, so pools are big: Grassland alone is 641 species,
+   Grassland + Forest 744 (no bans). A d100 can only land on 100 rows; the editor and the table say so, and the DM
+   narrows it with Untick all + filter, or with Wild bans in Campaign Pokémon. A "limit this section to a regional
+   Pokédex / generation" filter would make big habitats usable in one click (not built; ask).
 4. Optional conditions.
 5. Importing a real region.
 6. Templates.
