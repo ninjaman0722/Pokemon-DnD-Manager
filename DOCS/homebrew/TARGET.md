@@ -423,3 +423,14 @@ Sources Kendon listed: class, traits, race (or similar); party-composition boost
     - **Evolution under level sync:** when a sync or milestone carries a Pokémon past its evolution level, evolution is offered right away (the player may decline, as in the games). Level-up moves skipped over are offered in one combined list.
     - **Opponents:** wild and NPC levels default to the party level, and the DM can set an offset (e.g. −3 or +2) per encounter.
 
+## Decisions (Kendon, 2026-10-28): encounters
+21. **Bans control where things appear in search, not whether they exist.** A Team ban hides a Pokémon from team pickers, and a Wild ban hides it from wild pickers and encounter pools. DM pickers have a "Show hidden" switch, so the DM can still build a Mega Charizard boss. Players never get that switch.
+22. **The campaign roster is a better screen for the same bans,** grouped by evolution line, with bulk actions. It is not a separate list.
+23. **Encounter data comes from Bulbapedia for all generations** (see DATA_SOURCES.md, Exception).
+24. **Encounter design:** regions → locations → sections, with habitat-filtered pools.
+    - **Section conditions** (time of day, weather, season) are optional.
+    - **Levels** are relative or fixed per section; the default follows the levelling mode.
+    - **Rarity** has a campaign default per species and a per-section override.
+    - **Regions** can be saved as templates for reuse across campaigns.
+    Full design: DOCS/encounters/DESIGN.md. Nothing is built until Kendon signs it off.
+

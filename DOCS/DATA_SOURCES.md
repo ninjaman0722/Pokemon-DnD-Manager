@@ -73,3 +73,9 @@ Checked 2026-10-23 against live PokéAPI REST:
 
 - **PokéAPI targets that are wrong for the games** (picking follows PokéAPI by the rule): Take Heart (all-allies: in doubles the user gets +2 / +2 instead of +1) and Matcha Gotcha (selected-pokemon: one foe instead of both). Details in SHOWDOWN_REFERENCE "PS vs PokéAPI disagreements". A per-move target override in data, or PS's target for these, needs his decision.
 - **Eviolite / nfe**: PokéAPI has no "not fully evolved" field; it can be derived by walking the species' evolution chain at creation (an extra fetch per new Pokémon, and regional-form edge cases PS's `nfe` already handles). Kept PS until he wants that.
+
+## Exception: encounter locations and habitats come from Bulbapedia (Kendon, 2026-10-28)
+PokéAPI's encounter data stops partway through Gen 8: it has none for Scarlet/Violet, and none for gift or legendary Pokémon in any generation. Its `pokemon-habitat` data stops at Gen 3 (species #358). For consistency, ALL encounter location and habitat data comes from Bulbapedia instead, for every generation.
+- **Licence:** CC BY-NC-SA 2.5. The app stays free (Kendon: no paid version planned). The derived dataset file is shared under the same licence and credits Bulbapedia, and the app shows a credit line. Ads would break the non-commercial term.
+- **How:** a build-time script reads Bulbapedia's MediaWiki API, rate-limited, with a User-Agent and a cache, and writes a data file shipped with the app. The app never calls Bulbapedia at runtime. Rows the script can't parse cleanly are listed for hand-fixing, never guessed.
+- **Everything else is unchanged:** PokéAPI first, Showdown for gaps.

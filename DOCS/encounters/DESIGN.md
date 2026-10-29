@@ -1,0 +1,111 @@
+# Encounters: design (DRAFT, awaiting Kendon's sign-off; nothing is built)
+
+The decisions it rests on are TARGET.md Decisions 20–24 and DATA_SOURCES.md "Exception: encounter locations and habitats
+come from Bulbapedia".
+
+Principle: the app never rolls. It builds the table, shows each entry's chance, and the table rolls. The DM can always
+skip the table and pick anything by hand.
+
+## 1. The campaign roster (a better screen for the bans)
+
+- **One screen, grouped by evolution line.** A row is a line (Pichu → Pikachu → Raichu, with Alolan Raichu inside), with
+  **Team** and **Wild** toggles. A line can be expanded to toggle single species or forms.
+- **Bulk actions:** all on / all off, by generation, by regional Pokédex, by type, legendaries and mythicals, Megas and
+  other battle forms.
+- **What a toggle means:** it hides the Pokémon from a list, not from existence.
+  - Team off: not offered when adding to a trainer.
+  - Wild off: not offered in encounter pools or wild pickers.
+- **"Show hidden":** every DM picker has this switch, which shows banned entries (marked as hidden). Players never see it.
+- **Storage:** the same data as today's bans (`blacklist.pokemon.<id>`); no second list. It replaces today's per-entry
+  toggles in the Compendium drawer as the main way to set bans, and the drawer toggles stay.
+- **When:** offered as a step after creating a campaign (skippable), and always available from Campaign Settings.
+
+## 2. Habitats and source data
+
+**Habitat list:** based on Scarlet/Violet's biomes, plus the encounter methods older games use:
+- **Land:** Grassland, Forest, Mountain, Cave, Desert, Polar / Snow, Swamp, Bamboo, Beach, Town / Urban, Ruins.
+- **Water:** Lake / River, Ocean, Underwater.
+- **Special:** Sky (flying-only spots), Volcano, Space / Distortion.
+- The final list gets settled while the import runs, by mapping what Bulbapedia actually uses.
+
+**Per-species habitats** come from a build-time import of Bulbapedia, covering every generation:
+1. For each species, read the locations it appears in, in every game, with the method (grass, surfing, fishing, Rock
+   Smash, Headbutt, overworld biome) and, where listed, the time of day or weather.
+2. Map each location and method to habitats. Scarlet/Violet biomes map directly; older games map by method and location
+   name (surfing → Lake or Ocean, "cave" or "tunnel" → Cave, and so on).
+3. A species gets the habitats it appears in most.
+4. Gift-only and legendary Pokémon get habitats from their story location (e.g. Mewtwo → Cave), marked as such.
+5. Homebrew species are DM-set, and get a guess from type until edited.
+
+The import writes `src/engine/data/habitats.json` (CC BY-NC-SA 2.5, credited to Bulbapedia) with the source per species,
+plus a report of rows it couldn't parse, which are hand-fixed. The DM can edit any species' habitats per campaign; these
+are today's `biomeOverrides`, generalised.
+
+**Rarity default** per species: derived from catch rate (and legendary status), shown as common / uncommon / rare / very
+rare / legendary. The DM can override it per campaign (today's `spawnRarities`).
+
+## 3. Regions, locations and sections
+
+```
+Region            (e.g. "Kanto", or a custom "Isles of Vael")
+ └─ Location       (route, town, cave, lake, forest…)
+     └─ Section    (north tall grass, the pond, the cave's B2F…)
+         ├─ habitats        (one or more: pre-filters the species list)
+         ├─ method          (walk / surf / fish / headbutt / overworld…, optional)
+         ├─ levels          (relative to the party: −5..−2; or fixed: 3–6; per section, default follows the levelling mode)
+         └─ entries[]       species, weight or rarity (override), optional level range,
+                            optional conditions: time of day / weather / season
+```
+
+**Building a section:**
+1. Pick habitats. The species list fills with every Wild-allowed species that has those habitats (homebrew included),
+   with each one's rarity.
+2. Untick to remove, or search outside the habitat (with "Show hidden" for banned ones) to add.
+3. Adjust weights or rarity if wanted.
+
+A forest section covers every forest Pokémon in the campaign without typing any.
+
+**Weights:** each rarity tier maps to a weight (common 40, uncommon 20, rare 8, very rare 3, legendary 1; DM-editable per
+campaign). A per-entry weight overrides it. The table shows the % for each entry.
+
+**Conditions** are optional per entry. When the DM sets "it's night, raining", entries that don't fit are hidden and the
+percentages recompute.
+
+## 4. Running an encounter
+
+- **"Encounter" on a section:** the app shows the % table (current conditions applied). The DM rolls the table's d100 (or
+  any die) and clicks the result, or picks freely.
+- **Then:**
+  - **Level:** the app suggests one from the section's rule; in party-level mode, the party level plus the offset.
+  - **Shiny:** an unticked box, since shininess is the DM's call.
+  - **Battle:** it goes straight into Battle Setup as a wild opponent.
+- **Discovery:** a Pokémon seen this way counts as discovered for the compendium.
+
+## 5. Real regions and templates
+
+- **Import a real region:** build a region from Bulbapedia's per-location tables for a chosen game (e.g. Kanto from
+  FireRed). Each location's encounter tables become sections, with the real rates as weights. The DM then edits freely.
+  Phase 5, after custom regions work.
+- **Templates:** "Save region as template" stores it under the DM's account (`users/{uid}/region_templates`).
+  "Start from template" copies it into a campaign. Species bans aren't part of a template; the campaign's roster still
+  applies. This needs new firestore.rules, owner-only. Phase 6.
+
+## 6. Phases (each usable on its own)
+
+1. The roster screen, plus "Show hidden" in DM pickers.
+2. The habitat import script and `habitats.json`, with the hand-fix report.
+3. Regions → locations → sections, the filtered species list, weights, the % table, and "Encounter" into Battle Setup.
+4. Optional conditions.
+5. Importing a real region.
+6. Templates.
+
+## 7. Open points for Kendon
+
+1. Is the habitat list in §2 right? Add or remove any?
+2. Are the rarity weights (40 / 20 / 8 / 3 / 1) a sensible default?
+3. Should a section allow evolved forms only above a level? (In the games, evolved Pokémon show up on later routes; here
+   the DM would just add them.) I'd skip it.
+4. Should players ever see the encounter tables, e.g. a "Pokémon found here" list for areas they've visited, like the
+   in-game Pokédex area map? Default: no, DM only.
+5. Should catching anything from a section count it as "seen" in that location for a future player-side area map? Only
+   if 4 is yes.
