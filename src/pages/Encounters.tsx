@@ -2,7 +2,7 @@
 // filtered table of species. Route: /dm/encounters?campaignId=…. DM only (firestore.rules); the app never rolls.
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Dices, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Dices, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { Campaign, Trainer } from '../schema';
 import { useFirebaseSync } from '../hooks/useFirebaseSync';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
@@ -28,22 +28,26 @@ const iconBtn = 'w-11 min-w-11 h-11 p-0 shrink-0';
 
 /** One row of a list: the name (selects it) and the rename / move / delete controls, all 44px. */
 const ListRow: React.FC<{
-  label: string; meta?: React.ReactNode; selected?: boolean; onSelect?: () => void; first: boolean; last: boolean;
+  label: string; meta?: React.ReactNode; selected?: boolean; onSelect?: () => void; selectLabel?: string; first: boolean; last: boolean;
   onRename: () => void; onMove: (dir: -1 | 1) => void; onDelete: () => void; children?: React.ReactNode;
-}> = ({ label, meta, selected, onSelect, first, last, onRename, onMove, onDelete, children }) => (
+}> = ({ label, meta, selected, onSelect, selectLabel, first, last, onRename, onMove, onDelete, children }) => (
+  // With extra actions (sections) the controls get their own line below lg, so a phone row never overflows
   <Card variant="well" padding="sm" className={`flex flex-wrap items-center gap-1 ${selected ? '!border-[var(--color-primary)]' : ''}`}>
-    <Button variant="ghost" className="flex-1 min-w-0 !justify-start text-left" onClick={onSelect} aria-pressed={onSelect ? !!selected : undefined}>
+    <Button variant="ghost" className={`flex-1 min-w-0 !justify-start text-left px-2 ${children ? 'max-lg:basis-full' : ''}`} onClick={onSelect}
+      aria-pressed={onSelect && !selectLabel ? !!selected : undefined} aria-label={selectLabel}>
       <div className="min-w-0 flex flex-col">
         <Typography component="span" className="truncate text-body font-semibold text-[var(--text-core)]">{label}</Typography>
         {meta && <Typography component="span" className="text-meta text-[var(--text-subtle)] truncate">{meta}</Typography>}
       </div>
     </Button>
-    <div className="flex items-center gap-1 shrink-0">
-      {children}
+    <div className={`flex items-center gap-1 ml-auto ${children ? 'max-lg:w-full max-lg:justify-between' : ''}`}>
+      {children && <div className="flex items-center gap-1">{children}</div>}
+      <div className="flex items-center gap-1">
       <Button variant="ghost" className={iconBtn} aria-label={`Rename ${label}`} onClick={onRename}><Pencil size={16} /></Button>
       <Button variant="ghost" className={iconBtn} aria-label={`Move ${label} up`} disabled={first} onClick={() => onMove(-1)}><ArrowUp size={16} /></Button>
       <Button variant="ghost" className={iconBtn} aria-label={`Move ${label} down`} disabled={last} onClick={() => onMove(1)}><ArrowDown size={16} /></Button>
       <Button variant="ghost" className={`${iconBtn} hover:!text-[var(--color-danger)]`} aria-label={`Delete ${label}`} onClick={onDelete}><Trash2 size={16} /></Button>
+      </div>
     </div>
   </Card>
 );
@@ -96,7 +100,8 @@ const Encounters: React.FC = () => {
   };
   const removeRegion = async (r: EncounterRegion) => {
     const locs = r.id === region?.id ? locations : null;
-    const what = locs ? `${locs.length} location${locs.length === 1 ? '' : 's'} (${locs.reduce((s, l) => s + (l.sections?.length || 0), 0)} sections)` : 'all its locations and sections';
+    const nSections = (locs || []).reduce((n, l) => n + (l.sections?.length || 0), 0);
+    const what = locs ? `${locs.length} location${locs.length === 1 ? '' : 's'} (${nSections} section${nSections === 1 ? '' : 's'})` : 'all its locations and sections';
     if (!await showConfirm(`Delete region “${r.name}” and ${what}?`, { title: 'Delete region', isDangerous: true })) return;
     await deleteRegion(campaignId, r.id).catch(fail('delete the region'));
   };
@@ -139,8 +144,8 @@ const Encounters: React.FC = () => {
     <main className="max-w-6xl mx-auto px-4 md:px-6 pt-6 pb-12 flex flex-col gap-4">
       <PageHeader title="Encounters" description={`${campaign?.name || ''}: regions, locations and the sections the table rolls on.`} />
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card variant="panel" padding="md">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card variant="panel" padding="md" className="min-w-0">
           <SectionHeader title="Regions" count={regions.length} divider
             actions={<Button variant="action" size="sm" onClick={addRegion}><Plus size={16} /> Region</Button>} />
           <div className="flex flex-col gap-2">
@@ -155,12 +160,12 @@ const Encounters: React.FC = () => {
           </div>
         </Card>
 
-        <Card variant="panel" padding="md">
+        <Card variant="panel" padding="md" className="min-w-0">
           <SectionHeader title={region ? `Locations in ${region.name}` : 'Locations'} count={locations.length} divider
             actions={<Button variant="action" size="sm" onClick={addLocation} disabled={!region}><Plus size={16} /> Location</Button>} />
           <div className="flex flex-col gap-2">
             {locations.map((l, i) => (
-              <ListRow key={l.id} label={l.name} meta={locationSummary(l)} selected={l.id === location?.id} onSelect={() => setLocationId(l.id)}
+              <ListRow key={l.id} label={l.name} meta={`${l.sections?.length || 0} sections · ${(l.sections || []).reduce((n, x) => n + (x.entries?.length || 0), 0)} Pokémon`} selected={l.id === location?.id} onSelect={() => setLocationId(l.id)}
                 first={i === 0} last={i === locations.length - 1}
                 onRename={async () => { const n = await askName(`Rename ${l.name}`, l.name); if (n && region) updateLocation(campaignId, region.id, l.id, { name: n }).catch(fail('rename the location')); }}
                 onMove={(dir) => region && reorder(campaignId, moveInList(locations, i, dir).map(x => x.id), region.id).catch(fail('reorder the locations'))}
@@ -170,19 +175,19 @@ const Encounters: React.FC = () => {
           </div>
         </Card>
 
-        <Card variant="panel" padding="md">
+        <Card variant="panel" padding="md" className="min-w-0 lg:col-span-2">
           <SectionHeader title={location ? `Sections of ${location.name}` : 'Sections'} count={sections.length} divider
             actions={<Button variant="action" size="sm" onClick={addSection} disabled={!location}><Plus size={16} /> Section</Button>} />
           <div className="flex flex-col gap-2">
             {sections.map((s, i) => (
               <ListRow key={s.id} label={s.name}
-                meta={<>{s.entries?.length || 0} Pokémon · {s.levels?.mode === 'relative' ? `party ${s.levels.min >= 0 ? '+' : ''}${s.levels.min}..${s.levels.max >= 0 ? '+' : ''}${s.levels.max}` : `Lv ${s.levels?.min}–${s.levels?.max}`}</>}
+                meta={<>{s.entries?.length || 0} Pokémon · {s.levels?.mode === 'relative' ? `party level ${s.levels.min >= 0 ? '+' : ''}${s.levels.min} to ${s.levels.max >= 0 ? '+' : ''}${s.levels.max}` : `Lv ${s.levels?.min}–${s.levels?.max}`}</>}
                 first={i === 0} last={i === sections.length - 1}
                 onRename={async () => { const n = await askName(`Rename ${s.name}`, s.name); if (n) writeSections(sections.map(x => (x.id === s.id ? { ...x, name: n } : x))); }}
                 onMove={(dir) => writeSections(moveInList(sections, i, dir))}
                 onDelete={() => removeSection(s)}
+                onSelect={() => setEditing(s.id)} selectLabel={`Edit ${s.name}`}
               >
-                <Button variant="ghost" className={iconBtn} aria-label={`Edit ${s.name}`} onClick={() => setEditing(s.id)}><SlidersHorizontal size={16} /></Button>
                 <Button variant="action" size="sm" aria-label={`Encounter in ${s.name}`} onClick={() => setRunning(s.id)} disabled={!s.entries?.length}><Dices size={16} /> Encounter</Button>
               </ListRow>
             ))}

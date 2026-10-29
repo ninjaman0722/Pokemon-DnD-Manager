@@ -24,7 +24,7 @@ describe('SectionEditor', () => {
     expect(screen.getByText(`${pool.length} of ${pool.length} ticked`)).toBeInTheDocument();
     expect(within(list()).getByText('Pidgey')).toBeInTheDocument();
     expect(within(list()).getAllByText('Common').length).toBeGreaterThan(0);
-    expect(screen.getByLabelText('Pidgey chance').textContent).toMatch(/^\d+%$/);
+    expect(screen.getByLabelText('Pidgey chance').textContent).toMatch(/^(\d+(\.\d)?|<0\.1)%$/);
     expect(pool).toContain('hb-sprout');
   });
 
@@ -45,7 +45,7 @@ describe('SectionEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save section' }));
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     const saved = onSave.mock.calls[0][0];
-    expect(saved.entries).toEqual([{ speciesId: 'pidgey' }, { speciesId: 'caterpie', rarity: 'rare' }, { speciesId: 'mew', outside: true }]);
+    expect(saved.entries).toEqual([{ speciesId: 'mew', outside: true }, { speciesId: 'pidgey' }, { speciesId: 'caterpie', rarity: 'rare' }]);
     expect(saved.habitats).toEqual(['Grassland']);
   });
 
@@ -57,6 +57,20 @@ describe('SectionEditor', () => {
     expect(screen.getByText(`${n + 1} of ${n + 1} ticked`)).toBeInTheDocument();
     expect(within(list()).getByText(/Weight 5/)).toBeInTheDocument();
     expect(within(list()).getByText('Magikarp')).toBeInTheDocument();
+  });
+
+  it('long lists: filter, Untick all / Tick all shown, and an outside pick appears at the top', () => {
+    setup({ ...base, entries: [{ speciesId: 'pidgey' }, { speciesId: 'rattata' }, { speciesId: 'pidgeotto' }] });
+    fireEvent.click(screen.getByRole('button', { name: 'Untick all' }));
+    expect(screen.getByText('0 of 3 ticked')).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText('Filter this list'), { target: { value: 'pidge' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tick all shown' }));
+    expect(screen.getByText('2 of 3 ticked')).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText('Filter this list'), { target: { value: '' } });
+    fireEvent.change(screen.getByPlaceholderText('Search all Pokémon'), { target: { value: 'onix' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Onix' }));
+    expect(within(list()).getAllByRole('listitem')[0]).toHaveTextContent('Onix');
+    expect(screen.getByLabelText('Pidgey chance').textContent).toBe('45%'); // 40 / (40 + 40 + Onix's rare 8)
   });
 
   it('a custom weight (starting from its current weight) and an own level range are stored on the entry', async () => {

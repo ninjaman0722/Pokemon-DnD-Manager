@@ -31,7 +31,7 @@ describe('EncounterRunner', () => {
 
   it('relative levels: party level plus the offsets, the DM picks one; Shiny when ticked', async () => {
     const onStart = setup(section({ mode: 'relative', min: -5, max: -2 }, grass), { levelling_mode: 'party_level', party_level: 20 });
-    expect(screen.getByText(/Party level 20 -5\.\.-2/)).toBeInTheDocument();
+    expect(screen.getByText(/party level 20, offset -5 to -2/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('row', { name: /Pidgey/ }));
     expect(screen.getByText(/suggested 15–18/)).toBeInTheDocument();
     expect(['15', '16', '17', '18'].every(l => screen.getByRole('button', { name: l }))).toBe(true);

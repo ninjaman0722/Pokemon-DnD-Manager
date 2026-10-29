@@ -10,7 +10,7 @@ import { banOf } from '../../../utils/policy';
 import { displayName } from '../../../utils/slug';
 import { rankedMatches } from '../../../utils/search';
 import {
-  METHODS, RARITIES, defaultRarityOf, encounterTable, habitatPool, refreshEntries, savedEntries, spriteUrlOf, wildCandidateIds,
+  METHODS, RARITIES, defaultRarityOf, encounterTable, habitatPool, refreshEntries, savedEntries, shareLabel, spriteUrlOf, wildCandidateIds,
   type EncounterCustomDoc, type EncounterEntry, type EncounterSection, type LevelMode, type Rarity,
 } from '../../../utils/encounters';
 import { Modal } from '../../atoms/Modal';
@@ -50,6 +50,7 @@ export const SectionEditor: React.FC<Props> = ({ section, campaign, customDocs, 
   const [query, setQuery] = useState('');
   const [showHidden, setShowHidden] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [filter, setFilter] = useState('');
 
   const pool = (hs: Habitat[]) => habitatPool(hs, campaign, customDocs);
   const toggleHabitat = (h: Habitat) => {
@@ -65,6 +66,9 @@ export const SectionEditor: React.FC<Props> = ({ section, campaign, customDocs, 
     setEntries(prev => prev.map(e => (e.speciesId === id ? JSON.parse(JSON.stringify({ ...e, ...change })) : e)));
   const tick = (id: string, on: boolean) => setUnticked(prev => { const n = new Set(prev); if (on) n.delete(id); else n.add(id); return n; });
 
+  const visible = useMemo(() => (filter.trim() ? entries.filter(e => norm(label(e.speciesId)).includes(norm(filter))) : entries), [entries, filter]);
+  const tickAll = (on: boolean) => setUnticked(prev => { const n = new Set(prev); visible.forEach(e => (on ? n.delete(e.speciesId) : n.add(e.speciesId))); return n; });
+
   const wildBanned = (id: string) => banOf(campaign?.blacklist, 'pokemon', id).wildBlocked;
   const results = useMemo(() => {
     if (!query.trim()) return [];
@@ -72,7 +76,8 @@ export const SectionEditor: React.FC<Props> = ({ section, campaign, customDocs, 
     const ids = wildCandidateIds(customDocs).filter(id => !have.has(id) && (showHidden || !wildBanned(id)));
     return rankedMatches(ids, norm(query), id => norm(label(id))).slice(0, 8);
   }, [query, entries, customDocs, showHidden]); // eslint-disable-line react-hooks/exhaustive-deps
-  const addOutside = (id: string) => { setEntries(prev => [...prev, { speciesId: id, outside: true }]); setQuery(''); };
+  // Shown first, so a pick from outside is visible at once in a long list
+  const addOutside = (id: string) => { setEntries(prev => [{ speciesId: id, outside: true }, ...prev]); setQuery(''); };
 
   const save = async () => {
     setSaving(true);
@@ -123,8 +128,18 @@ export const SectionEditor: React.FC<Props> = ({ section, campaign, customDocs, 
         <div>
           <SectionHeader as="h3" title="Pokémon" count={`${ticked.length} of ${entries.length} ticked`} className="!min-h-0"
             actions={<Button variant="action" size="sm" onClick={refresh} disabled={!habitats.length}><RefreshCw size={16} /> Refresh from habitats</Button>} />
+          {entries.length > 100 && (
+            <Typography component="p" className="text-meta text-[var(--text-subtle)] mb-2">
+              More than 100 Pokémon: a d100 can only land on 100 of them. Untick some here, or narrow the campaign’s Wild list in Campaign Pokémon.
+            </Typography>
+          )}
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <div className="flex-1 min-w-48"><Input aria-label="Filter this list" placeholder="Filter this list" value={filter} onChange={e => { setFilter(e.target.value); setShown(PAGE); }} fullWidth /></div>
+            <Button variant="ghost" size="sm" onClick={() => tickAll(true)}>Tick all{filter ? ' shown' : ''}</Button>
+            <Button variant="ghost" size="sm" onClick={() => tickAll(false)}>Untick all{filter ? ' shown' : ''}</Button>
+          </div>
           <div className="flex flex-col gap-1" role="list" aria-label="Section Pokémon">
-            {entries.slice(0, shown).map(e => {
+            {visible.slice(0, shown).map(e => {
               const on = !unticked.has(e.speciesId);
               const row = table.get(e.speciesId);
               const rarity = e.rarity || defaultRarityOf(e.speciesId, campaign, customDocs);
@@ -141,10 +156,14 @@ export const SectionEditor: React.FC<Props> = ({ section, campaign, customDocs, 
                         {e.rarity || e.weight !== undefined ? ' (override)' : ''}
                         {e.levelMin !== undefined ? ` · ${offset ? 'offset' : 'Lv'} ${e.levelMin}..${e.levelMax ?? e.levelMin}` : ''}
                       </Typography>
+                      {(e.outside || wildBanned(e.speciesId)) && (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {e.outside && <Tag title="Added from outside this section's habitats">Outside</Tag>}
+                          {wildBanned(e.speciesId) && <Tag title="Wild-banned in this campaign">Hidden</Tag>}
+                        </div>
+                      )}
                     </div>
-                    {e.outside && <Tag title="Added from outside this section's habitats">Outside</Tag>}
-                    {wildBanned(e.speciesId) && <Tag title="Wild-banned in this campaign">Hidden</Tag>}
-                    <Typography component="span" className="w-12 text-right text-body tabular-nums text-[var(--text-core)]" aria-label={`${name} chance`}>{on && row ? `${row.percent}%` : '–'}</Typography>
+                    <Typography component="span" className="w-12 text-right text-body tabular-nums text-[var(--text-core)]" aria-label={`${name} chance`}>{on && row ? shareLabel(row.exact) : '–'}</Typography>
                     <Button variant="ghost" className="w-11 min-w-11 h-11 p-0 shrink-0" aria-label={`Overrides for ${name}`} aria-expanded={open === e.speciesId}
                       onClick={() => setOpen(open === e.speciesId ? null : e.speciesId)}>
                       {open === e.speciesId ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
@@ -186,7 +205,7 @@ export const SectionEditor: React.FC<Props> = ({ section, campaign, customDocs, 
                 </Card>
               );
             })}
-            {entries.length > shown && <Button variant="ghost" onClick={() => setShown(shown + PAGE)}>Show more ({entries.length - shown} left)</Button>}
+            {visible.length > shown && <Button variant="ghost" onClick={() => setShown(shown + PAGE)}>Show more ({visible.length - shown} left)</Button>}
             {!entries.length && <Card variant="dashed" padding="md"><Typography component="p" className="text-body text-[var(--text-subtle)]">Pick a habitat to fill the list, or add Pokémon below.</Typography></Card>}
           </div>
         </div>

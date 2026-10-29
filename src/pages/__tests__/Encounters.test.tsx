@@ -59,7 +59,7 @@ describe('Encounters page', () => {
     const names = screen.getAllByRole('button', { name: /^Rename / }).map(b => b.getAttribute('aria-label'));
     expect(names).toEqual(['Rename Kanto', 'Rename Johto', 'Rename Route 1', 'Rename Tall grass', 'Rename Pond']);
     expect(screen.getByText('Locations in Kanto')).toBeInTheDocument();
-    expect(screen.getByText('2 sections and 2 Pokémon entries')).toBeInTheDocument();
+    expect(screen.getByText('2 sections · 2 Pokémon')).toBeInTheDocument();
     expect(screen.getByTestId('bulbapedia-credit')).toHaveTextContent('Bulbapedia');
   });
 

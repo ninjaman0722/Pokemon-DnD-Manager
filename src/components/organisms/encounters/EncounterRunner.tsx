@@ -64,8 +64,8 @@ export const EncounterRunner: React.FC<Props> = ({ section, campaign, customDocs
 
   const lv = section.levels;
   const rule = lv?.mode === 'relative'
-    ? `Party level ${levellingOf(campaign).party_level} ${signed(lv.min)}..${signed(lv.max)}`
-    : `Level ${lv?.min}–${lv?.max}`;
+    ? `party level ${levellingOf(campaign).party_level}, offset ${signed(lv.min)} to ${signed(lv.max)}`
+    : `levels ${lv?.min}–${lv?.max}`;
   const start = async () => {
     if (!picked) return;
     setStarting(true);
@@ -77,13 +77,18 @@ export const EncounterRunner: React.FC<Props> = ({ section, campaign, customDocs
       {!picked ? (
         <div className="flex flex-col gap-3" data-testid="encounter-table">
           <Typography component="p" className="text-body text-[var(--text-subtle)]">
-            Roll a d100 and click the row it lands on. {rule}.
+            Roll a d100 and click the row it lands on. Levels come from the section: {rule}.
           </Typography>
           <div className="flex items-center gap-2">
             <Typography component="span" className="text-meta text-[var(--text-subtle)]">Rolled</Typography>
             <div className="w-24"><NumberInput aria-label="d100 roll" min={0} max={100} value={roll} onChange={setRoll} className="tabular-nums" /></div>
             {rolled && <Button variant="primary" size="sm" onClick={() => pick(rolled.entry)}>Use {displayName(rolled.entry.speciesId)}</Button>}
           </div>
+          {rows.length > 100 && (
+            <Typography component="p" className="text-meta text-[var(--text-subtle)]">
+              {rows.length} Pokémon but a d100 has 100 faces: the {rows.length - rows.filter(r => r.from).length} least likely have no range. Pick them with a row click or Pick another.
+            </Typography>
+          )}
           <div role="table" aria-label="Encounter table" className="flex flex-col gap-1">
             {rows.map(r => {
               const name = displayName(r.entry.speciesId);

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   DEFAULT_RARITY_WEIGHTS, rarityWeightsOf, normaliseRarity, rarityFromCatchRate, defaultRarityOf, campaignHabitatsOf,
   habitatPool, refreshEntries, savedEntries, entryWeight, encounterTable, rangeLabel, rowForRoll, defaultSectionLevels,
-  suggestedLevels, locationSummary, moveInList, normaliseHabitats, wildCandidateIds,
+  suggestedLevels, locationSummary, moveInList, normaliseHabitats, wildCandidateIds, shareLabel, encounterDiscoveryWrites,
 } from '../encounters';
 import { habitatsOf } from '../../engine/habitats';
 
@@ -99,6 +99,21 @@ describe('encounters: the % table', () => {
     expect(encounterTable([], null)).toEqual([]);
   });
 
+  it('the editor shows exact shares: small ones to a decimal, never a misleading 0%', () => {
+    expect(shareLabel(57.3)).toBe('57%');
+    expect(shareLabel(1.48)).toBe('1.5%');
+    expect(shareLabel(0.03)).toBe('<0.1%');
+    const rows = encounterTable([{ speciesId: 'a', weight: 40 }, { speciesId: 'b', weight: 3 }], null);
+    expect(rows[1].exact).toBeCloseTo(6.977, 2);
+  });
+
+  it('over 100 entries, the least likely get no d100 face (and say so with a dash)', () => {
+    const rows = encounterTable(Array.from({ length: 120 }, (_, i) => ({ speciesId: `s${i}`, weight: i < 10 ? 40 : 1 })), null);
+    expect(rows.reduce((n, r) => n + r.percent, 0)).toBe(100);
+    expect(rows.filter(r => !r.from)).toHaveLength(20);
+    expect(rangeLabel(rows.find(r => !r.from)!)).toBe('–');
+  });
+
   it('a single entry is 01–00', () => {
     expect(rangeLabel(encounterTable([{ speciesId: 'a' }], null)[0])).toBe('01–00');
   });
@@ -117,6 +132,13 @@ describe('encounters: levels', () => {
     expect(suggestedLevels({ levels: { mode: 'relative', min: -5, max: -2 } }, { speciesId: 'a', levelMin: 1, levelMax: 3 }, campaign)).toEqual({ min: 21, max: 23 });
     expect(suggestedLevels({ levels: { mode: 'fixed', min: 3, max: 6 } }, undefined, campaign)).toEqual({ min: 3, max: 6 });
     expect(suggestedLevels({ levels: { mode: 'relative', min: -30, max: 90 } }, undefined, campaign)).toEqual({ min: 1, max: 100 });
+  });
+});
+
+describe('encounters: discovery', () => {
+  it('Start battle marks the species for every linked player trainer that hasn\'t got it', () => {
+    expect(encounterDiscoveryWrites([{ id: 'a', user_id: 'u1' }, { id: 'npc' }, { id: 'b', user_id: 'u2', discovered: { pidgey: true } }], 'pidgey'))
+      .toEqual([{ id: 'a', update: { 'discovered.pidgey': true } }]);
   });
 });
 

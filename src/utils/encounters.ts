@@ -194,7 +194,7 @@ export function entryWeight(e: EncounterEntry, campaign: Campaign, customDocs: E
   return rarityWeightsOf(campaign)[normaliseRarity(e.rarity) || defaultRarityOf(e.speciesId, campaign, customDocs)];
 }
 
-export interface TableRow { entry: EncounterEntry; weight: number; percent: number; from: number; to: number }
+export interface TableRow { entry: EncounterEntry; weight: number; percent: number; from: number; to: number; /** The exact share in % (not rounded to d100 faces) */ exact: number }
 
 /**
  * The % table: each entry's share of 100 d100 faces (largest remainder, so the percentages are whole numbers that sum
@@ -221,13 +221,16 @@ export function encounterTable(entries: EncounterEntry[], campaign: Campaign, cu
   }
   let next = 1;
   return weighted.map((r, i) => {
-    const row = { ...r, percent: faces[i], from: faces[i] ? next : 0, to: faces[i] ? next + faces[i] - 1 : 0 };
+    const row = { ...r, percent: faces[i], exact: exact[i], from: faces[i] ? next : 0, to: faces[i] ? next + faces[i] - 1 : 0 };
     next += faces[i];
     return row;
   });
 }
 
 /** A d100 face as the table reads it: 01-99, and 100 as '00'. */
+/** A share for display: whole numbers as they are, small ones to one decimal ('0.4%'), never a misleading '0%'. */
+export const shareLabel = (pct: number) => (pct <= 0 ? '0%' : pct >= 10 || Number.isInteger(pct) ? `${Math.round(pct)}%` : pct < 0.1 ? '<0.1%' : `${Math.round(pct * 10) / 10}%`);
+
 export const d100Label = (n: number) => (n === 100 ? '00' : String(n).padStart(2, '0'));
 export const rangeLabel = (r: Pick<TableRow, 'from' | 'to'>) =>
   !r.from ? '–' : r.from === r.to ? d100Label(r.from) : `${d100Label(r.from)}–${d100Label(r.to)}`;
