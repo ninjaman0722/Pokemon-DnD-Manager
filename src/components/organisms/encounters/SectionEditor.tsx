@@ -1,18 +1,20 @@
-// The section editor (DOCS/encounters/DESIGN.md §3 "Building a section"): pick habitats and the list fills with every
-// Wild-allowed species that lives there (homebrew included); untick to remove, add from outside the habitats, override
-// rarity / weight / levels per entry. Saving stores the resulting entries explicitly (only the ticked ones), so the table
-// stays the same if the habitat data changes later; 'Refresh from habitats' re-pulls the list on demand.
+// The section editor (DOCS/encounters/DESIGN.md §3 "Building a section"), in two parts:
+// - 'Find Pokémon': filters (habitats, generation, regional Pokédex, type, rarity, name; Show hidden for Wild-banned
+//   species) narrow a candidate list. They never fill the pool: each candidate has Add, plus 'Add all shown'.
+// - 'This section's Pokémon': only what the DM added, with rarity / weight / level overrides, Remove and each entry's %.
+// The section stores its entries; the habitat ticks are saved too, only so reopening shows the same filter.
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Plus, RefreshCw } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus, X } from 'lucide-react';
 import type { Habitat } from '../../../engine/habitats';
 import { HABITATS } from '../../../engine/habitats';
 import { banOf } from '../../../utils/policy';
 import { displayName } from '../../../utils/slug';
-import { rankedMatches } from '../../../utils/search';
+import { buildRoster, GENERATIONS, REGIONAL_DEXES, type RosterSpecies } from '../../../utils/roster';
 import {
-  METHODS, RARITIES, defaultRarityOf, encounterTable, habitatPool, refreshEntries, savedEntries, shareLabel, spriteUrlOf, wildCandidateIds,
+  METHODS, RARITIES, campaignHabitatsOf, defaultRarityOf, encounterTable, findCandidates, savedEntries, shareLabel, spriteUrlOf,
   type EncounterCustomDoc, type EncounterEntry, type EncounterSection, type LevelMode, type Rarity,
 } from '../../../utils/encounters';
+import { showConfirm } from '../../../store/zustand/useDialogStore';
 import { Modal } from '../../atoms/Modal';
 import { Button } from '../../atoms/Button';
 import { Card } from '../../atoms/Card';
@@ -35,158 +37,230 @@ interface Props {
   onClose: () => void;
 }
 
-const PAGE = 60;
+const PAGE = 40;
+/** 'Add all shown' asks first above this many */
+const ADD_ALL_CONFIRM = 20;
 const label = (id: string) => displayName(id);
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+const rarityLabel = (r: Rarity) => RARITIES.find(x => x.id === r)?.label;
+const fieldLabel = 'text-meta text-[var(--text-subtle)] mb-1 block';
 
 export const SectionEditor: React.FC<Props> = ({ section, campaign, customDocs, onSave, onClose }) => {
   const [habitats, setHabitats] = useState<Habitat[]>(section.habitats || []);
+  const [gen, setGen] = useState('');
+  const [dex, setDex] = useState('');
+  const [type, setType] = useState('');
+  const [rarity, setRarity] = useState('');
+  const [query, setQuery] = useState('');
+  const [showHidden, setShowHidden] = useState(false);
+  const [shown, setShown] = useState(PAGE);
   const [method, setMethod] = useState(section.method || '');
   const [levels, setLevels] = useState(section.levels);
   const [entries, setEntries] = useState<EncounterEntry[]>(section.entries || []);
-  const [unticked, setUnticked] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<string | null>(null);
-  const [shown, setShown] = useState(PAGE);
-  const [query, setQuery] = useState('');
-  const [showHidden, setShowHidden] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [filter, setFilter] = useState('');
 
-  const pool = (hs: Habitat[]) => habitatPool(hs, campaign, customDocs);
-  const toggleHabitat = (h: Habitat) => {
-    const next = habitats.includes(h) ? habitats.filter(x => x !== h) : [...habitats, h];
-    setHabitats(next);
-    setEntries(prev => refreshEntries(prev, pool(next)));
-  };
-  const refresh = () => { setEntries(prev => refreshEntries(prev, pool(habitats))); setUnticked(new Set()); };
-
-  const ticked = useMemo(() => entries.filter(e => !unticked.has(e.speciesId)), [entries, unticked]);
-  const table = useMemo(() => new Map(encounterTable(ticked, campaign, customDocs).map(r => [r.entry.speciesId, r])), [ticked, campaign, customDocs]);
-  const patch = (id: string, change: Partial<EncounterEntry>) =>
-    setEntries(prev => prev.map(e => (e.speciesId === id ? JSON.parse(JSON.stringify({ ...e, ...change })) : e)));
-  const tick = (id: string, on: boolean) => setUnticked(prev => { const n = new Set(prev); if (on) n.delete(id); else n.add(id); return n; });
-
-  const visible = useMemo(() => (filter.trim() ? entries.filter(e => norm(label(e.speciesId)).includes(norm(filter))) : entries), [entries, filter]);
-  const tickAll = (on: boolean) => setUnticked(prev => { const n = new Set(prev); visible.forEach(e => (on ? n.delete(e.speciesId) : n.add(e.speciesId))); return n; });
+  const lines = useMemo(() => buildRoster(customDocs), [customDocs]);
+  const types = useMemo(() => [...new Set(lines.flatMap(l => l.species.flatMap(s => s.types.map(t => t.toLowerCase()))))].sort(), [lines]);
+  const inPool = useMemo(() => new Set(entries.map(e => e.speciesId)), [entries]);
+  const candidates = useMemo(() => findCandidates(lines, {
+    habitats, gen: Number(gen) || undefined, dex: dex || undefined, type: type || undefined, rarity: (rarity || undefined) as Rarity | undefined, query, showHidden,
+  }, campaign, customDocs, inPool), [lines, habitats, gen, dex, type, rarity, query, showHidden, campaign, customDocs, inPool]);
+  // A name search also offers matches the other filters leave out, so one can be added without clearing them
+  const outside = useMemo(() => {
+    if (!query.trim()) return [];
+    const have = new Set(candidates.map(s => s.id));
+    return findCandidates(lines, { query, showHidden }, campaign, customDocs, inPool).filter(s => !have.has(s.id)).slice(0, 8);
+  }, [lines, query, showHidden, campaign, customDocs, inPool, candidates]);
+  const narrow = <T,>(set: (v: T) => void) => (v: T) => { set(v); setShown(PAGE); };
+  const toggleHabitat = (h: Habitat) => narrow(setHabitats)(habitats.includes(h) ? habitats.filter(x => x !== h) : [...habitats, h]);
 
   const wildBanned = (id: string) => banOf(campaign?.blacklist, 'pokemon', id).wildBlocked;
-  const results = useMemo(() => {
-    if (!query.trim()) return [];
-    const have = new Set(entries.map(e => e.speciesId));
-    const ids = wildCandidateIds(customDocs).filter(id => !have.has(id) && (showHidden || !wildBanned(id)));
-    return rankedMatches(ids, norm(query), id => norm(label(id))).slice(0, 8);
-  }, [query, entries, customDocs, showHidden]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Shown first, so a pick from outside is visible at once in a long list
-  const addOutside = (id: string) => { setEntries(prev => [{ speciesId: id, outside: true }, ...prev]); setQuery(''); };
+  // Newest first, so what was just added is visible at once
+  const add = (ids: string[]) => setEntries(prev => [...ids.filter(id => !prev.some(e => e.speciesId === id)).map(speciesId => ({ speciesId })), ...prev]);
+  const addAll = async () => {
+    if (candidates.length > ADD_ALL_CONFIRM
+      && !(await showConfirm(`Add all ${candidates.length} Pokémon these filters show to this section?`, { title: 'Add all shown', confirmText: 'Add all' }))) return;
+    add(candidates.map(s => s.id));
+  };
+  const remove = (id: string) => setEntries(prev => prev.filter(e => e.speciesId !== id));
+  const patch = (id: string, change: Partial<EncounterEntry>) =>
+    setEntries(prev => prev.map(e => (e.speciesId === id ? JSON.parse(JSON.stringify({ ...e, ...change })) : e)));
+  const table = useMemo(() => new Map(encounterTable(entries, campaign, customDocs).map(r => [r.entry.speciesId, r])), [entries, campaign, customDocs]);
 
   const save = async () => {
     setSaving(true);
     try {
-      await onSave({ ...section, habitats, method: method || undefined, levels, entries: savedEntries(entries, unticked) });
+      await onSave({ ...section, habitats, method: method || undefined, levels, entries: savedEntries(entries) });
       onClose();
     } finally { setSaving(false); }
+  };
+
+  const candidateRow = (s: RosterSpecies) => {
+    const name = s.label;
+    const where = campaignHabitatsOf(s.id, campaign, customDocs);
+    return (
+      <Card key={s.id} variant="well" padding="sm" role="listitem">
+        <div className="flex items-center gap-2">
+          <Sprite slot="icon" url={spriteUrlOf(s.id, customDocs) || ''} name={name} />
+          <div className="flex-1 min-w-0">
+            <Typography component="span" className="block truncate text-body font-semibold text-[var(--text-core)]">{name}</Typography>
+            <Typography component="span" className="block text-meta text-[var(--text-subtle)]">
+              {rarityLabel(defaultRarityOf(s.id, campaign, customDocs))} · {where.length ? where.join(', ') : 'No habitat'}
+            </Typography>
+            {wildBanned(s.id) && <div className="flex flex-wrap gap-1 mt-1"><Tag title="Wild-banned in this campaign">Hidden</Tag></div>}
+          </div>
+          <Button variant="action" size="sm" className="shrink-0" onClick={() => add([s.id])} aria-label={`Add ${name}`}><Plus size={16} /> Add</Button>
+        </div>
+      </Card>
+    );
   };
 
   const offset = levels.mode === 'relative';
   return (
     <Modal isOpen onClose={onClose} title={`Edit ${section.name}`} maxWidth="4xl">
       <div className="flex flex-col gap-4" data-testid="section-editor">
-        <div>
-          <SectionHeader as="h3" title="Habitats" count={habitats.length ? `${habitats.length} picked` : 'none'} className="!min-h-0" />
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Habitats">
-            {HABITATS.map(h => (
-              <Button key={h} variant="action" size="sm" selected={habitats.includes(h)} aria-pressed={habitats.includes(h)} onClick={() => toggleHabitat(h)}>{h}</Button>
-            ))}
-          </div>
-        </div>
-
         <div className="grid gap-3 sm:grid-cols-4">
           <div>
-            <Typography component="span" className="text-meta text-[var(--text-subtle)] mb-1 block">Method</Typography>
+            <Typography component="span" className={fieldLabel}>Method</Typography>
             <Select aria-label="Method" value={method} onChange={e => setMethod(e.target.value)}>
               <option value="">Any</option>
               {METHODS.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
             </Select>
           </div>
           <div>
-            <Typography component="span" className="text-meta text-[var(--text-subtle)] mb-1 block">Levels</Typography>
+            <Typography component="span" className={fieldLabel}>Levels</Typography>
             <Select aria-label="Level mode" value={levels.mode} onChange={e => setLevels({ ...levels, mode: e.target.value as LevelMode })}>
               <option value="relative">Party level + offset</option>
               <option value="fixed">Fixed range</option>
             </Select>
           </div>
           <div>
-            <Typography component="span" className="text-meta text-[var(--text-subtle)] mb-1 block">{offset ? 'From offset' : 'From level'}</Typography>
+            <Typography component="span" className={fieldLabel}>{offset ? 'From offset' : 'From level'}</Typography>
             <NumberInput aria-label="Lowest level" min={offset ? -99 : 1} max={100} value={levels.min} onChange={v => setLevels({ ...levels, min: v })} className="tabular-nums" />
           </div>
           <div>
-            <Typography component="span" className="text-meta text-[var(--text-subtle)] mb-1 block">{offset ? 'To offset' : 'To level'}</Typography>
+            <Typography component="span" className={fieldLabel}>{offset ? 'To offset' : 'To level'}</Typography>
             <NumberInput aria-label="Highest level" min={offset ? -99 : 1} max={100} value={levels.max} onChange={v => setLevels({ ...levels, max: v })} className="tabular-nums" />
           </div>
         </div>
 
+        <Card variant="panel" padding="sm" className="flex flex-col gap-3">
+          <SectionHeader as="h3" title="Find Pokémon" count={`${candidates.length} shown`} className="!min-h-0"
+            actions={<Button variant="action" size="sm" onClick={addAll} disabled={!candidates.length}><Plus size={16} /> Add all shown</Button>} />
+          <Typography component="p" className="text-meta text-[var(--text-subtle)]">Filters only narrow this list. Nothing is in the section until you add it.</Typography>
+          <div>
+            <Typography component="span" className={fieldLabel}>Habitats {habitats.length ? `(${habitats.length} picked)` : '(any)'}</Typography>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Habitats">
+              {HABITATS.map(h => (
+                <Button key={h} variant="action" size="sm" selected={habitats.includes(h)} aria-pressed={habitats.includes(h)} onClick={() => toggleHabitat(h)}>{h}</Button>
+              ))}
+            </div>
+          </div>
+          <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
+            <div>
+              <Typography component="span" className={fieldLabel}>Generation</Typography>
+              <Select aria-label="Generation" value={gen} onChange={e => narrow(setGen)(e.target.value)}>
+                <option value="">Any</option>
+                {GENERATIONS.map(g => <option key={g} value={String(g)}>Generation {g}</option>)}
+              </Select>
+            </div>
+            <div>
+              <Typography component="span" className={fieldLabel}>Regional Pokédex</Typography>
+              <Select aria-label="Regional Pokédex" value={dex} onChange={e => narrow(setDex)(e.target.value)}>
+                <option value="">Any</option>
+                {REGIONAL_DEXES.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
+              </Select>
+            </div>
+            <div>
+              <Typography component="span" className={fieldLabel}>Type</Typography>
+              <Select aria-label="Type" value={type} onChange={e => narrow(setType)(e.target.value)}>
+                <option value="">Any</option>
+                {types.map(t => <option key={t} value={t}>{displayName(t)}</option>)}
+              </Select>
+            </div>
+            <div>
+              <Typography component="span" className={fieldLabel}>Rarity</Typography>
+              <Select aria-label="Rarity" value={rarity} onChange={e => narrow(setRarity)(e.target.value)}>
+                <option value="">Any</option>
+                {RARITIES.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
+              </Select>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex-1 min-w-48">
+              <Input aria-label="Search by name" placeholder="Search by name" value={query} onChange={e => narrow(setQuery)(e.target.value)} fullWidth />
+            </div>
+            <div className="flex items-center">
+              <Checkbox checked={showHidden} onChange={e => narrow(setShowHidden)(e.target.checked)} inputProps={{ 'aria-label': 'Show hidden' }} />
+              <Typography component="span" className="text-body text-[var(--text-core)]">Show hidden</Typography>
+              <Typography component="span" className="text-meta text-[var(--text-subtle)] ml-1">(Wild-banned)</Typography>
+            </div>
+          </div>
+          <div className="flex flex-col gap-1 max-h-96 overflow-y-auto" role="list" aria-label="Candidates">
+            {candidates.slice(0, shown).map(candidateRow)}
+            {candidates.length > shown && <Button variant="ghost" onClick={() => setShown(shown + PAGE)}>Show more ({candidates.length - shown} left)</Button>}
+            {!candidates.length && <Typography component="p" className="text-body text-[var(--text-subtle)]">No Pokémon match these filters.</Typography>}
+          </div>
+          {outside.length > 0 && (
+            <div>
+              <Typography component="span" className={fieldLabel}>Outside these filters</Typography>
+              <div className="flex flex-col gap-1" role="list" aria-label="Outside these filters">{outside.map(candidateRow)}</div>
+            </div>
+          )}
+        </Card>
+
         <div>
-          <SectionHeader as="h3" title="Pokémon" count={`${ticked.length} of ${entries.length} ticked`} className="!min-h-0"
-            actions={<Button variant="action" size="sm" onClick={refresh} disabled={!habitats.length}><RefreshCw size={16} /> Refresh from habitats</Button>} />
+          <SectionHeader as="h3" title="This section’s Pokémon" count={`${entries.length}`} className="!min-h-0" />
           {entries.length > 100 && (
             <Typography component="p" className="text-meta text-[var(--text-subtle)] mb-2">
-              More than 100 Pokémon: a d100 can only land on 100 of them. Untick some here, or narrow the campaign’s Wild list in Campaign Pokémon.
+              More than 100 Pokémon: a d100 table can’t give every one its own row. Consider removing some.
             </Typography>
           )}
-          <div className="flex flex-wrap items-center gap-2 mb-2">
-            <div className="flex-1 min-w-48"><Input aria-label="Filter this list" placeholder="Filter this list" value={filter} onChange={e => { setFilter(e.target.value); setShown(PAGE); }} fullWidth /></div>
-            <Button variant="ghost" size="sm" onClick={() => tickAll(true)}>Tick all{filter ? ' shown' : ''}</Button>
-            <Button variant="ghost" size="sm" onClick={() => tickAll(false)}>Untick all{filter ? ' shown' : ''}</Button>
-          </div>
           <div className="flex flex-col gap-1" role="list" aria-label="Section Pokémon">
-            {visible.slice(0, shown).map(e => {
-              const on = !unticked.has(e.speciesId);
+            {entries.map(e => {
               const row = table.get(e.speciesId);
-              const rarity = e.rarity || defaultRarityOf(e.speciesId, campaign, customDocs);
+              const own = e.rarity || defaultRarityOf(e.speciesId, campaign, customDocs);
               const name = label(e.speciesId);
               return (
-                <Card key={e.speciesId} variant="well" padding="sm" role="listitem" className={on ? '' : 'opacity-60'}>
+                <Card key={e.speciesId} variant="well" padding="sm" role="listitem">
                   <div className="flex items-center gap-2">
-                    <Checkbox checked={on} onChange={ev => tick(e.speciesId, ev.target.checked)} inputProps={{ 'aria-label': `Include ${name}` }} />
                     <Sprite slot="icon" url={spriteUrlOf(e.speciesId, customDocs) || ''} name={name} />
                     <div className="flex-1 min-w-0">
                       <Typography component="span" className="block truncate text-body font-semibold text-[var(--text-core)]">{name}</Typography>
                       <Typography component="span" className="block text-meta text-[var(--text-subtle)]">
-                        {e.weight !== undefined ? `Weight ${e.weight}` : RARITIES.find(r => r.id === rarity)?.label}
+                        {e.weight !== undefined ? `Weight ${e.weight}` : rarityLabel(own)}
                         {e.rarity || e.weight !== undefined ? ' (override)' : ''}
                         {e.levelMin !== undefined ? ` · ${offset ? 'offset' : 'Lv'} ${e.levelMin}..${e.levelMax ?? e.levelMin}` : ''}
                       </Typography>
-                      {(e.outside || wildBanned(e.speciesId)) && (
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {e.outside && <Tag title="Added from outside this section's habitats">Outside</Tag>}
-                          {wildBanned(e.speciesId) && <Tag title="Wild-banned in this campaign">Hidden</Tag>}
-                        </div>
-                      )}
+                      {wildBanned(e.speciesId) && <div className="flex flex-wrap gap-1 mt-1"><Tag title="Wild-banned in this campaign">Hidden</Tag></div>}
                     </div>
-                    <Typography component="span" className="w-12 text-right text-body tabular-nums text-[var(--text-core)]" aria-label={`${name} chance`}>{on && row ? shareLabel(row.exact) : '–'}</Typography>
+                    <Typography component="span" className="w-12 text-right text-body tabular-nums text-[var(--text-core)]" aria-label={`${name} chance`}>{row ? shareLabel(row.exact) : '–'}</Typography>
                     <Button variant="ghost" className="w-11 min-w-11 h-11 p-0 shrink-0" aria-label={`Overrides for ${name}`} aria-expanded={open === e.speciesId}
                       onClick={() => setOpen(open === e.speciesId ? null : e.speciesId)}>
                       {open === e.speciesId ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                    </Button>
+                    <Button variant="ghost" className="w-11 min-w-11 h-11 p-0 shrink-0 hover:!text-[var(--color-danger)]" aria-label={`Remove ${name}`} onClick={() => remove(e.speciesId)}>
+                      <X size={16} />
                     </Button>
                   </div>
                   {open === e.speciesId && (
                     <div className="grid gap-2 sm:grid-cols-4 mt-2">
                       <div>
-                        <Typography component="span" className="text-meta text-[var(--text-subtle)] mb-1 block">Rarity</Typography>
+                        <Typography component="span" className={fieldLabel}>Rarity</Typography>
                         <Select aria-label={`Rarity for ${name}`} value={e.weight !== undefined ? 'weight' : (e.rarity || '')}
                           onChange={ev => {
                             const v = ev.target.value;
                             if (v === 'weight') patch(e.speciesId, { rarity: undefined, weight: row?.weight ?? 1 });
                             else patch(e.speciesId, { weight: undefined, rarity: (v || undefined) as Rarity | undefined });
                           }}>
-                          <option value="">Campaign default ({RARITIES.find(r => r.id === defaultRarityOf(e.speciesId, campaign, customDocs))?.label})</option>
+                          <option value="">Campaign default ({rarityLabel(defaultRarityOf(e.speciesId, campaign, customDocs))})</option>
                           {RARITIES.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
                           <option value="weight">Custom weight</option>
                         </Select>
                       </div>
                       {e.weight !== undefined && (
                         <div>
-                          <Typography component="span" className="text-meta text-[var(--text-subtle)] mb-1 block">Weight</Typography>
+                          <Typography component="span" className={fieldLabel}>Weight</Typography>
                           <NumberInput aria-label={`Weight for ${name}`} min={0} max={1000} value={e.weight} onChange={v => patch(e.speciesId, { weight: v })} className="tabular-nums" />
                         </div>
                       )}
@@ -205,33 +279,8 @@ export const SectionEditor: React.FC<Props> = ({ section, campaign, customDocs, 
                 </Card>
               );
             })}
-            {visible.length > shown && <Button variant="ghost" onClick={() => setShown(shown + PAGE)}>Show more ({visible.length - shown} left)</Button>}
-            {!entries.length && <Card variant="dashed" padding="md"><Typography component="p" className="text-body text-[var(--text-subtle)]">Pick a habitat to fill the list, or add Pokémon below.</Typography></Card>}
+            {!entries.length && <Card variant="dashed" padding="md"><Typography component="p" className="text-body text-[var(--text-subtle)]">No Pokémon yet. Use Find Pokémon above and add the ones this section should have.</Typography></Card>}
           </div>
-        </div>
-
-        <div>
-          <SectionHeader as="h3" title="Add Pokémon outside this habitat" className="!min-h-0" />
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex-1 min-w-48">
-              <Input aria-label="Search all Pokémon" placeholder="Search all Pokémon" value={query} onChange={e => setQuery(e.target.value)} fullWidth />
-            </div>
-            <div className="flex items-center">
-              <Checkbox checked={showHidden} onChange={e => setShowHidden(e.target.checked)} inputProps={{ 'aria-label': 'Show hidden' }} />
-              <Typography component="span" className="text-body text-[var(--text-core)]">Show hidden</Typography>
-              <Typography component="span" className="text-meta text-[var(--text-subtle)] ml-1">(Wild-banned)</Typography>
-            </div>
-          </div>
-          {results.length > 0 && (
-            <div className="flex flex-col gap-1 mt-2">
-              {results.map(id => (
-                <Button key={id} variant="ghost" className="!justify-start" onClick={() => addOutside(id)} aria-label={`Add ${label(id)}`}>
-                  <Plus size={16} /><Sprite slot="icon" url={spriteUrlOf(id, customDocs) || ''} name={label(id)} />{label(id)}
-                  {wildBanned(id) && <Tag>Hidden</Tag>}
-                </Button>
-              ))}
-            </div>
-          )}
         </div>
 
         <BulbapediaCredit />

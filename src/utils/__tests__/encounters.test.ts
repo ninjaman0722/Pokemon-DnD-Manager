@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
   DEFAULT_RARITY_WEIGHTS, rarityWeightsOf, normaliseRarity, rarityFromCatchRate, defaultRarityOf, campaignHabitatsOf,
-  habitatPool, refreshEntries, savedEntries, entryWeight, encounterTable, rangeLabel, rowForRoll, defaultSectionLevels,
+  findCandidates, savedEntries, entryWeight, encounterTable, rangeLabel, rowForRoll, defaultSectionLevels,
   suggestedLevels, locationSummary, moveInList, normaliseHabitats, wildCandidateIds, shareLabel, encounterDiscoveryWrites,
 } from '../encounters';
 import { habitatsOf } from '../../engine/habitats';
+import { buildRoster } from '../roster';
 
 describe('encounters: rarity', () => {
   it('weights default to 40/20/8/3/1 and the campaign overrides each (never negative)', () => {
@@ -53,26 +54,33 @@ describe('encounters: habitats and pools', () => {
     expect(campaignHabitatsOf('hb-c', null, [{ id: 'hb-c', types: ['ice'] }])).toEqual(['Polar/Snow']);
   });
 
-  it('the pool is every Wild-allowed species with a matching habitat, homebrew included, no Megas', () => {
-    const pool = habitatPool(['Grassland', 'Forest'], null, [{ id: 'hb-leaf', types: ['grass'] }]);
-    expect(pool).toContain('pidgey');
-    expect(pool).toContain('hb-leaf');
-    expect(pool).not.toContain('venusaur-mega');
+  it('candidates: Wild-allowed species matching every set filter, homebrew included, no Megas, the pool left out', () => {
+    const docs = [{ id: 'hb-leaf', name: 'Leaf', types: ['grass'] }];
+    const lines = buildRoster(docs);
+    const ids = (f: Parameters<typeof findCandidates>[1], c: any = null, ex?: Set<string>) => findCandidates(lines, f, c, docs, ex).map(s => s.id);
+    const grass = ids({ habitats: ['Grassland', 'Forest'] });
+    expect(grass).toContain('pidgey');
+    expect(grass).toContain('hb-leaf');
+    expect(grass).not.toContain('venusaur-mega');
+    expect(ids({})).not.toContain('charizard-mega-x');
     expect(wildCandidateIds()).not.toContain('charizard-mega-x');
-    expect(habitatPool([], null)).toEqual([]);
-    const banned = habitatPool(['Grassland'], { blacklist: { pokemon: { pidgey: { teamBlocked: false, wildBlocked: true } } } });
-    expect(banned).not.toContain('pidgey');
-    const teamOnly = habitatPool(['Grassland'], { blacklist: { pokemon: { pidgey: { teamBlocked: true, wildBlocked: false } } } });
-    expect(teamOnly).toContain('pidgey');
+    const banned = { blacklist: { pokemon: { pidgey: { teamBlocked: false, wildBlocked: true } } } };
+    expect(ids({ habitats: ['Grassland'] }, banned)).not.toContain('pidgey');
+    expect(ids({ habitats: ['Grassland'], showHidden: true }, banned)).toContain('pidgey');
+    expect(ids({ habitats: ['Grassland'] }, { blacklist: { pokemon: { pidgey: { teamBlocked: true, wildBlocked: false } } } })).toContain('pidgey');
+    const gen1 = ids({ habitats: ['Grassland'], gen: 1 });
+    expect(gen1.length).toBeLessThan(ids({ habitats: ['Grassland'] }).length);
+    expect(gen1).toContain('pidgey');
+    expect(gen1).not.toContain('starly');
+    expect(ids({ dex: 'sinnoh', query: 'starly' })).toEqual(['starly']);
+    expect(ids({ type: 'water', query: 'karp' })).toEqual(['magikarp']);
+    expect(ids({ rarity: 'rare', query: 'pidgey' })).toEqual([]);
+    expect(ids({ query: 'pidgey' }, null, new Set(['pidgey']))).toEqual([]);
+    expect(ids({ habitats: ['Desert'], query: 'magikarp' }, { biomeOverrides: { magikarp: ['Desert'] } })).toEqual(['magikarp']);
   });
 
-  it('refresh keeps overrides and hand-added entries, drops what left the pool, appends new species', () => {
-    const entries = [{ speciesId: 'a', weight: 5 }, { speciesId: 'b' }, { speciesId: 'z', outside: true }];
-    expect(refreshEntries(entries, ['a', 'c'])).toEqual([{ speciesId: 'a', weight: 5 }, { speciesId: 'z', outside: true }, { speciesId: 'c' }]);
-  });
-
-  it('save stores only ticked entries, with no undefined fields', () => {
-    expect(savedEntries([{ speciesId: 'a', weight: undefined }, { speciesId: 'b' }], new Set(['b']))).toEqual([{ speciesId: 'a' }]);
+  it('save stores the entries with no undefined fields', () => {
+    expect(savedEntries([{ speciesId: 'a', weight: undefined }, { speciesId: 'b' }])).toEqual([{ speciesId: 'a' }, { speciesId: 'b' }]);
   });
 });
 

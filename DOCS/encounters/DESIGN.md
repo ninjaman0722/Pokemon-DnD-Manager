@@ -50,20 +50,28 @@ rare / legendary. The DM can override it per campaign (today's `spawnRarities`).
 Region            (e.g. "Kanto", or a custom "Isles of Vael")
  └─ Location       (route, town, cave, lake, forest…)
      └─ Section    (north tall grass, the pond, the cave's B2F…)
-         ├─ habitats        (one or more: pre-filters the species list)
+         ├─ habitats        (the editor's habitat filter, remembered; it never fills the pool)
          ├─ method          (walk / surf / fish / headbutt / overworld…, optional)
          ├─ levels          (relative to the party: −5..−2; or fixed: 3–6; per section, default follows the levelling mode)
          └─ entries[]       species, weight or rarity (override), optional level range,
                             optional conditions: time of day / weather / season
 ```
 
-**Building a section:**
-1. Pick habitats. The species list fills with every Wild-allowed species that has those habitats (homebrew included),
-   with each one's rarity.
-2. Untick to remove, or search outside the habitat (with "Show hidden" for banned ones) to add.
-3. Adjust weights or rarity if wanted.
+**Building a section** (Kendon, 2026-10-29: habitats are a search filter that helps the DM build their own pool, not
+a list to pick down from). The editor has two parts:
+1. **Find Pokémon**, the candidate list. Filters: habitats (one or more), generation, regional Pokédex, type, rarity and a
+   name search, plus "Show hidden" for Wild-banned species (DM only). Each set filter must match; habitats use the
+   campaign's `biomeOverrides` first, then Bulbapedia's; generation and regional Pokédex come from the roster's data
+   (`speciesLines.json` via `utils/roster.ts`). Each candidate shows its sprite, name, habitats and rarity, with an
+   **Add** button. **Add all shown** adds every candidate, and asks first when that's more than 20. A name search also
+   lists matches outside the other filters, so one can be added without clearing them. Megas and other battle-only forms
+   are never candidates.
+2. **This section's Pokémon**, the pool: only what the DM added. Each entry has rarity, custom weight and level-range
+   overrides, a Remove button, and its resulting %. Over 100 entries, a short note says a d100 table can't give every
+   entry its own row and suggests trimming.
 
-A forest section covers every forest Pokémon in the campaign without typing any.
+Nothing is in the pool until the DM adds it; changing a filter only changes the candidates. The section stores its
+entries; of the filters, only the habitats are saved, so reopening the editor shows the same candidates.
 
 **Weights:** each rarity tier maps to a weight (common 40, uncommon 20, rare 8, very rare 3, legendary 1; DM-editable per
 campaign). A per-entry weight overrides it. The table shows the % for each entry.
@@ -96,6 +104,7 @@ percentages recompute.
 - [x] 1. Data model: `regions/{id}` + `regions/{id}/locations/{id}` (sections inline), rarity weights in Campaign Settings, default rarity (catch rate + legendary, `spawnRarities` wins), rules DM-only (377afe6)
 - [x] 2. Encounters page `/dm/encounters?campaignId=` with create / rename / reorder / delete at every level, DM nav tab (cc4f5c7)
 - [x] 3. Section editor (habitats → species list, untick, outside search, overrides, Refresh from habitats) (ac9a13f)
+- [x] 3b. Section editor reworked: filters (habitats, generation, regional Pokédex, type, rarity, name) find candidates, the pool holds only what the DM adds (Add / Add all shown), no auto-fill
 - [x] 4. Running an encounter (% table, d100 ranges, pick / Pick another, level + Shiny, Start battle, discovery) (1f94a83)
 - [x] 5. Bulbapedia credit (Settings > Credits, Encounters footer) (a0d9eb8)
 - [x] 6. Live check against the rules emulator, phone/desktop fixes, phase 3 marked done
@@ -126,19 +135,16 @@ percentages recompute.
    weights, `encounter_rarity_weights`), default rarity from PokéAPI `capture_rate` (now in `speciesLines.json`, 6th field)
    + legendary/mythical, `spawnRarities` overrides (old 'Epic' = very rare); habitats = `biomeOverrides` (old names
    Water/Urban/Snow mapped), else `habitatsOf`, homebrew = own, base's, or a type guess; Megas and other battle-only forms
-   are never in a pool. Section editor (`organisms/encounters/SectionEditor`): habitats fill the list, untick, filter,
-   tick/untick all, add from outside (Show hidden), rarity / custom weight / own level range per entry, Refresh from
-   habitats; saves only the ticked entries. Encounter (`organisms/encounters/EncounterRunner`): d100 table, most likely
+   are never in a pool. Section editor (`organisms/encounters/SectionEditor`, §3 "Building a section"): 'Find Pokémon' filters
+   (habitats, generation, regional Pokédex, type, rarity, name, Show hidden; `utils/encounters.ts findCandidates`) and
+   Add / Add all shown (confirm above 20); 'This section's Pokémon' holds only what was added, with rarity / custom
+   weight / own level range per entry, Remove and the %. Encounter (`organisms/encounters/EncounterRunner`): d100 table, most likely
    first, whole percentages that sum to 100 (largest remainder; every entry gets a face while there are faces), type the
    roll or click the row, Pick another; level chips from the section (relative = party level + offsets), Shiny off;
    Start battle writes `trainers.<id>.discovered.<species>` for linked players and opens Battle Setup with router state
    `wildOpponent`, built by `utils/wildPokemon.ts createWildPokemon` (the Add wild opponent choices, shared with
    AddPokemonModal), party trainers preselected. Credit: `molecules/BulbapediaCredit` (Settings > Credits, page footer,
    editor, table). Screens: `DOCS/design/screens/rollout/encounters/`.
-   **For Kendon:** Bulbapedia gives most species several habitats, so pools are big: Grassland alone is 641 species,
-   Grassland + Forest 744 (no bans). A d100 can only land on 100 rows; the editor and the table say so, and the DM
-   narrows it with Untick all + filter, or with Wild bans in Campaign Pokémon. A "limit this section to a regional
-   Pokédex / generation" filter would make big habitats usable in one click (not built; ask).
 4. Optional conditions.
 5. Importing a real region.
 6. Templates.

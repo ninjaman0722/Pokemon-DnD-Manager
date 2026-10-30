@@ -113,15 +113,18 @@ describe('Encounters page', () => {
     await waitFor(() => expect(calls).toContainEqual(['deleteRegion', 'c1', 'r1']));
   });
 
-  it('Edit opens the section editor; saving writes the section back into its location', async () => {
+  it('Edit opens the section editor; Remove and Add change only the pool; saving writes the section back into its location', async () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Edit Tall grass' }));
     expect(await screen.findByTestId('section-editor')).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText('Include Rattata'));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Rattata' }));
+    fireEvent.change(screen.getByPlaceholderText('Search by name'), { target: { value: 'spearow' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Spearow' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save section' }));
     await waitFor(() => expect(calls.some(c => c[0] === 'updateLocation')).toBe(true));
     const sections = calls.find(c => c[0] === 'updateLocation')[4].sections;
-    expect(sections[0].entries).toEqual([{ speciesId: 'pidgey' }]);
+    expect(sections[0].entries).toEqual([{ speciesId: 'spearow' }, { speciesId: 'pidgey' }]);
+    expect(sections[0].habitats).toEqual(['Grassland']);
     expect(sections[1].name).toBe('Pond');
   });
 

@@ -11,6 +11,7 @@ import { HABITATS, habitatsOf, type Habitat } from '../engine/habitats';
 import { banOf } from './policy';
 import { levellingOf } from './levelling';
 import { isHomebrewId } from './slug';
+import { inGroup, type RosterLine, type RosterSpecies } from './roster';
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'very_rare' | 'legendary';
 export const RARITIES: { id: Rarity; label: string }[] = [
@@ -34,12 +35,13 @@ export interface EncounterEntry {
   /** Overrides the section's level range (offsets in relative mode, levels in fixed mode) */
   levelMin?: number;
   levelMax?: number;
-  /** Added by hand from outside the section's habitats (kept when habitats change) */
+  /** Legacy (before the pool held only what the DM adds): marked an entry added from outside the habitats */
   outside?: boolean;
 }
 export interface EncounterSection {
   id: string;
   name: string;
+  /** The editor's habitat filter, remembered so reopening shows the same candidates (it never fills the pool) */
   habitats: Habitat[];
   method?: string;
   levels: SectionLevels;
@@ -163,29 +165,45 @@ export function wildCandidateIds(customDocs: EncounterCustomDoc[] = []): string[
   return [...ROWS.map(([slug]) => slug).filter(id => !BATTLE_FORMS.has(id)), ...customDocs.map(d => d.id)];
 }
 
-/** Every Wild-allowed species with at least one of these habitats, in National Dex order (homebrew last). */
-export function habitatPool(habitats: Habitat[], campaign: Campaign, customDocs: EncounterCustomDoc[] = []): string[] {
-  if (!habitats.length) return [];
-  const want = new Set(habitats);
-  return wildCandidateIds(customDocs).filter(id =>
-    !banOf(campaign?.blacklist, 'pokemon', id).wildBlocked && campaignHabitatsOf(id, campaign, customDocs).some(h => want.has(h)));
+/** What a section stores: its entries without unset fields (Firestore refuses undefined). */
+export function savedEntries(entries: EncounterEntry[]): EncounterEntry[] {
+  return entries.map(e => JSON.parse(JSON.stringify(e)));
 }
 
 /**
- * The section's entries after its habitats changed (or 'Refresh from habitats'): entries the DM keeps (still in the
- * pool, or added by hand from outside it) keep their overrides; new pool species are appended. `unticked` species
- * stay in the list but are not stored on save (savedEntries).
+ * The section editor's 'Find Pokémon' filters (DESIGN.md §3 "Building a section"). They only narrow the candidate
+ * list; nothing is in a section's pool until the DM adds it. Every set filter must match; an empty one is ignored.
  */
-export function refreshEntries(entries: EncounterEntry[], pool: string[]): EncounterEntry[] {
-  const inPool = new Set(pool);
-  const kept = entries.filter(e => e.outside || inPool.has(e.speciesId));
-  const have = new Set(kept.map(e => e.speciesId));
-  return [...kept, ...pool.filter(id => !have.has(id)).map(speciesId => ({ speciesId }))];
+export interface CandidateFilter {
+  habitats?: Habitat[];
+  gen?: number;
+  dex?: string;
+  type?: string;
+  rarity?: Rarity;
+  query?: string;
+  /** Include Wild-banned species (DM only) */
+  showHidden?: boolean;
 }
 
-/** What a section stores: only the ticked entries, without unset fields (Firestore refuses undefined). */
-export function savedEntries(entries: EncounterEntry[], unticked: Set<string>): EncounterEntry[] {
-  return entries.filter(e => !unticked.has(e.speciesId)).map(e => JSON.parse(JSON.stringify(e)));
+const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+
+/**
+ * The species the filters show, in roster order (by evolution line), leaving out battle-only forms and `exclude`
+ * (what's already in the pool). Generation, regional Pokédex and type come from the roster's data (utils/roster.ts
+ * over speciesLines.json); habitats from campaignHabitatsOf (biomeOverrides first).
+ */
+export function findCandidates(lines: RosterLine[], f: CandidateFilter, campaign: Campaign, customDocs: EncounterCustomDoc[] = [], exclude: Set<string> = new Set()): RosterSpecies[] {
+  const want = new Set(f.habitats || []);
+  const q = fold(f.query || '');
+  return lines.flatMap(l => l.species).filter(s =>
+    !s.battleForm && !exclude.has(s.id)
+    && (f.showHidden || !banOf(campaign?.blacklist, 'pokemon', s.id).wildBlocked)
+    && (!f.gen || inGroup(s, { kind: 'gen', gen: f.gen }))
+    && (!f.dex || inGroup(s, { kind: 'dex', dex: f.dex }))
+    && (!f.type || inGroup(s, { kind: 'type', type: f.type }))
+    && (!q || fold(s.label).includes(q) || fold(s.id).includes(q))
+    && (!f.rarity || defaultRarityOf(s.id, campaign, customDocs) === f.rarity)
+    && (!want.size || campaignHabitatsOf(s.id, campaign, customDocs).some(h => want.has(h))));
 }
 
 /** An entry's weight: its own, else its rarity's (the entry's override, else the species' campaign rarity). */
