@@ -108,7 +108,6 @@ const CampaignNavigation: React.FC = () => {
                   <NavTab to="/trainer/manager" active={path === '/trainer/manager'} icon={Users} label="My Character" />
                   {roomId && <NavTab to={`/trainer/${roomId}`} active={path === `/trainer/${roomId}`} icon={Swords} label="Battle Screen" />}
                   {roomId && <NavTab to={`/compendium?campaignId=${roomId}`} active={path.startsWith('/compendium')} icon={BookOpen} label="Compendium" />}
-                  {roomId && <NavTab to={`/trainer/${roomId}/areas`} active={path === `/trainer/${roomId}/areas`} icon={MapIcon} label="Areas" />}
                 </>
               )}
             </nav>

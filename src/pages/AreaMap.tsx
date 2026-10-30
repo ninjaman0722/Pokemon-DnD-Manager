@@ -3,7 +3,7 @@
 // toggle (Campaign Settings, default off). Route: /trainer/:roomId/areas. It reads the player-readable
 // campaigns/{id}/area_map docs (firebase/areaMap.ts), never the DM's encounter pools (firestore.rules).
 import React, { useMemo } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import type { Campaign } from '../schema';
 import { useFirebaseSync } from '../hooks/useFirebaseSync';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
@@ -19,6 +19,7 @@ import { Sprite } from '../components/atoms/PokemonSprite';
 
 const AreaMap: React.FC = () => {
   const { roomId = '' } = useParams<{ roomId: string }>();
+  const navigate = useNavigate();
   const { data: campaign, loading } = useFirebaseSync<Campaign>('campaigns', roomId);
   const on = (campaign as unknown as Record<string, unknown> | null)?.player_area_map === true;
   // The rules let a player read only visited docs, so the query must say so
@@ -28,7 +29,8 @@ const AreaMap: React.FC = () => {
 
   return (
     <main className="max-w-6xl mx-auto px-4 md:px-6 pt-6 pb-12 flex flex-col gap-4">
-      <PageHeader title="Areas" description="Where your party has been, and the Pokémon you've seen or caught there." />
+      <PageHeader title="Areas" description="Where your party has been, and the Pokémon you've seen or caught there."
+        onBack={() => navigate(`/trainer/manager?campaignId=${roomId}`)} backLabel={`Back to ${campaign?.name || 'the campaign'}`} />
       {!loading && !on && (
         <Card variant="dashed" padding="md"><Typography component="p" className="text-body text-[var(--text-subtle)]">Your DM hasn't turned on the area map for this campaign.</Typography></Card>
       )}

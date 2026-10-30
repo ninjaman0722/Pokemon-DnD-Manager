@@ -209,12 +209,12 @@ const Encounters: React.FC = () => {
             actions={<Button variant="action" size="sm" onClick={addLocation} disabled={!region}><Plus size={16} /> Location</Button>} />
           <div className="flex flex-col gap-2">
             {locations.map((l, i) => (
-              <ListRow key={l.id} label={l.name} meta={`${l.sections?.length || 0} sections · ${(l.sections || []).reduce((n, x) => n + (x.entries?.length || 0), 0)} Pokémon`} selected={l.id === location?.id} onSelect={() => setLocationId(l.id)}
+              <ListRow key={l.id} label={l.name} meta={`${l.sections?.length || 0} sections · ${(l.sections || []).reduce((n, x) => n + (x.entries?.length || 0), 0)} Pokémon${visited(l.id) ? ' · Visited' : ''}`} selected={l.id === location?.id} onSelect={() => setLocationId(l.id)}
                 first={i === 0} last={i === locations.length - 1}
                 onRename={async () => { const n = await askName(`Rename ${l.name}`, l.name); if (n && region) updateLocation(campaignId, region.id, l.id, { name: n }).catch(fail('rename the location')); }}
                 onMove={(dir) => region && reorder(campaignId, moveInList(locations, i, dir).map(x => x.id), region.id).catch(fail('reorder the locations'))}
                 onDelete={() => removeLocation(l)}>
-                <Button variant="ghost" className={`${iconBtn} ${visited(l.id) ? '!text-[var(--color-primary)]' : ''}`} aria-pressed={visited(l.id)}
+                <Button variant="ghost" className={iconBtn} selected={visited(l.id)} aria-pressed={visited(l.id)}
                   aria-label={`${l.name} visited by the party`} title={visited(l.id) ? 'Visited: players with the area map see it' : 'Mark visited (players with the area map see it)'}
                   onClick={() => region && setAreaVisited(campaignId, areaOf(l), !visited(l.id)).catch(fail('mark the location'))}><MapPin size={16} /></Button>
               </ListRow>

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import ErrorBoundary from '../components/common/ErrorBoundary';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { Swords, Backpack, Box, User, LogOut, BookOpen, Gamepad2, Store } from 'lucide-react';
+import { Swords, Backpack, Box, User, LogOut, BookOpen, Gamepad2, Store , Map as MapIcon } from 'lucide-react';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
 import { useFirebaseSync } from '../hooks/useFirebaseSync';
 import { useHomebrewSync } from '../hooks/useHomebrewSync';
@@ -271,6 +271,12 @@ const TrainerBattlePage: React.FC = () => {
             <Button variant="primary" size="sm" className="mr-1" onClick={() => navigate(`/trainer/${campaignId}`)}>
               <Swords size={16} /> Join Battle
             </Button>
+          )}
+          {(campaign as unknown as Record<string, unknown> | null)?.player_area_map === true && (
+            <button onClick={() => navigate(`/trainer/${campaignId}/areas`)} title="Areas" aria-label="Open Areas"
+              className="text-[var(--text-subtle)] hover:text-[var(--text-core)] hover:bg-[var(--bg-raised)] rounded-control transition-colors cursor-pointer w-11 h-11 flex items-center justify-center">
+              <MapIcon size={20} />
+            </button>
           )}
           <button 
             onClick={() => navigate(`/compendium?campaignId=${campaignId}`)}

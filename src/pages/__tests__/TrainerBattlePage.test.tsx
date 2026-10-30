@@ -266,6 +266,17 @@ describe('TrainerBattlePage Integration', () => {
     (useFirebaseSync as any).mockReturnValue({ data: { id: 'camp123', name: 'Indigo Plateau', permissions: { canOrganizeBox: true } }, loading: false });
   });
 
+  it('the Areas button shows only while the campaign has the player area map on (encounters phase 7)', async () => {
+    const { useFirebaseSync } = await import('../../hooks/useFirebaseSync');
+    render(<TrainerBattlePage />);
+    expect(screen.queryByRole('button', { name: 'Open Areas' })).toBeNull();
+    cleanup();
+    (useFirebaseSync as any).mockReturnValue({ data: { id: 'camp123', name: 'Indigo Plateau', permissions: { canOrganizeBox: true }, player_area_map: true }, loading: false });
+    render(<TrainerBattlePage />);
+    expect(screen.getByRole('button', { name: 'Open Areas' })).toBeDefined();
+    (useFirebaseSync as any).mockReturnValue({ data: { id: 'camp123', name: 'Indigo Plateau', permissions: { canOrganizeBox: true } }, loading: false });
+  });
+
   it("loads the campaign's homebrew, so a campaign bag item shows in the player's Bag (GAPS A5)", () => {
     const inventory = mockTrainersList[0].inventory as Record<string, any>;
     inventory['trail-mix'] = { id: 'trail-mix', name: 'Trail Mix', quantity: 2, category: 'medicine' };
