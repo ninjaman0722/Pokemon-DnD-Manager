@@ -65,7 +65,10 @@ const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 export const EncounterRunner: React.FC<Props> = ({ section, campaign, customDocs, onStart, onClose, weatherOptions = [], onConditionsChange }) => {
   const [now, setNow] = useState<CurrentConditions>(() => currentConditionsOf(campaign));
   const changeConditions = (next: CurrentConditions) => { setNow(next); onConditionsChange?.(next); };
-  const fitting = useMemo(() => (section.entries || []).filter(e => entryFits(e, now)), [section, now]);
+  // The campaign's Wild bans apply (TARGET Decision 21): a banned entry stays in the pool, marked, but not in the table
+  const allowed = useMemo(() => (section.entries || []).filter(e => !banOf(campaign?.blacklist, 'pokemon', e.speciesId).wildBlocked), [section, campaign]);
+  const banned = (section.entries || []).length - allowed.length;
+  const fitting = useMemo(() => allowed.filter(e => entryFits(e, now)), [allowed, now]);
   // Most likely first, so the d100 ranges run from the common end
   const rows = useMemo(() => {
     const sorted = [...fitting].sort((a, b) => entryWeight(b, campaign, customDocs, now) - entryWeight(a, campaign, customDocs, now));
@@ -109,7 +112,8 @@ export const EncounterRunner: React.FC<Props> = ({ section, campaign, customDocs
           <Typography component="p" className="text-body text-[var(--text-subtle)]">
             Roll a d100 and click the row it lands on. Levels come from the section: {rule}.
           </Typography>
-          <ConditionsBar value={now} weatherOptions={weatherOptions} onChange={changeConditions} hidden={(section.entries || []).length - fitting.length} />
+          <ConditionsBar value={now} weatherOptions={weatherOptions} onChange={changeConditions} hidden={allowed.length - fitting.length} />
+          {banned > 0 && <Typography component="p" className="text-meta text-[var(--text-subtle)]">{banned} Pokémon hidden in this campaign (Wild-banned in the roster).</Typography>}
           <div className="flex items-center gap-2">
             <Typography component="span" className="text-meta text-[var(--text-subtle)]">Rolled</Typography>
             <div className="w-24"><NumberInput aria-label="d100 roll" min={0} max={100} value={roll} onChange={setRoll} className="tabular-nums" /></div>

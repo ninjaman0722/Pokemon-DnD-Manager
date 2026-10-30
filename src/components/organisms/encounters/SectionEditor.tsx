@@ -251,7 +251,7 @@ export const SectionEditor: React.FC<Props> = ({ section, campaign, customDocs, 
                         {e.levelMin !== undefined ? ` · ${offset ? 'offset' : 'Lv'} ${e.levelMin}..${e.levelMax ?? e.levelMin}` : ''}
                         {conditionsLabel(e.conditions, weatherLabel) ? ` · ${conditionsLabel(e.conditions, weatherLabel)}` : ''}
                       </Typography>
-                      {wildBanned(e.speciesId) && <div className="flex flex-wrap gap-1 mt-1"><Tag title="Wild-banned in this campaign">Hidden</Tag></div>}
+                      {wildBanned(e.speciesId) && <div className="flex flex-wrap gap-1 mt-1"><Tag title="Wild-banned in this campaign's roster: it stays in the pool but the encounter table leaves it out">Hidden in this campaign</Tag></div>}
                     </div>
                     <Typography component="span" className="w-12 text-right text-body tabular-nums text-[var(--text-core)]" aria-label={`${name} chance`}>{row ? shareLabel(row.exact) : '–'}</Typography>
                     <Button variant="ghost" className="w-11 min-w-11 h-11 p-0 shrink-0" aria-label={`Overrides for ${name}`} aria-expanded={open === e.speciesId}

@@ -2,7 +2,7 @@
 // filtered table of species. Route: /dm/encounters?campaignId=…. DM only (firestore.rules); the app never rolls.
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Dices, Download, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, BookmarkPlus, Copy, Dices, Download, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { Campaign, Trainer } from '../schema';
 import { useFirebaseSync } from '../hooks/useFirebaseSync';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
@@ -18,6 +18,8 @@ import { EncounterRunner } from '../components/organisms/encounters/EncounterRun
 import { SectionEditor } from '../components/organisms/encounters/SectionEditor';
 import { ImportRegionDialog } from '../components/organisms/encounters/ImportRegionDialog';
 import { importedRegion, loadRegionData } from '../utils/regionImport';
+import { RegionTemplatesDialog } from '../components/organisms/encounters/RegionTemplatesDialog';
+import { deleteRegionTemplate, saveRegionTemplate, startFromTemplate, templatesPath, type RegionTemplate } from '../firebase/regionTemplates';
 import { PageHeader, SectionHeader } from '../components/molecules/PageHeader';
 import { BulbapediaCredit } from '../components/molecules/BulbapediaCredit';
 import { Card } from '../components/atoms/Card';
@@ -108,6 +110,23 @@ const Encounters: React.FC = () => {
     const id = await createRegionWithLocations(campaignId, r.name, regions.length, r.locations, { source: { game } }).catch(fail('import the region'));
     if (id) { setRegionId(id); setLocationId(''); }
   };
+  // Templates: the DM's own, under their account
+  const { data: templates } = useFirebaseCollection<RegionTemplate>(isDM && user ? templatesPath(user.uid) : `${base}/___skip___/locations`);
+  const [pickingTemplate, setPickingTemplate] = useState(false);
+  const saveTemplate = async (r: EncounterRegion) => {
+    if (!user) return;
+    const name = await askName(`Save ${r.name} as template`, r.name); if (!name) return;
+    const id = await saveRegionTemplate(user.uid, campaignId, r.id, name).catch(fail('save the template'));
+    if (id) showAlert(`Saved “${name}” as a template. Use “Start from template” in any of your campaigns.`, 'Template saved');
+  };
+  const copyTemplate = async (t: RegionTemplate) => {
+    const id = await startFromTemplate(campaignId, t, regions.length).catch(fail('copy the template'));
+    if (id) { setRegionId(id); setLocationId(''); }
+  };
+  const removeTemplate = async (t: RegionTemplate) => {
+    if (!user || !await showConfirm(`Delete template “${t.name}”? Regions already copied from it stay.`, { title: 'Delete template', isDangerous: true })) return;
+    await deleteRegionTemplate(user.uid, t.id).catch(fail('delete the template'));
+  };
   const removeRegion = async (r: EncounterRegion) => {
     const locs = r.id === region?.id ? locations : null;
     const nSections = (locs || []).reduce((n, l) => n + (l.sections?.length || 0), 0);
@@ -159,6 +178,7 @@ const Encounters: React.FC = () => {
           <SectionHeader title="Regions" count={regions.length} divider
             actions={<div className="flex flex-wrap gap-2 justify-end">
               <Button variant="action" size="sm" onClick={() => setImporting(true)}><Download size={16} /> Import region</Button>
+              <Button variant="action" size="sm" onClick={() => setPickingTemplate(true)}><Copy size={16} /> Start from template</Button>
               <Button variant="action" size="sm" onClick={addRegion}><Plus size={16} /> Region</Button>
             </div>} />
           <div className="flex flex-col gap-2">
@@ -167,7 +187,9 @@ const Encounters: React.FC = () => {
                 first={i === 0} last={i === regions.length - 1}
                 onRename={async () => { const n = await askName(`Rename ${r.name}`, r.name); if (n) updateRegion(campaignId, r.id, { name: n }).catch(fail('rename the region')); }}
                 onMove={(dir) => reorder(campaignId, moveInList(regions, i, dir).map(x => x.id)).catch(fail('reorder the regions'))}
-                onDelete={() => removeRegion(r)} />
+                onDelete={() => removeRegion(r)}>
+                <Button variant="ghost" className={iconBtn} aria-label={`Save ${r.name} as template`} title="Save as template" onClick={() => saveTemplate(r)}><BookmarkPlus size={16} /></Button>
+              </ListRow>
             ))}
             {!regions.length && <Card variant="dashed" padding="md"><Typography component="p" className="text-body text-[var(--text-subtle)]">No regions yet. Add one (“Kanto”, or your own).</Typography></Card>}
           </div>
@@ -215,6 +237,7 @@ const Encounters: React.FC = () => {
         <SectionEditor key={editingSection.id} section={editingSection} campaign={campaign as Record<string, unknown> | null} customDocs={customDocs} weatherOptions={weatherOptions}
           onSave={(next) => writeSections(sections.map(x => (x.id === next.id ? next : x)))} onClose={() => setEditing(null)} />
       )}
+      {pickingTemplate && <RegionTemplatesDialog templates={templates} onStart={copyTemplate} onDelete={removeTemplate} onClose={() => setPickingTemplate(false)} />}
       {importing && <ImportRegionDialog campaign={campaign as Record<string, unknown> | null} onImport={importRegion} onClose={() => setImporting(false)} />}
       {runningSection && (
         <EncounterRunner key={runningSection.id} section={runningSection} campaign={campaign as Record<string, unknown> | null} customDocs={customDocs} weatherOptions={weatherOptions}

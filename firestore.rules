@@ -104,6 +104,11 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isUserOwner(userId);
       allow write: if isUserOwner(userId);
+      // Encounter region templates (DOCS/encounters/DESIGN.md §5, phase 6; src/firebase/regionTemplates.ts): a DM's own
+      // copies of regions, reusable across their campaigns. Owner only.
+      match /region_templates/{templateId} {
+        allow read, write: if isUserOwner(userId);
+      }
     }
 
     // Campaigns collection and nested custom subcollections

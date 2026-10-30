@@ -8,6 +8,7 @@ const mockCampaign: any = { id: 'c1', dm_id: 'dm1', name: 'Kanto run' };
 const mockUser = { uid: 'dm1' };
 let regions: any[] = [];
 let locations: any[] = [];
+let templates: any[] = [];
 const trainers = [{ id: 'tAsh', user_id: 'alice', categoryId: 'default' }, { id: 'tNpc', categoryId: 'rivals' }, { id: 'tSeen', user_id: 'bob', discovered: { pidgey: true } }];
 const { calls, fns } = vi.hoisted(() => {
   const calls: any[] = [];
@@ -21,10 +22,16 @@ const { calls, fns } = vi.hoisted(() => {
 
 vi.mock('../../hooks/useFirebaseSync', () => ({ useFirebaseSync: () => ({ data: mockCampaign, loading: false }) }));
 vi.mock('../../hooks/useFirebaseCollection', () => ({
-  useFirebaseCollection: (path: string) => ({ data: path === 'trainers' ? trainers : path.includes('___skip___') ? [] : path.endsWith('/locations') ? locations : regions, loading: false }),
+  useFirebaseCollection: (path: string) => ({ data: path === 'trainers' ? trainers : path.startsWith('users/') ? templates : path.includes('___skip___') ? [] : path.endsWith('/locations') ? locations : regions, loading: false }),
 }));
 vi.mock('../../store/zustand/useAuthStore', () => ({ useAuthStore: (sel: any) => sel({ user: mockUser }) }));
 vi.mock('../../firebase/encounters', () => fns);
+vi.mock('../../firebase/regionTemplates', () => ({
+  templatesPath: (uid: string) => `users/${uid}/region_templates`,
+  saveRegionTemplate: (...args: any[]) => { calls.push(['saveRegionTemplate', ...args]); return Promise.resolve('t-new'); },
+  startFromTemplate: (...args: any[]) => { calls.push(['startFromTemplate', ...args]); return Promise.resolve('r-new'); },
+  deleteRegionTemplate: (...args: any[]) => { calls.push(['deleteRegionTemplate', ...args]); return Promise.resolve(); },
+}));
 vi.mock('../../hooks/useWeatherOptions', () => ({ useWeatherOptions: () => [{ value: 'rain', label: 'Rain' }] }));
 vi.mock('../../firebase/db', () => ({ getCustomList: vi.fn(async () => []), updateCampaign: (...args: any[]) => { calls.push(['updateCampaign', ...args]); return Promise.resolve(); }, updateTrainer: (...args: any[]) => { calls.push(['updateTrainer', ...args]); return Promise.resolve(); } }));
 
@@ -160,5 +167,19 @@ describe('Encounters page', () => {
     expect([cid, name, order, extra]).toEqual(['c1', 'Sinnoh (Platinum)', 2, { source: { game: 'platinum' } }]);
     const r201 = locs.find((l: any) => l.name === 'Sinnoh Route 201');
     expect(r201.sections[0]).toMatchObject({ name: 'Grass', method: 'walk', levels: { mode: 'fixed', min: 2, max: 4 } });
+  });
+
+  it('Save as template stores the region under the DM\'s account; Start from template copies one into this campaign', async () => {
+    templates = [{ id: 't1', name: 'Isles', locations: [{ name: 'Route 1', order: 0, sections: [] }] }];
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Save Kanto as template' }));
+    await answer('Kanto starter');
+    await waitFor(() => expect(calls.find(c => c[0] === 'saveRegionTemplate')).toEqual(['saveRegionTemplate', 'dm1', 'c1', 'r1', 'Kanto starter']));
+    await answer(undefined);
+    fireEvent.click(screen.getByRole('button', { name: /Start from template/ }));
+    expect(screen.getByText('1 location · 0 sections')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Start from Isles' }));
+    await waitFor(() => expect(calls.find(c => c[0] === 'startFromTemplate')).toEqual(['startFromTemplate', 'c1', templates[0], 2]));
+    templates = [];
   });
 });

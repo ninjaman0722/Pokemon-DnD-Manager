@@ -164,4 +164,11 @@ describe('SectionEditor: habitats are a filter for finding Pokémon, the pool ho
     const saved = await save(onSave);
     expect(saved.entries).toEqual([{ speciesId: 'hoothoot', conditions: { time: ['night'], weather: ['hb-ashfall'], season: ['winter'] } }, { speciesId: 'pidgey' }]);
   });
+
+  it('a Wild-banned species in the pool (copied from a template) stays, marked Hidden in this campaign', async () => {
+    const onSave = setup({ ...base, entries: [{ speciesId: 'mew', weight: 3 }, { speciesId: 'pidgey' }] });
+    const mewRow = within(pool()).getAllByRole('listitem')[0];
+    expect(within(mewRow).getByText('Hidden in this campaign')).toBeInTheDocument();
+    expect((await save(onSave)).entries.map((e: any) => e.speciesId)).toEqual(['mew', 'pidgey']);
+  });
 });

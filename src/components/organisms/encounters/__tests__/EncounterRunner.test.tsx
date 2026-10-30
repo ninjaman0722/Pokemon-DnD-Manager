@@ -69,4 +69,11 @@ describe('EncounterRunner', () => {
     fireEvent.change(screen.getByLabelText('Time of day'), { target: { value: '' } });
     expect(rows()).toHaveLength(3);
   });
+
+  it('the campaign\'s Wild bans apply: a banned entry (e.g. from a template) is left out of the table and counted', () => {
+    setup(section({ mode: 'fixed', min: 3, max: 6 }, grass), { blacklist: { pokemon: { mew: { teamBlocked: false, wildBlocked: true } } } });
+    const rows = within(screen.getByRole('table', { name: 'Encounter table' })).getAllByRole('row').map(r => r.getAttribute('aria-label'));
+    expect(rows).toEqual(['01–59 Pidgey 59%', '60–88 Rattata 29%', '89–00 Caterpie 12%']);
+    expect(screen.getByText(/1 Pokémon hidden in this campaign/)).toBeInTheDocument();
+  });
 });

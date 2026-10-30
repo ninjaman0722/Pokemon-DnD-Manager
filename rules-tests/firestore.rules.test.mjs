@@ -336,3 +336,15 @@ test('encounter conditions: only the DM sets the campaign\'s current time, weath
   await assertFails(updateDoc(doc(db('alice'), 'campaigns/c1'), { encounter_conditions: { time: 'day' } }));
   await assertFails(updateDoc(doc(db('mallory'), 'campaigns/c1'), { encounter_conditions: { time: 'day' } }));
 });
+
+test('region templates: only the owner reads and writes their own templates', async () => {
+  const t = { name: 'Isles', locations: [{ name: 'Route 1', order: 0, sections: [] }] };
+  await assertSucceeds(setDoc(doc(db('dm'), 'users/dm/region_templates/t1'), t));
+  await assertSucceeds(getDoc(doc(db('dm'), 'users/dm/region_templates/t1')));
+  await assertFails(getDoc(doc(db('alice'), 'users/dm/region_templates/t1')));
+  await assertFails(setDoc(doc(db('alice'), 'users/dm/region_templates/t2'), t));
+  await assertFails(updateDoc(doc(db('mallory'), 'users/dm/region_templates/t1'), { name: 'Mine' }));
+  await assertFails(deleteDoc(doc(db('mallory'), 'users/dm/region_templates/t1')));
+  await assertSucceeds(setDoc(doc(db('alice'), 'users/alice/region_templates/t9'), t));
+  await assertSucceeds(deleteDoc(doc(db('dm'), 'users/dm/region_templates/t1')));
+});
