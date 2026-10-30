@@ -6,7 +6,9 @@ import { createPokemon, updateSession, updateTrainer } from '../../firebase/db';
 import DMBattlePage from '../DMBattlePage';
 import { useDialogStore } from '../../store/zustand/useDialogStore';
 
-const party = vi.hoisted(() => ({ ids: ['p1'] as string[] }));
+const party = vi.hoisted(() => ({ ids: ['p1'] as string[], area: null as any }));
+const recordAreaCaught = vi.hoisted(() => vi.fn(async (..._a: unknown[]) => {}));
+vi.mock('../../firebase/areaMap', () => ({ recordAreaCaught }));
 
 vi.mock('react-router-dom', () => ({
   useParams: vi.fn(() => ({ roomId: 'room123' })),
@@ -33,7 +35,7 @@ const wild = {
 vi.mock('../../firebase/db', () => ({
   getCustomList: vi.fn(() => Promise.resolve([])),
   subscribeToDocument: vi.fn((...args: any[]) => {
-    args[2]({ id: 'room123', campaign_id: 'room123', battle_type: 'WILD', active_pokemon_ids: ['p1', 'w1'], playerTeamIds: ['p1'], opponentTeamIds: [], customOpponents: [wild], turn_order: [{ id: 'p1' }, { id: 'w1' }], field_effects: {} });
+    args[2]({ id: 'room123', campaign_id: 'room123', battle_type: 'WILD', active_pokemon_ids: ['p1', 'w1'], playerTeamIds: ['p1'], opponentTeamIds: [], customOpponents: [wild], turn_order: [{ id: 'p1' }, { id: 'w1' }], field_effects: {}, encounter_area: party.area });
     return () => {};
   }),
   updateSession: vi.fn(),
@@ -66,7 +68,7 @@ async function catchIt(nickname: string | null) {
 }
 
 describe('DMBattlePage: Caught it (OUTSIDE.md 5.1)', () => {
-  beforeEach(() => { vi.mocked(createPokemon).mockClear(); vi.mocked(updateTrainer).mockClear(); vi.mocked(updateSession).mockClear(); commitBagChange.mockClear(); party.ids = ['p1']; });
+  beforeEach(() => { vi.mocked(createPokemon).mockClear(); vi.mocked(updateTrainer).mockClear(); vi.mocked(updateSession).mockClear(); commitBagChange.mockClear(); party.ids = ['p1']; party.area = null; recordAreaCaught.mockClear(); });
 
   it('creates the catcher-owned record (ball, OT, nickname, HP and major status kept) and puts it in the party', async () => {
     await catchIt('Frosty');
@@ -107,5 +109,17 @@ describe('DMBattlePage: Caught it (OUTSIDE.md 5.1)', () => {
     ballSpent();
     expect(updateTrainer).not.toHaveBeenCalled();
     expect(createPokemon).not.toHaveBeenCalled();
+  });
+
+  it('a battle rolled on an Encounters section records the catch on that location\'s player area map (phase 7)', async () => {
+    party.area = { regionId: 'r1', regionName: 'Alola', locationId: 'l1', locationName: 'Mount Lanakila', order: 0 };
+    await catchIt('Frosty');
+    await waitFor(() => expect(recordAreaCaught).toHaveBeenCalledWith('room123', party.area, 'vulpix-alola'));
+  });
+
+  it('a battle not rolled on a section records nothing on the area map', async () => {
+    await catchIt(null);
+    await waitFor(() => expect(createPokemon).toHaveBeenCalledTimes(1));
+    expect(recordAreaCaught).not.toHaveBeenCalled();
   });
 });

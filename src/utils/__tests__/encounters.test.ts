@@ -3,7 +3,7 @@ import {
   DEFAULT_RARITY_WEIGHTS, rarityWeightsOf, normaliseRarity, rarityFromCatchRate, defaultRarityOf, campaignHabitatsOf,
   findCandidates, savedEntries, entryWeight, encounterTable, rangeLabel, rowForRoll, defaultSectionLevels,
   suggestedLevels, locationSummary, moveInList, normaliseHabitats, wildCandidateIds, shareLabel, encounterDiscoveryWrites,
-  entryFits, currentConditionsOf, conditionsLabel,
+  entryFits, currentConditionsOf, conditionsLabel, foundHere, areasByRegion,
 } from '../encounters';
 import { habitatsOf } from '../../engine/habitats';
 import { buildRoster } from '../roster';
@@ -201,5 +201,22 @@ describe('encounters: conditions (phase 4)', () => {
     expect(savedEntries([{ speciesId: 'a', conditions: { time: [], weather: [] } }])).toEqual([{ speciesId: 'a' }]);
     expect(savedEntries([{ speciesId: 'a', conditions: { time: ['night'], season: [] } }])).toEqual([{ speciesId: 'a', conditions: { time: ['night'] } }]);
     expect(conditionsLabel(psyduck.conditions, id => (id === 'rain' ? 'Rain' : id))).toBe('Rain · Spring/Summer');
+  });
+});
+
+describe('encounters: player area map (phase 7)', () => {
+  it("'Pokémon found here' = seen or caught there, caught first", () => {
+    expect(foundHere({ seen: { pidgey: true, rattata: true, mew: false }, caught: { rattata: true } })).toEqual([
+      { speciesId: 'rattata', caught: true }, { speciesId: 'pidgey', caught: false },
+    ]);
+    expect(foundHere({})).toEqual([]);
+  });
+  it('only visited locations, grouped by region in order', () => {
+    const docs = [
+      { id: 'a', region_name: 'Kanto', location_name: 'Route 2', order: 1, visited: true },
+      { id: 'b', region_name: 'Kanto', location_name: 'Route 1', order: 0, visited: true },
+      { id: 'c', region_name: 'Johto', location_name: 'Route 29', order: 0, visited: false },
+    ];
+    expect(areasByRegion(docs).map(r => [r.region, r.locations.map(l => l.location_name)])).toEqual([['Kanto', ['Route 1', 'Route 2']]]);
   });
 });

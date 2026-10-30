@@ -9,6 +9,7 @@ const mockUser = { uid: 'dm1' };
 let regions: any[] = [];
 let locations: any[] = [];
 let templates: any[] = [];
+let areaDocs: any[] = [];
 const trainers = [{ id: 'tAsh', user_id: 'alice', categoryId: 'default' }, { id: 'tNpc', categoryId: 'rivals' }, { id: 'tSeen', user_id: 'bob', discovered: { pidgey: true } }];
 const { calls, fns } = vi.hoisted(() => {
   const calls: any[] = [];
@@ -22,10 +23,15 @@ const { calls, fns } = vi.hoisted(() => {
 
 vi.mock('../../hooks/useFirebaseSync', () => ({ useFirebaseSync: () => ({ data: mockCampaign, loading: false }) }));
 vi.mock('../../hooks/useFirebaseCollection', () => ({
-  useFirebaseCollection: (path: string) => ({ data: path === 'trainers' ? trainers : path.startsWith('users/') ? templates : path.includes('___skip___') ? [] : path.endsWith('/locations') ? locations : regions, loading: false }),
+  useFirebaseCollection: (path: string) => ({ data: path === 'trainers' ? trainers : path.startsWith('users/') ? templates : path.endsWith('/area_map') ? areaDocs : path.includes('___skip___') ? [] : path.endsWith('/locations') ? locations : regions, loading: false }),
 }));
 vi.mock('../../store/zustand/useAuthStore', () => ({ useAuthStore: (sel: any) => sel({ user: mockUser }) }));
 vi.mock('../../firebase/encounters', () => fns);
+vi.mock('../../firebase/areaMap', () => ({
+  areaMapPath: (cid: string) => `campaigns/${cid}/area_map`,
+  setAreaVisited: (...args: any[]) => { calls.push(['setAreaVisited', ...args]); return Promise.resolve(); },
+  recordAreaSeen: (...args: any[]) => { calls.push(['recordAreaSeen', ...args]); return Promise.resolve(); },
+}));
 vi.mock('../../firebase/regionTemplates', () => ({
   templatesPath: (uid: string) => `users/${uid}/region_templates`,
   saveRegionTemplate: (...args: any[]) => { calls.push(['saveRegionTemplate', ...args]); return Promise.resolve('t-new'); },
@@ -142,7 +148,7 @@ describe('Encounters page', () => {
     expect(screen.getByTestId('encounter-table')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('row', { name: /Pidgey/ }));
     fireEvent.click(screen.getByRole('button', { name: /Start battle/ }));
-    expect(await screen.findByTestId('setup')).toHaveTextContent('{"wildOpponent":{"speciesId":"pidgey","level":3,"shiny":false}}');
+    expect(await screen.findByTestId('setup')).toHaveTextContent('{"wildOpponent":{"speciesId":"pidgey","level":3,"shiny":false,"area":{"regionId":"r1","regionName":"Kanto","locationId":"l1","locationName":"Route 1","order":0}}}');
     expect(calls.filter(c => c[0] === 'updateTrainer')).toEqual([['updateTrainer', 'tAsh', { 'discovered.pidgey': true }]]);
   });
 
@@ -181,5 +187,26 @@ describe('Encounters page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start from Isles' }));
     await waitFor(() => expect(calls.find(c => c[0] === 'startFromTemplate')).toEqual(['startFromTemplate', 'c1', templates[0], 2]));
     templates = [];
+  });
+
+  it('area map: the DM marks a location visited; Start battle marks it visited and records the species seen there', async () => {
+    areaDocs = [];
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Route 1 visited by the party' }));
+    await waitFor(() => expect(calls.find(c => c[0] === 'setAreaVisited')).toEqual(['setAreaVisited', 'c1', { regionId: 'r1', regionName: 'Kanto', locationId: 'l1', locationName: 'Route 1', order: 0 }, true]));
+    fireEvent.click(screen.getByRole('button', { name: 'Encounter in Tall grass' }));
+    fireEvent.click(screen.getByRole('row', { name: /Pidgey/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Start battle/ }));
+    await waitFor(() => expect(calls.find(c => c[0] === 'recordAreaSeen')).toEqual(['recordAreaSeen', 'c1', expect.objectContaining({ locationId: 'l1' }), 'pidgey']));
+  });
+
+  it('area map: a visited location shows pressed; clicking unmarks it', async () => {
+    areaDocs = [{ id: 'l1', visited: true }];
+    renderPage();
+    const b = screen.getByRole('button', { name: 'Route 1 visited by the party' });
+    expect(b).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(b);
+    await waitFor(() => expect(calls.find(c => c[0] === 'setAreaVisited')?.[3]).toBe(false));
+    areaDocs = [];
   });
 });

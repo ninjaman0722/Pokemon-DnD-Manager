@@ -2,7 +2,8 @@
 // filtered table of species. Route: /dm/encounters?campaignId=…. DM only (firestore.rules); the app never rolls.
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, BookmarkPlus, Copy, Dices, Download, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, BookmarkPlus, Copy, Dices, Download, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
+import { areaMapPath, recordAreaSeen, setAreaVisited } from '../firebase/areaMap';
 import type { Campaign, Trainer } from '../schema';
 import { useFirebaseSync } from '../hooks/useFirebaseSync';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
@@ -11,7 +12,7 @@ import { showAlert, showConfirm, showPrompt } from '../store/zustand/useDialogSt
 import {
   createLocation, createRegion, createRegionWithLocations, deleteLocation, deleteRegion, reorder, updateLocation, updateRegion,
 } from '../firebase/encounters';
-import { encounterDiscoveryWrites, locationSummary, moveInList, newSection, type WildPick, type EncounterCustomDoc, type EncounterLocation, type EncounterRegion, type EncounterSection } from '../utils/encounters';
+import { type AreaMapDoc, type EncounterArea, encounterDiscoveryWrites, locationSummary, moveInList, newSection, type WildPick, type EncounterCustomDoc, type EncounterLocation, type EncounterRegion, type EncounterSection } from '../utils/encounters';
 import { getCustomList, updateCampaign, updateTrainer } from '../firebase/db';
 import { useWeatherOptions } from '../hooks/useWeatherOptions';
 import { EncounterRunner } from '../components/organisms/encounters/EncounterRunner';
@@ -30,6 +31,7 @@ const byOrder = <T extends { order?: number; name?: string }>(list: T[]) =>
   [...list].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || String(a.name).localeCompare(String(b.name)));
 
 const iconBtn = 'w-11 min-w-11 h-11 p-0 shrink-0';
+const newSectionId = () => `s-${Date.now().toString(36)}`;
 
 /** One row of a list: the name (selects it) and the rename / move / delete controls, all 44px. */
 const ListRow: React.FC<{
@@ -85,11 +87,18 @@ const Encounters: React.FC = () => {
   const { data: trainers } = useFirebaseCollection<Trainer>('trainers', undefined, { field: 'campaign_id', operator: '==', value: campaignId || '___none___' });
   // Start battle: the party has now seen it (as battles record it), then Battle Setup with the wild opponent added
   const startBattle = async (pick: WildPick) => {
+    const area = location && region ? areaOf(location) : undefined;
+    // The player area map: this location is now visited and the species seen there (phase 7)
+    if (area) await recordAreaSeen(campaignId, area, pick.speciesId).catch(err => console.error('Failed to record the area', err));
+    if (area) pick = { ...pick, area };
     for (const { id, update } of encounterDiscoveryWrites(trainers as any[], pick.speciesId)) {
       await updateTrainer(id, update as any).catch(err => console.error('Failed to record the discovery', err));
     }
     navigate(`/dm/setup/${campaignId}`, { state: { wildOpponent: pick } });
   };
+  const { data: areaDocs } = useFirebaseCollection<AreaMapDoc>(isDM ? areaMapPath(campaignId) : `${base}/___skip___/locations`);
+  const visited = (id: string) => !!areaDocs.find(a => a.id === id)?.visited;
+  const areaOf = (l: EncounterLocation): EncounterArea => ({ regionId: region!.id, regionName: region!.name, locationId: l.id, locationName: l.name, order: l.order });
   const [customDocs, setCustomDocs] = useState<EncounterCustomDoc[]>([]);
   useEffect(() => {
     if (campaignId) getCustomList(campaignId, 'pokemon').then(l => setCustomDocs((l || []) as EncounterCustomDoc[])).catch(() => setCustomDocs([]));
@@ -151,7 +160,7 @@ const Encounters: React.FC = () => {
   const addSection = async () => {
     if (!location) return;
     const name = await askName('New section'); if (!name) return;
-    const id = `s-${Date.now().toString(36)}`;
+    const id = newSectionId();
     await writeSections([...sections, newSection(id, name, campaign as Record<string, unknown> | null)]);
     setEditing(id);
   };
@@ -204,7 +213,11 @@ const Encounters: React.FC = () => {
                 first={i === 0} last={i === locations.length - 1}
                 onRename={async () => { const n = await askName(`Rename ${l.name}`, l.name); if (n && region) updateLocation(campaignId, region.id, l.id, { name: n }).catch(fail('rename the location')); }}
                 onMove={(dir) => region && reorder(campaignId, moveInList(locations, i, dir).map(x => x.id), region.id).catch(fail('reorder the locations'))}
-                onDelete={() => removeLocation(l)} />
+                onDelete={() => removeLocation(l)}>
+                <Button variant="ghost" className={`${iconBtn} ${visited(l.id) ? '!text-[var(--color-primary)]' : ''}`} aria-pressed={visited(l.id)}
+                  aria-label={`${l.name} visited by the party`} title={visited(l.id) ? 'Visited: players with the area map see it' : 'Mark visited (players with the area map see it)'}
+                  onClick={() => region && setAreaVisited(campaignId, areaOf(l), !visited(l.id)).catch(fail('mark the location'))}><MapPin size={16} /></Button>
+              </ListRow>
             ))}
             {region && !locations.length && <Card variant="dashed" padding="md"><Typography component="p" className="text-body text-[var(--text-subtle)]">No locations yet: routes, towns, caves…</Typography></Card>}
           </div>

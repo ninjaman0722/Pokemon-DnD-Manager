@@ -124,7 +124,7 @@ service cloud.firestore {
 
       // Subcollections under campaigns. Encounter regions are DM only, reads included (below).
       match /{subcollection}/{docId} {
-        allow read: if isAuthenticated() && subcollection != 'regions';
+        allow read: if isAuthenticated() && subcollection != 'regions' && subcollection != 'area_map';
         allow write: if isCampaignDM(campaignId);
       }
 
@@ -135,6 +135,17 @@ service cloud.firestore {
         match /locations/{locationId} {
           allow read, write: if isCampaignDM(campaignId);
         }
+      }
+
+      // Player area map (DESIGN.md §6 phase 7, src/firebase/areaMap.ts): one doc per location holding only its name and
+      // the species the party has seen or caught there, never the pools. The DM writes; a campaign player reads visited
+      // locations only, and only while the campaign's player_area_map toggle is on (queries must filter visited == true).
+      match /area_map/{locationId} {
+        allow read: if isCampaignDM(campaignId) ||
+          (isAuthenticated() && request.auth.uid in getCampaign(campaignId).data.get('player_ids', []) &&
+           getCampaign(campaignId).data.get('player_area_map', false) == true &&
+           resource.data.get('visited', false) == true);
+        allow write: if isCampaignDM(campaignId);
       }
 
       // Shops (src/firebase/shops.ts): the DM stocks them (the rule above). In Shop mode a player's purchase lowers

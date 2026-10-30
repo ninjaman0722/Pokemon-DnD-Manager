@@ -100,8 +100,24 @@ export interface EncounterSection {
 }
 export interface EncounterLocation { id: string; name: string; order: number; sections: EncounterSection[] }
 export interface EncounterRegion { id: string; name: string; order: number }
-/** What 'Start battle' hands Battle Setup (router state `wildOpponent`). */
-export interface WildPick { speciesId: string; level: number; shiny: boolean }
+/** Where an encounter happened, for the player area map (phase 7). */
+export interface EncounterArea { regionId: string; regionName: string; locationId: string; locationName: string; order?: number }
+/** What 'Start battle' hands Battle Setup (router state `wildOpponent`); `area` = the location it was rolled in. */
+export interface WildPick { speciesId: string; level: number; shiny: boolean; area?: EncounterArea }
+
+/** A player's area map doc (firebase/areaMap.ts): only the location names and what the party has seen or caught there. */
+export interface AreaMapDoc { id: string; region_id?: string; region_name?: string; location_name?: string; order?: number; visited?: boolean; seen?: Record<string, boolean>; caught?: Record<string, boolean> }
+/** 'Pokémon found here': seen or caught, caught first then by name order of the ids. */
+export function foundHere(a: Pick<AreaMapDoc, 'seen' | 'caught'>): { speciesId: string; caught: boolean }[] {
+  const ids = new Set([...Object.keys(a.seen || {}).filter(k => a.seen![k]), ...Object.keys(a.caught || {}).filter(k => a.caught![k])]);
+  return [...ids].map(speciesId => ({ speciesId, caught: !!a.caught?.[speciesId] })).sort((x, y) => Number(y.caught) - Number(x.caught) || x.speciesId.localeCompare(y.speciesId));
+}
+/** Visited area docs grouped by region (regions and locations in order). */
+export function areasByRegion(docs: AreaMapDoc[]): { region: string; locations: AreaMapDoc[] }[] {
+  const groups = new Map<string, AreaMapDoc[]>();
+  for (const d of docs.filter(x => x.visited)) groups.set(d.region_name || 'Unknown region', [...(groups.get(d.region_name || 'Unknown region') || []), d]);
+  return [...groups].map(([region, locations]) => ({ region, locations: locations.sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || String(a.location_name).localeCompare(String(b.location_name))) }));
+}
 
 type Campaign = Record<string, any> | null | undefined;
 /** A homebrew species doc, as far as encounters read it. */

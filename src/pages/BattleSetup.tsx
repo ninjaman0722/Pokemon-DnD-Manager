@@ -161,7 +161,9 @@ const BattleSetup: React.FC = () => {
         combat_active: true,
         battle_type: battleType,
         total_team_size: Math.max(playerTeamIds.length, opponentTeamIds.length + customOpponents.length),
-        active_slots_count: activeSlotsCount
+        active_slots_count: activeSlotsCount,
+        // Rolled on an Encounters section: a catch in this battle counts for that location's area map (phase 7)
+        encounter_area: wildPick?.area || null
       });
       
       navigate(`/dm/battle/${roomId}`);

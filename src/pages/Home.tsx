@@ -37,6 +37,7 @@ const Home: React.FC = () => {
   const [settingsPermissions, setSettingsPermissions] = useState({ canOrganizeBox: true });
   const [settingsAbilityMethod, setSettingsAbilityMethod] = useState<AbilityScoreMethod>('manual');
   const [settingsPlayersEditScores, setSettingsPlayersEditScores] = useState(true);
+  const [settingsAreaMap, setSettingsAreaMap] = useState(false);
   const [settingsBag, setSettingsBag] = useState<BagSettings>(bagSettingsOf(null));
   const [settingsLevelling, setSettingsLevelling] = useState<LevellingValue>(levellingOf(null));
   const [settingsWeights, setSettingsWeights] = useState<Record<Rarity, number>>(rarityWeightsOf(null));
@@ -91,6 +92,7 @@ const Home: React.FC = () => {
         permissions: settingsPermissions,
         ability_score_method: settingsAbilityMethod,
         players_edit_ability_scores: settingsPlayersEditScores,
+        player_area_map: settingsAreaMap,
         ...settingsBag,
         ...settingsLevelling,
         encounter_rarity_weights: settingsWeights
@@ -206,6 +208,7 @@ const Home: React.FC = () => {
                       setSettingsPermissions({ canOrganizeBox: campaign.permissions?.canOrganizeBox !== false });
                       setSettingsAbilityMethod(abilityScoreMethodOf(campaign));
                       setSettingsPlayersEditScores(playersMayEditAbilityScores(campaign));
+                      setSettingsAreaMap((campaign as unknown as Record<string, unknown>).player_area_map === true);
                       setSettingsBag(bagSettingsOf(campaign as unknown as Record<string, unknown>));
                       setSettingsLevelling(levellingOf(campaign as unknown as Record<string, unknown>));
                       setSettingsWeights(rarityWeightsOf(campaign as unknown as Record<string, unknown>));
@@ -340,6 +343,20 @@ const Home: React.FC = () => {
                 />
                 <label htmlFor="playersEditAbilityScores" className="flex-1 py-3 text-body text-[var(--text-core)] cursor-pointer select-none">
                   Allow players to edit their ability scores
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <Typography variant="label" className="mb-1 block">Player area map</Typography>
+              <div className="flex items-center gap-1 bg-[var(--bg-surface)] px-2 rounded-control border border-[var(--border-subtle)]">
+                <Checkbox
+                  id="playerAreaMap"
+                  checked={settingsAreaMap}
+                  onChange={(e) => setSettingsAreaMap(e.target.checked)}
+                />
+                <label htmlFor="playerAreaMap" className="flex-1 py-3 text-body text-[var(--text-core)] cursor-pointer select-none">
+                  Show players an Areas map: the locations they've visited and the Pokémon they've seen or caught there
                 </label>
               </div>
             </div>

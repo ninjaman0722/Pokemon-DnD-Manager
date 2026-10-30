@@ -12,6 +12,7 @@ import Settings from './pages/Settings';
 import Compendium from './pages/Compendium';
 import CampaignRoster from './pages/CampaignRoster';
 import Encounters from './pages/Encounters';
+import AreaMap from './pages/AreaMap';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import CampaignNavigation from './components/organisms/CampaignNavigation';
 import ErrorBoundary from './components/common/ErrorBoundary';
@@ -109,6 +110,14 @@ const App: React.FC = () => {
                 element={
                   <ProtectedRoute>
                     <TrainerBattlePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/trainer/:roomId/areas"
+                element={
+                  <ProtectedRoute>
+                    <AreaMap />
                   </ProtectedRoute>
                 }
               />

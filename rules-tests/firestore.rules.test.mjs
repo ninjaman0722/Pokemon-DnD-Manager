@@ -3,7 +3,7 @@
 import { test, before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, setDoc, updateDoc, getDoc, deleteDoc, arrayUnion, arrayRemove, writeBatch, collection, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, getDoc, getDocs, query, where, deleteDoc, arrayUnion, arrayRemove, writeBatch, collection, serverTimestamp } from 'firebase/firestore';
 
 let env;
 const db = (uid) => env.authenticatedContext(uid).firestore();
@@ -347,4 +347,24 @@ test('region templates: only the owner reads and writes their own templates', as
   await assertFails(deleteDoc(doc(db('mallory'), 'users/dm/region_templates/t1')));
   await assertSucceeds(setDoc(doc(db('alice'), 'users/alice/region_templates/t9'), t));
   await assertSucceeds(deleteDoc(doc(db('dm'), 'users/dm/region_templates/t1')));
+});
+
+test('area map: players read visited locations (seen species only) while the toggle is on; only the DM writes', async () => {
+  const area = { region_id: 'r1', region_name: 'Kanto', location_name: 'Route 1', order: 0, visited: true, seen: { pidgey: true } };
+  await assertSucceeds(setDoc(doc(db('dm'), 'campaigns/c1/area_map/l1'), area));
+  await assertSucceeds(setDoc(doc(db('dm'), 'campaigns/c1/area_map/l2'), { ...area, location_name: 'Secret cave', visited: false }));
+  await assertSucceeds(setDoc(doc(db('dm'), 'campaigns/c1/regions/r1/locations/l1'), { name: 'Route 1', order: 0, sections: [] }));
+  // toggle off (default): no player reads
+  await assertFails(getDoc(doc(db('alice'), 'campaigns/c1/area_map/l1')));
+  await updateDoc(doc(db('dm'), 'campaigns/c1'), { player_area_map: true });
+  await assertSucceeds(getDoc(doc(db('alice'), 'campaigns/c1/area_map/l1')));
+  await assertSucceeds(getDocs(query(collection(db('alice'), 'campaigns/c1/area_map'), where('visited', '==', true))));
+  await assertFails(getDocs(collection(db('alice'), 'campaigns/c1/area_map')));
+  await assertFails(getDoc(doc(db('alice'), 'campaigns/c1/area_map/l2')));
+  // never the pools, never a write, never another campaign's player
+  await assertFails(getDoc(doc(db('alice'), 'campaigns/c1/regions/r1/locations/l1')));
+  await assertFails(updateDoc(doc(db('alice'), 'campaigns/c1/area_map/l1'), { seen: { mew: true } }));
+  await assertFails(setDoc(doc(db('alice'), 'campaigns/c1/area_map/l3'), { ...area }));
+  await assertFails(getDoc(doc(db('mallory'), 'campaigns/c1/area_map/l1')));
+  await assertSucceeds(getDoc(doc(db('dm'), 'campaigns/c1/area_map/l2')));
 });

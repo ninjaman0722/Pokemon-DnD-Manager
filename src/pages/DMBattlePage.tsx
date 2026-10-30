@@ -4,6 +4,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ChevronRight, Loader2 } from 'lucide-react';
 import { subscribeToDocument, updateSession, updatePokemon, createPokemon, updateTrainer } from '../firebase/db';
 import { bagCount, caughtPokemonRecord, placeCaughtPokemon, throwBall } from '../utils/capture';
+import { recordAreaCaught } from '../firebase/areaMap';
+import type { EncounterArea } from '../utils/encounters';
 import { ballLabel } from '../engine/catching';
 import { useFirebaseCollection } from '../hooks/useFirebaseCollection';
 import type { PokemonInstance, Trainer } from '../schema';
@@ -436,6 +438,9 @@ export default function DMBattlePage() {
       await updateTrainer(trainer.id, updates);
       // the ball thrown leaves the bag (OUTSIDE.md 5.3), logged like every bag change
       await throwBall(trainer, ball, bagMoney.write);
+      // A battle rolled on an Encounters section: the catch counts for that location's player area map (phase 7)
+      const area = (session as { encounter_area?: EncounterArea | null } | null)?.encounter_area;
+      if (area && caught.species_id) await recordAreaCaught(session?.campaign_id || roomId, area, caught.species_id).catch(err => console.error('Failed to record the catch on the area map', err));
       // Party level mode: the catch joins at the party level (TARGET Decision 20); the level-up dialog follows
       const sync = await catchSyncWrite(caught, trainer, prizeCampaign as Record<string, unknown> | null);
       if (sync) {
